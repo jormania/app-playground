@@ -69,6 +69,9 @@ interface Rework {
   directions: { mood: string; title: string; pitch: string; angle: string; form: string; returningThemeId: string }[]
 }
 
+/** Stand-ins chosen for one work at most, the first included, before the work is left as Spotify lacking it. */
+const MAX_STAND_INS = 3
+
 export class Journey {
   readonly timeZone: string
   private readonly now: () => Date
@@ -1504,13 +1507,16 @@ export class Journey {
   }
 
   /** A second interpretation of an item's work, set beside the one in the programme. */
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[] } = {}): Promise<Comparison> {
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean } = {}): Promise<Comparison> {
     const id = `cmp:${programmeId}:${itemId}`
     return this.once(id, async () => {
       const cached = await this.repo.comparisons.get(id)
       // A perspective asked for earlier doesn't answer a recording Spotify turned out not to have: a stand-in
       // is still found, from what Spotify has, and takes the pair's place (the item must stay playable).
-      if (cached && (!opts.mustBeOnSpotify || cached.standIn)) return cached
+      // A stand-in Spotify couldn't match either is replaced by another, chosen afresh (it is now "already heard"),
+      // up to three in all: settle for a recording that plays rather than show one that doesn't (28 November 2026).
+      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS)
+      if (cached && !replacing && (!opts.mustBeOnSpotify || cached.standIn)) return cached
       const generation = this.repo.generation
       const p = await this.repo.programmes.require(programmeId)
       const item = p.sections.flatMap((s) => s.items).find((i) => i.id === itemId)
@@ -1550,7 +1556,7 @@ export class Journey {
       }, 'on-request', this.stamp())
       await ingest.commit()
       // A stand-in plays alone: its line is about it, kept apart from a pair's framing.
-      const stored: Comparison = { ...cmp, id, ...(opts.mustBeOnSpotify ? { standIn: true, ...(res.framing ? { standInNote: res.framing } : {}) } : {}) }
+      const stored: Comparison = { ...cmp, id, ...(opts.mustBeOnSpotify ? { standIn: true, ...(res.framing ? { standInNote: res.framing } : {}), ...(replacing ? { standInTries: (cached?.standInTries ?? 1) + 1 } : {}) } : {}) }
       await this.repo.comparisons.put(stored)
       return stored
     })

@@ -1899,3 +1899,23 @@ concert read from a programme, "The Ateneu" for one from Live in Bucharest ("Fil
 "Romanian Athenaeum", "the Ateneu"), and Sala Radio with a studio after it. `venueTitle` gives the same name to begin
 a line. Every place a concert's venue is shown uses them: All concerts and the Journal, a concert's page and its tab
 title, the Library's "heard live", the Notebook and the listening view. The stored venue is unchanged.
+
+**An orchestration, a choice of pieces, and a stand-in that also failed (28 November 2026).** "Gymnopédies Nos. 1 and
+3 (orchestrated by Claude Debussy)", Dutoit and Montreal, wasn't found. Its stand-in was Aldo Ciccolini at the piano,
+which wasn't found either, and Listen along was offered with nothing to play. Spotify has the orchestration several
+times (Plasson, Kaltenbach, Lenard, Sado).
+- **A choice of pieces from a set** (`selectionOf`, `setTitle`, `spotify/match.ts`): "Nos. 1 and 3" is searched
+  and matched as the set ("Gymnopédies"). `workTracks` takes the chosen pieces from the set's tracks around the
+  match, in order.
+- **An arrangement named in the title** (`arrangerOf`, `arrangementFits`): searched with the arranger ("Satie
+  Gymnopédies Debussy"). A track fits when it names the arranger in its title, album or credits. A track naming
+  another hand ("Orch. Ducros") never fits. An orchestration with no arranger named fits only when an orchestra
+  plays it, as Pictures at an Exhibition is often billed without Ravel. Stand-in candidates follow the same rule,
+  and the arranger is not listed as a performer. The compare prompt (`compare@2026-11-28.1`) asks for the same
+  arrangement and the same pieces. `MATCHER_VERSION` 9.
+- **A stand-in Spotify couldn't match is replaced**: the programme page asks for another by itself, from
+  Spotify's candidates, with the failed one now "already heard". At most three stand-ins a work
+  (`Comparison.standInTries`).
+- **Listen along waits for a recording to follow**: with Spotify connected and nothing playable (neither the
+  curator's recording nor a stand-in confirmed), it isn't offered. Without Spotify connected it stays, for the
+  notes and questions.

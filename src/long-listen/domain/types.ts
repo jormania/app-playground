@@ -351,6 +351,8 @@ export interface Comparison {
    * could be heard: such a stand-in shows no line.
    */
   standInNote?: string
+  /** How many stand-ins have been chosen for the work: one Spotify couldn't match is replaced, up to three in all. */
+  standInTries?: number
   createdAt: Instant
 }
 

@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, catalogueAgrees, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitle, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, arrangementFits, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitle, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -245,8 +245,13 @@ export async function spotifyCandidates(spotify: SpotifyClient, p: ProposedRecor
   // The surname, as every other Spotify query leads with it (searchQueries): the last
   // word of "Johann Strauss II" is the generation, not the composer.
   const composer = displaySurname(p.composer)
-  const byTitle = `${composer} ${p.work.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')}`.replace(/\s+/g, ' ').trim()
+  // A choice from a set is searched as the set ("Satie Gymnopédies"): Spotify titles each piece on its own.
+  const asSet = selectionOf(p.work) ? setTitle(p.work) : p.work
+  const byTitle = `${composer} ${asSet.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')}`.replace(/\s+/g, ' ').trim()
+  // An arrangement is searched with its arranger too: "Satie Gymnopédies Debussy" finds the orchestrations.
+  const arranger = arrangerOf(p.work)
   const queries = [...new Set([
+    ...(arranger ? [`${byTitle} ${displaySurname(arranger.name)}`] : []),
     byTitle,
     // Spotify's search is literal: "Quattro pezzi" doesn't find "4 pezzi".
     numerals(byTitle),
@@ -258,9 +263,12 @@ export async function spotifyCandidates(spotify: SpotifyClient, p: ProposedRecor
   for (const q of queries) {
     for (const t of await spotify.searchTracks(q)) {
       if (!t.album || byAlbum.has(t.album.id)) continue
-      const onWork = Math.max(workOverlap(p.work, t.name), namesAnotherWork(p, t) ? 0 : workOverlap(p.work, t.album.name)) >= 0.75 || catalogueAgrees(p, t.name)
-      if (!onWork || catalogueContradicts(p, t.name) || keyContradicts(p, t.name) || !isCredited(p.composer, t.artists)) continue
-      const artists = t.artists.map((a) => a.name).filter((n) => !isCredited(p.composer, [{ name: n }]))
+      // A choice of pieces from a set ("Gymnopédies Nos. 1 and 3") is looked for as the set; verifying takes the pieces.
+      const onWork = Math.max(workOverlap(asSet, t.name), namesAnotherWork(p, t) ? 0 : workOverlap(asSet, t.album.name)) >= 0.75 || catalogueAgrees(p, t.name)
+      // The arrangement asked for, never another: an orchestration is not the piano original (28 November 2026).
+      if (!onWork || !arrangementFits(p, t) || catalogueContradicts(p, t.name) || keyContradicts(p, t.name) || !isCredited(p.composer, t.artists)) continue
+      // The performers: not the composer, nor the arranger Spotify credits beside them.
+      const artists = t.artists.map((a) => a.name).filter((n) => !isCredited(p.composer, [{ name: n }]) && !(arranger && isCredited(arranger.name, [{ name: n }])))
       const title = t.name.split(':')[0].trim()
       if (artists.length) byAlbum.set(t.album.id, { album: t.album.name, ...(title ? { title } : {}), albumId: t.album.id, year: t.album.release_date?.slice(0, 4), artists })
     }

@@ -121,8 +121,12 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       compilation passed over; a last search by composer and work alone.
  *   8 — a composer billed with the orchestrator ("Modest Mussorgsky / Dmitri
  *       Shostakovich") is the composer: searched and credited as Mussorgsky.
+ *   9 — a choice of pieces from a set ("Gymnopédies Nos. 1 and 3") is searched
+ *       as the set and takes the pieces chosen; an arrangement named in the
+ *       title ("orchestrated by Claude Debussy") is searched with its arranger
+ *       and never matched to the original, or to another hand's.
  */
-export const MATCHER_VERSION = 8
+export const MATCHER_VERSION = 9
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -456,15 +460,66 @@ export function namesAnotherWork(p: Pick<ProposedRecording, 'work'>, track: Pick
   return workOverlap(p.work, track.name) < 0.5 && workOverlap(workPart(track.name), track.album.name) >= 0.75
 }
 
+/**
+ * A choice of pieces from a set: "Gymnopédies Nos. 1 and 3" → {1, 3}. Undefined
+ * for a work that is not one ("Symphony No. 5"). The pieces are each a track of
+ * their own, numbered in the set ("3 Gymnopédies: No. 3, Lent et grave").
+ */
+export function selectionOf(work: string): Set<number> | undefined {
+  const m = /\b(?:nos|nrs|nn)\.?\s*(\d+(?:\s*(?:,|&|and|et|und|e|y)\s*\d+)+)/i.exec(work)
+  return m ? new Set((m[1].match(/\d+/g) ?? []).map(Number)) : undefined
+}
+
+/** The work as a set, the choice taken out: "Gymnopédies (orchestrated by Claude Debussy)". */
+export function setTitle(work: string): string {
+  return work.replace(/\b(?:nos|nrs|nn)\.?\s*\d+(?:\s*(?:,|&|and|et|und|e|y)\s*\d+)+/i, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/** A piece's number in its set, as the track names it: "3 Gymnopédies: No. 3, Lent et grave" → 3. */
+function pieceNumber(name: string): number | undefined {
+  const all = [...name.matchAll(/\b(?:no|nr|n°)\.?\s*(\d+)/gi)]
+  return all.length ? Number(all[all.length - 1][1]) : undefined
+}
+
+/** Who arranged it, as the title says: "(orchestrated by Claude Debussy)" → the name and how. */
+export function arrangerOf(work: string): { name: string; orchestration: boolean } | undefined {
+  const m = /\b(orchestrated|orch\.?|arranged|arr\.?|transcribed|instrumented)\s+(?:by\s+)?([^),;:]+)/i.exec(work)
+  if (!m || !surname(m[2])) return undefined
+  return { name: m[2].trim(), orchestration: /^(orch|instrument)/i.test(m[1]) }
+}
+
+const ORCHESTRAL = /\b(orchest|philharm|symphon|sinfoni|filarmon|kapelle|staatskapelle|ensemble|camerata|consort|academy|akademie)/
+
+/**
+ * The track is the arrangement the proposal names, or may be. Gymnopédies
+ * "orchestrated by Claude Debussy" were matched to Aldo Ciccolini at the
+ * piano (28 November 2026). The arranger named on the track (in its title,
+ * its album's or its credits) is the arrangement. Another hand named there
+ * ("Orch. Ducros") is not. An orchestration may also stand unnamed when an
+ * orchestra plays it: Pictures at an Exhibition is often billed without
+ * Ravel. A soloist alone is never an orchestration.
+ */
+export function arrangementFits(p: Pick<ProposedRecording, 'work'>, track: SpotifyTrackLike): boolean {
+  const a = arrangerOf(p.work)
+  if (!a) return true
+  const credits = credited(track.artists)
+  const titles = ` ${fold(`${track.name} ${track.album?.name ?? ''}`)} `
+  if (personCredited(a.name, credits) || personCredited(a.name, titles)) return true
+  if (/\b(orch|arr|transcr|instrument)/.test(titles)) return false
+  return a.orchestration && track.artists.some((x) => ORCHESTRAL.test(fold(x.name)))
+}
+
 export function matchTrack(track: SpotifyTrackLike, p: ProposedRecording): MatchResult {
   const credits = credited(track.artists)
   // Classical tracks often carry the work in the album name and only the
   // movement in the track name ("I. Allegro con brio"); take the better of the two.
   // A track whose own name carries the proposal's catalogue number is the work,
   // however else its title is spelt.
+  // A choice of pieces from a set is read as the set: each piece is a track of its own (workTracks takes the chosen).
+  const title = selectionOf(p.work) ? setTitle(p.work) : p.work
   const work = catalogueIdentifies(p, track.name, track.album?.name)
     ? 1
-    : Math.max(workOverlap(p.work, track.name), track.album && !namesAnotherWork(p, track) ? workOverlap(p.work, track.album.name) * 0.95 : 0)
+    : Math.max(workOverlap(title, track.name), track.album && !namesAnotherWork(p, track) ? workOverlap(title, track.album.name) * 0.95 : 0)
   // The composer is credited as an artist on nearly every classical track; a
   // few older uploads only name them in the title. Either will do — but one of
   // them must, or "Symphony No. 7" by the right conductor could be anyone's.
@@ -480,7 +535,7 @@ export function matchTrack(track: SpotifyTrackLike, p: ProposedRecording): Match
   const leadOk = lead ? !missing.includes(lead) : false
 
   let level: MatchLevel = 'none'
-  if (!composer || catalogueContradicts(p, track.name, track.album?.name) || keyContradicts(p, track.name) || releasedTooEarly(p, track)) level = 'none'
+  if (!composer || !arrangementFits(p, track) || catalogueContradicts(p, track.name, track.album?.name) || keyContradicts(p, track.name) || releasedTooEarly(p, track)) level = 'none'
   else if (work >= 0.99 && missing.length === 0) level = 'strong'
   else if (work >= 0.75 && leadOk) level = 'probable'
   return { level, work, composer, missing }
@@ -512,6 +567,19 @@ export function workTracks(albumTracks: SpotifyTrackLike[], matched: SpotifyTrac
   const ordered = [...albumTracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
   const at = ordered.findIndex((t) => t.id === matched.id)
   if (at < 0) return [matched]
+  // A choice of pieces from a set: of the set's tracks around the matched one, the pieces chosen, in order.
+  const chosen = selectionOf(workTitle)
+  if (chosen) {
+    const ofSet = (t: SpotifyTrackLike) => workOverlap(setTitle(workTitle), t.name) >= 0.99
+    if (ofSet(ordered[at])) {
+      let s = at
+      let e = at
+      while (s > 0 && ofSet(ordered[s - 1])) s--
+      while (e < ordered.length - 1 && ofSet(ordered[e + 1])) e++
+      const picked = ordered.slice(s, e + 1).filter((t) => chosen.has(pieceNumber(t.name) ?? -1))
+      if (picked.length) return picked
+    }
+  }
   const fits = (t: SpotifyTrackLike) => workOverlap(workTitle, t.name) >= 0.99 || Boolean(p && catalogueIdentifies(p, t.name))
   if (!fits(ordered[at])) return movementRun(ordered, at) ?? [matched]
   // A neighbour with the same title can still be another work: Grieg's and Schumann's piano
@@ -578,8 +646,11 @@ function movementRun(ordered: SpotifyTrackLike[], at: number): SpotifyTrackLike[
 
 /** Search queries, most specific first. Spotify's search caps a page at ten results. */
 export function searchQueries(p: ProposedRecording): string[] {
-  const work = workTitleKey(matchTitle(p.work)).split(' ').slice(0, 6).join(' ')
+  // A choice of pieces is searched as its set ("Gymnopédies"): Spotify names each piece on its own track.
+  const work = workTitleKey(matchTitle(selectionOf(p.work) ? setTitle(p.work) : p.work)).split(' ').slice(0, 6).join(' ')
   const composer = surname(p.composer)
+  // An arrangement with its arranger ("Satie Gymnopédies Debussy"): without it, the piano originals fill the results.
+  const arranger = arrangerOf(p.work)
   const lead = p.conductor ? surname(p.conductor) : p.soloists[0] ? surname(p.soloists[0].name) : ''
   const group = p.orchestra ?? p.ensemble
   const bandWords = group ? orchestraTokens(group).slice(0, 2).join(' ') : ''
@@ -592,6 +663,7 @@ export function searchQueries(p: ProposedRecording): string[] {
     // Last, and only when nothing better turned up: the composer and the work alone. It finds
     // what the performer-led queries miss — a stand-in chosen from just this search's results
     // (spotifyCandidates), or performers Spotify bills under another spelling.
+    ...(arranger ? [[composer, work, surname(arranger.name)].filter(Boolean).join(' ')] : []),
     [composer, work].filter(Boolean).join(' '),
   ]
   return [...new Set(qs.filter((q) => q.trim().length > 0))]

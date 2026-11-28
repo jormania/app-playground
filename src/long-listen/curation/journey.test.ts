@@ -537,6 +537,23 @@ describe('on-request extras are cached', () => {
     expect(cmp.standIn).toBe(true)
     expect(cmp.standInNote).toBe('Ansermet hears the sea as a dancer would.')
   })
+
+  it('replaces a stand-in Spotify couldn’t match either, up to three in all (28 November 2026)', async () => {
+    const c = fakeCurator({
+      themes: () => themes(['A', 'B', 'C']),
+      programme: () => programme('Colour', FRENCH),
+      compare: () => ({ framing: 'One that plays.', whyBoth: '', current: { character: 'lucid' }, other: { conductor: 'Ernest Ansermet', orchestra: 'Orchestre de la Suisse Romande', soloists: [], character: 'pointed' }, promptVersion: 'x' }),
+    })
+    const j = journey(c.client)
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    const id = p.sections[0].items[0].id
+    expect((await j.compare(p.id, id, { mustBeOnSpotify: true })).standInTries).toBeUndefined()
+    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(2)
+    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(3)
+    // The third was the last: asked again, the work keeps it.
+    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(3)
+    expect(c.count('compare')).toBe(3)
+  })
 })
 
 describe('an observation called not quite right (batch two, 23 October 2026)', () => {
