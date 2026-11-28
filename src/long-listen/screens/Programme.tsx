@@ -582,7 +582,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   }
 
   /** True once the curator has been asked and answered (or Spotify truly has nothing, or asking again would fail the same way); false when a later try may succeed. */
-  async function compare(mustBeOnSpotify = false, quiet = false): Promise<boolean> {
+  async function compare(mustBeOnSpotify = false, quiet = false, replace = false): Promise<boolean> {
     setComparing(true)
     try {
       // A stand-in is chosen from what Spotify really has, never from memory alone.
@@ -591,7 +591,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         if (!quiet) say('Spotify has no recording of this work that the app could find.')
         return true
       }
-      await journey.compare(pid, item.id, { mustBeOnSpotify, spotifyCandidates: candidates })
+      await journey.compare(pid, item.id, { mustBeOnSpotify, spotifyCandidates: candidates, replace })
       bump()
       return true
     } catch (e) {
@@ -606,14 +606,27 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   const missing = recording?.verification === 'not-found' && !needsLook(recording)
   const askedForStandIn = useRef(false)
   const online = useOnline()
+  // The stand-in Spotify couldn't match either: another is chosen in its place, by itself (journey caps the tries).
+  const standInRecording = comparison?.standIn && comparison.perspectives[1] ? b.recordings.get(comparison.perspectives[1].recordingId) : undefined
+  const standInLost = Boolean(standInRecording && standInRecording.verification === 'not-found' && !needsLook(standInRecording) && (comparison?.standInTries ?? 1) < 3)
+  const replacedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!missing || comparison?.standIn || !spotify.connected || !curatorReady || !online || askedForStandIn.current) return
+    if (!missing || !spotify.connected || !curatorReady || !online) return
+    if (comparison?.standIn) {
+      // Once for each stand-in lost: a replacement that is itself lost asks again, up to the cap.
+      const lostId = standInLost ? comparison.perspectives[1]?.recordingId ?? null : null
+      if (!lostId || replacedFor.current === lostId) return
+      replacedFor.current = lostId
+      void compare(true, true, true)
+      return
+    }
+    if (askedForStandIn.current) return
     askedForStandIn.current = true
     // A request that failed in passing (offline, the curator busy) is asked again when things change; one that
     // failed on its merits (no answer that would validate) is not re-paid on every visit — the listener can tap.
     void compare(true, true).then((ok) => { if (!ok) askedForStandIn.current = false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing, comparison, spotify.connected, curatorReady, online])
+  }, [missing, comparison, standInLost, spotify.connected, curatorReady, online])
   const standIn = comparison?.standIn ? comparison : undefined
   // What is reacted to is the recording that plays: the stand-in's own, where Spotify lacks the curator's.
   const playedId = standIn && !isConfirmed(recording) && standIn.perspectives[1] ? standIn.perspectives[1].recordingId : item.recordingId
@@ -627,13 +640,16 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   // The way most listening happens: the work on a screen of its own, while it plays — set like
   // Play (the same shape and height), outlined so Play stays first, and plainly a way to another screen.
   // It sits straight under the Play that plays: the stand-in's, where there is one.
-  const listenAlong = (
+  // Only once there is a recording to follow (28 November 2026): beside "isn't on Spotify" it promised a listening
+  // with nothing to play. Without Spotify connected at all it stays, for the notes and questions alone.
+  const playable = Boolean(playableOf(b, item))
+  const listenAlong = spotify.connected && !playable ? null : (
     <div className={s.listenAlongRow}>
       <a className={s.listenAlong} href={href({ name: 'listen', programmeId: pid, itemId: item.id })}>
         <Headphones size={16} strokeWidth={1.8} aria-hidden="true" />Listen along<span aria-hidden="true">→</span>
       </a>
       {/* What it can follow depends on a recording Spotify has confirmed: without one, the notes and questions still work. */}
-      <span className={s.listenAlongNote}>{playableOf(b, item) ? 'the movements, notes and questions as it plays' : 'notes and questions to read alongside'}</span>
+      <span className={s.listenAlongNote}>{playable ? 'the movements, notes and questions as it plays' : 'notes and questions to read alongside'}</span>
     </div>
   )
 

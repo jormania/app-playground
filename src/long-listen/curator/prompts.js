@@ -384,7 +384,7 @@ Your job now: the listener asked for a little more context about one work in thi
 
 export const COMPARE = {
   id: 'compare',
-  version: 'compare@2026-11-13.1',
+  version: 'compare@2026-11-28.1',
   effort: 'medium',
   maxTokens: 6000,
   schema: {
@@ -410,6 +410,7 @@ Your job now: the listener wants to hear a work through a second interpretation.
 - other: the second recording's performers, its character in two to four words the same way, and one thing to listen for. Name an orchestra once, as orchestra; ensemble is for a group that is not an orchestra.
 - framing: one sentence on what the comparison reveals.
 - whyBoth: one sentence in the form "If you want to hear how …, listen to both."
+When the work is an arrangement ("orchestrated by Claude Debussy", "arr. …"), the second recording is of that same arrangement, never the original or another hand's. When it is a choice of pieces from a set ("Nos. 1 and 3"), it is a recording of those pieces.
 If "mustBeOnSpotify" is true, the listener hears only the second recording, so it is not a comparison: framing is one sentence on what this recording brings to the work, about it alone. Never set it against the current recording, never speak of "two recordings" or "both", and give whyBoth as "".`,
 }
 

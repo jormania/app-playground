@@ -4,7 +4,7 @@ import { verifyRecording, playsToEvents, playedAtMarks, rejectMatch, confirmMatc
 import { SpotifyClient, playbackOf, shortDevice } from './client'
 import { Repo, memoryStore } from '../store/repo'
 import type { Recording, ProposedRecording, ListeningEvent } from '../domain/types'
-import { MATCHER_VERSION, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, arrangementFits, matchTrack, selectionOf, workTracks, type SpotifyTrackLike } from './match'
 
 function memStorage(): Storage {
   const m = new Map<string, string>()
@@ -571,5 +571,45 @@ describe('player commands without Premium', () => {
     const restricted = () => new Response(JSON.stringify({ error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } }), { status: 403 })
     const c = new SpotifyClient(() => 'client', vi.fn(async () => restricted()) as unknown as typeof fetch, signedIn())
     await expect(c.pause()).resolves.toBeUndefined()
+  })
+})
+
+describe('a choice of pieces, in an arrangement (28 November 2026)', () => {
+  const w = 'Gymnopédies Nos. 1 and 3 (orchestrated by Claude Debussy)'
+  const p: ProposedRecording = { composer: 'Erik Satie', work: w, conductor: 'Jérôme Kaltenbach', orchestra: 'Orchestre Symphonique et Lyrique de Nancy', soloists: [] }
+  const by = ['Erik Satie', 'Orchestre Symphonique et Lyrique de Nancy', 'Jérôme Kaltenbach']
+  const mk = (id: string, name: string, n: number, artists = by, album = { id: 'nancy', name: 'Satie: Parade, Gymnopédies, Mercure & Relâche' }) => ({ ...t(id, name, n, artists), album })
+  const nancy = [
+    mk('p1', 'Parade: Choral', 1),
+    mk('g1', '3 Gymnopédies: No. 1, Lent et douloureux (Orch. C. Debussy)', 2),
+    mk('g2', '3 Gymnopédies: No. 2, Lent et triste (Orch. Roland-Manuel)', 3),
+    mk('g3', '3 Gymnopédies: No. 3, Lent et grave (Orch. C. Debussy)', 4),
+    mk('m1', 'Mercure: Ouverture', 5),
+  ]
+  const ciccolini = mk('c1', '3 Gymnopédies: No. 1, Lent et douloureux', 1, ['Erik Satie', 'Aldo Ciccolini'], { id: 'cic', name: 'Satie: Piano Works' })
+
+  it('takes the pieces chosen from the set, in order, and nothing else of the album', () => {
+    expect(matchTrack(nancy[1], p).level).toBe('strong')
+    expect(workTracks(nancy, nancy[1], w, p).map((x) => x.id)).toEqual(['g1', 'g3'])
+    // Matched on a piece not chosen, the chosen ones are still what is taken.
+    expect(workTracks(nancy, nancy[2], w, p).map((x) => x.id)).toEqual(['g1', 'g3'])
+    expect(selectionOf('Symphony No. 5')).toBeUndefined()
+    expect([...(selectionOf('Hungarian Dances Nos. 1, 3 and 10') ?? [])]).toEqual([1, 3, 10])
+  })
+
+  it('never takes the piano original, or another hand’s orchestration, for an orchestration', () => {
+    expect(arrangementFits(p, ciccolini)).toBe(false)
+    expect(matchTrack({ ...ciccolini, artists: [{ name: 'Erik Satie' }, { name: 'Jérôme Kaltenbach' }] }, p).level).toBe('none')
+    expect(arrangementFits(p, mk('d1', 'Satie / Orch. Ducros: Gymnopédie No. 1', 1))).toBe(false)
+    // An orchestra playing it, the orchestrator unnamed: as Pictures at an Exhibition is often billed without Ravel.
+    expect(arrangementFits({ work: 'Pictures at an Exhibition (orch. Maurice Ravel)' }, mk('r1', 'Pictures at an Exhibition: Promenade', 1, ['Modest Mussorgsky', 'Berliner Philharmoniker']))).toBe(true)
+    expect(arrangementFits({ work: 'Gymnopédie No. 1' }, ciccolini)).toBe(true)
+  })
+
+  it('looks for a stand-in among the orchestrations, searched with the arranger, never the piano', async () => {
+    const spotify = fakeSpotify([ciccolini, nancy[1], nancy[3]])
+    const out = await spotifyCandidates(spotify, { composer: 'Erik Satie', work: w, soloists: [] })
+    expect(out.map((c) => c.albumId)).toEqual(['nancy'])
+    expect(spotify.searchTracks).toHaveBeenCalledWith('Satie Gymnopédies Debussy')
   })
 })
