@@ -12,7 +12,7 @@ import { PHYSICAL_FOCUS } from '../domain/vocabulary'
 import { StartPractice } from '../components/StartPractice'
 import type { SeriesDef } from '../domain/types'
 import { doneDays, linkedSessions, nextDay, skippedDays } from '../lib/series'
-import { SkipNextTag, useSeries } from './Series'
+import { useSeries } from './Series'
 import { hrefOf } from '../app/router'
 import { backupNudge, daysAway, dueForRepeat, gentleReturn, isUnavailable, momentOf, RETURN_AFTER_DAYS, shortTitle } from '../lib/today'
 import { useSaveBackup } from '../app/backup'
@@ -26,13 +26,7 @@ function ContinueSeries({ def, primary = false, soft = false }: { def: SeriesDef
   const { done, skipped, next, linked, pace, started } = useSeries(def)
   if (!next) return null
   const day = linked.get(next)
-  // Open series, with the same quiet Skip the series page offers for its next day.
-  const open = (
-    <span className={s.tagRow}>
-      <a className={s.textLink} href={hrefOf({ name: 'seriesDetail', id: def.id })}>Open series</a>
-      <SkipNextTag def={def} day={next} />
-    </span>
-  )
+  const open = <a className={s.textLink} href={hrefOf({ name: 'seriesDetail', id: def.id })}>Open series</a>
   // The lead series is drawn exactly as on its own page: the progress band, then
   // the next day. Only the kicker and the companion link differ.
   if (primary) {

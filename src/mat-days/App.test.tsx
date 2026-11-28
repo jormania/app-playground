@@ -293,15 +293,12 @@ describe('series', () => {
     await user.click(screen.getByRole('button', { name: /Day 2, skipped/ }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Unskip Day 2/ }))
     expect(await screen.findByRole('region', { name: 'Up next: Day 2' })).toBeTruthy()
-    // Today offers the same Skip for the day the series is waiting on.
+    // Today leaves Skip to the series page and the practice page.
     await go('#/')
     const todayCard = await screen.findByRole('region', { name: 'Your next practice' })
-    await user.click(within(todayCard).getByRole('button', { name: 'Skip Day 2' }))
-    expect(await within(todayCard).findByRole('link', { name: /Day 3/ })).toBeTruthy()
+    expect(within(todayCard).queryByRole('button', { name: /^Skip/ })).toBeNull()
     await go('#/series/move-2022')
-    await user.click(await screen.findByRole('button', { name: /Day 2, skipped/ }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Unskip Day 2/ }))
-    expect(await screen.findByRole('region', { name: 'Up next: Day 2' })).toBeTruthy()
+    await screen.findByRole('region', { name: 'Up next: Day 2' })
     await user.click(screen.getByRole('button', { name: /Day 5, not in library/ }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mark Day 5 done' }))
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2')

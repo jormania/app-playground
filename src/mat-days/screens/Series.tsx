@@ -83,8 +83,8 @@ export function useDayActions(def: SeriesDef) {
 }
 
 /**
- * The quiet Skip tag for a series' next day, wherever that day is offered: Today's
- * card and the practice's own page. It shows only while the series is under way
+ * The quiet Skip tag for a series' next day on the practice's own page (Today
+ * leaves it out: there it crowded Start and Open series). It shows only while the series is under way
  * and this is the day it is waiting on; elsewhere skipping would mean nothing.
  */
 export function SkipNextTag({ def, day, withSeries = false }: { def: SeriesDef; day: number; withSeries?: boolean }) {
