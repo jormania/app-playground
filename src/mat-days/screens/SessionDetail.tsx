@@ -11,6 +11,7 @@ import type { PracticeEntry } from '../domain/types'
 import { embedUrl } from '../lib/youtube'
 import { descriptionLead, formatDay } from '../lib/practice'
 import { repeatLabel } from '../domain/vocabulary'
+import { SkipNextTag } from './Series'
 import s from './screens.module.css'
 
 function formatDate(date: string) {
@@ -100,9 +101,13 @@ export function SessionDetail({ id }: { id: string }) {
                 <FolderPlus size={16} /> Add to collection
               </button>
             </div>
-            <button type="button" className={s.secondary} onClick={() => setCompleting(true)}>
-              <CheckCircle2 size={16} /> Mark as done
-            </button>
+            <div className={s.markRow}>
+              <button type="button" className={s.secondary} onClick={() => setCompleting(true)}>
+                <CheckCircle2 size={16} /> Mark as done
+              </button>
+              {/* When this is the day a series you're doing is waiting on, it can be skipped here too. */}
+              {memberships.map(({ def, day }) => <SkipNextTag key={def.id} def={def} day={day} withSeries={memberships.length > 1} />)}
+            </div>
             <div className={s.row} style={{ justifyContent: 'space-between' }}>
               <button type="button" className={s.textLink} onClick={() => void share()}><Share2 size={14} style={{ verticalAlign: '-2px' }} /> Share</button>
               <button type="button" className={s.textLink} aria-pressed={!!mine.excluded}

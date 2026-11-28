@@ -83,6 +83,24 @@ export function useDayActions(def: SeriesDef) {
 }
 
 /**
+ * The quiet Skip tag for a series' next day, wherever that day is offered: Today's
+ * card and the practice's own page. It shows only while the series is under way
+ * and this is the day it is waiting on; elsewhere skipping would mean nothing.
+ */
+export function SkipNextTag({ def, day, withSeries = false }: { def: SeriesDef; day: number; withSeries?: boolean }) {
+  const { progress, next } = useSeries(def)
+  const { skip } = useDayActions(def)
+  if (progress?.status !== 'active' || next !== day) return null
+  const label = `${def.unit} ${day}`
+  return (
+    <button type="button" className={s.dayTag} aria-label={`Skip ${withSeries ? `${def.name} ` : ''}${label}`}
+      title="Move on without it; kept in My Practice as skipped" onClick={() => skip(day)}>
+      <SkipForward size={14} strokeWidth={2.2} /> {withSeries ? `Skip ${label}` : 'Skip'}
+    </button>
+  )
+}
+
+/**
  * The closing page of a finished run: when it ran, how much time it held, the
  * days you'd most like to return to and what you wrote along the way.
  */

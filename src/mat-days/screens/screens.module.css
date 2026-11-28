@@ -939,3 +939,7 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 .skipRow { display: flex; gap: var(--space-sm); align-items: flex-start; padding-top: var(--space-sm); border-top: 1px solid var(--color-border); color: var(--color-muted); text-decoration: none; }
 .skipRow > span { display: grid; gap: 2px; }
 .skipTheme { font-family: var(--font-display); font-size: var(--text-md); color: var(--color-text); }
+
+/* A practice page's Mark as done, with a series' Skip tag beside it when there is one. */
+.markRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.markRow > :first-child { flex: 1 1 12rem; }
