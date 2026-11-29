@@ -59,9 +59,18 @@ export function TimeInvite({ open, onAnswer }: { open: boolean; onAnswer: (a: In
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onAnswer])
+  // The page behind is out of reach while it asks: no focus, no taps, not read out.
+  useEffect(() => {
+    if (!open) return
+    const behind = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute('data-invite') && !el.inert)
+    for (const el of behind) el.inert = true
+    return () => {
+      for (const el of behind) el.inert = false
+    }
+  }, [open])
   if (!open) return null
   return createPortal(
-    <div className={styles.backdrop}>
+    <div className={styles.backdrop} data-invite>
       <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="invite-title" aria-describedby="invite-ways">
         <span className={styles.icon} aria-hidden>
           🎶
