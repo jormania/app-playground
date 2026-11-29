@@ -54,7 +54,13 @@ wording is gone.)
 
 Anything under **`
 
-## R-057 — KeyPath's "PIN … can be forgotten" test fails about once in a few hundred runs · `modernise` · `open`
+## R-058 — The suite goes red the moment the backlog has no open item · `modernise` · `open`
+
+**Impact:** none visible. Without it, clearing the queue (which is the goal) turns every gate red, including the daily merge check.
+
+**Fails when:** `REFACTOR_BACKLOG.md` has no open item in the main list. `scripts/pick-model.test.js:50`, *"reads the real backlog to an item with a known class"*, asserts `topmostEligible(...)` is not null, so an empty queue fails with `expected null not to be null`. Fix: when the result is null, assert the backlog has no eligible header (parse it independently), and keep the class check for a non-null result; or pin a fixture copy. Found 2026-11-29 when R-057 was the last open item.
+
+## R-057 — KeyPath's "PIN … can be forgotten" test fails about once in a few hundred runs · `modernise` · `done 2026-11-29`
 
 **Impact:** none visible. Without it, an unrelated PR's gates, or the daily merge check, go red at random.
 
