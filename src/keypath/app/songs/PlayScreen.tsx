@@ -266,7 +266,9 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
    */
   const { updateSetting } = useApp()
   const [invite, setInvite] = useState(false)
-  const inviteFits = !written && settings.onWrong === 'wait' && !span && phase === 'setup'
+  // Not tied to the part chosen: the setup opens on the first part not learnt yet, and a song can
+  // have three stars with parts still to go (her imported songs). Yes moves her to the whole song.
+  const inviteFits = !written && settings.onWrong === 'wait' && phase === 'setup'
   useEffect(() => {
     if (!inviteFits || !profileId || askedAlready(profileId)) return
     let live = true
@@ -285,12 +287,15 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
       if (!profileId) return
       void log.add(profileId, { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: a === 'yes', songId: song.id, step: INVITE_STEP })
       if (a === 'yes') {
+        // A part always waits: in time means the whole song.
+        const whole = steps.find((x) => x.kind === 'whole')
+        if (whole) setPartId(whole.id)
         void updateSetting('onWrong', 'show')
         celebrate('stepPassed')
       }
       if (a === 'never') void new IntroRepo(store).dismiss(profileId, 'inTime')
     },
-    [profileId, log, song.id, updateSetting, store],
+    [profileId, log, song.id, updateSetting, store, steps],
   )
   /** The middle-C check is done once per visit; the next part starts straight away. */
   const shiftKnown = useRef(false)

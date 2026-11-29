@@ -1153,7 +1153,9 @@ added songs in parts, which the song list didn't show.
 
 - **"Want to play along with the music?"** (`songs/TimeInvite.tsx`). Asked as a song's setup
   opens, on a song she has three stars on (any hands), while she is in Wait for it with the
-  falling notes, on the whole song. Trying the moving music first on a song she knows is fun; on
+  falling notes. Whatever part is chosen: the setup opens on the first part not learnt, and her
+  imported songs have three stars with parts still to go, so *Yes* also moves her to the whole
+  song (a part always waits). Trying the moving music first on a song she knows is fun; on
   a new one it is frustrating, so new songs never ask. Two small lanes of falling notes show the
   difference: the note stops on the line (🐢 Wait for it) or keeps going through it (🚂 In time).
   Three answers: *Yes, let's try!* sets On a wrong note to Show it, with confetti; *Wait for it is

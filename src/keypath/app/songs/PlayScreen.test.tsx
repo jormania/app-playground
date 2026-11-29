@@ -772,6 +772,23 @@ describe('Play screen: asked at the start, and where she stopped', () => {
     expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('wait')
   })
 
+  it('asks on a song with three stars and parts still to learn, and Yes plays the whole song', async () => {
+    const store = memoryStore()
+    const profiles = new ProfileRepo(store)
+    const p = await profiles.create('Nora', '🐺')
+    await profiles.setCurrent(p.id)
+    await profiles.saveSettings(p.id, { ...DEFAULT_PROFILE_SETTINGS, onWrong: 'wait' })
+    await threeStars('starter:ode')(store, p.id)
+    history.replaceState(null, '', '#/play/starter%3Aode')
+    render(<Shell store={store} />)
+    const card = await screen.findByRole('dialog', { name: 'Want to play along with the music?' })
+    // The setup opened on part 1, which always waits.
+    const chips = () => within(screen.getByRole('group', { name: 'Parts', hidden: true })).getAllByRole('button', { hidden: true })
+    expect(chips()[0].getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(card).getByRole('button', { name: /Yes, let’s try/ }))
+    await waitFor(() => expect(chips().at(-1)!.getAttribute('aria-pressed')).toBe('true'))
+  })
+
   it('“Don’t show this again” is kept for this player, and leaves Wait for it on', async () => {
     const { store, profileId } = await withSong(THREE, threeStars('Three notes'))
     const card = await screen.findByRole('dialog', { name: 'Want to play along with the music?' })
