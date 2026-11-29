@@ -1145,6 +1145,21 @@ the notes already had time limits; "Connect" on the setup screens reads 4 px wid
 only because of its larger tap area. A sweep of every screen above, after the fixes: no sideways
 scroll, no hidden option, no page or console error.
 
+### Sessions that were moments away (2026-11-29)
+
+Her second log said 40 sessions in 87 minutes, and only 10 of them began by opening a door. A
+session ended whenever KeyPath was hidden, and every return started a new one: the phone's file
+picker when adding a song (she added 16), a glance at another app, the screen going dark. The
+time was right; the count wasn't. Worse, the door she was in closed with the session and wasn't
+reopened on return, so her Songs time stopped counting after each such moment until she opened a
+door again from Home.
+
+Read back now (`summarise`, `RESUME_MS`): a return within ten minutes is the same sitting, and
+the door she was in goes on counting. After a longer break it is a new session, and the door waits
+to be opened again (KeyPath may then open afresh on Home). The log itself is unchanged, and still
+records an end whenever KeyPath is hidden, since the phone may close it unseen; so her existing
+log reads right too.
+
 ### A string of days, and Progress with some colour (2026-11-27)
 
 KeyPath was built without a streak on purpose (§10, and the roadmap's "Left out on purpose"): a

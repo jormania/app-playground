@@ -126,6 +126,39 @@ describe('summarise', () => {
     expect(k).toEqual({ setupsDone: 1, setupsLeft: 3, leftAt: { allow: 2, plug: 1 }, lostMidSong: 0 })
   })
 
+  it('counts KeyPath hidden for a moment (a song file picked, another app glanced at) as the same sitting', () => {
+    const s = summarise(
+      log(
+        ['2026-11-29T15:00:00', { type: 'session_start' }],
+        ['2026-11-29T15:00:10', { type: 'door_opened', door: 'songs' }],
+        // The phone's file picker, to add a song: hidden for half a minute, twice.
+        ['2026-11-29T15:02:00', { type: 'session_end', durationMs: 120_000 }],
+        ['2026-11-29T15:02:30', { type: 'session_start' }],
+        ['2026-11-29T15:05:00', { type: 'session_end', durationMs: 150_000 }],
+        ['2026-11-29T15:05:20', { type: 'session_start' }],
+        ['2026-11-29T15:10:20', { type: 'session_end', durationMs: 300_000 }],
+      ),
+    )
+    expect(s.sessions).toBe(1)
+    // Songs counted all through, still in Songs after each return (1.8 + 2.5 + 5 min); the half-minutes away aren't.
+    expect(s.doors.songs).toEqual({ opens: 1, firstOpens: 1, minutes: 9.3 })
+  })
+
+  it('makes a new sitting after a real break, where the door waits to be opened again', () => {
+    const s = summarise(
+      log(
+        ['2026-11-29T15:00:00', { type: 'session_start' }],
+        ['2026-11-29T15:00:00', { type: 'door_opened', door: 'songs' }],
+        ['2026-11-29T15:04:00', { type: 'session_end', durationMs: 240_000 }],
+        // An hour later, back on the same song.
+        ['2026-11-29T16:04:00', { type: 'session_start' }],
+        ['2026-11-29T16:07:00', { type: 'session_end', durationMs: 180_000 }],
+      ),
+    )
+    expect(s.sessions).toBe(2)
+    expect(s.doors.songs.minutes).toBe(4)
+  })
+
   it('is empty, not broken, for a player with no log yet', () => {
     expect(summarise([])).toMatchObject({ from: null, sessions: 0, days: [], cameBackNextDay: 0 })
   })

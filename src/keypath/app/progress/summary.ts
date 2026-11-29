@@ -36,6 +36,7 @@ export interface ProgressSummary {
   /** Local dates (YYYY-MM-DD) of the first and last event. */
   from: string | null
   to: string | null
+  /** Sittings: KeyPath back on the screen within RESUME_MS of being hidden counts with the one before. */
   sessions: number
   minutes: number
   /** Local dates she practised on: a song, a step, a game or a take (PRACTICE_TYPES), not just KeyPath opened. */
@@ -68,6 +69,9 @@ const nextDay = (date: string) => {
 
 const minutes = (ms: number) => Math.round((ms / 60000) * 10) / 10
 
+/** Back within this long after KeyPath was hidden, it is the same sitting (ms). */
+export const RESUME_MS = 10 * 60_000
+
 export function summarise(records: readonly LogRecord[]): ProgressSummary {
   const doors = Object.fromEntries(DOORS.map((d) => [d, { opens: 0, firstOpens: 0, minutes: 0 }])) as Record<Door, DoorStats>
   const songs = new Map<string, SongStats>()
@@ -96,6 +100,8 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
   let sessionMs = 0
   let firstDoorTaken = true
   let open: { door: Door; since: number } | null = null
+  /** When the last session ended, and the door she was in then: KeyPath comes back to the same screen. */
+  let lastEnd: { at: number; door: Door | null } | null = null
   const closeDoor = (at: number) => {
     if (open) doors[open.door].minutes += (at - open.since) / 60000
     open = null
@@ -111,12 +117,25 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
       continue
     }
     switch (r.type) {
-      case 'session_start':
+      case 'session_start': {
         closeDoor(t)
-        s.sessions++
-        firstDoorTaken = false
+        // KeyPath hidden for a moment (the phone's file picker when adding a song, a glance at
+        // another app, the screen going dark) is the same sitting, not a new one: back within
+        // RESUME_MS, it carries on. A session is still logged as ended whenever KeyPath is hidden,
+        // since the phone may close it unseen; it is only read back here as one.
+        const resumed = lastEnd !== null && t - lastEnd.at <= RESUME_MS
+        if (!resumed) {
+          s.sessions++
+          firstDoorTaken = false
+        }
+        // Back from a moment away, she is on the screen she left: that door's time goes on. After
+        // a real break KeyPath may open afresh on Home, so the door waits to be opened again.
+        else if (lastEnd?.door) open = { door: lastEnd.door, since: t }
+        lastEnd = null
         break
+      }
       case 'session_end':
+        lastEnd = { at: t, door: open?.door ?? null }
         closeDoor(t)
         sessionMs += r.durationMs
         break
