@@ -10,6 +10,7 @@ import { byLevel, levelOf, ratedLevel, type Level } from './level'
 import { EasyPick, KeyPick, LEVEL_NAME, LevelPick, SongFacts } from './SongFacts'
 import { FILTER_FROM, filterSongs, isFiltering, NO_FILTER, type SongFilter } from './filter'
 import { playedWhen, songProgress, type SongProgress } from './songProgress'
+import { partsDone, PartsRepo } from './parts'
 import styles from './songs.module.css'
 
 /** The Songs door: the starter pack, then the family's own songs, then "Add a song". Each with her stars and when she last played it. */
@@ -23,6 +24,8 @@ export function SongsHome() {
   const [draft, setDraft] = useState('')
   const [sure, setSure] = useState(false)
   const [filter, setFilter] = useState<SongFilter>(NO_FILTER)
+  /** The parts she has learnt, every song and hands, keyed `songId|practice`. */
+  const [parts, setParts] = useState<Record<string, string[]>>({})
 
   useEffect(() => {
     void library.list(settings.language).then(setEntries)
@@ -30,6 +33,17 @@ export function SongsHome() {
   useEffect(() => {
     if (profile) void log.read(profile.id).then((r) => setProgress(songProgress(r)))
   }, [log, profile])
+  useEffect(() => {
+    if (profile) void new PartsRepo(store).all(profile.id).then(setParts)
+  }, [store, profile])
+  const partsOf = useMemo(() => {
+    const out = new Map<string, { done: number; total: number }>()
+    for (const e of entries ?? []) {
+      const d = partsDone(e.song, parts)
+      if (d) out.set(e.song.id, d)
+    }
+    return out
+  }, [entries, parts])
 
   if (!entries) return null
   // Easiest first, so the list itself is a way up.
@@ -92,6 +106,7 @@ export function SongsHome() {
 
   const item = (e: LibraryEntry, editable: boolean) => {
     const p = progress.get(e.song.id)
+    const pp = partsOf.get(e.song.id)
     return (
       <li key={e.song.id} className={styles.songRow}>
         <button type="button" className={styles.songItem} onClick={() => navigate({ name: 'play', songId: e.song.id })}>
@@ -107,6 +122,14 @@ export function SongsHome() {
                   </span>
                 )}
                 <span>{when(p.lastPlayed)}</span>
+              </span>
+            )}
+            {pp && (
+              <span className={styles.songParts} data-all={pp.done === pp.total || undefined}>
+                <span className={styles.songPartsBar} aria-hidden>
+                  <span style={{ width: `${Math.round((pp.done / pp.total) * 100)}%` }} />
+                </span>
+                <span>{pp.done === pp.total ? t('songPartsAll', { total: pp.total }) : t('songParts', { done: pp.done, total: pp.total })}</span>
               </span>
             )}
           </span>

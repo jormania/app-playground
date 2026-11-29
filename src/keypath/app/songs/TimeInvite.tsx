@@ -1,0 +1,117 @@
+import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { Button } from '../../../ds'
+import { useApp } from '../context'
+import type { LogRecord } from '../log'
+import { localDate } from '../progress/summary'
+import styles from './timeInvite.module.css'
+
+// "Play along with the music?", asked at the start of a song she already plays
+// with three stars while she is still in Wait for it (KEYPATH_TUTOR.md, "Asked at
+// the start"). The report's own invitation sits under the stars, after the song,
+// and she skipped past it every time; this one is asked before she plays, once,
+// in words a nine-year-old reads in a breath, with a picture of the difference.
+// Three answers: yes; Wait for it is perfect (asked again in a week); and don't
+// ask again (kept per player with the first-look cards).
+
+/** Where an answer to this card is logged: a `suggestion` record with this step. */
+export const INVITE_STEP = 'songStart'
+/** After "Wait for it is perfect", a week before asking again. */
+export const INVITE_AGAIN_DAYS = 7
+
+/** Asked once a visit at most, whatever the song: a second song straight after isn't asked again. */
+const askedThisVisit = new Set<string>()
+export const markAsked = (profileId: string) => askedThisVisit.add(profileId)
+export const askedAlready = (profileId: string) => askedThisVisit.has(profileId)
+/** For tests: a fresh visit. */
+export const forgetAsked = () => askedThisVisit.clear()
+
+/**
+ * Whether to ask on this song: three stars on it from a finished run, and no answer
+ * to this card in the last week. The rest (Wait for it, falling notes, the whole
+ * song, not turned off) the screen knows.
+ */
+export function inviteDue(records: readonly LogRecord[], songId: string, now: Date = new Date()): boolean {
+  let three = false
+  let lastAnswer: string | null = null
+  for (const r of records) {
+    if (r.type === 'song_finished' && r.songId === songId && r.stars >= 3) three = true
+    if (r.type === 'suggestion' && r.step === INVITE_STEP && (lastAnswer === null || r.at > lastAnswer)) lastAnswer = r.at
+  }
+  if (!three) return false
+  if (lastAnswer === null) return true
+  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - INVITE_AGAIN_DAYS, 12)
+  return localDate(lastAnswer) <= localDate(since.toISOString())
+}
+
+export type InviteAnswer = 'yes' | 'notNow' | 'never'
+
+/** The card: a title, the two ways side by side as pictures, and three answers. */
+export function TimeInvite({ open, onAnswer }: { open: boolean; onAnswer: (a: InviteAnswer) => void }) {
+  const { t } = useApp()
+  const yes = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (open) yes.current?.focus({ preventScroll: true })
+  }, [open])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onAnswer('notNow')
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, onAnswer])
+  if (!open) return null
+  return createPortal(
+    <div className={styles.backdrop}>
+      <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="invite-title" aria-describedby="invite-ways">
+        <span className={styles.icon} aria-hidden>
+          🎶
+        </span>
+        <h2 id="invite-title" className={styles.title}>
+          {t('inviteTitle')}
+        </h2>
+        <p className={styles.lead}>{t('inviteLead')}</p>
+        <div id="invite-ways" className={styles.ways}>
+          <figure className={styles.way} data-way="wait">
+            <Lane />
+            <figcaption>
+              <strong>🐢 {t('inviteWaitName')}</strong>
+              <span>{t('inviteWaitLine')}</span>
+            </figcaption>
+          </figure>
+          <figure className={styles.way} data-way="time">
+            <Lane />
+            <figcaption>
+              <strong>🚂 {t('inviteTimeName')}</strong>
+              <span>{t('inviteTimeLine')}</span>
+            </figcaption>
+          </figure>
+        </div>
+        <p className={styles.small}>{t('inviteBack')}</p>
+        <div className={styles.actions}>
+          <Button ref={yes} onClick={() => onAnswer('yes')}>
+            {t('inviteYes')}
+          </Button>
+          <Button variant="outline" onClick={() => onAnswer('notNow')}>
+            {t('inviteNotNow')}
+          </Button>
+          <Button variant="ghost" onClick={() => onAnswer('never')}>
+            {t('introNever')}
+          </Button>
+        </div>
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
+/** A little lane of falling notes over a line: in Wait for it they stop at the line, in time they carry on. Drawn, not read out. */
+function Lane() {
+  return (
+    <span className={styles.lane} aria-hidden>
+      <span className={styles.note} />
+      <span className={styles.note} />
+      <span className={styles.note} />
+      <span className={styles.line} />
+    </span>
+  )
+}

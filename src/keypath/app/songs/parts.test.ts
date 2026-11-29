@@ -4,7 +4,7 @@ import { songOf } from '../../engine/testing/songs'
 import { STARTER_PACK, starterSong } from '../../engine/starterPack'
 import { memoryStore } from '../store'
 import { barSpan } from '../../engine'
-import { nextStep, partPassed, partSteps, phraseSong, phraseStarts, PartsRepo, rangeSong } from './parts'
+import { nextStep, partPassed, partsDone, partSteps, phraseSong, phraseStarts, PartsRepo, rangeSong } from './parts'
 
 const starter = (id: string) => starterSong(STARTER_PACK.find((s) => s.id === `starter:${id}`)!)
 
@@ -92,5 +92,20 @@ describe('songs in parts', () => {
     await repo.pass('nora', 'starter:ode', 'right', 'whole')
     // All learnt: the whole song stays the one to play.
     expect(nextStep(steps, await repo.get('nora', 'starter:ode', 'right'))?.id).toBe('whole')
+  })
+})
+
+describe('parts learnt, for the song list', () => {
+  const ode = starterSong(STARTER_PACK.find((s) => s.id === 'starter:ode')!, 'en')
+  it('counts the parts learnt of all the steps, on the hands she has got furthest with', () => {
+    const right = partSteps(ode, 'right')
+    expect(partsDone(ode, {})).toBeNull()
+    expect(partsDone(ode, { [`${ode.id}|right`]: [right[0].id] })).toEqual({ done: 1, total: right.length })
+    const all = { [`${ode.id}|right`]: [right[0].id], [`${ode.id}|left`]: partSteps(ode, 'left').map((s) => s.id) }
+    const left = partSteps(ode, 'left')
+    if (left.length) expect(partsDone(ode, all)).toEqual({ done: left.length, total: left.length })
+  })
+  it('ignores ids that are no longer steps of the song', () => {
+    expect(partsDone(ode, { [`${ode.id}|right`]: ['p99'] })).toBeNull()
   })
 })

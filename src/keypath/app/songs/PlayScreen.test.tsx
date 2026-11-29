@@ -11,6 +11,8 @@ import { SongLibrary } from './library'
 import { PartsRepo } from './parts'
 import { SetupRepo } from './setup'
 import { TakeRepo } from '../studio/takes'
+import { IntroRepo } from '../screens/IntroCard'
+import { forgetAsked } from './TimeInvite'
 
 vi.mock('../../App', () => ({ default: () => <div>probe screen</div> }))
 // No OfflineAudioContext here: the sound file's rendering has its own tests (studio/audioExport.test.ts).
@@ -38,6 +40,7 @@ const midi = (type: 'noteon' | 'noteoff', note: number, channel = 1, velocity = 
 
 beforeEach(() => {
   yamaha = null
+  forgetAsked()
 })
 afterEach(cleanup)
 
@@ -720,5 +723,82 @@ describe('Play screen: the setup console', () => {
     expect(screen.getByRole('radio', { name: 'Written' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('button', { name: 'Part 2' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Play Part 2' })).toBeTruthy()
+  })
+})
+
+describe('Play screen: asked at the start, and where she stopped', () => {
+  // Two bars: four notes in the first, two in the second.
+  const SIX = songOf([[60, 0], [62, 500], [64, 1000], [65, 1500], [67, 2000], [65, 2500]], 'Six notes')
+  async function withSong(song = THREE, seed?: (store: KeyValueStore, id: string) => Promise<void>) {
+    const store = memoryStore()
+    const profiles = new ProfileRepo(store)
+    const p = await profiles.create('Nora', '🐺')
+    await profiles.setCurrent(p.id)
+    await profiles.saveSettings(p.id, { ...DEFAULT_PROFILE_SETTINGS, onWrong: 'wait' })
+    await new SongLibrary(store).add(song)
+    if (seed) await seed(store, p.id)
+    history.replaceState(null, '', `#/play/${encodeURIComponent(song.id)}`)
+    render(<Shell store={store} />)
+    return { store, profileId: p.id }
+  }
+  const threeStars = (songId: string) => async (store: KeyValueStore, id: string) => {
+    await new EngagementLog(store).add(id, { type: 'song_finished', songId, practice: 'right', stars: 3, score: 1, hit: 3, total: 3, wrong: 0 })
+  }
+
+  it('asks her to play along with the music on a song she has three stars on, and switches it on when she says yes', async () => {
+    const { store, profileId } = await withSong(THREE, threeStars('Three notes'))
+    const card = await screen.findByRole('dialog', { name: 'Want to play along with the music?' })
+    expect(within(card).getByText('The song stops and waits for you.')).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: /Yes, let’s try/ }))
+    await waitFor(async () => expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('show'))
+    expect((await events(store, profileId)).find((r) => r.type === 'suggestion')).toMatchObject({ setting: 'onWrong', to: 'show', accepted: true, step: 'songStart' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('doesn’t ask on a song without three stars, nor again within a week of “Wait for it is perfect”', async () => {
+    await withSong(THREE)
+    await screen.findByRole('button', { name: /Start/ })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    forgetAsked()
+    const { store, profileId } = await withSong(THREE, async (store, id) => {
+      await threeStars('Three notes')(store, id)
+      await new EngagementLog(store).add(id, { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: false, songId: 'Three notes', step: 'songStart' })
+    })
+    await screen.findByRole('button', { name: /Start/ })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('wait')
+  })
+
+  it('“Don’t show this again” is kept for this player, and leaves Wait for it on', async () => {
+    const { store, profileId } = await withSong(THREE, threeStars('Three notes'))
+    const card = await screen.findByRole('dialog', { name: 'Want to play along with the music?' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Don’t show this again' }))
+    await waitFor(async () => expect(await new IntroRepo(store).dismissed(profileId)).toContain('inTime'))
+    expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('wait')
+  })
+
+  it('after Stop part-way, offers the bar she stopped in, and practises it', async () => {
+    await withSong(SIX)
+    fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
+    tap(target()!) // middle C
+    await playThrough([60, 62, 64, 65])
+    await waitFor(() => expect(Number(target()?.getAttribute('data-pitch'))).toBe(67))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(await screen.findByText('Tricky bit at bar 2?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Practise bar 2' }))
+    expect(await screen.findByText('Play it clean: every note, no wrong key.')).toBeTruthy()
+  })
+
+  it('offers nothing when she stopped before playing much', async () => {
+    await withSong(SIX)
+    fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
+    tap(target()!)
+    await playThrough([60])
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    await screen.findByRole('button', { name: /Start/ })
+    expect(screen.queryByText(/Tricky bit/)).toBeNull()
   })
 })

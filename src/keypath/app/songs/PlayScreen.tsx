@@ -44,6 +44,8 @@ import { recordingToWav } from '../studio/audioExport'
 import { saveFile } from '../studio/saveFile'
 import { TakeRepo } from '../studio/takes'
 import { useOnce } from '../useOnce'
+import { IntroRepo } from '../screens/IntroCard'
+import { askedAlready, inviteDue, INVITE_STEP, markAsked, TimeInvite, type InviteAnswer } from './TimeInvite'
 
 type Phase = 'setup' | 'ready' | 'playing' | 'paused' | 'report' | 'loopBreak' | 'loopDone' | 'partDone'
 /** The phases after a run, when nothing is asked of her. */
@@ -258,6 +260,38 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
   const showFingers = settings.fingers && !(settings.fingersFade && learnt.has('whole'))
   /** A part short of the whole song: played on its own, always in "Wait for it". */
   const span = part && part.kind !== 'whole' ? part : null
+  /**
+   * "Play along with the music?": asked as the setup opens, on a song she already has three
+   * stars on, while she is still in Wait for it with the falling notes (TimeInvite.tsx).
+   */
+  const { updateSetting } = useApp()
+  const [invite, setInvite] = useState(false)
+  const inviteFits = !written && settings.onWrong === 'wait' && !span && phase === 'setup'
+  useEffect(() => {
+    if (!inviteFits || !profileId || askedAlready(profileId)) return
+    let live = true
+    void Promise.all([log.read(profileId), new IntroRepo(store).dismissed(profileId)]).then(([records, off]) => {
+      if (!live || off.includes('inTime') || askedAlready(profileId) || !inviteDue(records, song.id)) return
+      markAsked(profileId)
+      setInvite(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [inviteFits, profileId, log, store, song.id])
+  const answerInvite = useCallback(
+    (a: InviteAnswer) => {
+      setInvite(false)
+      if (!profileId) return
+      void log.add(profileId, { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: a === 'yes', songId: song.id, step: INVITE_STEP })
+      if (a === 'yes') {
+        void updateSetting('onWrong', 'show')
+        celebrate('stepPassed')
+      }
+      if (a === 'never') void new IntroRepo(store).dismiss(profileId, 'inTime')
+    },
+    [profileId, log, song.id, updateSetting, store],
+  )
   /** The middle-C check is done once per visit; the next part starts straight away. */
   const shiftKnown = useRef(false)
   const heldKeys = useRef(new HeldKeys())
@@ -637,6 +671,7 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     })
   }, [])
   const listen = () => {
+    setStuckBar(null)
     if (listening) return stopListening()
     const take = {
       ms: Math.round(playing.durationMs / tempo) + 300,
@@ -830,9 +865,17 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     const j = judge.current
     // Stopped only counts while a run is under way: Stop after a part is learnt, or from the
     // middle-C check after an earlier run, leaves nothing unfinished (Progress, the weekly note).
-    if (j && profileId && (phaseRef.current === 'playing' || phaseRef.current === 'paused')) {
+    const underWay = j && (phaseRef.current === 'playing' || phaseRef.current === 'paused')
+    if (j && underWay && profileId) {
       const s = j.summary()
       void log.add(profileId, { type: 'song_abandoned', songId: song.id, practice, hit: s.results.filter((r) => r.outcome === 'hit').length, total: s.total })
+    }
+    // Where she stopped, to offer that bar on its own (only once she had played something there or before it).
+    const bar = j && underWay ? stoppedAt(j) : null
+    setStuckBar(bar)
+    if (bar !== null) {
+      setBarPick(bar)
+      setToPick(bar)
     }
     judge.current = null
     tryRec.current = null
@@ -850,6 +893,28 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     setPhase('playing')
   }
 
+  /**
+   * The bar she stopped in, if it is worth offering: some notes played already, the run not
+   * at its very start, and a bar with notes for these hands. Wait for it: the bar of the step
+   * it is waiting on; moving: the bar playing when she tapped Stop.
+   */
+  const stoppedAt = (j: Judge): number | null => {
+    const hit = j.summary().results.filter((r) => r.outcome === 'hit').length
+    if (hit < 3) return null
+    const at = j.mode === 'running' ? barAtTime(j.songTime(performance.now())) : (j.currentStep?.notes[0]?.bar ?? null)
+    if (at === null) return null
+    // A pickup (printed as bar 0) is practised with the bar it leads into.
+    const raw = at === 0 && barName(song, 0) === '0' ? 1 : at
+    return songNotes.some((n) => n.bar === raw) ? raw : null
+  }
+  /** "Stuck at bar 12?": the bar she stopped in, offered on its own as the setup comes back. */
+  const [stuckBar, setStuckBar] = useState<number | null>(null)
+  const practiseStuck = () => {
+    if (stuckBar === null) return
+    const bar = stuckBar
+    setStuckBar(null)
+    practiseBarFromSetup(bar, bar + 1)
+  }
   const practiseBar = (bar: number, to = bar + 1) => morph(() => beginLoop(bar, to))
   /** From the setup: straight in once middle C has been found this visit, else ask for it first. */
   const practiseBarFromSetup = (from: number, to: number) => {
@@ -885,6 +950,7 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
   /** From the setup or the report: straight in once middle C has been found this visit, else ask for it. */
   const go = () =>
     morph(() => {
+      setStuckBar(null)
       stopListening()
       stopHearing()
       if (shiftKnown.current) startJudge(playing, playSettings, performance.now(), part)
@@ -966,6 +1032,25 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
       */}
       {phase === 'setup' && !listening && (
         <section className={con.setup} aria-label={t('setupLabel')}>
+          {stuckBar !== null && (
+            <div className={styles.stuckOffer} role="status">
+              <span className={styles.stuckIcon} aria-hidden>
+                🔁
+              </span>
+              <span className={styles.stuckText}>
+                <strong>{t('stuckTitle', { bar: barName(song, stuckBar) })}</strong>
+                <span>{t('stuckLine')}</span>
+              </span>
+              <span className={styles.stuckActions}>
+                <Button size="sm" onClick={practiseStuck}>
+                  {t('stuckPractise', { bar: barName(song, stuckBar) })}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setStuckBar(null)}>
+                  {t('stuckNo')}
+                </Button>
+              </span>
+            </div>
+          )}
           <div className={con.console}>
           <div className={con.settings}>
             {hasLeft && (
@@ -1130,6 +1215,8 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
           </div>
         </section>
       )}
+
+      <TimeInvite open={invite && inviteFits && !listening} onAnswer={answerInvite} />
 
       {listening && output.phoneMuted && (
         <div className={styles.prompt} role="status">

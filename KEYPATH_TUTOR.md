@@ -1145,6 +1145,29 @@ the notes already had time limits; "Connect" on the setup screens reads 4 px wid
 only because of its larger tap area. A sweep of every screen above, after the fixes: no sideways
 scroll, no hidden option, no page or console error.
 
+### Asked at the start, the bar she stopped in, parts in the list (2026-11-29)
+
+From her second log: the report's invitation to play in time was offered under the stars and
+skipped every time; she stopped songs often and never practised a bar on its own; and she learns
+added songs in parts, which the song list didn't show.
+
+- **"Want to play along with the music?"** (`songs/TimeInvite.tsx`). Asked as a song's setup
+  opens, on a song she has three stars on (any hands), while she is in Wait for it with the
+  falling notes, on the whole song. Trying the moving music first on a song she knows is fun; on
+  a new one it is frustrating, so new songs never ask. Two small lanes of falling notes show the
+  difference: the note stops on the line (🐢 Wait for it) or keeps going through it (🚂 In time).
+  Three answers: *Yes, let's try!* sets On a wrong note to Show it, with confetti; *Wait for it is
+  perfect* is asked again after a week; *Don't show this again* is kept per player with the
+  first-look cards (`IntroRepo`, id `inTime`). At most once a visit. Each answer is a
+  `suggestion` record with `step: 'songStart'`, so Progress counts it with the others.
+- **The bar she stopped in** (`PlayScreen`, `stoppedAt`). Stop part-way, after three notes or
+  more, and the setup comes back with "Tricky bit at bar 12?" and *Practise bar 12*, the bar
+  Wait for it was waiting on (or, moving, the bar playing). The practice range is set to it too.
+  A pickup goes with the bar it leads into.
+- **Parts in the song list** (`partsDone`). Under a song's stars, a short bar and "13 of 14
+  parts", counting every step (phrases, joins, the whole song) on the hands she has got furthest
+  with; gold and "All 14 parts learnt" once done.
+
 ### Sessions that were moments away (2026-11-29)
 
 Her second log said 40 sessions in 87 minutes, and only 10 of them began by opening a door. A

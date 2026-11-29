@@ -8,6 +8,8 @@ import { EngagementLog } from '../log'
 import { ProfileRepo } from '../profiles'
 import { memoryStore } from '../store'
 import { SongLibrary } from './library'
+import { PartsRepo, partSteps } from './parts'
+import { STARTER_PACK, starterSong } from '../../engine/starterPack'
 
 vi.mock('../../App', () => ({ default: () => <div>probe screen</div> }))
 // No keyboard: the screen's keys are all she has.
@@ -240,5 +242,24 @@ describe('Songs, for everyday use', () => {
     const wideKeys = [...document.querySelectorAll('[aria-pressed]')].length
     expect(narrow).toBe(13) // C4 to C5
     expect(wideKeys).toBe(37) // C3 to C6, middle C in the first half
+  })
+})
+
+describe('Songs: parts learnt in the list', () => {
+  it('shows how many parts of a song she has learnt, and when it is all of them', async () => {
+    const { store, profileId, go } = await setUp('#/door/songs')
+    const ode = starterSong(STARTER_PACK.find((x) => x.id === 'starter:ode')!, 'en')
+    const steps = partSteps(ode, 'right')
+    const parts = new PartsRepo(store)
+    await parts.pass(profileId, ode.id, 'right', steps[0].id)
+    go()
+    const row = await screen.findByRole('button', { name: /^Ode to Joy/ })
+    await waitFor(() => expect(row.textContent).toContain(`1 of ${steps.length} parts`))
+    cleanup()
+    for (const x of steps) await parts.pass(profileId, ode.id, 'right', x.id)
+    go()
+    const again = await screen.findByRole('button', { name: /^Ode to Joy/ })
+    await waitFor(() => expect(again.textContent).toContain(`All ${steps.length} parts learnt`))
+    expect(screen.getByRole('button', { name: /^Twinkle/ }).textContent).not.toContain('parts')
   })
 })

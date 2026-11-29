@@ -121,6 +121,27 @@ export function nextStep(steps: readonly PartStep[], learnt: ReadonlySet<string>
   return steps.find((s) => !learnt.has(s.id)) ?? steps[steps.length - 1] ?? null
 }
 
+const PRACTICES: readonly Practice[] = ['right', 'left', 'both']
+
+/**
+ * For the song list: how far through the parts she is, on the hands she has got
+ * furthest with (each hand's parts are learnt separately). Null until a part is
+ * learnt, or for a song too short to split.
+ */
+export function partsDone(song: Song, all: Readonly<Record<string, readonly string[]>>): { done: number; total: number } | null {
+  let best: { done: number; total: number } | null = null
+  for (const practice of PRACTICES) {
+    const learnt = all[`${song.id}|${practice}`]
+    if (!learnt?.length) continue
+    const steps = partSteps(song, practice)
+    if (steps.length === 0) continue
+    const have = new Set(learnt)
+    const done = steps.filter((s) => have.has(s.id)).length
+    if (done > 0 && (!best || done / steps.length > best.done / best.total)) best = { done, total: steps.length }
+  }
+  return best
+}
+
 /** Which parts each player has learnt, song by song and by hands (right, left, both are learnt separately). */
 export class PartsRepo {
   constructor(private readonly store: KeyValueStore) {}
@@ -143,7 +164,7 @@ export class PartsRepo {
     })
   }
 
-  /** Every song this player is learning in parts, with what's learnt: for Today's pick. */
+  /** Every song this player is learning in parts, with what's learnt: for Today's pick and the song list. */
   async all(profileId: string): Promise<Record<string, string[]>> {
     return (await this.store.get<Record<string, string[]>>(K.parts(profileId))) ?? {}
   }

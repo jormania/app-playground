@@ -728,6 +728,24 @@ export const en = {
   jFingerLeftLit: 'Left hand, finger {n}: that’s {note}.',
   jFingerRight: 'Right hand, finger {n}.',
   jFingerLeft: 'Left hand, finger {n}.',
+  // The play-in-time invitation at a song's start (songs/TimeInvite.tsx): words a nine-year-old reads in a breath.
+  inviteTitle: 'Want to play along with the music?',
+  inviteLead: 'You play this song really well! Now try it the way real songs go.',
+  inviteWaitName: 'Wait for it',
+  inviteWaitLine: 'The song stops and waits for you.',
+  inviteTimeName: 'In time',
+  inviteTimeLine: 'The music keeps going. A wrong key just flashes. Keep playing!',
+  inviteBack: 'You can switch back in Settings any time.',
+  inviteYes: 'Yes, let’s try! 🎉',
+  inviteNotNow: 'Wait for it is perfect',
+  // After Stop: the bar she stopped in, on its own.
+  stuckTitle: 'Tricky bit at bar {bar}?',
+  stuckLine: 'Play just that bar a few times, until it sounds clean.',
+  stuckPractise: 'Practise bar {bar}',
+  stuckNo: 'No, thanks',
+  // Parts learnt, in the song list.
+  songParts: '{done} of {total} parts',
+  songPartsAll: 'All {total} parts learnt',
 } as const
 
 export type StringKey = keyof typeof en
