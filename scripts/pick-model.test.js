@@ -47,9 +47,17 @@ describe('topmostEligible', () => {
     expect(topmostEligible(md)).toEqual({ id: 'R-050', cls: 'visual', state: 'open' });
   });
 
-  it('reads the real backlog to an item with a known class', () => {
-    const item = topmostEligible(readFileSync(resolve(REPO, 'REFACTOR_BACKLOG.md'), 'utf8'));
-    expect(item).not.toBeNull();
+  it('reads the real backlog to an item with a known class, or finds it empty', () => {
+    const md = readFileSync(resolve(REPO, 'REFACTOR_BACKLOG.md'), 'utf8');
+    const item = topmostEligible(md);
+    if (item === null) {
+      // An empty queue is the goal, not a failure: confirm independently that
+      // no main-list header (above `## Proposed`) is still open.
+      const main = md.split(/^##\s+Proposed\b/m)[0];
+      const open = main.split('\n').filter((l) => /^## [A-Z]+-\w+ .*`open`/.test(l) && !/not agent-executable/i.test(l));
+      expect(open).toEqual([]);
+      return;
+    }
     expect(['refactor', 'modernise', 'qol', 'visual']).toContain(item.cls);
   });
 });

@@ -54,7 +54,7 @@ wording is gone.)
 
 Anything under **`
 
-## R-058 — The suite goes red the moment the backlog has no open item · `modernise` · `open`
+## R-058 — The suite goes red the moment the backlog has no open item · `modernise` · `done 2026-11-30`
 
 **Impact:** none visible. Without it, clearing the queue (which is the goal) turns every gate red, including the daily merge check.
 
