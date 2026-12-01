@@ -1932,6 +1932,22 @@ passthrough, empty body → `{}`, network failure → 502. Handler untouched. St
 open: `clickdeck-pricing`, `clickdeck-studio-search`, `notion-photo-proxy`, `places`
 and `steam-search` (non-hltb modes) — one per run, `notion-photo-proxy.js` next.
 
+**`api/notion-photo-proxy.js` done 2026-12-01** — `api/_tests/notion-photo-proxy.test.js`,
+42 tests, real `_shared.js` guards, only `fetch` stubbed. Gates: 405, origin 403, the
+429 on the 21st call, and link-preview gated the same way. Default mode: 400 for a
+missing/array/unparseable url, the host allowlist refusing an arbitrary host, plain
+http, lookalike and suffix-match hosts and another S3 bucket without fetching; relay
+of S3 and `notion-static.com` bytes with the upstream content type (octet-stream
+fallback), upstream status passthrough, 413 above 8 MiB (exactly 8 MiB passes), 502
+on network failure. Link-preview: 400 for bad urls, non-http(s) and eight private
+hosts (including `169.254.169.254`), the UA/Accept/redirect/signal request shape,
+parsed OG metadata, an empty preview (200) for an error page, a non-HTML type, an
+unreachable host and the 6 s timeout, and the ~300 KB bounded read cancelling the
+stream. Each of six hand-made breakages of the handler (anchor, https check, SSRF
+check, read bound, timeout, size cap) turned at least one test red. Handler
+untouched. Still open: `clickdeck-pricing`, `clickdeck-studio-search`, `places` and
+`steam-search` (non-hltb modes) — one per run, `places.js` next.
+
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
 **Impact:** none visible. A branch list someone can read.
