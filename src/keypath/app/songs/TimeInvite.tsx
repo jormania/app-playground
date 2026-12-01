@@ -11,13 +11,17 @@ import styles from './timeInvite.module.css'
 // the start"). The report's own invitation sits under the stars, after the song,
 // and she skipped past it every time; this one is asked before she plays, once,
 // in words a nine-year-old reads in a breath, with a picture of the difference.
-// Three answers: yes; Wait for it is perfect (asked again in a week); and don't
-// ask again (kept per player with the first-look cards).
+// Three answers: yes, which puts this song alone in time (her setting for every
+// other song still waits); Wait for it is perfect (asked again in a week, or two
+// after she went back to Wait for it herself); and don't ask again (kept per
+// player with the first-look cards).
 
 /** Where an answer to this card is logged: a `suggestion` record with this step. */
 export const INVITE_STEP = 'songStart'
 /** After "Wait for it is perfect", a week before asking again. */
 export const INVITE_AGAIN_DAYS = 7
+/** After she tried in time and went back to Wait for it herself (on a song or in Settings), two weeks. */
+export const INVITE_AFTER_BACK_DAYS = 14
 
 /** Asked once a visit at most, whatever the song: a second song straight after isn't asked again. */
 const askedThisVisit = new Set<string>()
@@ -34,14 +38,17 @@ export const forgetAsked = () => askedThisVisit.clear()
 export function inviteDue(records: readonly LogRecord[], songId: string, now: Date = new Date()): boolean {
   let three = false
   let lastAnswer: string | null = null
+  let lastBack: string | null = null
   for (const r of records) {
     if (r.type === 'song_finished' && r.songId === songId && r.stars >= 3) three = true
     if (r.type === 'suggestion' && r.step === INVITE_STEP && (lastAnswer === null || r.at > lastAnswer)) lastAnswer = r.at
+    if (r.type === 'setting_changed' && r.key === 'onWrong' && r.to === 'wait' && r.from !== 'wait' && (lastBack === null || r.at > lastBack)) lastBack = r.at
   }
   if (!three) return false
-  if (lastAnswer === null) return true
-  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - INVITE_AGAIN_DAYS, 12)
-  return localDate(lastAnswer) <= localDate(since.toISOString())
+  const daysAgo = (n: number) => localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n, 12).toISOString())
+  if (lastAnswer !== null && localDate(lastAnswer) > daysAgo(INVITE_AGAIN_DAYS)) return false
+  if (lastBack !== null && localDate(lastBack) > daysAgo(INVITE_AFTER_BACK_DAYS)) return false
+  return true
 }
 
 export type InviteAnswer = 'yes' | 'notNow' | 'never'

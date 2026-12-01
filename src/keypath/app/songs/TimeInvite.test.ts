@@ -25,4 +25,10 @@ describe('the play-in-time invitation', () => {
     const report = { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: false, songId: 's1', at: at('2026-11-28') } as LogRecord
     expect(inviteDue([finished(3), report], 's1', now)).toBe(true)
   })
+  it('waits two weeks after she went back to Wait for it herself', () => {
+    const back = (d: string, songId?: string) => ({ type: 'setting_changed', key: 'onWrong', from: 'show', to: 'wait', ...(songId ? { songId } : {}), at: at(d) }) as LogRecord
+    expect(inviteDue([finished(3), back('2026-11-20')], 's1', now)).toBe(false)
+    expect(inviteDue([finished(3), back('2026-11-20', 's1')], 's1', now)).toBe(false)
+    expect(inviteDue([finished(3), back('2026-11-14')], 's1', now)).toBe(true)
+  })
 })

@@ -18,6 +18,11 @@ export interface SongSetup {
   speed: Speed
   /** Unset is falling, as every song was before the written view. */
   view?: NotesView
+  /**
+   * Played in time on this song, while her On a wrong note setting is Wait for it: chosen from the
+   * play-in-time card or the report, song by song, so a song she is still learning keeps waiting.
+   */
+  inTime?: boolean
 }
 
 /**
@@ -39,6 +44,7 @@ export class SetupRepo {
       practice: s.practice === 'left' || s.practice === 'both' ? s.practice : 'right',
       speed: SPEEDS.includes(s.speed as Speed) ? (s.speed as Speed) : '1',
       ...(s.view === 'written' ? { view: 'written' as const } : {}),
+      ...(s.inTime === true ? { inTime: true } : {}),
     }
   }
 

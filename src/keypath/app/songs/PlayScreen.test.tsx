@@ -745,14 +745,37 @@ describe('Play screen: asked at the start, and where she stopped', () => {
     await new EngagementLog(store).add(id, { type: 'song_finished', songId, practice: 'right', stars: 3, score: 1, hit: 3, total: 3, wrong: 0 })
   }
 
-  it('asks her to play along with the music on a song she has three stars on, and switches it on when she says yes', async () => {
+  it('asks her to play along with the music on a song she has three stars on, and puts that song in time when she says yes', async () => {
     const { store, profileId } = await withSong(THREE, threeStars('Three notes'))
     const card = await screen.findByRole('dialog', { name: 'Want to play along with the music?' })
     expect(within(card).getByText('The song stops and waits for you.')).toBeTruthy()
     fireEvent.click(within(card).getByRole('button', { name: /Yes, let’s try/ }))
-    await waitFor(async () => expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('show'))
-    expect((await events(store, profileId)).find((r) => r.type === 'suggestion')).toMatchObject({ setting: 'onWrong', to: 'show', accepted: true, step: 'songStart' })
+    // This song alone, at 75% for a first go; her setting for every other song still waits.
+    expect(await screen.findByText(/In time on this song/)).toBeTruthy()
+    expect(screen.getByRole('radio', { name: '75%' }).getAttribute('aria-checked')).toBe('true')
+    await waitFor(async () => expect(await new SetupRepo(store).get(profileId, 'Three notes')).toMatchObject({ inTime: true, speed: '0.75' }))
+    expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('wait')
+    const log = await events(store, profileId)
+    expect(log.find((r) => r.type === 'suggestion')).toMatchObject({ setting: 'onWrong', to: 'show', accepted: true, step: 'songStart' })
+    expect(log.find((r) => r.type === 'setting_changed')).toMatchObject({ key: 'onWrong', to: 'show', songId: 'Three notes' })
     expect(screen.queryByRole('dialog')).toBeNull()
+    // And back, from the same line.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Wait for it' }))
+    expect(await screen.findByText(/On a wrong note: Wait for it/)).toBeTruthy()
+    await waitFor(async () => expect((await new SetupRepo(store).get(profileId, 'Three notes'))?.inTime).toBeUndefined())
+  })
+
+  it('plays a song set in time in time, while another song still waits', async () => {
+    const { store, profileId } = await withSong(SIX, async (store, id) => {
+      await new SetupRepo(store).set(id, 'Six notes', { practice: 'right', speed: '1', inTime: true })
+      await new SongLibrary(store).add(THREE)
+    })
+    expect(await screen.findByText(/In time on this song/)).toBeTruthy()
+    cleanup()
+    history.replaceState(null, '', '#/play/Three%20notes')
+    render(<Shell store={store} />)
+    expect(await screen.findByText(/On a wrong note: Wait for it/)).toBeTruthy()
+    expect((await new ProfileRepo(store).settings(profileId)).onWrong).toBe('wait')
   })
 
   it('doesn’t ask on a song without three stars, nor again within a week of “Wait for it is perfect”', async () => {
@@ -798,7 +821,7 @@ describe('Play screen: asked at the start, and where she stopped', () => {
   })
 
   it('after Stop part-way, offers the bar she stopped in, and practises it', async () => {
-    await withSong(SIX)
+    const { store, profileId } = await withSong(SIX)
     fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
     tap(target()!) // middle C
     await playThrough([60, 62, 64, 65])
@@ -807,6 +830,21 @@ describe('Play screen: asked at the start, and where she stopped', () => {
     expect(await screen.findByText('Tricky bit at bar 2?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Practise bar 2' }))
     expect(await screen.findByText('Play it clean: every note, no wrong key.')).toBeTruthy()
+    // Offered and taken, in the log, so Progress can tell "didn't see it" from "said no".
+    const offers = (await events(store, profileId)).filter((r) => r.type === 'bar_offer')
+    expect(offers).toMatchObject([{ bar: 2, answer: 'shown' }, { bar: 2, answer: 'taken' }])
+  })
+
+  it('“No, thanks” puts the offer away, and is logged', async () => {
+    const { store, profileId } = await withSong(SIX)
+    fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
+    tap(target()!)
+    await playThrough([60, 62, 64, 65])
+    await waitFor(() => expect(Number(target()?.getAttribute('data-pitch'))).toBe(67))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'No, thanks' }))
+    expect(screen.queryByText(/Tricky bit/)).toBeNull()
+    await waitFor(async () => expect((await events(store, profileId)).at(-1)).toMatchObject({ type: 'bar_offer', answer: 'declined' }))
   })
 
   it('offers nothing when she stopped before playing much', async () => {

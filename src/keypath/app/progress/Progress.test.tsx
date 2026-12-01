@@ -173,6 +173,7 @@ describe('Progress: a long song learnt in parts', () => {
     expect(songFigures('When the Saints Go Marching In')).toEqual(['3', '3', '–', '–'])
     expect(valueOf('Setups finished')).toBe('1')
     expect(valueOf('Setups left before the end')).toBe('2')
-    expect(valueOf('at “Allow access”')).toBe('2')
+    // With how long the wizard was open before it was left there (the middle one).
+    expect(valueOf('at “Allow access” · after 4 s')).toBe('2')
   })
 })

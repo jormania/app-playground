@@ -97,11 +97,12 @@ type PlayerProps = {
   store: ReturnType<typeof useApp>['store']
 }
 
-function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
+function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) {
   const hasLeft = song.notes.some((n) => n.hand === 'left')
   const [practice, setPractice] = useState<Practice>('right')
   const [speed, setSpeed] = useState<Speed>(() => suggestedSpeed(song))
   const [view, setView] = useState<NotesView>('falling')
+  const [inTime, setInTime] = useState(false)
   // What she chose here last time: the hands, the speed and the notes' view, kept per song.
   const setupRepo = useMemo(() => new SetupRepo(store), [store])
   const chosen = useRef(false)
@@ -114,19 +115,27 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
       if (s.practice === 'right' || hasLeft) setPractice(s.practice)
       setSpeed(s.speed)
       setView(s.view ?? 'falling')
+      setInTime(!!s.inTime)
     })
     return () => {
       live = false
     }
   }, [setupRepo, profileId, song.id, hasLeft])
-  const choose = (next: { practice?: Practice; speed?: Speed; view?: NotesView }) => {
+  const choose = (next: { practice?: Practice; speed?: Speed; view?: NotesView; inTime?: boolean }) => {
     chosen.current = true
-    const setup = { practice: next.practice ?? practice, speed: next.speed ?? speed, view: next.view ?? view }
+    const setup = { practice: next.practice ?? practice, speed: next.speed ?? speed, view: next.view ?? view, inTime: next.inTime ?? inTime }
     setPractice(setup.practice)
     setSpeed(setup.speed)
+    setInTime(setup.inTime)
     morph(() => setView(setup.view))
-    if (profileId) void setupRepo.set(profileId, song.id, setup)
+    if (profileId) void setupRepo.set(profileId, song.id, setup.inTime ? setup : { practice: setup.practice, speed: setup.speed, view: setup.view })
   }
+  /**
+   * This song in time (KEYPATH_TUTOR.md, "In time, song by song"): while her own setting waits,
+   * a song she chose to play in time moves, as Show it does. Every other song still waits.
+   */
+  const songInTime = inTime && own.onWrong === 'wait'
+  const settings = useMemo((): typeof own => (songInTime ? { ...own, onWrong: 'show' } : own), [own, songInTime])
   /**
    * The written view: the notes on the staff alone, no falling notes. It always
    * waits for each note (reading takes the time it takes), and a key lights only
@@ -264,7 +273,17 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
    * "Play along with the music?": asked as the setup opens, on a song she already has three
    * stars on, while she is still in Wait for it with the falling notes (TimeInvite.tsx).
    */
-  const { updateSetting } = useApp()
+  /** In time on this song, from the card or the report: the whole song, and a slower first go. */
+  const playInTime = () => {
+    const whole = steps.find((x) => x.kind === 'whole')
+    if (whole) setPartId(whole.id)
+    choose({ inTime: true, ...(speed === '1' ? { speed: '0.75' as const } : {}) })
+    if (profileId) void log.add(profileId, { type: 'setting_changed', key: 'onWrong', from: 'wait', to: 'show', songId: song.id })
+  }
+  const backToWait = () => {
+    choose({ inTime: false })
+    if (profileId) void log.add(profileId, { type: 'setting_changed', key: 'onWrong', from: 'show', to: 'wait', songId: song.id })
+  }
   const [invite, setInvite] = useState(false)
   // Not tied to the part chosen: the setup opens on the first part not learnt yet, and a song can
   // have three stars with parts still to go (her imported songs). Yes moves her to the whole song.
@@ -281,22 +300,16 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
       live = false
     }
   }, [inviteFits, profileId, log, store, song.id])
-  const answerInvite = useCallback(
-    (a: InviteAnswer) => {
-      setInvite(false)
-      if (!profileId) return
-      void log.add(profileId, { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: a === 'yes', songId: song.id, step: INVITE_STEP })
-      if (a === 'yes') {
-        // A part always waits: in time means the whole song.
-        const whole = steps.find((x) => x.kind === 'whole')
-        if (whole) setPartId(whole.id)
-        void updateSetting('onWrong', 'show')
-        celebrate('stepPassed')
-      }
-      if (a === 'never') void new IntroRepo(store).dismiss(profileId, 'inTime')
-    },
-    [profileId, log, song.id, updateSetting, store, steps],
-  )
+  const answerInvite = (a: InviteAnswer) => {
+    setInvite(false)
+    if (!profileId) return
+    void log.add(profileId, { type: 'suggestion', setting: 'onWrong', to: 'show', accepted: a === 'yes', songId: song.id, step: INVITE_STEP })
+    if (a === 'yes') {
+      playInTime()
+      celebrate('stepPassed')
+    }
+    if (a === 'never') void new IntroRepo(store).dismiss(profileId, 'inTime')
+  }
   /** The middle-C check is done once per visit; the next part starts straight away. */
   const shiftKnown = useRef(false)
   const heldKeys = useRef(new HeldKeys())
@@ -881,6 +894,7 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     if (bar !== null) {
       setBarPick(bar)
       setToPick(bar)
+      if (profileId) void log.add(profileId, { type: 'bar_offer', songId: song.id, bar: Number(barName(song, bar)) || bar + 1, answer: 'shown' })
     }
     judge.current = null
     tryRec.current = null
@@ -918,7 +932,12 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     if (stuckBar === null) return
     const bar = stuckBar
     setStuckBar(null)
+    if (profileId) void log.add(profileId, { type: 'bar_offer', songId: song.id, bar: Number(barName(song, bar)) || bar + 1, answer: 'taken' })
     practiseBarFromSetup(bar, bar + 1)
+  }
+  const declineStuck = () => {
+    if (stuckBar !== null && profileId) void log.add(profileId, { type: 'bar_offer', songId: song.id, bar: Number(barName(song, stuckBar)) || stuckBar + 1, answer: 'declined' })
+    setStuckBar(null)
   }
   const practiseBar = (bar: number, to = bar + 1) => morph(() => beginLoop(bar, to))
   /** From the setup: straight in once middle C has been found this visit, else ask for it first. */
@@ -999,7 +1018,7 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
     return (
       <main className={styles.screen}>
         <TopBar title={song.title} dense />
-        <ReportView report={report} songId={song.id} coach={duoResults ? null : coach} together={duoResults} hear={hear} barLabel={(b) => barName(song, b)} onPlayAgain={playAgain} onPractiseBar={(bar) => practiseBar(bar)} next={next && { title: next.title, onOpen: () => navigate({ name: 'play', songId: next.id }) }} onAnotherSong={() => navigate({ name: 'door', door: 'songs' })} onMakeItYours={() => navigate({ name: 'studio', songId: song.id })} today={todayItem} keepSend={keepSend} />
+        <ReportView report={report} songId={song.id} coach={duoResults ? null : coach} together={duoResults} hear={hear} barLabel={(b) => barName(song, b)} onPlayAgain={playAgain} onPractiseBar={(bar) => practiseBar(bar)} next={next && { title: next.title, onOpen: () => navigate({ name: 'play', songId: next.id }) }} onAnotherSong={() => navigate({ name: 'door', door: 'songs' })} onMakeItYours={() => navigate({ name: 'studio', songId: song.id })} today={todayItem} keepSend={keepSend} onInTime={own.onWrong === 'wait' && !written ? playInTime : undefined} />
       </main>
     )
   }
@@ -1050,7 +1069,7 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
                 <Button size="sm" onClick={practiseStuck}>
                   {t('stuckPractise', { bar: barName(song, stuckBar) })}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setStuckBar(null)}>
+                <Button size="sm" variant="ghost" onClick={declineStuck}>
                   {t('stuckNo')}
                 </Button>
               </span>
@@ -1159,9 +1178,15 @@ function Player({ song, t, settings, profileId, log, store }: PlayerProps) {
             <p className={con.note}>{t('partMode', { bars: barSpan(song, span.from, span.to) })}</p>
           ) : (
             <p className={con.note}>
-              <span>{written ? t('writtenMode') : t('playMode', { mode: t(ON_WRONG_LABEL[settings.onWrong]), timing: t(TIMING_LABEL[settings.timing]) })}</span>
+              <span>{written ? t('writtenMode') : songInTime ? t('inTimeSong', { timing: t(TIMING_LABEL[settings.timing]) }) : t('playMode', { mode: t(ON_WRONG_LABEL[settings.onWrong]), timing: t(TIMING_LABEL[settings.timing]) })}</span>
+              {/* In time on this song alone: the way back is here, not in Settings, where her setting still waits. */}
+              {!written && songInTime && (
+                <button type="button" className={con.link} onClick={backToWait}>
+                  {t('inTimeBack')}
+                </button>
+              )}
               {/* Written always waits: her On a wrong note setting doesn't apply, so there is nothing to change there. */}
-              {!written && (
+              {!written && !songInTime && (
                 <button type="button" className={con.link} onClick={() => navigate({ name: 'settings' })}>
                   {t('playModeChange')}
                 </button>

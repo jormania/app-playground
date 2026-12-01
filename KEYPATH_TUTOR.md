@@ -1145,6 +1145,31 @@ the notes already had time limits; "Connect" on the setup screens reads 4 px wid
 only because of its larger tap area. A sweep of every screen above, after the fixes: no sideways
 scroll, no hidden option, no page or console error.
 
+### In time, song by song, and Progress that adds up (2026-12-01)
+
+Her third log (27 Nov to 1 Dec). She said yes to playing in time, and the setting was back on Wait
+for it four and a half minutes later, then on and off again within half a minute. The yes changed
+her setting for every song, the new ones she is still learning in parts included.
+
+- **In time, song by song** (`SongSetup.inTime`). Yes, on the start card or on the report's
+  invitation from Wait for it, puts this song alone in time, as Show it plays, kept with its hands
+  and speed; a first go drops to 75% if it was at full speed, and the whole song is chosen. Every
+  other song still waits. The setup's line reads "🚂 In time on this song", with *Back to Wait for
+  it* beside it. Both are `setting_changed` records with the `songId`, shown in Progress as "for
+  Deja Vu". Her own setting in Settings works as before; only from Wait for it is anything per song.
+- **The card waits two weeks** after she goes back to Wait for it herself (on a song or in
+  Settings), and a week after "Wait for it is perfect".
+- **Progress time adds up.** Songs read 169.7 minutes against 162.4 in all. The phone can close
+  KeyPath in the background before the session's end is saved; the door's time then ran on to
+  the next opening, and the session's own minutes were lost. A session with no end now ends at
+  its last record, for the door and the session alike.
+- **Games begun** are counted (`challenges.started`), so a game the phone stopped mid-way shows.
+  She said she had played the games, and the log had one race finished.
+- **"Tricky bit at bar 12?" is logged** (`bar_offer`: shown, taken, declined), to tell an offer
+  not seen from one turned down.
+- **Keyboard setups left** now say how long the wizard was open before it was left (the middle
+  one, in seconds). She left at "Find the keyboard" seven times, on a Samsung S24.
+
 ### Asked at the start, the bar she stopped in, parts in the list (2026-11-29)
 
 From her second log: the report's invitation to play in time was offered under the stars and

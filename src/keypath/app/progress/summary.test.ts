@@ -42,7 +42,7 @@ describe('summarise', () => {
   const s = summarise(records)
 
   it('counts sessions, time and the days she played, and whether she came back the next day', () => {
-    expect(s).toMatchObject({ from: '2026-09-21', to: '2026-09-24', sessions: 3, minutes: 25.5 })
+    expect(s).toMatchObject({ from: '2026-09-21', to: '2026-09-24', sessions: 3, minutes: 27.5 }) // Thursday's, still on screen, counts to its last event, as its door does
     expect(s.days).toEqual(['2026-09-21', '2026-09-22', '2026-09-24'])
     expect(s.cameBackNextDay).toBe(1) // Monday → Tuesday; Tuesday → Wednesday didn't happen
   })
@@ -66,11 +66,11 @@ describe('summarise', () => {
 
   it('collects the rest of the doors, suggestions, setting changes and keyboard trouble', () => {
     expect(s.journey).toEqual({ practices: 0, checksPassed: 1, checksFailed: 0, testOuts: 1, left: 0 })
-    expect(s.challenges).toEqual({ race: 1, staff: 0, echo: 0, chord: 0, ear: 0, read: 0, left: 0 })
+    expect(s.challenges).toEqual({ race: 1, staff: 0, echo: 0, chord: 0, ear: 0, read: 0, left: 0, started: 0 })
     expect(s.studio).toEqual({ opened: 0, recorded: 1, kept: 1, played: 0 })
     expect(s.suggestions).toEqual({ accepted: 1, declined: 0 })
     expect(s.settingsChanged).toEqual([{ key: 'onWrong', from: 'wait', to: 'show', at: new Date('2026-09-21T18:04:10').toISOString() }])
-    expect(s.keyboard).toEqual({ setupsDone: 0, setupsLeft: 0, leftAt: {}, lostMidSong: 1 })
+    expect(s.keyboard).toEqual({ setupsDone: 0, setupsLeft: 0, leftAt: {}, leftAfterS: {}, lostMidSong: 1 })
   })
 
   it('stops a door’s time when she is back on Home, rather than at the next door', () => {
@@ -123,7 +123,7 @@ describe('summarise', () => {
         ['2026-11-27T18:08:00', { type: 'keyboard_setup', outcome: 'done', step: 'play', ms: 30000 }],
       ),
     ).keyboard
-    expect(k).toEqual({ setupsDone: 1, setupsLeft: 3, leftAt: { allow: 2, plug: 1 }, lostMidSong: 0 })
+    expect(k).toEqual({ setupsDone: 1, setupsLeft: 3, leftAt: { allow: 2, plug: 1 }, leftAfterS: { allow: 4, plug: 2 }, lostMidSong: 0 })
   })
 
   it('counts KeyPath hidden for a moment (a song file picked, another app glanced at) as the same sitting', () => {
@@ -165,5 +165,38 @@ describe('summarise', () => {
 
   it('dates events by the phone’s own calendar day', () => {
     expect(localDate(new Date('2026-09-24T23:30:00').toISOString())).toBe('2026-09-24')
+  })
+
+  it('ends a session whose end was never logged at its last record, not when KeyPath next opens', () => {
+    const t = summarise(
+      log(
+        ['2026-11-30T18:00:00', { type: 'session_start' }],
+        ['2026-11-30T18:01:00', { type: 'door_opened', door: 'songs' }],
+        ['2026-11-30T18:09:00', { type: 'song_started', songId: 'a', practice: 'right', tempo: 1, mode: 'wait' }],
+        // The phone closed KeyPath in the background before its end was saved; next morning:
+        ['2026-12-01T08:00:00', { type: 'session_start' }],
+        ['2026-12-01T08:00:30', { type: 'door_opened', door: 'songs' }],
+        ['2026-12-01T08:02:30', { type: 'session_end', durationMs: 2.5 * 60000 }],
+      ),
+    )
+    expect(t.sessions).toBe(2)
+    expect(t.doors.songs.minutes).toBe(10) // 8 + 2, not 8 hours
+    expect(t.minutes).toBe(11.5) // 9 + 2.5: never less than the doors' time
+  })
+
+  it('counts games begun, offers of a bar after Stop, and a change made for one song', () => {
+    const t = summarise(
+      log(
+        ['2026-12-01T18:00:00', { type: 'challenge_started', game: 'race', level: 1 }],
+        ['2026-12-01T18:01:00', { type: 'challenge_started', game: 'echo', level: 1 }],
+        ['2026-12-01T18:02:00', { type: 'bar_offer', songId: 'a', bar: 12, answer: 'shown' }],
+        ['2026-12-01T18:02:05', { type: 'bar_offer', songId: 'a', bar: 12, answer: 'taken' }],
+        ['2026-12-01T18:03:00', { type: 'bar_offer', songId: 'a', bar: 4, answer: 'shown' }],
+        ['2026-12-01T18:04:00', { type: 'setting_changed', key: 'onWrong', from: 'wait', to: 'show', songId: 'a' }],
+      ),
+    )
+    expect(t.challenges.started).toBe(2)
+    expect(t.songs.barOffers).toEqual({ shown: 2, taken: 1, declined: 0 })
+    expect(t.settingsChanged[0]).toMatchObject({ key: 'onWrong', to: 'show', songId: 'a' })
   })
 })

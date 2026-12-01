@@ -42,6 +42,8 @@ interface Props {
   today?: TodayItem
   /** Her try, to keep in the Studio (named once kept, or the Studio full) and to send as a sound file. */
   keepSend?: { kept: { name: string } | 'full' | null; sending: boolean; note: string | null; onKeep: () => void; onSend: () => void } | null
+  /** Playing in time taken up for this song alone (from Wait for it), rather than her setting for every song. */
+  onInTime?: () => void
 }
 
 /**
@@ -49,7 +51,7 @@ interface Props {
  * report setting allows to work on, and a harder setting offered, never applied.
  * Bars are counted from 1 here; the engine counts from 0.
  */
-export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeItYours, onPractiseBar, hear, next, coach, together, today, keepSend, barLabel = (b) => String(b + 1) }: Props) {
+export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeItYours, onPractiseBar, hear, next, coach, together, today, keepSend, onInTime, barLabel = (b) => String(b + 1) }: Props) {
   const { t, profile, log, updateSetting, settings } = useApp()
   const [answered, setAnswered] = useState(false)
   const notes = report.highlights.find((h) => h.kind === 'notes')
@@ -81,6 +83,8 @@ export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeI
     setAnswered(true)
     if (profile) await log.add(profile.id, { type: 'suggestion', setting: s.setting, to: s.to, accepted, songId })
     if (!accepted) return
+    // Wait for it → in time is taken song by song: a song she is still learning keeps waiting.
+    if (s.setting === 'onWrong' && s.to === 'show' && onInTime) return onInTime()
     if (s.setting === 'onWrong') await updateSetting('onWrong', s.to)
     else await updateSetting('timing', s.to)
   }
