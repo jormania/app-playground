@@ -209,12 +209,14 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
     void (profileId ? partsRepo.get(profileId, song.id, practice) : Promise.resolve(new Set<string>())).then((l) => {
       if (!live) return
       setLearnt(l)
-      setPartId(nextStep(steps, l)?.id ?? null)
+      // A song she plays in time opens on the whole song: a part always waits.
+      const whole = inTime ? steps.find((x) => x.kind === 'whole') : undefined
+      setPartId(whole?.id ?? nextStep(steps, l)?.id ?? null)
     })
     return () => {
       live = false
     }
-  }, [partsRepo, profileId, song.id, practice, steps])
+  }, [partsRepo, profileId, song.id, practice, steps, inTime])
   // A long song's chips run on one line: keep the chosen one in view, in the middle where it can be.
   const chipRow = useRef<HTMLDivElement | null>(null)
   useEffect(() => {

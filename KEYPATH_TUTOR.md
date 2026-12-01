@@ -1154,7 +1154,8 @@ her setting for every song, the new ones she is still learning in parts included
 - **In time, song by song** (`SongSetup.inTime`). Yes, on the start card or on the report's
   invitation from Wait for it, puts this song alone in time, as Show it plays, kept with its hands
   and speed; a first go drops to 75% if it was at full speed, and the whole song is chosen. Every
-  other song still waits. The setup's line reads "🚂 In time on this song", with *Back to Wait for
+  other song still waits. A song in time opens on the whole song, not on the next part to learn
+  (a part always waits). The setup's line reads "🚂 In time on this song", with *Back to Wait for
   it* beside it. Both are `setting_changed` records with the `songId`, shown in Progress as "for
   Deja Vu". Her own setting in Settings works as before; only from Wait for it is anything per song.
 - **The card waits two weeks** after she goes back to Wait for it herself (on a song or in

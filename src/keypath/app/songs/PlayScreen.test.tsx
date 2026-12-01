@@ -765,6 +765,21 @@ describe('Play screen: asked at the start, and where she stopped', () => {
     await waitFor(async () => expect((await new SetupRepo(store).get(profileId, 'Three notes'))?.inTime).toBeUndefined())
   })
 
+  it('opens a song she plays in time on the whole song, not the next part to learn', async () => {
+    const ode = 'starter:ode'
+    const store = memoryStore()
+    const profiles = new ProfileRepo(store)
+    const p = await profiles.create('Nora', '🐺')
+    await profiles.setCurrent(p.id)
+    await profiles.saveSettings(p.id, { ...DEFAULT_PROFILE_SETTINGS, onWrong: 'wait' })
+    await new SetupRepo(store).set(p.id, ode, { practice: 'right', speed: '0.75', inTime: true })
+    history.replaceState(null, '', '#/play/starter%3Aode')
+    render(<Shell store={store} />)
+    expect(await screen.findByText(/In time on this song/)).toBeTruthy()
+    const chips = within(screen.getByRole('group', { name: 'Parts' })).getAllByRole('button')
+    expect(chips.at(-1)!.getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('plays a song set in time in time, while another song still waits', async () => {
     const { store, profileId } = await withSong(SIX, async (store, id) => {
       await new SetupRepo(store).set(id, 'Six notes', { practice: 'right', speed: '1', inTime: true })
