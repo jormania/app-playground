@@ -4834,3 +4834,60 @@ trade the feature is for: knowing within a scan that booking opened, rather than
 knowing how full it is. For a free show that fills in hours, the first is worth
 far more than the second — but a card saying "tickets" here is reporting the
 venue's announcement, not a seat count.
+
+## 9.97 Excelsior's queue did not lift, and the message had promised it would (2026-12-02)
+
+Two months after §9.93, Teatrul Excelsior still reports a ticket queue. The
+message Marquee shows for it ends *"and it lifts when the on-sale rush does"* —
+a prediction made in October, and wrong.
+
+### What is actually in front of the site
+
+Every path answers 302 to `royaltickets.queue-it.net`, checked on 2026-12-02:
+
+```
+/                     302  →  royaltickets.queue-it.net/?c=royaltickets&…&man=All%20Pages…
+/program/             302  →  the same
+/robots.txt           302  →  the same
+/sitemap.xml          302  →  the same
+/feed/                302  →  the same
+/wp-sitemap.xml       302  →  the same
+/wp-json/wp/v2/types  302  →  the same
+```
+
+**A queue in front of `robots.txt` is not managing a ticket rush.** The FNT
+on-sale ended in early November; this is Royal Tickets using Queue-it as blanket
+protection on the whole site, and there is no unqueued surface left — no feed,
+no sitemap, no REST API.
+
+### Why this does not change the decision in §9.93
+
+If anything it firms it up. Replaying Queue-it's pass cookie was declined there
+on the grounds that a waiting room rations access on purpose. The new fact —
+that it also stands in front of a robots file, which no human visitor queues for
+— reads as bot protection rather than fairness, and walking through bot
+protection is more clearly circumvention of an access control, not less. Still
+not built.
+
+### And there is no second source
+
+Checked, the same way Odeon's were (§9.95): **iabilet** answers *"Nu am găsit
+evenimente cu bilete disponibile"* for "excelsior"; **entertix**'s 293-event
+theatre listing mentions it zero times; `royaltickets.ro` does not resolve from
+here at all. Excelsior sells only through its own queued site.
+
+### What changed
+
+The message. It now says what is true and stops forecasting:
+
+> The venue's site is behind a ticket queue (royaltickets.queue-it.net), which
+> answers every page instead of the programme. Nothing is broken here.
+
+A test pins the absence of the forecast, because the first wording read as
+reassurance and aged into a falsehood on the owner's screen for two months.
+
+**No stale programme was shown meanwhile**, which is worth recording as the one
+thing that went right: a throttled venue contributes no events, and
+`carryUnanswered` carries its showings only in the change-detection snapshot, so
+October's Excelsior dates were never displayed as if current. The venue's own
+Notes carry the date and the state; the status line no longer carries a promise.
