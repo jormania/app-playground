@@ -13,6 +13,9 @@ interface Recognition {
 }
 type RecognitionCtor = new () => Recognition
 
+/** The one microphone open on the page: starting another field's stops this one first. */
+let openNow: Recognition | null = null
+
 function recognitionCtor(): RecognitionCtor | undefined {
   const w = globalThis as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
   return w.SpeechRecognition ?? w.webkitSpeechRecognition
@@ -33,7 +36,7 @@ export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { 
   latest.current = onText
   const Ctor = recognitionCtor()
   // Stopped with the panel: a microphone left open behind a closed fold is never right.
-  useEffect(() => () => rec.current?.stop(), [])
+  useEffect(() => () => { const r = rec.current; if (r) { r.onresult = null; r.stop() } }, [])
 
   function toggle() {
     if (!Ctor) return
@@ -53,13 +56,18 @@ export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { 
       if (settled.length) latest.current(settled.join(' '))
     }
     r.onerror = (e) => setProblem(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'The microphone isn’t allowed for this page.' : 'Couldn’t hear that — try again, or type it.')
-    r.onend = () => { setListening(false); rec.current = null }
+    r.onend = () => { setListening(false); rec.current = null; if (openNow === r) openNow = null }
     setProblem(undefined)
     rec.current = r
+    // Another field still listening ends first, and says nothing more: one voice, one box.
+    if (openNow && openNow !== r) { openNow.onresult = null; openNow.stop() }
+    openNow = r
     try {
       r.start()
       setListening(true)
     } catch {
+      if (openNow === r) openNow = null
+      rec.current = null
       setProblem('Couldn’t start listening — try again, or type it.')
     }
   }

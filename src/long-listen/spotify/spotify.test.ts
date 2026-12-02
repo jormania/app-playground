@@ -613,3 +613,33 @@ describe('a choice of pieces, in an arrangement (28 November 2026)', () => {
     expect(spotify.searchTracks).toHaveBeenCalledWith('Satie Gymnopédies Debussy')
   })
 })
+
+describe('every programme looked at again when the matcher changes (December 2026)', () => {
+  it('re-reads an old week’s recording without its page being opened, and then not again', async () => {
+    const { verifyEverything } = await import('./verify')
+    const repo = new Repo(memoryStore())
+    await repo.programmes.put({ id: 'old', weekKey: '2026-W45', createdAt: 'x', comparisonIds: [], sections: [{ id: 's', role: 'start', heading: 'H', items: [{ id: 'i', workId: rec.workId, recordingId: rec.id, proposed, why: '', whyThisRecording: '', listenFor: [] }] }] } as never)
+    await repo.recordings.put({ ...rec, verification: 'verified', checkedWith: MATCHER_VERSION - 1 })
+    const spotify = fakeSpotify([t('m1', 'La mer, L. 109: I. De l’aube à midi sur la mer', 1)])
+    expect(await verifyEverything(repo, spotify)).toBe(1)
+    expect((await repo.recordings.require(rec.id)).checkedWith).toBe(MATCHER_VERSION)
+    expect(await verifyEverything(repo, spotify)).toBe(0)
+  })
+
+  it('stops at the first programme Spotify throttles, rather than asking again for every other week', async () => {
+    const { verifyEverything } = await import('./verify')
+    const { SpotifyUnavailable } = await import('./client')
+    const repo = new Repo(memoryStore())
+    for (const [id, week] of [['a', '2026-W45'], ['b', '2026-W44'], ['c', '2026-W43']]) {
+      const r = { ...rec, id: `rec-${id}`, verification: 'unchecked' as const }
+      await repo.recordings.put(r)
+      await repo.programmes.put({ id, weekKey: week, createdAt: 'x', comparisonIds: [], sections: [{ id: 's', role: 'start', heading: 'H', items: [{ id: 'i', workId: rec.workId, recordingId: r.id, proposed, why: '', whyThisRecording: '', listenFor: [] }] }] } as never)
+    }
+    const spotify = fakeSpotify([])
+    ;(spotify.searchTracks as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new SpotifyUnavailable('busy', 'Spotify is busy'))
+    expect(await verifyEverything(repo, spotify)).toBe(0)
+    // One lookup, for the newest week; the older two wait for the next start.
+    expect(spotify.searchTracks).toHaveBeenCalledTimes(1)
+    expect(await repo.marks.get(`sweep:${MATCHER_VERSION}`)).toBeUndefined()
+  })
+})

@@ -178,6 +178,11 @@ html {
 }
 
 body {
+  /* Nothing scrolls the page sideways: a fingertip target's few pixels past a right-aligned link, a name that
+     can't break under 200% zoom. Clip, not hidden, so nothing becomes a scroll container and sticky still sticks. */
+  overflow-x: clip;
+  /* A word longer than the column (a term under 200% zoom) breaks rather than pushing the page wide. */
+  overflow-wrap: break-word;
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-read);

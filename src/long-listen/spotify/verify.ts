@@ -567,7 +567,14 @@ export function verifyOne(repo: Repo, spotify: SpotifyClient, recordingId: strin
 export async function verifyProgramme(
   repo: Repo, spotify: SpotifyClient, programmeId: string, onEach?: () => void, concurrency = 3,
 ): Promise<number> {
-  if (!spotify.connected) return 0
+  return (await programmePass(repo, spotify, programmeId, onEach, concurrency)).done
+}
+
+/** `verifyProgramme`, saying also whether it stopped on a problem every other lookup would share. */
+async function programmePass(
+  repo: Repo, spotify: SpotifyClient, programmeId: string, onEach: (() => void) | undefined, concurrency: number,
+): Promise<{ done: number; stopped: boolean }> {
+  if (!spotify.connected) return { done: 0, stopped: true }
   const p = await repo.programmes.require(programmeId)
   const items = p.sections.flatMap((s) => s.items)
   // Every perspective is looked up, not only stand-ins: an on-request second
@@ -598,5 +605,34 @@ export async function verifyProgramme(
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker))
+  return { done, stopped: failed }
+}
+
+/**
+ * Every programme's recordings looked at again by a matcher that has changed, newest week first, two at a
+ * time — not only the programme opened (December 2026: The Four Seasons, fixed in the matcher, would have
+ * stayed one concerto in the Library and the Journal until each old week was opened). Quiet; stops at the
+ * first sign-in, connection or rate-limit problem, as `verifyProgramme` does, and carries on next time. Once
+ * nothing is left to look at under this matcher, it is noted and not run again until the matcher changes.
+ */
+export async function verifyEverything(repo: Repo, spotify: SpotifyClient, onEach?: () => void): Promise<number> {
+  if (!spotify.connected) return 0
+  const doneKey = `sweep:${MATCHER_VERSION}`
+  if (await repo.marks.get(doneKey)) return 0
+  const programmes = (await repo.programmes.all()).sort((a, b) => b.weekKey.localeCompare(a.weekKey) || b.createdAt.localeCompare(a.createdAt))
+  let done = 0
+  for (const p of programmes) {
+    const pass = await programmePass(repo, spotify, p.id, onEach, 2)
+    done += pass.done
+    // Signed out, offline or throttled: every later programme would fail the same way, and asking again
+    // while throttled only prolongs it. The rest waits for the next start.
+    if (pass.stopped) return done
+  }
+  // Done only when no recording of any programme is left to look at (a pass stopped early leaves some).
+  const items = programmes.flatMap((p) => p.sections.flatMap((x) => x.items))
+  const comparisons = await repo.comparisons.all()
+  const ids = [...items.map((i) => i.recordingId), ...comparisons.flatMap((c) => c.perspectives.map((x) => x.recordingId))]
+  const left = (await repo.recordings.many(ids)).some((r) => needsLook(r))
+  if (!left) await repo.marks.put({ id: doneKey, at: new Date().toISOString() })
   return done
 }

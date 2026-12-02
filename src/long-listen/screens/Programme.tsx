@@ -1,3 +1,4 @@
+import { scrollMotion } from '../app/motion'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
@@ -39,6 +40,7 @@ import { eveningSeed, isOwnEvening, threadMembers } from '../domain/evenings'
 import { useFollow } from '../app/follow'
 import { ShapeNextWeek } from '../components/ShapeNextWeek'
 import { shapeOpen } from '../domain/shaping'
+import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { whenWords } from '../domain/going'
@@ -285,6 +287,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
               <ItemView
                 item={item}
                 number={shownItems.findIndex((i) => i.id === item.id) + 1}
+                prev={shownItems[shownItems.findIndex((i) => i.id === item.id) - 1]}
+                next={shownItems[shownItems.findIndex((i) => i.id === item.id) + 1]}
                 b={b}
                 comparison={b.comparisons.find((c) => c.id === `cmp:${p.id}:${item.id}`)}
               />
@@ -397,7 +401,7 @@ function PinnedWork({ items, parts }: { items: ProgrammeItem[]; parts: Map<strin
     <button
       type="button"
       className={s.pinnedWork}
-      onClick={() => document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      onClick={() => document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })}
       aria-label={`Back to the start of ${item.proposed.work}`}
     >
       {/* A running head, as a booklet's page carries one: the part above, the work beneath. */}
@@ -455,7 +459,7 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
   // Partly known, it says how many it counts: a total of two works must not read as the week's.
   const length = lengthOf(b, rows.map(({ item }) => item))
   const lengthWords = length.known === 0 ? '' : length.all ? ` · ${aboutDuration(length.total)}` : ` · ${aboutDuration(length.total)} for the ${length.known} confirmed`
-  const jump = (id: string) => document.getElementById(workAnchor(id))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const jump = (id: string) => document.getElementById(workAnchor(id))?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
   // The work Spotify is on now, if it's one of these, is marked in the list.
   const onNow = (rid: string) => {
     const r = b.recordings.get(rid)
@@ -472,7 +476,7 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
   const endsSoon = isCurrent && weekly && states.some((st) => st === 'not-started' || st === 'listening')
     ? (today === week.endsOn ? 'The week ends tonight' : addDays(today, 1) === week.endsOn ? 'The week ends tomorrow' : null)
     : null
-  const toWhereNext = () => document.getElementById(WHERE_NEXT)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const toWhereNext = () => document.getElementById(WHERE_NEXT)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
   return (
     <nav className={s.runningOrder} aria-label="This week’s music">
       <p className={s.panelHead}>
@@ -533,7 +537,7 @@ function addDays(iso: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number: number; b: Bundle; comparison?: Comparison }) {
+function ItemView({ item, number, b, comparison, prev, next }: { item: ProgrammeItem; number: number; b: Bundle; comparison?: Comparison; prev?: ProgrammeItem; next?: ProgrammeItem }) {
   const { journey, bump, say, spotify, curatorReady } = useServices()
   const pid = b.programme.id
   const state = listeningState(b.events, itemRecordingIds(b, item))
@@ -655,7 +659,8 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
           <span className={s.workHeadWho}><span className={s.itemNo}>{number}</span><ComposerLink name={item.proposed.composer} /></span>
           {duration && <span className={s.workDuration}>{duration}</span>}
         </p>
-        <h3 className={s.work}>{curly(item.proposed.work)}</h3>
+        {/* Focusable from code only: "Next work" lands a keyboard here, not back at the top of the page. */}
+        <h3 className={s.work} tabIndex={-1}>{curly(item.proposed.work)}</h3>
         {whatWhen && <p className={s.workMeta}>{whatWhen}</p>}
         {/* Past what the week usually holds for you: to hear if the week allows, not owed. */}
         {b.ifTime.has(item.id) && <p className={s.workIfTime}>If there’s time — past what a week usually holds for you</p>}
@@ -718,6 +723,13 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
           on how it landed, the fold stays open, as the box it replaced did. */}
       <div className={`${s.workPart} ${s.workClose}`}>
         <p className={s.workPartHead}>Yours</p>
+        {/* Read to the end of the notes, the way in is here rather than back up at the recording (the
+            December 2026 mockups): only while there is listening to begin or go back to. */}
+        {listenAlong && (state === 'not-started' || state === 'listening') && (
+          <p className={s.beginLine}>
+            <a className={s.beginLink} href={href({ name: 'listen', programmeId: pid, itemId: item.id })}>{state === 'listening' ? 'Back to listening' : 'Begin listening'}<span aria-hidden="true">→</span></a>
+          </p>
+        )}
         <ListeningRow work={item.proposed.work} state={state} open={feedbackPending} onPick={(to) => { void mark(to) }}>
           <div className={s.switchRow}>
             <div>
@@ -754,8 +766,38 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
       </div>
 
       {comparison && !standIn && <ComparisonView c={comparison} b={b} />}
+
+      {/* The way on from a work (roadmap 1): the one before and the one after, by name, as short jumps along
+          the one page; after the last, the way down to Where next. Works hidden as skipped are passed over. */}
+      <nav className={s.wayOn} aria-label={`Between works, from ${item.proposed.work}`}>
+        {prev ? (
+          <button type="button" className={`${s.wayOnStep} ${s.wayOnPrev}`} onClick={() => jumpToWork(prev.id)}>
+            <span className={s.wayOnLabel}><span aria-hidden="true">← </span>Previous work</span>
+            <span className={s.wayOnTitle}>{curly(prev.proposed.work)}</span>
+          </button>
+        ) : <span />}
+        {next ? (
+          <button type="button" className={`${s.wayOnStep} ${s.wayOnNext}`} onClick={() => jumpToWork(next.id)}>
+            <span className={s.wayOnLabel}>Next work<span aria-hidden="true"> →</span></span>
+            <span className={s.wayOnTitle}>{curly(next.proposed.work)}</span>
+          </button>
+        ) : (
+          <button type="button" className={`${s.wayOnStep} ${s.wayOnNext}`} onClick={() => document.getElementById(WHERE_NEXT)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })}>
+            <span className={s.wayOnLabel}>Where next<span aria-hidden="true"> ↓</span></span>
+            <span className={s.wayOnTitle}>the reading, and the ways on</span>
+          </button>
+        )}
+      </nav>
     </div>
   )
+}
+
+/** To a work along the page, by scrolling (the URL hash belongs to the router), its title then taking the keyboard's place. */
+function jumpToWork(itemId: string) {
+  const el = document.getElementById(workAnchor(itemId))
+  if (!el) return
+  el.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
+  el.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
 }
 
 /**
@@ -1032,7 +1074,7 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
               {item ? (
                 <h3 className={s.resourceWork}>
                   <span className={s.resourceComposer}>{item.proposed.composer}</span>
-                  <a href={`#${workAnchor(item.id)}`} onClick={(e) => { e.preventDefault(); document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className={s.resourceWorkTitle}>{curly(item.proposed.work)}</a>
+                  <a href={`#${workAnchor(item.id)}`} onClick={(e) => { e.preventDefault(); document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: scrollMotion(), block: 'start' }) }} className={s.resourceWorkTitle}>{curly(item.proposed.work)}</a>
                 </h3>
               ) : (
                 <h3 className={s.resourceWork}><span className={s.resourceComposer}>{b.programme.sitting ? 'The evening as a whole' : 'The week as a whole'}</span></h3>
@@ -1193,7 +1235,9 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           {/* A form, so Enter asks: one line, one request. */}
           <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!held) void more() }}>
             <label className={s.visuallyHidden} htmlFor="more-wish">Anything in particular?</label>
-            <input id="more-wish" className={s.input} maxLength={MAX_ASK} placeholder="Anything in particular? (optional)" value={wish} onChange={(e) => setWish(e.target.value)} disabled={busy !== null} />
+            <Dictated value={wish} onChange={setWish} max={MAX_ASK} disabled={busy !== null} label="Speak anything in particular">
+              <input id="more-wish" className={s.input} maxLength={MAX_ASK} placeholder="Anything in particular? (optional)" value={wish} onChange={(e) => setWish(e.target.value)} disabled={busy !== null} />
+            </Dictated>
             <CharCount value={wish} />
             <button type="submit" className={s.outlineButton} disabled={held}>{extending ? 'The curator is building it…' : themeMore.length ? 'Ask for more again' : 'Ask for more'}</button>
           </form>
@@ -1224,7 +1268,9 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           )}
           <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!held) void newDirections() }}>
             <label className={s.visuallyHidden} htmlFor="direction-wish">What are you in the mood for?</label>
-            <input id="direction-wish" className={s.input} maxLength={MAX_ASK} placeholder="What are you in the mood for? (optional)" value={directionWish} onChange={(e) => setDirectionWish(e.target.value)} disabled={busy !== null} />
+            <Dictated value={directionWish} onChange={setDirectionWish} max={MAX_ASK} disabled={busy !== null} label="Speak what you’re in the mood for">
+              <input id="direction-wish" className={s.input} maxLength={MAX_ASK} placeholder="What are you in the mood for? (optional)" value={directionWish} onChange={(e) => setDirectionWish(e.target.value)} disabled={busy !== null} />
+            </Dictated>
             <CharCount value={directionWish} />
             <button type="submit" className={s.outlineButton} disabled={held}>{asking ? 'The curator is finding three…' : 'Ask for three new directions'}</button>
           </form>

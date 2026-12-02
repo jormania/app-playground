@@ -22,6 +22,7 @@ import { heardAs, standInsOf } from '../domain/standIns'
 import { isoDateIn } from '../domain/week'
 import { liveEvents, liveMatches, venueShort, venueTitle, whatIsOnAt } from '../live/live'
 import { NotFound } from '../store/repo'
+import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { BackLink } from '../components/BackLink'
@@ -404,9 +405,13 @@ function ConcertForm({ concert, onDone, start, goingKey }: { concert?: Concert; 
   const chooser = <input ref={fileRef} type="file" accept="image/*" className={s.visuallyHidden} onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = '' }} />
   const howWasIt = (
     <>
-      <label className={`${s.field} ${start ? '' : s.mtMd}`}><span>How was it?</span>
-        <textarea className={s.textarea} maxLength={MAX_ASK} value={d.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="Optional — a sentence is plenty. The curator reads it." />
-      </label>
+      {/* Not a wrapping label: the microphone inside the box would be read into the box's name. */}
+      <div className={`${s.field} ${start ? '' : s.mtMd}`}>
+        <label htmlFor="concert-note">How was it?</label>
+        <Dictated value={d.note ?? ''} onChange={(note) => set({ note })} max={MAX_ASK} label="Speak how it was">
+          <textarea id="concert-note" className={s.textarea} maxLength={MAX_ASK} value={d.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="Optional — a sentence is plenty. The curator reads it." />
+        </Dictated>
+      </div>
       <CharCount value={d.note ?? ''} />
     </>
   )

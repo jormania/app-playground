@@ -16,6 +16,7 @@ import { Twisty } from '../components/Twisty'
 import { Traits } from '../components/Traits'
 import { BackupNudge } from '../components/BackupNudge'
 import { StillWaitingLine } from '../components/StillWaitingLine'
+import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { passing } from '../curation/api'
 
@@ -248,7 +249,9 @@ export function WeekScreen() {
           {askOpen ? (
             <>
               <label className={s.visuallyHidden} htmlFor="mood">What are you in the mood for?</label>
-              <textarea id="mood" className={s.textarea} maxLength={MAX_ASK} value={mood} onChange={(e) => setMood(e.target.value)} disabled={busy} placeholder="What are you in the mood for? (optional) · something quieter · Sibelius · a concerto I don’t know" />
+              <Dictated value={mood} onChange={setMood} max={MAX_ASK} disabled={busy} label="Speak what you’re in the mood for">
+                <textarea id="mood" className={s.textarea} maxLength={MAX_ASK} value={mood} onChange={(e) => setMood(e.target.value)} disabled={busy} placeholder="What are you in the mood for? (optional) · something quieter · Sibelius · a concerto I don’t know" />
+              </Dictated>
               <CharCount value={mood} />
               <div className={`${s.actions} ${s.flush}`}>
                 <button className={s.outlineButton} onClick={() => void askAgain()} disabled={busy || !curatorReady}>{asking ? (rework ? 'The curator is reworking them…' : 'The curator is finding three…') : (rework ? 'Rework these three' : 'Ask for three others')}</button>

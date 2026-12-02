@@ -1,3 +1,4 @@
+import { scrollMotion } from './motion'
 import { useEffect, useState } from 'react'
 import { readSessionJson, writeSessionJson } from '../../shared/storage'
 import { titleNow } from './title'
@@ -147,7 +148,7 @@ export function programmeBackHref(id: string): string {
 export function toTopIfHere(e: { preventDefault: () => void }, to: string): void {
   if (key(window.location.hash) !== key(to)) return
   e.preventDefault()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: scrollMotion() })
 }
 
 /** A work's card on its programme page: the address the listening view comes back to. */

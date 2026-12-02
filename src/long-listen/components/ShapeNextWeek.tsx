@@ -7,6 +7,7 @@ import { ConfirmModal } from '../../ds'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { MOOD_WORD } from './OpenPaths'
 import { Twisty } from './Twisty'
+import { Dictated } from './Dictated'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -113,7 +114,9 @@ export function ShapeNextWeek() {
       {/* The Notebook's wish for next week: one set of words, wherever it is written. */}
       <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); void keepWish(true) }}>
         <label className={s.visuallyHidden} htmlFor="shape-wish">Something to chase or avoid next week</label>
-        <input id="shape-wish" className={s.input} maxLength={MAX_ASK} placeholder="more Sibelius · no opera" value={wish} onChange={(e) => setWish(e.target.value)} onBlur={() => void keepWish(false)} />
+        <Dictated value={wish} onChange={setWish} max={MAX_ASK} label="Speak something to chase or avoid">
+          <input id="shape-wish" className={s.input} maxLength={MAX_ASK} placeholder="more Sibelius · no opera" value={wish} onChange={(e) => setWish(e.target.value)} onBlur={() => void keepWish(false)} />
+        </Dictated>
         <CharCount value={wish} />
         {wish.trim() !== keptWish && <button type="submit" className={`${s.outlineButton} ${s.smallButton}`}>Keep it</button>}
       </form>
@@ -169,7 +172,9 @@ export function ShapeNextWeek() {
                     void run(m, () => journey.nudgeSketch(m, nudge)).then(() => { setNudging(null); setNudge('') })
                   }}>
                     <label className={s.visuallyHidden} htmlFor={`nudge-${m}`}>How should it move?</label>
-                    <input id={`nudge-${m}`} className={s.input} maxLength={MAX_ASK} placeholder="less Germanic · more choral" value={nudge} onChange={(e) => setNudge(e.target.value)} disabled={busy !== null} autoFocus />
+                    <Dictated value={nudge} onChange={setNudge} max={MAX_ASK} disabled={busy !== null} label="Speak how it should move">
+                      <input id={`nudge-${m}`} className={s.input} maxLength={MAX_ASK} placeholder="less Germanic · more choral" value={nudge} onChange={(e) => setNudge(e.target.value)} disabled={busy !== null} autoFocus />
+                    </Dictated>
                     <div className={s.actions}>
                       <button type="submit" className={`${s.outlineButton} ${s.smallButton}`} disabled={held || !nudge.trim()}>{busy === m ? 'The curator is redrafting…' : 'Move it'}</button>
                       <button type="button" className={`${s.textButton} ${s.quietButton}`} onClick={() => { setNudging(null); setNudge('') }}>Never mind</button>

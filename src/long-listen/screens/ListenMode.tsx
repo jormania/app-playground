@@ -1,3 +1,4 @@
+import { scrollMotion } from '../app/motion'
 import { venueShort } from '../live/live'
 import { useEffect, useRef, useState } from 'react'
 import { ComposerLink } from './Composer'
@@ -30,6 +31,7 @@ import { Twisty } from '../components/Twisty'
 import { useKept } from '../app/kept'
 import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
 import { Gloss } from '../components/Gloss'
+import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { BackLink } from '../components/BackLink'
@@ -185,7 +187,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     const before = shownIndex.current
     shownIndex.current = nowAt
     if (nowAt === null || before === null || before === nowAt || Date.now() - touchedAt.current < 8000) return
-    document.querySelector(`[data-movement="${nowAt}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    // The movement sounding is the guide's block near the top: brought back into view, only as far as needed.
+    document.querySelector('[data-now-card]')?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' })
   }, [nowAt])
 
   // The last movement has just ended: the work is heard — said at once, and "how did it land" opens,
@@ -350,6 +353,16 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
   const started = () => { void journey.markListening(played, 'play-started', programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }
   const nowIndex = playback.at?.index ?? null
+  // The guide's movement (roadmap 2): the one sounding, or paused on, or — once Spotify has let go — where it was
+  // left. Its note, what to listen for in it and the way to ask about it stand together under the player; the
+  // list below keeps every movement, this one marked by name only.
+  const cardIndex = titled.length > 1 ? nowIndex ?? leftIndex : null
+  const cardMovement = cardIndex !== null ? titled[cardIndex] : undefined
+  const toAsk = () => {
+    const field = document.getElementById('ask')
+    field?.scrollIntoView({ behavior: scrollMotion(), block: 'center' })
+    field?.focus({ preventScroll: true })
+  }
 
   // A movement can be started from the list: the place in the music, by its name.
   // Not the movement already sounding (or paused on): the row is a wide target, and a brush along it on an
@@ -367,11 +380,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         // Focus: only the music, for the phone on the armrest. Remembered on this device.
         aside={<button type="button" className={`${s.textButton} ${s.quietButton} ${focus ? s.focusOn : ''}`} aria-pressed={focus} onClick={toggleFocus} title={focus ? 'Back to the notes, questions and everything else' : 'Only the music: the movements and what to listen for; while it plays, the movement sounding'}>{focus ? 'Show everything' : 'Just the music'}</button>}
       />
+      {/* The album at the top, as a programme booklet shows its cover (roadmap 2); not in Just the music. */}
+      {sp?.imageUrl && !focus && <img className={s.listenCover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={96} height={96} />}
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop}`}><ComposerLink name={item.proposed.composer} /></p>
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {facts && <p className={s.listenFacts}>{facts}</p>}
-      {performers && <PerformerLine r={credit} className={s.listenPerformers} />}
+      {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}
       {standIn && !focus && <p className={s.note}>On Spotify in place of the curator’s choice ({creditLine(item.proposed)}), which Spotify doesn’t carry.</p>}
 
@@ -404,8 +419,30 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {landedLine && heardOpen && !saidSomething && (
         <p className={s.landedLine} role="status">
           Heard.{' '}
-          <button className={s.textButton} onClick={() => { setLandedLine(false); closeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>How did it land? ↓</button>
+          <button className={s.textButton} onClick={() => { setLandedLine(false); closeRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'start' }) }}>How did it land? ↓</button>
         </p>
+      )}
+
+      {cardMovement && cardIndex !== null && (
+        <section className={s.nowCard} aria-label="The movement sounding" data-now-card="">
+          <p className={s.nowCardHead}>
+            {nowIndex !== null ? (playback.at?.playing ? 'Now playing' : 'Paused') : `Left at ${clock(playback.left?.progressMs ?? 0)}`}
+          </p>
+          <p className={s.nowCardTitle}>
+            <span className={s.movementNumeral}>{cardMovement.numeral}.</span> <span>{cardMovement.title}</span>
+            {movementLength(sp?.trackDurationsMs, cardIndex) && <span className={s.movementLength}>{movementLength(sp?.trackDurationsMs, cardIndex)}</span>}
+          </p>
+          {nowIndex === cardIndex && live && live.index === cardIndex && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={cardIndex === titled.length - 1} />}
+          {notes[cardIndex] && <p className={s.movementNote}><Gloss text={notes[cardIndex]} /></p>}
+          {inLine && pointsAt(cardIndex).length > 0 && (
+            <ul className={`${s.listenFor} ${s.movementListen}`}>
+              {pointsAt(cardIndex).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
+            </ul>
+          )}
+          {focus
+            ? <ThenLine next={titled[cardIndex + 1]} nextLength={movementLength(sp?.trackDurationsMs, cardIndex + 1)} leftMs={live && live.index === cardIndex ? live.durationMs - live.progressMs : undefined} />
+            : curatorReady && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
+        </section>
       )}
 
       {/* The whole work's points, before its movements; in focus, once the music has begun, only the movement sounding. */}
@@ -418,12 +455,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         </>
       )}
 
-      {titled.length > 1 && (
+      {/* Every movement, as before; in Just the music, once one is sounding, the block above is all there is. */}
+      {titled.length > 1 && !(focus && cardIndex !== null) && (
         <ol className={s.movements}>
           {titled.map((m, i) => {
             const now = nowIndex === i
-            // In focus, only the movement sounding (or every movement, before anything plays).
-            if (focus && nowIndex !== null && !now) return null
+            // The guide's own movement: its line only, marked — the rest of it is in the block above.
+            const inCard = cardIndex === i
             return (
               <li key={`${i}-${m.title}`} data-movement={i} className={now ? s.movementNow : undefined} aria-current={now ? 'true' : undefined}>
                 <span className={s.movementLine}>
@@ -438,20 +476,20 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                   {movementLength(sp?.trackDurationsMs, i) && <span className={s.movementLength}>{movementLength(sp?.trackDurationsMs, i)}</span>}
                 </span>
                 {/* Where in the movement it is: a hairline and a clock, carried by the clock between readings. */}
-                {now && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
+                {now && !inCard && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
                 {/* The companion's note, as Spotify reaches the movement; every note while none of this work is
                     sounding (before Play, or played elsewhere), so they can be read ahead rather than hidden. */}
                 {/* In focus before anything plays, the notes step aside: the movements and what to listen for remain,
                     so the button changes the page the moment it's pressed (2026-10-23: it seemed to do nothing). */}
-                {notes[i] && (now || leftIndex === i || ((!spotify.connected || nowIndex === null) && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
+                {notes[i] && !inCard && (now || leftIndex === i || ((!spotify.connected || nowIndex === null) && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
                 {/* What to listen for in this movement: always there, so nothing waits for Spotify to reach it; the movement sounding's stands out. */}
-                {inLine && pointsAt(i).length > 0 && (
+                {inLine && !inCard && pointsAt(i).length > 0 && (
                   <ul className={`${s.listenFor} ${s.movementListen} ${nowIndex !== null && !now ? s.listenForLater : ''}`}>
                     {pointsAt(i).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
                   </ul>
                 )}
                 {/* Focus hides the rest of the list: one faint line says what comes next, or how long is left. */}
-                {focus && now && (
+                {focus && now && !inCard && (
                   <ThenLine
                     next={titled[i + 1]}
                     nextLength={movementLength(sp?.trackDurationsMs, i + 1)}
@@ -508,7 +546,9 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         {curatorReady ? (
           <form className={s.askRow} onSubmit={(e) => { e.preventDefault(); void ask() }}>
             <label className={s.visuallyHidden} htmlFor="ask">Your question</label>
-            <input id="ask" className={s.input} maxLength={MAX_ASK} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why does the horn come back here?" disabled={asking} />
+            <Dictated value={question} onChange={setQuestion} max={MAX_ASK} disabled={asking} label="Speak your question">
+              <input id="ask" className={s.input} maxLength={MAX_ASK} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why does the horn come back here?" disabled={asking} />
+            </Dictated>
             <button className={`${s.outlineButton} ${s.smallButton}`} type="submit" disabled={asking || !question.trim()}>{asking ? 'Asking…' : 'Ask'}</button>
           </form>
         ) : <NeedsKey />}

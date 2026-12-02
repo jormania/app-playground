@@ -167,7 +167,7 @@ export function RecordingBlock({
 
       {shown && (
         <div className={s.album}>
-          {shown.imageUrl ? <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={64} height={64} /> : null}
+          {shown.imageUrl ? <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={92} height={92} /> : null}
           <div className={s.albumText}>
             <div className={s.albumName}>{shown.albumName}</div>
             <div>{[durationAbove ? '' : primeMinutes(shown.durationMs), year && `released ${year}`, shown.phonographic].filter(Boolean).join(' · ')}</div>
