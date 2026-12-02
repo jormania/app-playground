@@ -25,7 +25,7 @@ function recognitionCtor(): RecognitionCtor | undefined {
  * text. `supported` is false where the browser has no speech recognition, and
  * the microphone is never shown there.
  */
-export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { supported: boolean; listening: boolean; toggle: () => void; problem?: string } {
+export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { supported: boolean; listening: boolean; toggle: () => void; stop: () => void; problem?: string } {
   const [listening, setListening] = useState(false)
   const [problem, setProblem] = useState<string>()
   const rec = useRef<Recognition | null>(null)
@@ -64,12 +64,22 @@ export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { 
     }
   }
 
-  return { supported: Boolean(Ctor), listening, toggle, problem }
+  // Stopped at once, and nothing more is taken from it: a note kept, or the fold closed, ends the listening.
+  function stop() {
+    const r = rec.current
+    if (!r) return
+    r.onresult = null
+    r.stop()
+  }
+
+  return { supported: Boolean(Ctor), listening, toggle, stop, problem }
 }
 
 /** A phrase added to a note, after what is there: "The horns" then "the build-up" → "The horns, the build-up". */
 export function addToNote(note: string, phrase: string): string {
   const base = note.trimEnd()
   if (!base) return phrase.charAt(0).toUpperCase() + phrase.slice(1)
-  return /[.!?…]$/.test(base) ? `${base} ${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}` : `${base}, ${phrase}`
+  if (/[.!?…]$/.test(base)) return `${base} ${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}`
+  // Already followed by its own separator ("The horns,"): a space, never a second comma.
+  return /[,;:—–-]$/.test(base) ? `${base} ${phrase}` : `${base}, ${phrase}`
 }

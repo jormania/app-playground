@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
 import { Gloss } from '../components/Gloss'
@@ -16,8 +16,9 @@ import { liveEvents, liveMatches, venueShort, whatIsOnAt, type LiveConcert } fro
 import type { Repo } from '../store/repo'
 import { useLoad, useServices } from '../app/services'
 import { go, href, workAnchor } from '../app/router'
-import { standInPass } from '../spotify/standInPass'
+import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPass'
 import { ifThereIsTime, usualWorksReached } from '../domain/pace'
+import { setAsideProgrammes } from '../domain/library'
 import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
 import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
@@ -121,7 +122,7 @@ async function loadBundle(repo: Repo, id: string): Promise<Bundle> {
     extensions,
     members: threadMembers(exploration ? [exploration] : []),
     openPaths,
-    ifTime: ifThereIsTime(programme, usualWorksReached(allProgrammes, events, await repo.comparisons.all(), programme.weekKey)),
+    ifTime: ifThereIsTime(programme, usualWorksReached(allProgrammes, events, await repo.comparisons.all(), programme.weekKey, setAsideProgrammes(await repo.weeks.all(), await repo.explorations.all(), allProgrammes))),
     pairs: (await repo.preferences()).pairs,
   }
 }
@@ -176,11 +177,13 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   // Then, once, the listening companion's notes for what's confirmed (the cheaper model, one call).
   const online = useOnline()
   useEffect(() => {
-    void (curatorReady && online ? standInPass(repo, spotify, journey, b.programme.id, bump) : verifyProgramme(repo, spotify, b.programme.id, bump))
+    // Stand-ins (a curator call each) only for this week's music, never for browsing an old or set-aside programme.
+    const playing = p.weekKey === week.key && !setAside
+    void (curatorReady && online && playing ? standInPass(repo, spotify, journey, b.programme.id, bump) : verifyProgramme(repo, spotify, b.programme.id, bump))
       .then(() => (curatorReady ? journey.companion(b.programme.id) : 0))
       .then((n) => { if (n) bump() })
       .catch(() => {})
-  }, [b.programme.id, b.comparisons.length, spotify, repo, bump, curatorReady, journey, online])
+  }, [b.programme.id, b.comparisons.length, spotify, repo, bump, curatorReady, journey, online, p.weekKey, week.key, setAside])
 
   // This week's programme gathers its further reading once, by itself.
   const [searching, setSearching] = useState(false)
@@ -616,6 +619,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   // Where Spotify truly lacks the curator's recording. Its stand-in is chosen by the page's pass, for every
   // work at once (spotify/standInPass.ts); here only the waiting line while one is looked for.
   const missing = recording?.verification === 'not-found' && !needsLook(recording)
+  const lookingNow = useSyncExternalStore(onLookingChange, () => isLookingFor(pid, item.id))
   const standIn = comparison?.standIn ? comparison : undefined
   // What is reacted to is the recording that plays: the stand-in's own, where Spotify lacks the curator's.
   const playedId = standIn && !isConfirmed(recording) && standIn.perspectives[1] ? standIn.perspectives[1].recordingId : item.recordingId
@@ -683,7 +687,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         standInBelow={Boolean(standIn)}
         durationAbove={Boolean(duration) && Boolean(isConfirmed(recording))}
       />
-      {comparing && missing && !comparison && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
+      {(comparing || lookingNow) && missing && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
       {standInShown && standIn && <StandInView c={standIn} b={b}>{listenAlong}</StandInView>}
       {!standInShown && listenAlong}
       {/* Read once: open the first time, then one line that still says who and why. */}

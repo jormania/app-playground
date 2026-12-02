@@ -22,6 +22,8 @@ export function stillWaiting(programmes: Programme[], events: ListeningEvent[], 
   const met = new Set<string>()
   for (const p of programmes) for (const i of p.sections.flatMap((s) => s.items)) {
     if (listeningState(events, heardAs(i, p.id, standIns)) !== 'not-started') met.add(i.workId)
+    // Brought back this week (or later): on the week's own page, not left behind.
+    if (p.weekKey >= beforeWeek) met.add(i.workId)
   }
   const out: StillWaiting[] = []
   const seen = new Set<string>()

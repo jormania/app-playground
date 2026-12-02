@@ -573,7 +573,8 @@ export class Journey {
       questions: context.questions,
       listenerNotes: context.listenerNotes,
       recentListening: context.recentListening,
-      habits: context.habits,
+      // An evening asked for is sized by its hours, not by how long works usually go: habits are the week's.
+      ...(ask.sitting ? {} : { habits: context.habits }),
       thisWeek: context.thisWeek,
     })
     this.stillCurrent(generation)
@@ -694,7 +695,7 @@ export class Journey {
       secondHearings: context.secondHearings.length ? context.secondHearings.map(({ workId: _w, ...h }) => h) : undefined,
       // A sitting is one evening asked for on its own terms: works left from earlier weeks are the week's business.
       stillWaiting: !sitting && context.stillWaiting.length ? context.stillWaiting : undefined,
-      habits: context.habits,
+      habits: sitting ? undefined : context.habits,
       thisWeek: context.thisWeek,
       ...(sitting ? { sitting } : {}),
     })
@@ -1511,7 +1512,7 @@ export class Journey {
   }
 
   /** A second interpretation of an item's work, set beside the one in the programme. */
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean } = {}): Promise<Comparison> {
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean; replaceOf?: string } = {}): Promise<Comparison> {
     const id = `cmp:${programmeId}:${itemId}`
     return this.once(id, async () => {
       const cached = await this.repo.comparisons.get(id)
@@ -1519,7 +1520,8 @@ export class Journey {
       // is still found, from what Spotify has, and takes the pair's place (the item must stay playable).
       // A stand-in Spotify couldn't match either is replaced by another, chosen afresh (it is now "already heard"),
       // up to three in all: settle for a recording that plays rather than show one that doesn't (28 November 2026).
-      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS)
+      // With replaceOf, only while the stand-in is still the one the caller saw lost: one chosen since is never replaced unseen.
+      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS && (!opts.replaceOf || cached.perspectives[1]?.recordingId === opts.replaceOf))
       if (cached && !replacing && (!opts.mustBeOnSpotify || cached.standIn)) return cached
       const generation = this.repo.generation
       const p = await this.repo.programmes.require(programmeId)

@@ -199,6 +199,9 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
 
   it('Still to hear keeps the works offered and not begun, the latest offered first (December 2026)', () => {
     expect(titles(viewLibrary(entries, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune', 'La mer'])
+    // Given the week, only what earlier weeks left: a work on this week's programme isn't left behind.
+    const weekly = libraryEntries({ ...base, programmes: base.programmes.map((p, i) => ({ ...p, weekKey: `2026-W4${i + 1}` })) }, opts)
+    expect(titles(viewLibrary(weekly, 'tohear', '2026-W43'))).toEqual(['La mer'])
   })
 
   it('search finds a work by what was said of it, and by the programme it came from', () => {

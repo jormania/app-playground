@@ -22,6 +22,8 @@ describe('if there’s time (December 2026)', () => {
     expect(usualWorksReached(ps, events, [], '2026-W47')).toBeUndefined()
     // A sitting isn't a week.
     expect(usualWorksReached([...ps.slice(0, 2), prog('s', '2026-W46', 3, { sitting: { request: 'x', hours: 1 } })], events, [], '2026-W49')).toBeUndefined()
+    // A programme set aside in a week (nothing reached) doesn't pull the measure down.
+    expect(usualWorksReached([...ps, prog('x1', '2026-W46', 9), prog('x2', '2026-W47', 9)], events, [], '2026-W49', new Set(['x1', 'x2']))).toBe(usualWorksReached(ps, events, [], '2026-W49'))
   })
 
   it('marks the last few, never more than three, never a sitting or more of the theme', () => {

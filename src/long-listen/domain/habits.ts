@@ -29,14 +29,26 @@ function partOfDay(hour: number): NonNullable<Habits['usualTime']> {
   return 'late at night'
 }
 
-/** The hour and weekday an instant falls on in the listener's zone. */
+/** Before this hour, listening still belongs to the evening before. */
+const DAY_TURNS = 5
+
+/**
+ * The listening day an instant belongs to, in the listener's zone: its date, weekday and hour, with
+ * the small hours counted to the evening before — Friday 22:00 to 00:30 is one Friday, not a Friday
+ * and a Saturday. `hour` runs past 24 then (00:30 is 24), so the evening reads as one stretch.
+ */
 function localParts(at: string, timeZone: string): { hour: number; weekday: number; day: string } | undefined {
   const t = new Date(at)
   if (Number.isNaN(t.getTime())) return undefined
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23', weekday: 'long' }).formatToParts(t)
   const hour = Number(parts.find((p) => p.type === 'hour')?.value)
   const weekday = DAYS.indexOf(parts.find((p) => p.type === 'weekday')?.value ?? '')
-  return weekday < 0 || Number.isNaN(hour) ? undefined : { hour, weekday, day: isoDateIn(t, timeZone) }
+  if (weekday < 0 || Number.isNaN(hour)) return undefined
+  const date = isoDateIn(t, timeZone)
+  if (hour >= DAY_TURNS) return { hour, weekday, day: date }
+  const [y, m, d] = date.split('-').map(Number)
+  const before = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
+  return { hour: hour + 24, weekday: (weekday + 6) % 7, day: before }
 }
 
 /**
@@ -76,7 +88,7 @@ export function listeningHabits(events: ListeningEvent[], recordings: Recording[
   const clearDays = covered >= days / 2 && usualDays.length <= 3
 
   // Time of day: each listening day counted once, by when it began.
-  const starts = [...byDay.values()].map((d) => partOfDay(Math.min(...d.hours.map((h) => (h < 5 ? h + 24 : h))) % 24))
+  const starts = [...byDay.values()].map((d) => partOfDay(Math.min(...d.hours) % 24))
   const partCounts = new Map<string, number>()
   for (const part of starts) partCounts.set(part, (partCounts.get(part) ?? 0) + 1)
   const [topPart, topN] = [...partCounts.entries()].sort((a, b) => b[1] - a[1])[0]

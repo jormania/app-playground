@@ -15,6 +15,11 @@ describe('works still waiting (December 2026)', () => {
     expect(out.map((x) => x.workId)).toEqual(['w4', 'w2'])
   })
 
+  it('leaves out a work brought back on this week’s programme', () => {
+    const ps = [prog('a', '2026-W45', ['w1', 'w2']), prog('c', '2026-W49', ['w2'])]
+    expect(stillWaiting(ps, [], [], new Set(), '2026-W49').map((x) => x.workId)).toEqual(['w1'])
+  })
+
   it('counts a work begun in any programme as met, and leaves out a programme set aside', () => {
     const ps = [prog('a', '2026-W45', ['w1', 'w2']), prog('b', '2026-W46', ['w1', 'w6'])]
     expect(stillWaiting(ps, [ev('b-r-w1', 'listening')], [], new Set(['b']), '2026-W49').map((x) => x.workId)).toEqual(['w2'])

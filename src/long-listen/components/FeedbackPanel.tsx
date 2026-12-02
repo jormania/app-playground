@@ -50,7 +50,7 @@ export function FeedbackPanel({
   const setMore = (m: WantMore | undefined) => setMoreKept(m ?? '')
   const setTarget = (i: number) => setTargetKept(i ? String(i) : '')
   // Said aloud, added to the note as each sentence settles; typed text and spoken text are one note.
-  const dictation = useDictation((t) => setNote(addToNote(note, t).slice(0, MAX_ASK)))
+  const dictation = useDictation((t) => { if (!saving) setNote(addToNote(note, t).slice(0, MAX_ASK)) })
   // Something half-said waits open, not behind "Add a thought".
   const [open, setOpen] = useState(() => startOpen || Boolean(reaction || more || note.trim()))
   const [saving, setSaving] = useState(false)
@@ -59,6 +59,8 @@ export function FeedbackPanel({
 
   async function save() {
     if (!reaction && !more && !note.trim()) return
+    // The microphone ends with the note: what is said after "Keep this" is never a new, unseen draft.
+    dictation.stop()
     setSaving(true)
     try {
       await journey.giveFeedback({ target: { type: targets[target].type, id: targets[target].id }, programmeId, reaction, more, note })
@@ -133,7 +135,7 @@ export function FeedbackPanel({
           </div>
           <div className={s.actions}>
             <button className={s.primaryButton} onClick={save} disabled={saving || (!reaction && !more && !note.trim())}>{saving ? 'Keeping it…' : 'Keep this'}</button>
-            <button className={s.textButton} onClick={() => { setOpen(false); onClose?.(false) }}>Not now</button>
+            <button className={s.textButton} onClick={() => { dictation.stop(); setOpen(false); onClose?.(false) }}>Not now</button>
           </div>
         </div>
       )}

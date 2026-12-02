@@ -251,7 +251,7 @@ export function NotebookScreen() {
       {data.habits && (
         <section className={s.block}>
           <h2 className={s.sectionHead}>How you listen</h2>
-          <p className={s.sectionGuide}>Read from the listening on this device, over {data.habits.days} days. The curator uses it to size and place the week’s music; it isn’t written to Notion.</p>
+          <p className={s.sectionGuide}>Read from the listening on this device. The curator uses it to size and place the week’s music; it isn’t written to Notion.</p>
           <ul className={s.bullets}>{data.habits.lines.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       )}

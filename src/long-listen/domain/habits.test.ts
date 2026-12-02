@@ -40,4 +40,17 @@ describe('how the listener listens (December 2026)', () => {
     const manual = weekendEvenings.map((at, i): ListeningEvent => ({ ...ev(`m${i}`, at, 'heard'), source: 'manual' }))
     expect(listeningHabits(manual, [], 'Europe/Bucharest')).toBeUndefined()
   })
+
+  it('counts an evening that runs past midnight as one listening day, the evening’s', () => {
+    // Fridays 22:00 and, the same evening, 00:30 (Bucharest): eight Fridays, not eight Fridays and eight Saturdays.
+    const fridays = ['2026-10-09', '2026-10-16', '2026-10-23', '2026-10-30', '2026-11-06', '2026-11-13', '2026-11-20', '2026-11-27']
+    const events = fridays.flatMap((d, i) => {
+      const late = new Date(Date.parse(`${d}T20:00:00Z`) + 2.5 * 3600_000).toISOString()
+      return [ev(`f${i}`, `${d}T20:00:00Z`), ev(`f${i}`, late, 'heard')]
+    })
+    const h = listeningHabits(events, [], 'Europe/Bucharest')!
+    expect(h.days).toBe(8)
+    expect(h.usualDays).toEqual(['Friday'])
+    expect(h.usualTime).toBe('evening')
+  })
 })

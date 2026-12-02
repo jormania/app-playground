@@ -18,11 +18,11 @@ export function StillWaitingLine() {
     return stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), week.key)
   }, [week.key])
   if (!data?.length) return null
-  const n = data.length
   const first = data[0]
+  // Said without a number (LONG_LISTEN.md §1: no counts): what waits, and the latest of it by name.
   return (
     <p className={s.stillWaiting} role="note">
-      {n === 1 ? <>One work from an earlier week is still waiting: <em>{curly(first.work)}</em>.</> : <>{n} works from earlier weeks are still waiting, <em>{curly(first.work)}</em> the latest.</>}{' '}
+      {data.length === 1 ? <>A work from an earlier week is still waiting: <em>{curly(first.work)}</em>.</> : <>Works from earlier weeks are still waiting, <em>{curly(first.work)}</em> the latest.</>}{' '}
       {/* The Library opens on Still to hear, as if the chip had been tapped there. */}
       <a href={href({ name: 'library' })} onClick={() => keepFor('library-view', 'tab', 'tohear')}>Still to hear</a>
     </p>

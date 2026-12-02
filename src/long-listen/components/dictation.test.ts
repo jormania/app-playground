@@ -8,6 +8,8 @@ describe('adding to a note (December 2026)', () => {
     expect(addToNote('The horns', 'the build-up')).toBe('The horns, the build-up')
     expect(addToNote('The horns.', 'the build-up')).toBe('The horns. The build-up')
     expect(addToNote('The horns  ', 'too long')).toBe('The horns, too long')
+    expect(addToNote('The horns,', 'the build-up')).toBe('The horns, the build-up')
+    expect(addToNote('The horns:', 'the build-up')).toBe('The horns: the build-up')
   })
 
   it('offers words, never a score', () => {

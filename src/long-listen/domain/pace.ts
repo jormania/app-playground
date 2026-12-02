@@ -9,10 +9,11 @@ import { heardAs, standInsOf } from './standIns'
  * still running. Begun counts (a symphony left part-way was reached); skipped
  * does not. Undefined with fewer than three weeks to go on.
  */
-export function usualWorksReached(programmes: Programme[], events: ListeningEvent[], comparisons: Comparison[], beforeWeek: WeekKey): number | undefined {
+export function usualWorksReached(programmes: Programme[], events: ListeningEvent[], comparisons: Comparison[], beforeWeek: WeekKey, setAside: Set<string> = new Set()): number | undefined {
   const standIns = standInsOf(comparisons)
   const counts = programmes
-    .filter((p) => !p.sitting && !p.extends && p.weekKey < beforeWeek)
+    // A programme set aside was turned away from, not listened through: its zero is no week's measure.
+    .filter((p) => !p.sitting && !p.extends && !setAside.has(p.id) && p.weekKey < beforeWeek)
     .map((p) => p.sections.flatMap((s) => s.items).filter((i) => {
       const st = listeningState(events, heardAs(i, p.id, standIns))
       return st !== 'not-started' && st !== 'skipped'
