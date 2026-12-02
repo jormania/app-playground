@@ -371,7 +371,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {facts && <p className={s.listenFacts}>{facts}</p>}
-      {performers && <PerformerLine r={credit} className={s.listenPerformers} />}
+      {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}
       {standIn && !focus && <p className={s.note}>On Spotify in place of the curator’s choice ({creditLine(item.proposed)}), which Spotify doesn’t carry.</p>}
 

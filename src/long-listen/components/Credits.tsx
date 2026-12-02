@@ -13,8 +13,18 @@ export function PerformerName({ name }: { name: string }) {
   return <a href={href({ name: 'performer', performer: name })} className={s.performerLink}>{name}</a>
 }
 
-/** The performers on one line, each name a way to the Library ("Pierre Boulez · Gil Shaham · Chicago Symphony Orchestra"). */
-export function PerformerLine({ r, className }: { r: Performers; className?: string }) {
+/**
+ * The performers on one line, each name a way to the Library ("Pierre Boulez · Gil Shaham · Chicago Symphony
+ * Orchestra"). With `roles`, each name says what it does, as the programme sets it — "Nigel Kennedy *violin* ·
+ * English Chamber Orchestra · Pierre Boulez *conductor*" — so a soloist and a conductor are never two bare
+ * names to guess between (the listening view, December 2026).
+ */
+export function PerformerLine({ r, className, roles = false }: { r: Performers; className?: string; roles?: boolean }) {
+  if (roles) {
+    const rows = programmeCreditRows(r)
+    if (!rows.length) return null
+    return <p className={className}>{rows.map(([name, role], i) => <span key={i}>{i > 0 && ' · '}<PerformerName name={name} />{role && <> <em className={s.programmeRole}>{role}</em></>}</span>)}</p>
+  }
   const rows = creditRows(r)
   if (!rows.length) return null
   return <p className={className}>{rows.map(([, name], i) => <span key={i}>{i > 0 && ' · '}<PerformerName name={name} /></span>)}</p>

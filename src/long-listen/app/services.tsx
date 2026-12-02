@@ -6,7 +6,7 @@ import { CuratorUnavailable, type CuratorClient, type PingResponse } from '../cu
 import { directCurator, promptVersions } from '../curator/curator'
 import { SpotifyClient } from '../spotify/client'
 import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
-import { syncRecentPlays } from '../spotify/verify'
+import { syncRecentPlays, verifyEverything } from '../spotify/verify'
 import { checkNotebook, relayCaller, syncToNotion, type NotebookCheck, type NotionCall } from '../notion/mirror'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
@@ -219,6 +219,15 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
       if (read || rewritten) bump()
     })()
   }, [journey, curatorReady, bump])
+
+  // When the matcher has changed, every programme's recordings are looked at again, once, in the background:
+  // the Library and the Journal hear the corrected recording too, not only the week opened (spotify/verify.ts).
+  useEffect(() => {
+    if (!spotify.connected || navigator.onLine === false) return
+    let live = true
+    void verifyEverything(repo, spotify, () => { if (live) bump() }).catch(() => {})
+    return () => { live = false }
+  }, [repo, spotify, spotify.connected, bump])
 
   // Spotify ends sign-ins after six months; say so once, plainly, and let views re-read.
   useEffect(() => spotify.onSignedOut((message) => { say(message, 'danger'); bump() }), [spotify, say, bump])

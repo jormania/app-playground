@@ -600,3 +600,26 @@ export async function verifyProgramme(
   await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker))
   return done
 }
+
+/**
+ * Every programme's recordings looked at again by a matcher that has changed, newest week first, two at a
+ * time — not only the programme opened (December 2026: The Four Seasons, fixed in the matcher, would have
+ * stayed one concerto in the Library and the Journal until each old week was opened). Quiet; stops at the
+ * first sign-in, connection or rate-limit problem, as `verifyProgramme` does, and carries on next time. Once
+ * nothing is left to look at under this matcher, it is noted and not run again until the matcher changes.
+ */
+export async function verifyEverything(repo: Repo, spotify: SpotifyClient, onEach?: () => void): Promise<number> {
+  if (!spotify.connected) return 0
+  const doneKey = `sweep:${MATCHER_VERSION}`
+  if (await repo.marks.get(doneKey)) return 0
+  const programmes = (await repo.programmes.all()).sort((a, b) => b.weekKey.localeCompare(a.weekKey) || b.createdAt.localeCompare(a.createdAt))
+  let done = 0
+  for (const p of programmes) done += await verifyProgramme(repo, spotify, p.id, onEach, 2)
+  // Done only when no recording of any programme is left to look at (a pass stopped early leaves some).
+  const items = programmes.flatMap((p) => p.sections.flatMap((x) => x.items))
+  const comparisons = await repo.comparisons.all()
+  const ids = [...items.map((i) => i.recordingId), ...comparisons.flatMap((c) => c.perspectives.map((x) => x.recordingId))]
+  const left = (await repo.recordings.many(ids)).some((r) => needsLook(r))
+  if (!left) await repo.marks.put({ id: doneKey, at: new Date().toISOString() })
+  return done
+}

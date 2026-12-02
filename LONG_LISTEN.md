@@ -2008,3 +2008,12 @@ mirror (above), built, audited, and fixed after the audit.
   it serves (`relatesTo`) and by its own title (`domain/resourceWorks.ts`). The composer's name alone is enough
   only when the week has a single work of theirs. A link about the week's idea, or one that can't be placed,
   goes under *The week as a whole*.
+- **Who does what, in the listening view.** Listen along named its performers bare ("Nigel Kennedy · English
+  Chamber Orchestra"). It now sets each with its role, as the programme does: "Nigel Kennedy *violin* · English
+  Chamber Orchestra", "Trevor Pinnock *harpsichord and director* · The English Concert" (`PerformerLine roles`).
+- **Every programme looked at again when the matcher changes** (`verifyEverything`). After a matcher change, only
+  a programme that was opened had its recordings looked at again, so The Four Seasons would have stayed one
+  concerto in the Library and the Journal. Now, with Spotify connected, every programme's recordings are looked at
+  in the background, newest week first, two at a time. It stops at a sign-in, connection or rate-limit problem and
+  carries on next time. Once nothing is left, it is noted (`sweep:<MATCHER_VERSION>`) and not run again until the
+  matcher changes.
