@@ -1950,6 +1950,21 @@ check, read bound, timeout, size cap) turned at least one test red. Handler
 untouched. Still open: `clickdeck-pricing`, `clickdeck-studio-search`, `places` and
 `steam-search` (non-hltb modes) — one per run, `places.js` next.
 
+**`api/places.js` done 2026-12-02**: `api/_tests/places.test.js`, 21 tests, using the real
+`_shared.js` guards with only `fetch` and `GOOGLE_PLACES_KEY` stubbed. Gates: 405,
+origin 403, the 429 on the 21st call, the 501 `configured:false` fallback with the key
+unset, and 400 for an unknown or missing action or an unparseable body. Autocomplete:
+the URL, the key in `X-Goog-Api-Key` and never in the URL, the body with and without a
+session token, string-body parsing, suggestion mapping (query predictions and ones with
+no `placeId` dropped), and Google's error message or a status fallback as a 502.
+Details: 400 without a `placeId`, the encoded place path, the field mask and the session
+token, the name→address fallback, a Maps search link built from coordinates when Google
+sends no `googleMapsUri`, a bare place, and upstream errors as 502. A network failure
+becomes a 502 in both actions. Each of five hand-made breakages turned a test red:
+origin gate, 501 gate, `encodeURIComponent`, the `placeId` filter and the key header.
+Handler untouched. Still open: `clickdeck-pricing`, `clickdeck-studio-search` and
+`steam-search` (non-hltb modes), one per run, `clickdeck-pricing.js` next.
+
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
 **Impact:** none visible. A branch list someone can read.
@@ -2963,6 +2978,12 @@ reads back, so it isn't a refactor. Values, defaults (`|| 'union'`,
 `lib/studios-connector.test.js`, `components/SettingsModal.test.jsx`) keep their
 literals: they pin the stored key name, and that is the point. Add a test that
 `KEYS` values equal today's strings.
+
+## R-059 — Nothing fails when a stray line hides the whole queue from the picker · `modernise` · `open`
+
+**Impact:** none visible. Without it, a reflowed paragraph can quietly stop the daily run from taking anything, and every gate stays green.
+
+**Fails when:** any line in `REFACTOR_BACKLOG.md` above the real section starts with `## Proposed`. That happened up to 2026-12-02, when inserting R-058 and R-057 split the "Anything under **`## Proposed`** is…" sentence so that a line began with `## Proposed`. `eligibleItems` in `scripts/pick-model.mjs` stops at the first line matching `/^##\s+Proposed\b/`, so the workflow reported no eligible item while R-008 and R-028 were open. R-058's empty-queue check in `scripts/pick-model.test.js:50` splits on the same regex, so it agreed and stayed green. The fix is test-only: in that `describe`, assert that the real backlog has exactly one line matching `/^##\s+Proposed\b/` and that it is the bare heading `## Proposed`. The 2026-12-02 PR for R-008 rejoins the sentence, so this only guards the next one.
 
 ---
 
