@@ -168,6 +168,7 @@ export function ProgressScreen() {
       best: bests.map(([level, score]) => `${score} (${t(g.levels[Number(level)] ?? g.levels[1])})`).join(', '),
     }
   }) : []
+  const finishedGames = s ? s.challenges.race + s.challenges.staff + s.challenges.echo + s.challenges.chord + s.challenges.ear + s.challenges.read : 0
   const played = games.filter((g) => g.rounds > 0 || g.best)
   const notPlayed = games.filter((g) => !(g.rounds > 0 || g.best) && g.key !== 'staff').map((g) => g.name)
   /** A setting's name and values as Settings shows them, not as stored. */
@@ -296,6 +297,7 @@ export function ProgressScreen() {
             )}
             {s.warmUps > 0 && <p className={styles.hint}>{t('pWarmUpsLine', { count: s.warmUps })}</p>}
             {s.songs.bars.practised > 0 && <p className={styles.hint}>{t('pBars', { count: s.songs.bars.practised, clean: s.songs.bars.clean })}</p>}
+            {s.songs.barOffers.shown > 0 && <p className={styles.hint}>{t('pBarOffers', { shown: s.songs.barOffers.shown, taken: s.songs.barOffers.taken, declined: s.songs.barOffers.declined })}</p>}
             {s.songs.added > 0 && <p className={styles.hint}>{t('pAdded', { count: s.songs.added })}</p>}
           </section>
 
@@ -354,6 +356,12 @@ export function ProgressScreen() {
                 </table>
               </div>
             )}
+            {s.challenges.started > 0 && (
+              <p className={styles.hint}>
+                {t('pGamesBegun', { started: s.challenges.started, finished: finishedGames, left: s.challenges.left })}
+                {s.challenges.started > finishedGames + s.challenges.left && ` ${t('pGamesUnended', { count: s.challenges.started - finishedGames - s.challenges.left })}`}
+              </p>
+            )}
             {notPlayed.length > 0 && <p className={styles.hint}>{t('pNotPlayed', { games: notPlayed.join(', ') })}</p>}
           </section>
 
@@ -400,7 +408,10 @@ export function ProgressScreen() {
                   .sort((a, b) => b[1] - a[1])
                   .map(([step, n]) => (
                     <div key={step} className={styles.sub}>
-                      <dt>{t('pLeftAtStep', { step: step in SETUP_STEP_TITLE ? t(SETUP_STEP_TITLE[step as keyof typeof SETUP_STEP_TITLE]) : step })}</dt>
+                      <dt>
+                        {t('pLeftAtStep', { step: step in SETUP_STEP_TITLE ? t(SETUP_STEP_TITLE[step as keyof typeof SETUP_STEP_TITLE]) : step })}
+                        {s.keyboard.leftAfterS[step] !== undefined && ` · ${t('pLeftAfter', { seconds: s.keyboard.leftAfterS[step] })}`}
+                      </dt>
                       <dd>{n}</dd>
                     </div>
                   ))}
@@ -439,6 +450,7 @@ export function ProgressScreen() {
                         <span className={styles.changeDay}>{day(localDate(c.at))}</span>
                         <span>
                           {settingName(c.key)}: {settingValue(c.key, c.from)} → <strong>{settingValue(c.key, c.to)}</strong>
+                          {c.songId && ` · ${t('pForSong', { title: data.titles.get(c.songId) ?? c.songId })}`}
                         </span>
                       </li>
                     ))}

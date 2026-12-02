@@ -1143,3 +1143,68 @@
 .workOn > button {
   gap: var(--space-2xs);
 }
+
+/* ── "Stuck at bar 12?" (PlayScreen): after Stop, the bar she stopped in, offered on its own ── */
+.stuckOffer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md, 12px);
+  border: 2px solid color-mix(in srgb, #4f9d8a 50%, transparent);
+  background: color-mix(in srgb, #4f9d8a 9%, var(--color-surface));
+  animation: stuckIn 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.stuckIcon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.stuckText {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+.stuckActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+@keyframes stuckIn {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stuckOffer {
+    animation: none;
+  }
+}
+
+/* Parts learnt, under a song in the list: a short bar and "13 of 14 parts". */
+.songParts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.songPartsBar {
+  flex: 0 0 4.5rem;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+.songPartsBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4f9d8a;
+}
+.songParts[data-all] .songPartsBar > span {
+  background: #d9a520;
+}

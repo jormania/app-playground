@@ -173,7 +173,8 @@ describe('KeyPath shell, after the audit', () => {
     expect(await screen.findByText('The PIN is set.')).toBeTruthy()
     // Only a hash is kept, never the digits.
     const [nora] = await new ProfileRepo(store).list()
-    expect(JSON.stringify(nora.pin)).not.toContain('1234')
+    // Asserted on the shape, not on the text: salt and hash are hex, which can spell "1234" by chance.
+    expect(Object.keys(nora.pin ?? {}).sort()).toEqual(['hash', 'salt'])
     expect(nora.pin?.hash).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch player' }))

@@ -1145,6 +1145,72 @@ the notes already had time limits; "Connect" on the setup screens reads 4 px wid
 only because of its larger tap area. A sweep of every screen above, after the fixes: no sideways
 scroll, no hidden option, no page or console error.
 
+### In time, song by song, and Progress that adds up (2026-12-01)
+
+Her third log (27 Nov to 1 Dec). She said yes to playing in time, and the setting was back on Wait
+for it four and a half minutes later, then on and off again within half a minute. The yes changed
+her setting for every song, the new ones she is still learning in parts included.
+
+- **In time, song by song** (`SongSetup.inTime`). Yes, on the start card or on the report's
+  invitation from Wait for it, puts this song alone in time, as Show it plays, kept with its hands
+  and speed; a first go drops to 75% if it was at full speed, and the whole song is chosen. Every
+  other song still waits. A song in time opens on the whole song, not on the next part to learn
+  (a part always waits). The setup's line reads "🚂 In time on this song", with *Back to Wait for
+  it* beside it. Both are `setting_changed` records with the `songId`, shown in Progress as "for
+  Deja Vu". Her own setting in Settings works as before; only from Wait for it is anything per song.
+- **The card waits two weeks** after she goes back to Wait for it herself (on a song or in
+  Settings), and a week after "Wait for it is perfect".
+- **Progress time adds up.** Songs read 169.7 minutes against 162.4 in all. The phone can close
+  KeyPath in the background before the session's end is saved; the door's time then ran on to
+  the next opening, and the session's own minutes were lost. A session with no end now ends at
+  its last record, for the door and the session alike.
+- **Games begun** are counted (`challenges.started`), so a game the phone stopped mid-way shows.
+  She said she had played the games, and the log had one race finished.
+- **"Tricky bit at bar 12?" is logged** (`bar_offer`: shown, taken, declined), to tell an offer
+  not seen from one turned down.
+- **Keyboard setups left** now say how long the wizard was open before it was left (the middle
+  one, in seconds). She left at "Find the keyboard" seven times, on a Samsung S24.
+
+### Asked at the start, the bar she stopped in, parts in the list (2026-11-29)
+
+From her second log: the report's invitation to play in time was offered under the stars and
+skipped every time; she stopped songs often and never practised a bar on its own; and she learns
+added songs in parts, which the song list didn't show.
+
+- **"Want to play along with the music?"** (`songs/TimeInvite.tsx`). Asked as a song's setup
+  opens, on a song she has three stars on (any hands), while she is in Wait for it with the
+  falling notes. Whatever part is chosen: the setup opens on the first part not learnt, and her
+  imported songs have three stars with parts still to go, so *Yes* also moves her to the whole
+  song (a part always waits). Trying the moving music first on a song she knows is fun; on
+  a new one it is frustrating, so new songs never ask. Two small lanes of falling notes show the
+  difference: the note stops on the line (🐢 Wait for it) or keeps going through it (🚂 In time).
+  Three answers: *Yes, let's try!* sets On a wrong note to Show it, with confetti; *Wait for it is
+  perfect* is asked again after a week; *Don't show this again* is kept per player with the
+  first-look cards (`IntroRepo`, id `inTime`). At most once a visit. Each answer is a
+  `suggestion` record with `step: 'songStart'`, so Progress counts it with the others.
+- **The bar she stopped in** (`PlayScreen`, `stoppedAt`). Stop part-way, after three notes or
+  more, and the setup comes back with "Tricky bit at bar 12?" and *Practise bar 12*, the bar
+  Wait for it was waiting on (or, moving, the bar playing). The practice range is set to it too.
+  A pickup goes with the bar it leads into.
+- **Parts in the song list** (`partsDone`). Under a song's stars, a short bar and "13 of 14
+  parts", counting every step (phrases, joins, the whole song) on the hands she has got furthest
+  with; gold and "All 14 parts learnt" once done.
+
+### Sessions that were moments away (2026-11-29)
+
+Her second log said 40 sessions in 87 minutes, and only 10 of them began by opening a door. A
+session ended whenever KeyPath was hidden, and every return started a new one: the phone's file
+picker when adding a song (she added 16), a glance at another app, the screen going dark. The
+time was right; the count wasn't. Worse, the door she was in closed with the session and wasn't
+reopened on return, so her Songs time stopped counting after each such moment until she opened a
+door again from Home.
+
+Read back now (`summarise`, `RESUME_MS`): a return within ten minutes is the same sitting, and
+the door she was in goes on counting. After a longer break it is a new session, and the door waits
+to be opened again (KeyPath may then open afresh on Home). The log itself is unchanged, and still
+records an end whenever KeyPath is hidden, since the phone may close it unseen; so her existing
+log reads right too.
+
 ### A string of days, and Progress with some colour (2026-11-27)
 
 KeyPath was built without a streak on purpose (§10, and the roadmap's "Left out on purpose"): a

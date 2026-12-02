@@ -1,0 +1,194 @@
+/* The play-in-time invitation (TimeInvite.tsx): a card over a dimmed page, two
+   little lanes of falling notes that show the difference without words. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  background: rgba(20, 18, 16, 0.42);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  animation: fade 180ms ease-out;
+}
+.card {
+  width: min(32rem, 100%);
+  max-height: calc(100dvh - 2 * var(--space-md));
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-md) var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  animation: rise 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+.icon {
+  font-size: 2.5rem;
+  line-height: 1;
+  animation: bounce 1.6s ease-in-out infinite;
+}
+.title {
+  margin: 0;
+  font: var(--weight-bold) var(--text-xl) / var(--leading-tight) var(--font-display);
+}
+.lead {
+  margin: 0;
+  line-height: 1.4;
+}
+.ways {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-sm);
+}
+.way {
+  margin: 0;
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: center;
+  align-content: start;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md, 12px);
+  background: color-mix(in srgb, var(--way) 10%, var(--color-surface-2));
+  border: 2px solid color-mix(in srgb, var(--way) 45%, transparent);
+}
+.way[data-way='wait'] {
+  --way: #4f9d8a;
+}
+.way[data-way='time'] {
+  --way: #e0795b;
+}
+.way figcaption {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+  font-size: var(--text-sm);
+}
+.way strong {
+  font-size: var(--text-base);
+}
+.lane {
+  position: relative;
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.9rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  opacity: 0.55;
+}
+.note {
+  position: absolute;
+  left: calc(50% - 0.6rem);
+  top: -1rem;
+  width: 1.2rem;
+  height: 0.8rem;
+  border-radius: 4px;
+  background: var(--way);
+}
+/* In time: the notes fall straight through the line, one after another. */
+.way[data-way='time'] .note {
+  animation: through 1.8s linear infinite;
+}
+.way[data-way='time'] .note:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.way[data-way='time'] .note:nth-child(3) {
+  animation-delay: -1.2s;
+}
+/* Wait for it: one note at a time comes down and stops on the line until it is played. */
+.way[data-way='wait'] .note {
+  animation: waits 2.4s ease-out infinite;
+}
+.way[data-way='wait'] .note:nth-child(2),
+.way[data-way='wait'] .note:nth-child(3) {
+  display: none;
+}
+.small {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+@keyframes through {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(5.6rem);
+  }
+}
+@keyframes waits {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  35%,
+  75% {
+    transform: translateY(3.15rem);
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(3.15rem) scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(3.15rem);
+    opacity: 0;
+  }
+}
+@keyframes bounce {
+  50% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .card,
+  .icon,
+  .note {
+    animation: none !important;
+  }
+  .way .note {
+    top: 1.5rem;
+  }
+  .way[data-way='time'] .note:nth-child(2) {
+    top: 0.2rem;
+  }
+  .way[data-way='time'] .note:nth-child(3) {
+    top: 2.9rem;
+  }
+  .way[data-way='wait'] .note {
+    top: 2.8rem;
+  }
+}

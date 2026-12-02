@@ -297,6 +297,12 @@ jobs:
             line; prune up to three weak open items first; bugs to the top; look
             for date time bombs — and open a backlog-only PR.
 
+            **Run every command in the foreground and wait for it to finish.**
+            Never start one in the background, and never end your turn to "wait
+            for a notification": nothing will ever arrive, the session simply
+            ends, and the run fails with no outcome (2026-11-25). A slow suite
+            is fine — give the command a long timeout instead.
+
             Never push to `main` — it auto-deploys to Vercel. If you cannot get
             all three gates green, throw the branch away, mark the item blocked
             in the backlog with the reason, and open no PR.

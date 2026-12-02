@@ -19,6 +19,13 @@ on a GitHub runner, every morning. By the time you read this the runner has
 already checked the repo out with full history and run `npm ci` — so you have
 the code, the dependencies, and push rights. Don't clone, don't reinstall.
 
+**Nobody is watching the session, so nothing can wake it.** Run every command in
+the foreground and wait for it, with a long timeout if it is slow. Never start a
+command in the background and never end a turn to wait for a notification: in a
+scheduled run, ending the turn ends the session. 2026-11-25's first run did
+exactly that after 26 turns — "I'll wait for the notification" — and failed
+without an outcome.
+
 ## 1. Orient
 
 **The date is given to you, and it is not `date +%F`.** The schedule fires the

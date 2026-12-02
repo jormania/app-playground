@@ -571,6 +571,11 @@ export const en = {
   pColRounds: 'Rounds',
   pColBest: 'Best',
   pRaceStaff: 'Note race, on the staff',
+  pBarOffers: '“Tricky bit at bar …?” after Stop: offered {shown} times, practised {taken}, turned down {declined}',
+  pGamesBegun: 'Games begun: {started}, finished: {finished}, left with the back arrow: {left}',
+  pGamesUnended: '{count} never reached an end: the phone locked, or KeyPath was put away mid-game.',
+  pLeftAfter: 'after {seconds} s',
+  pForSong: 'for {title}',
   pNotPlayed: 'Not played yet: {games}',
   pJourneyMeter: '{done} of {total} steps',
   pTestedOut: '{count|One of them was tested out.|# of them were tested out.}',
@@ -728,6 +733,26 @@ export const en = {
   jFingerLeftLit: 'Left hand, finger {n}: that’s {note}.',
   jFingerRight: 'Right hand, finger {n}.',
   jFingerLeft: 'Left hand, finger {n}.',
+  // The play-in-time invitation at a song's start (songs/TimeInvite.tsx): words a nine-year-old reads in a breath.
+  inviteTitle: 'Want to play along with the music?',
+  inviteLead: 'You play this song really well! Now try it the way real songs go.',
+  inviteWaitName: 'Wait for it',
+  inviteWaitLine: 'The song stops and waits for you.',
+  inviteTimeName: 'In time',
+  inviteTimeLine: 'The music keeps going. A wrong key just flashes. Keep playing!',
+  inviteBack: 'You can switch back in Settings any time.',
+  inviteYes: 'Yes, let’s try! 🎉',
+  inviteNotNow: 'Wait for it is perfect',
+  // After Stop: the bar she stopped in, on its own.
+  inTimeSong: '🚂 In time on this song · Timing: {timing}',
+  inTimeBack: 'Back to Wait for it',
+  stuckTitle: 'Tricky bit at bar {bar}?',
+  stuckLine: 'Play just that bar a few times, until it sounds clean.',
+  stuckPractise: 'Practise bar {bar}',
+  stuckNo: 'No, thanks',
+  // Parts learnt, in the song list.
+  songParts: '{done} of {total} parts',
+  songPartsAll: 'All {total} parts learnt',
 } as const
 
 export type StringKey = keyof typeof en

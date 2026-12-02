@@ -36,6 +36,7 @@ export interface ProgressSummary {
   /** Local dates (YYYY-MM-DD) of the first and last event. */
   from: string | null
   to: string | null
+  /** Sittings: KeyPath back on the screen within RESUME_MS of being hidden counts with the one before. */
   sessions: number
   minutes: number
   /** Local dates she practised on: a song, a step, a game or a take (PRACTICE_TYPES), not just KeyPath opened. */
@@ -43,16 +44,31 @@ export interface ProgressSummary {
   /** Active days followed by another active day: "does she come back the next day?" */
   cameBackNextDay: number
   doors: Record<Door, DoorStats>
-  songs: { started: number; finished: number; abandoned: number; added: number; listened: number; bySong: SongStats[]; bars: { practised: number; clean: number }; parts: { played: number; learnt: number } }
+  songs: {
+    started: number
+    finished: number
+    abandoned: number
+    added: number
+    listened: number
+    bySong: SongStats[]
+    bars: { practised: number; clean: number }
+    parts: { played: number; learnt: number }
+    /** "Tricky bit at bar 12?" after Stop: offered, practised, turned down (the rest she passed over). */
+    barOffers: { shown: number; taken: number; declined: number }
+  }
   journey: { practices: number; checksPassed: number; checksFailed: number; testOuts: number; left: number }
-  challenges: { race: number; staff: number; echo: number; chord: number; ear: number; read: number; left: number }
+  /** Games finished, by game; `started` all games begun, so one stopped by the phone going dark still shows. */
+  challenges: { race: number; staff: number; echo: number; chord: number; ear: number; read: number; left: number; started: number }
   /** Today's warm-up, played through: counted here, not among the songs. */
   warmUps: number
   studio: { opened: number; recorded: number; kept: number; played: number }
   suggestions: { accepted: number; declined: number }
-  settingsChanged: { key: string; from: unknown; to: unknown; at: string }[]
-  /** `leftAt`: the step each unfinished setup was left on, counted, so a step that stops people shows. */
-  keyboard: { setupsDone: number; setupsLeft: number; leftAt: Record<string, number>; lostMidSong: number }
+  settingsChanged: { key: string; from: unknown; to: unknown; at: string; songId?: string }[]
+  /**
+   * `leftAt`: the step each unfinished setup was left on, counted, so a step that stops people shows;
+   * `leftAfterS`: how long the wizard was open before it was left there, the middle one in seconds.
+   */
+  keyboard: { setupsDone: number; setupsLeft: number; leftAt: Record<string, number>; leftAfterS: Record<string, number>; lostMidSong: number }
 }
 
 /** A local calendar date, the phone's own time zone. */
@@ -67,6 +83,9 @@ const nextDay = (date: string) => {
 }
 
 const minutes = (ms: number) => Math.round((ms / 60000) * 10) / 10
+
+/** Back within this long after KeyPath was hidden, it is the same sitting (ms). */
+export const RESUME_MS = 10 * 60_000
 
 export function summarise(records: readonly LogRecord[]): ProgressSummary {
   const doors = Object.fromEntries(DOORS.map((d) => [d, { opens: 0, firstOpens: 0, minutes: 0 }])) as Record<Door, DoorStats>
@@ -83,19 +102,30 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
     days: [],
     cameBackNextDay: 0,
     doors,
-    songs: { started: 0, finished: 0, abandoned: 0, added: 0, listened: 0, bySong: [], bars: { practised: 0, clean: 0 }, parts: { played: 0, learnt: 0 } },
+    songs: { started: 0, finished: 0, abandoned: 0, added: 0, listened: 0, bySong: [], bars: { practised: 0, clean: 0 }, parts: { played: 0, learnt: 0 }, barOffers: { shown: 0, taken: 0, declined: 0 } },
     journey: { practices: 0, checksPassed: 0, checksFailed: 0, testOuts: 0, left: 0 },
-    challenges: { race: 0, staff: 0, echo: 0, chord: 0, ear: 0, read: 0, left: 0 },
+    challenges: { race: 0, staff: 0, echo: 0, chord: 0, ear: 0, read: 0, left: 0, started: 0 },
     warmUps: 0,
     studio: { opened: 0, recorded: 0, kept: 0, played: 0 },
     suggestions: { accepted: 0, declined: 0 },
     settingsChanged: [],
-    keyboard: { setupsDone: 0, setupsLeft: 0, leftAt: {}, lostMidSong: 0 },
+    keyboard: { setupsDone: 0, setupsLeft: 0, leftAt: {}, leftAfterS: {}, lostMidSong: 0 },
   }
   const days = new Set<string>()
   let sessionMs = 0
   let firstDoorTaken = true
   let open: { door: Door; since: number } | null = null
+  /** When the last session ended, and the door she was in then: KeyPath comes back to the same screen. */
+  let lastEnd: { at: number; door: Door | null } | null = null
+  /**
+   * When the session on screen began, until its end is logged. The phone can close KeyPath in the
+   * background before that end is saved: then the session, and the door she was in, end at the
+   * last thing she did, not at the next time KeyPath opens (which made a door's time outrun the
+   * sessions'). `lastAt` is that last thing.
+   */
+  let openSince: number | null = null
+  let lastAt = 0
+  const leftMs: Record<string, number[]> = {}
   const closeDoor = (at: number) => {
     if (open) doors[open.door].minutes += (at - open.since) / 60000
     open = null
@@ -103,6 +133,8 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
 
   for (const r of records) {
     const t = Date.parse(r.at)
+    const before = lastAt
+    lastAt = t
     // The five-finger warm-up is a song only in name: a daily one would read as a song finished every day.
     // Any practice makes the day one she played, the warm-up included; opening KeyPath doesn't.
     if (PRACTICE_TYPES.has(r.type)) days.add(localDate(r.at))
@@ -111,12 +143,33 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
       continue
     }
     switch (r.type) {
-      case 'session_start':
+      case 'session_start': {
+        if (openSince !== null) {
+          // The last one never logged its end: it ended with its last record.
+          closeDoor(before)
+          sessionMs += Math.max(0, before - openSince)
+          lastEnd = null
+        }
         closeDoor(t)
-        s.sessions++
-        firstDoorTaken = false
+        openSince = t
+        // KeyPath hidden for a moment (the phone's file picker when adding a song, a glance at
+        // another app, the screen going dark) is the same sitting, not a new one: back within
+        // RESUME_MS, it carries on. A session is still logged as ended whenever KeyPath is hidden,
+        // since the phone may close it unseen; it is only read back here as one.
+        const resumed = lastEnd !== null && t - lastEnd.at <= RESUME_MS
+        if (!resumed) {
+          s.sessions++
+          firstDoorTaken = false
+        }
+        // Back from a moment away, she is on the screen she left: that door's time goes on. After
+        // a real break KeyPath may open afresh on Home, so the door waits to be opened again.
+        else if (lastEnd?.door) open = { door: lastEnd.door, since: t }
+        lastEnd = null
         break
+      }
       case 'session_end':
+        openSince = null
+        lastEnd = { at: t, door: open?.door ?? null }
         closeDoor(t)
         sessionMs += r.durationMs
         break
@@ -162,6 +215,9 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
           song(r.songId).partsLearnt++
         }
         break
+      case 'bar_offer':
+        s.songs.barOffers[r.answer]++
+        break
       case 'song_loop':
         s.songs.bars.practised++
         if (r.done) s.songs.bars.clean++
@@ -178,6 +234,9 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
         break
       case 'journey_left':
         s.journey.left++
+        break
+      case 'challenge_started':
+        s.challenges.started++
         break
       case 'challenge_finished':
         s.challenges[r.game]++
@@ -202,13 +261,14 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
         else s.suggestions.declined++
         break
       case 'setting_changed':
-        s.settingsChanged.push({ key: r.key, from: r.from, to: r.to, at: r.at })
+        s.settingsChanged.push({ key: r.key, from: r.from, to: r.to, at: r.at, ...(r.songId ? { songId: r.songId } : {}) })
         break
       case 'keyboard_setup':
         if (r.outcome === 'done') s.keyboard.setupsDone++
         else {
           s.keyboard.setupsLeft++
           s.keyboard.leftAt[r.step] = (s.keyboard.leftAt[r.step] ?? 0) + 1
+          ;(leftMs[r.step] ??= []).push(r.ms)
         }
         break
       case 'keyboard_lost':
@@ -216,8 +276,13 @@ export function summarise(records: readonly LogRecord[]): ProgressSummary {
         break
     }
   }
-  // A session still open (the app is on screen now) counts up to its last event.
-  if (records.length) closeDoor(Date.parse(records[records.length - 1].at))
+  // A session still open (the app is on screen now, or closed without its end) counts up to its last event.
+  if (records.length) closeDoor(lastAt)
+  if (openSince !== null) sessionMs += Math.max(0, lastAt - openSince)
+  for (const [step, ms] of Object.entries(leftMs)) {
+    const sorted = [...ms].sort((a, b) => a - b)
+    s.keyboard.leftAfterS[step] = Math.round(sorted[Math.floor((sorted.length - 1) / 2)] / 1000)
+  }
 
   for (const d of DOORS) doors[d].minutes = Math.round(doors[d].minutes * 10) / 10
   s.minutes = minutes(sessionMs)

@@ -13,6 +13,9 @@ import styles from '../app.module.css'
 
 export type IntroId = 'journey' | 'race' | 'echo' | 'chord' | 'ear' | 'read'
 
+/** What else is kept with them: the play-in-time invitation at a song's start (songs/TimeInvite.tsx). */
+export type DismissId = IntroId | 'inTime'
+
 export const INTROS: Record<IntroId, { icon: string; title: StringKey; lines: StringKey[] }> = {
   journey: { icon: '🧭', title: 'doorJourney', lines: ['introJourney1', 'introJourney2', 'introJourney3'] },
   race: { icon: '🏁', title: 'raceTitle', lines: ['introRace1', 'introRace2', 'introRace3'] },
@@ -28,7 +31,7 @@ export class IntroRepo {
   async dismissed(profileId: string): Promise<string[]> {
     return (await this.store.get<string[]>(K.intros(profileId))) ?? []
   }
-  async dismiss(profileId: string, id: IntroId): Promise<void> {
+  async dismiss(profileId: string, id: DismissId): Promise<void> {
     await update<string[]>(this.store, K.intros(profileId), (now = []) => (now.includes(id) ? now : [...now, id]))
   }
 }

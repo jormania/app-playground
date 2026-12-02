@@ -13,7 +13,8 @@ export type LogEvent =
   | { type: 'door_opened'; door: Door }
   /** Back on Home from a door: where the door's time stops (Progress). */
   | { type: 'door_left'; door: Door }
-  | { type: 'setting_changed'; key: string; from: unknown; to: unknown }
+  /** `songId` when it was changed for one song only (play in time, KEYPATH_TUTOR.md "In time, song by song"). */
+  | { type: 'setting_changed'; key: string; from: unknown; to: unknown; songId?: string }
   | { type: 'profile_created' }
   /** `part` when a part of it was started (learning in parts; 'whole' is the whole song as the last part). */
   | { type: 'song_started'; songId: string; practice: string; tempo: number; mode: string; part?: string; view?: 'written' }
@@ -21,6 +22,8 @@ export type LogEvent =
   | { type: 'today_done' }
   /** A part played to its end: learnt (passed) or not, with its wrong keys. */
   | { type: 'song_part'; songId: string; practice: string; part: string; passed: boolean; wrong: number }
+  /** After Stop part-way, the bar she stopped in offered on its own: shown, practised (taken) or turned down. */
+  | { type: 'bar_offer'; songId: string; bar: number; answer: 'shown' | 'taken' | 'declined' }
   | { type: 'song_finished'; songId: string; practice: string; stars: number; score: number; hit: number; total: number; wrong: number }
   | { type: 'song_abandoned'; songId: string; practice: string; hit: number; total: number }
   | { type: 'song_added' }

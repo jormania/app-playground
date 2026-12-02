@@ -1553,6 +1553,10 @@ describe('scanVenue', () => {
     expect(call).toBe(2)
     expect(r.status).toBe(STATUS.THROTTLED)
     expect(r.detail).toMatch(/ticket queue/i)
+    // **It no longer predicts when the queue lifts** (§9.97). The first version
+    // promised "it lifts when the on-sale rush does"; Excelsior's was still on
+    // every path, robots.txt included, two months after that rush ended.
+    expect(r.detail).not.toMatch(/lifts|rush|try again/i)
     expect(r.detail).toMatch(/royaltickets\.queue-it\.net/)
     expect(r.events).toEqual([])
   })
