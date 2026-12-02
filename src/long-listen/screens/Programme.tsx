@@ -1165,6 +1165,9 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
       <p className={s.sectionGuide}>The end of this week’s programme. If you’ve run out of music, or want to go somewhere else, here are the ways on. None of them is required.</p>
       {!curatorReady && <NeedsKey to="ask the curator for any of these" />}
 
+      {/* Two runs, each under a quiet heading (December 2026 redesign): the music that can follow, and what
+          goes back to the curator. Every way on is where it was; only the grouping is new. */}
+      <p className={s.groupLabel}>Continue listening</p>
       <div className={s.twistyRun}>
         <Twisty label="More of this theme" value={themeMore.length ? `${themeMore.length} so far` : 'another set, on the same theme'} open={extending}>
           <p className={s.quiet}>Another set of works on the same theme, none of them heard yet this week: other composers, other periods, the connections this one pointed to.</p>
@@ -1222,6 +1225,10 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           </Twisty>
         )}
 
+      </div>
+
+      <p className={s.groupLabel}>Keep the conversation open</p>
+      <div className={s.twistyRun}>
         <Twisty label="How it landed" value="a sentence to the curator">{feedbackBody}</Twisty>
 
         {/* Once most of the week is heard, next week can be shaped here; before that, a wish is planted in the Notebook. */}
