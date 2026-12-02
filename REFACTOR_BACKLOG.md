@@ -1967,6 +1967,21 @@ origin gate, 501 gate, `encodeURIComponent`, the `placeId` filter and the key he
 Handler untouched. Still open: `clickdeck-pricing`, `clickdeck-studio-search` and
 `steam-search` (non-hltb modes), one per run, `clickdeck-pricing.js` next.
 
+**`api/clickdeck-pricing.js` done 2026-12-03**: `api/_tests/clickdeck-pricing.test.js`, 15
+tests, real `_shared.js` guards and `_lib` resolvers, with `fetch`, KV and the politeness
+delays (fake timers) stubbed. `?status=1`: 403 for a foreign origin, the 429 on the 21st
+call, last-run and `kvConfigured` returned without the cron secret. Gates: 501 with the
+database id unset, 401 without the secret (Bearer, `?secret=` and `?key=` accepted), `?test`
+skipping auth, no `CRON_SECRET` meaning open. Sync: "no games" writes nothing to KV,
+Notion pagination followed, one App ID per Steam request, the cents-to-dollars PATCH with
+the pinned Notion headers and the summary persisted to KV, a failed Steam call skipped
+while the rest go through, a refused PATCH not counted, and a Notion query failure or network
+error becoming a 502. Three hand-made breakages (auth check, pagination cursor, KV write)
+each turned a test red. Handler untouched. Not covered: the review-recheck and
+Coming Soon flip branches inside the loop (their resolvers have their own tests) and the
+journal-dramatize pass. Still open: `clickdeck-studio-search` and `steam-search` (non-hltb
+modes), one per run, `clickdeck-studio-search.js` next.
+
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
 **Impact:** none visible. A branch list someone can read.
