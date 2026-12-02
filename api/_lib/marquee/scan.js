@@ -412,7 +412,15 @@ export async function scanVenue(venue, {
       status: throttled ? STATUS.THROTTLED : STATUS.UNREACHABLE,
       detail: waitingRoom
         ? (failed.waitingRoom
-          ? `The venue’s site is behind a ticket queue (${failed.waitingRoom}) — nothing is broken, and it lifts when the on-sale rush does.`
+          // **No prediction about when it lifts.** The first version of this
+          // line said "it lifts when the on-sale rush does", which was a guess
+          // dressed as reassurance: Excelsior's queue went up for the FNT
+          // on-sale in October 2026 and was still on every path two months
+          // later, `robots.txt` and the REST API included (§9.97). A queue in
+          // front of a sitemap is not managing a rush. So this says what is
+          // true — the door is shut and nothing here is broken — and leaves
+          // "for how long" to whoever reads the venue's own Notes.
+          ? `The venue’s site is behind a ticket queue (${failed.waitingRoom}), which answers every page instead of the programme. Nothing is broken here.`
           : 'The site sent us round a redirect loop instead of the page — usually a ticket queue or cookie wall in front of it, not a markup change.')
         : rateLimited
         ? `The venue’s server is rate-limiting us (${failed.status}). Try again in a few minutes.`
