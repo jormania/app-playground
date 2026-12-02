@@ -1167,7 +1167,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
 
       {/* Two runs, each under a quiet heading (December 2026 redesign): the music that can follow, and what
           goes back to the curator. Every way on is where it was; only the grouping is new. */}
-      <p className={s.groupLabel}>Continue listening</p>
+      <h3 className={s.groupLabel}>Continue listening</h3>
       <div className={s.twistyRun}>
         <Twisty label="More of this theme" value={themeMore.length ? `${themeMore.length} so far` : 'another set, on the same theme'} open={extending}>
           <p className={s.quiet}>Another set of works on the same theme, none of them heard yet this week: other composers, other periods, the connections this one pointed to.</p>
@@ -1227,7 +1227,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
 
       </div>
 
-      <p className={s.groupLabel}>Keep the conversation open</p>
+      <h3 className={s.groupLabel}>Keep the conversation open</h3>
       <div className={s.twistyRun}>
         <Twisty label="How it landed" value="a sentence to the curator">{feedbackBody}</Twisty>
 

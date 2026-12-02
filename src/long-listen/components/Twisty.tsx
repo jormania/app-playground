@@ -42,7 +42,7 @@ function rememberFold(k: string, open: boolean): void {
  */
 export function Twisty({ label, value, open, readOnce, preview, className, onOpen, remember = true, children }: {
   label: ReactNode
-  /** What's inside, in a few words: shown beside the label while folded and open. */
+  /** What's inside, in a few words: shown beneath the label (two lines at most) while folded and open. */
   value?: ReactNode
   open?: boolean
   /** A stable key for this piece of writing ("background:<programme id>"). */

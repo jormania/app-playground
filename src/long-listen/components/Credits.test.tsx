@@ -39,3 +39,17 @@ describe('the playing', () => {
     expect(container.querySelector('em')?.textContent).toBe(words)
   })
 })
+
+describe('a soloist who directs (December 2026)', () => {
+  it('is named once, the conductor as the soloist’s second role', async () => {
+    const { creditRows, programmeCreditRows, performerLine } = await import('./Credits')
+    const { creditLine } = await import('../domain/identity')
+    const pinnock = { conductor: 'Trevor Pinnock', orchestra: undefined, ensemble: 'The English Concert', soloists: [{ name: 'Trevor Pinnock', instrument: 'harpsichord' }] }
+    expect(creditRows(pinnock)).toEqual([['harpsichord and director', 'Trevor Pinnock'], ['ensemble', 'The English Concert']])
+    expect(programmeCreditRows(pinnock)).toEqual([['Trevor Pinnock', 'harpsichord and director'], ['The English Concert', '']])
+    expect(performerLine(pinnock)).toBe('Trevor Pinnock · The English Concert')
+    expect(creditLine(pinnock)).toBe('Trevor Pinnock · The English Concert')
+    // A conductor who isn't the soloist is still the conductor.
+    expect(creditRows({ conductor: 'Claudio Abbado', soloists: [{ name: 'Gidon Kremer', instrument: 'violin' }] })[0]).toEqual(['conductor', 'Claudio Abbado'])
+  })
+})
