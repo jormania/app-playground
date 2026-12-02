@@ -1,5 +1,6 @@
 import type { ProposedRecording } from '../domain/types'
 import { orchestraTokens } from '../spotify/match'
+import { fold } from '../domain/identity'
 import { href } from '../app/router'
 import s from '../styles/editorial.module.css'
 
@@ -31,11 +32,26 @@ function ensembleOf(r: Performers): string | undefined {
   return orchestraTokens(r.ensemble).join(' ') === orchestraTokens(r.orchestra).join(' ') ? undefined : r.ensemble
 }
 
+/**
+ * A soloist who also directs, named once (December 2026): Trevor Pinnock leads The English Concert from the
+ * harpsichord, and the recording credits him as conductor and as soloist — the page said "Trevor Pinnock ·
+ * Trevor Pinnock". The conductor is then the soloist's second role, not a second name.
+ */
+function directingSoloist(r: Performers): string | undefined {
+  if (!r.conductor) return undefined
+  const c = fold(r.conductor)
+  return r.soloists.find((x) => fold(x.name) === c)?.name
+}
+
 /** The performers in reading order — conductor, soloists, orchestra or ensemble — each with its role. */
 export function creditRows(r: Performers): [role: string, name: string][] {
+  const directs = directingSoloist(r)
   return [
-    ...(r.conductor ? [['conductor', r.conductor] as [string, string]] : []),
-    ...r.soloists.map((x): [string, string] => [x.instrument ? `${x.instrument} soloist` : 'soloist', x.name]),
+    ...(r.conductor && !directs ? [['conductor', r.conductor] as [string, string]] : []),
+    ...r.soloists.map((x): [string, string] => [
+      x.name === directs ? `${x.instrument ? `${x.instrument} and ` : ''}director` : x.instrument ? `${x.instrument} soloist` : 'soloist',
+      x.name,
+    ]),
     ...(r.orchestra ? [['orchestra', r.orchestra] as [string, string]] : []),
     ...(ensembleOf(r) ? [['ensemble', ensembleOf(r)] as [string, string]] : []),
   ]
@@ -77,11 +93,13 @@ export function Credits({ r, className, after, empty, programme }: { r: Performe
  * a concert — while lists elsewhere keep the compact line above.
  */
 export function programmeCreditRows(r: Performers): [name: string, role: string][] {
+  const directs = directingSoloist(r)
   return [
-    ...r.soloists.map((x): [string, string] => [x.name, x.instrument ?? 'soloist']),
+    // "Trevor Pinnock *harpsichord and director*": one line for one person, as a printed programme sets it.
+    ...r.soloists.map((x): [string, string] => [x.name, x.name === directs ? `${x.instrument ? `${x.instrument} and ` : ''}director` : x.instrument ?? 'soloist']),
     ...(r.orchestra ? [[r.orchestra, ''] as [string, string]] : []),
     ...(ensembleOf(r) ? [[ensembleOf(r), ''] as [string, string]] : []),
-    ...(r.conductor ? [[r.conductor, 'conductor'] as [string, string]] : []),
+    ...(r.conductor && !directs ? [[r.conductor, 'conductor'] as [string, string]] : []),
   ]
 }
 

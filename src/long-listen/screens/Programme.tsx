@@ -18,6 +18,7 @@ import { useLoad, useServices } from '../app/services'
 import { go, href, workAnchor } from '../app/router'
 import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPass'
 import { ifThereIsTime, usualWorksReached } from '../domain/pace'
+import { resourcesByWork } from '../domain/resourceWorks'
 import { setAsideProgrammes } from '../domain/library'
 import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
 import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
@@ -1023,12 +1024,23 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
           value={groups.map(({ k, list }) => `${list.length} to ${k}`).join(' · ')}
           readOnce={`further:${b.programme.id}:${b.resources.length}`}
         >
-          {groups.map(({ k, list }) => (
-            <div key={k} className={s.resourceGroup}>
-              <h3 className={s.h3}>{KIND_TITLE[k]}</h3>
+          {/* Under the work each is about, in running order — the composer and the title as the running order
+              sets them, then the links — and the week's own last (December 2026: a list of titles from four
+              publications didn't say which article went with which work). */}
+          {resourcesByWork(b.programme.sections.flatMap((x) => x.items), b.resources).map(({ item, resources }) => (
+            <div key={item?.id ?? 'week'} className={s.resourceGroup}>
+              {item ? (
+                <h3 className={s.resourceWork}>
+                  <span className={s.resourceComposer}>{item.proposed.composer}</span>
+                  <a href={`#${workAnchor(item.id)}`} onClick={(e) => { e.preventDefault(); document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className={s.resourceWorkTitle}>{curly(item.proposed.work)}</a>
+                </h3>
+              ) : (
+                <h3 className={s.resourceWork}><span className={s.resourceComposer}>{b.programme.sitting ? 'The evening as a whole' : 'The week as a whole'}</span></h3>
+              )}
               <ul className={s.resources}>
-                {list.map((r) => (
+                {resources.map((r) => (
                   <li key={r.id} className={s.resource}>
+                    <span className={s.resourceKind}>{KIND_TITLE[r.kind]}</span>{' '}
                     {webUrl(r.url) ? <a href={webUrl(r.url)} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}
                     <p>{r.source}{r.purpose ? ` — ${r.purpose}` : ''}</p>
                   </li>
@@ -1165,6 +1177,9 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
       <p className={s.sectionGuide}>The end of this week’s programme. If you’ve run out of music, or want to go somewhere else, here are the ways on. None of them is required.</p>
       {!curatorReady && <NeedsKey to="ask the curator for any of these" />}
 
+      {/* Two runs, each under a quiet heading (December 2026 redesign): the music that can follow, and what
+          goes back to the curator. Every way on is where it was; only the grouping is new. */}
+      <h3 className={s.groupLabel}>Continue listening</h3>
       <div className={s.twistyRun}>
         <Twisty label="More of this theme" value={themeMore.length ? `${themeMore.length} so far` : 'another set, on the same theme'} open={extending}>
           <p className={s.quiet}>Another set of works on the same theme, none of them heard yet this week: other composers, other periods, the connections this one pointed to.</p>
@@ -1222,6 +1237,10 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           </Twisty>
         )}
 
+      </div>
+
+      <h3 className={s.groupLabel}>Keep the conversation open</h3>
+      <div className={s.twistyRun}>
         <Twisty label="How it landed" value="a sentence to the curator">{feedbackBody}</Twisty>
 
         {/* Once most of the week is heard, next week can be shaped here; before that, a wish is planted in the Notebook. */}

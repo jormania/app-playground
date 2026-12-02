@@ -125,8 +125,12 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       as the set and takes the pieces chosen; an arrangement named in the
  *       title ("orchestrated by Claude Debussy") is searched with its arranger
  *       and never matched to the original, or to another hand's.
+ *  10 — a set under one title (The Four Seasons: four concertos, each its own
+ *       RV number and key) is the whole set when the set is proposed; and a
+ *       catalogue listed under one scheme ("RV 269, 315, 293, 297") is all of
+ *       its numbers.
  */
-export const MATCHER_VERSION = 9
+export const MATCHER_VERSION = 10
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -375,6 +379,10 @@ function catalogueNumbers(text: string): Set<string> {
   for (const m of text.matchAll(CATALOGUE)) {
     const scheme = m[1].toLowerCase().replace(/^opus$/, 'op').replace(/^kv$/, 'k')
     out.add(`${scheme} ${(m[2] ?? '').toLowerCase()}${Number(m[3])}`)
+    // A list under one scheme: "RV 269, 315, 293, 297" (The Four Seasons) is four RV numbers, not one —
+    // read as one, every concerto but the first contradicted the proposal (December 2026). Never a year.
+    const rest = /^(?:\s*(?:,|&|and)\s*\d{1,4}\b(?![.:]))+/i.exec(text.slice((m.index ?? 0) + m[0].length))
+    if (rest) for (const n of rest[0].match(/\d+/g) ?? []) if (!/^(1[6-9]|20)\d\d$/.test(n)) out.add(`${scheme} ${(m[2] ?? '').toLowerCase()}${Number(n)}`)
   }
   return out
 }
@@ -587,7 +595,14 @@ export function workTracks(albumTracks: SpotifyTrackLike[], matched: SpotifyTrac
   // both "in D". A different number of the matched track's own scheme (Op. 54 beside Op. 16),
   // or one the proposal rules out, ends the run.
   const own = catalogueNumbers(ordered[at].name)
+  // A set under one title — The Four Seasons is four concertos, each with its own RV number and key — is one
+  // work when the proposal names the set: not by key, not by a title of genre words alone ("Cello Concerto"
+  // beside another), and only across tracks that all carry the set's title (December 2026: Kennedy's Four
+  // Seasons played only Winter).
+  const setPhrase = p && !keyOf(p.work) && !titleWords(p.work).every((t) => GENRE.has(t)) ? ` ${workTitleKey(matchTitle(p.work))} ` : ''
+  const namesSet = (t: SpotifyTrackLike) => Boolean(setPhrase.trim()) && ` ${workTitleKey(matchTitle(t.name))} `.includes(setPhrase)
   const sameWork = (t: SpotifyTrackLike) => {
+    if (namesSet(ordered[at]) && namesSet(t)) return !(p && catalogueContradicts(p, t.name))
     for (const h of catalogueNumbers(t.name)) {
       const mine = [...own].filter((o) => schemeOf(o) === schemeOf(h))
       if (mine.length && !mine.includes(h)) return false
@@ -667,6 +682,23 @@ export function searchQueries(p: ProposedRecording): string[] {
     [composer, work].filter(Boolean).join(' '),
   ]
   return [...new Set(qs.filter((q) => q.trim().length > 0))]
+}
+
+/**
+ * The movements of a run, named as `movementTitle` names them — and, where the run holds several works of
+ * one set (The Four Seasons' four concertos), each with the work it belongs to: "I. Allegro — Spring",
+ * never "I. Allegro" four times over with nothing to say which (December 2026). A work is told by its
+ * nickname in quotes ("Spring"), else by its catalogue number; a run of one work is unchanged.
+ */
+export function movementTitles(trackNames: string[]): string[] {
+  const own = trackNames.map((n) => {
+    const { at } = movementAt(n)
+    const head = at >= 0 ? n.slice(0, at) : n.slice(0, Math.max(0, n.lastIndexOf(':')))
+    const nick = [...head.matchAll(/["“]([^"”]{2,40})["”]/g)].pop()?.[1]
+    return nick ?? [...catalogueNumbers(head)].pop()?.toUpperCase().replace(/^([A-Z]+) /, '$1 ')
+  })
+  const several = new Set(own.filter(Boolean)).size > 1 && own.every(Boolean)
+  return trackNames.map((n, i) => (several ? `${movementTitle(n)} — ${own[i]}` : movementTitle(n)))
 }
 
 /** "La mer, L. 109: II. Jeux de vagues" → "II. Jeux de vagues". A single-track work keeps its name. */

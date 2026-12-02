@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, arrangementFits, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitle, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, arrangementFits, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -135,7 +135,7 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
       artistNames: credited,
       trackIds,
       trackUris: work.map((t) => t.uri),
-      trackNames: work.map((t) => movementTitle(t.name)),
+      trackNames: movementTitles(work.map((t) => t.name)),
       confidence: found.level,
       matchedAt: now,
       durationMs: work.reduce((n, t) => n + (t.duration_ms ?? 0), 0) || undefined,

@@ -122,7 +122,8 @@ export function recordingId(workIdValue, r) {
 export function creditLine(r) {
   // The order every list in the app uses (Credits' creditRows): conductor, soloists, then the orchestra.
   const parts = []
-  if (r.conductor) parts.push(r.conductor)
+  // A soloist who directs (Pinnock at the harpsichord) is named once, as the soloist.
+  if (r.conductor && !r.soloists.some((s) => fold(s.name) === fold(r.conductor))) parts.push(r.conductor)
   for (const s of r.soloists) parts.push(s.name)
   if (r.orchestra) parts.push(r.orchestra)
   else if (r.ensemble) parts.push(r.ensemble)

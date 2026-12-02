@@ -551,6 +551,13 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   (§17), and the programme set as a brochure: one quiet line under each work, the
   running order with years and lengths, a closing line, fewer rules, descriptive
   words as labelled tags, and a quieter Library and concert page.
+- **Release four — 14 October 2026.** See §21.
+- **Release five — 2 December 2026.** Everything since: the QoL audit and the stabilisation pass (§26–§31),
+  evenings of their own (§32), the matcher's many fixes, the dictionary, the seven changes from nine weeks of
+  listening (stand-ins from the start, *if there's time*, still waiting, spoken notes, how you listen), and the
+  visual overhaul (§18, "The December 2026 redesign"): readable capitals for every label, folds with their
+  description beneath the label, Where next in two groups, and Play / Listen along / Open in Spotify in three
+  weights. Every page together, the listening view included. No feature added or taken away.
 
 ## 13. Release two
 
@@ -783,8 +790,8 @@ the next change follows them rather than re-deciding them.
   numbered this way, never with the browser's `1.`; loose lists keep bullets,
   coloured in the accent.
 - **An order of performance looks like one.** The running order and a
-  concert's programme share a shape: an ink rule, a small-caps head ("The
-  music", "The programme"), composer in small caps over the title, a hairline
+  concert's programme share a shape: an ink rule, a label head ("The
+  music", "The programme"), the composer as a label over the title, a hairline
   between rows, no rule after the last.
 - **One accent edge, one weight.** Secondary blocks that belong together sit
   on a 2px accent rule — a Library work, a concert in the Journal, a thread's
@@ -797,8 +804,19 @@ the next change follows them rather than re-deciding them.
   browser's triangle. A twisty whose value is the first words of its body
   passes `preview`, so the words aren't read twice once open.
 - **A direction says what kind of week it is legibly.** The mood and shape
-  line (`.mood`) is small caps at `--text-sm` in the muted ink, not a
+  line (`.mood`) is a label (`--label-size-s`) in the muted ink, not a
   whisper.
+- **The December 2026 redesign.** One label everywhere: plain capitals at `--label-size` (13px), tracked
+  `--label-track` (0.075em), weight 600, muted ink (`--label-size-s` for tags and the pinned head,
+  `--label-size-nav` for the sections). The small capitals at 16px it replaces came out about 9px tall on a
+  phone. A child of a label that isn't one (a duration, a numeral) resets `text-transform`. A fold's
+  description sits beneath its label, two lines at most, the chevron to the right of both, never cut off
+  mid-word on one line. Where next is two runs under accent group headings (*Continue listening*, *Keep the
+  conversation open*). The sections share the masthead's width on a phone, the current one in the accent;
+  from 560px they sit together at the left. Under each recording: Play filled, Listen along outlined across
+  the column (26rem at most) with its note beneath, Open in Spotify as a link. The dark theme's faint and
+  muted inks are a step lighter. The listening view keeps its dusk shade (Settings → Display) and shares the
+  rest.
 - **Desktop reads wider, not emptier.** From 1024px `--measure` is 40rem and
   `--text-read` 1.25rem, so a line still holds about seventy characters. The
   contents rail sizes itself from the margin it sits in (and keeps its
@@ -1970,3 +1988,23 @@ mirror (above), built, audited, and fixed after the audit.
   blocking the rest, two passes racing, a lost waiting line, set-aside weeks lowering the pace, midnight splitting
   a day, a work brought back counted as waiting, habits reaching a sitting, stand-ins paid for when browsing old
   programmes, and a doubled comma. All are fixed and tested.
+
+**A set under one title, and a soloist who directs (2 December 2026).** Two fixes from the first days of week 49.
+- *The Four Seasons* played only Winter (three movements, "c. 9′"). Spotify titles each track "Vivaldi: The Four
+  Seasons, Violin Concerto in F Minor, Op. 8 No. 4, RV 297 'Winter': I. Allegro non molto". `workTracks` ended
+  the work at the next concerto's different RV number and key. When the proposal names a set (no key, and a
+  title that isn't genre words alone), the run now crosses those differences across every track that carries
+  the set's title. It still stops at the next work and at any number the proposal rules out. A catalogue listed
+  under one scheme ("RV 269, 315, 293, 297") is all of its numbers, never a year. Each movement of such a run
+  names its work: "I. Allegro — Spring" (`movementTitles`). `MATCHER_VERSION` 10 looks again at what was matched
+  before.
+- *Trevor Pinnock · Trevor Pinnock*. Pinnock directs The English Concert from the harpsichord, and the recording
+  credits him as conductor and as soloist. A soloist who is also the conductor is named once, "harpsichord and
+  director" (`Credits.tsx`, `creditLine`).
+- **Further reading under its work.** The links at the end of a programme read as a list of titles from four
+  publications, with no way to tell which article went with which work. They are now set under the work each one
+  is about, in running order: the composer as a label, the title in the display face (a tap goes back up to the
+  work), then its links, each led by what it is (Read, Listen, Watch). A link is placed by what the curator said
+  it serves (`relatesTo`) and by its own title (`domain/resourceWorks.ts`). The composer's name alone is enough
+  only when the week has a single work of theirs. A link about the week's idea, or one that can't be placed,
+  goes under *The week as a whole*.

@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   padding-bottom: var(--space-2xs);
 }
 
@@ -70,7 +70,9 @@
 
 .nav {
   display: flex;
-  gap: var(--space-md);
+  /* Five sections on one line at a phone's 384px, without the slide (the slide stays for narrower). */
+  justify-content: space-between;
+  gap: var(--space-xs);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -107,13 +109,14 @@
 
 .navLink {
   flex: none;
-  font-size: var(--text-sm);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  font-size: var(--label-size-nav);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--color-muted);
   text-decoration: none;
   padding: var(--space-2xs) 0;
-  border-bottom: 1px solid transparent;
+  /* As thick as the active tab's rule, so a page with no tab active is the same height and nothing moves. */
+  border-bottom: 2px solid transparent;
 }
 
 @media (hover: hover) {
@@ -123,15 +126,16 @@
 }
 
 .navActive {
-  color: var(--color-ink);
+  /* Where you are, said in the accent (December 2026 redesign): the one place the masthead uses it. */
+  color: var(--color-accent);
   border-bottom-color: var(--color-accent);
 }
 
 .demo {
   margin-top: var(--space-xs);
-  font-size: var(--text-xs);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  font-size: var(--label-size-s);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-warning);
 }
 
@@ -200,11 +204,11 @@
 
 .eyebrow {
   margin: 0 0 var(--space-xs);
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
+  /* The label (palette.css, --label-size): capitals at 13px, lightly spaced, since the redesign of December 2026. */
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -308,10 +312,9 @@
 
 .h3 {
   margin: 0 0 var(--space-2xs);
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-faint);
   font-weight: 500;
 }
@@ -513,10 +516,10 @@
 /* A direction's mood and shape ("curious · one work, several ways"): what
    kind of week it is, read before the pitch — so legible, not a whisper. */
 .mood {
-  font-size: var(--text-sm);
+  font-size: var(--label-size-s);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -592,10 +595,10 @@
 }
 
 .roComposer {
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  /* The label (palette.css, --label-size): capitals at 13px, lightly spaced, since the redesign of December 2026. */
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
   line-height: 1.3;
 }
@@ -701,6 +704,9 @@
   min-width: 1.4em;
   margin-right: var(--space-2xs);
   font-family: var(--font-display);
+  /* Its own size, not the label's: the work's numeral matches the running order's (§18). */
+  font-size: 1.125rem;
+  text-transform: none;
   font-variant-caps: normal;
   font-variation-settings: 'opsz' 24;
   letter-spacing: 0;
@@ -783,9 +789,9 @@
 
 .composer {
   margin: 0;
-  font-size: var(--text-base);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -960,7 +966,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  min-height: 40px;
+  min-height: 44px;
   padding: var(--space-3xs) var(--space-md) var(--space-3xs) var(--space-sm);
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -1066,11 +1072,11 @@
 }
 
 .label {
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
+  /* The label (palette.css, --label-size): capitals at 13px, lightly spaced, since the redesign of December 2026. */
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -1094,10 +1100,10 @@
 
 .panelHead {
   margin: 0 0 var(--space-sm);
-  font-size: var(--text-base);
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-ink);
 }
 
@@ -1128,9 +1134,9 @@
   align-items: center;
   gap: var(--space-2xs);
   margin: 0 0 var(--space-xs);
-  font-size: var(--text-sm);
+  font-size: var(--label-size);
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
@@ -1325,9 +1331,9 @@
   padding: 0 var(--space-xs);
   border: 1px solid var(--color-border-2);
   border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.06em;
+  font-size: var(--label-size-s);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   line-height: 1.6;
   color: var(--color-muted);
   white-space: nowrap;
@@ -1665,9 +1671,9 @@
 
 .weekHead {
   margin: var(--space-xl) 0 var(--space-xs);
-  font-size: var(--text-sm);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-faint);
 }
 
@@ -1806,9 +1812,9 @@
 }
 
 .weekWord {
-  font-size: var(--text-xs);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.14em;
+  font-size: var(--label-size-s);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-faint);
   line-height: 1;
 }
@@ -2028,8 +2034,9 @@
 .nowWord {
   color: var(--color-accent);
   font-style: normal;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  font-size: var(--label-size);
 }
 
 .chipRow {
@@ -2413,7 +2420,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .settingsCardTitle {
@@ -2597,6 +2604,16 @@
   position: absolute;
   inset: -8px -6px;
 }
+/* Wider than a phone, the sections sit together at the left, as a magazine's running head does. */
+@media (min-width: 560px) {
+  .nav {
+    justify-content: flex-start;
+    gap: var(--space-lg);
+  }
+}
+/* The row's ends: the wider target stays inside the row, so the nav never scrolls by its own margin. */
+.nav > .navLink:first-child::after { left: 0; }
+.nav > .navLink:last-child::after { right: 0; }
 
 .backLink::after {
   inset: -14px -6px;
@@ -2789,11 +2806,15 @@
 }
 
 .twisty > summary {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-  padding: var(--space-xs) 0;
-  min-height: 44px;
+  /* The label on its own line, what's inside beneath it, the chevron to the right of both (December 2026
+     redesign): on a phone the two used to share a line and the description was cut off mid-word. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-sm);
+  row-gap: 2px;
+  padding: var(--space-sm) 0;
+  min-height: 48px;
   box-sizing: border-box;
   cursor: pointer;
   list-style: none;
@@ -2812,7 +2833,9 @@
 
 .twisty > summary::after {
   content: '›';
-  margin-left: auto;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
   color: var(--color-muted);
   font-size: 1.2rem;
   line-height: 1;
@@ -2824,28 +2847,35 @@
 }
 
 .twistyLabel {
-  /* The app's small-caps label, in ink: it is the thing to tap. */
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
+  /* The app's label, in ink: it is the thing to tap. */
+  /* The label (palette.css, --label-size): capitals at 13px, lightly spaced, since the redesign of December 2026. */
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-ink);
-  white-space: nowrap;
+  grid-column: 1;
 }
 
 .twistyValue {
+  grid-column: 1;
   font-size: var(--text-sm);
+  line-height: 1.4;
   color: var(--color-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
+  /* Two lines at most, then an ellipsis: whole words, never a phrase cut mid-way on one line. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
-/* A value meant to be read whole (This week's settings line) wraps rather than trailing off. */
+/* A value meant to be read whole (This week's settings line): all of it, however many lines. */
 .twistyWrap > summary .twistyValue {
-  white-space: normal;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  display: block;
 }
 
 /* A value that only previews the body steps aside once the body is open. */
@@ -2943,11 +2973,11 @@
 
 .traitsLabel {
   margin-right: var(--space-3xs);
-  /* Small capitals at 14px came out about 10px tall; at 16px they read (30 October 2026). */
-  font-size: var(--text-base);
+  /* The label (palette.css, --label-size): capitals at 13px, lightly spaced, since the redesign of December 2026. */
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -2988,6 +3018,7 @@
 .partNumeral {
   flex: none;
   margin-right: 0.5em;
+  text-transform: none;
   font-variant-caps: normal;
   font-variant-numeric: oldstyle-nums;
   letter-spacing: 0.04em;
@@ -3103,9 +3134,10 @@
   display: block;
   max-width: var(--measure);
   margin: 0 auto 1px;
-  font-size: 0.72rem;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  font-size: var(--label-size-s);
+  text-transform: uppercase;
+  /* Tighter than other labels: one line that ends in an ellipsis keeps as much of the title as it can. */
+  letter-spacing: 0.03em;
   color: var(--color-accent);
   white-space: nowrap;
   overflow: hidden;
@@ -3130,9 +3162,10 @@
 
 .colophonHead {
   margin: var(--space-sm) 0 var(--space-3xs);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
+  font-size: var(--label-size);
 }
 
 .colophonList {
@@ -3163,12 +3196,14 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .workDuration {
   flex: none;
   font-variant-caps: normal;
+  /* Inside the uppercase composer line: "c. 25′" stays as a programme prints it. */
+  text-transform: none;
   font-variant-numeric: oldstyle-nums;
   letter-spacing: 0;
   font-style: italic;
@@ -3181,22 +3216,29 @@
   gap: var(--space-2xs);
 }
 
-/* The way into the listening view: Play's shape and height, outlined so Play stays the
-   first thing, with an arrow because it goes to another screen. Under the Play row. */
+/* The way into the listening view: outlined, with an arrow because it goes to another screen, under
+   the Play row. Play stays the first thing, filled; this is the second, drawn in line only. */
 .listenAlongRow {
+  /* Play first (filled), then Listen along across the column (outlined), its note beneath (December 2026
+     redesign): three actions in three weights — play, follow, open elsewhere — never three of a kind. */
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2xs) var(--space-sm);
-  margin: var(--space-sm) 0 var(--space-md);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2xs);
+  margin: var(--space-md) 0 var(--space-md);
 }
 
 .listenAlong {
   flex: none;
-  display: inline-flex;
+  display: flex;
+  /* Across a phone's column; on a wide screen no wider than a comfortable button. */
+  max-width: 26rem;
+  width: 100%;
+  box-sizing: border-box;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2xs);
-  min-height: 40px;
+  min-height: 46px;
   padding: var(--space-3xs) var(--space-md) var(--space-3xs) var(--space-sm);
   border: 1.5px solid var(--color-accent);
   border-radius: var(--radius-pill);
@@ -3227,8 +3269,9 @@
 }
 
 .listenAlongNote {
-  /* Beside the button, one row: the note takes what room is left and wraps inside it. */
-  flex: 1;
+  /* Beneath the button, said once in a quiet line, centred under it whatever its width. */
+  max-width: 26rem;
+  text-align: center;
   min-width: 0;
   font-size: var(--text-sm);
   line-height: 1.3;
@@ -3268,9 +3311,10 @@
 
 .earlierWord {
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   margin-right: var(--space-3xs);
+  font-size: var(--label-size);
 }
 
 /* A movement: numeral, name, and its length across in the margin. */
@@ -3521,10 +3565,10 @@
 
 .goingHead {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--label-size);
   font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
   color: var(--color-muted);
 }
 
@@ -3664,7 +3708,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .backRule {
@@ -3972,4 +4016,57 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* A group's heading inside a section (Where next's two runs): the accent label, set a step above its rows. */
+.groupLabel {
+  margin: var(--space-lg) 0 0;
+  font-family: var(--font-read);
+  line-height: 1.3;
+  padding-bottom: var(--space-2xs);
+  font-size: var(--label-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--color-accent);
+}
+.groupLabel + .twistyRun > .twisty:first-child {
+  margin-top: 0;
+}
+
+/* Further reading under the work it is about: the composer as a label, the title in the display face (a way
+   back up to the work), then its links, each led by what it is. */
+.resourceGroup + .resourceGroup {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+.resourceWork {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: normal;
+}
+.resourceComposer {
+  font-size: var(--label-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--color-muted);
+}
+.resourceWorkTitle {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 36;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.resourceKind {
+  font-size: var(--label-size-s);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--color-accent);
 }

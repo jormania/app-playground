@@ -31,6 +31,13 @@
   --font-sans:    'LL Alegreya', Georgia, serif;
   --font-read:    'LL Alegreya', Georgia, serif;
 
+  /* Labels (December 2026 redesign): plain capitals, lightly spaced, at a size a phone can read. The old
+     small capitals at 16px came out about 9px tall and were spaced so wide they read as a pattern. */
+  --label-size: 0.8125rem;
+  --label-size-s: 0.75rem;
+  --label-size-nav: 0.75rem;
+  --label-track: 0.075em;
+
   --measure: 36rem;
   --text-read: 1.1875rem;
   --leading-read: 1.62;
@@ -46,8 +53,8 @@
   --color-border-2:  #5c4f3f;
 
   --color-ink:   #ece4d6;
-  --color-muted: #bcaf9b;
-  --color-faint: #958976;
+  --color-muted: #c4b8a4;
+  --color-faint: #a69a86;
 
   --color-accent:       #e0896c;
   --color-accent-hover: #eca58c;
