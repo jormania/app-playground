@@ -1,3 +1,4 @@
+import { scrollMotion } from '../app/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { FILTERS, allWords, crossReferences, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
 import { useKept } from '../app/kept'
@@ -70,7 +71,7 @@ export function WordsScreen() {
           {/* A to Z at a tap: only the letters there are words for, as the page now stands. */}
           <nav className={s.letterIndex} aria-label="Jump to a letter">
             {letters.map(([letter]) => (
-              <button key={letter} type="button" className={s.letterJump} onClick={() => document.getElementById(`letter-${letter}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{letter}</button>
+              <button key={letter} type="button" className={s.letterJump} onClick={() => document.getElementById(`letter-${letter}`)?.scrollIntoView({ block: 'start', behavior: scrollMotion() })}>{letter}</button>
             ))}
           </nav>
         </>

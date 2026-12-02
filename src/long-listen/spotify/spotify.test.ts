@@ -625,4 +625,21 @@ describe('every programme looked at again when the matcher changes (December 202
     expect((await repo.recordings.require(rec.id)).checkedWith).toBe(MATCHER_VERSION)
     expect(await verifyEverything(repo, spotify)).toBe(0)
   })
+
+  it('stops at the first programme Spotify throttles, rather than asking again for every other week', async () => {
+    const { verifyEverything } = await import('./verify')
+    const { SpotifyUnavailable } = await import('./client')
+    const repo = new Repo(memoryStore())
+    for (const [id, week] of [['a', '2026-W45'], ['b', '2026-W44'], ['c', '2026-W43']]) {
+      const r = { ...rec, id: `rec-${id}`, verification: 'unchecked' as const }
+      await repo.recordings.put(r)
+      await repo.programmes.put({ id, weekKey: week, createdAt: 'x', comparisonIds: [], sections: [{ id: 's', role: 'start', heading: 'H', items: [{ id: 'i', workId: rec.workId, recordingId: r.id, proposed, why: '', whyThisRecording: '', listenFor: [] }] }] } as never)
+    }
+    const spotify = fakeSpotify([])
+    ;(spotify.searchTracks as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new SpotifyUnavailable('busy', 'Spotify is busy'))
+    expect(await verifyEverything(repo, spotify)).toBe(0)
+    // One lookup, for the newest week; the older two wait for the next start.
+    expect(spotify.searchTracks).toHaveBeenCalledTimes(1)
+    expect(await repo.marks.get(`sweep:${MATCHER_VERSION}`)).toBeUndefined()
+  })
 })

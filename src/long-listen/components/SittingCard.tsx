@@ -4,6 +4,7 @@ import { useKept } from '../app/kept'
 import { go } from '../app/router'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
+import { Dictated } from './Dictated'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -66,7 +67,9 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
       {/* A form, so Enter asks for the evening: one line, one request. */}
       <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!making && !busy && curatorReady) void make() }}>
         <label className={s.visuallyHidden} htmlFor={id}>What would you like tonight?</label>
-        <input id={id} className={s.input} maxLength={MAX_ASK} placeholder="quiet, nothing I know" value={request} onChange={(e) => setRequest(e.target.value)} disabled={making || busy} />
+        <Dictated value={request} onChange={setRequest} max={MAX_ASK} disabled={making || busy} label="Speak what you’d like tonight">
+          <input id={id} className={s.input} maxLength={MAX_ASK} placeholder="quiet, nothing I know" value={request} onChange={(e) => setRequest(e.target.value)} disabled={making || busy} />
+        </Dictated>
         <CharCount value={request} />
         {joinsThread && (
           <div className={s.chipRow} role="radiogroup" aria-label="How it relates to this week">

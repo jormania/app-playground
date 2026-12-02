@@ -225,8 +225,10 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
   useEffect(() => {
     if (!spotify.connected || navigator.onLine === false) return
     let live = true
-    void verifyEverything(repo, spotify, () => { if (live) bump() }).catch(() => {})
-    return () => { live = false }
+    // A little after the start: the page opened looks its own week up first, and the two together would
+    // ask Spotify for five lookups at once.
+    const t = setTimeout(() => { void verifyEverything(repo, spotify, () => { if (live) bump() }).catch(() => {}) }, 15_000)
+    return () => { live = false; clearTimeout(t) }
   }, [repo, spotify, spotify.connected, bump])
 
   // Spotify ends sign-ins after six months; say so once, plainly, and let views re-read.

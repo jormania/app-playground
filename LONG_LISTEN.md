@@ -557,7 +557,9 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   listening (stand-ins from the start, *if there's time*, still waiting, spoken notes, how you listen), and the
   visual overhaul (§18, "The December 2026 redesign"): readable capitals for every label, folds with their
   description beneath the label, Where next in two groups, and Play / Listen along / Open in Spotify in three
-  weights. Every page together, the listening view included. No feature added or taken away.
+  weights. Every page together, the listening view included. Then, the same release: the way on from a work and
+  Listen along as a guide (roadmap items 1 and 2 from the mockups), a microphone in every text box, and an
+  audit of the day's changes ("Closing release five", below).
 
 ## 13. Release two
 
@@ -2017,3 +2019,34 @@ mirror (above), built, audited, and fixed after the audit.
   in the background, newest week first, two at a time. It stops at a sign-in, connection or rate-limit problem and
   carries on next time. Once nothing is left, it is noted (`sweep:<MATCHER_VERSION>`) and not run again until the
   matcher changes.
+
+**Closing release five (2 December 2026).** The owner's last asks for the release, and an audit of the day.
+- **The way on from a work** (roadmap 1). At the foot of each work, *Previous work* and *Next work*, each with the
+  work's title, as short jumps along the one page; after the last work, *Where next ↓*. Works hidden as skipped are
+  passed over. The jump puts the keyboard on the work's title, not back at the top. Under *Yours*, while there is
+  listening to begin or return to, *Begin listening →* (or *Back to listening →*) opens Listen along, where the
+  reading ends rather than back up at the recording; only where Listen along itself is offered.
+- **Listen along, laid out as a guide** (roadmap 2). The album at the top (96px; not in *Just the music*). Under
+  the player, the movement sounding — or paused on, or where it was left — set off under an accent rule: *Now
+  playing*, its numeral and title, the hairline and clock, the companion's note, what to listen for in it, and
+  *Ask about this movement ↓*, which takes the cursor to the question box (the movement goes with the question,
+  as before). The list below keeps every movement; the one in the block is marked there by name only. In *Just
+  the music*, once a movement sounds, the block is all there is, with "then III. …" beneath it. A new movement
+  brings the block back into view, only as far as needed. Nothing new is read from Spotify.
+- **A microphone in every text box** (`components/Dictated.tsx`). Every box for prose — the note on how a work
+  landed, the question in Listen along, the mood for three others, the wish and note in the Notebook, *What
+  would be closer?*, a sitting's request, *More of this theme* and new directions, Shape next week's wish and
+  nudges, a concert's *How was it?* — can be spoken into. One microphone, in the same place in each: inside the
+  box's border, top right, centred in a one-line box and level with the first line in a taller one, clear of the
+  resize grip. While it listens the button fills and the box's border takes the accent. What is said is added
+  after what is there and kept to the box's length. One microphone on the page at a time: starting another
+  ends the first. It stops when the box is disabled (a request on its way) or leaves the page. Not on search
+  boxes or a concert's names and dates, which are lookups and fields, not prose. Where the browser can't hear,
+  no microphone. The note's own *Speak it* chip went into the box with the rest; its quick phrases stay.
+- **The audit.** Today's changes read again. One defect: the background sweep (`verifyEverything`) carried on to
+  every older programme after Spotify had throttled or signed out, each failing again; it now stops at the first
+  such problem, as a programme's own pass does, and starts fifteen seconds after the app so the week opened is
+  looked up first. Also: every jump the page makes by itself (the running order, Where next, a new movement)
+  now honours the device's reduced-motion setting (`app/motion.ts`); at 200% zoom the playing bar's next button
+  wraps instead of running off the screen.
+

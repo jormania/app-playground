@@ -4141,3 +4141,218 @@
     text-align: center;
   }
 }
+
+/* ── dictation: one microphone, in the same place in every text box ──────────
+   Top right, inside the border: centred in a one-line box (44px tall), level
+   with the first line in a taller one, and clear of a textarea's resize grip at
+   the bottom right. The box keeps its own margins, moved to the wrapper so the
+   microphone is placed against the border, not the margin. */
+.dictated {
+  min-width: 0;
+}
+.askRow > .dictated {
+  flex: 1;
+}
+.dictatedField {
+  position: relative;
+}
+.dictatedField:has(> .input) {
+  margin: var(--space-sm) 0 var(--space-2xs);
+}
+.askRow .dictatedField:has(> .input) {
+  margin: 0;
+}
+.dictatedField > .input {
+  margin: 0;
+}
+.dictatedField > .textarea {
+  display: block;
+}
+.dictatedOn .dictatedField > .input,
+.dictatedOn .dictatedField > .textarea {
+  padding-right: 44px;
+}
+.dictateButton {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .dictateButton:hover:not(:disabled) {
+    color: var(--color-accent);
+  }
+}
+.dictateButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Listening: the button filled, and the box's border in the accent — plainly on, at a glance. */
+.dictated[data-listening] .dictateButton {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+.dictated[data-listening] .dictatedField > .input,
+.dictated[data-listening] .dictatedField > .textarea {
+  border-color: var(--color-accent);
+}
+.dictateProblem {
+  margin-top: var(--space-2xs);
+}
+
+/* ── the way on from a work (roadmap 1) ───────────────────────────────────────
+   Two names at the work's foot, as a booklet's page turns: the work before at
+   the left, the work after at the right, each a full-height target. Type, not
+   buttons in boxes: a label in the page's small capitals and the title in italic. */
+.wayOn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+.wayOnStep {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 0;
+  padding: var(--space-2xs) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.wayOnPrev {
+  align-items: flex-start;
+  text-align: left;
+}
+.wayOnNext {
+  align-items: flex-end;
+  text-align: right;
+}
+.wayOnLabel {
+  font-size: var(--label-size-s);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.wayOnTitle {
+  font-style: italic;
+  color: var(--color-muted);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (hover: hover) {
+  .wayOnStep:hover .wayOnTitle {
+    color: var(--color-ink);
+  }
+}
+/* Landed on by "Next work": the title takes the keyboard's place, ringed only for a keyboard. */
+.work:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* "Begin listening →" at the head of Yours: the way into Listen along, where the reading ends. */
+.beginLine {
+  margin: 0 0 var(--space-2xs);
+}
+.beginLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* ── Listen along as a guide (roadmap 2) ─────────────────────────────────────
+   The album at the top, at a booklet's size; then, under the player, the
+   movement sounding set off under a rule in the accent, as the running order
+   marks "now", with its note, what to listen for and the way to
+   ask. A passage of the page, not a box: no fill, no shadow, no corners. */
+.listenCover {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: var(--space-xs) 0 var(--space-sm);
+  border-radius: 2px;
+  object-fit: cover;
+  background: var(--color-surface-2);
+  box-shadow: var(--shadow-sm);
+}
+.nowCard {
+  margin-top: var(--space-lg);
+  padding: var(--space-sm) 0 var(--space-xs);
+  /* No rule beneath: the movement list's first rule, or the listening rows', closes it. */
+  border-top: 1px solid var(--color-accent);
+  scroll-margin-top: var(--space-lg);
+  scroll-margin-bottom: 96px;
+}
+.nowCardHead {
+  margin: 0;
+  font-size: var(--label-size-s);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.nowCardTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-xs);
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.nowCardTitle .movementNumeral {
+  font-style: normal;
+}
+.nowCardTitle .movementLength {
+  margin-left: auto;
+  font-family: var(--font-read);
+  font-size: var(--text-sm);
+}
+.nowCard .movementNote {
+  margin-top: var(--space-xs);
+}
+.nowCard .thenLine {
+  margin-left: 0;
+}
+.nowCardAsk {
+  margin: var(--space-2xs) 0 0;
+}
+.nowCardAsk .textButton { min-height: 44px; }
+/* The arrow beside the words, not underlined with them. */
+.beginLink > span {
+  display: inline-block;
+  margin-left: 0.3em;
+  text-decoration: none;
+}
+/* Previous · Pause · next, at 200% zoom on a phone: the next button takes the line below rather than the page's edge. */
+.moveSteps {
+  flex-wrap: wrap;
+  max-width: 100%;
+}

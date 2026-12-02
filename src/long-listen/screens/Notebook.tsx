@@ -11,6 +11,7 @@ import { useFollow } from '../app/follow'
 import { TASTE_TIDY_ABOVE, observationsByStance, pendingFeedback } from '../curation/taste'
 import { CharCount, Empty, MAX_ASK, MAX_NOTE, NeedsKey, Problem, Waiting, messageOf } from '../components/common'
 import { Twisty } from '../components/Twisty'
+import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 
 const STANCE_TITLE: Record<TasteObservation['stance'], string> = {
@@ -164,7 +165,9 @@ export function NotebookScreen() {
         : correcting === o.id ? (
           <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!sending) void notQuite(o) }}>
             <label className={s.visuallyHidden} htmlFor={`nq-${o.id}`}>What would be closer?</label>
-            <input id={`nq-${o.id}`} className={s.input} maxLength={MAX_ASK} placeholder="What would be closer? (optional)" value={correction} onChange={(e) => setCorrection(e.target.value)} disabled={sending} autoFocus />
+            <Dictated value={correction} onChange={setCorrection} max={MAX_ASK} disabled={sending} label="Speak what would be closer">
+              <input id={`nq-${o.id}`} className={s.input} maxLength={MAX_ASK} placeholder="What would be closer? (optional)" value={correction} onChange={(e) => setCorrection(e.target.value)} disabled={sending} autoFocus />
+            </Dictated>
             <div className={s.actions}>
               <button type="submit" className={`${s.outlineButton} ${s.smallButton}`} disabled={sending}>{sending ? 'Telling the curator…' : 'Tell the curator'}</button>
               <button type="button" className={s.textButton} onClick={() => { setCorrecting(null); setCorrection('') }}>Never mind</button>
@@ -272,7 +275,9 @@ export function NotebookScreen() {
         <h2 className={s.sectionHead}>A wish for next week</h2>
         <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. Once most of this week is heard, <em>Shape next week</em> under the programme’s Where next takes it further: where next week goes, and sketches of its three.</p>
         <label className={s.visuallyHidden} htmlFor="wish">A wish for next week</label>
-        <textarea id="wish" className={s.textarea} maxLength={MAX_ASK} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="More Sibelius · something I can listen to while cooking · the orchestra in Latin America" />
+        <Dictated value={wish} onChange={setWish} max={MAX_ASK} label="Speak your wish for next week">
+          <textarea id="wish" className={s.textarea} maxLength={MAX_ASK} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="More Sibelius · something I can listen to while cooking · the orchestra in Latin America" />
+        </Dictated>
         <CharCount value={wish} />
         <div className={s.actions}>
           <button className={s.primaryButton} onClick={saveWish} disabled={wish.trim() === data.prefs.nextRequest}>Keep this wish</button>
@@ -283,7 +288,9 @@ export function NotebookScreen() {
         <h2 className={s.sectionHead}>A note to the curator</h2>
         <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, recordings and language are set in <a href={href({ name: 'settings' })}>Settings</a>.</p>
         <label className={s.visuallyHidden} htmlFor="notes">Note to the curator</label>
-        <textarea id="notes" className={s.textarea} maxLength={MAX_NOTE} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Dictated value={notes} onChange={setNotes} max={MAX_NOTE} label="Speak your note to the curator">
+          <textarea id="notes" className={s.textarea} maxLength={MAX_NOTE} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </Dictated>
         <CharCount value={notes} max={MAX_NOTE} />
         <div className={s.actions}>
           <button className={s.primaryButton} onClick={saveNotes} disabled={notes.trim() === taste.notesToCurator}>Keep this note</button>
