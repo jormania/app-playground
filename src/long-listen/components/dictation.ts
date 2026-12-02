@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+
+/** The part of the Web Speech API used here (Chrome, Edge, Safari; Chrome on Android, where the notes are written). */
+interface Recognition {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+  onend: (() => void) | null
+  onerror: ((e: { error?: string }) => void) | null
+  start(): void
+  stop(): void
+}
+type RecognitionCtor = new () => Recognition
+
+function recognitionCtor(): RecognitionCtor | undefined {
+  const w = globalThis as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition
+}
+
+/**
+ * Speaking a note instead of typing it (December 2026): the notes were short and
+ * typed fast on a phone ("expericrboit", "avd"). What is said is added to the
+ * note as each sentence settles; the listener reads it and keeps it as typed
+ * text. `supported` is false where the browser has no speech recognition, and
+ * the microphone is never shown there.
+ */
+export function useDictation(onText: (text: string) => void, lang = 'en-GB'): { supported: boolean; listening: boolean; toggle: () => void; problem?: string } {
+  const [listening, setListening] = useState(false)
+  const [problem, setProblem] = useState<string>()
+  const rec = useRef<Recognition | null>(null)
+  const latest = useRef(onText)
+  latest.current = onText
+  const Ctor = recognitionCtor()
+  // Stopped with the panel: a microphone left open behind a closed fold is never right.
+  useEffect(() => () => rec.current?.stop(), [])
+
+  function toggle() {
+    if (!Ctor) return
+    if (listening) { rec.current?.stop(); return }
+    const r = new Ctor()
+    r.lang = lang
+    r.continuous = true
+    r.interimResults = false
+    r.onresult = (e) => {
+      // Every sentence settled in this event, handed on once: the note is a plain string, so two
+      // calls before a render would each add to the same old note and the first would be lost.
+      const settled: string[] = []
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]
+        if (res.isFinal && res[0].transcript.trim()) settled.push(res[0].transcript.trim())
+      }
+      if (settled.length) latest.current(settled.join(' '))
+    }
+    r.onerror = (e) => setProblem(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'The microphone isn’t allowed for this page.' : 'Couldn’t hear that — try again, or type it.')
+    r.onend = () => { setListening(false); rec.current = null }
+    setProblem(undefined)
+    rec.current = r
+    try {
+      r.start()
+      setListening(true)
+    } catch {
+      setProblem('Couldn’t start listening — try again, or type it.')
+    }
+  }
+
+  return { supported: Boolean(Ctor), listening, toggle, problem }
+}
+
+/** A phrase added to a note, after what is there: "The horns" then "the build-up" → "The horns, the build-up". */
+export function addToNote(note: string, phrase: string): string {
+  const base = note.trimEnd()
+  if (!base) return phrase.charAt(0).toUpperCase() + phrase.slice(1)
+  return /[.!?…]$/.test(base) ? `${base} ${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}` : `${base}, ${phrase}`
+}

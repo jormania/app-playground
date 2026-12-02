@@ -4,6 +4,7 @@ import type { Concert, Feedback, Programme, TasteObservation } from '../domain/t
 import { displaySurname } from '../domain/identity'
 import { curly } from '../domain/programmeStyle'
 import { useLoad, useServices } from '../app/services'
+import { listeningHabits } from '../domain/habits'
 import { href } from '../app/router'
 import { useKept } from '../app/kept'
 import { useFollow } from '../app/follow'
@@ -49,11 +50,11 @@ function evidenceWords(o: TasteObservation, said: Map<string, string>): string {
  * listener can simply tell the curator something.
  */
 export function NotebookScreen() {
-  const { repo, journey, bump, say, curatorReady } = useServices()
+  const { repo, journey, bump, say, curatorReady, settings } = useServices()
   const { data, error, retry } = useLoad(async () => {
-    const [taste, prefs, feedback, programmes, concerts] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all()])
-    return { taste, prefs, pending: pendingFeedback(feedback).length, feedback, said: whatWasSaidOf(feedback, programmes, concerts) }
-  }, [])
+    const [taste, prefs, feedback, programmes, concerts, events, recordings] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all(), repo.events.all(), repo.recordings.all()])
+    return { taste, prefs, pending: pendingFeedback(feedback).length, feedback, said: whatWasSaidOf(feedback, programmes, concerts), habits: listeningHabits(events, recordings, settings.timeZone) }
+  }, [settings.timeZone])
   // "Not quite": the observation it is about, and what is being typed for it.
   const [correcting, setCorrecting] = useState<string | null>(null)
   const [correction, setCorrection] = useState('')
@@ -243,6 +244,15 @@ export function NotebookScreen() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* How the listening actually goes, read from this device's history (domain/habits.ts): the curator reads it too. */}
+      {data.habits && (
+        <section className={s.block}>
+          <h2 className={s.sectionHead}>How you listen</h2>
+          <p className={s.sectionGuide}>Read from the listening on this device, over {data.habits.days} days. The curator uses it to size and place the week’s music; it isn’t written to Notion.</p>
+          <ul className={s.bullets}>{data.habits.lines.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       )}
 

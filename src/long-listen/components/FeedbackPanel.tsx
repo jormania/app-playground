@@ -4,6 +4,14 @@ import type { Feedback, FeedbackTargetType, Reaction, WantMore } from '../domain
 import { REACTIONS, WANT_MORE, latestFeedback, reactionLabel } from '../domain/listening'
 import { useServices } from '../app/services'
 import { CharCount, MAX_ASK, messageOf } from './common'
+import { Mic, Square } from 'lucide-react'
+import { addToNote, useDictation } from './dictation'
+
+/**
+ * One tap, words added to the note (December 2026): what the notes kept coming back to — the build-up,
+ * the horns, the storm, the stillness — and what made a work hard going. Words, never a score.
+ */
+export const QUICK_PHRASES = ['the build-up', 'the colour', 'the stillness', 'the brass', 'the strings', 'too long', 'too dark', 'hard to follow']
 import s from '../styles/editorial.module.css'
 
 /**
@@ -41,6 +49,8 @@ export function FeedbackPanel({
   const setReaction = (r: Reaction | undefined) => setReactionKept(r ?? '')
   const setMore = (m: WantMore | undefined) => setMoreKept(m ?? '')
   const setTarget = (i: number) => setTargetKept(i ? String(i) : '')
+  // Said aloud, added to the note as each sentence settles; typed text and spoken text are one note.
+  const dictation = useDictation((t) => setNote(addToNote(note, t).slice(0, MAX_ASK)))
   // Something half-said waits open, not behind "Add a thought".
   const [open, setOpen] = useState(() => startOpen || Boolean(reaction || more || note.trim()))
   const [saving, setSaving] = useState(false)
@@ -102,6 +112,17 @@ export function FeedbackPanel({
           <label className={s.feedbackQ} htmlFor={`note-${targets[0].id}`}>What stayed with you?</label>
           <textarea id={`note-${targets[0].id}`} className={s.textarea} maxLength={MAX_ASK} value={note} onChange={(e) => setNote(e.target.value)} disabled={saving} placeholder="Optional — a sentence is plenty." />
           <CharCount value={note} />
+          <div className={s.notePhrases} aria-label="Add to the note">
+            {dictation.supported && (
+              <button type="button" className={`${s.chip} ${dictation.listening ? s.chipOn : ''}`} aria-pressed={dictation.listening} onClick={dictation.toggle} disabled={saving}>
+                {dictation.listening ? <><Square size={12} strokeWidth={2} aria-hidden="true" /> Stop</> : <><Mic size={13} strokeWidth={1.8} aria-hidden="true" /> Speak it</>}
+              </button>
+            )}
+            {QUICK_PHRASES.map((ph) => (
+              <button key={ph} type="button" className={s.chip} onClick={() => setNote(addToNote(note, ph).slice(0, MAX_ASK))} disabled={saving}>{ph}</button>
+            ))}
+          </div>
+          {dictation.problem && <p className={s.note}>{dictation.problem}</p>}
           <p className={`${s.feedbackQ} ${s.mtMd}`}>Want more of this?</p>
           <div className={s.chips} role="radiogroup" aria-label="Want more of this?">
             {WANT_MORE.map((m) => (

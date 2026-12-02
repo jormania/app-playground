@@ -381,7 +381,7 @@ export class Journey {
     // A sketch is a line, not a programme: the curator gets what decides a direction (taste, threads,
     // open paths and questions, recent weeks, concerts, the wish), not the work-by-work history — a
     // fraction of the tokens. The full context is still sent when the week's three are written.
-    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, ...context } = await buildContext(this.repo, next, undefined, this.timeZone, this.today())
+    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await buildContext(this.repo, next, undefined, this.timeZone, this.today())
     const basis = shapeBasis(shape.where, shape.mood, context.requestedNext)
     // Every title passed over, and the sketches standing in the other slots: a new one is something else.
     const others = shape.sketches.filter((s) => s.mood !== (ask.nudge?.sketch.mood ?? '') && !(ask.slots ?? []).includes(s.mood)).map((s) => s.title)
@@ -573,6 +573,7 @@ export class Journey {
       questions: context.questions,
       listenerNotes: context.listenerNotes,
       recentListening: context.recentListening,
+      habits: context.habits,
       thisWeek: context.thisWeek,
     })
     this.stillCurrent(generation)
@@ -691,6 +692,9 @@ export class Journey {
       recentListening: context.recentListening,
       // The work id is for matching the answer (below), not for the curator to read.
       secondHearings: context.secondHearings.length ? context.secondHearings.map(({ workId: _w, ...h }) => h) : undefined,
+      // A sitting is one evening asked for on its own terms: works left from earlier weeks are the week's business.
+      stillWaiting: !sitting && context.stillWaiting.length ? context.stillWaiting : undefined,
+      habits: context.habits,
       thisWeek: context.thisWeek,
       ...(sitting ? { sitting } : {}),
     })
