@@ -929,8 +929,10 @@
 }
 
 .cover {
-  width: 64px;
-  height: 64px;
+  /* About a quarter of a phone's column (December 2026): at 64px the album read as a thumbnail beside its
+     own title. Still a programme's picture, not a streaming card's. */
+  width: 92px;
+  height: 92px;
   flex: none;
   border-radius: 2px;
   object-fit: cover;
@@ -1209,7 +1211,7 @@
   appearance: none;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--space-3xs) var(--space-xs);
   background: none;
   border: 0;
@@ -1273,6 +1275,8 @@
   margin: var(--space-xs) 0 0;
   padding: 0;
   display: grid;
+  /* An implicit column would size to its longest word and run past the timeline's narrow body at 200% zoom. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* One row per direction, a hairline between them, and the tag centred on
@@ -1280,6 +1284,8 @@
    belonging to the row above or below. */
 .offeredList > li {
   display: flex;
+  /* At 150% zoom and more the tag and its link go under the title rather than off the side (December 2026). */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-sm);
@@ -1411,11 +1417,17 @@
   }
 }
 
-/* Settings' design-system SegmentedControls at size "sm", lifted from 32px
-   to the 36px of the programme's states row, so the two read as one control
-   and stay comfortable under a finger (the track adds 4px each side). */
+/* Settings' design-system SegmentedControls at size "sm", lifted to the 44px of the programme's states row,
+   so the two read as one control and sit under a finger (December 2026 QA: 36px was short of 44). Under
+   200% zoom the choices wrap onto a second line rather than run off the side. */
+.compactTrack {
+  flex-wrap: wrap;
+}
 .compactTrack > button[role='radio'] {
-  height: 36px;
+  height: auto;
+  min-height: 44px;
+  flex: 1 1 auto;
+  white-space: normal;
 }
 
 /* Selected: the accent fill every "chosen" control in the app uses. */
@@ -2418,6 +2430,8 @@
 
 .settingsCardHead {
   display: flex;
+  /* At 200% zoom on a phone the status goes under the title rather than off the side (December 2026). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
@@ -4069,4 +4083,61 @@
   text-transform: uppercase;
   letter-spacing: var(--label-track);
   color: var(--color-accent);
+}
+
+/* Named links that stand on their own line (a composer over a title, a performer in the credits, the masthead's
+   name, a programme's title in a list): a fingertip's reach above and below, as the nav and text buttons have,
+   without moving a thing (the QA pass of December 2026 measured them at 17–23px tall). Only upwards and
+   downwards, and only a little, so two names on adjacent lines never claim each other's tap. */
+.brand,
+.composerLink,
+.performerLink,
+.quietLink,
+.searchLink,
+.titleLink {
+  position: relative;
+}
+.brand::after,
+.composerLink::after,
+.performerLink::after,
+.quietLink::after,
+.searchLink::after,
+.titleLink::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+/* A way back stands alone on its line: it keeps the full-height target set for it above. */
+.quietLink.backLink::after {
+  inset: -14px -6px;
+}
+
+/* An empty page's one way in, alone under its sentence. */
+.empty a {
+  position: relative;
+}
+.empty a::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
+
+/* A single word wider than the column (a term or a title at 200% zoom on a phone) may break where it must,
+   never push the page wide. Only where nothing else gives: at ordinary sizes these never break mid-word. */
+.title,
+.work,
+.wordTerm > *,
+.wordRef,
+.sectionHead,
+.offeredList > li > .quiet {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* A status pill may take two lines only when a line can't hold it (200% zoom on a phone). */
+@media (max-width: 260px) {
+  .tag {
+    white-space: normal;
+    text-align: center;
+  }
 }
