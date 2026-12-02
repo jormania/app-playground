@@ -52,7 +52,9 @@ wording is gone.)
 | `qol` | Small user-visible improvement | no — proposes only |
 | `visual` | SVG, icons, spacing, motion, empty states | no — proposes only |
 
-Anything under **`
+Anything under **`## Proposed`** is the agent's own idea and will not be worked
+until a human moves it up into the main list. That move is the whole approval
+ritual: cut the block, paste it above, change `proposed` to `open`.
 
 ## R-058 — The suite goes red the moment the backlog has no open item · `modernise` · `done 2026-11-30`
 
@@ -65,10 +67,6 @@ Anything under **`
 **Impact:** none visible. Without it, an unrelated PR's gates, or the daily merge check, go red at random.
 
 **Fails when:** the random salt or SHA-256 hash stored for the PIN happens to contain the four hex characters `1234`. `src/keypath/app/Shell.test.tsx:176` asserts `JSON.stringify(nora.pin)` does not contain `'1234'`, but that string is hex, which can spell it. Seen once on 2026-11-28 (`"salt":"8b97fae1-…"`); passes on re-run. Fix: assert on the shape instead, e.g. that `nora.pin` has only `salt` and `hash` keys and no `pin`/`digits` field, or use a PIN of non-hex characters such as `'7392'`-style digits plus `JSON.stringify` check against a delimiter-bound string. Test-only.
-
-## Proposed`** is the agent's own idea and will not be worked
-until a human moves it up into the main list. That move is the whole approval
-ritual: cut the block, paste it above, change `proposed` to `open`.
 
 ## R-056 — The suite goes red on Monday 2026-12-28, when The Long Listen's first season ends · `modernise` · `done 2026-11-28`
 
@@ -1044,7 +1042,7 @@ Hobby cap of 12` asserts `countServerlessFunctions('api') <= 12`. It lives
 outside `api/`, so it does not itself count as a function. Verified during the
 P-001 audit run, not worked — nothing was changed for it.
 
-## R-008 — Bring the dependency floor up, one family per run · `modernise` · `open` — jsdom, the Anthropic SDK, `@types/node`, eslint, lucide-react, testing-library, the lint toolchain, React 19, happy-dom and sharp done; the table's other majors to go
+## R-008 — Bring the dependency floor up, one family per run · `modernise` · `open` — jsdom, the Anthropic SDK, `@types/node`, eslint, lucide-react, testing-library, the lint toolchain, React 19, happy-dom, sharp and vitest done; the table's other majors to go
 
 **Impact:** none visible if done right. That is the whole risk.
 
@@ -1201,6 +1199,8 @@ Remaining: the React 19 family (runtime and types together), last, as this item 
 **`happy-dom` done 2026-11-28 — 20.14.6 → 21.0.4** (floor raised in `package.json`; a major behind). The 139 test files carrying a `@vitest-environment happy-dom` pragma pass unchanged: suite 7349 across 561 files, typecheck clean; dev-only, nothing in `dist/` or any handler changes. Its `engines` is `node >=20`, so no Node-floor change. Release notes not read; what is verified is the engines field, the suite and typecheck. Left in the table: `vitest` 5, `typescript` 7, `tailwindcss` 4 + `tailwind-merge` 3, `recharts` 3, `sharp` 0.35.
 
 **`sharp` done 2026-12-01 — 0.33.5 → 0.35.6** (range `^0.33.5` → `^0.35.6`; a major behind in 0.x terms, so a run by the 2026-11-24 rule). Dev-only: its only importers are the 19 `scripts/generate-*-icons.mjs`, which nothing in the suite, the build or a handler runs, so the gates prove little here and the proof is the scripts themselves. Release notes **were** read this time (sharp's `docs/src/content/docs/changelog/v0.34.0.md` and `v0.35.0.md`): the breaking changes are a Node floor of `>=20.9.0` (CI and the container are on 22), the removed `install` script, `limitInputChannels` defaulting to 5, removed deprecations (`failOnError`, `paletteBitDepth`, old `sharpen` properties, `format.jp2k`), AVIF tuning, multi-image input arrays, `removeAlpha` and GIF-loop defaults, and the `background` metadata shape. The scripts use only `sharp(svg, { density })`, `resize`, `flatten`, `png` and `toBuffer`, which none of those touch. Ran `gen:tempo-icons`, `gen:kettlebell-icons` and `gen:loom-icons` on 0.35.6: all twelve PNGs decode **pixel-identical** to the committed ones, but the files come out larger (the 512s 3–4 KB more each), so the regenerated files were not committed. `@huggingface/transformers` keeps its own nested sharp 0.34.5, unchanged. Suite, typecheck and eslint green. Left in the table: `vitest` 5, `typescript` 7, `tailwindcss` 4 + `tailwind-merge` 3, `recharts` 3.
+
+**`vitest` done 2026-12-02 — 4.1.9 → 5.1.2** (range `^4.1.9` → `^5.1.2`; a major behind). Dev-only: it is the runner every gate goes through, so nothing in `dist/` or any handler changes. Release notes **were** read (GitHub's v5.0.0 release). The breaking changes that could reach this repo: Node 22 / Vite 6.4 floors (CI and the container are on 22, vite is 8); mocks cleared before each test by default; an un-awaited async assertion now fails its test; a hoisted `vi.mock` outside the top level now throws; `toThrow("")` reverted; `test.for` titles lose quotes; no config lookup from ancestor directories; and **the happy-dom/jsdom window is now the real, mutable one**. That last one was the only one that bit: two tests assigned `localStorage` directly, which the environment's getter now refuses (`src/law-of-the-day/lib/theme.test.js`, `src/click-deck/components/SettingsModal.test.jsx`). Both now `Object.defineProperty` the same stub, as the Click Deck connector tests already did. No assertion changed. **563 files and 7418 tests on 4.1.9, and the same 563 and 7418 on 5.1.2**, so no test silently stopped running. The `test` script's `NODE_OPTIONS` / `TZ` handling goes through `cross-env` and is unchanged. Typecheck and eslint are green. **Not checked: `test:live` and `check:curation`**, which need the owner's key. Both configs still load, and `vitest list` reads the live test. Left in the table: `typescript` 7, `tailwindcss` 4 + `tailwind-merge` 3, `recharts` 3.
 
 **What's still left is the 2026-10-02 table** and later re-measurements, each its own run: `vitest` 5, `typescript` 7, `tailwindcss` 4 + `tailwind-merge` 3, `recharts` 3, `jsdom` 31, `happy-dom` 21, `sharp` 0.35 (`vite-plugin-pwa` 2 is R-046).
 
