@@ -1919,3 +1919,19 @@ times (Plasson, Kaltenbach, Lenard, Sado).
 - **Listen along waits for a recording to follow**: with Spotify connected and nothing playable (neither the
   curator's recording nor a stand-in confirmed), it isn't offered. Without Spotify connected it stays, for the
   notes and questions.
+
+**What nine weeks showed (2 December 2026).** I read the Notion mirror: eleven programmes, 105 rows in Works &
+recordings, and the taste page. Four fixes came out of it.
+- **Two syncs at once made two rows.** Central Park in the Dark and Lontano's stand-in each had a pair of rows
+  made seconds apart: two syncs (the start of a visit, the connection's return, Settings' button) each found no
+  row and made one. `syncToNotion` now runs one sync at a time. A sync asked for during another waits for it, then
+  runs. Across tabs this goes through Web Locks where the browser has them.
+- **Stand-in rows left behind.** Ciccolini stayed "On Spotify instead" next to the Dutoit Gymnopédies that was
+  heard. A stand-in that was never played is no longer written once the curator's recording is confirmed. A
+  `recording:` row the journey no longer holds, with nothing played or said of it, goes to Notion's trash the way
+  a removed concert's row does. A replaced stand-in's row is one of these.
+- **Names a last word gets wrong** (`displaySurname`). The Journal said "Williams — Symphony No. 6", and had two
+  "Adams" (Become Ocean and Harmonielehre). Now: Vaughan Williams, Lloyd Webber, John Luther Adams, and Bach's
+  sons by their initials.
+- **Still to hear** (a Library view): about a third of each week's works were never begun (35 of 105 rows), and
+  nothing gathered them once the week turned. The view lists the works offered and not begun, latest first.

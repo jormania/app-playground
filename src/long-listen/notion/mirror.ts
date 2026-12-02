@@ -576,7 +576,26 @@ async function upsert(call: NotionCall, repo: Repo, key: string, databaseId: str
 
 export interface SyncReport { written: number }
 
-export async function syncToNotion(call: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
+/**
+ * One sync at a time. Two at once (the start of a visit and the connection's
+ * return, or Settings' button) each found no row for a new recording and
+ * each made one: the Notion Works had pairs made seconds apart (December
+ * 2026). A sync asked for during another waits for it and then runs, finding
+ * the rows the first made. Across tabs too, where the browser has Web Locks.
+ */
+let syncChain: Promise<unknown> = Promise.resolve()
+export function syncToNotion(call: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
+  const run = async (): Promise<SyncReport> => {
+    const locks = (globalThis.navigator as Navigator | undefined)?.locks
+    const once = () => syncWithRepair(call, repo, pageId, currentWeek)
+    return locks ? await locks.request('long-listen:notion-sync', once) : once()
+  }
+  const next = syncChain.then(run, run)
+  syncChain = next.catch(() => undefined)
+  return next
+}
+
+async function syncWithRepair(call: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
   try {
     return await syncOnce(call, repo, pageId, currentWeek)
   } catch (e) {
@@ -630,13 +649,32 @@ async function syncOnce(unguarded: NotionCall, repo: Repo, pageId: string, curre
   // What was actually played when the named recording was missing ("On Spotify instead"), and the
   // second recording of a side-by-side pair: each belongs to the programme that holds its work.
   const programmeOf = (c: Comparison) => programmes.find((p) => c.id.startsWith(`cmp:${p.id}:`) || p.comparisonIds.includes(c.id))
+  // Something of it played or said: a row that is history, kept whatever happened since.
+  const touched = (rid: string) => events.some((e) => e.recordingId === rid) || feedback.some((f) => f.target.id === rid)
   for (const c of comparisons) {
     const p = programmeOf(c)
     if (!p) continue
-    for (const x of c.perspectives) if (!met.has(x.recordingId)) met.set(x.recordingId, { proposed: x.proposed, programme: p, note: c.standIn ? 'On Spotify instead' : 'Side by side' })
+    for (const x of c.perspectives) {
+      if (met.has(x.recordingId)) continue
+      // A stand-in no longer standing in (the curator's recording was found on Spotify after all) and never
+      // played: no row. Ciccolini stayed "On Spotify instead" beside the Dutoit that was heard (December 2026).
+      const named = recById.get(c.perspectives[0]?.recordingId ?? '')
+      if (c.standIn && named?.verification === 'verified' && named.spotify && !touched(x.recordingId)) continue
+      met.set(x.recordingId, { proposed: x.proposed, programme: p, note: c.standIn ? 'On Spotify instead' : 'Side by side' })
+    }
   }
   for (const [rid, { proposed, programme }] of met) {
     written += Number(await upsert(call, repo, `recording:${rid}`, dbs.recordings, recordingProps(proposed, recById.get(rid), programme, events, feedback, met.get(rid)?.note)))
+  }
+  // A recording row the journey no longer holds and nothing was played or said of (a stand-in replaced,
+  // or no longer needed): to Notion's trash, as a removed concert's is. One already gone there is done too.
+  for (const st of await repo.notion.all()) {
+    if (!st.key.startsWith('recording:')) continue
+    const rid = st.key.slice('recording:'.length)
+    if (met.has(rid) || touched(rid)) continue
+    await call({ path: `pages/${st.pageId}`, method: 'PATCH', body: { archived: true } }).catch((e: unknown) => { if (!isGone(e)) throw e })
+    await repo.notion.delete(st.key)
+    written++
   }
   // One row per composer however the curator wrote the name (domain/composerGroups.ts),
   // keyed by the name as first written so the rows already in Notion are kept.

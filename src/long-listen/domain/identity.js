@@ -164,7 +164,28 @@ export function nameKey(word) {
 }
 
 /** The surname as written, for a line a person reads: "Johann Strauss II" → "Strauss". */
+/**
+ * Names whose last word alone would say the wrong thing: "Williams" is not how
+ * anyone calls Vaughan Williams, and "Adams" for John Luther Adams is John
+ * Adams, who is in the same Journal ("Adams — Become Ocean", "Adams —
+ * Harmonielehre", December 2026). Bach's sons go by their initials.
+ */
+const SHOWN_AS = [
+  // A two-word surname: matched however many forenames come before it ("R. Vaughan Williams" too).
+  [/(^| )vaughan williams$/, 'Vaughan Williams'],
+  [/(^| )lloyd webber$/, 'Lloyd Webber'],
+  // A whole name: only that person.
+  [/^john luther adams$/, 'John Luther Adams'],
+  [/^(carl philipp emanuel|c p e) bach$/, 'C. P. E. Bach'],
+  [/^(johann christian|j c) bach$/, 'J. C. Bach'],
+  [/^(wilhelm friedemann|w f) bach$/, 'W. F. Bach'],
+]
+
 export function displaySurname(name) {
+  // The composer of "A / B" (a work and its orchestrator) is A, as surname() reads it.
+  const lead = fold(String(name ?? '').split(/\s+\/\s+/)[0])
+  const known = SHOWN_AS.find(([re]) => re.test(lead))
+  if (known) return known[1]
   const key = surname(name)
   // Searched from the end, whole written words: "Rimsky-Korsakov" stays hyphenated.
   const written = String(name ?? '').trim().split(/\s+/).reverse().find((w) => fold(w).split(' ').pop() === key)
