@@ -6,11 +6,15 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import { SettingsModal } from './SettingsModal'
 
 beforeAll(() => {
-  window.localStorage = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn()
-  }
+  // Defined rather than assigned: since vitest 5 `window.localStorage` is a getter.
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: vi.fn(),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
+    }
+  })
 })
 
 describe('SettingsModal', () => {

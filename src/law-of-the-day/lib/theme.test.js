@@ -12,13 +12,18 @@ import {
 
 // happy-dom doesn't provide window.localStorage — stub a minimal in-memory
 // version, same pattern as rotation.test.js / offlineClient.test.js.
+// Defined rather than assigned: since vitest 5 the global is the environment's
+// own window, whose `localStorage` is a getter.
 const store = new Map()
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-  clear: () => store.clear(),
-}
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  },
+})
 
 // A stand-in for the OS preference, so `system` can be tested both ways.
 function fakeWin(prefersDark) {
