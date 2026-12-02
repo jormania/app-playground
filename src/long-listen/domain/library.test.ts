@@ -197,6 +197,10 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
     expect(titles(viewLibrary(entries, 'recent'))).toEqual(['Prélude à l’après-midi d’un faune', 'Jeux', 'La mer'])
   })
 
+  it('Still to hear keeps the works offered and not begun, the latest offered first (December 2026)', () => {
+    expect(titles(viewLibrary(entries, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune', 'La mer'])
+  })
+
   it('search finds a work by what was said of it, and by the programme it came from', () => {
     expect(titles(searchLibrary(entries, 'tennis'))).toEqual(['Jeux'])
     expect(titles(searchLibrary(entries, 'loved'))).toEqual(['Jeux'])

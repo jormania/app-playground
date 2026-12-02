@@ -21,9 +21,9 @@ export function LibraryScreen() {
   const [q, setQ] = useKept('library-search', 'tab')
   const { data, error, retry } = useLoad(() => loadLibrary(repo, settings), [settings.hideSkipped, settings.timeZone])
 
-  // Three ways to look: everything met (A–Z), only what was heard (A–Z), or the most recently met first.
+  // Four ways to look: everything met (A–Z), what was heard (A–Z), what is still to hear (newest first), or the most recently met first.
   const [viewKept, setView] = useKept('library-view', 'tab')
-  const view: LibraryView = viewKept === 'heard' || viewKept === 'recent' ? viewKept : 'all'
+  const view: LibraryView = LIBRARY_VIEWS.some((v) => v.value === viewKept) ? (viewKept as LibraryView) : 'all'
   const shown = useMemo(() => (data ? viewLibrary(searchLibrary(data, q), view) : []), [data, q, view])
 
   if (error) return <Problem error={error} onRetry={retry} />
@@ -48,13 +48,13 @@ export function LibraryScreen() {
       )}
 
       {data.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Each work you’re offered, and each concert you keep, is filed here.</Empty>}
-      {data.length > 0 && shown.length === 0 && <p className={s.quiet}>{q.trim() ? <>Nothing here matches “{q}”{view === 'heard' ? ' among what you’ve heard' : ''}.</> : 'Nothing heard yet — what you hear is filed here as you go.'}</p>}
+      {data.length > 0 && shown.length === 0 && <p className={s.quiet}>{q.trim() ? <>Nothing here matches “{q}”{view === 'heard' ? ' among what you’ve heard' : view === 'tohear' ? ' among what’s still to hear' : ''}.</> : view === 'tohear' ? 'Nothing left waiting: every work offered has been begun.' : 'Nothing heard yet — what you hear is filed here as you go.'}</p>}
 
       {shown.map((e, i) => {
         // A card catalogue's guide letter wherever the surnames move on to a new one.
         const letter = filingLetter(e.composer)
         // Not in "recent": the order is time there, and letters would only interrupt it.
-        const newLetter = view !== 'recent' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
+        const newLetter = view !== 'recent' && view !== 'tohear' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
         return (
           <section key={e.composer} className={s.journalWeek}>
             {newLetter && <p className={s.indexLetter} aria-hidden="true">{letter}</p>}

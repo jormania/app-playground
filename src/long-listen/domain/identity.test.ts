@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fold, sameWork, workTitleKey, recordingId, workId, performersKey, creditLine, surname } from './identity'
+import { fold, sameWork, workTitleKey, recordingId, workId, performersKey, creditLine, surname, displaySurname } from './identity'
 
 describe('identity of works', () => {
   it('folds accents, Polish ł and punctuation', () => {
@@ -51,5 +51,12 @@ describe('identity of recordings', () => {
     expect(surname('Esa-Pekka Salonen')).toBe('salonen')
     // A composer billed with the orchestrator: the composer's (19 November 2026).
     expect(surname('Modest Mussorgsky / Dmitri Shostakovich')).toBe('mussorgsky')
+    // Names whose last word alone says the wrong thing (December 2026).
+    expect(displaySurname('Ralph Vaughan Williams')).toBe('Vaughan Williams')
+    expect(displaySurname('John Luther Adams')).toBe('John Luther Adams')
+    expect(displaySurname('John Adams')).toBe('Adams')
+    expect(displaySurname('Carl Philipp Emanuel Bach')).toBe('C. P. E. Bach')
+    expect(displaySurname('Johann Sebastian Bach')).toBe('Bach')
+    expect(displaySurname('Modest Mussorgsky / Dmitri Shostakovich')).toBe('Mussorgsky')
   })
 })

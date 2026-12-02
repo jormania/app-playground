@@ -131,6 +131,8 @@ describe('the Notion notebook', () => {
 
   it('writes what played "On Spotify instead" to Works & recordings, marked as such', async () => {
     const repo = await seeded()
+    // The curator's recording isn't on Spotify: the stand-in plays in its place.
+    await repo.recordings.put({ id: 'r1', workId: 'w1', soloistIds: [], character: [], verification: 'not-found' })
     await repo.comparisons.put({
       id: 'cmp:prog1:i1', workId: 'w1', framing: 'f', whyBoth: 'w', origin: 'on-request', standIn: true, createdAt: 'x',
       perspectives: [
@@ -144,6 +146,34 @@ describe('the Notion notebook', () => {
     expect(recs).toHaveLength(2)
     expect(JSON.stringify(recs[1].Programme)).toContain('On Spotify instead')
     expect(JSON.stringify(recs[1].Performers)).toContain('Martinon')
+  })
+
+  it('drops a stand-in nothing was played of once the curator’s recording is found, and trashes its row (December 2026)', async () => {
+    const repo = await seeded()
+    await repo.recordings.put({ id: 'r1', workId: 'w1', soloistIds: [], character: [], verification: 'not-found' })
+    await repo.comparisons.put({
+      id: 'cmp:prog1:i1', workId: 'w1', framing: 'f', whyBoth: '', origin: 'on-request', standIn: true, createdAt: 'x',
+      perspectives: [
+        { recordingId: 'r1', proposed: programme.sections[0].items[0].proposed, character: 'c' },
+        { recordingId: 'r2', proposed: { composer: 'Claude Debussy', work: 'La mer', conductor: 'Jean Martinon', orchestra: 'Orchestre National de l’ORTF', soloists: [] }, character: 'airy' },
+      ],
+    })
+    const n = fakeNotion()
+    await syncToNotion(n.client, repo, 'page123', '2026-W41')
+    const standInRow = (await repo.notion.get('recording:r2'))!.pageId
+    // Found on Spotify after all, and the stand-in never played.
+    await repo.recordings.put({ id: 'r1', workId: 'w1', soloistIds: [], character: [], verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: [], trackIds: ['t1'], trackUris: [], confidence: 'strong', matchedAt: 'x' } })
+    await syncToNotion(n.client, repo, 'page123', '2026-W41')
+    expect(n.calls.some((c) => c.path === `pages/${standInRow}` && c.body?.archived === true)).toBe(true)
+    expect(await repo.notion.get('recording:r2')).toBeUndefined()
+  })
+
+  it('runs one sync at a time, so two asked at once make one row each, not two (December 2026)', async () => {
+    const repo = await seeded()
+    const n = fakeNotion()
+    await Promise.all([syncToNotion(n.client, repo, 'page123', '2026-W41'), syncToNotion(n.client, repo, 'page123', '2026-W41')])
+    const made = n.calls.filter((c) => c.path === 'pages' && c.method === 'POST' && c.body.properties?.Performers)
+    expect(made).toHaveLength(1)
   })
 
   it('adds further reading found after the page was written, right after the curator’s text, and keeps it current', async () => {
