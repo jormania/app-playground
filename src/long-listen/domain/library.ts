@@ -23,6 +23,8 @@ export interface LibraryRecording {
   note?: string
   /** When it was first met, for the order within a work. */
   at: string
+  /** The week of the programme it came from: *Still to hear* gathers the earlier weeks', as This week counts them. */
+  weekKey?: string
 }
 
 export interface LibraryWorkEntry extends LibraryWork { recordings: LibraryRecording[] }
@@ -85,7 +87,7 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
       const whose = leadOf(item.proposed)
       rows.push({
         recordingId, rec: recById.get(recordingId), proposed: through?.proposed ?? item.proposed, ids,
-        programmeId: p.id, programmeTitle: p.title, itemId: item.id, at: p.createdAt, workId: item.workId, composer: item.proposed.composer, fromItem: true,
+        programmeId: p.id, programmeTitle: p.title, itemId: item.id, at: p.createdAt, weekKey: p.weekKey, workId: item.workId, composer: item.proposed.composer, fromItem: true,
         ...(through ? { note: whose ? `on Spotify instead of ${whose}’s recording` : 'on Spotify instead' } : {}),
       })
     }
@@ -101,7 +103,7 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
       shown.add(pv.recordingId)
       rows.push({
         recordingId: pv.recordingId, rec: recById.get(pv.recordingId), proposed: pv.proposed, ids: [pv.recordingId],
-        programmeId: p?.id, programmeTitle: p?.title, note: 'another perspective', at: c.createdAt, workId: c.workId, composer: pv.proposed.composer, fromItem: false,
+        programmeId: p?.id, programmeTitle: p?.title, note: 'another perspective', at: c.createdAt, ...(p ? { weekKey: p.weekKey } : {}), workId: c.workId, composer: pv.proposed.composer, fromItem: false,
       })
     }
   }
@@ -195,12 +197,12 @@ export const LIBRARY_VIEWS: { value: LibraryView; label: string }[] = [
 /**
  * The Library seen three ways. *Everything*: as filed, A–Z. *Heard*: only the
  * works heard — through a recording, or live — so what was only offered stops
- * crowding out what was listened to. *Still to hear*: the works offered and
- * not yet begun, newest first — about a third of each week's works were left
+ * crowding out what was listened to. *Still to hear*: the works offered in
+ * earlier weeks (given `thisWeek`) and not yet begun, newest first — about a third of each week's works were left
  * there when the week turned (December 2026), and nothing gathered them.
  * *Recent*: composers and their works by when they were last met, newest first.
  */
-export function viewLibrary(entries: LibraryComposer[], view: LibraryView): LibraryComposer[] {
+export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisWeek?: string): LibraryComposer[] {
   if (view === 'all') return entries
   if (view === 'heard') {
     return entries
@@ -208,8 +210,10 @@ export function viewLibrary(entries: LibraryComposer[], view: LibraryView): Libr
       .filter((e) => e.works.length > 0)
   }
   if (view === 'tohear') {
-    // Not begun in any recording, not heard live, not set aside as skipped: still waiting.
+    // Not begun in any recording, not heard live, not set aside as skipped: still waiting — from an earlier
+    // week. A work on this week's programme is on This week, not left behind (domain/leftovers.ts counts the same).
     const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started')
+      && !(thisWeek && w.recordings.some((r) => r.weekKey !== undefined && r.weekKey >= thisWeek))
     const offered = (w: LibraryWorkEntry) => w.recordings.map((r) => r.at).sort().pop() ?? ''
     return entries
       .map((e) => ({ ...e, works: e.works.filter(waiting).sort((a, b) => offered(b).localeCompare(offered(a))) }))

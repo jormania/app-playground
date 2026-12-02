@@ -33,6 +33,12 @@ export function useKept(key: string, where: 'tab' | 'device'): [string, (v: stri
   return [value, set, clear, show]
 }
 
+/** Keep a value from outside its screen: a link that opens the Library on a view, as if the chip had been tapped there. */
+export function keepFor(key: string, where: 'tab' | 'device', v: string): void {
+  if (where === 'tab') writeSessionJson(PREFIX + key, v)
+  else writeJson(PREFIX + key, v)
+}
+
 function forget(full: string, where: 'tab' | 'device'): void {
   if (where === 'tab') removeSessionJson(full)
   else removeJson(full)

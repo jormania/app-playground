@@ -1935,3 +1935,38 @@ recordings, and the taste page. Four fixes came out of it.
   sons by their initials.
 - **Still to hear** (a Library view): about a third of each week's works were never begun (35 of 105 rows), and
   nothing gathered them once the week turned. The view lists the works offered and not begun, latest first.
+
+**Seven changes from nine weeks of listening (2 December 2026).** Chosen by the owner from the read of the Notion
+mirror (above), built, audited, and fixed after the audit.
+- **Playable from the start** (`spotify/standInPass.ts`). Once a programme's recordings are looked up, each one
+  Spotify lacks gets a stand-in at once, chosen from Spotify's own candidates. Before, a stand-in came only when
+  that work came into view on the page. A stand-in Spotify can't match either is replaced, up to three in all.
+  `replaceOf` makes sure only the stand-in that was seen lost is replaced. A work Spotify has nothing of, or one
+  whose answer never validates, is noted per matcher version and not paid for again. A failure in passing stops
+  the pass. One pass runs per programme. It runs only for this week's music (not set aside), never while browsing
+  the archive, and each work shows "Finding a recording…" while its stand-in is looked for. The programme prompt
+  (`programme@2026-12-02.1`) also asks for recordings in print and streaming.
+- **If there's time** (`domain/pace.ts`). A week keeps its seven to ten works. The last few, past what the
+  listener usually reaches (the median of earlier weeks' own programmes, not set aside, once there are three), are
+  marked "if there's time" in the running order and under the work's title. At most three are marked, and never
+  on a sitting or "more of this theme".
+- **Still waiting** (`domain/leftovers.ts`, `components/StillWaitingLine.tsx`). On This week, one line: works
+  from earlier weeks never begun, the latest by name and without a number. It links to the Library's *Still to
+  hear*, which with the week given gathers the same works. A work brought back this week isn't waiting. The weekly
+  programme's curator sees up to six as `stillWaiting` and may bring back one, with a revisitReason that says it
+  waited.
+- **Evenings and voices.** A sitting keeps out what the taste profile is wary of (sung words, choral writing)
+  unless the request asks for it.
+- **Spoken notes and quick phrases** (`components/dictation.ts`). "What stayed with you?" has *Speak it* where the
+  browser can recognise speech, and one-tap phrases (the build-up, the colour, the stillness, the brass, the
+  strings, too long, too dark, hard to follow). The microphone stops when the note is kept or the fold closed.
+  Phrases join with a comma, or start a new sentence after a full stop.
+- **How you listen** (`domain/habits.ts`). Read from this device's listening history once there are eight
+  listening days: the usual days, when listening begins, and how often a work begun is finished, under forty
+  minutes and over. All in words, never figures. An evening that runs past midnight is one day, the evening's.
+  Shown in the Notebook. Given to the weekly programme's curator, which, where long works are seldom finished,
+  holds to one at most. Not given to a sitting. Never written to Notion.
+- The audit (`/code-review`, high) found ten issues: an open microphone after saving, one failing stand-in
+  blocking the rest, two passes racing, a lost waiting line, set-aside weeks lowering the pace, midnight splitting
+  a day, a work brought back counted as waiting, habits reaching a sitting, stand-ins paid for when browsing old
+  programmes, and a doubled comma. All are fixed and tested.

@@ -15,6 +15,7 @@ import { SittingCard } from '../components/SittingCard'
 import { Twisty } from '../components/Twisty'
 import { Traits } from '../components/Traits'
 import { BackupNudge } from '../components/BackupNudge'
+import { StillWaitingLine } from '../components/StillWaitingLine'
 import s from '../styles/editorial.module.css'
 import { passing } from '../curation/api'
 
@@ -191,6 +192,7 @@ export function WeekScreen() {
       </p>
       <GoingCards />
       <BackupNudge />
+      <StillWaitingLine />
 
       {/* What these three were made with, and this week's tuning, in one fold: its line reads on its own
           ("four or five hours, several composers, known and new"), never a bare "Several · A mix" to decode.

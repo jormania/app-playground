@@ -16,7 +16,7 @@ import s from '../styles/editorial.module.css'
  * with where it stands and what you said. Explore, without a feed.
  */
 export function LibraryScreen() {
-  const { repo, settings } = useServices()
+  const { repo, settings, week } = useServices()
   // The search stays as it was left: back from a composer's page, the same list, the same place in it.
   const [q, setQ] = useKept('library-search', 'tab')
   const { data, error, retry } = useLoad(() => loadLibrary(repo, settings), [settings.hideSkipped, settings.timeZone])
@@ -24,7 +24,7 @@ export function LibraryScreen() {
   // Four ways to look: everything met (A–Z), what was heard (A–Z), what is still to hear (newest first), or the most recently met first.
   const [viewKept, setView] = useKept('library-view', 'tab')
   const view: LibraryView = LIBRARY_VIEWS.some((v) => v.value === viewKept) ? (viewKept as LibraryView) : 'all'
-  const shown = useMemo(() => (data ? viewLibrary(searchLibrary(data, q), view) : []), [data, q, view])
+  const shown = useMemo(() => (data ? viewLibrary(searchLibrary(data, q), view, week.key) : []), [data, q, view, week.key])
 
   if (error) return <Problem error={error} onRetry={retry} />
   if (!data) return <Waiting>Opening the library…</Waiting>

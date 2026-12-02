@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
 import { Gloss } from '../components/Gloss'
@@ -16,6 +16,9 @@ import { liveEvents, liveMatches, venueShort, whatIsOnAt, type LiveConcert } fro
 import type { Repo } from '../store/repo'
 import { useLoad, useServices } from '../app/services'
 import { go, href, workAnchor } from '../app/router'
+import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPass'
+import { ifThereIsTime, usualWorksReached } from '../domain/pace'
+import { setAsideProgrammes } from '../domain/library'
 import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
 import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
@@ -29,6 +32,7 @@ import { Twisty } from '../components/Twisty'
 import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
 import { heardAs, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { BackupNudge } from '../components/BackupNudge'
+import { StillWaitingLine } from '../components/StillWaitingLine'
 import { EveningMark, eveningWords, weeksTheme } from '../components/Evening'
 import { eveningSeed, isOwnEvening, threadMembers } from '../domain/evenings'
 import { useFollow } from '../app/follow'
@@ -66,6 +70,8 @@ interface Bundle {
   extensions: Programme[]
   /** Paths offered in earlier weeks and still open, newest first. */
   openPaths: ProgrammeOption[]
+  /** The last few works, past what the listener usually reaches in a week: "if there's time" (domain/pace.ts). */
+  ifTime: Set<string>
   /** Side-by-side pairs are the listener's choice (Settings → Same work, two perspectives). */
   pairs: boolean
 }
@@ -116,6 +122,7 @@ async function loadBundle(repo: Repo, id: string): Promise<Bundle> {
     extensions,
     members: threadMembers(exploration ? [exploration] : []),
     openPaths,
+    ifTime: ifThereIsTime(programme, usualWorksReached(allProgrammes, events, await repo.comparisons.all(), programme.weekKey, setAsideProgrammes(await repo.weeks.all(), await repo.explorations.all(), allProgrammes))),
     pairs: (await repo.preferences()).pairs,
   }
 }
@@ -165,14 +172,18 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   // This week's programme — or "more of this theme" made for it.
   const isCurrent = p.weekKey === week.key && (b.week?.programmeId === p.id || (Boolean(p.extends) && b.week?.programmeId === p.extends))
   const setAside = b.week?.setAsideProgrammeIds.includes(p.id)
-  // Confirm the programme's recordings on Spotify, quietly, a few at a time.
+  // Confirm the programme's recordings on Spotify, quietly, a few at a time, and give every work Spotify
+  // lacks its stand-in at once (spotify/standInPass.ts) — not only when it comes into view.
   // Then, once, the listening companion's notes for what's confirmed (the cheaper model, one call).
+  const online = useOnline()
   useEffect(() => {
-    void verifyProgramme(repo, spotify, b.programme.id, bump)
+    // Stand-ins (a curator call each) only for this week's music, never for browsing an old or set-aside programme.
+    const playing = p.weekKey === week.key && !setAside
+    void (curatorReady && online && playing ? standInPass(repo, spotify, journey, b.programme.id, bump) : verifyProgramme(repo, spotify, b.programme.id, bump))
       .then(() => (curatorReady ? journey.companion(b.programme.id) : 0))
       .then((n) => { if (n) bump() })
       .catch(() => {})
-  }, [b.programme.id, b.comparisons.length, spotify, repo, bump, curatorReady, journey])
+  }, [b.programme.id, b.comparisons.length, spotify, repo, bump, curatorReady, journey, online, p.weekKey, week.key, setAside])
 
   // This week's programme gathers its further reading once, by itself.
   const [searching, setSearching] = useState(false)
@@ -218,6 +229,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       <ProgrammeTools b={b} showLength={!ordered} />
       <AlsoThisWeek extensions={b.extensions} members={b.members} current={p.id} isCurrent={isCurrent} timeZone={settings.timeZone} />
       {isCurrent && !p.extends && <BackupNudge />}
+      {/* Works from earlier weeks never begun, and the way to them (domain/leftovers.ts). */}
+      {isCurrent && !p.extends && !p.sitting && <StillWaitingLine />}
 
       {returning && (
         <div className={s.continuity}>
@@ -484,6 +497,7 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
                   <span className={s.roComposer}>{item.proposed.composer}</span>
                   <span className={s.roWork}>{curly(item.proposed.work)}</span>
                   {meta && <span className={s.roMeta}>{meta}</span>}
+                  {b.ifTime.has(item.id) && <span className={s.roIfTime}>if there’s time</span>}
                 </span>
                 <span className={s.roSide}>
                   {now
@@ -582,7 +596,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   }
 
   /** True once the curator has been asked and answered (or Spotify truly has nothing, or asking again would fail the same way); false when a later try may succeed. */
-  async function compare(mustBeOnSpotify = false, quiet = false, replace = false): Promise<boolean> {
+  async function compare(mustBeOnSpotify = false, quiet = false): Promise<boolean> {
     setComparing(true)
     try {
       // A stand-in is chosen from what Spotify really has, never from memory alone.
@@ -591,7 +605,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         if (!quiet) say('Spotify has no recording of this work that the app could find.')
         return true
       }
-      await journey.compare(pid, item.id, { mustBeOnSpotify, spotifyCandidates: candidates, replace })
+      await journey.compare(pid, item.id, { mustBeOnSpotify, spotifyCandidates: candidates })
       bump()
       return true
     } catch (e) {
@@ -602,31 +616,10 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
     }
   }
 
-  // When Spotify truly lacks the curator's recording, find one it has, once, by itself.
+  // Where Spotify truly lacks the curator's recording. Its stand-in is chosen by the page's pass, for every
+  // work at once (spotify/standInPass.ts); here only the waiting line while one is looked for.
   const missing = recording?.verification === 'not-found' && !needsLook(recording)
-  const askedForStandIn = useRef(false)
-  const online = useOnline()
-  // The stand-in Spotify couldn't match either: another is chosen in its place, by itself (journey caps the tries).
-  const standInRecording = comparison?.standIn && comparison.perspectives[1] ? b.recordings.get(comparison.perspectives[1].recordingId) : undefined
-  const standInLost = Boolean(standInRecording && standInRecording.verification === 'not-found' && !needsLook(standInRecording) && (comparison?.standInTries ?? 1) < 3)
-  const replacedFor = useRef<string | null>(null)
-  useEffect(() => {
-    if (!missing || !spotify.connected || !curatorReady || !online) return
-    if (comparison?.standIn) {
-      // Once for each stand-in lost: a replacement that is itself lost asks again, up to the cap.
-      const lostId = standInLost ? comparison.perspectives[1]?.recordingId ?? null : null
-      if (!lostId || replacedFor.current === lostId) return
-      replacedFor.current = lostId
-      void compare(true, true, true)
-      return
-    }
-    if (askedForStandIn.current) return
-    askedForStandIn.current = true
-    // A request that failed in passing (offline, the curator busy) is asked again when things change; one that
-    // failed on its merits (no answer that would validate) is not re-paid on every visit — the listener can tap.
-    void compare(true, true).then((ok) => { if (!ok) askedForStandIn.current = false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing, comparison, standInLost, spotify.connected, curatorReady, online])
+  const lookingNow = useSyncExternalStore(onLookingChange, () => isLookingFor(pid, item.id))
   const standIn = comparison?.standIn ? comparison : undefined
   // What is reacted to is the recording that plays: the stand-in's own, where Spotify lacks the curator's.
   const playedId = standIn && !isConfirmed(recording) && standIn.perspectives[1] ? standIn.perspectives[1].recordingId : item.recordingId
@@ -663,6 +656,8 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         </p>
         <h3 className={s.work}>{curly(item.proposed.work)}</h3>
         {whatWhen && <p className={s.workMeta}>{whatWhen}</p>}
+        {/* Past what the week usually holds for you: to hear if the week allows, not owed. */}
+        {b.ifTime.has(item.id) && <p className={s.workIfTime}>If there’s time — past what a week usually holds for you</p>}
         {catalogue && <p className={s.workCatalogue}>{catalogue}</p>}
         {/* The movements, as the programme lists them under the title — this recording's own, as its album divides them. */}
         {movements.length > 0 && (
@@ -692,7 +687,7 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         standInBelow={Boolean(standIn)}
         durationAbove={Boolean(duration) && Boolean(isConfirmed(recording))}
       />
-      {comparing && missing && !comparison && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
+      {(comparing || lookingNow) && missing && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
       {standInShown && standIn && <StandInView c={standIn} b={b}>{listenAlong}</StandInView>}
       {!standInShown && listenAlong}
       {/* Read once: open the first time, then one line that still says who and why. */}

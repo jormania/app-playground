@@ -1,3 +1,6 @@
+import { stillWaiting } from '../domain/leftovers'
+import { listeningHabits } from '../domain/habits'
+import { setAsideProgrammes } from '../domain/library'
 import type { Repo } from '../store/repo'
 import type { ListeningWeek } from '../domain/week'
 import { creditLine, fold, sameWork, type WorkLike } from '../domain/identity'
@@ -55,6 +58,13 @@ export interface CuratorContext {
   concerts: { venue: string; date: string; performers: string; works: string[]; note?: string; weeksAgo: number }[]
   /** "This week, differently" — this week only; outranks preferences for the week. */
   thisWeek?: WeekMood[]
+  /**
+   * Works offered in earlier weeks and never begun, newest first (domain/leftovers.ts): a programme
+   * may bring one back where it belongs, rather than let it be lost when its week turned.
+   */
+  stillWaiting: { composer: string; work: string; weeksAgo: number }[]
+  /** How the listener actually listens, read from the history on this device (domain/habits.ts): when, and what they finish. */
+  habits?: string[]
 }
 
 export async function buildContext(
@@ -238,6 +248,10 @@ export async function buildContext(
     concerts,
     requestedNext: (requestedNext ?? nextRequest).trim() || undefined,
     thisWeek: weeks.find((w) => w.weekKey === week.key)?.mood?.length ? weeks.find((w) => w.weekKey === week.key)!.mood : undefined,
+    habits: listeningHabits(events, await repo.recordings.all(), timeZone)?.lines,
+    stillWaiting: stillWaiting([...programmes.values()], events, comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key)
+      .slice(0, 6)
+      .map((x) => ({ composer: x.composer, work: x.work, weeksAgo: weeksBetween(x.weekKey, week.key) })),
   }
 }
 

@@ -381,7 +381,7 @@ export class Journey {
     // A sketch is a line, not a programme: the curator gets what decides a direction (taste, threads,
     // open paths and questions, recent weeks, concerts, the wish), not the work-by-work history — a
     // fraction of the tokens. The full context is still sent when the week's three are written.
-    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, ...context } = await buildContext(this.repo, next, undefined, this.timeZone, this.today())
+    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await buildContext(this.repo, next, undefined, this.timeZone, this.today())
     const basis = shapeBasis(shape.where, shape.mood, context.requestedNext)
     // Every title passed over, and the sketches standing in the other slots: a new one is something else.
     const others = shape.sketches.filter((s) => s.mood !== (ask.nudge?.sketch.mood ?? '') && !(ask.slots ?? []).includes(s.mood)).map((s) => s.title)
@@ -573,6 +573,8 @@ export class Journey {
       questions: context.questions,
       listenerNotes: context.listenerNotes,
       recentListening: context.recentListening,
+      // An evening asked for is sized by its hours, not by how long works usually go: habits are the week's.
+      ...(ask.sitting ? {} : { habits: context.habits }),
       thisWeek: context.thisWeek,
     })
     this.stillCurrent(generation)
@@ -691,6 +693,9 @@ export class Journey {
       recentListening: context.recentListening,
       // The work id is for matching the answer (below), not for the curator to read.
       secondHearings: context.secondHearings.length ? context.secondHearings.map(({ workId: _w, ...h }) => h) : undefined,
+      // A sitting is one evening asked for on its own terms: works left from earlier weeks are the week's business.
+      stillWaiting: !sitting && context.stillWaiting.length ? context.stillWaiting : undefined,
+      habits: sitting ? undefined : context.habits,
       thisWeek: context.thisWeek,
       ...(sitting ? { sitting } : {}),
     })
@@ -1507,7 +1512,7 @@ export class Journey {
   }
 
   /** A second interpretation of an item's work, set beside the one in the programme. */
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean } = {}): Promise<Comparison> {
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean; replaceOf?: string } = {}): Promise<Comparison> {
     const id = `cmp:${programmeId}:${itemId}`
     return this.once(id, async () => {
       const cached = await this.repo.comparisons.get(id)
@@ -1515,7 +1520,8 @@ export class Journey {
       // is still found, from what Spotify has, and takes the pair's place (the item must stay playable).
       // A stand-in Spotify couldn't match either is replaced by another, chosen afresh (it is now "already heard"),
       // up to three in all: settle for a recording that plays rather than show one that doesn't (28 November 2026).
-      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS)
+      // With replaceOf, only while the stand-in is still the one the caller saw lost: one chosen since is never replaced unseen.
+      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS && (!opts.replaceOf || cached.perspectives[1]?.recordingId === opts.replaceOf))
       if (cached && !replacing && (!opts.mustBeOnSpotify || cached.standIn)) return cached
       const generation = this.repo.generation
       const p = await this.repo.programmes.require(programmeId)
