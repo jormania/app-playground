@@ -2001,3 +2001,10 @@ mirror (above), built, audited, and fixed after the audit.
 - *Trevor Pinnock · Trevor Pinnock*. Pinnock directs The English Concert from the harpsichord, and the recording
   credits him as conductor and as soloist. A soloist who is also the conductor is named once, "harpsichord and
   director" (`Credits.tsx`, `creditLine`).
+- **Further reading under its work.** The links at the end of a programme read as a list of titles from four
+  publications, with no way to tell which article went with which work. They are now set under the work each one
+  is about, in running order: the composer as a label, the title in the display face (a tap goes back up to the
+  work), then its links, each led by what it is (Read, Listen, Watch). A link is placed by what the curator said
+  it serves (`relatesTo`) and by its own title (`domain/resourceWorks.ts`). The composer's name alone is enough
+  only when the week has a single work of theirs. A link about the week's idea, or one that can't be placed,
+  goes under *The week as a whole*.

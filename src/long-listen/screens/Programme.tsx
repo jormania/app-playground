@@ -18,6 +18,7 @@ import { useLoad, useServices } from '../app/services'
 import { go, href, workAnchor } from '../app/router'
 import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPass'
 import { ifThereIsTime, usualWorksReached } from '../domain/pace'
+import { resourcesByWork } from '../domain/resourceWorks'
 import { setAsideProgrammes } from '../domain/library'
 import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
 import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
@@ -1023,12 +1024,23 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
           value={groups.map(({ k, list }) => `${list.length} to ${k}`).join(' · ')}
           readOnce={`further:${b.programme.id}:${b.resources.length}`}
         >
-          {groups.map(({ k, list }) => (
-            <div key={k} className={s.resourceGroup}>
-              <h3 className={s.h3}>{KIND_TITLE[k]}</h3>
+          {/* Under the work each is about, in running order — the composer and the title as the running order
+              sets them, then the links — and the week's own last (December 2026: a list of titles from four
+              publications didn't say which article went with which work). */}
+          {resourcesByWork(b.programme.sections.flatMap((x) => x.items), b.resources).map(({ item, resources }) => (
+            <div key={item?.id ?? 'week'} className={s.resourceGroup}>
+              {item ? (
+                <h3 className={s.resourceWork}>
+                  <span className={s.resourceComposer}>{item.proposed.composer}</span>
+                  <a href={`#${workAnchor(item.id)}`} onClick={(e) => { e.preventDefault(); document.getElementById(workAnchor(item.id))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className={s.resourceWorkTitle}>{curly(item.proposed.work)}</a>
+                </h3>
+              ) : (
+                <h3 className={s.resourceWork}><span className={s.resourceComposer}>{b.programme.sitting ? 'The evening as a whole' : 'The week as a whole'}</span></h3>
+              )}
               <ul className={s.resources}>
-                {list.map((r) => (
+                {resources.map((r) => (
                   <li key={r.id} className={s.resource}>
+                    <span className={s.resourceKind}>{KIND_TITLE[r.kind]}</span>{' '}
                     {webUrl(r.url) ? <a href={webUrl(r.url)} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}
                     <p>{r.source}{r.purpose ? ` — ${r.purpose}` : ''}</p>
                   </li>
