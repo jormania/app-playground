@@ -481,8 +481,9 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                     before Play read as a wall, and the owner wants them to unfold with the music). Only with no
                     Spotify to reach them do they all stand, outside focus. */}
                 {notes[i] && !inCard && (now || leftIndex === i || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
-                {/* What to listen for in this movement: always there, so nothing waits for Spotify to reach it; the movement sounding's stands out. */}
-                {inLine && !inCard && pointsAt(i).length > 0 && (
+                {/* What to listen for in this movement folds with its note (2026-12-03, the owner's ask): with Spotify
+                    connected it opens in the block above as the music reaches the movement; without Spotify, all stand. */}
+                {inLine && !inCard && pointsAt(i).length > 0 && (now || leftIndex === i || !spotify.connected) && (
                   <ul className={`${s.listenFor} ${s.movementListen} ${nowIndex !== null && !now ? s.listenForLater : ''}`}>
                     {pointsAt(i).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
                   </ul>
