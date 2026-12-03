@@ -358,6 +358,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   // list below keeps every movement, this one marked by name only.
   const cardIndex = titled.length > 1 ? nowIndex ?? leftIndex : null
   const cardMovement = cardIndex !== null ? titled[cardIndex] : undefined
+  // What a question is asked about: ask() sends the movement only while Spotify is on it, so the name follows that.
+  const askLabel = titled.length > 1 && nowIndex !== null && titled[nowIndex] ? 'Ask about this movement' : 'Ask about this work'
   const toAsk = () => {
     const field = document.getElementById('ask')
     field?.scrollIntoView({ behavior: scrollMotion(), block: 'center' })
@@ -441,7 +443,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           )}
           {focus
             ? <ThenLine next={titled[cardIndex + 1]} nextLength={movementLength(sp?.trackDurationsMs, cardIndex + 1)} leftMs={live && live.index === cardIndex ? live.durationMs - live.progressMs : undefined} />
-            : curatorReady && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
+            : curatorReady && nowIndex === cardIndex && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
         </section>
       )}
 
@@ -477,13 +479,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                 </span>
                 {/* Where in the movement it is: a hairline and a clock, carried by the clock between readings. */}
                 {now && !inCard && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
-                {/* The companion's note, as Spotify reaches the movement; every note while none of this work is
-                    sounding (before Play, or played elsewhere), so they can be read ahead rather than hidden. */}
-                {/* In focus before anything plays, the notes step aside: the movements and what to listen for remain,
-                    so the button changes the page the moment it's pressed (2026-10-23: it seemed to do nothing). */}
-                {notes[i] && !inCard && (now || leftIndex === i || ((!spotify.connected || nowIndex === null) && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
-                {/* What to listen for in this movement: always there, so nothing waits for Spotify to reach it; the movement sounding's stands out. */}
-                {inLine && !inCard && pointsAt(i).length > 0 && (
+                {/* The companion's note opens as Spotify reaches the movement (2026-12-03: notes for every movement
+                    before Play read as a wall, and the owner wants them to unfold with the music). Only with no
+                    Spotify to reach them do they all stand, outside focus. */}
+                {notes[i] && !inCard && (now || leftIndex === i || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
+                {/* What to listen for in this movement folds with its note (2026-12-03, the owner's ask): with Spotify
+                    connected it opens in the block above as the music reaches the movement; without Spotify, all stand. */}
+                {inLine && !inCard && pointsAt(i).length > 0 && (now || leftIndex === i || !spotify.connected) && (
                   <ul className={`${s.listenFor} ${s.movementListen} ${nowIndex !== null && !now ? s.listenForLater : ''}`}>
                     {pointsAt(i).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
                   </ul>
@@ -504,7 +506,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {/* A work in one track: its place, under the bar. */}
       {titled.length <= 1 && live && <p className={s.mtSm}><MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} /></p>}
-      {titled.length <= 1 && notes[0] && !(focus && !playback.at) && <p className={s.movementNote}><Gloss text={notes[0]} /></p>}
+      {titled.length <= 1 && notes[0] && (playback.at || leftIndex !== null || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[0]} /></p>}
 
       {!inLine && (() => {
         // Each point with where it belongs: the movement sounding stands out, the rest step back; in focus, only
@@ -533,9 +535,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       })()}
 
       {!focus && (<>
-      {/* Ask about this: a question answered with the work, the recording and the movement sounding as context. */}
-      <section className={s.companion} aria-label="Ask about this">
-        <p className={s.label}>Ask about this</p>
+      {/* One box, named for what goes with the question: the movement while one is sounding (or paused on), else
+          the work — so the block's "Ask about this movement ↓" lands on a box of the same name (2026-12-03). */}
+      <section className={s.companion} aria-label={askLabel}>
+        <p className={s.label}>{askLabel}</p>
         {/* Every answer folds to its question, oldest first. A new one opens the first time it is shown, and
             can be folded at once; on later visits each stays folded until opened, however many there are. */}
         {data.answers.map((a) => (
