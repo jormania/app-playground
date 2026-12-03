@@ -1042,7 +1042,7 @@ Hobby cap of 12` asserts `countServerlessFunctions('api') <= 12`. It lives
 outside `api/`, so it does not itself count as a function. Verified during the
 P-001 audit run, not worked — nothing was changed for it.
 
-## R-008 — Bring the dependency floor up, one family per run · `modernise` · `open` — jsdom, the Anthropic SDK, `@types/node`, eslint, lucide-react, testing-library, the lint toolchain, React 19, happy-dom, sharp, vitest and recharts done; the table's other majors to go
+## R-008 — Bring the dependency floor up, one family per run · `modernise` · `done 2026-12-03` — closed as a sweep; Tailwind 4 and TypeScript 7 split out as R-060 and R-061
 
 **Impact:** none visible if done right. That is the whole risk.
 
@@ -1232,6 +1232,16 @@ listed anywhere: **`jsdom` 30 → 31.0.0**. Do it as its own run, and check its
 waiting, as the 2026-10-14 note says. In-range drift since the last bumps:
 `vite` 8.0 → 8.3, `@vitejs/plugin-react` 6.0 → 6.2, `lucide-react` 1.52 → 1.69,
 `@tanstack/react-query` 5.101 → 5.106, `playwright` 1.61 → 1.65.
+**Closed 2026-12-03 as a sweep, not finished.** An item like this never ends: a
+new major ships somewhere every few weeks, so it took a slot nearly every
+morning (six of fifteen PRs from 2026-11-25 to 12-03) without the open count
+ever moving. What it did: jsdom, the Anthropic SDK, `@types/node`, eslint,
+lucide-react, testing-library, the lint toolchain, React 19, happy-dom, sharp,
+vitest and recharts. `npm outdated` on 2026-12-03 leaves four majors: the
+Tailwind pair is **R-060**, TypeScript 7 is **R-061**, `vite-plugin-pwa` 2 was
+already **R-046**. From now on a dependency that falls a major behind gets its
+own item, filed by the Friday read — never an umbrella item kept open.
+
 ## R-009 — Kettlebell Training has no tests at all · `modernise` · `done 2026-10-26`
 
 **Impact:** none visible. Makes the one untested app safe to change later.
@@ -3002,6 +3012,36 @@ literals: they pin the stored key name, and that is the point. Add a test that
 
 **Fails when:** any line in `REFACTOR_BACKLOG.md` above the real section starts with `## Proposed`. That happened up to 2026-12-02, when inserting R-058 and R-057 split the "Anything under **`## Proposed`** is…" sentence so that a line began with `## Proposed`. `eligibleItems` in `scripts/pick-model.mjs` stops at the first line matching `/^##\s+Proposed\b/`, so the workflow reported no eligible item while R-008 and R-028 were open. R-058's empty-queue check in `scripts/pick-model.test.js:50` splits on the same regex, so it agreed and stayed green. The fix is test-only: in that `describe`, assert that the real backlog has exactly one line matching `/^##\s+Proposed\b/` and that it is the bare heading `## Proposed`. The 2026-12-02 PR for R-008 rejoins the sentence, so this only guards the next one.
 
+
+## R-060 — Tailwind 3 → 4 and tailwind-merge 2 → 3, as one pair · `modernise` · `open`
+
+**Impact:** none visible if done right. Sol Odyssey and Daily Stoic are the only
+apps on Tailwind (their `styles/index.css` and `lib/cn.ts`), so the blast radius
+is two apps.
+
+**Fails when:** left alone it fails nothing today; it is split out of R-008
+(closed 2026-12-03) so it can be finished rather than circled. Two majors behind
+on the styling layer of two apps means every later upgrade of Vite or PostCSS
+has to keep v3's JS config working.
+
+v4 replaces `tailwind.config.js` with CSS-first configuration and its own Vite
+plugin; read the official upgrade guide and run its codemod rather than
+hand-porting. Keep the `content` scoping the config's comment explains (legacy
+apps must never be scanned). Bump `tailwind-merge` in the same PR. Screenshot
+both apps before and after, light and dark — a `modernise` item that changes
+pixels is not one, so any visible difference is a reason to stop and mark it
+`blocked`. Too big for one PR: split it here, as the skill's step 4 says.
+
+## R-061 — TypeScript 5.9 → 7 · `modernise` · `blocked` — no typescript-eslint release supports TS 7 yet
+
+**Impact:** none visible. `npm run typecheck` is one of the three gates, so this
+is about keeping that gate on a supported compiler.
+
+**Fails when:** left alone, nothing yet; split out of R-008 (closed 2026-12-03).
+**Blocked:** `typescript-eslint` 8.73's peer range is `typescript >=4.8.4
+<6.1.0` (checked 2026-12-03 with `npm view`), so bumping TypeScript would put
+the lint gate on an unsupported pair. Unblock by setting this back to `open`
+once a `typescript-eslint` release covers 7.x, and bump the two together.
 ---
 
 ## Proposed

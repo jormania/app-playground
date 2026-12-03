@@ -200,7 +200,13 @@ eligible item down.
 
 The target is a diff a human reviews in ten minutes. If the chosen item is
 larger, split it **in the backlog** into numbered slices and do only the first
-one this run. Leave the rest as new items. Never let one PR sprawl.
+one this run.
+
+**No item stays open forever.** An item must be able to end: "keep the
+dependencies current" or "test everything" cannot, and R-008 took six of
+fifteen slots in a week without the count moving before it was closed on
+2026-12-03. Split such work into items that finish — one dependency family, one
+function — and file the next one when it is due, never an umbrella kept open. Leave the rest as new items. Never let one PR sprawl.
 
 ## 5. Execute
 
