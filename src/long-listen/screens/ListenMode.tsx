@@ -358,6 +358,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   // list below keeps every movement, this one marked by name only.
   const cardIndex = titled.length > 1 ? nowIndex ?? leftIndex : null
   const cardMovement = cardIndex !== null ? titled[cardIndex] : undefined
+  // What a question is asked about: ask() sends the movement only while Spotify is on it, so the name follows that.
+  const askLabel = titled.length > 1 && nowIndex !== null && titled[nowIndex] ? 'Ask about this movement' : 'Ask about this work'
   const toAsk = () => {
     const field = document.getElementById('ask')
     field?.scrollIntoView({ behavior: scrollMotion(), block: 'center' })
@@ -441,7 +443,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           )}
           {focus
             ? <ThenLine next={titled[cardIndex + 1]} nextLength={movementLength(sp?.trackDurationsMs, cardIndex + 1)} leftMs={live && live.index === cardIndex ? live.durationMs - live.progressMs : undefined} />
-            : curatorReady && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
+            : curatorReady && nowIndex === cardIndex && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
         </section>
       )}
 
@@ -533,9 +535,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       })()}
 
       {!focus && (<>
-      {/* Ask about this: a question answered with the work, the recording and the movement sounding as context. */}
-      <section className={s.companion} aria-label="Ask about this">
-        <p className={s.label}>Ask about this</p>
+      {/* One box, named for what goes with the question: the movement while one is sounding (or paused on), else
+          the work — so the block's "Ask about this movement ↓" lands on a box of the same name (2026-12-03). */}
+      <section className={s.companion} aria-label={askLabel}>
+        <p className={s.label}>{askLabel}</p>
         {/* Every answer folds to its question, oldest first. A new one opens the first time it is shown, and
             can be folded at once; on later visits each stays folded until opened, however many there are. */}
         {data.answers.map((a) => (

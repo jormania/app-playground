@@ -2038,6 +2038,10 @@ mirror (above), built, audited, and fixed after the audit.
   QoL pass's "always visible"). Before Play the list is each movement's line and length; the movement sounding
   opens in the block above. Without Spotify every note and point still stands, since nothing would ever open
   them. A work's points that aren't tied to a movement ("Listen for", "throughout") stay where they were.
+  The question box is named for what goes with the question: *Ask about this movement* while one is sounding or
+  paused on (the movement is sent with it), *Ask about this work* otherwise; the block's *Ask about this movement ↓*
+  shows only then, so it lands on a box of the same name. It had read "Ask about this" beside the block's link,
+  two names for one box, and the link showed where the listening was left, when no movement goes with the question.
 - **A microphone in every text box** (`components/Dictated.tsx`). Every box for prose — the note on how a work
   landed, the question in Listen along, the mood for three others, the wish and note in the Notebook, *What
   would be closer?*, a sitting's request, *More of this theme* and new directions, Shape next week's wish and
