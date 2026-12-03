@@ -2033,6 +2033,9 @@ mirror (above), built, audited, and fixed after the audit.
   as before). The list below keeps every movement; the one in the block is marked there by name only. In *Just
   the music*, once a movement sounds, the block is all there is, with "then III. …" beneath it. A new movement
   brings the block back into view, only as far as needed. Nothing new is read from Spotify.
+  *Afterwards (3 December):* with Spotify connected, a movement's note opens only as the music reaches it (or
+  where it was left), as before 23 October. Before Play the list is each movement's line and what to listen for,
+  not a wall of notes; without Spotify every note still stands, since nothing would ever open them.
 - **A microphone in every text box** (`components/Dictated.tsx`). Every box for prose — the note on how a work
   landed, the question in Listen along, the mood for three others, the wish and note in the Notebook, *What
   would be closer?*, a sitting's request, *More of this theme* and new directions, Shape next week's wish and

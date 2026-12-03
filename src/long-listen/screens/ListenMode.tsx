@@ -477,11 +477,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                 </span>
                 {/* Where in the movement it is: a hairline and a clock, carried by the clock between readings. */}
                 {now && !inCard && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
-                {/* The companion's note, as Spotify reaches the movement; every note while none of this work is
-                    sounding (before Play, or played elsewhere), so they can be read ahead rather than hidden. */}
-                {/* In focus before anything plays, the notes step aside: the movements and what to listen for remain,
-                    so the button changes the page the moment it's pressed (2026-10-23: it seemed to do nothing). */}
-                {notes[i] && !inCard && (now || leftIndex === i || ((!spotify.connected || nowIndex === null) && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
+                {/* The companion's note opens as Spotify reaches the movement (2026-12-03: notes for every movement
+                    before Play read as a wall, and the owner wants them to unfold with the music). Only with no
+                    Spotify to reach them do they all stand, outside focus. */}
+                {notes[i] && !inCard && (now || leftIndex === i || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
                 {/* What to listen for in this movement: always there, so nothing waits for Spotify to reach it; the movement sounding's stands out. */}
                 {inLine && !inCard && pointsAt(i).length > 0 && (
                   <ul className={`${s.listenFor} ${s.movementListen} ${nowIndex !== null && !now ? s.listenForLater : ''}`}>
@@ -504,7 +503,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {/* A work in one track: its place, under the bar. */}
       {titled.length <= 1 && live && <p className={s.mtSm}><MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} /></p>}
-      {titled.length <= 1 && notes[0] && !(focus && !playback.at) && <p className={s.movementNote}><Gloss text={notes[0]} /></p>}
+      {titled.length <= 1 && notes[0] && (playback.at || leftIndex !== null || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[0]} /></p>}
 
       {!inLine && (() => {
         // Each point with where it belongs: the movement sounding stands out, the rest step back; in focus, only
