@@ -30,14 +30,25 @@ const TAG_FROM_SIGNAL = {
 
 /** A one-off, date-fixed event is the case where missing it means missing it
  *  permanently — the wanderlist skill's own rule for `Date Expiring`. A long run
- *  expires on its closing date. A recurring or undated thing gets no deadline
- *  invented for it. */
+ *  expires on its closing date. An undated thing gets no deadline invented for it.
+ *
+ *  A recurring (🔁) event expires on its last stated date when a source gave
+ *  one — a market on three December weekends is gone after the third, and
+ *  Mezanin Market sat in Findings with no deadline because this used to return
+ *  null for every 🔁 (2026-12-04). Only a recurring event with no stated end (a
+ *  weekly club night) stays undated. */
 export function expiryFor(event) {
   const span = spanOf(event)
   if (!span) return null
   if (span.openEnded) return null // no closing date was published; none is invented
-  if ((event.signals ?? []).includes('recurring')) return null // 🔁 — no single deadline applies
+  if ((event.signals ?? []).includes('recurring') && !(dayOfEnd(event) > span.from)) return null
   return isoDay(span.to)
+}
+
+/** Whether the event carries its own end, later than its start. */
+function dayOfEnd(event) {
+  const end = spanOf({ start: event.end })
+  return end ? end.from : null
 }
 
 export function isoDay(d) {

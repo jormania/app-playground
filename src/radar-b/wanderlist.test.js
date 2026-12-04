@@ -57,8 +57,12 @@ describe('expiryFor', () => {
     expect(expiryFor(ev({ start: '2026-08-01', end: '2026-11-01' }))).toBe('2026-11-01')
   })
 
-  test('a recurring event gets no invented deadline', () => {
+  test('a recurring event with no stated end gets no invented deadline', () => {
     expect(expiryFor(ev({ start: '2026-08-21', signals: ['recurring'] }))).toBeNull()
+  })
+
+  test('a recurring event with a stated last date expires on it (three December weekends)', () => {
+    expect(expiryFor(ev({ start: '2026-12-05', end: '2026-12-20', signals: ['recurring'] }))).toBe('2026-12-20')
   })
 
   test('an undated event gets no deadline either', () => {
