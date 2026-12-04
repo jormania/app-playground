@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { formatHuman, entriesOnSameDay } from './dates.js'
+import { formatHuman, formatMedium, entriesOnSameDay } from './dates.js'
 import { CountIcon, BackIcon, NextIcon, HistoryIcon, ShareIcon, MailIcon, PeopleIcon, TagIcon } from './icons.jsx'
 import Lightbox from './Lightbox.jsx'
+import PhotoImg from './PhotoImg.jsx'
+import { related, describeReason } from './connections.js'
 import { shareEntry, shareByEmail } from './share.js'
 import { paragraphs } from '../shared/text'
 import { useSwipePager } from '../shared/useSwipePager'
@@ -19,8 +21,13 @@ import { useSwipePager } from '../shared/useSwipePager'
 // Previous/Next walk the order the delight was opened from (App.jsx's viewOrder): a
 // swipe on the page, the arrow keys, or the bar fixed to the foot of the screen.
 // Shared gesture and motion: src/shared/useSwipePager; this file draws the bar.
-export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOnThisDay, prev, next, position, count, onGo, paging = true }) {
+//
+// "Related" closes the page: up to four other delights that share a person, a tag, the
+// calendar day, or distinctive words with this one (connections.js), each with its
+// reason in words. Opening one keeps the pager's order; it isn't a step in it.
+export default function EntryView({ entry, entries, index, onBack, onEdit, onChip, onOnThisDay, prev, next, position, count, onGo, onStale, paging = true }) {
   const pastCount = useMemo(() => entriesOnSameDay(entries, entry.date).length, [entries, entry.date])
+  const kin = useMemo(() => (index ? related(index, entry.id) : []), [index, entry.id])
   const paras = paragraphs(entry.entry)
   const people = entry.people || []
   const tags = entry.tags || []
@@ -117,7 +124,7 @@ export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOn
       {entry.photo && (
         <div className="entry-photo" data-no-swipe>
           <button type="button" className="photo-thumb photo-thumb-plain" onClick={() => setLightboxOpen(true)} title="View full size">
-            <img src={entry.photo.url} alt="" />
+            <PhotoImg src={entry.photo.url} onStale={onStale} />
           </button>
         </div>
       )}
@@ -137,6 +144,25 @@ export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOn
         <section className="ev-section" aria-labelledby="ev-h-tags">
           <h2 className="ev-label" id="ev-h-tags"><TagIcon /> Tags</h2>
           <div className="meta-row">{tags.map(t => chip('tag', t))}</div>
+        </section>
+      )}
+
+      {kin.length > 0 && (
+        <section className="ev-section" aria-labelledby="ev-h-related">
+          <h2 className="ev-label" id="ev-h-related">Related</h2>
+          <ul className="related-list">
+            {kin.map(r => (
+              <li key={r.entry.id}>
+                <button type="button" className="related-item" onClick={() => onGo?.(r.entry)}>
+                  <span className="related-top">
+                    <span className="related-date">{formatMedium(r.entry.date)}</span>
+                    <span className="related-title">{r.entry.title || 'untitled'}</span>
+                  </span>
+                  <span className="related-why">{r.reasons.map(describeReason).join(' · ')}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

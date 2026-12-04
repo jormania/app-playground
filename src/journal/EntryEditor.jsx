@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { wordCount, collectOptions } from './notion.js'
 import { findByDate, formatHuman, entriesOnSameDay, todayKey } from './dates.js'
-import { getDraft, saveDraft, clearDraft, getClient } from './store.js'
+import { getDraft, saveDraft, clearDraft, getClient, getEditDraft, saveEditDraft, clearEditDraft } from './store.js'
 import TagInput from './TagInput.jsx'
 import PhotoField from './PhotoField.jsx'
 import Lightbox from './Lightbox.jsx'
@@ -11,7 +11,7 @@ import { TitleIcon, DateIcon, EntryIcon, TagIcon, PeopleIcon, HistoryIcon } from
 // level — one entry per calendar date — by detecting a clash and offering to open
 // the existing entry rather than silently creating a duplicate (Notion itself
 // won't stop two pages sharing a Date).
-export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onCancel, onOpenExisting, onOnThisDay, saving, error, offline, backRef }) {
+export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onCancel, onOpenExisting, onOnThisDay, saving, error, offline, backRef, conflict, onUseTheirs }) {
   const isNew = !initial.id
   // Resilience: for a new entry, pick up any locally-saved draft for this date so a
   // failed save or closed tab never loses what was written.
@@ -24,6 +24,22 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
   const [tags, setTags] = useState(seed.tags || [])
   const [people, setPeople] = useState(seed.people || [])
   const titleRef = useRef(null)
+  // Unsaved edits to this saved delight, left by a closed tab or a crash — offered back,
+  // never applied unasked. Only when they differ from what Notion holds now.
+  const [savedEdit, setSavedEdit] = useState(() => {
+    const d = !isNew ? getEditDraft(initial.id) : null
+    if (!d) return null
+    const same = (d.title || '') === (initial.title || '') && (d.entry || '') === (initial.entry || '') && d.date === initial.date &&
+      JSON.stringify(d.tags || []) === JSON.stringify(initial.tags || []) && JSON.stringify(d.people || []) === JSON.stringify(initial.people || [])
+    if (same) { clearEditDraft(initial.id); return null }
+    return d
+  })
+  function restoreEdit() {
+    setTitle(savedEdit.title || ''); setDate(savedEdit.date || initial.date); setText(savedEdit.entry || '')
+    setTags(savedEdit.tags || []); setPeople(savedEdit.people || [])
+    setSavedEdit(null)
+  }
+  function dropEdit() { clearEditDraft(initial.id); setSavedEdit(null) }
 
   // Photo: uploads the moment it's picked (see PhotoField); `pendingPhoto` holds
   // the not-yet-attached result, `photoRemoved` marks the existing one for removal.
@@ -84,6 +100,7 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
       return onCancel()
     }
     if (dirty && !window.confirm('Discard your changes to this delight?')) return
+    clearEditDraft(initial.id)
     onCancel()
   }
 
@@ -94,28 +111,41 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
   function requestBack() {
     if (isNew) { handleSaveDraft(); return true }
     if (dirty && !window.confirm('Discard your changes to this delight?')) return false
+    clearEditDraft(initial.id)
     onCancel()
     return true
   }
   if (backRef) backRef.current = requestBack
 
+  // Edits to a saved delight are kept on this device as you type (not while an earlier
+  // unsaved edit is still on offer, which would overwrite it).
+  useEffect(() => {
+    if (isNew || savedEdit) return
+    if (dirty) saveEditDraft(initial.id, { title, date, entry: text, tags, people })
+  }, [isNew, savedEdit, dirty, initial.id, title, date, text, tags, people])
+
   // Quick entry: drop the cursor into the Title for a new delight.
   useEffect(() => { if (isNew) titleRef.current?.focus() }, [isNew])
 
-  // Auto-persist the draft for new entries on every change (cheap, local-only).
+  // Auto-persist the draft for new entries on every change (cheap, local-only). Drafts are
+  // keyed by date, so moving the date moves the draft: the copy left under the old date
+  // used to linger in the "unfinished" strip after the delight itself was saved.
+  const draftDateRef = useRef(date)
   useEffect(() => {
-    if (isNew && (title || text || tags.length || people.length)) {
+    if (!isNew) return
+    if (draftDateRef.current !== date) { clearDraft(draftDateRef.current); draftDateRef.current = date }
+    if (title || text || tags.length || people.length) {
       saveDraft(date, { id: null, title, date, entry: text, tags, people })
     }
   }, [isNew, title, date, text, tags, people])
 
-  function submit(e) {
+  function submit(e, { force = false } = {}) {
     e?.preventDefault()
     if (!canSave) return
     let photoAction
     if (pendingPhoto) photoAction = { type: 'set', ref: pendingPhoto.ref, name: pendingPhoto.name }
     else if (photoRemoved) photoAction = { type: 'remove' }
-    onSave({ id: initial.id ?? null, title: title.trim(), date, entry: text, tags, people, photoAction })
+    onSave({ id: initial.id ?? null, title: title.trim(), date, entry: text, tags, people, photoAction }, { force })
   }
 
   // ⌘/Ctrl+Enter saves from anywhere in the form.
@@ -139,7 +169,25 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
         )}
       </div>
 
-      {error && <div className="error-note" aria-live="polite">{error}</div>}
+      {savedEdit && (
+        <div className="banner restore-note" role="status">
+          <span>Unsaved changes to this delight from {new Date(savedEdit.savedAt).toLocaleString()} are kept on this device.</span>
+          <span className="banner-actions">
+            <button type="button" onClick={restoreEdit}>Restore</button>
+            <button type="button" onClick={dropEdit}>Discard</button>
+          </span>
+        </div>
+      )}
+      {conflict ? (
+        <div className="error-note conflict-note" role="alert">
+          <p><b>This delight changed elsewhere</b> since you opened it — on another device, or in Notion. Your words are still here, and kept on this device.</p>
+          <p className="conflict-theirs">Notion now has: “{conflict.remote?.title || 'untitled'}” — {String(conflict.remote?.entry || '').slice(0, 140)}{String(conflict.remote?.entry || '').length > 140 ? '…' : ''}</p>
+          <div className="btn-row">
+            <button type="button" className="btn btn-sm" onClick={() => submit(null, { force: true })} disabled={saving}>Save mine over it</button>
+            <button type="button" className="btn btn-sm" onClick={onUseTheirs} disabled={saving}>Read Notion’s version</button>
+          </div>
+        </div>
+      ) : error && <div className="error-note" aria-live="polite">{error}</div>}
 
       <div className="field">
         <label htmlFor="f-title"><TitleIcon /> Title</label>

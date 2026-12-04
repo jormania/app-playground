@@ -142,3 +142,50 @@ export function getClient() {
   // when offline, syncing to Notion on reconnect.
   return createOfflineClient(createNotionClient(token, { databaseId }), { databaseId })
 }
+
+// ── Last opened ─────────────────────────────────────────────────────────────
+// When each delight was last opened on this device: { id: ISO time }. Feeds Rediscover's
+// "not opened in a while" and "recently opened". Local only — it describes this device's
+// reading, not the journal, so it never goes to Notion. Capped so it can't grow forever.
+const SEEN_KEY = 'jod_seen'
+const SEEN_CAP = 4000
+
+export function getSeen() {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {} } catch { return {} }
+}
+export function markSeen(id, when = new Date()) {
+  if (!id || String(id).startsWith('pending-')) return
+  const map = getSeen()
+  map[id] = when.toISOString()
+  let entries = Object.entries(map)
+  if (entries.length > SEEN_CAP) {
+    entries = entries.sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, SEEN_CAP)
+  }
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(entries))) } catch { /* ignore quota */ }
+}
+
+// ── Unsaved edits to a saved delight ────────────────────────────────────────
+// New delights have always been drafted as you type; edits to a saved one were not, so a
+// closed tab or a crashed browser lost them. Kept per page id until the edit is saved or
+// discarded; the editor offers to restore one it finds.
+const EDIT_DRAFTS_KEY = 'jod_edit_drafts'
+
+function readEditDrafts() {
+  try { return JSON.parse(localStorage.getItem(EDIT_DRAFTS_KEY) || '{}') || {} } catch { return {} }
+}
+export function getEditDraft(id) {
+  return id ? readEditDrafts()[id] || null : null
+}
+export function saveEditDraft(id, draft) {
+  if (!id) return
+  const map = readEditDrafts()
+  map[id] = { ...draft, savedAt: new Date().toISOString() }
+  try { localStorage.setItem(EDIT_DRAFTS_KEY, JSON.stringify(map)) } catch { /* ignore quota */ }
+}
+export function clearEditDraft(id) {
+  const map = readEditDrafts()
+  if (id in map) {
+    delete map[id]
+    try { localStorage.setItem(EDIT_DRAFTS_KEY, JSON.stringify(map)) } catch { /* ignore */ }
+  }
+}

@@ -92,3 +92,7 @@ export const MailIcon = (p) => (
 export const MoreIcon = (p) => (
   <svg {...base} {...p}><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" /></svg>
 )
+// Rediscover — a loop arrow round a small spark: going back round to something.
+export const RediscoverIcon = (p) => (
+  <svg {...base} {...p}><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v4h-4" /><path d="M12 9v6M9 12h6" /></svg>
+)

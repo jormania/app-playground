@@ -100,21 +100,40 @@ function blobToDataUrl(blob) {
 // CORS-workaround proxy share.js uses (Notion's signed file URL can't be
 // fetch()'d directly from the browser). A failure on any one entry just
 // leaves that entry's photo out — never blocks the rest of the export.
-// Exported for testing; downloadJournal is its only real caller.
-export async function withEmbeddedPhotos(entries) {
-  return Promise.all(
-    (entries || []).map(async (e) => {
-      if (!e.photo?.url) return e
-      const blob = await fetchPhotoBlob(e.photo.url)
-      if (!blob) return e
-      const dataUrl = await blobToDataUrl(blob)
-      return { ...e, photo: { ...e.photo, dataUrl } }
-    })
-  )
+//
+// Paced, not all at once: at most `concurrency` fetches in flight and a new one started
+// no sooner than `spacingMs` after the last, which keeps a long journal under the relay's
+// 20-calls-per-10-s limit (a 429 that slips through is retried by fetchPhotoBlob).
+// `onProgress(done, total)` reports photo by photo. Exported for testing;
+// downloadJournal is its only real caller.
+export async function withEmbeddedPhotos(entries, { concurrency = 2, spacingMs = 550, onProgress, sleep } = {}) {
+  const list = entries || []
+  const jobs = list.map((e, i) => ({ e, i })).filter(({ e }) => e.photo?.url)
+  const out = [...list]
+  let done = 0
+  let next = 0
+  let lastStart = 0
+  const pause = sleep || ((ms) => new Promise(r => setTimeout(r, ms)))
+  onProgress?.(0, jobs.length)
+  async function worker() {
+    while (next < jobs.length) {
+      const { e, i } = jobs[next++]
+      const gap = lastStart + spacingMs - Date.now()
+      lastStart = Date.now() + Math.max(0, gap)
+      if (gap > 0) await pause(gap)
+      const blob = await fetchPhotoBlob(e.photo.url, { retries: 3, sleep })
+      if (blob) out[i] = { ...e, photo: { ...e.photo, dataUrl: await blobToDataUrl(blob) } }
+      onProgress?.(++done, jobs.length)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, worker))
+  return out
 }
 
-export async function downloadJournal(entries) {
-  const withPhotos = await withEmbeddedPhotos(entries)
+// Builds and downloads the file. Returns how many photos it embedded and how many it
+// had to leave out, so the app can say so instead of finishing silently.
+export async function downloadJournal(entries, { onProgress } = {}) {
+  const withPhotos = await withEmbeddedPhotos(entries, { onProgress })
   const html = buildExportHtml(withPhotos)
   const blob = new Blob([html], { type: 'text/html' })
   const url = URL.createObjectURL(blob)
@@ -124,5 +143,9 @@ export async function downloadJournal(entries) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  // Revoked on the next turn: revoking in the same task can cancel the download in Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+  const wanted = (entries || []).filter(e => e.photo?.url).length
+  const embedded = withPhotos.filter(e => e.photo?.dataUrl).length
+  return { entries: withPhotos.length, photos: embedded, missingPhotos: wanted - embedded }
 }

@@ -70,4 +70,32 @@ describe('withEmbeddedPhotos', () => {
     ])
     expect(result.photo.dataUrl).toBeUndefined()
   })
+
+  test('paces a long journal: never more than two in flight, and every photo arrives', async () => {
+    let inFlight = 0, peak = 0
+    vi.stubGlobal('fetch', async () => {
+      inFlight++; peak = Math.max(peak, inFlight)
+      await new Promise(r => setTimeout(r, 1))
+      inFlight--
+      return { ok: true, status: 200, blob: async () => new Blob(['x'], { type: 'image/jpeg' }) }
+    })
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...entries[0], id: String(i), photo: { url: `https://files.notion.so/${i}.jpg` } }))
+    const progress = []
+    const result = await withEmbeddedPhotos(many, { spacingMs: 0, onProgress: (d, t) => progress.push([d, t]) })
+    expect(peak).toBeLessThanOrEqual(2)
+    expect(result.every(e => e.photo.dataUrl)).toBe(true)
+    expect(progress[0]).toEqual([0, 30])
+    expect(progress.at(-1)).toEqual([30, 30])
+  })
+
+  test('waits out a rate limit instead of dropping the photo', async () => {
+    let n = 0
+    vi.stubGlobal('fetch', async () => (++n === 1
+      ? { ok: false, status: 429 }
+      : { ok: true, status: 200, blob: async () => new Blob(['x'], { type: 'image/jpeg' }) }))
+    const sleep = vi.fn(() => Promise.resolve())
+    const [result] = await withEmbeddedPhotos([{ ...entries[0], photo: { url: 'https://files.notion.so/a.jpg' } }], { sleep, spacingMs: 0 })
+    expect(result.photo.dataUrl).toMatch(/^data:/)
+    expect(sleep).toHaveBeenCalled()
+  })
 })

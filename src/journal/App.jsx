@@ -1,14 +1,19 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import './journal.css'
-import { getClient, isLive, clearDraft, listDrafts, discardDraft, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
+import { getClient, isLive, clearDraft, saveDraft, listDrafts, discardDraft, markSeen, clearEditDraft, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
 import { writeReminderState, previewFromQuery } from './reminders.js'
 import { todayKey, findByDate, sortByDateDesc } from './dates.js'
-import { filterEntries } from './search.js'
+import { filterEntries, parseQuery, chipToken, addToken } from './search.js'
 import { downloadJournal } from './exportHtml.js'
+import { buildIndex } from './connections.js'
+import { thread } from './rediscover.js'
+import { foldText } from '../shared/text'
 import MenuBar from './MenuBar.jsx'
 import ListView from './ListView.jsx'
 import CalendarView from './CalendarView.jsx'
 import YearView from './YearView.jsx'
+import RediscoverView from './RediscoverView.jsx'
+import SyncBanner from './SyncBanner.jsx'
 import EntryView from './EntryView.jsx'
 import EntryEditor from './EntryEditor.jsx'
 import SettingsModal from './SettingsModal.jsx'
@@ -40,6 +45,12 @@ export default function App() {
   // filtered (newest first), or the calendar/heatmap by date. Frozen at open — see
   // src/shared/useSwipePager.
   const [viewOrder, setViewOrder] = useState([])
+  // The outbox as the sync banner sees it (live mode only): how many writes wait, which
+  // Notion refused and why. Re-read after every load and save.
+  const [sync, setSync] = useState(null)
+  // An edit Notion refused because the page changed elsewhere: { remote }.
+  const [conflict, setConflict] = useState(null)
+  const [exportStatus, setExportStatus] = useState(null) // null | { busy, text }
 
   // Apply <html data-theme> + mobile bar colour and persist whenever the preset changes.
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
@@ -84,12 +95,25 @@ export default function App() {
       const list = await client.listEntries()
       setEntries(list)
       setOffline(Boolean(client.offline))
+      return list
     } catch (err) {
       setLoadError(err.message || 'Could not load your journal.')
+      return null
     } finally {
+      setSync(client.status ? client.status() : null)
       setLoading(false)
     }
   }, [])
+
+  // A photo that fails to load is almost always an expired Notion link (they last about
+  // an hour). One refresh brings fresh ones; throttled, since every thumbnail of a stale
+  // list fails at once.
+  const staleRef = useRef(0)
+  const onStalePhoto = useCallback(() => {
+    if (navigator.onLine === false || Date.now() - staleRef.current < 60000) return
+    staleRef.current = Date.now()
+    load()
+  }, [load])
 
   useEffect(() => { load() }, [load])
 
@@ -135,6 +159,20 @@ export default function App() {
   }, [load])
 
   const filtered = useMemo(() => filterEntries(entries, query, scope), [entries, query, scope])
+  // Connections are rebuilt only when the entries change (a few ms per hundred delights).
+  const index = useMemo(() => buildIndex(entries), [entries])
+  // A query that is exactly one #tag or one @person gets a thread card over the list.
+  const threadInfo = useMemo(() => {
+    const q = parseQuery(query)
+    const only = q.words.length + q.phrases.length + q.not.length === 0 && !q.year && !q.after && !q.before
+    if (!only || q.tags.length + q.people.length !== 1) return null
+    const t = q.tags.length ? thread(entries, { tag: q.tags[0] }) : thread(entries, { person: q.people[0] })
+    if (!t) return null
+    const pool = entries.flatMap(e => (q.tags.length ? e.tags : e.people) || [])
+    const key = q.tags[0] ?? q.people[0]
+    const label = pool.find(v => foldText(v) === key) || key
+    return { thread: t, label: q.tags.length ? `#${label}` : label }
+  }, [entries, query])
   // Previous/Next orders. The list reads newest first; the calendar and the heatmap
   // read forward in time, so there Next is the following day written.
   const listOrder = useMemo(() => sortByDateDesc(filtered).map(e => e.id), [filtered])
@@ -158,6 +196,11 @@ export default function App() {
     setFocus(null)
   }
 
+  // Opening a delight notes when, on this device only (Rediscover's "not opened in a
+  // while"). Moving with Previous/Next counts as opening.
+  const focusId = focus?.kind === 'view' ? focus.entry.id : null
+  useEffect(() => { if (focusId) markSeen(focusId) }, [focusId])
+
   function openToday() {
     const key = todayKey()
     const existing = findByDate(entries, key)
@@ -170,6 +213,9 @@ export default function App() {
     setViewOrder(order || [])
     openFocus({ kind: 'view', entry })
   }
+  // The open delight as it is now: a refresh behind it (tab regained focus, a sync)
+  // brings the new copy, not the snapshot taken when it was opened.
+  const viewing = focus?.kind === 'view' ? (entries.find(e => e.id === focus.entry.id) || focus.entry) : null
   function openNew(dateKey) {
     setSaveError('')
     openFocus({ kind: 'edit', initial: { date: dateKey } })
@@ -185,11 +231,21 @@ export default function App() {
     return { prev: byId.get(n.prevId) || null, next: byId.get(n.nextId) || null, position: n.position, count: n.count }
   }, [focus, viewOrder, entries])
 
-  // Tapping a tag/person chip filters the list by it, from the top: the offset the
-  // unfiltered list had means nothing on the filtered one.
+  // Tapping a tag/person chip adds it to the search as an operator (#tag, @person), so
+  // chips combine: #light then Mara reads "delights with Mara tagged light". From an open
+  // delight or another view it starts a fresh search instead. The list shows from the
+  // top: the offset the unfiltered list had means nothing on the filtered one.
   function filterByChip(chipScope, value) {
-    setScope(chipScope)
-    setQuery(value)
+    const token = chipToken(chipScope, value)
+    setQuery(q => (!focus && view === 'list' ? addToken(q, token) : token))
+    setView('list')
+    listScrollRef.current = 0
+    setFocus(null)
+  }
+  // A plain query (Rediscover's motifs and observations).
+  function searchFor(q) {
+    setQuery(q)
+    setScope('all')
     setView('list')
     listScrollRef.current = 0
     setFocus(null)
@@ -202,6 +258,7 @@ export default function App() {
   const editorBackRef = useRef(null)
   function closeEditor() {
     setSaveError('')
+    setConflict(null)
     setDraftTick(t => t + 1)
     setFocus(f => {
       if (f?.kind !== 'edit') return f
@@ -222,12 +279,16 @@ export default function App() {
   })
   useBackToClose(focus?.kind === 'edit' && Boolean(focus.initial.id), editorBack)
 
-  async function handleSave({ photoAction, ...entry }) {
+  async function handleSave({ photoAction, ...entry }, { force = false } = {}) {
     setSaving(true)
     setSaveError('')
+    setConflict(null)
+    const client = getClient()
     try {
-      const client = getClient()
-      let saved = entry.id ? await client.updateEntry(entry.id, entry) : await client.createEntry(entry)
+      // An edit carries the copy it started from, so a change made elsewhere meanwhile is
+      // caught rather than overwritten (notionClient.updateEntry).
+      const base = focus?.kind === 'edit' ? (focus.base || focus.initial) : null
+      let saved = entry.id ? await client.updateEntry(entry.id, entry, { base, force }) : await client.createEntry(entry)
       // Photo actions need a real page id, and Notion itself — skip if the text
       // save just got queued offline (saved.pending); nothing to attach to yet.
       if (photoAction && !saved.pending) {
@@ -235,16 +296,76 @@ export default function App() {
         else if (photoAction.type === 'remove') saved = await client.removePhoto(saved.id)
       }
       clearDraft(entry.date) // saved safely — drop the local draft
-      // Refresh from source so Word Count (a Notion formula) reflects the save.
+      if (entry.id) clearEditDraft(entry.id)
+      // Merging a refused offline delight into the one already on that day: now it is in,
+      // the queued copy can go.
+      if (focus?.mergeOp && client.withdraw) client.withdraw(focus.mergeOp)      // Refresh from source so Word Count (a Notion formula) reflects the save.
       const list = await client.listEntries()
       setEntries(list)
       const fresh = findByDate(list, saved.date) || saved
       setFocus({ kind: 'view', entry: fresh })
     } catch (err) {
       // Draft is still in localStorage, so nothing is lost — the Save button retries.
-      setSaveError(err.message || 'Could not save — your draft is kept locally; try again.')
+      if (err?.code === 'conflict') setConflict({ remote: err.remote })
+      else setSaveError(err.message || 'Could not save — your draft is kept locally; try again.')
     } finally {
+      setSync(client.status ? client.status() : null)
       setSaving(false)
+    }
+  }
+
+  // The sync banner's actions (SyncBanner.jsx). Each changes only this device's outbox.
+  const syncActions = {
+    retry: async () => {
+      const client = getClient()
+      if (client.sync) { try { await client.sync({ includeBlocked: true }) } catch { /* stays queued */ } }
+      load()
+    },
+    keepMine: (op) => { getClient().unblock?.(op.tempId, { force: true }); load() },
+    useTheirs: (op) => { getClient().withdraw?.(op.tempId); clearEditDraft(op.id); load() },
+    keepAsDraft: (op) => {
+      const taken = getClient().withdraw?.(op.tempId)
+      if (taken?.entry?.date) saveDraft(taken.entry.date, { id: null, ...taken.entry })
+      setDraftTick(t => t + 1)
+      load()
+    },
+    // Another device filled that day first: open the delight that's there with this one's
+    // text added below it. The queued copy goes only once that save succeeds.
+    mergeInto: (op) => {
+      const remote = entries.find(e => e.id === op.remote?.id) || op.remote
+      if (!remote) return
+      const joined = [remote.entry, op.entry?.entry].filter(t => t && t.trim()).join('\n\n')
+      const union = (a, b) => [...new Set([...(a || []), ...(b || [])])]
+      setSaveError('')
+      openFocus({
+        kind: 'edit',
+        initial: { ...remote, entry: joined, tags: union(remote.tags, op.entry?.tags), people: union(remote.people, op.entry?.people) },
+        base: remote,
+        mergeOp: op.tempId,
+      })
+    },
+    discard: (op) => { getClient().withdraw?.(op.tempId); load() },
+  }
+
+  // Export reads the photos afresh: Notion's links expire within the hour, so the list is
+  // refreshed first when online, and the photos are fetched a couple at a time (the relay
+  // allows 20 requests in 10 s). Progress shows in the status line under the bar.
+  async function handleExport() {
+    if (exportStatus?.busy) return
+    setExportStatus({ busy: true, text: 'Preparing export…' })
+    try {
+      let list = entries
+      if (live && navigator.onLine !== false) list = (await load()) || entries
+      const result = await downloadJournal(list, {
+        onProgress: ({ done, total }) => setExportStatus({ busy: true, text: `Preparing export… photo ${done} of ${total}` }),
+      })
+      const missing = result?.missingPhotos || 0
+      setExportStatus({
+        busy: false,
+        text: `Exported ${result?.entries ?? list.length} delights${result?.photos ? ` with ${result.photos} photos` : ''}.${missing ? ` ${missing} ${missing === 1 ? 'photo' : 'photos'} could not be fetched and are left out.` : ''}`,
+      })
+    } catch (err) {
+      setExportStatus({ busy: false, text: `Export failed: ${err?.message || 'unknown error'}` })
     }
   }
 
@@ -276,7 +397,7 @@ export default function App() {
         onScope={setScope}
         onToday={openToday}
         onStats={() => setShowStats(true)}
-        onExport={() => downloadJournal(entries)}
+        onExport={handleExport}
         onSettings={() => setShowSettings(true)}
         themeMode={modeOf(preset)}
         themeName={presetById(preset).name}
@@ -296,7 +417,19 @@ export default function App() {
               <span><b>Offline.</b> Showing your last synced delights — anything you write now saves here and syncs to Notion when you’re back.</span>
             </div>
           )}
+          {live && !focus && <SyncBanner status={sync} offline={offline} actions={syncActions} />}
+          {exportStatus && !focus && (
+            <div className="banner export-status" role="status">
+              <span>{exportStatus.text}</span>
+              {!exportStatus.busy && <button type="button" onClick={() => setExportStatus(null)}>Dismiss</button>}
+            </div>
+          )}
           {loadError && <div className="error-note" aria-live="polite">{loadError}</div>}
+          {searching && !focus && view === 'list' && (
+            <p className="search-hint">
+              <code>#tag</code> <code>@person</code> <code>"exact phrase"</code> <code>-not</code> <code>year:2025</code> <code>after:2025-03</code> <code>before:2025-09</code> — combine freely
+            </p>
+          )}
 
           {focus?.kind === 'edit' ? (
             <EntryEditor
@@ -311,13 +444,25 @@ export default function App() {
               onOpenExisting={(e) => { setSaveError(''); setFocus({ kind: 'view', entry: e }) }}
               onOnThisDay={(key) => setOnThisDay(key)}
               backRef={editorBackRef}
+              conflict={conflict}
+              onUseTheirs={async () => {
+                // Their copy is read; the edit stays on this device (the editor's own
+                // edit draft) and is offered back next time the delight is edited.
+                const id = focus.initial.id
+                setConflict(null)
+                const list = await load()
+                const theirs = (list || entries).find(e => e.id === id) || conflict?.remote
+                setFocus(theirs ? { kind: 'view', entry: theirs } : null)
+              }}
             />
           ) : focus?.kind === 'view' ? (
             <EntryView
-              entry={focus.entry}
+              entry={viewing}
               entries={entries}
+              index={index}
+              onStale={onStalePhoto}
               onBack={() => setFocus(null)}
-              onEdit={(e) => { setSaveError(''); setFocus({ kind: 'edit', initial: e }) }}
+              onEdit={(e) => { setSaveError(''); setConflict(null); setFocus({ kind: 'edit', initial: e }) }}
               onChip={filterByChip}
               onOnThisDay={(key) => setOnThisDay(key)}
               prev={pager?.prev}
@@ -342,6 +487,18 @@ export default function App() {
               onOpen={(e) => openView(e, listOrder)}
               onChip={filterByChip}
               emptyMessage={searching ? 'Nothing matches that search.' : undefined}
+              query={searching ? query : ''}
+              thread={threadInfo?.thread}
+              threadLabel={threadInfo?.label}
+              onStale={onStalePhoto}
+            />
+          ) : view === 'rediscover' ? (
+            <RediscoverView
+              entries={entries}
+              index={index}
+              onOpen={(e, order) => openView(e, order)}
+              onSearch={searchFor}
+              onStale={onStalePhoto}
             />
           ) : view === 'calendar' ? (
             <CalendarView
