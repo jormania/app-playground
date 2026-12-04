@@ -6,6 +6,7 @@ import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
 import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, inView, matchesFilters, passesIntake } from './search.js'
 import { toSnapshot, diff, changeSignature, undismissedChanges } from './changes.js'
 import { EventCard } from './EventCard.jsx'
+import { useBackToClose } from '../shared/useBackToClose'
 import { EventDetail } from './EventDetail.jsx'
 import { FilterSheet } from './FilterSheet.jsx'
 import { SaveSheet } from './SaveSheet.jsx'
@@ -32,6 +33,9 @@ function RadarB({ prefs, setPrefs }) {
   const t = useT()
   const [local, setLocal] = useState(loadLocal)
   const [data, setData] = useState(() => readCache() ?? { events: [], saved: [], suggested: null })
+  // load() reads the latest data without being re-created on every change.
+  const dataRef = useRef(data)
+  dataRef.current = data
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [now, setNow] = useState(() => new Date())
@@ -70,17 +74,31 @@ function RadarB({ prefs, setPrefs }) {
     setError(null)
     const client = getClient()
     try {
-      // Radar is the only source that can be absent (not configured yet); the
-      // other two must not take the whole load down with them either, so each
-      // settles independently and the app renders whatever arrived.
-      const [events, saved, suggested] = await Promise.all([
-        client.listEvents().catch(() => []),
-        client.listSaved().catch(() => []),
-        client.getSuggested().catch(() => null),
+      // Each source settles independently, so one failing never takes the others
+      // down. A source that isn't configured already answers empty on its own (see
+      // notionClient.js); a REJECTION here is a real failure — offline, Notion
+      // down — and must keep what was last loaded. Falling back to [] used to
+      // blank the stream, overwrite the cache, report every event as removed in
+      // "What's new", and (with Wanderlist unread) drop every "in Wanderlist"
+      // flag, so a swipe could save a duplicate.
+      const [events, saved, suggested] = await Promise.allSettled([
+        client.listEvents(),
+        client.listSaved(),
+        client.getSuggested(),
       ])
-      const next = { events, saved, suggested }
+      const failed = [events, saved, suggested].filter((r) => r.status === 'rejected')
+      const prev = dataRef.current
+      const next = {
+        events: events.status === 'fulfilled' ? events.value : prev.events,
+        saved: saved.status === 'fulfilled' ? saved.value : prev.saved,
+        suggested: suggested.status === 'fulfilled' ? suggested.value : prev.suggested,
+      }
       setData(next)
       writeCache(next)
+      if (failed.length) setError({ key: 'app.refreshFailed', vars: { error: failed[0].reason?.message ?? '' } })
+      // A diff against data that failed to load would be fiction — leave the last
+      // "What's new" standing until a refresh that actually read Radar and Wanderlist.
+      if (events.status === 'rejected' || saved.status === 'rejected') return
 
       // "What's new" — see changes.js. Computed here, once per actual refresh,
       // rather than reactively off `pool`: saving or dismissing an event changes
@@ -275,9 +293,29 @@ function RadarB({ prefs, setPrefs }) {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 2600)
+    // An Undo needs time to be reached for — after a swipe the thumb is still on
+    // the far side of the screen. A plain notice can go sooner.
+    const t = setTimeout(() => setToast(null), toast.undo ? 6000 : 2600)
     return () => clearTimeout(t)
   }, [toast])
+
+  // ── Back gesture / Escape ──────────────────────────────────────────────
+  // Each layer owns a history entry while it is open, so the phone's Back closes
+  // the detail, the save draft, the filters or Settings instead of leaving the app
+  // (src/shared/useBackToClose). Declared in the order layers stack.
+  useBackToClose(Boolean(open), () => setOpen(null))
+  useBackToClose(Boolean(saving), () => setSaving(null))
+  useBackToClose(showFilters, () => setShowFilters(false))
+  useBackToClose(showSettings, () => setShowSettings(false))
+
+  // The detail is a full-screen layer, not a ds Modal, so it needs its own Escape.
+  // Only while it is on top: the save draft's Modal handles its own.
+  useEffect(() => {
+    if (!open || saving) return
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, saving])
 
   // `notion` used to sit here whenever the app was live and the Suggested page
   // carried no date — a label reporting the NORMAL state, which is the same
@@ -376,7 +414,7 @@ function RadarB({ prefs, setPrefs }) {
           onOpen={openChange}
         />
 
-        {error && <p className="notice warn">{error}</p>}
+        {error && <p className="notice warn">{typeof error === 'string' ? error : t(error.key, error.vars)}</p>}
 
         {loading && pool.length === 0 && (
           <div className="cards">

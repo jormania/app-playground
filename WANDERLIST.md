@@ -331,6 +331,29 @@ control, and the click that follows a swipe is swallowed, so a swipe never also 
 the entry. Settings → Gestures turns it off; the choice is stored with the view prefs.
 The calendar agenda has no swipes.
 
+## Audit fixes (2026-12-04)
+
+- **Quick edits write only what they change.** The ✓ and Going toggles, swipes and the
+  Plan sheet pass `fields` to `updateEntry` (`notionClient.pickProps`). Writing the whole
+  entry from this tab's copy overwrote anything Radar-B, Marquee or Claude had changed
+  on the row since the list loaded. The editor still writes every property it shows. A
+  write queued offline still replays the whole entry.
+- **Delete.** In the editor, two taps; the row goes to Notion's trash (`archiveEntry`),
+  with Undo (`restoreEntry`). Deleting needs a connection, except an item that never
+  left the outbox.
+- **Back closes the layer**: the open item, the editor (back to its item, then the list),
+  and every Modal and the Lightbox (`src/shared/useBackToClose`). Leaving an editor with
+  unsaved changes asks first, by Back or by Cancel, and Cancel now returns to the item
+  that was being edited instead of the list.
+- **The list keeps its place.** Returning from an item restores the scroll offset, which
+  is read at the tap that opens the item (after that the browser has already clamped
+  it). A background refresh (tab regains focus, back online) no longer swaps the list for
+  "Gathering your list…"; only the first load does.
+- **Search ignores diacritics**: `carturesti` finds `Cărturești` (`search.foldText`).
+- **Adding a duplicate says so**: a folded exact-name match shows a hint under Name.
+- **Plan** is a button on the open item, not only a swipe; the masthead is hidden while an
+  item or the editor is open; the editor's Save/Cancel/Delete row sticks to the bottom.
+
 ## M5+ (parked)
 
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each

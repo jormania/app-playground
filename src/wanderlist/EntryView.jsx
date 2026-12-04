@@ -11,7 +11,7 @@ import { googleCalendarUrl } from './calendar.js'
 // hugs the right. Below: badges, photo, description, chips, tickets, and one links row
 // (Open link / Open in Maps / Share…) — Share opens the OS sheet (WhatsApp, Email, and
 // everything else the device offers), text-only, no attachments.
-export default function EntryView({ entry, onBack, onEdit, onChip, onToggleAttended, saving, today }) {
+export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
   const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -31,6 +31,11 @@ export default function EntryView({ entry, onBack, onEdit, onChip, onToggleAtten
         <div className="detail-nav">
           <button className="btn" onClick={onBack}><BackIcon /> Back</button>
           <button className="btn" onClick={() => onEdit(entry)} title="Edit this item">Edit</button>
+          {/* The swipe-left Plan sheet, reachable from here too: setting a date was the
+              most common reason to open the full editor. Not once it's attended. */}
+          {onPlan && !entry.attended && (
+            <button className="btn" onClick={() => onPlan(entry)} title="Set when you'll go"><CalendarIcon /> Plan</button>
+          )}
         </div>
         {entry.attended
           ? <button className="btn done" onClick={() => onToggleAttended(entry)} disabled={saving} title="Tap to mark as not attended"><CheckCircleIcon /> Attended</button>

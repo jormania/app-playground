@@ -48,6 +48,7 @@ const RO = {
   'app.weekSources': 'Din ce s-a construit săptămâna',
   'app.notPublished': 'încă nepublicat',
   'app.undo': 'Anulează',
+  'app.refreshFailed': 'Actualizarea n-a reușit — arăt ce s-a încărcat ultima dată. ({error})',
 
   'empty.title': 'Liniște',
   'empty.filtersActive': 'Sau ai filtre active.',
@@ -238,6 +239,7 @@ const EN = {
   'app.weekSources': 'What this week was built from',
   'app.notPublished': 'not published yet',
   'app.undo': 'Undo',
+  'app.refreshFailed': 'Couldn’t refresh — showing what loaded last time. ({error})',
 
   'empty.title': 'All quiet',
   'empty.filtersActive': 'Or you have filters on.',

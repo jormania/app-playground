@@ -1,15 +1,20 @@
 // @vitest-environment happy-dom
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, within, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
+import { __resetBackToClose } from '../shared/useBackToClose'
 
 const NAME = 'Cărturești Carusel — late-night reading room'
 
 // Demo mode (no token) runs on fixtureClient.js, backed by localStorage — cleared per
 // test so every one starts from the same seeded backlog.
-beforeEach(() => { localStorage.clear() })
-afterEach(cleanup)
+beforeEach(() => {
+  localStorage.clear()
+  __resetBackToClose()
+  window.history.replaceState(null, '')
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 async function open() {
   render(<App />)
@@ -97,5 +102,98 @@ describe('Wanderlist list swipes', () => {
     // No swipe fired — the trailing click opened the entry instead, still unattended.
     expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+const back = () => act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 20)) })
+const openEntry = async () => { await userEvent.click(rowFor(NAME)) ; return screen.findByRole('button', { name: 'Edit' }) }
+
+describe('Wanderlist navigation', () => {
+  test('Back closes an open item instead of leaving the app', async () => {
+    await open()
+    await openEntry()
+    await back()
+    expect(screen.getByText(/curiosit/)).toBeTruthy()
+  })
+
+  test('Back from editing an item returns to that item, then to the list', async () => {
+    await open()
+    await userEvent.click(await openEntry())
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy()
+    await back()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
+    await back()
+    expect(screen.getByText(/curiosit/)).toBeTruthy()
+  })
+
+  test('Cancel in the editor goes back to the item it came from', async () => {
+    await open()
+    await userEvent.click(await openEntry())
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
+  })
+
+  test('unsaved changes ask before they are thrown away — and stay if you say no', async () => {
+    await open()
+    await userEvent.click(await openEntry())
+    await userEvent.type(screen.getByLabelText(/Description/), ' more')
+    const confirm = vi.fn(() => false)
+    window.confirm = confirm
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy()
+    await back()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy()
+    confirm.mockImplementation(() => true)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
+  })
+
+  test('the list keeps its scroll position across opening an item', async () => {
+    await open()
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
+    await openEntry()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 640, behavior: 'instant' })
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
+  test('a background refresh never swaps the list for the loading placeholder', async () => {
+    await open()
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(screen.queryByText(/Gathering your list/)).toBeNull()
+    expect(rowFor(NAME)).toBeTruthy()
+  })
+})
+
+describe('Wanderlist editing', () => {
+  test('Delete takes two taps, removes the item, and Undo restores it', async () => {
+    await open()
+    await userEvent.click(await openEntry())
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }))
+    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.row-name' })).toBeNull())
+    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText(NAME, { selector: '.row-name' })).toBeTruthy()
+  })
+
+  test('adding something already on the list says so', async () => {
+    await open()
+    await userEvent.click(screen.getByTitle('Add something to your list'))
+    await userEvent.type(screen.getByLabelText(/Name/), 'carturesti carusel — late-night reading room')
+    expect(screen.getByText(/Already on your list/)).toBeTruthy()
+  })
+
+  test('Plan is one tap from an open item', async () => {
+    await open()
+    await openEntry()
+    await userEvent.click(screen.getByRole('button', { name: /Plan/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Plan it' })
+    fireEvent.change(within(sheet).getByLabelText(/Planned/), { target: { value: '2027-02-03' } })
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save plan' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getAllByText(/3 February 2027/).length).toBeGreaterThan(0)
   })
 })

@@ -1294,3 +1294,19 @@ Findings row. The card is a `<button>`, so the click that follows a swipe's poin
 swallowed, and a swipe never also opens the detail. Settings → Appearance → *Swipe on
 cards* turns it off (`prefs.swipe`, default on).
 
+## 29. Audit: a failed refresh kept nothing, and Back left the app (2026-12-04)
+
+- **A failed refresh no longer wipes the stream.** `load()` caught every source to
+  `[]`, though an unconfigured source already answers empty on its own, so the catch
+  only ever fired on a real failure (offline, Notion down). It then blanked the stream,
+  overwrote the cache, reported every event as removed in "What's new" and, with
+  Wanderlist unread, dropped every "in Wanderlist" mark, so a swipe could save a duplicate.
+  Now `Promise.allSettled`: a failed source keeps its last value, a notice says the
+  refresh failed, and the "What's new" diff is skipped until both Radar and Wanderlist
+  have read cleanly (`resilience.test.jsx`).
+- **Back closes the layer.** Detail, save draft, filters and Settings each own a history
+  entry (`src/shared/useBackToClose`); Back on a phone used to leave the app from the detail.
+- **Escape closes the detail** on desktop (only while the save draft isn't on top).
+- **A toast with Undo stays 6 s** (plain notices 2.6 s): after a swipe the thumb is on the
+  far side of the screen.
+

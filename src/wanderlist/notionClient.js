@@ -42,6 +42,25 @@ async function sendFileBytes(token, uploadId, blob, filename) {
   return data
 }
 
+// App field → the Findings property it is written to (shared/findings.js).
+// plannedTime has no property of its own: it rides in Planned Date's start.
+const FIELD_PROPS = {
+  name: 'Name', description: 'Description', link: 'Link', category: 'Category',
+  place: 'Place', placeUrl: 'Map', tags: 'Tags', attended: 'Attended', going: 'Going',
+  cost: 'Cost', dateAdded: 'Date Added', dateExpiring: 'Date Expiring',
+  plannedDate: 'Planned Date', plannedTime: 'Planned Date',
+}
+
+export function pickProps(all, fields) {
+  const out = {}
+  for (const f of fields) {
+    const prop = FIELD_PROPS[f]
+    if (!prop) throw new Error(`Unknown field: ${f}`)
+    out[prop] = all[prop]
+  }
+  return out
+}
+
 export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fetchImpl } = {}) {
   // fetchImpl is only an injection seam for tests; production uses the proxy. version is
   // omitted from the call unless a caller passes one, so existing fetchImpl-based tests
@@ -82,8 +101,24 @@ export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fe
       return toEntry(page)
     },
 
-    async updateEntry(id, entry) {
-      const page = await call(`pages/${id}`, 'PATCH', { properties: toNotionProps(entry) })
+    // `fields`, when given, limits the write to those app fields' properties. The quick
+    // edits (✓, Going, a swipe, the Plan sheet) pass it: writing the whole entry from
+    // this tab's copy would overwrite anything Radar-B, Marquee or Claude changed on the
+    // row since the list last loaded. The editor still writes everything it shows.
+    async updateEntry(id, entry, fields) {
+      const all = toNotionProps(entry)
+      const properties = fields ? pickProps(all, fields) : all
+      const page = await call(`pages/${id}`, 'PATCH', { properties })
+      return toEntry(page)
+    },
+
+    // Into Notion's trash, where it can still be restored for 30 days.
+    async archiveEntry(id) {
+      await call(`pages/${id}`, 'PATCH', { archived: true })
+    },
+
+    async restoreEntry(id) {
+      const page = await call(`pages/${id}`, 'PATCH', { archived: false })
       return toEntry(page)
     },
 

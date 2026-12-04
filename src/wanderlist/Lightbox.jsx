@@ -1,10 +1,13 @@
 import { useEffect } from 'react'
 import { CloseIcon } from './icons.jsx'
+import { useBackToClose } from '../shared/useBackToClose'
 
 // Full-size view for an item's photo — deliberately minimal, unlike the shared Modal (no
 // title bar, no focus trap): just the picture, as taken, over a scrim. Ported from Journal
 // of Delights' Lightbox.
 export default function Lightbox({ src, alt, onClose }) {
+  // Mounted only while open: the phone's Back closes it rather than leaving the app.
+  useBackToClose(true, onClose)
   useEffect(() => {
     function onKey(e) { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)

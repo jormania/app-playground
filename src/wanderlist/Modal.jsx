@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon } from './icons.jsx'
+import { useBackToClose } from '../shared/useBackToClose'
 
 // Accessible modal shell shared by Settings. Handles the scrim, Esc-to-close, a focus
 // trap, focus restore on close, and the dialog ARIA — so each modal only supplies its
@@ -8,6 +9,8 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
 
 export default function Modal({ title, onClose, children, wide }) {
   const ref = useRef(null)
+  // Mounted only while open: the phone's Back closes it rather than leaving the app.
+  useBackToClose(true, onClose)
 
   useEffect(() => {
     const prev = document.activeElement

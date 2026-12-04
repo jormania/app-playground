@@ -82,3 +82,45 @@ describe('createOfflineClient', () => {
     expect(inner.createEntry).toHaveBeenCalledWith({ name: 'refined' })
   })
 })
+
+describe('quick edits and delete', () => {
+  beforeEach(() => { localStorage.clear(); setOnline(true) })
+
+  test('passes the changed fields through to Notion when online', async () => {
+    const inner = { ...makeInner(), updateEntry: vi.fn(async (id, e) => ({ ...e, id })) }
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.updateEntry('a', { id: 'a', attended: true }, ['attended'])
+    expect(inner.updateEntry).toHaveBeenCalledWith('a', { id: 'a', attended: true }, ['attended'])
+  })
+
+  test('deleting an item that never reached Notion just drops it from the outbox', async () => {
+    setOnline(false)
+    const inner = { ...makeInner(), archiveEntry: vi.fn() }
+    inner.listEntries.mockRejectedValue(offlineError())
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    const pending = await c.createEntry({ name: 'jotted offline' })
+    await c.archiveEntry(pending.id)
+    expect(inner.archiveEntry).not.toHaveBeenCalled()
+    expect(c.hasPending()).toBe(false)
+  })
+
+  test('deleting a synced item offline refuses rather than queueing', async () => {
+    setOnline(false)
+    const inner = { ...makeInner(), archiveEntry: vi.fn() }
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await expect(c.archiveEntry('real-id')).rejects.toThrow(/connection/)
+    expect(inner.archiveEntry).not.toHaveBeenCalled()
+  })
+
+  test('deleting online archives it, drops it from the cache and any queued edit', async () => {
+    const inner = { ...makeInner(), archiveEntry: vi.fn() }
+    inner.listEntries.mockResolvedValue([{ id: 'a', name: 'one' }, { id: 'b', name: 'two' }])
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.listEntries()
+    await c.archiveEntry('a')
+    expect(inner.archiveEntry).toHaveBeenCalledWith('a')
+    setOnline(false)
+    inner.listEntries.mockRejectedValue(offlineError()) // served from the cache now
+    expect((await c.listEntries()).map(e => e.id)).toEqual(['b'])
+  })
+})

@@ -98,7 +98,9 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       return { ...entry, id, pending: true }
     },
 
-    async updateEntry(id, entry) {
+    // `fields` (see notionClient.updateEntry) narrows the live write only. A queued op
+    // keeps the whole entry: it replays later, from this device's view of the row.
+    async updateEntry(id, entry, fields) {
       // Editing an item still queued (a pending create or a prior pending edit): amend
       // the queued op in place rather than stacking a second op against a temp id Notion
       // will never know.
@@ -110,7 +112,7 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       }
       if (!offline()) {
         try {
-          const saved = await inner.updateEntry(id, entry)
+          const saved = await inner.updateEntry(id, entry, fields)
           setCache(getCache().map(e => (e.id === id ? saved : e)))
           return saved
         } catch (err) {
@@ -119,6 +121,25 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       }
       pushOp({ tempId: tempId(), kind: 'update', id, entry, queuedAt: Date.now() })
       return { ...entry, id, pending: true }
+    },
+
+    // Deleting needs Notion to answer: a delete queued offline and replayed later could
+    // land after the row was edited elsewhere, with no way to show you that. The one
+    // exception is an item that never reached Notion — it only exists in the outbox.
+    async archiveEntry(id) {
+      const outbox = getOutbox()
+      const create = outbox.find(o => o.kind === 'create' && o.tempId === id)
+      if (create) { removeOp(create.tempId); return }
+      if (offline()) throw new Error('Deleting needs a connection — try again once you’re online.')
+      await inner.archiveEntry(id)
+      setOutbox(getOutbox().filter(o => !(o.kind === 'update' && o.id === id)))
+      setCache(getCache().filter(e => e.id !== id))
+    },
+
+    async restoreEntry(id) {
+      const saved = await inner.restoreEntry(id)
+      setCache([saved, ...getCache().filter(e => e.id !== id)])
+      return saved
     },
 
     hasPending() {

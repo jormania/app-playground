@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { collectOptions } from './notion.js'
 import { todayKey } from './dates.js'
+import { foldText } from './search.js'
 import { getClient } from './store.js'
 import ChipInput from './ChipInput.jsx'
 import PlaceInput from './PlaceInput.jsx'
@@ -12,7 +13,7 @@ import { NameIcon, TextIcon, LinkIcon, CategoryIcon, PlaceIcon, TagIcon, Hourgla
 // Create or edit one item. Everything but a Name is optional — this is a low-friction
 // backlog, so you can jot a bare idea now and flesh it out later. Category is a single
 // chip, Place is Google-autocompleted (with plain-text fallback), Tags are freeform.
-export default function EntryEditor({ initial, entries, onSave, onCancel, saving, error }) {
+export default function EntryEditor({ initial, entries, onSave, onCancel, onDelete, dirtyRef, saving, error }) {
   const isNew = !initial.id
 
   const [name, setName] = useState(initial.name || '')
@@ -72,6 +73,28 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, saving
 
   const canSave = name.trim().length > 0 && !saving && !photoBusy && !ticketsBusy
 
+  // Unsaved changes, for App's "Discard your changes?" on Cancel and on the phone's Back.
+  const snapshot = JSON.stringify([name, description, link, category, place, placeUrl, tags, cost, dateExpiring, plannedDate, plannedTime, going, tickets.length, Boolean(pendingPhoto), photoRemoved])
+  const [initialSnapshot] = useState(snapshot)
+  const dirty = snapshot !== initialSnapshot
+  useEffect(() => {
+    if (!dirtyRef) return
+    dirtyRef.current = dirty
+  }, [dirty, dirtyRef])
+  useEffect(() => () => { if (dirtyRef) dirtyRef.current = false }, [dirtyRef])
+
+  // Adding something already on the list is the easiest duplicate to make (Radar-B and
+  // Claude add rows too). Names are compared with case and Romanian diacritics folded.
+  const duplicate = useMemo(() => {
+    if (!isNew) return null
+    const n = foldText(name)
+    if (n.length < 4) return null
+    return (entries || []).find(e => foldText(e.name) === n) ?? null
+  }, [isNew, name, entries])
+
+  // Delete is two taps — the first arms it, the second sends the row to Notion's trash.
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
   // Whether the tickets set actually changed, so a Save that only edited (say) the
   // description doesn't trigger a needless extra Tickets write.
   function ticketsChanged() {
@@ -127,6 +150,11 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, saving
         <label htmlFor="f-name"><NameIcon /> Name</label>
         <input id="f-name" ref={nameRef} type="text" value={name}
           placeholder="What is it?" onChange={e => setName(e.target.value)} />
+        {duplicate && (
+          <p className="dup-hint" role="status">
+            Already on your list{duplicate.attended ? ' (attended)' : ''} — this would add a second one.
+          </p>
+        )}
       </div>
 
       <div className="field">
@@ -229,9 +257,22 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, saving
         offline={client.mode === 'fixtures' ? false : Boolean(client.offline)}
       />
 
-      <div className="btn-row">
+      {/* Sticks to the bottom of the screen while the form scrolls: the editor is long on
+          a phone, and Save used to be a scroll away from every field but Tickets. */}
+      <div className="btn-row editor-actions">
         <button type="submit" className="btn primary" disabled={!canSave}>{saving ? 'Saving…' : isNew ? 'Add to list' : 'Save changes'}</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
+        {!isNew && onDelete && (
+          <button
+            type="button"
+            className={`btn-ghost danger${confirmDelete ? ' armed' : ''}`}
+            disabled={saving}
+            onClick={() => { if (confirmDelete) onDelete(initial); else setConfirmDelete(true) }}
+            onBlur={() => setConfirmDelete(false)}
+          >
+            {confirmDelete ? 'Tap again to delete' : 'Delete'}
+          </button>
+        )}
       </div>
     </form>
   )

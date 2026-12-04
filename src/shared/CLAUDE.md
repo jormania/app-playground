@@ -94,6 +94,11 @@ first app's tests prove the move was behaviour-preserving.
 - [`qrCode.ts`](qrCode.ts) — `appQrUrl(file)` and `renderAppQr()`, against the same
   hardcoded production origin as Cabinet's `installState.js`.
 - [`useSwipeAction.ts`](useSwipeAction.ts) — the swipe-to-act gesture hook.
+- [`useBackToClose.ts`](useBackToClose.ts) — `useBackToClose(open, onClose)`: an in-page
+  layer (detail, sheet, editor, modal) owns a history entry while open, so the phone's
+  Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that
+  returns `false` refuses (unsaved changes). It sets `history.scrollRestoration` to
+  `manual` — the browser restoring a popped entry's offset fought the apps' own restore.
 
 ## Not tidy-ups waiting to happen
 

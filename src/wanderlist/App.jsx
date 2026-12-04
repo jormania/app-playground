@@ -13,6 +13,7 @@ import SettingsModal from './SettingsModal.jsx'
 import StatsModal from './StatsModal.jsx'
 import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
+import { useBackToClose } from '../shared/useBackToClose'
 
 // The list's empty state, tailored to *why* it's empty — a search or flag with no hits, a
 // Backlog filter with nothing left to do, or an Attended filter with nothing checked off
@@ -75,8 +76,23 @@ export default function App() {
   }, [])
 
   // Opening an item or the editor swaps content in place — the page never navigates, so
-  // scroll to the top so a long detail/editor doesn't land mid-page.
-  useEffect(() => { if (focus) window.scrollTo({ top: 0, behavior: 'instant' }) }, [focus])
+  // scroll to the top so a long detail/editor doesn't land mid-page. Coming back puts the
+  // list where you left it: returning to the top of a long backlog after every item made
+  // working down it a chore.
+  const listScrollRef = useRef(0)
+  const hadFocusRef = useRef(false)
+  // Read at the tap that opens something, before React renders the short detail — after
+  // that the browser has already clamped scrollY to the new page.
+  function openFocus(next) {
+    if (!focus) listScrollRef.current = window.scrollY
+    setFocus(next)
+  }
+  useEffect(() => {
+    const has = Boolean(focus)
+    if (has) window.scrollTo({ top: 0, behavior: 'instant' })
+    else if (hadFocusRef.current) window.scrollTo({ top: listScrollRef.current, behavior: 'instant' })
+    hadFocusRef.current = has
+  }, [focus])
 
   const lastLoadRef = useRef(0)
   const load = useCallback(async () => {
@@ -148,7 +164,7 @@ export default function App() {
 
   function openAdd() {
     setSaveError('')
-    setFocus({ kind: 'edit', initial: {} })
+    openFocus({ kind: 'edit', initial: {} })
   }
 
   // Tapping a chip filters by it across the whole list (status → all and both flags off so
@@ -208,7 +224,8 @@ export default function App() {
     setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: updated } : f))
     try {
       const client = getClient()
-      await client.updateEntry(entry.id, updated)
+      // Only the patched fields reach Notion — see notionClient.updateEntry.
+      await client.updateEntry(entry.id, updated, Object.keys(patch))
       const list = await client.listEntries()
       setEntries(list)
       setOffline(Boolean(client.offline))
@@ -244,6 +261,58 @@ export default function App() {
     }
   }
 
+  // Leaving the editor. An existing item goes back to its own view, where Edit was
+  // pressed (it used to drop you on the list); a new one goes back to the list. Unsaved
+  // changes ask first — the phone's Back gesture lands here too, and losing a half-typed
+  // description to a stray swipe is the worst kind of surprise. Returns false if kept.
+  const editorDirtyRef = useRef(false)
+  function leaveEditor() {
+    if (editorDirtyRef.current && !window.confirm('Discard your changes?')) return false
+    editorDirtyRef.current = false
+    setSaveError('')
+    setFocus(f => {
+      if (f?.kind !== 'edit') return f
+      const current = f.initial.id && entries.find(e => e.id === f.initial.id)
+      return current ? { kind: 'view', entry: current } : null
+    })
+    return true
+  }
+
+  // Back closes the open item (layer 1) or, while editing an existing one, the editor
+  // first and the item after (layer 2) — src/shared/useBackToClose.
+  useBackToClose(Boolean(focus), () => {
+    if (focus?.kind === 'edit' && !focus.initial.id) return leaveEditor()
+    setFocus(null)
+  })
+  useBackToClose(focus?.kind === 'edit' && Boolean(focus.initial.id), leaveEditor)
+
+  // Delete sends the row to Notion's trash; Undo brings it straight back.
+  async function handleDelete(entry) {
+    setSaving(true)
+    setSaveError('')
+    try {
+      const client = getClient()
+      await client.archiveEntry(entry.id)
+      setEntries(list => list.filter(e => e.id !== entry.id))
+      setFocus(null)
+      showToast({
+        text: `Deleted — ${entry.name || 'Untitled'}`,
+        undo: async () => {
+          try {
+            await client.restoreEntry(entry.id)
+            setEntries(await client.listEntries())
+          } catch (err) {
+            setSaveError(err.message || 'Could not restore it — it is still in Notion’s trash.')
+          }
+        },
+      })
+    } catch (err) {
+      setSaveError(err.message || 'Could not delete — try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function savePlan(patch) {
     const entry = planFor
     setPlanFor(null)
@@ -258,13 +327,17 @@ export default function App() {
 
   return (
     <>
-      <header className="masthead">
-        <div className="container">
-          <div className="eyebrow">a city worth wandering</div>
-          <h1>Wander<em>list</em></h1>
-          <p className="blurb">Everything you mean to go and see.</p>
-        </div>
-      </header>
+      {/* The masthead belongs to the list. Over an open item or the editor it only pushed
+          the content a third of the way down a phone screen. */}
+      {!focus && (
+        <header className="masthead">
+          <div className="container">
+            <div className="eyebrow">a city worth wandering</div>
+            <h1>Wander<em>list</em></h1>
+            <p className="blurb">Everything you mean to go and see.</p>
+          </div>
+        </header>
+      )}
 
       <MenuBar
         status={status}
@@ -325,32 +398,38 @@ export default function App() {
               saving={saving}
               error={saveError}
               onSave={handleSave}
-              onCancel={() => { setSaveError(''); setFocus(null) }}
+              onCancel={leaveEditor}
+              onDelete={handleDelete}
+              dirtyRef={editorDirtyRef}
             />
           ) : focus?.kind === 'view' ? (
             <EntryView
               entry={focus.entry}
               onBack={() => setFocus(null)}
               onEdit={(e) => { setSaveError(''); setFocus({ kind: 'edit', initial: e }) }}
+              onPlan={setPlanFor}
               onChip={filterByChip}
               onToggleAttended={toggleAttended}
               saving={saving}
               today={today}
             />
-          ) : loading ? (
+          ) : loading && entries.length === 0 ? (
+            // Only the first load shows a placeholder. A refresh (tab regained focus, back
+            // online, after a toggle failed) happens behind the list already on screen —
+            // swapping it out reset the scroll and flashed the whole page.
             <div className="loading"><p>Gathering your list…</p></div>
           ) : view === 'calendar' ? (
             <CalendarView
               entries={calendarEntries}
               today={today}
-              onOpen={(e) => setFocus({ kind: 'view', entry: e })}
+              onOpen={(e) => openFocus({ kind: 'view', entry: e })}
               onChip={filterByChip}
             />
           ) : (
             <ListView
               entries={filtered}
               total={entries.length}
-              onOpen={(e) => setFocus({ kind: 'view', entry: e })}
+              onOpen={(e) => openFocus({ kind: 'view', entry: e })}
               onChip={filterByChip}
               onToggleAttended={toggleAttendedFromList}
               onToggleGoing={toggleGoing}
@@ -396,7 +475,7 @@ export default function App() {
         <MapModal
           entries={entries}
           today={today}
-          onOpen={(e) => setFocus({ kind: 'view', entry: e })}
+          onOpen={(e) => openFocus({ kind: 'view', entry: e })}
           onClose={() => setShowMap(false)}
         />
       )}

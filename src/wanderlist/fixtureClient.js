@@ -21,6 +21,9 @@ function save(entries) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(entries)) } catch { /* ignore quota */ }
 }
 
+// Demo mode's stand-in for Notion's trash, for Undo after a delete (this session only).
+const trashed = new Map()
+
 export function createFixtureClient() {
   return {
     mode: 'fixtures',
@@ -41,6 +44,20 @@ export function createFixtureClient() {
       const saved = { ...entry, id }
       save(entries.map(e => (e.id === id ? saved : e)))
       return saved
+    },
+
+    async archiveEntry(id) {
+      const entries = load()
+      trashed.set(id, entries.find(e => e.id === id))
+      save(entries.filter(e => e.id !== id))
+    },
+
+    async restoreEntry(id) {
+      const entry = trashed.get(id)
+      if (!entry) throw new Error('Nothing to restore.')
+      trashed.delete(id)
+      save([entry, ...load()])
+      return entry
     },
 
     // Demo mode has no backend to upload to — an object URL stands in for a Notion-hosted

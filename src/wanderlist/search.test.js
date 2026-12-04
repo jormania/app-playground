@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'vitest'
-import { filterBySearch, filterByStatus, filterByFlags, sortEntries, triage, isIdea } from './search.js'
+import { filterBySearch, filterByStatus, filterByFlags, sortEntries, triage, isIdea, foldText } from './search.js'
 
 const items = [
   { id: 'a', name: 'Jazz in the garden', description: 'free sunday sessions', category: 'Event', place: 'Grădina Uranus', tags: ['free', 'outdoor'], attended: false, dateAdded: '2026-06-30', dateExpiring: null },
@@ -134,5 +134,23 @@ describe('triage pipeline', () => {
       { id: 'attended-going', attended: true, going: true, tickets: [{ url: 'x' }], dateAdded: '2026-07-01', dateExpiring: null },
     ]
     expect(triage(set, { status: 'todo', goingOnly: true, ticketsOnly: true }).map(e => e.id)).toEqual(['keep'])
+  })
+})
+
+describe('search ignores case and Romanian diacritics', () => {
+  const set = [
+    { id: 'c', name: 'Cărturești Carusel', tags: [], place: 'Str. Lipscani 55' },
+    { id: 't', name: 'Teatrul Țăndărică', tags: ['copii'], place: 'Piața Lahovari' },
+  ]
+  test('plain letters find accented names', () => {
+    expect(filterBySearch(set, 'carturesti').map(e => e.id)).toEqual(['c'])
+    expect(filterBySearch(set, 'tandarica').map(e => e.id)).toEqual(['t'])
+    expect(filterBySearch(set, 'piata', 'place').map(e => e.id)).toEqual(['t'])
+  })
+  test('typing the diacritics still works', () => {
+    expect(filterBySearch(set, 'Țăndărică').map(e => e.id)).toEqual(['t'])
+  })
+  test('foldText strips comma-below ș/ț and breve/circumflex', () => {
+    expect(foldText(' Șosea Ținut Ăla Înalt ')).toBe('sosea tinut ala inalt')
   })
 })

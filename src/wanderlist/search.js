@@ -59,17 +59,23 @@ export const SORTS = [
   { value: 'az', label: 'A–Z' },
 ]
 
+// Lowercased with diacritics stripped, so "carturesti" finds "Cărturești" and "sala" finds
+// "Sală" — typing Romanian diacritics on a phone keyboard is a long-press per letter.
+export function foldText(text) {
+  return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+}
+
 function haystack(entry, scope) {
   const parts = []
   if (scope === 'all' || scope === 'text') parts.push(entry.name || '', entry.description || '')
   if (scope === 'all' || scope === 'category') parts.push(entry.category || '')
   if (scope === 'all' || scope === 'place') parts.push(entry.place || '')
   if (scope === 'all' || scope === 'tags') parts.push((entry.tags || []).join(' '))
-  return parts.join('  ').toLowerCase() // double-space keeps tokens from spanning fields
+  return foldText(parts.join('  ')) // double-space keeps tokens from spanning fields
 }
 
 export function filterBySearch(entries, query, scope = 'all') {
-  const tokens = String(query || '').toLowerCase().split(/\s+/).filter(Boolean)
+  const tokens = foldText(query).split(/\s+/).filter(Boolean)
   if (tokens.length === 0) return entries || []
   return (entries || []).filter(e => {
     const hay = haystack(e, scope)
