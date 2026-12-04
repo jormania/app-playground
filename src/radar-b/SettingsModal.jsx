@@ -30,7 +30,7 @@ function Toggle({ label, hint, count, countLabel, checked, onChange }) {
   )
 }
 
-export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, intake, onIntake, hiddenCounts = {} }) {
+export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, intake, onIntake, hiddenCounts = {} }) {
   const t = useT()
   const [token, setTokenValue] = useState(getToken())
   const [radar, setRadar] = useState(radarDb.get())
@@ -151,6 +151,13 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
           {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
       </label>
+
+      <Toggle
+        label={t('settings.swipe')}
+        hint={t('settings.swipeHint')}
+        checked={swipe}
+        onChange={(v) => onSwipe?.(v)}
+      />
 
       {/* ── 4. Help ───────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.help')}</h3>

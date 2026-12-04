@@ -243,6 +243,14 @@ function RadarB({ prefs, setPrefs }) {
     })
   }
 
+  // Swipe right opens the same draft the detail's Save button does — Radar-B never
+  // writes to Wanderlist without one (SaveSheet.jsx).
+  function startSave(event) {
+    setSaveError(null)
+    setSaving(event)
+  }
+  const swipeProps = { swipeEnabled: prefs.swipe !== false, onSwipeHide: dismiss, onSwipeSave: startSave }
+
   async function confirmSave(draft) {
     setSaveBusy(true)
     setSaveError(null)
@@ -390,7 +398,7 @@ function RadarB({ prefs, setPrefs }) {
             <h2 className="dayHeading">{dayHeading(day.key, now, t)}</h2>
             <div className="cards">
               {day.events.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} />
+                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
               ))}
             </div>
           </section>
@@ -403,7 +411,7 @@ function RadarB({ prefs, setPrefs }) {
             <h2 className="dayHeading">{t('app.anytime')}</h2>
             <div className="cards">
               {stream.standing.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} />
+                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
               ))}
             </div>
           </section>
@@ -448,7 +456,7 @@ function RadarB({ prefs, setPrefs }) {
           event={open}
           now={now}
           onClose={() => setOpen(null)}
-          onSave={(e) => { setSaveError(null); setSaving(e) }}
+          onSave={startSave}
           onDismiss={dismiss}
           saving={saveBusy}
         />
@@ -475,6 +483,8 @@ function RadarB({ prefs, setPrefs }) {
           onTheme={(theme) => setPrefs((p) => ({ ...p, theme }))}
           lang={prefs.lang}
           onLang={(lang) => setPrefs((p) => ({ ...p, lang }))}
+          swipe={prefs.swipe !== false}
+          onSwipe={(swipe) => setPrefs((p) => ({ ...p, swipe }))}
           intake={prefs.intake}
           onIntake={(intake) => setPrefs((p) => ({ ...p, intake }))}
           hiddenCounts={hiddenCounts}

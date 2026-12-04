@@ -92,6 +92,9 @@ const RO = {
   'card.inWanderlist': 'în wanderlist',
   'card.sources': '{n} surse',
   'card.lei': '{n} lei',
+  'swipe.save': '+ Wanderlist',
+  'swipe.alreadySaved': 'Deja în Wanderlist',
+  'swipe.hide': 'Ascunde ✕',
 
   // ── Detail ───────────────────────────────────────────────────────────────
   'detail.back': 'Înapoi',
@@ -178,6 +181,8 @@ const RO = {
   'settings.themeLight': 'luminos',
   'settings.themeDark': 'întunecat',
   'settings.language': 'Limbă',
+  'settings.swipe': 'Glisare pe carduri',
+  'settings.swipeHint': 'Spre stânga ascunde, spre dreapta deschide salvarea în Wanderlist',
   'settings.help': 'Ajutor',
   'settings.guideNote': 'Ghidul complet — cum funcționează /recommend in Bucharest, dedublarea, provenance-ul și legătura cu Wanderlist — {link}.',
   'settings.guideLink': 'e aici',
@@ -274,6 +279,9 @@ const EN = {
   'card.inWanderlist': 'in wanderlist',
   'card.sources': '{n} sources',
   'card.lei': '{n} lei',
+  'swipe.save': '+ Wanderlist',
+  'swipe.alreadySaved': 'Already in Wanderlist',
+  'swipe.hide': 'Hide ✕',
 
   'detail.back': 'Back',
   'detail.hide': 'Hide',
@@ -356,6 +364,8 @@ const EN = {
   'settings.themeLight': 'light',
   'settings.themeDark': 'dark',
   'settings.language': 'Language',
+  'settings.swipe': 'Swipe on cards',
+  'settings.swipeHint': 'Left hides, right opens the save to Wanderlist',
   'settings.help': 'Help',
   'settings.guideNote': 'The full guide — how /recommend in Bucharest works, the deduplication, the provenance and the Wanderlist link — {link}.',
   'settings.guideLink': 'is here',

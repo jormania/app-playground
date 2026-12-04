@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, test, expect, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, within, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
 import { RADAR_DATABASE_ID } from './notionClient.js'
@@ -342,5 +342,63 @@ describe('Radar-B in demo mode', () => {
     await userEvent.click(screen.getByRole('button', { name: /Închide/ }))
     expect(within(region).getByText('Nimic nou de la ultima actualizare.')).toBeTruthy()
     expect(within(region).queryByRole('button', { name: /Închide/ })).toBeNull()
+  })
+
+  // ── Swipe on cards ───────────────────────────────────────────────────────
+  // A horizontal drag well past useSwipeAction's 72px threshold, as a touch.
+  function swipe(el, dir) {
+    const to = dir === 'left' ? 60 : 340
+    fireEvent.pointerDown(el, { pointerId: 1, clientX: 200, clientY: 10, pointerType: 'touch', button: 0 })
+    fireEvent.pointerMove(el, { pointerId: 1, clientX: dir === 'left' ? 180 : 220, clientY: 10 })
+    fireEvent.pointerMove(el, { pointerId: 1, clientX: to, clientY: 10 })
+    fireEvent.pointerUp(el, { pointerId: 1, clientX: to, clientY: 10 })
+    // A real browser follows pointerup with a click on the same button.
+    fireEvent.click(el)
+  }
+  const cardFor = (name) => screen.getByRole('heading', { name }).closest('button')
+
+  test('swiping a card left hides it, with an undo, and does not open the detail', async () => {
+    await open()
+    swipe(cardFor(/Lumin/), 'left')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Lumin/ })).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: /Anulează/ }))
+    expect(await screen.findByRole('heading', { name: /Lumin/ })).toBeTruthy()
+  })
+
+  test('swiping a card right opens the Wanderlist draft — never a silent save', async () => {
+    await open()
+    swipe(cardFor(/Lumin/), 'right')
+    const sheet = await screen.findByRole('dialog', { name: 'Salvează în Wanderlist' })
+    expect(within(sheet).getByDisplayValue(/Lumin/)).toBeTruthy()
+    // Only the draft — the trailing click didn't also open the detail underneath.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.queryByText('Salvat în Wanderlist.')).toBeNull()
+  })
+
+  test('an event already in Wanderlist has no swipe-right save', async () => {
+    await open()
+    swipe(cardFor(/Trio Nocturn/), 'right')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Trio Nocturn/ })).toBeTruthy()
+  })
+
+  test('a plain tap still opens the detail', async () => {
+    await open()
+    await userEvent.click(cardFor(/Lumin/))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  test('swipes can be switched off in Settings, which leaves the card a plain tap target', async () => {
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Glisare pe carduri/ }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    swipe(cardFor(/Lumin/), 'left')
+    // No swipe: the trailing click is an ordinary tap, so the detail opens and the
+    // event is still there.
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.getAllByRole('heading', { name: /Lumin/ }).length).toBeGreaterThan(0)
   })
 })

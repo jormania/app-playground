@@ -47,7 +47,8 @@ export const suggestedPage = idSetting(SUGGESTED_KEY, SUGGESTED_PAGE_ID)
 // ── View prefs ────────────────────────────────────────────────────────────────
 // The last lens persists so the app reopens where you left it. The search query
 // deliberately does NOT — a stale search on reload is more confusing than helpful.
-export const DEFAULT_PREFS = { view: 'tonight', theme: 'system', lang: DEFAULT_LANG, intake: { ...DEFAULT_INTAKE } }
+// `swipe`: the card swipe gestures (left hides, right opens the Wanderlist save).
+export const DEFAULT_PREFS = { view: 'tonight', theme: 'system', lang: DEFAULT_LANG, swipe: true, intake: { ...DEFAULT_INTAKE } }
 export function loadPrefs() {
   const raw = readJson(PREFS_KEY, {})
   // `intake` is merged key-by-key rather than replaced wholesale, so a toggle

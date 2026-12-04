@@ -12,6 +12,7 @@ import EntryEditor from './EntryEditor.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import StatsModal from './StatsModal.jsx'
 import MapModal from './MapModal.jsx'
+import PlanSheet from './PlanSheet.jsx'
 
 // The list's empty state, tailored to *why* it's empty — a search or flag with no hits, a
 // Backlog filter with nothing left to do, or an Attended filter with nothing checked off
@@ -53,6 +54,9 @@ export default function App() {
   const [sort, setSort] = useState(initialViewPrefs.sort)
   const [goingOnly, setGoingOnly] = useState(initialViewPrefs.goingOnly)
   const [ticketsOnly, setTicketsOnly] = useState(initialViewPrefs.ticketsOnly)
+  const [swipe, setSwipe] = useState(initialViewPrefs.swipe !== false)
+  const [planFor, setPlanFor] = useState(null)   // the entry the Plan sheet is open on
+  const [toast, setToast] = useState(null)       // null | { text, undo? }
   const [preset, setPresetState] = useState(loadPreset())
 
   const today = todayKey()
@@ -61,7 +65,7 @@ export default function App() {
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
 
   // Remember the last view/status/flags/sort so a reload opens back up where you left it.
-  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly }) }, [view, status, sort, goingOnly, ticketsOnly])
+  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe }) }, [view, status, sort, goingOnly, ticketsOnly, swipe])
 
   // Live-sync the palette with the guide (and other tabs) via the shared theme key.
   useEffect(() => {
@@ -195,11 +199,11 @@ export default function App() {
     }
   }
 
-  // Shared by the list rail's two quick toggles (Attended, Going) — same optimistic-update
-  // + persist + reconcile shape, just flipping a different boolean field.
-  async function toggleField(entry, field) {
+  // Shared by the list rail's two quick toggles (Attended, Going), the swipes and the Plan
+  // sheet — one optimistic-update + persist + reconcile shape for any patch of fields.
+  async function updateFields(entry, patch) {
     setSaveError('')
-    const updated = { ...entry, [field]: !entry[field] }
+    const updated = { ...entry, ...patch }
     setEntries(list => list.map(e => (e.id === entry.id ? updated : e)))
     setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: updated } : f))
     try {
@@ -209,13 +213,43 @@ export default function App() {
       setEntries(list)
       setOffline(Boolean(client.offline))
       setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: list.find(e => e.id === entry.id) || updated } : f))
+      return true
     } catch (err) {
       setSaveError(err.message || 'Could not update — reloading.')
       load()
+      return false
     }
   }
-  const toggleAttended = (entry) => toggleField(entry, 'attended')
-  const toggleGoing = (entry) => toggleField(entry, 'going')
+  const toggleAttended = (entry) => updateFields(entry, { attended: !entry.attended })
+  const toggleGoing = (entry) => updateFields(entry, { going: !entry.going })
+
+  // From the list (the ✓ rail or a swipe right), marking attended makes the row vanish
+  // off the Backlog — so it says so, with an Undo, rather than leaving you to wonder
+  // where it went. The detail view's button keeps its own visible on/off state instead.
+  const toastTimer = useRef(null)
+  function showToast(next) {
+    window.clearTimeout(toastTimer.current)
+    setToast(next)
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000)
+  }
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  function toggleAttendedFromList(entry) {
+    const attended = !entry.attended
+    updateFields(entry, { attended })
+    if (attended) {
+      showToast({
+        text: `Marked attended — ${entry.name || 'Untitled'}`,
+        undo: () => updateFields({ ...entry, attended: true }, { attended: false }),
+      })
+    }
+  }
+
+  async function savePlan(patch) {
+    const entry = planFor
+    setPlanFor(null)
+    if (!(await updateFields(entry, patch))) return
+    showToast({ text: patch.plannedDate ? `Planned — ${entry.name || 'Untitled'}` : `Plan cleared — ${entry.name || 'Untitled'}` })
+  }
 
   function onSettingsChanged() {
     setLive(isLive())
@@ -318,8 +352,10 @@ export default function App() {
               total={entries.length}
               onOpen={(e) => setFocus({ kind: 'view', entry: e })}
               onChip={filterByChip}
-              onToggleAttended={toggleAttended}
+              onToggleAttended={toggleAttendedFromList}
               onToggleGoing={toggleGoing}
+              onPlan={setPlanFor}
+              swipeEnabled={swipe}
               today={today}
               sort={sort}
               emptyMessage={emptyMessage(filtering, status, entries.length)}
@@ -340,7 +376,20 @@ export default function App() {
           onSetPreset={setPresetState}
           onClose={() => setShowSettings(false)}
           onChanged={onSettingsChanged}
+          swipe={swipe}
+          onSwipe={setSwipe}
         />
+      )}
+      {planFor && (
+        <PlanSheet entry={planFor} saving={saving} onSave={savePlan} onCancel={() => setPlanFor(null)} />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button type="button" className="toast-undo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>Undo</button>
+          )}
+        </div>
       )}
       {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={filterByChip} />}
       {showMap && (

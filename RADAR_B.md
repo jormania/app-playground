@@ -1282,3 +1282,15 @@ enough to say the selection, not the sourcing, was the failure.
 
 Nothing in `src/radar-b/` changed: `mainstream` already sinks an event within its
 day, which is the in-app equivalent of „De știut".
+
+## 28. Swipe on cards (2026-12-04)
+
+Stream cards use `src/shared/useSwipeAction.ts`, same directions as Marquee: **left
+hides** (the detail view's own Hide, synced through the Radar row, with Undo) and
+**right opens the Save-to-Wanderlist draft**. It opens the draft only, never a save,
+because Radar-B doesn't write to Wanderlist without one (`SaveSheet.jsx`). A card
+already in Wanderlist has no right action, since a second save would duplicate the
+Findings row. The card is a `<button>`, so the click that follows a swipe's pointerup is
+swallowed, and a swipe never also opens the detail. Settings → Appearance → *Swipe on
+cards* turns it off (`prefs.swipe`, default on).
+

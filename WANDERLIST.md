@@ -319,6 +319,18 @@ anything that isn't a 32-hex id is ignored rather than guessed at. An id that is
 real but absent from the list — filtered out, unsynced, or demo mode — shows a
 note offering the Notion page, whose URL is reconstructed from the id alone.
 
+## Swipe on list cards (shipped 2026-12-04)
+
+The list rows use `src/shared/useSwipeAction.ts`, with the same directions as Marquee
+and Radar-B: **right marks attended** (the row drops off the Backlog; a toast offers
+Undo, as the ✓ rail now does too), **left opens Plan** (`PlanSheet.jsx`: Planned Date,
+optional time, Going, with the editor's own "no date clears time and Going" rule).
+Attended doubles as "clear it, I'm not going": a skipped item is deliberately not told
+apart from one that was attended. A drag starting on a rail button, link or chip is a tap on that
+control, and the click that follows a swipe is swallowed, so a swipe never also opens
+the entry. Settings → Gestures turns it off; the choice is stored with the view prefs.
+The calendar agenda has no swipes.
+
 ## M5+ (parked)
 
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each

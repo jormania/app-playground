@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useSwipeAction } from '../shared/useSwipeAction'
 import { expiryLabel, daysUntil, formatMedium, formatTime, isPastExpired, isPlannedPast } from './dates.js'
 import { CheckIcon, CheckCircleIcon, ExternalIcon, HourglassIcon, CalendarIcon, TicketIcon } from './icons.jsx'
 import MetaChips from './MetaChips.jsx'
@@ -17,7 +18,139 @@ function ExpiryPill({ dateKey, today }) {
   return <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(dateKey, today)}</span>
 }
 
-export default function ListView({ entries, total, onOpen, onChip, onToggleAttended, onToggleGoing, emptyMessage, today, sort }) {
+// One list row. With swipes on (Settings → Swipe on cards, default on) it slides over a
+// reveal layer: right marks it attended — which drops it off the Backlog — and left opens
+// the Plan sheet (Planned Date, time, Going). Same directions as Marquee and Radar-B
+// (`src/shared/useSwipeAction`): right is the positive action.
+function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, onPhoto, onTickets }) {
+  const { dx, revealing, bind } = useSwipeAction({
+    disabled: !swipeEnabled,
+    onSwipeRight: () => { haptic(); onToggleAttended(e) },
+    onSwipeLeft: () => { haptic(); onPlan?.(e) },
+  })
+  // The row's own click would follow the pointerup of a swipe and open the entry on top
+  // of what the swipe just did — a drag that moved the row at all isn't a tap.
+  const dragged = useRef(false)
+
+  const rowEl = (
+    <div
+      className={`entry-row${e.attended ? ' attended' : ''}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => {
+        if (dragged.current) { dragged.current = false; return }
+        onOpen(e)
+      }}
+      onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(e) } }}
+      {...(swipeEnabled ? {
+        style: { touchAction: 'pan-y', transform: dx ? `translateX(${dx}px)` : undefined },
+        // A drag starting on a rail button, link or chip is a tap on that control.
+        onPointerDown: ev => {
+          dragged.current = false
+          if (!ev.target.closest('a, button, [data-noswipe]')) bind.onPointerDown(ev)
+        },
+        onPointerMove: bind.onPointerMove,
+        onPointerUp: ev => { if (dx !== 0) dragged.current = true; bind.onPointerUp(ev) },
+        onPointerCancel: bind.onPointerCancel,
+      } : {})}
+    >
+      <div className="row-main">
+        <div className="row-top">
+          <span className="row-name">{e.name || 'Untitled'}</span>
+          {e.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
+        </div>
+        <div className="row-badges">
+          {e.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
+          {!e.attended && e.dateExpiring && <ExpiryPill dateKey={e.dateExpiring} today={today} />}
+          {e.plannedDate && (
+            <span className={`when-pill${isPlannedPast(e, today) ? ' slipped' : ''}${e.going ? ' going' : ''}`}>
+              <CalendarIcon /> {isPlannedPast(e, today) ? 'was planned' : e.going ? 'going' : 'planned'} {formatMedium(e.plannedDate, today)}
+              {e.plannedTime ? `, ${formatTime(e.plannedTime)}` : ''}
+            </span>
+          )}
+        </div>
+        {e.description && <div className="row-excerpt">{e.description}</div>}
+        <MetaChips category={e.category} place={e.place} placeUrl={e.placeUrl} tags={e.tags} cost={e.cost} onChip={onChip} compact />
+      </div>
+      {/* A quick-check rail: Attended shows always, on or off, so it's a stable
+          landmark; Photo/Link/Tickets are situational shortcuts to that thing (photo,
+          link, ticket files); Going is a second toggle, situational (only once there's
+          a Planned Date to be going TO), distinct from the same field's checkbox in
+          the editor — this is the fast in-list path, that one's the deliberate-edit
+          path. Each toggle/status gets its own colour (green=Attended, blue=Going,
+          gold=Tickets), matched everywhere else that colour appears (pills, calendar). */}
+      <div className="row-side">
+        {e.photo && (
+          <button
+            type="button"
+            className="photo-thumb photo-thumb-sm"
+            title="Has a photo — tap to view"
+            aria-label="Open photo"
+            onClick={ev => { ev.stopPropagation(); haptic(); onPhoto(e.photo.url) }}
+          ><img src={e.photo.url} alt="" loading="lazy" /></button>
+        )}
+        {e.link && (
+          <a className="row-link" href={e.link} target="_blank" rel="noopener" title="Open link"
+             onClick={ev => { ev.stopPropagation(); haptic() }}><ExternalIcon /></a>
+        )}
+        {e.tickets?.length > 0 && (
+          <button
+            type="button"
+            className="row-tickets"
+            title={`${e.tickets.length} ticket${e.tickets.length === 1 ? '' : 's'} on file — tap to open`}
+            aria-label="Open tickets"
+            onClick={ev => {
+              ev.stopPropagation()
+              haptic()
+              // Exactly one ticket has an obvious target — open it directly. More
+              // than one has no single "the" ticket, so list them instead of
+              // jumping straight to the full entry.
+              if (e.tickets.length > 1) onTickets(e)
+              else openTickets(e, onOpen)
+            }}
+          >
+            <TicketIcon />
+          </button>
+        )}
+        {e.plannedDate && (
+          <button
+            type="button"
+            className={`row-going${e.going ? ' on' : ''}`}
+            title={e.going ? 'Going — tap to mark still deciding' : 'Still deciding — tap to mark going'}
+            aria-label={e.going ? 'Mark as still deciding' : 'Mark as going'}
+            aria-pressed={e.going}
+            onClick={ev => { ev.stopPropagation(); haptic(); onToggleGoing(e) }}
+          >
+            <CalendarIcon />
+          </button>
+        )}
+        <button
+          className={`row-check${e.attended ? ' on' : ''}`}
+          title={e.attended ? 'Mark as not attended' : 'Mark attended'}
+          aria-label={e.attended ? 'Mark as not attended' : 'Mark attended'}
+          aria-pressed={e.attended}
+          onClick={ev => { ev.stopPropagation(); haptic(); onToggleAttended(e) }}
+        >
+          <CheckIcon />
+        </button>
+      </div>
+    </div>
+  )
+
+  if (!swipeEnabled) return rowEl
+
+  return (
+    <div className="row-swipe">
+      <div className={`row-behind${revealing ? ` row-behind--${revealing}` : ''}`} aria-hidden="true">
+        <span className="row-behind-attended">{e.attended ? '↺ Not attended' : '✓ Attended'}</span>
+        <span className="row-behind-plan">Plan <CalendarIcon /></span>
+      </div>
+      {rowEl}
+    </div>
+  )
+}
+
+export default function ListView({ entries, total, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, emptyMessage, today, sort }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
 
@@ -49,94 +182,18 @@ export default function ListView({ entries, total, onOpen, onChip, onToggleAtten
         return (
         <div key={e.id}>
           {divider && <div className="past-divider"><span>past</span></div>}
-          <div
-            className={`entry-row${e.attended ? ' attended' : ''}`}
-            role="button"
-            tabIndex={0}
-            onClick={() => onOpen(e)}
-            onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(e) } }}
-          >
-            <div className="row-main">
-              <div className="row-top">
-                <span className="row-name">{e.name || 'Untitled'}</span>
-                {e.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
-              </div>
-              <div className="row-badges">
-                {e.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
-                {!e.attended && e.dateExpiring && <ExpiryPill dateKey={e.dateExpiring} today={today} />}
-                {e.plannedDate && (
-                  <span className={`when-pill${isPlannedPast(e, today) ? ' slipped' : ''}${e.going ? ' going' : ''}`}>
-                    <CalendarIcon /> {isPlannedPast(e, today) ? 'was planned' : e.going ? 'going' : 'planned'} {formatMedium(e.plannedDate, today)}
-                    {e.plannedTime ? `, ${formatTime(e.plannedTime)}` : ''}
-                  </span>
-                )}
-              </div>
-              {e.description && <div className="row-excerpt">{e.description}</div>}
-              <MetaChips category={e.category} place={e.place} placeUrl={e.placeUrl} tags={e.tags} cost={e.cost} onChip={onChip} compact />
-            </div>
-            {/* A quick-check rail: Attended shows always, on or off, so it's a stable
-                landmark; Photo/Link/Tickets are situational shortcuts to that thing (photo,
-                link, ticket files); Going is a second toggle, situational (only once there's
-                a Planned Date to be going TO), distinct from the same field's checkbox in
-                the editor — this is the fast in-list path, that one's the deliberate-edit
-                path. Each toggle/status gets its own colour (green=Attended, blue=Going,
-                gold=Tickets), matched everywhere else that colour appears (pills, calendar). */}
-            <div className="row-side">
-              {e.photo && (
-                <button
-                  type="button"
-                  className="photo-thumb photo-thumb-sm"
-                  title="Has a photo — tap to view"
-                  aria-label="Open photo"
-                  onClick={ev => { ev.stopPropagation(); haptic(); setLightboxSrc(e.photo.url) }}
-                ><img src={e.photo.url} alt="" loading="lazy" /></button>
-              )}
-              {e.link && (
-                <a className="row-link" href={e.link} target="_blank" rel="noopener" title="Open link"
-                   onClick={ev => { ev.stopPropagation(); haptic() }}><ExternalIcon /></a>
-              )}
-              {e.tickets?.length > 0 && (
-                <button
-                  type="button"
-                  className="row-tickets"
-                  title={`${e.tickets.length} ticket${e.tickets.length === 1 ? '' : 's'} on file — tap to open`}
-                  aria-label="Open tickets"
-                  onClick={ev => {
-                    ev.stopPropagation()
-                    haptic()
-                    // Exactly one ticket has an obvious target — open it directly. More
-                    // than one has no single "the" ticket, so list them instead of
-                    // jumping straight to the full entry.
-                    if (e.tickets.length > 1) setTicketsFor(e)
-                    else openTickets(e, onOpen)
-                  }}
-                >
-                  <TicketIcon />
-                </button>
-              )}
-              {e.plannedDate && (
-                <button
-                  type="button"
-                  className={`row-going${e.going ? ' on' : ''}`}
-                  title={e.going ? 'Going — tap to mark still deciding' : 'Still deciding — tap to mark going'}
-                  aria-label={e.going ? 'Mark as still deciding' : 'Mark as going'}
-                  aria-pressed={e.going}
-                  onClick={ev => { ev.stopPropagation(); haptic(); onToggleGoing(e) }}
-                >
-                  <CalendarIcon />
-                </button>
-              )}
-              <button
-                className={`row-check${e.attended ? ' on' : ''}`}
-                title={e.attended ? 'Mark as not attended' : 'Mark attended'}
-                aria-label={e.attended ? 'Mark as not attended' : 'Mark attended'}
-                aria-pressed={e.attended}
-                onClick={ev => { ev.stopPropagation(); haptic(); onToggleAttended(e) }}
-              >
-                <CheckIcon />
-              </button>
-            </div>
-          </div>
+          <EntryRow
+            e={e}
+            today={today}
+            onOpen={onOpen}
+            onChip={onChip}
+            onToggleAttended={onToggleAttended}
+            onToggleGoing={onToggleGoing}
+            onPlan={onPlan}
+            swipeEnabled={swipeEnabled}
+            onPhoto={setLightboxSrc}
+            onTickets={setTicketsFor}
+          />
         </div>
         )
       })}

@@ -311,6 +311,42 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 }
 .card:active { transform: scale(0.995); }
 
+/* Swipe: the card slides over a reveal layer (same two-layer shape as Marquee's
+   .prod__behind). Right = save to Wanderlist (accent), left = hide (danger). Each
+   hint sits under the gap its own direction opens. */
+.cardSwipe {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  /* The shadow moves to the wrapper, which clips its children. */
+  box-shadow: var(--shadow-card);
+}
+.cardSwipe > .card {
+  box-shadow: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Near-instant: tracks the finger, but smooths the snap back on release. */
+  transition: border-color var(--duration) var(--ease), transform 0.02s linear;
+}
+.cardBehind {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+.cardBehindSave, .cardBehindHide { opacity: 0; transition: opacity var(--duration) var(--ease); }
+.cardBehindSave { color: var(--color-accent); }
+.cardBehindHide { color: var(--color-danger); }
+.cardBehind--right { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.cardBehind--right .cardBehindSave { opacity: 1; }
+.cardBehind--left { background: color-mix(in srgb, var(--color-danger) 16%, transparent); }
+.cardBehind--left .cardBehindHide { opacity: 1; }
+
 /* One hairline of amber down the left edge is the whole "recommended"
    treatment — no ribbon, no colour flood. Quiet by design (RADAR_B.md §7). */
 .card.recommended { border-left: 2px solid var(--signal); }

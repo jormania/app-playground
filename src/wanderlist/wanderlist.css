@@ -447,6 +447,46 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
   transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s, opacity 0.35s; cursor: pointer;
 }
 @media (hover: hover) { .entry-row:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 10px 30px var(--shadow); } }
+/* Swipe: the row slides over a reveal layer (Marquee's .prod__behind shape). Right =
+   attended (green, the Attended colour everywhere), left = Plan (blue, the planned/going
+   colour). Each hint sits under the gap its own direction opens. */
+/* Clipped sideways only, so the desktop hover lift and its shadow still show above and
+   below; `hidden` is the fallback where the two-axis `clip` isn't supported. */
+.row-swipe { position: relative; border-radius: 14px; overflow: hidden; overflow: clip visible; }
+.row-swipe > .entry-row {
+  position: relative; user-select: none; -webkit-user-select: none;
+  /* The row's gradient is drawn over the reveal; an opaque base keeps it from showing through. */
+  background-color: var(--bg2);
+  transition: border-color 0.2s, transform 0.02s linear, box-shadow 0.2s, opacity 0.35s;
+}
+.row-behind {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; font-family: var(--sans); font-weight: 600; font-size: 0.9rem;
+}
+.row-behind-attended, .row-behind-plan { display: inline-flex; align-items: center; gap: 6px; opacity: 0; transition: opacity 0.16s; }
+.row-behind-attended { color: var(--green); }
+.row-behind-plan { color: var(--blue); }
+.row-behind--right { background: color-mix(in srgb, var(--green) 18%, transparent); }
+.row-behind--right .row-behind-attended { opacity: 1; }
+.row-behind--left { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+.row-behind--left .row-behind-plan { opacity: 1; }
+/* An attended row is dimmed by opacity; inside a swipe it would let the reveal show
+   through at rest, so dim its content instead. */
+.row-swipe > .entry-row.attended { opacity: 1; }
+.row-swipe > .entry-row.attended > * { opacity: 0.62; }
+@media (hover: hover) { .row-swipe > .entry-row.attended:hover > * { opacity: 0.85; } }
+
+.plan-name { font-family: var(--sans); color: var(--ink) !important; font-size: 1rem !important; font-weight: 600 !important; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(92vw, 480px);
+  background: var(--bg2); color: var(--ink); border: 1px solid var(--border2); border-radius: 12px;
+  padding: 10px 14px; font-family: var(--sans); font-size: 0.9rem; box-shadow: 0 10px 30px var(--shadow);
+}
+.toast > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-undo { flex-shrink: 0; background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.9rem; padding: 4px 2px; cursor: pointer; }
+
 .entry-row:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .entry-row.attended { opacity: 0.62; }
 @media (hover: hover) { .entry-row.attended:hover { opacity: 0.85; } }
