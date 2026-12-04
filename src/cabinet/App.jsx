@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { APPS } from '../apps-registry'
-import { IconButton, SegmentedControl } from '../ds'
+import { SegmentedControl } from '../ds'
 import { useTheme } from './lib/themeContext'
 import { checkInstalledApps, checkInstalledFlags, reconcileInstallFlags } from './lib/installState'
 import { newlyDeployedFiles } from './lib/deployed'
@@ -8,7 +8,7 @@ import { loadOrder, saveOrder, loadLastOpened, clearLastOpened, loadSort, saveSo
 import { matchesSearch } from './lib/search'
 import { isAndroid, isIos } from './lib/browserSupport'
 import { AppTile } from './components/AppTile'
-import { IconManual, IconPopular, IconRecent, IconReorder } from './components/icons'
+import { BrandMark, IconCheck, IconClose, IconManual, IconMoon, IconPopular, IconRecent, IconReorder, IconSearch, IconSun } from './components/icons'
 import styles from './App.module.css'
 
 // The Cabinet lists every app that has a `kind` — the Vite+React PWAs
@@ -24,10 +24,11 @@ const CABINET_APPS = APPS.filter((app) => app.kind === 'react-vite' || app.kind 
 // HTML page reusing an old deploy date shouldn't read as freshly shipped.
 const NEW_APP_FILES = newlyDeployedFiles(REACT_VITE_APPS)
 
-// Below 560px the four words can't share a row with the search box, so each
-// option shows its mark there instead. The word stays in the DOM either way —
-// visually hidden, never `display: none`, so the radio keeps its accessible
-// name at every width. A–Z is already as short as a mark and keeps its word.
+// The words fit at every phone width now that search has a row of its own; the
+// marks only take over below 360px, where four words and the reorder button
+// would not. The word stays in the DOM either way — visually hidden, never
+// `display: none`, so the radio keeps its accessible name at every width. A–Z
+// is already as short as a mark and keeps its word.
 function SortOption({ icon, children }) {
   return (
     <>
@@ -212,49 +213,85 @@ export default function App() {
   // below is useless advice to someone with nothing installed to set it on.
   const anyInstalled = REACT_VITE_APPS.some((app) => installedByManifest?.get(app.manifest) === true)
 
+  function clearSearch() {
+    setQuery('')
+    searchRef.current?.focus()
+  }
+
   return (
     <div className={styles.shell}>
       <div className={styles.content}>
-        <div className={styles.titleRow}>
-          <h1 className={styles.title}>A cabinet of small, <em>strange</em> tools.</h1>
-          <div className={styles.titleActions}>
-            <IconButton
-              size="sm"
-              aria-label={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'} (tap to switch)`}
-              title={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'}`}
-              onClick={toggle}
-            >
-              {theme === 'dark' ? '☾' : '☀'}
-            </IconButton>
+        <header className={styles.header}>
+          <div className={styles.brand}>
+            <BrandMark className={styles.brandMark} />
+            <div className={styles.brandText}>
+              <h1 className={styles.title}>The Cabinet</h1>
+              <p className={styles.tagline}>
+                <em>small, strange tools</em>
+                <span className={styles.count}> · {CABINET_APPS.length} apps</span>
+              </p>
+            </div>
           </div>
-        </div>
-
-        <div className={styles.controlsRow}>
-          <div className={styles.sortControl}>
-            <SegmentedControl size="sm" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
-          </div>
-          <IconButton
-            size="sm"
-            selected={editing}
-            disabled={sort !== 'manual'}
-            aria-label={editing ? 'Done reordering' : 'Reorder apps'}
-            title={sort !== 'manual' ? 'Switch to Manual sort to reorder' : editing ? 'Done' : 'Reorder'}
-            onClick={() => setEditing((e) => !e)}
+          <button
+            type="button"
+            className={styles.themeToggle}
+            aria-label={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'} (tap to switch)`}
+            title={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'}`}
+            onClick={toggle}
           >
-            <IconReorder />
-          </IconButton>
-          {!editing && (
-            <input
-              ref={searchRef}
-              type="search"
-              className={styles.searchInput}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery('') } }}
-              placeholder="Search"
-              aria-label="Search apps by name or tag"
-            />
+            {theme === 'dark' ? <IconMoon /> : <IconSun />}
+          </button>
+        </header>
+
+        <div className={styles.controls}>
+          {/* While reordering, search makes way for a banner of the same
+              height, so the grid doesn't jump and the mode can't be missed. */}
+          {editing ? (
+            <p className={styles.editBanner}>
+              <IconReorder className={styles.editBannerIcon} />
+              <span>Reordering. Move apps earlier or later, then tap <strong>Done</strong>.</span>
+            </p>
+          ) : (
+            <div className={styles.search}>
+              <IconSearch className={styles.searchIcon} />
+              <input
+                ref={searchRef}
+                type="search"
+                className={styles.searchInput}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery('') } }}
+                placeholder="Search apps or tags"
+                aria-label="Search apps by name or tag"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {query ? (
+                <button type="button" className={styles.searchClear} aria-label="Clear search" onClick={clearSearch}>
+                  <IconClose />
+                </button>
+              ) : (
+                <kbd className={styles.searchKbd} aria-hidden="true">/</kbd>
+              )}
+            </div>
           )}
+
+          <div className={styles.sortRow}>
+            <div className={styles.sortControl}>
+              <SegmentedControl size="sm" label="Sort apps" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
+            </div>
+            <button
+              type="button"
+              className={editing ? styles.doneButton : styles.reorderButton}
+              aria-pressed={editing}
+              disabled={sort !== 'manual'}
+              aria-label={editing ? 'Done reordering' : 'Reorder apps'}
+              title={sort !== 'manual' ? 'Switch to Manual sort to reorder' : editing ? 'Done' : 'Reorder'}
+              onClick={() => setEditing((e) => !e)}
+            >
+              {editing ? <><IconCheck /><span>Done</span></> : <IconReorder />}
+            </button>
+          </div>
         </div>
 
         {/* Launching an installed app goes through an OS-level intent, and
@@ -267,7 +304,7 @@ export default function App() {
             once — and only to someone who has an installed app to say it
             about. Dismissed for good on read. */}
         {isAndroid() && anyInstalled && !linkHintDismissed && (
-          <p className={styles.iosHint}>
+          <p className={styles.hint}>
             Android asking which app to open? <strong>Settings → Apps →</strong> the app{' '}
             <strong>→ Open by default → Open supported links</strong> stops it asking.{' '}
             <button
@@ -285,13 +322,24 @@ export default function App() {
             place that says how it's actually done, once, instead of repeating
             it on all nineteen tiles. */}
         {isIos() && (
-          <p className={styles.iosHint}>
+          <p className={styles.hint}>
             To keep an app on your home screen: open it, then <strong>Share</strong> → <strong>Add to Home Screen</strong>.
           </p>
         )}
 
+        {/* Announces the result count as the query changes; the grid itself
+            updates silently, so without this a screen-reader user typing has
+            no idea whether anything matched. */}
+        <p className={styles.srOnly} aria-live="polite">
+          {!editing && query ? `${visibleApps.length} of ${CABINET_APPS.length} apps match` : ''}
+        </p>
+
         {!editing && query && visibleApps.length === 0 ? (
-          <p className={styles.noResults}>Nothing matches "{query}".</p>
+          <div className={styles.empty}>
+            <p className={styles.emptyTitle}>Nothing matches “{query}”.</p>
+            <p className={styles.emptyHint}>Search looks at app names and tags.</p>
+            <button type="button" className={styles.emptyClear} onClick={clearSearch}>Clear search</button>
+          </div>
         ) : (
           <div className={styles.grid}>
             {visibleApps.map((app, index) => (

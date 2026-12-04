@@ -17,8 +17,8 @@ The sort bar also offers Manual (drag-reorderable, persisted), Recent
 (by last-opened), Popular (by open count), and A–Z ordering — see
 [`src/cabinet/App.jsx`](src/cabinet/App.jsx).
 
-Each tile also shows "opened Xm ago" once tapped, or "opened N× · Xm ago"
-after more than one tap — the count and timestamp Recent/Popular sort by.
+A tile's details sheet shows "Opened from the Cabinet Xm ago", with "· N
+times" after more than one tap — the count and timestamp Recent/Popular sort by.
 This only counts taps on the Cabinet's own tiles (`recordOpened` in
 [`src/cabinet/lib/storage.js`](src/cabinet/lib/storage.js)); launching an
 installed PWA from its home-screen icon bypasses the Cabinet and isn't
@@ -29,6 +29,28 @@ Built on `src/ds/`, like any new app — see the [design-system rule](CLAUDE.md)
 Its palette is lifted from `index.html`'s own warm dark/gold identity rather
 than invented separately — see the comment atop
 [`src/cabinet/App.module.css`](src/cabinet/App.module.css).
+
+## The look (2026-12 refresh)
+
+- **Palette on `:root`, not `.shell`.** The details sheet is a DS `Modal`,
+  which portals to `<body>`; with the palette scoped to `.shell` it opened in
+  the DS's stock blue. Both page colours are also the browser-chrome colours in
+  `lib/theme.js` and `cabinet.html`'s pre-paint script — keep all three in step.
+- **Marks, not emoji.** Each tile draws a mark from
+  [`components/marks.jsx`](src/cabinet/components/marks.jsx) (keyed by
+  `app.file`) on a plate whose hue comes from the registry's `iconBg`
+  ([`lib/appHue.js`](src/cabinet/lib/appHue.js) keeps the hue and clamps
+  saturation, so every plate has the same weight). A new app needs nothing
+  here: with no mark it shows its serif monogram on the same plate. Drawing one
+  later is optional — 24px box, 1.6 stroke, `currentColor`.
+- **The sheet** hides the Modal's own `<h2>` visually (it stays the accessible
+  name) because its head already shows the name; becomes a bottom sheet below
+  480px; opens long descriptions clamped to five lines with a measured "More";
+  keeps the launch button sticky at the bottom of its scroll area.
+- **No category filter or pinning**, on purpose: with ~25 apps, search over
+  names and tags already narrows the grid in a keystroke or two, and a filter
+  row would cost the phone layout its fourth row of tiles. Manual order is the
+  pinning.
 
 ## How install-detection works (and why there's no "not installed" error)
 
@@ -283,8 +305,9 @@ everything automatically.
 
 ## Search
 
-The controls row includes a single narrow `<input type="search">` (no chips,
-no suggestions) that filters the visible grid against `app.title` and
+The controls include a single `<input type="search">` (no chips, no
+suggestions; full width on a phone, with a clear button and a `/` hint where
+there's a keyboard) that filters the visible grid against `app.title` and
 `app.tags` only — deliberately not the `description`/"More" text, so a
 result only ever surfaces on a name or tag you'd actually recognize, not an
 incidental word buried in the blurb. Logic lives in

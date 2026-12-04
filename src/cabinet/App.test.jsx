@@ -266,11 +266,29 @@ describe('sort control labelling', () => {
     }
   })
 
+  it('names the sort group for assistive tech', async () => {
+    renderApp()
+    await settle()
+    expect(screen.getByRole('radiogroup', { name: 'Sort apps' })).toBeTruthy()
+  })
+
   it('hides the decorative marks from assistive tech', async () => {
     renderApp()
     await settle()
     const manual = screen.getByRole('radio', { name: 'Manual' })
     expect(manual.querySelector('[aria-hidden="true"] svg')).toBeTruthy()
+  })
+})
+
+describe('reordering mode', () => {
+  it('says so in place of search, and offers Done to leave it', async () => {
+    renderApp()
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: /reorder apps/i }))
+    expect(screen.getByText(/Reordering\./)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: /done reordering/i }))
+    expect(screen.queryByText(/Reordering\./)).toBeNull()
+    expect(screen.getByRole('searchbox')).toBeTruthy()
   })
 })
 
@@ -339,6 +357,32 @@ describe('search', () => {
     await settle()
     await userEvent.type(screen.getByRole('searchbox', { name: /search apps/i }), 'zzzznotanapp')
     expect(screen.queryAllByRole('link')).toHaveLength(0)
+  })
+
+  it('clears from its own button and hands focus back to the field', async () => {
+    renderApp()
+    await settle()
+    const box = screen.getByRole('searchbox', { name: /search apps/i })
+    await userEvent.type(box, 'zzzznotanapp')
+    await userEvent.click(screen.getAllByRole('button', { name: /clear search/i })[0])
+    expect(box.value).toBe('')
+    expect(document.activeElement).toBe(box)
+    expect(tileLabels()).toHaveLength(CABINET_APPS.length)
+  })
+
+  it('clears on Escape', async () => {
+    renderApp()
+    await settle()
+    const box = screen.getByRole('searchbox', { name: /search apps/i })
+    await userEvent.type(box, 'notion{Escape}')
+    expect(box.value).toBe('')
+  })
+
+  it('announces how many apps match', async () => {
+    renderApp()
+    await settle()
+    await userEvent.type(screen.getByRole('searchbox', { name: /search apps/i }), 'zzzznotanapp')
+    expect(screen.getByText(`0 of ${CABINET_APPS.length} apps match`).getAttribute('aria-live')).toBe('polite')
   })
 
   it('is hidden while reordering, where a filtered grid would desync the move targets', async () => {

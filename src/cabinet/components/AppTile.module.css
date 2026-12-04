@@ -1,103 +1,138 @@
-/* A compact launcher tile: icon + name, nothing else. The whole tile is a
-   tap target via a stretched <a> (see .stretchedLink), not the tile itself —
-   the corner "details" button needs to keep working independently, which a
-   <button>-as-tile wrapper couldn't do. Same solid-panel recipe as the old
-   card (real border + resting shadow, lift on hover) scaled down to a much
-   smaller footprint so a screenful reads as a grid of objects, not a list. */
+/* ── Tile ──────────────────────────────────────────────────────────────────
+   A launcher tile: plate + name, nothing else. The whole tile is a tap target
+   via a stretched <a> (see .stretchedLink), not the tile itself — the corner
+   "details" button has to keep working independently, which a <button>-as-
+   tile wrapper couldn't do.
+
+   Quieter than a card: a half-transparent surface and a hairline, so the
+   coloured plates carry the grid and the frames recede. It comes forward on
+   hover (pointer devices only — a touch screen would leave it stuck "hovered"
+   after a tap) and presses in on touch. */
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2xs);
-  padding: var(--space-sm) var(--space-2xs);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
+  border-radius: 16px;
   text-align: center;
-  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease), transform var(--duration) var(--ease);
-}
-.tile:hover {
-  border-color: var(--color-border-2);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
-.tile:active {
-  transform: translateY(0) scale(0.97);
-  box-shadow: var(--shadow-sm);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tile {
-    transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
-  }
-  .tile:hover,
-  .tile:active {
-    transform: none;
-  }
-  .qrChevron,
-  .qrChevronOpen {
-    transition: none;
+@media (hover: hover) {
+  .tile:not(.editing):hover {
+    transform: translateY(-2px);
+    background: var(--color-surface);
+    border-color: var(--color-border-2);
+    box-shadow: var(--shadow-md);
   }
 }
 
-/* Sits beneath everything (z-index 0, painted first) so a tap anywhere on
-   the tile navigates; .moreButton and .reorder are raised above it so they
-   act instead of also launching. */
+/* Pressed: a short scale-in and a darker floor, read under a thumb. */
+.tile:not(.editing):active {
+  transform: scale(0.965);
+  background: var(--color-surface-2);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+
+/* Sits beneath everything (z-index 0, painted first) so a tap anywhere on the
+   tile navigates; .moreButton and .reorder are raised above it so they act
+   instead of also launching. */
 .stretchedLink {
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: inherit;
 }
+
 .stretchedLink:focus-visible {
-  outline: 2px solid var(--color-ring);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-/* pointer-events: none so every tap here falls through to .stretchedLink
-   underneath, same as .title staying unpositioned does. (This used to also
-   carry position: relative to anchor the new/installed dots; those are gone
-   — see AppTile.jsx — but a positioned box painted after .stretchedLink
-   would sit above it in the stacking order and swallow the tap, so if
-   anything is ever absolutely positioned in here again, keep this line.) */
-.icon {
+/* ── Plate: the app's mark on its own colour ─────────────────────────────
+   Hue from the registry's iconBg (lib/appHue.js), lightness fixed per theme,
+   so every plate has the same weight. pointer-events: none so taps fall
+   through to .stretchedLink — and anything positioned in here would paint
+   above the link and swallow the tap, so keep it that way. */
+.plate,
+.detailPlate {
+  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.85%) 90%);
+  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.15%) 28%);
+  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 35% / 0.16);
   position: relative;
   pointer-events: none;
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  color: var(--plate-ink);
+  background: var(--plate-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px var(--plate-ring);
 }
 
-@media (min-width: 480px) {
-  .icon {
-    width: 48px;
-    height: 48px;
-    font-size: 22px;
-  }
+:global(:root[data-theme='dark']) .plate,
+:global(:root[data-theme='dark']) .detailPlate {
+  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.6%) 16%);
+  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.3%) 74%);
+  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 60% / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px var(--plate-ring);
 }
 
-/* Decorative stand-in for the old "New" text pill — the word still exists,
-   just moved to the detail sheet's .badge, since a text pill can't shrink
-   below a few characters and this tile has no room to spare. */
+.plate {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+}
+
+.mark {
+  width: 54%;
+  height: 54%;
+  overflow: visible;
+}
+
+/* The monogram stand-in for an app with no drawn mark yet (components/marks). */
+.mark[data-monogram] {
+  width: auto;
+  height: auto;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.9em;
+  line-height: 1;
+}
+
+.plate .mark[data-monogram] {
+  font-size: 30px;
+}
 
 .title {
   width: 100%;
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   color: var(--color-ink);
-  line-height: var(--leading-tight);
+  line-height: 1.2;
+  text-wrap: balance;
   /* Names are single words as often as not ("WhereItWent", "Kettlebell"), and
-     the line clamp below hides overflow rather than wrapping it — so without
-     this a name wider than the tile is silently truncated mid-word instead of
-     breaking onto the second line it already has room for. */
+     the clamp below hides overflow rather than wrapping it — so without this a
+     name wider than the tile is truncated mid-word instead of taking the
+     second line it has room for. */
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -105,53 +140,253 @@
   overflow: hidden;
 }
 
-@media (min-width: 480px) {
+/* ── Details control ───────────────────────────────────────────────────────
+   A small corner affordance — it opens the sheet without adding height to
+   the tile. Raised above .stretchedLink so tapping it doesn't also navigate.
+   30px, inside WCAG 2.2's 24px minimum with room; on touch screens it stays
+   at full strength, since there's no hover to reveal it. */
+.moreButton {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--color-faint);
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: color var(--duration) var(--ease), background-color var(--duration) var(--ease), opacity var(--duration) var(--ease);
+}
+
+.moreButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.moreButton:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+
+.moreButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .moreButton {
+    opacity: 0.6;
+  }
+  .tile:hover .moreButton,
+  .tile:focus-within .moreButton {
+    opacity: 1;
+  }
+}
+
+/* ── Reordering ─────────────────────────────────────────────────────────── */
+.editing {
+  gap: 7px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+.editing .plate {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
 }
 
 .reorder {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: var(--space-2xs);
+  gap: 6px;
 }
 
-/* Small, unobtrusive corner affordance rather than a persistent label — it
-   opens the detail sheet (description, stats, QR) without adding a pixel of
-   height to the tile itself. Raised above .stretchedLink (z-index 0) so
-   tapping it opens the sheet instead of also navigating. */
-.moreButton {
+.moveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-2);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.moveButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.moveButton:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.moveButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.moveButton:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ── Sizes ──────────────────────────────────────────────────────────────── */
+@media (min-width: 480px) {
+  .plate {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  .tile {
+    gap: 11px;
+    padding: 20px 10px 16px;
+    border-radius: 18px;
+  }
+
+  .plate {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+  }
+
+  .plate .mark[data-monogram] {
+    font-size: 36px;
+  }
+
+  .title {
+    font-size: 0.875rem;
+  }
+
+  .editing .plate {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease);
+  }
+  .tile:not(.editing):hover,
+  .tile:not(.editing):active {
+    transform: none;
+  }
+  .qrChevron,
+  .qrChevronOpen {
+    transition: none;
+  }
+  [role='dialog'].sheet {
+    animation: none;
+  }
+}
+
+/* ── Details sheet (DS Modal) ──────────────────────────────────────────────
+   Everything that isn't "plate + name + tap to launch" lives here. The DS
+   Modal is dressed from outside through `className`, which lands on its
+   role="dialog" element; [role='dialog'].sheet out-specifies the Modal's own
+   single-class rules whatever order the stylesheets load in. Its header (the
+   first child: the <h2> and the × button) is lifted out of the flow into the
+   corner, and the <h2> visually hidden — it stays the dialog's accessible
+   name, but the head below already shows the name beside the mark. */
+[role='dialog'].sheet {
+  max-width: 30rem;
+  padding: 0;
+  border-radius: 20px;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.sheet > :first-child {
   position: absolute;
-  z-index: 1;
-  top: 2px;
-  right: 2px;
-  opacity: 0.55;
-  transition: opacity var(--duration) var(--ease);
-}
-.tile:hover .moreButton,
-.tile:focus-within .moreButton {
-  opacity: 1;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  margin: 0;
 }
 
-/* ── Detail sheet (Modal content) ─────────────────────────────────────────
-   Everything that used to live on the card face — subtitle, description,
-   open stats, the QR code — lives here now, one tap away via .moreButton. */
+.sheet > :first-child h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheet > :first-child button {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+}
+
+.sheet > :first-child button:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.sheet > :last-child {
+  padding: 22px 22px 18px;
+}
+
+/* On a phone, a bottom sheet: anchored to the thumb's edge, the full width,
+   and clear of the home indicator. Position fixed is safe here — the Modal's
+   overlay only animates opacity, which doesn't make it a containing block. */
+@media (max-width: 480px) {
+  [role='dialog'].sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    max-height: min(86dvh, 680px);
+    padding: 0;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .sheet > :last-child {
+    padding: 20px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 .detailHead {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  gap: 14px;
+  padding-right: 36px;
+  margin-bottom: 16px;
 }
 
-.detailIcon {
-  flex-shrink: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
+.detailPlate {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+}
+
+.detailPlate .mark[data-monogram] {
+  font-size: 36px;
 }
 
 .detailMeta {
@@ -161,113 +396,172 @@
 .detailTitleRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2xs);
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .detailTitle {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-ink);
-  line-height: var(--leading-tight);
+  line-height: 1.2;
 }
 
 .badge {
   flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 8px;
+  line-height: 1;
+  padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent);
   color: var(--color-accent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 .detailSubtitle {
+  margin: 3px 0 0;
   font-size: var(--text-sm);
+  line-height: 1.4;
   color: var(--color-muted);
-  margin-top: 2px;
 }
 
 .description {
-  margin: 0 0 var(--space-sm);
-  font-size: var(--text-sm);
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
   color: var(--color-muted);
-  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+.descriptionClamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.descToggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0 0 6px;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.descToggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.descToggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .lastOpened {
-  margin: 0 0 var(--space-sm);
-  font-family: var(--font-mono);
+  margin: 8px 0 4px;
   font-size: var(--text-xs);
   color: var(--color-faint);
+}
+
+/* Sticky to the bottom of the sheet's scroll area: under a long description
+   the launch button stays in reach, then settles into place as you scroll. */
+.detailActionBar {
+  position: sticky;
+  bottom: -18px;
+  z-index: 2;
+  margin: 0 -2px;
+  padding: 12px 2px 12px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-surface) 0%, transparent), var(--color-surface) 14px);
 }
 
 .detailAction {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2xs);
+  gap: 8px;
   width: 100%;
-  padding: var(--space-sm);
-  margin-bottom: var(--space-md);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
-  border-radius: var(--radius-md);
-  transition: background var(--duration) var(--ease), border-color var(--duration) var(--ease);
-}
-.detailAction:hover {
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  border-color: var(--color-accent);
-}
-.detailAction:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--duration) var(--ease), transform 120ms var(--ease);
 }
 
-/* Disclosure for the QR handoff. Reads as a quiet row rather than a second
-   button competing with .detailAction above it — that one is the thing to
-   press, this one is a drawer. */
+.detailAction svg {
+  width: 18px;
+  height: 18px;
+}
+
+.detailAction:hover {
+  background: var(--color-accent-hover);
+}
+
+.detailAction:active {
+  transform: scale(0.985);
+}
+
+.detailAction:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Disclosure for the QR handoff: a quiet row under a hairline, a drawer
+   rather than a second button competing with the launch action above it. */
 .qrToggle {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 10px;
   width: 100%;
-  padding: var(--space-xs) var(--space-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  min-height: 44px;
+  padding: 0 2px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--color-muted);
   background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: none;
+  border-top: 1px solid var(--color-border);
   cursor: pointer;
 }
+
 .qrToggle:hover {
-  color: var(--color-text);
-  border-color: var(--color-muted);
+  color: var(--color-ink);
 }
+
 .qrToggle:focus-visible {
-  outline: 2px solid var(--color-ring);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .qrToggleIcon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
-/* Pushes the chevron to the far edge, so the row reads label-left,
-   affordance-right like any other disclosure. */
+/* Pushes the chevron to the far edge: label left, affordance right. */
 .qrToggleLabel {
   flex: 1;
   text-align: left;
@@ -280,38 +574,45 @@
   flex-shrink: 0;
   transition: transform var(--duration) var(--ease);
 }
+
 .qrChevronOpen {
   transform: rotate(180deg);
 }
 
 .qrPanel {
-  margin-top: var(--space-sm);
+  padding-top: 4px;
 }
 
+/* White in both themes: a QR needs its quiet zone to scan. */
 .qrCanvasWrap {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: fit-content;
+  margin: 0 auto 10px;
   background: #fff;
-  border-radius: var(--radius-md);
-  padding: var(--space-md);
-  margin-bottom: var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 12px;
 }
+
 .qrCanvasWrap canvas {
   display: block;
-  max-width: 100%;
-  height: auto;
+  /* qrcode writes an inline 240px size onto the canvas; drawn at that
+     resolution, shown smaller, so it stays crisp without dominating. */
+  width: 176px !important;
+  height: 176px !important;
 }
 
 .qrHint {
-  font-family: var(--font-mono);
+  margin: 0 0 2px;
   font-size: var(--text-xs);
   color: var(--color-faint);
   text-align: center;
-  margin-bottom: var(--space-2xs);
 }
 
 .qrUrl {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-muted);
@@ -319,75 +620,4 @@
   word-break: break-all;
   -webkit-user-select: all;
   user-select: all;
-}
-
-/* Phone layout: exactly 12 apps in one screen — 3 columns x 4 rows.
-   .grid is already 3 columns below 480px (App.module.css); what makes the
-   fourth row land inside the fold is giving the tile a fixed aspect ratio, so
-   its height follows the column width instead of whatever its contents happen
-   to need. That keeps the 3x4 fit proportional across phone widths rather than
-   pinned to one device's pixel height, and it's what frees the room for a much
-   larger icon and real breathing space between rows.
-
-   Content is centred rather than top-aligned because the box is now taller
-   than its contents by design. */
-@media (max-width: 479px) {
-  .tile {
-    /* width:100% is load-bearing. aspect-ratio can be satisfied in either
-       direction, and without a pinned width the tallest tile's content drove
-       the height and the ratio then inflated the WIDTH to match — 114px in a
-       101px column, overflowing the grid. Pinning width to the column makes
-       the ratio resolve the intended way: height follows width. The padding
-       below is trimmed so the contents (icon + two lines of name) fit inside
-       that computed height rather than pushing past it. */
-    width: 100%;
-    min-width: 0;
-    aspect-ratio: 5 / 6;
-    justify-content: center;
-    gap: var(--space-xs);
-    padding: var(--space-2xs);
-  }
-
-  .icon {
-    width: 68px;
-    height: 68px;
-    font-size: 34px;
-  }
-
-}
-
-/* Above the phone the grid is five columns inside an 880px column (see
-   App.module.css), so tiles land near 155px wide — noticeably larger than the
-   original 44px icon without the four-column pass's 88px, which read as
-   oversized for the same container. Two steps rather than one: between 480
-   and 768 five columns are still narrow (a 520px viewport gives ~85px tiles),
-   so the icon takes an intermediate size there and only reaches full size
-   once the columns are wide enough to hold it comfortably. */
-@media (min-width: 480px) {
-  .tile {
-    gap: var(--space-xs);
-  }
-
-  .icon {
-    width: 52px;
-    height: 52px;
-    font-size: 26px;
-  }
-}
-
-@media (min-width: 768px) {
-  .tile {
-    gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-2xs);
-  }
-
-  .icon {
-    width: 72px;
-    height: 72px;
-    font-size: 36px;
-  }
-
-  .title {
-    font-size: var(--text-xs);
-  }
 }

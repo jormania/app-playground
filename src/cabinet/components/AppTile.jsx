@@ -1,6 +1,8 @@
 import { useCallback, useId, useRef, useState } from 'react'
-import { IconButton, Modal } from '../../ds'
-import { IconArrowUp, IconArrowDown, IconMore, IconQrCode } from './icons'
+import { Modal } from '../../ds'
+import { IconArrowUp, IconArrowDown, IconArrowRight, IconDownload, IconMore, IconQrCode } from './icons'
+import { AppMark } from './marks'
+import { hueStyle } from '../lib/appHue'
 import { canInstallPwaHere, chromeIntentUrl, isAndroid, isIos, pwaLaunchIntentUrl } from '../lib/browserSupport'
 import { recordOpened } from '../lib/storage'
 import { formatRelativeTime } from '../lib/relativeTime'
@@ -65,6 +67,16 @@ import styles from './AppTile.module.css'
 // for one that isn't. That wording is also the stretched link's aria-label,
 // so screen-reader users still get the install distinction on the grid
 // itself; nothing needs an extra sr-only span to spell it out.
+// "Touch Grass · Original": the family name and its dot are held together
+// with no-break spaces, so a two-line name always wraps as "Touch Grass ·" /
+// "Original" — never with a line starting "· ", and never splitting the
+// family name differently from one sibling to the next.
+function tileTitle(title) {
+  const [family, ...rest] = title.split(' · ')
+  if (!rest.length) return title
+  return `${family.replace(/ /g, '\u00a0')}\u00a0· ${rest.join(' · ')}`
+}
+
 export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, onMoveDown, disableUp, disableDown }) {
   const isStatic = app.kind === 'static'
   const path = `/${app.file}`
@@ -115,9 +127,22 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
   const [qrUrl, setQrUrl] = useState(null)
   const qrPanelId = useId()
 
+  // Descriptions run from one sentence to a long paragraph (InFlow's fills a
+  // phone sheet on its own), so the sheet opens on the first few lines and
+  // the rest is a tap away — the launch button stays near the top. The "More"
+  // control only appears when the clamp actually hides something, measured
+  // as the paragraph attaches rather than guessed from its length.
+  const [descOpen, setDescOpen] = useState(false)
+  const [descClamped, setDescClamped] = useState(false)
+  const descId = useId()
+  const measureDesc = useCallback((node) => {
+    if (node) setDescClamped(node.scrollHeight > node.clientHeight + 1)
+  }, [])
+
   function closeDetail() {
     setDetailOpen(false)
     setQrOpen(false)
+    setDescOpen(false)
   }
   const drawQr = useCallback((canvas) => {
     if (!canvas) return
@@ -146,8 +171,10 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
     document.head.appendChild(link)
   }
 
+  const plateStyle = hueStyle(app.iconBg)
+
   return (
-    <article className={styles.tile}>
+    <article className={editing ? `${styles.tile} ${styles.editing}` : styles.tile}>
       {/* Stretched-link pattern: makes the whole tile tappable (easier on
           mobile than a small button) while staying a real <a> for keyboard/
           screen-reader users. Sits behind everything in z-order; only the
@@ -165,11 +192,14 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
         />
       )}
 
-      <div className={styles.icon} style={{ background: app.iconBg || 'var(--color-glow)' }}>
-        {app.emoji}
+      {/* The plate is decoration: the link's aria-label already names the app,
+          so the mark (an SVG, or a monogram letter) is hidden from assistive
+          tech rather than read out as a stray glyph before every name. */}
+      <div className={styles.plate} style={plateStyle} aria-hidden="true">
+        <AppMark app={app} className={styles.mark} />
       </div>
       <div className={styles.title} title={app.title}>
-        {app.title}
+        {tileTitle(app.title)}
       </div>
 
       {editing ? (
@@ -178,57 +208,88 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
               move by one position in the saved order often lands the tile
               sideways or on a different row, not literally above/below —
               "up"/"down" promised a direction the grid couldn't keep. */}
-          <IconButton size="sm" aria-label="Move earlier" disabled={disableUp} onClick={onMoveUp}>
+          <button type="button" className={styles.moveButton} aria-label="Move earlier" disabled={disableUp} onClick={onMoveUp}>
             <IconArrowUp />
-          </IconButton>
-          <IconButton size="sm" aria-label="Move later" disabled={disableDown} onClick={onMoveDown}>
+          </button>
+          <button type="button" className={styles.moveButton} aria-label="Move later" disabled={disableDown} onClick={onMoveDown}>
             <IconArrowDown />
-          </IconButton>
+          </button>
         </div>
       ) : (
         // Raised above the stretched link (see .moreButton) so tapping it
         // opens the detail sheet instead of also navigating.
-        <IconButton
-          size="sm"
+        <button
+          type="button"
           className={styles.moreButton}
           aria-label={`Details for ${app.title}`}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setDetailOpen(true) }}
         >
           <IconMore />
-        </IconButton>
+        </button>
       )}
 
-      <Modal open={detailOpen} onClose={closeDetail} title={app.title}>
+      {/* The Modal's own <h2> stays as the dialog's accessible name but is
+          visually hidden (.sheet in AppTile.module.css): the head below
+          already shows the name, beside the mark, and the sheet used to print
+          it twice. */}
+      <Modal open={detailOpen} onClose={closeDetail} title={app.title} className={styles.sheet}>
         <div className={styles.detailHead}>
-          <div className={styles.detailIcon} style={{ background: app.iconBg || 'var(--color-glow)' }}>
-            {app.emoji}
+          <div className={styles.detailPlate} style={plateStyle} aria-hidden="true">
+            <AppMark app={app} className={styles.mark} />
           </div>
           <div className={styles.detailMeta}>
             <div className={styles.detailTitleRow}>
-              <div className={styles.detailTitle}>{app.title}</div>
+              <p className={styles.detailTitle}>{app.title}</p>
               {isNew && <span className={styles.badge}>New</span>}
             </div>
-            {app.subtitle && <div className={styles.detailSubtitle}>{app.subtitle}</div>}
+            {app.subtitle && <p className={styles.detailSubtitle}>{app.subtitle}</p>}
           </div>
         </div>
 
-        {app.description && <p className={styles.description}>{app.description}</p>}
+        {app.description && (
+          <>
+            <p
+              id={descId}
+              ref={descOpen ? undefined : measureDesc}
+              className={descOpen ? styles.description : `${styles.description} ${styles.descriptionClamped}`}
+            >
+              {app.description}
+            </p>
+            {(descClamped || descOpen) && (
+              <button
+                type="button"
+                className={styles.descToggle}
+                aria-expanded={descOpen}
+                aria-controls={descId}
+                onClick={() => setDescOpen((open) => !open)}
+              >
+                {descOpen ? 'Less' : 'More'}
+              </button>
+            )}
+          </>
+        )}
 
+        {/* Taps on this Cabinet's own tiles, on this device — not launches
+            (a home-screen icon bypasses the Cabinet), so it's worded as such. */}
         {openStats?.last && (
           <p className={styles.lastOpened}>
-            opened {openStats.count > 1 ? `${openStats.count}× · ` : ''}
-            {formatRelativeTime(openStats.last)}
+            Opened from the Cabinet {formatRelativeTime(openStats.last)}
+            {openStats.count > 1 ? ` · ${openStats.count} times` : ''}
           </p>
         )}
 
-        <a
-          className={styles.detailAction}
-          href={href}
-          onClick={() => recordOpened(app.file)}
-        >
-          {actionLabel} {app.title}
-          <span aria-hidden="true">{canOfferInstall && !installed ? '⤓' : '→'}</span>
-        </a>
+        {/* Sticky to the bottom of the sheet's scroll area, so the one thing
+            to press stays in reach under a long description on a phone. */}
+        <div className={styles.detailActionBar}>
+          <a
+            className={styles.detailAction}
+            href={href}
+            onClick={() => recordOpened(app.file)}
+          >
+            {actionLabel} {app.title}
+            {canOfferInstall && !installed ? <IconDownload /> : <IconArrowRight />}
+          </a>
+        </div>
 
         <button
           type="button"

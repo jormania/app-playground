@@ -90,3 +90,73 @@ export function IconPopular(props) {
     </svg>
   )
 }
+
+// ── Header, search and sheet ────────────────────────────────────────────────
+
+export function IconSearch(props) {
+  return (
+    <svg {...base} strokeWidth={1.8} {...props} aria-hidden>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2" />
+    </svg>
+  )
+}
+
+export function IconClose(props) {
+  return (
+    <svg {...base} strokeWidth={2} {...props} aria-hidden>
+      <path d="M7 7l10 10M17 7L7 17" />
+    </svg>
+  )
+}
+
+export function IconSun(props) {
+  return (
+    <svg {...base} {...props} aria-hidden>
+      <circle cx="12" cy="12" r="3.8" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </svg>
+  )
+}
+
+export function IconMoon(props) {
+  return (
+    <svg {...base} {...props} aria-hidden>
+      <path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6.1 6.1 0 0 0 9.6 9.6z" />
+    </svg>
+  )
+}
+
+export function IconArrowRight(props) {
+  return (
+    <svg {...base} strokeWidth={2} {...props} aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+export function IconDownload(props) {
+  return (
+    <svg {...base} strokeWidth={2} {...props} aria-hidden>
+      <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+    </svg>
+  )
+}
+
+export function IconCheck(props) {
+  return (
+    <svg {...base} strokeWidth={2.2} {...props} aria-hidden>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
+// The Cone of Cold snowflake — same three strokes as public/cabinet-logo.svg,
+// redrawn in currentColor so it follows the theme's gold.
+export function BrandMark(props) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinecap="round" {...props} aria-hidden>
+      <path d="M32 13v38M48 22L16 42M48 42L16 22" />
+    </svg>
+  )
+}
