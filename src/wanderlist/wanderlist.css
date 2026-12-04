@@ -883,7 +883,9 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
 .tickets-pill svg { font-size: 12px; }
 
 /* ── Share feedback (clipboard-copy fallback status, next to the Share… button) ── */
-.share-status { font-family: var(--mono); font-size: 0.72rem; color: var(--green); }
+/* Short labels are the narrow-screen variant; see the 560px block. */
+.lbl-short { display: none; }
+.share-status { display: block; margin-top: 8px; font-family: var(--mono); font-size: 0.72rem; color: var(--green); }
 .share-status.err { color: var(--red); }
 
 /* ── Empty & loading ── */
@@ -912,9 +914,19 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
   .btn-today span { display: none; }
   .btn-today { padding: 8px 10px; }
   .search-wrap { max-width: none; }
-  /* Keep Open link / Open in Maps / Share… on one row at narrow widths. */
-  .ev-links { gap: 6px 8px; }
-  .ev-links .btn-sm { padding: 6px 9px; font-size: 0.71rem; gap: 5px; }
+  /* All four actions on one row, sharing it equally, with one-word labels (the full
+     name stays in aria-label). Four full labels needed ~490px. */
+  .ev-links { gap: 6px; flex-wrap: nowrap; }
+  .ev-links .btn-sm { flex: 1 1 0; justify-content: center; min-width: 0; padding: 7px 6px; font-size: 0.74rem; gap: 5px; white-space: nowrap; }
+  .ev-links .btn-sm svg { flex-shrink: 0; }
+  .ev-links .lbl-full { display: none; }
+  .ev-links .lbl-short { display: inline; }
+  /* Back · Edit · Plan · Mark attended on one row: Back is its arrow alone here. */
+  .detail-head { flex-wrap: nowrap; gap: 6px; }
+  .detail-nav { gap: 6px; }
+  .detail-head .btn { padding: 8px 12px; font-size: 0.8rem; gap: 6px; white-space: nowrap; }
+  .detail-head .btn-back { padding: 8px 10px; }
+  .detail-head .btn-back .lbl-full { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
