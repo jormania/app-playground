@@ -448,6 +448,21 @@ kept (one added, below). Tests: `offlineSync.test.js`, `sync.ui.test.jsx`,
 - **Toolbar** fits one row again at 360 px: it was 2 px too wide and wrapped the view
   switcher onto its own row.
 
+### Item view sections (2026-12-04)
+
+The open item reads top to bottom as **title → dates → photo → body → a labelled panel**
+(Source, Tags, Where, Tickets), each section shown only when it has something in it.
+Presentation only (`sections.js`, pure and tested), so Notion still holds one
+Description and one Place:
+- **Source** is Radar-B's `📡 Via … — …` footer, lifted off the end of the Description
+  (exact format: `withProvenance` in `src/radar-b/wanderlist.js`; change both together).
+  The editor still shows and saves it as part of the Description.
+- **Body** is the rest of the Description, one paragraph per blank-line block.
+- **Tags** holds cost (never on `free`), category and tags; each still filters the list.
+- **Where** shows the venue (before the first comma) over the address, opens Maps, and
+  keeps "Everything here" for the place filter. A place that starts with a street
+  (Strada, Bd., Calea…) or a number is shown whole as the address.
+
 ## M5+ (parked)
 
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each
