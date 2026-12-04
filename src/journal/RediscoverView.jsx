@@ -5,6 +5,8 @@ import { chipToken } from './search.js'
 import { echoesInSlices, describeReason } from './connections.js'
 import { seeded, randomDelight, thisMonthBefore, forgotten, recentlyOpened, motifs, observations, span } from './rediscover.js'
 import PhotoImg from './PhotoImg.jsx'
+import TagMotifModal from './TagMotifModal.jsx'
+import { getLastTagging } from './bulkTag.js'
 
 // Ways back into older delights that don't depend on remembering what to search for.
 // A commonplace book is reread, not only written; this page is for the rereading.
@@ -43,7 +45,7 @@ function Section({ id, title, children, action }) {
   )
 }
 
-export default function RediscoverView({ entries, index, onOpen, onSearch, onStale }) {
+export default function RediscoverView({ entries, index, onOpen, onSearch, onStale, onWritten }) {
   const today = todayKey()
   // Today's picks are seeded by the date: they hold through the day. "Another" draws
   // freely and is not remembered.
@@ -59,6 +61,9 @@ export default function RediscoverView({ entries, index, onOpen, onSearch, onSta
   const themes = useMemo(() => motifs(entries), [entries])
   const notes = useMemo(() => observations(entries, { today }), [entries, today])
 
+  // Turning a recurring word into a tag (TagMotifModal): { word } or { undo }.
+  const [tagging, setTagging] = useState(null)
+  const [lastRun, setLastRun] = useState(() => getLastTagging())
   const [echoList, setEchoList] = useState(() => (index && echoCache.get(index)) || null)
   useEffect(() => {
     if (!index) return undefined
@@ -136,20 +141,45 @@ export default function RediscoverView({ entries, index, onOpen, onSearch, onSta
       {themes.length > 0 && (
         <Section id="motifs" title="What keeps coming back">
           <div className="rd-motifs">
-            {themes.map(m => (
-              <button
-                key={`${m.kind}-${m.label}`}
-                type="button"
-                className={`chip ${m.kind === 'tag' ? 'tag' : 'word'}`}
-                onClick={() => onSearch(m.kind === 'tag' ? chipToken('tags', m.label) : m.label)}
-                title={`${m.count} delights, ${span(m.first, m.last)}`}
-              >
-                {m.kind === 'tag' ? `#${m.label}` : m.label} · {m.count}
-              </button>
-            ))}
+            {themes.map(m => {
+              const chip = (
+                <button
+                  key={`${m.kind}-${m.label}`}
+                  type="button"
+                  className={`chip ${m.kind === 'tag' ? 'tag' : 'word'}`}
+                  onClick={() => onSearch(m.kind === 'tag' ? chipToken('tags', m.label) : m.label)}
+                  title={`${m.count} delights, ${span(m.first, m.last)}`}
+                >
+                  {m.kind === 'tag' ? `#${m.label}` : m.label} · {m.count}
+                </button>
+              )
+              if (m.kind === 'tag') return chip
+              return (
+                <span key={`word-${m.label}`} className="rd-motif-pair">
+                  {chip}
+                  <button type="button" className="rd-tag-it" onClick={() => setTagging({ word: m.label })} aria-label={`Make “${m.label}” a tag`} title="Make it a tag…">+#</button>
+                </span>
+              )
+            })}
           </div>
-          <p className="rd-quiet">Your tags, and words that recur across different months. Tap one to read them together.</p>
+          <p className="rd-quiet">Your tags, and words that recur across different months. Tap one to read them together; <b>+#</b> makes a word a tag on the delights you choose.</p>
+          {lastRun && (
+            <p className="rd-quiet">
+              Last tagging: #{lastRun.tag} on {lastRun.ids.length} {lastRun.ids.length === 1 ? 'delight' : 'delights'}.{' '}
+              <button type="button" className="hint-btn" onClick={() => setTagging({ undo: lastRun })}>Undo…</button>
+            </p>
+          )}
         </Section>
+      )}
+
+      {tagging && (
+        <TagMotifModal
+          word={tagging.word}
+          undo={tagging.undo || null}
+          entries={entries}
+          onWritten={() => { setLastRun(getLastTagging()); onWritten?.() }}
+          onClose={() => { setTagging(null); setLastRun(getLastTagging()) }}
+        />
       )}
 
       {notes.length > 0 && (

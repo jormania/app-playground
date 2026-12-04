@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import './journal.css'
-import { getClient, isLive, clearDraft, saveDraft, listDrafts, discardDraft, markSeen, clearEditDraft, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
+import { getClient, isLive, clearDraft, saveDraft, listDrafts, discardDraft, markSeen, clearEditDraft, getSavedSearches, saveSearch, removeSavedSearch, isSavedSearch, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
 import { writeReminderState, previewFromQuery } from './reminders.js'
 import { todayKey, findByDate, sortByDateDesc } from './dates.js'
 import { filterEntries, parseQuery, chipToken, addToken } from './search.js'
 import { downloadJournal } from './exportHtml.js'
-import { buildIndex } from './connections.js'
+import { downloadMarkdown, downloadJson } from './exportText.js'
+import { useConnectionIndex } from './useConnectionIndex.js'
 import { thread } from './rediscover.js'
 import { foldText } from '../shared/text'
 import MenuBar from './MenuBar.jsx'
@@ -14,6 +15,8 @@ import CalendarView from './CalendarView.jsx'
 import YearView from './YearView.jsx'
 import RediscoverView from './RediscoverView.jsx'
 import SyncBanner from './SyncBanner.jsx'
+import ExportModal from './ExportModal.jsx'
+import SavedSearches from './SavedSearches.jsx'
 import EntryView from './EntryView.jsx'
 import EntryEditor from './EntryEditor.jsx'
 import SettingsModal from './SettingsModal.jsx'
@@ -51,6 +54,8 @@ export default function App() {
   // An edit Notion refused because the page changed elsewhere: { remote }.
   const [conflict, setConflict] = useState(null)
   const [exportStatus, setExportStatus] = useState(null) // null | { busy, text }
+  const [showExport, setShowExport] = useState(false)
+  const [saved, setSaved] = useState(() => getSavedSearches())
 
   // Apply <html data-theme> + mobile bar colour and persist whenever the preset changes.
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
@@ -159,8 +164,9 @@ export default function App() {
   }, [load])
 
   const filtered = useMemo(() => filterEntries(entries, query, scope), [entries, query, scope])
-  // Connections are rebuilt only when the entries change (a few ms per hundred delights).
-  const index = useMemo(() => buildIndex(entries), [entries])
+  // Connections are rebuilt only when the entries change; deferred to idle time on a very
+  // long journal (useConnectionIndex).
+  const index = useConnectionIndex(entries)
   // A query that is exactly one #tag or one @person gets a thread card over the list.
   const threadInfo = useMemo(() => {
     const q = parseQuery(query)
@@ -350,8 +356,18 @@ export default function App() {
   // Export reads the photos afresh: Notion's links expire within the hour, so the list is
   // refreshed first when online, and the photos are fetched a couple at a time (the relay
   // allows 20 requests in 10 s). Progress shows in the status line under the bar.
-  async function handleExport() {
+  async function handleExport(kind = 'html') {
     if (exportStatus?.busy) return
+    // Markdown and JSON are built from what is on screen: no requests, done at once.
+    if (kind === 'markdown' || kind === 'json') {
+      try {
+        const r = kind === 'markdown' ? downloadMarkdown(entries) : downloadJson(entries)
+        setExportStatus({ busy: false, text: `Exported ${r.entries} ${r.entries === 1 ? 'delight' : 'delights'} as ${kind === 'markdown' ? 'Markdown' : 'JSON'}. Photos are named in it; the HTML export keeps the pictures.` })
+      } catch (err) {
+        setExportStatus({ busy: false, text: `Export failed: ${err?.message || 'unknown error'}` })
+      }
+      return
+    }
     setExportStatus({ busy: true, text: 'Preparing export…' })
     try {
       let list = entries
@@ -397,7 +413,7 @@ export default function App() {
         onScope={setScope}
         onToday={openToday}
         onStats={() => setShowStats(true)}
-        onExport={handleExport}
+        onExport={() => setShowExport(true)}
         onSettings={() => setShowSettings(true)}
         themeMode={modeOf(preset)}
         themeName={presetById(preset).name}
@@ -428,6 +444,9 @@ export default function App() {
           {searching && !focus && view === 'list' && (
             <p className="search-hint">
               <code>#tag</code> <code>@person</code> <code>"exact phrase"</code> <code>-not</code> <code>year:2025</code> <code>after:2025-03</code> <code>before:2025-09</code> — combine freely
+              {isSavedSearch(query, scope)
+                ? <button type="button" className="hint-btn" aria-pressed="true" onClick={() => setSaved(removeSavedSearch(query, scope))}>Saved · forget it</button>
+                : <button type="button" className="hint-btn" aria-pressed="false" onClick={() => setSaved(saveSearch(query, scope))}>Save this search</button>}
             </p>
           )}
 
@@ -470,7 +489,7 @@ export default function App() {
               position={pager?.position}
               count={pager?.count}
               onGo={(e) => setFocus({ kind: 'view', entry: e })}
-              paging={!showSettings && !showStats && !onThisDay}
+              paging={!showSettings && !showStats && !showExport && !onThisDay}
             />
           ) : loading && entries.length === 0 ? (
             // Only the first load shows a placeholder. A refresh (tab regained focus,
@@ -478,6 +497,8 @@ export default function App() {
             // reset the scroll and flashed the whole page.
             <div className="loading"><p>Gathering your delights…</p></div>
           ) : view === 'list' ? (
+            <>
+            {!searching && <SavedSearches saved={saved} onRun={(s) => { setScope(s.scope || 'all'); setQuery(s.query); listScrollRef.current = 0 }} onRemove={(s) => setSaved(removeSavedSearch(s.query, s.scope))} />}
             <ListView
               entries={filtered}
               total={entries.length}
@@ -492,6 +513,7 @@ export default function App() {
               threadLabel={threadInfo?.label}
               onStale={onStalePhoto}
             />
+            </>
           ) : view === 'rediscover' ? (
             <RediscoverView
               entries={entries}
@@ -499,6 +521,7 @@ export default function App() {
               onOpen={(e, order) => openView(e, order)}
               onSearch={searchFor}
               onStale={onStalePhoto}
+              onWritten={load}
             />
           ) : view === 'calendar' ? (
             <CalendarView
@@ -530,6 +553,7 @@ export default function App() {
           onChanged={onSettingsChanged}
         />
       )}
+      {showExport && <ExportModal count={entries.length} onExport={handleExport} onClose={() => setShowExport(false)} />}
       {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={filterByChip} />}
       {onThisDay && <OnThisDayModal entries={entries} dateKey={onThisDay} onClose={() => setOnThisDay(null)} />}
     </>

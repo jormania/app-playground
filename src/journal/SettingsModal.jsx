@@ -6,7 +6,9 @@ import {
   getRemindersEnabled, setRemindersEnabled,
   getRemindersNudge, setRemindersNudge,
   getRemindersOnThisDay, setRemindersOnThisDay,
+  getDictationEnabled, setDictationEnabled, getDictationLang, setDictationLang,
 } from './store.js'
+import { speechSupported, DICTATION_LANGS } from './voice.js'
 import { enableReminders, unregisterPeriodicSync, capabilities, notificationPermission, REMINDERS_DB } from './reminders.js'
 import { gatherDiagnostics } from '../shared/notify/diagnostics'
 import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal'
@@ -64,6 +66,9 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged 
   const [onThisDayOn, setOnThisDayOn] = useState(getRemindersOnThisDay())
   const [reminderMsg, setReminderMsg] = useState('')
   const [diag, setDiag] = useState(null)
+  const [dictationOn, setDictationOn] = useState(getDictationEnabled())
+  const [dictationLang, setDictationLangState] = useState(getDictationLang())
+  const canDictate = speechSupported()
   const caps = capabilities()
   const remindersBlocked = remindersOn && notificationPermission() === 'denied'
 
@@ -212,6 +217,32 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged 
               <p>lastNudgeSent: {diag.values.lastNudgeSent || '—'}</p>
               <p>lastOnThisDaySent: {diag.values.lastOnThisDaySent || '—'}</p>
             </div>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: 22 }}>
+          <label style={labelStyle} id="set-dictation">Dictation</label>
+          <p className="hint" style={{ marginBottom: 8 }}>
+            A <b>Dictate</b> button beside the entry, to speak a delight instead of typing it. Your
+            browser turns the speech into text using its maker’s online speech service (Google’s, in
+            Chrome), so the audio leaves this device while you dictate. This app records and keeps
+            nothing, and only adds finished phrases to the end of what you’ve written.
+          </p>
+          {canDictate ? (
+            <div className="btn-row" style={{ marginTop: 0 }}>
+              <button type="button" className="btn" aria-pressed={dictationOn}
+                onClick={() => { const next = !dictationOn; setDictationEnabled(next); setDictationOn(next) }}>
+                {dictationOn ? 'Dictation on' : 'Dictation off'}
+              </button>
+              {dictationOn && (
+                <select className="btn btn-sm" aria-label="Dictation language" value={dictationLang}
+                  onChange={e => { setDictationLang(e.target.value); setDictationLangState(e.target.value) }}>
+                  {DICTATION_LANGS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                </select>
+              )}
+            </div>
+          ) : (
+            <p className="hint">This browser can’t dictate. Chrome, Edge and Samsung Internet can.</p>
           )}
         </div>
 

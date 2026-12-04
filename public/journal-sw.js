@@ -11,7 +11,7 @@
 importScripts('/shared-notify-idb.js', '/journal-reminders-core.js');
 
 var DB = 'jod-reminders', STORE = 'kv', APP = '/journal-of-delights-react.html';
-var CACHE = 'journal-shell-v1';
+var CACHE = 'journal-shell-v2'; // v2: drops anything v1 stored outside /assets/ and the shell
 // Cache Storage is origin-wide and every app here shares one origin.
 var CACHE_PREFIX = 'journal-shell-';
 var SHELL = [APP, '/journal-of-delights.webmanifest', '/journal-icon.svg'];
@@ -45,8 +45,11 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(APP, copy); }).catch(function () {});
+        // Only a good copy of the app itself replaces the stored shell.
+        if (res && res.ok && url.pathname === APP) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(APP, copy); }).catch(function () {});
+        }
         return res;
       }).catch(function () {
         return caches.match(APP).then(function (m) { return m || caches.match(req); });
@@ -54,6 +57,12 @@ self.addEventListener('fetch', function (e) {
     );
     return;
   }
+
+  // Cache-first only for what never changes under the same name: Vite's hashed build files
+  // and the shell's own files. Anything else (analytics, an unhashed script, a page a dev
+  // server answers with its HTML fallback) goes to the network every time, so nothing is
+  // frozen at its first copy or stored under the wrong name.
+  if (url.pathname.indexOf('/assets/') !== 0 && SHELL.indexOf(url.pathname) === -1) return;
 
   e.respondWith(
     caches.match(req).then(function (hit) {
