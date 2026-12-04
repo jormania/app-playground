@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ListIcon, CalendarIcon, YearIcon, GuideIcon, GearIcon, PlusIcon, StatsIcon, ExportIcon, MoreIcon, CloseIcon, SunIcon, MoonIcon } from './icons.jsx'
 import { SCOPES } from './search.js'
+import { useBackToClose } from '../shared/useBackToClose'
 
 const GUIDE_URL = '/journal-of-delights-guide.html'
 const VIEWS = [
@@ -16,6 +17,9 @@ const VIEWS = [
 export default function MenuBar({ view, onView, query, scope, onQuery, onScope, onToday, onStats, onExport, onSettings, themeMode, themeName, onCycleTheme }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [viewOpen, setViewOpen] = useState(false)
+  // An open menu is a layer too: the phone's Back closes it rather than leaving the app.
+  useBackToClose(moreOpen, () => setMoreOpen(false))
+  useBackToClose(viewOpen, () => setViewOpen(false))
   const dark = themeMode !== 'light'
 
   const actions = [

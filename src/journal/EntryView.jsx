@@ -1,13 +1,30 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatHuman, entriesOnSameDay } from './dates.js'
-import { CountIcon, BackIcon, HistoryIcon, ShareIcon, MailIcon } from './icons.jsx'
-import EntryMeta from './EntryMeta.jsx'
+import { CountIcon, BackIcon, NextIcon, HistoryIcon, ShareIcon, MailIcon, PeopleIcon, TagIcon } from './icons.jsx'
+import Lightbox from './Lightbox.jsx'
 import { shareEntry, shareByEmail } from './share.js'
+import { paragraphs } from '../shared/text'
+import { useSwipePager } from '../shared/useSwipePager'
 
-// Single-entry read view: Title, Date, the essayette, then People + Tags on one
-// line (chips tap to filter), and Word Count from Notion's formula when saved.
-export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOnThisDay }) {
+// Single-delight read view, in the grammar Wanderlist's item view settled on (which
+// came from The Long Listen): the date as a small kicker above the title, the photo
+// (tap for full size), the essayette as paragraphs, then each fact under its own small
+// capitalised label — People, Tags — each only when it has something to say. Chips
+// still filter the list. One actions row closes it: Email and Share, with one-word
+// labels on a phone, and the word count beside them.
+//
+// Header: Back + Edit sit together on the left (Back drops to its arrow on a phone);
+// On this day, when there is one, hugs the right.
+//
+// Previous/Next walk the order the delight was opened from (App.jsx's viewOrder): a
+// swipe on the page, the arrow keys, or the bar fixed to the foot of the screen.
+// Shared gesture and motion: src/shared/useSwipePager; this file draws the bar.
+export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOnThisDay, prev, next, position, count, onGo, paging = true }) {
   const pastCount = useMemo(() => entriesOnSameDay(entries, entry.date).length, [entries, entry.date])
+  const paras = paragraphs(entry.entry)
+  const people = entry.people || []
+  const tags = entry.tags || []
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   // Only surfaced after the OS share sheet isn't available and we copied to
   // the clipboard instead — the native sheet already gives its own feedback.
   const [shareStatus, setShareStatus] = useState(null) // null | 'copied' | 'copied-photo' | 'error'
@@ -16,6 +33,24 @@ export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOn
   // signals it happened.
   const [emailPhotoCopied, setEmailPhotoCopied] = useState(false)
   const [emailBusy, setEmailBusy] = useState(false)
+
+  // Moving to another delight lands on its title, so a keyboard or screen-reader user
+  // starts reading the new one at the top (not on a pager button at the far end).
+  const titleRef = useRef(null)
+  const shownId = useRef(entry.id)
+  useEffect(() => {
+    if (shownId.current === entry.id) return
+    shownId.current = entry.id
+    setLightboxOpen(false)
+    setShareStatus(null)
+    setEmailPhotoCopied(false)
+    titleRef.current?.focus({ preventScroll: true })
+  }, [entry.id])
+  const { ref: pageRef, dx, style: pageStyle, bind, go } = useSwipePager({
+    onPrev: prev && onGo ? () => onGo(prev) : null,
+    onNext: next && onGo ? () => onGo(next) : null,
+    disabled: !paging || lightboxOpen,
+  })
 
   async function handleShare() {
     setShareStatus(null)
@@ -52,45 +87,66 @@ export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOn
     }
     window.location.href = mailto
   }
+
+  const chip = (kind, value) => onChip
+    ? <button key={value} type="button" className={`chip ${kind}`} onClick={() => onChip(kind === 'person' ? 'people' : 'tags', value)} title={`Filter by ${value}`}>{value}</button>
+    : <span key={value} className={`chip ${kind}`}>{value}</span>
+
   return (
-    <article className="entry-view">
-      <div className="editor-head">
-        <button className="btn-ghost" onClick={onBack}><BackIcon /> back</button>
+    <>
+    <article className={`entry-view${prev || next ? ' has-pager' : ''}${dx ? ' is-paging' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
+      <div className="detail-head">
+        <div className="detail-nav">
+          <button className="btn btn-back" onClick={onBack} aria-label="Back"><BackIcon /> <span className="lbl-full">Back</span></button>
+          <button className="btn" onClick={() => onEdit(entry)} title="Edit this delight">Edit</button>
+        </div>
         {pastCount > 0 && (
-          <button className="btn btn-sm" onClick={() => onOnThisDay(entry.date)} title="Past delights from this day">
+          <button className="btn" onClick={() => onOnThisDay(entry.date)} title="Past delights from this day">
             <HistoryIcon /> On this day
           </button>
         )}
       </div>
-      <div className="ev-date" style={{ marginTop: 14 }}>
+
+      {/* The kicker: when it was noticed, above what it was. */}
+      <p className="ev-kicker">
         {formatHuman(entry.date)}
         {entry.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
-      </div>
-      <h1>{entry.title || 'untitled'}</h1>
+      </p>
+      <h1 ref={titleRef} tabIndex={-1}>{entry.title || 'untitled'}</h1>
 
       {entry.photo && (
-        <div className="entry-photo">
-          <div className="photo-thumb photo-thumb-plain">
+        <div className="entry-photo" data-no-swipe>
+          <button type="button" className="photo-thumb photo-thumb-plain" onClick={() => setLightboxOpen(true)} title="View full size">
             <img src={entry.photo.url} alt="" />
-          </div>
+          </button>
         </div>
       )}
+      {lightboxOpen && entry.photo && <Lightbox src={entry.photo.url} alt={entry.title} onClose={() => setLightboxOpen(false)} />}
 
-      <div className="ev-body">{entry.entry}</div>
+      {paras.length > 0 && (
+        <div className="ev-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
+      )}
 
-      <EntryMeta people={entry.people} tags={entry.tags} onChip={onChip} />
+      {people.length > 0 && (
+        <section className="ev-section" aria-labelledby="ev-h-people">
+          <h2 className="ev-label" id="ev-h-people"><PeopleIcon /> People</h2>
+          <div className="meta-row">{people.map(p => chip('person', p))}</div>
+        </section>
+      )}
+      {tags.length > 0 && (
+        <section className="ev-section" aria-labelledby="ev-h-tags">
+          <h2 className="ev-label" id="ev-h-tags"><TagIcon /> Tags</h2>
+          <div className="meta-row">{tags.map(t => chip('tag', t))}</div>
+        </section>
+      )}
 
       <div className="ev-foot">
         {entry.wordCount != null && (
           <span className="count"><CountIcon /> {entry.wordCount} {entry.wordCount === 1 ? 'word' : 'words'}</span>
         )}
-        {shareStatus === 'copied' && <span className="share-status">Copied to clipboard</span>}
-        {shareStatus === 'copied-photo' && <span className="share-status">Copied (text + photo) to clipboard</span>}
-        {shareStatus === 'error' && <span className="share-status share-status-error">Couldn't share — try again</span>}
-        {emailPhotoCopied && <span className="share-status">Photo copied — paste it into the email</span>}
         <div className="ev-actions">
-          <button className="btn" onClick={() => onEdit(entry)}>Edit</button>
           <button
+            type="button"
             className="btn btn-sm"
             onClick={handleEmail}
             disabled={emailBusy}
@@ -98,9 +154,34 @@ export default function EntryView({ entry, entries, onBack, onEdit, onChip, onOn
           >
             <MailIcon /> {emailBusy ? 'Copying photo…' : 'Email'}
           </button>
-          <button className="btn btn-sm" onClick={handleShare}><ShareIcon /> Share</button>
+          <button type="button" className="btn btn-sm" onClick={handleShare} aria-label="Share"><ShareIcon /> <span className="lbl-full">Share…</span><span className="lbl-short">Share</span></button>
         </div>
       </div>
+      {shareStatus === 'copied' && <span className="share-status">Copied to clipboard</span>}
+      {shareStatus === 'copied-photo' && <span className="share-status">Copied (text + photo) to clipboard</span>}
+      {shareStatus === 'error' && <span className="share-status share-status-error">Couldn't share — try again</span>}
+      {emailPhotoCopied && <span className="share-status">Photo copied — paste it into the email</span>}
     </article>
+
+      {/* Fixed to the bottom of the screen, outside the article: the article moves
+          with a swipe (a transformed parent would carry a fixed child with it). */}
+      {(prev || next) && (
+        <nav className="ev-pager" aria-label="Other delights">
+          {prev
+            ? <button type="button" className="ev-pager-btn prev" onClick={() => go('prev')}>
+                <span className="ev-pager-dir"><BackIcon /> Previous</span>
+                <span className="ev-pager-name">{prev.title || formatHuman(prev.date)}</span>
+              </button>
+            : <span />}
+          {count > 1 && <span className="ev-pager-pos" aria-label={`Delight ${position} of ${count}`}>{position} / {count}</span>}
+          {next
+            ? <button type="button" className="ev-pager-btn next" onClick={() => go('next')}>
+                <span className="ev-pager-dir">Next <NextIcon /></span>
+                <span className="ev-pager-name">{next.title || formatHuman(next.date)}</span>
+              </button>
+            : <span />}
+        </nav>
+      )}
+    </>
   )
 }

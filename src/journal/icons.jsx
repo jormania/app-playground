@@ -48,6 +48,7 @@ export const ListIcon = (p) => (
 export const CalendarIcon = DateIcon
 export const PlusIcon = (p) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>)
 export const BackIcon = (p) => (<svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>)
+export const NextIcon = (p) => (<svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>)
 export const GuideIcon = (p) => (
   <svg {...base} {...p}><path d="M4 5.5A2 2 0 0 1 6 4h6v16H6a2 2 0 0 0-2 1.5z" /><path d="M20 5.5A2 2 0 0 0 18 4h-6v16h6a2 2 0 0 1 2 1.5z" /></svg>
 )

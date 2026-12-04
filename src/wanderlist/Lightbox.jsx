@@ -1,30 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { CloseIcon } from './icons.jsx'
-import { useBackToClose } from '../shared/useBackToClose'
+import { useDialog } from '../shared/useDialog'
 
 // Full-size view for an item's photo — deliberately minimal, unlike the shared Modal (no
 // title bar): just the picture, as taken, over a scrim. Ported from Journal of Delights'
 // Lightbox. Its one control, Close, takes focus on open and keeps it (Tab has nowhere
-// else to go in a modal dialog); focus returns to the thumbnail that opened it.
+// else to go in a modal dialog); focus returns to the thumbnail that opened it. Back,
+// Escape and the focus handling: src/shared/useDialog.
 export default function Lightbox({ src, alt, onClose }) {
-  // Mounted only while open: the phone's Back closes it rather than leaving the app.
-  useBackToClose(true, onClose)
+  const scrimRef = useRef(null)
   const closeRef = useRef(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-  useEffect(() => {
-    const prev = document.activeElement
-    closeRef.current?.focus()
-    function onKey(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); onCloseRef.current() }
-      else if (e.key === 'Tab') { e.preventDefault(); closeRef.current?.focus() }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('keydown', onKey); if (prev?.isConnected) prev.focus?.() }
-  }, [])
+  useDialog(scrimRef, onClose, { keysOn: 'window', initialFocus: closeRef })
 
   return (
-    <div className="lightbox-scrim" onClick={onClose} role="dialog" aria-modal="true" aria-label={alt || 'Photo'}>
+    <div ref={scrimRef} className="lightbox-scrim" onClick={onClose} role="dialog" aria-modal="true" aria-label={alt || 'Photo'}>
       <button ref={closeRef} className="icon-btn lightbox-close" onClick={onClose} aria-label="Close">
         <CloseIcon />
       </button>

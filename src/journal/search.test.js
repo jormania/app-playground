@@ -38,4 +38,9 @@ describe('filterEntries', () => {
     // "morning Mara" — tag + person on the same entry, but no single token bridges them
     expect(filterEntries(entries, 'morningmara', 'all')).toHaveLength(0)
   })
+  test('ignores diacritics on either side', () => {
+    const ro = [{ id: 'r', title: 'Pe Șoseaua Kiseleff', entry: 'castanii înfloriți', tags: [], people: ['Ioana'] }]
+    expect(filterEntries(ro, 'soseaua', 'all')).toHaveLength(1)
+    expect(filterEntries(ro, 'înfloriti', 'text')).toHaveLength(1)
+  })
 })

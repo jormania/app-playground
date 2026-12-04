@@ -9,7 +9,6 @@ export { splitPlace }
 /** { body, source } — source = { via, detail } from the Description's last line. */
 export const splitSource = splitSourceLine
 
-// Blank-line-separated paragraphs; single line breaks stay inside a paragraph.
-export function paragraphs(body) {
-  return (body || '').split(/\n[ \t]*\n+/).map(p => p.trim()).filter(Boolean)
-}
+// Blank-line-separated paragraphs; single line breaks stay inside a paragraph. Promoted
+// to src/shared/text.ts (Journal of Delights reads its entries the same way).
+export { paragraphs } from '../shared/text'
