@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fullscreenOnTap, wantsFullscreen, type FullscreenEnv } from './fullscreen'
+import { fullscreenOnTap, wantsFullscreen, fullscreenAvailable, enterFullscreen, leaveFullscreen, type FullscreenEnv } from './fullscreen'
 
 function env(opts: { coarse?: boolean; displayMode?: string; enabled?: boolean; api?: boolean } = {}) {
   const { coarse = true, displayMode = 'browser', enabled = true, api = true } = opts
@@ -94,5 +94,31 @@ describe('fullscreenOnTap', () => {
     fullscreenOnTap(e)
     expect(() => tap()).not.toThrow()
     await Promise.resolve()
+  })
+})
+
+describe('fullscreenAvailable / leaveFullscreen', () => {
+  it('is available only where the tap would apply', () => {
+    expect(fullscreenAvailable(env().e)).toBe(true)
+    expect(fullscreenAvailable(env({ displayMode: 'standalone' }).e)).toBe(false)
+    expect(fullscreenAvailable(null)).toBe(false)
+  })
+
+  it('enters at once where it applies, not where it does not', () => {
+    const a = env()
+    enterFullscreen(a.e)
+    expect(a.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' })
+    const b = env({ displayMode: 'standalone' })
+    enterFullscreen(b.e)
+    expect(b.requestFullscreen).not.toHaveBeenCalled()
+  })
+
+  it('leaves full screen when in it, and does nothing otherwise', () => {
+    const exitFullscreen = vi.fn(() => Promise.resolve())
+    leaveFullscreen({ fullscreenElement: {} as Element, exitFullscreen })
+    expect(exitFullscreen).toHaveBeenCalledTimes(1)
+    leaveFullscreen({ fullscreenElement: null, exitFullscreen })
+    expect(exitFullscreen).toHaveBeenCalledTimes(1)
+    expect(() => leaveFullscreen(null)).not.toThrow()
   })
 })

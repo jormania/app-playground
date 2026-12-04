@@ -20,6 +20,7 @@ export interface Config {
   dictionary: DictionaryKey
   smartKeyboard: boolean
   highContrast: boolean
+  fullscreen: boolean
 }
 
 const DEFAULT_CONFIG: Config = {
@@ -31,6 +32,9 @@ const DEFAULT_CONFIG: Config = {
   // `checked` straight to it, and an undefined `checked` makes that input uncontrolled
   // until first use, which React warns about the moment it becomes controlled.
   highContrast: false, // true for the blue/orange colour-vision-friendly palette
+  // Full screen on tap (src/shared/fullscreen.ts) — on by default, a switch in
+  // Settings; it only applies on a phone in a browser tab or shortcut.
+  fullscreen: true,
 }
 
 export function useConfig(): { config: Config; updateConfig: (updates: Partial<Config>) => void } {

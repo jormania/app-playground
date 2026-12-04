@@ -9,6 +9,7 @@ import {
   saveActiveSession,
   clearActiveSession,
 } from './lib/storage'
+import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 
 // Yoru's three states: the near-empty home, the running descent, and the quiet
 // close. An in-progress session resumes within the same night (see storage.js).
@@ -25,6 +26,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-yoru-palette', settings.palette ?? 'storm')
   }, [settings.palette])
+
+  // Full screen on tap unless turned off in Settings (storage.js, DEFAULT_SETTINGS).
+  useFullscreenOnTap(settings.fullscreen !== false)
 
   // On open, pick up an unfinished session from earlier this same night.
   useEffect(() => {

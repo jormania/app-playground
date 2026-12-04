@@ -210,6 +210,12 @@ in the bundle, so an import costs less than a paste.
 The only `<svg>` left in `src/lexi5/` is the pair in `App.jsx` that builds the **data-URI
 favicons** — those are not icons and must stay inline.
 
+## Full screen on tap (2026-12-04)
+
+`config.fullscreen`, on by default: on a phone in a browser tab or shortcut, the
+first tap hides Chrome's toolbar and Android's buttons (`shared/useFullscreenOnTap`).
+Settings → "Full Screen on Tap" turns it off; the toggle only shows where it applies.
+
 ## Features & Polish
 - **Crown Mode vs Infinite**: The first game played each day is the "Crown" word, which tracks its own special streak separate from infinite practice mode. The UI now intelligently displays the global session streak by default, enabling players of endless custom games to track their active win streaks continuously.
 - **Smart Keyboard**: An optional setting that adds positional memory (small dots) to yellow keys, reminding you which positions you've already tried a letter in. The dots are decorative/`aria-hidden`; every key's actual Wordle status (correct/present/absent) is exposed to assistive tech via `aria-label` regardless of this setting, since color alone doesn't reach a screen reader.

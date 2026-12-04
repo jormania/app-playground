@@ -416,6 +416,10 @@ results rather than re-deriving them:
   vede oricând" / "see it anytime", pulled out of the day stream and ranked down.
   An invented range therefore tells Gabriel to take his time about something that
   may be gone tomorrow. When only one date is attested, write that one date.
+  **An event on several stated dates** (a market on three weekends, a play on four
+  listed evenings) gets `When` = first date → **last** date, and 🔁. The end is what
+  lets Radar-B and Findings give it a deadline; without it, Mezanin Market (5–6,
+  12–13, 19–20 December) sat in Findings with no `Date Expiring`.
 - **`confirmed` means you read the event's OWN page.** A cinema programme, a
   listings aggregator or a roundup is `reported` at best. If the only evidence is
   a schedule page, and especially if the venue's own box office (Eventbook for the
@@ -578,7 +582,7 @@ incomplete run.
 **Flags:**
 - 💚 gratuit
 - 📋 rezervare/bilet necesar în avans
-- 🔁 recurent (nu e one-off — Date Expiring nu se aplică)
+- 🔁 recurent (mai multe date; Date Expiring = ultima dată anunțată, gol doar dacă nu se știe sfârșitul)
 - 📍 NEW VENUE
 
 **"De știut" needs a Radar signal, not just a digest section.** Set `Signals: mainstream`
@@ -627,7 +631,7 @@ After the digest:
 | **Category** | Backtick label din digest (`concert`, `art`, etc.) |
 | **Place** (name + address) | Adresa completă din digest, + „, București" |
 | **Map** | Google Maps search URL construit din adresa de mai sus |
-| **Date Expiring** | Data evenimentului (doar dacă e one-off, nu 🔁); pentru expoziții, data de închidere |
+| **Date Expiring** | One-off: data evenimentului. Expoziție / run: data de închidere. 🔁 cu date anunțate (ex. 3 weekenduri): **ultima** dată. Gol doar când nu se știe niciun sfârșit (ex. o seară săptămânală fără dată de final) |
 | **Planned Date** | Aceeași dată dacă e fix |
 | **Cost** | Prețul în lei dacă e menționat |
 | **Attended** | false implicit |

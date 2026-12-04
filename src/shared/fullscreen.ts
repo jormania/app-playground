@@ -10,6 +10,12 @@
 // switching apps, or the back gesture, which in Chrome leaves full screen before it
 // navigates.
 //
+// It is opt-in: an app turns it on only when its user asked for it, always behind
+// its own switch in Settings (Radar-B's off by default; KeyPath, Yoru and Lexi5 on
+// by default at the owner's ask). On by itself it read as the page
+// jumping into app mode a few taps in, with no way to stay a normal page
+// (2026-12-04).
+//
 // It does nothing when the app is already installed and standalone, on a pointer
 // that isn't touch (a desktop has the room and Escape would fight it), or where
 // the Fullscreen API is missing (iPhone Safari only has it for video).
@@ -35,6 +41,22 @@ export function wantsFullscreen(env: FullscreenEnv): boolean {
   // An installed app already has the screen. minimal-ui is left in on purpose:
   // it is exactly what Chrome's manifest-less installs run as, toolbar included.
   return !env.matchMedia('(display-mode: standalone)').matches && !env.matchMedia('(display-mode: fullscreen)').matches
+}
+
+/** Whether the option means anything here: false on a desktop, in an installed app, or without the API. */
+export function fullscreenAvailable(env: FullscreenEnv | null = defaultEnv()): boolean {
+  return Boolean(env && wantsFullscreen(env))
+}
+
+/** Enter full screen now, from inside a user gesture (the tap that turns the option on). */
+export function enterFullscreen(env: FullscreenEnv | null = defaultEnv()): void {
+  if (!env || !wantsFullscreen(env) || env.doc.fullscreenElement) return
+  env.doc.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
+}
+
+/** Leave full screen now, if the page is in it (turning the option off). */
+export function leaveFullscreen(doc: Pick<Document, 'fullscreenElement' | 'exitFullscreen'> | null = typeof document === 'undefined' ? null : document): void {
+  if (doc?.fullscreenElement && typeof doc.exitFullscreen === 'function') doc.exitFullscreen().catch(() => {})
 }
 
 /** Enter full screen on each tap that finds the page out of it. Returns a function that stops listening. */

@@ -6,6 +6,7 @@ import { DEFAULT_PROFILE_SETTINGS, ProfileRepo, type Profile, type ProfileSettin
 import { hrefOf, navigate, useRoute, type Route } from './router'
 import { indexedDbStore, type KeyValueStore } from './store'
 import { useWakeLock } from '../../shared/useWakeLock'
+import { useFullscreenOnTap } from '../../shared/useFullscreenOnTap'
 import { useReminderSync } from './reminder'
 import { WhoIsPlaying } from './screens/WhoIsPlaying'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -136,6 +137,9 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
     const timer = setTimeout(prefetchDiagnostics, 5000)
     return () => clearTimeout(timer)
   }, [])
+
+  // Full screen on tap, per the player's setting (on by default; Settings → Display).
+  useFullscreenOnTap(settings.fullscreen)
 
   // Language drives the page's own lang attribute too (screen readers, hyphenation).
   useEffect(() => {
