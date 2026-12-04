@@ -92,9 +92,9 @@ first app's tests prove the move was behaviour-preserving.
   `fullscreenAvailable()` says whether to offer that switch, `enterFullscreen()` uses
   the tap that turns it on, `leaveFullscreen()` undoes it when turned off.
   [`useFullscreenOnTap.ts`](useFullscreenOnTap.ts) is the React side: `useFullscreenOnTap(on)`
-  listens while `on` and leaves full screen when it turns off. Radar-B (off by
-  default), Yoru and Lexi5 (on by default, at the owner's ask) all go
-  through it, each with its own switch in Settings.
+  listens while `on` and leaves full screen when it turns off. Radar-B, off by
+  default, is the only user. KeyPath, Yoru and Lexi5 had it for a day
+  (2026-12-04) and the owner dropped it: no use for those apps.
 - [`haptics.ts`](haptics.ts) — `triggerHaptic(type)` for a named intent (`light`,
   `heavy`, `success`, `transition`).
 - [`mediaSession.js`](mediaSession.js) — `useMediaSession()`, which holds a silent
