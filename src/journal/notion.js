@@ -54,13 +54,25 @@ export function toEntry(page) {
   return {
     id: page?.id ?? null,
     title: richTextToPlain(titleProp.title),
-    date: props.Date?.date?.start ?? null,
+    // Day only. A Date edited in Notion can carry a time ("2026-06-23T10:00:00.000+03:00");
+    // the app is one-delight-per-day, and every date helper reads YYYY-MM-DD, so a timed
+    // date used to fall out of the calendar, the date clash check and every label.
+    date: dayOf(props.Date?.date?.start),
     tags: (props.Tags?.multi_select ?? []).map(o => o.name),
     people: (props.People?.multi_select ?? []).map(o => o.name),
     entry: richTextToPlain(props.Entry?.rich_text),
     wordCount: props['Word Count']?.formula?.number ?? null,
     photo: toPhoto(props.Photo?.files),
+    // When Notion last saw a change to the page. Read back before an update to spot an
+    // edit made elsewhere since this copy was loaded (notionClient.updateEntry).
+    editedAt: page?.last_edited_time ?? null,
   }
+}
+
+function dayOf(start) {
+  if (typeof start !== 'string') return null
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(start)
+  return m ? m[1] : null
 }
 
 // The Photo property is a Files & media column, but the app enforces "at most one

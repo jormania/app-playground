@@ -123,7 +123,7 @@ describe('createOfflineClient', () => {
     const synced = await c.sync()
     expect(synced).toBe(2)
     expect(inner.createEntry).toHaveBeenCalledOnce()
-    expect(inner.updateEntry).toHaveBeenCalledWith('real-1', expect.objectContaining({ entry: 'two' }))
+    expect(inner.updateEntry).toHaveBeenCalledWith('real-1', expect.objectContaining({ entry: 'two' }), expect.anything())
     expect(c.hasPending()).toBe(false)
   })
 
@@ -139,5 +139,84 @@ describe('createOfflineClient', () => {
     const synced = await c.sync()
     expect(synced).toBe(1)
     expect(c.hasPending()).toBe(true)
+  })
+
+  test('a refusal blocks that op only; the ones after it still sync', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db1' })
+    await c.updateEntry('real-1', { date: '2026-06-24', entry: 'one', tags: ['a,b'], people: [] })
+    await c.createEntry({ date: '2026-06-26', entry: 'two', tags: [], people: [] })
+    setOnline(true)
+    inner.updateEntry.mockRejectedValueOnce(Object.assign(new Error('Invalid multi_select'), { status: 400 }))
+    inner.createEntry.mockResolvedValue({ id: 'new-2' })
+    expect(await c.sync()).toBe(1)
+    const st = c.status()
+    expect(st.pending).toBe(1)
+    expect(st.blocked).toEqual([expect.objectContaining({ id: 'real-1', reason: 'refused', message: 'Invalid multi_select' })])
+    // A later sync skips it until the writer retries.
+    expect(await c.sync()).toBe(0)
+    expect(inner.updateEntry).toHaveBeenCalledTimes(1)
+    c.unblock(st.blocked[0].tempId)
+    inner.updateEntry.mockResolvedValueOnce({ id: 'real-1' })
+    expect(await c.sync()).toBe(1)
+    expect(c.hasPending()).toBe(false)
+  })
+
+  test('a rate limit stops the replay without blocking anything', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db1' })
+    await c.createEntry({ date: '2026-06-25', entry: 'one', tags: [], people: [] })
+    setOnline(true)
+    inner.createEntry.mockRejectedValueOnce(Object.assign(new Error('Too many requests'), { status: 429 }))
+    expect(await c.sync()).toBe(0)
+    expect(c.status()).toEqual(expect.objectContaining({ pending: 1, blocked: [], lastError: 'Too many requests' }))
+  })
+
+  test('a create that already landed (its answer was lost) is not sent twice', async () => {
+    setOnline(false)
+    const inner = { ...makeInner(), findOnDate: vi.fn() }
+    const c = createOfflineClient(inner, { databaseId: 'db1' })
+    await c.createEntry({ date: '2026-06-25', entry: 'the kettle sang ', tags: [], people: [] })
+    setOnline(true)
+    inner.findOnDate.mockResolvedValue([{ id: 'p1', date: '2026-06-25', entry: 'the kettle sang' }])
+    expect(await c.sync()).toBe(1)
+    expect(inner.createEntry).not.toHaveBeenCalled()
+    expect(c.hasPending()).toBe(false)
+  })
+
+  test('a queued create for a day another device already filled is held, not duplicated', async () => {
+    setOnline(false)
+    const inner = { ...makeInner(), findOnDate: vi.fn() }
+    const c = createOfflineClient(inner, { databaseId: 'db1' })
+    await c.createEntry({ date: '2026-06-25', entry: 'mine', tags: [], people: [] })
+    setOnline(true)
+    inner.findOnDate.mockResolvedValue([{ id: 'p1', date: '2026-06-25', entry: 'theirs' }])
+    expect(await c.sync()).toBe(0)
+    expect(inner.createEntry).not.toHaveBeenCalled()
+    const [b] = c.status().blocked
+    expect(b.reason).toBe('date-taken')
+    // Withdrawn, it comes back whole so the app can keep it as a draft.
+    expect(c.withdraw(b.tempId).entry.entry).toBe('mine')
+    expect(c.hasPending()).toBe(false)
+  })
+
+  test('a conflict on replay is held with the remote copy; forcing it writes over', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db1' })
+    const base = { id: 'real-1', date: '2026-06-24', entry: 'old', tags: [], people: [] }
+    await c.updateEntry('real-1', { ...base, entry: 'mine' }, { base })
+    setOnline(true)
+    const conflict = Object.assign(new Error('changed elsewhere'), { code: 'conflict', remote: { ...base, entry: 'theirs' } })
+    inner.updateEntry.mockRejectedValueOnce(conflict)
+    await c.sync()
+    const [b] = c.status().blocked
+    expect(b).toEqual(expect.objectContaining({ reason: 'conflict', remote: expect.objectContaining({ entry: 'theirs' }) }))
+    c.unblock(b.tempId, { force: true })
+    inner.updateEntry.mockResolvedValueOnce({ id: 'real-1' })
+    await c.sync()
+    expect(inner.updateEntry).toHaveBeenLastCalledWith('real-1', expect.objectContaining({ entry: 'mine' }), { base, force: true })
   })
 })

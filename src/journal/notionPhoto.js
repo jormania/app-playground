@@ -8,13 +8,20 @@
 // exported file). Any failure (offline, an expired signed URL, the proxy
 // itself erroring) resolves to null rather than throwing — callers treat a
 // missing photo as "just proceed without it," never an error.
-export async function fetchPhotoBlob(url) {
+//
+// The relay allows 20 calls per 10 s per visitor (api/_shared.js). A 429 is waited out
+// and retried (`retries` times, doubling from `backoffMs`) rather than read as "no photo":
+// the export used to fire every photo at once and silently lose all but the first twenty.
+export async function fetchPhotoBlob(url, { retries = 0, backoffMs = 1500, sleep = (ms) => new Promise(r => setTimeout(r, ms)) } = {}) {
   if (!url) return null
-  try {
-    const res = await fetch(`/api/notion-photo-proxy?url=${encodeURIComponent(url)}`)
-    if (!res.ok) return null
-    return await res.blob()
-  } catch {
-    return null
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`/api/notion-photo-proxy?url=${encodeURIComponent(url)}`)
+      if (res.status === 429 && attempt < retries) { await sleep(backoffMs * 2 ** attempt); continue }
+      if (!res.ok) return null
+      return await res.blob()
+    } catch {
+      return null
+    }
   }
 }

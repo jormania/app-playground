@@ -56,6 +56,21 @@ export function findByDate(entries, key) {
   return (entries || []).find(e => e && e.date === key) || null
 }
 
+// Date key → entry, for views that look up many days at once (a heatmap asks 371 times;
+// a linear find per cell made the year view slow on a long journal).
+export function byDate(entries) {
+  const map = new Map()
+  for (const e of entries || []) if (e && e.date && !map.has(e.date)) map.set(e.date, e)
+  return map
+}
+
+// The date key `days` days after (or before) `key`.
+export function shiftDay(key, days) {
+  const d = keyToDate(key)
+  if (!d) return key
+  return todayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
+
 export function hasEntryOn(entries, key) {
   return Boolean(findByDate(entries, key))
 }

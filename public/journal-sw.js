@@ -1,31 +1,76 @@
-// Journal of Delights — a dedicated, minimal service worker: notifications only. No asset
-// caching here — the app already keeps its own offline data cache in localStorage (see
-// offlineClient.js), so this worker's only job is Periodic Background Sync. Scoped to
-// /journal-of-delights-react.html (see main.jsx), so it never touches Touch Grass's
-// root-scope /sw.js. Built on the same shared foundation as the other two apps' service
-// workers (see NOTIFICATIONS.md).
-importScripts('/shared-notify-idb.js');
+// Journal of Delights service worker: an offline app shell, and the evening reminders.
+//
+// Shell: the app's data cache lives in localStorage (offlineClient.js), but until now this
+// worker cached nothing, so an installed journal opened offline to the browser's error
+// page — the guide's "it opens offline" was not true. Same pattern as wanderlist-sw.js:
+// navigations network-first with the cached page as fallback, same-origin assets
+// cache-first. Scoped to /journal-of-delights-react.html (see main.jsx), so it never
+// touches Touch Grass's root-scope /sw.js, and activate deletes only this worker's caches.
+//
+// Reminders: Periodic Background Sync, on the shared foundation (see NOTIFICATIONS.md).
+importScripts('/shared-notify-idb.js', '/journal-reminders-core.js');
 
 var DB = 'jod-reminders', STORE = 'kv', APP = '/journal-of-delights-react.html';
+var CACHE = 'journal-shell-v1';
+// Cache Storage is origin-wide and every app here shares one origin.
+var CACHE_PREFIX = 'journal-shell-';
+var SHELL = [APP, '/journal-of-delights.webmanifest', '/journal-icon.svg'];
 
-self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('install', function (e) {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (e) {
+  // The manifest always comes from the network (the stored copy only when offline), so a
+  // changed icon or name reaches Chrome's install checks at once (CLAUDE.md, "PWA icon").
+  if (new URL(e.request.url).pathname.endsWith('.webmanifest')) {
+    e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request); }));
+    return;
+  }
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // Notion's photo hosts, insights: untouched
+  if (url.pathname.indexOf('/api/') === 0) return; // live data is the app's business
+
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(APP, copy); }).catch(function () {});
+        return res;
+      }).catch(function () {
+        return caches.match(APP).then(function (m) { return m || caches.match(req); });
+      })
+    );
+    return;
+  }
+
+  e.respondWith(
+    caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.status === 200 && res.type === 'basic') {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+        }
+        return res;
+      }).catch(function () { return hit; });
+    })
+  );
+});
 
 function get(key) { return self.sharedNotifyIdb.get(DB, STORE, key); }
 function set(key, val) { return self.sharedNotifyIdb.set(DB, STORE, key, val); }
 
-function todayKey(d) {
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-}
-function atLocalTime(now, hour) {
-  var d = new Date(now);
-  d.setHours(hour, 0, 0, 0);
-  return d.getTime();
-}
-function onThisDayBody(matches) {
-  if (matches.length === 1) return 'On this day: ' + matches[0].title + ' (' + matches[0].date.slice(0, 4) + ').';
-  return 'On this day, ' + matches.length + ' delights from years past are worth a look.';
-}
 function show(body, tag) {
   return self.registration.showNotification('Journal of Delights', {
     body: body, tag: tag, icon: '/journal-icon.svg', badge: '/journal-icon.svg',
@@ -34,24 +79,16 @@ function show(body, tag) {
 
 // Two independent evening checks, each once a day: a 9pm nudge to write today's delight
 // (skipped if it's already written), and a 7pm "on this day" note (skipped entirely — no
-// notification at all — when no past year shares today's calendar day).
+// notification at all — when no past year shares today's calendar day). The decision is
+// /journal-reminders-core.js, shared with the tests.
 function maybeNotify() {
-  var now = new Date(), today = todayKey(now), nowMs = now.getTime();
+  var now = new Date(), today = self.jodRemindersCore.todayKey(now);
   return Promise.all([get('state'), get('lastNudgeSent'), get('lastOnThisDaySent')]).then(function (v) {
-    var state = v[0], lastNudge = v[1], lastOnThisDay = v[2], jobs = [];
-    if (!state || !state.enabled) return;
-
-    if (state.wantNudge !== false && nowMs >= atLocalTime(now, 21) && !state.todayLogged && lastNudge !== today) {
-      jobs.push(show('Anything catch your eye today? There’s still time to write it down.', 'jod-nudge')
-        .then(function () { return set('lastNudgeSent', today); }));
-    }
-
-    var matches = state.onThisDay || [];
-    if (state.wantOnThisDay !== false && nowMs >= atLocalTime(now, 19) && matches.length && lastOnThisDay !== today) {
-      jobs.push(show(onThisDayBody(matches), 'jod-on-this-day')
-        .then(function () { return set('lastOnThisDaySent', today); }));
-    }
-
+    var jobs = self.jodRemindersCore.due(v[0], now, { nudge: v[1], onThisDay: v[2] }).map(function (n) {
+      return show(n.body, n.tag).then(function () {
+        return set(n.kind === 'nudge' ? 'lastNudgeSent' : 'lastOnThisDaySent', today);
+      });
+    });
     return Promise.all(jobs);
   }).catch(function () {});
 }

@@ -46,15 +46,55 @@ async function sendPhotoBytes(token, uploadId, blob, filename) {
   return data
 }
 
-export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fetchImpl } = {}) {
+// "Slow down" and "try again" — a rate limit (Notion's own, or the relay's 20 calls per
+// 10 s per IP) or a passing server fault. Anything else is an answer to respect.
+export function isTransientStatus(status) {
+  return status === 429 || status === 502 || status === 503 || status === 504
+}
+
+// The content an update would overwrite. Two copies that agree here are the same delight,
+// whatever Notion's last_edited_time says (it is rounded to the minute, and a photo change
+// moves it too).
+function sameContent(a, b) {
+  const list = (x) => JSON.stringify([...(x || [])].sort())
+  return (a.title || '') === (b.title || '') && (a.date || null) === (b.date || null) &&
+    (a.entry || '') === (b.entry || '') && list(a.tags) === list(b.tags) && list(a.people) === list(b.people)
+}
+
+/** Thrown by updateEntry when the page changed in Notion since `base` was read. */
+export class ConflictError extends Error {
+  constructor(remote) {
+    super('This delight was changed elsewhere since you opened it.')
+    this.name = 'ConflictError'
+    this.code = 'conflict'
+    this.remote = remote
+  }
+}
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms))
+
+export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fetchImpl, sleep = wait, retries = 3 } = {}) {
   // fetchImpl is only an injection seam for tests; production uses global fetch.
   // version is omitted from the call unless a caller passes one, so existing
   // fetchImpl-based tests asserting exact call arguments are unaffected.
-  const call = fetchImpl
+  const once = fetchImpl
     ? (path, method, body, version) => (version === undefined
         ? fetchImpl(token, path, method, body)
         : fetchImpl(token, path, method, body, version))
     : (path, method, body, version) => proxy(token, path, method, body, version)
+  // A transient answer is retried with backoff (Notion's Retry-After when it gives one).
+  // A long journal pages through the database 100 rows a call; past ~2,000 delights the
+  // load ran into the relay's rate limit and failed outright.
+  async function call(path, method, body, version) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await once(path, method, body, version)
+      } catch (err) {
+        if (attempt >= retries || !isTransientStatus(err?.status)) throw err
+        await sleep(err.retryAfter ? err.retryAfter * 1000 : 1000 * 2 ** attempt)
+      }
+    }
+  }
 
   return {
     mode: 'live',
@@ -85,9 +125,27 @@ export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fe
       return toEntry(page)
     },
 
-    async updateEntry(id, entry) {
+    // `base` is the copy the edit started from. When given, Notion's current copy is read
+    // first and the write refused (ConflictError, carrying the remote copy) if it no longer
+    // matches — an edit made on another device, or in Notion itself, is never overwritten
+    // silently. `force` writes regardless (the writer chose "keep mine").
+    async updateEntry(id, entry, { base, force = false } = {}) {
+      if (base && !force) {
+        const current = toEntry(await call(`pages/${id}`, 'GET'))
+        if (!sameContent(current, base) && !sameContent(current, entry)) throw new ConflictError(current)
+      }
       const page = await call(`pages/${id}`, 'PATCH', { properties: toNotionProps(entry) })
       return toEntry(page)
+    },
+
+    // The delights Notion holds for one date (normally none or one). Used to tell whether a
+    // create whose answer never arrived actually landed, before sending it again.
+    async findOnDate(date) {
+      const page = await call(`databases/${databaseId}/query`, 'POST', {
+        filter: { property: 'Date', date: { equals: date } },
+        page_size: 10,
+      })
+      return (page.results || []).map(toEntry)
     },
 
     // A cheap reachability check for the settings "Test connection" button:
