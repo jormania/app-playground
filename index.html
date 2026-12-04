@@ -2,10 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Cone of Cold — a cabinet of small, strange tools built with Claude.">
-<meta name="theme-color" content="#100d0a">
+<meta name="theme-color" content="#f4eeda">
 <title>Cone of Cold</title>
+<script>
+  // The theme is shared with The Cabinet: same key, same default (light), same
+  // pre-paint step as cabinet.html, so moving between the two pages never
+  // flashes or switches. Keep in step with src/cabinet/lib/theme.js.
+  try {
+    if (localStorage.getItem('cabinet:theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', '#100d0a');
+    }
+  } catch (e) {}
+</script>
 <link rel="icon" type="image/png" href="/cone-of-cold.png">
 <!-- Social sharing -->
 <meta property="og:type" content="website">
@@ -15,426 +27,84 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --bg:         #100d0a;
-  --bg2:        #16120d;
-  --surface:    #1a150f;
-  --surface2:   #221b13;
-  --border:     #2c2419;
-  --border2:    #40362655;
-  --gold:       #e0a955;
-  --gold-soft:  #f0c987;
-  --gold-dim:   rgba(224,169,85,0.10);
-  --rose:       #cf8a73;
-  --ink:        #ece4d4;
-  --muted:      #b0a48d;
-  --faint:      #6f6450;
-  --serif:      'Instrument Serif', Georgia, serif;
-  --sans:       'Inter', system-ui, sans-serif;
-  --mono:       'JetBrains Mono', monospace;
-}
-
-html { scroll-behavior: smooth; }
-
-body {
-  font-family: var(--sans);
-  background:
-    radial-gradient(900px 500px at 78% -8%, rgba(224,169,85,0.06), transparent 60%),
-    var(--bg);
-  color: var(--ink);
-  line-height: 1.6;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: inherit; text-decoration: none; }
-::selection { background: rgba(224,169,85,0.25); color: #fff; }
-.container { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
-
-/* ── Footer ── */
-.site-footer { border-top: 1px solid var(--border); padding: 28px 0 40px; }
-.footer-inner {
-  display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
-}
-.footer-upkeep {
-  margin-top: 18px;
-  display: flex; align-items: center; justify-content: center;
-  gap: 10px 14px; flex-wrap: wrap;
-}
-.footer-upkeep img { display: block; opacity: 0.72; transition: opacity 0.18s; }
-.footer-upkeep a:hover img { opacity: 1; }
-.upkeep-line {
-  font-family: var(--mono); font-size: 12px; color: var(--faint);
-}
-.upkeep-line a { color: var(--muted); border-bottom: 1px solid var(--border); transition: color 0.18s; }
-.upkeep-line a:hover { color: var(--gold-soft); }
-.upkeep-line .waiting { color: var(--gold-soft); }
-
-/* Which build you are actually looking at. Stamped at build time, so it
-   describes this page rather than whatever main happens to be now. */
-.build-line {
-  margin-top: 10px; text-align: center;
-  font-family: var(--mono); font-size: 11.5px; color: var(--faint);
-  line-height: 1.9;
-}
-.build-line a { color: var(--muted); border-bottom: 1px solid var(--border); transition: color 0.18s; }
-/* Separators belong to the part that follows them, so a part hidden at a
-   given width takes its own dot with it instead of leaving " · · " behind.
-   Each part holds its own dot unbreakably, so the line wraps between parts
-   and never starts one with an orphaned separator. */
-.build-line .bit { white-space: nowrap; }
-.build-line .bit + .bit::before { content: "·\00a0"; color: var(--faint); }
-.build-line a:hover { color: var(--gold-soft); }
-.build-line .msg { font-style: italic; }
-.build-line .branch { color: var(--rose); font-style: normal; }
-/* The commit subject is the one part a phone can spare — the sha and the
-   gauges are what you would actually squint at on one. */
-@media (max-width: 560px) { .build-line .msg { display: none; } }
-
-/* Gauges earn colour by appearing at all — each one is hidden until it has
-   something to say, so anything gold here is worth a glance and anything
-   rose wants acting on. */
-.gauge { color: var(--gold-soft); white-space: nowrap; }
-.gauge.hot { color: var(--rose); }
-
-.footer-credit {
-  margin-top: 16px; text-align: center;
-  font-family: var(--mono); font-size: 12px; color: var(--faint);
-}
-.footer-credit a { color: inherit; transition: color 0.18s; }
-.footer-credit a:hover { color: var(--muted); }
-.logo-mark { height: 34px; width: auto; display: block; }
-
-/* ── Hero ── */
-.hero { padding: 46px 0 34px; }
-.hero-top { display: flex; justify-content: flex-end; margin-bottom: 18px; }
-.cabinet-pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 12px; color: var(--gold-soft);
-  background: var(--gold-dim); border: 1px solid rgba(224,169,85,0.35);
-  border-radius: 999px; padding: 7px 16px; white-space: nowrap;
-  transition: all 0.18s;
-}
-.cabinet-pill:hover { background: rgba(224,169,85,0.18); border-color: rgba(224,169,85,0.55); transform: translateX(2px); }
-.hero h1 {
-  font-family: var(--serif); font-weight: 400;
-  font-size: clamp(2.8rem, 7vw, 5rem); color: var(--ink);
-  line-height: 1.0; letter-spacing: -0.005em; margin-bottom: 28px; max-width: 14ch;
-}
-.hero h1 em { font-style: italic; color: var(--gold-soft); }
-.hero-desc { max-width: 580px; color: var(--muted); font-size: 17px; line-height: 1.72; font-weight: 300; }
-.hero-desc strong { color: var(--ink); font-weight: 500; }
-.collection-meta {
-  display: flex; align-items: center; gap: 12px; flex-shrink: 0; white-space: nowrap;
-  font-family: var(--mono); font-size: 12px; color: var(--faint);
-}
-.collection-meta .dot { color: var(--border2); }
-.collection-meta #result-count { color: var(--gold); font-weight: 500; white-space: nowrap; }
-
-.rule { height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
-
-/* ── Apps section ── */
-#apps { padding: 30px 0 40px; }
-
-/* ── Filter bar ── */
-.filter-bar { margin-bottom: 34px; }
-.search-row { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.search-wrap { position: relative; flex: 1; }
-.search-wrap::before {
-  content: '⌕'; position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
-  color: var(--faint); font-size: 15px; pointer-events: none;
-}
-#search {
-  width: 100%; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 999px; padding: 11px 16px 11px 40px;
-  font-family: var(--sans); font-size: 14px; color: var(--ink); outline: none;
-  transition: border-color 0.18s, box-shadow 0.18s;
-}
-#search::placeholder { color: var(--faint); }
-#search:focus { border-color: rgba(224,169,85,0.5); box-shadow: 0 0 0 3px var(--gold-dim); }
-
-#clear-btn {
-  font-family: var(--mono); font-size: 11px; color: var(--muted);
-  background: none; border: 1px solid var(--border); border-radius: 999px;
-  padding: 9px 14px; cursor: pointer; transition: all 0.18s; white-space: nowrap; display: none;
-}
-#clear-btn.visible { display: block; }
-#clear-btn:hover { color: var(--ink); border-color: var(--border2); }
-
-.tags-row { display: flex; gap: 7px; flex-wrap: wrap; }
-.tag-chip {
-  font-family: var(--mono); font-size: 11px;
-  padding: 5px 13px; border-radius: 999px;
-  border: 1px solid var(--border); background: transparent;
-  color: var(--muted); cursor: pointer; transition: all 0.18s; line-height: 1.4;
-}
-.tag-chip:hover { border-color: var(--border2); color: var(--ink); }
-.tag-chip.active {
-  background: var(--gold-dim); color: var(--gold-soft);
-  border-color: rgba(224,169,85,0.45);
-}
-.tag-chip.tag-toggle { border-style: dashed; color: var(--faint); }
-.tag-chip.tag-toggle:hover { color: var(--gold-soft); border-color: rgba(224,169,85,0.45); }
-
-/* ── Card grid ── */
-#app-list {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px;
-}
-.card {
-  position: relative;
-  background: linear-gradient(180deg, var(--surface), var(--bg2));
-  border: 1px solid var(--border);
-  border-radius: 16px; overflow: hidden;
-  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
-  animation: cardIn 0.3s ease both;
-  display: flex; flex-direction: column;
-}
-@keyframes cardIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.card::before {
-  content: ''; position: absolute; inset: 0 0 auto 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(224,169,85,0.0), transparent);
-  transition: background 0.3s;
-}
-.card:hover {
-  border-color: rgba(224,169,85,0.30);
-  box-shadow: 0 14px 50px rgba(0,0,0,0.45);
-  transform: translateY(-3px);
-}
-.card:hover::before { background: linear-gradient(90deg, transparent, rgba(224,169,85,0.6), transparent); }
-
-/* The newest app is marked, not enlarged. The ✦ Latest pill carries the
-   distinction; the card keeps every other card's footprint. It used to span the
-   full row with a bigger icon, title and body and its features already open,
-   which cost about a second card's worth of scroll to say one word. */
-.card.is-latest { border-color: rgba(224,169,85,0.28); }
-.card.is-latest::before { background: linear-gradient(90deg, transparent, rgba(224,169,85,0.45), transparent); }
-
-.card-inner { padding: 26px; display: flex; flex-direction: column; flex: 1; }
-
-.card-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
-.card-icon {
-  width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; font-size: 25px;
-  border: 1px solid var(--border2);
-}
-.card-meta { flex: 1; min-width: 0; }
-.card-title-row { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
-.card-title { font-family: var(--serif); font-size: 25px; font-weight: 400; color: var(--ink); line-height: 1.1; }
-.card-subtitle { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--muted); margin-top: 4px; }
-
-.card-version {
-  font-family: var(--mono); font-size: 10px;
-  padding: 2px 8px; border-radius: 999px;
-  background: rgba(207,138,115,0.10); color: var(--rose);
-  border: 1px solid rgba(207,138,115,0.22); white-space: nowrap;
-}
-.card-latest {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em;
-  padding: 3px 9px; border-radius: 999px; white-space: nowrap;
-  background: var(--gold-dim); color: var(--gold-soft);
-  border: 1px solid rgba(224,169,85,0.35);
-}
-.card-guide { margin-left: auto; font-size: 11px; color: var(--faint); font-family: var(--mono); transition: color 0.18s; }
-.card-guide:hover { color: var(--gold); }
-
-.card-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
-.tag {
-  font-size: 11px; font-family: var(--mono);
-  background: transparent; border: 1px solid var(--border);
-  color: var(--muted); padding: 3px 10px; border-radius: 999px;
-  cursor: pointer; transition: all 0.18s;
-}
-.tag:hover { border-color: var(--border2); color: var(--ink); }
-.tag.cat { color: var(--rose); border-color: rgba(207,138,115,0.25); }
-.tag.cat:hover { background: rgba(207,138,115,0.10); }
-.tag.active-filter { background: var(--gold-dim); border-color: rgba(224,169,85,0.45); color: var(--gold-soft); }
-
-.card-desc { font-size: 14.5px; color: var(--muted); line-height: 1.68; margin-bottom: 16px; font-weight: 300; }
-
-/* Features tucked into a native disclosure */
-.card-details { margin-bottom: 18px; }
-.card-details summary {
-  list-style: none; cursor: pointer; user-select: none;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
-  color: var(--faint); transition: color 0.18s; display: inline-flex; align-items: center; gap: 7px;
-}
-.card-details summary::-webkit-details-marker { display: none; }
-.card-details summary::before { content: '+'; color: var(--gold); font-size: 13px; width: 10px; }
-.card-details[open] summary::before { content: '–'; }
-.card-details summary:hover { color: var(--muted); }
-.card-features { list-style: none; margin-top: 14px; display: grid; gap: 9px; }
-.card-features li {
-  font-size: 13px; color: var(--muted); line-height: 1.55; font-weight: 300;
-  display: flex; gap: 10px; align-items: baseline;
-}
-.card-features li::before { content: '✦'; color: var(--gold); font-size: 9px; flex-shrink: 0; position: relative; top: -1px; }
-
-.card-footer {
-  margin-top: auto;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap;
-}
-.card-meta-row {
-  font-family: var(--mono);
-  display: flex; gap: 7px; flex-wrap: wrap; align-items: center;
-}
-.meta-chip {
-  font-size: 10px; line-height: 1.5; white-space: nowrap;
-  padding: 3px 9px; border-radius: 999px;
-  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
-}
-/* colour-coded meta chips — soft tints tuned to the warm/dark palette */
-.meta-chip.date   { color: #aec2da; background: rgba(143,166,196,0.10); border-color: rgba(143,166,196,0.28); }
-.meta-chip.stack  { color: #8fccbc; background: rgba(107,179,160,0.10); border-color: rgba(107,179,160,0.28); }
-.meta-chip.legacy { color: #d8aecb; background: rgba(192,143,180,0.10); border-color: rgba(192,143,180,0.28); }
-.card-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
-
-.btn-launch {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13.5px; font-weight: 500; padding: 8px 18px; border-radius: 999px;
-  background: var(--gold); color: #1a1206; transition: all 0.18s; white-space: nowrap;
-}
-.btn-launch:hover { background: var(--gold-soft); transform: translateX(2px); }
-
-.btn-qr {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-  background: transparent; border: 1px solid var(--border); color: var(--muted);
-  cursor: pointer; transition: all 0.18s;
-}
-.btn-qr:hover { border-color: rgba(224,169,85,0.5); color: var(--gold); background: var(--gold-dim); }
-
-/* ── QR dialog — one native <dialog>, shared and re-rendered per app rather
-   than one per card. The UA stylesheet centres/positions a shown <dialog>
-   on its own; only its inner layout is styled here. ── */
-.qr-dialog {
-  background: linear-gradient(180deg, var(--surface), var(--bg2));
-  color: var(--ink); border: 1px solid var(--border2); border-radius: 16px;
-  padding: 28px; max-width: 320px; width: calc(100% - 40px);
-  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-}
-.qr-dialog::backdrop { background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.qr-close {
-  position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: none; border: 1px solid var(--border); color: var(--muted);
-  font-size: 16px; line-height: 1; cursor: pointer; transition: all 0.18s;
-}
-.qr-close:hover { color: var(--gold); border-color: rgba(224,169,85,0.5); }
-.qr-title {
-  font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--ink);
-  margin-bottom: 18px; padding-right: 26px; line-height: 1.25;
-}
-.qr-canvas-wrap {
-  display: flex; align-items: center; justify-content: center;
-  background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px;
-}
-.qr-canvas-wrap canvas { display: block; max-width: 100%; height: auto; }
-.qr-hint { font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: center; margin-bottom: 6px; }
-.qr-url { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; word-break: break-all; -webkit-user-select: all; user-select: all; }
-
-/* ── Empty state ── */
-.empty-state {
-  grid-column: 1 / -1;
-  text-align: center; padding: 4.5rem 2rem;
-  border: 1px dashed var(--border2); border-radius: 16px;
-}
-.empty-state p { font-size: 14px; color: var(--muted); font-family: var(--serif); font-style: italic; margin-bottom: 18px; }
-.empty-clear {
-  font-family: var(--mono); font-size: 12px; color: var(--muted);
-  background: none; border: 1px solid var(--border2); border-radius: 999px;
-  padding: 8px 18px; cursor: pointer; transition: all 0.18s;
-}
-.empty-clear:hover { border-color: var(--gold); color: var(--gold); }
-
-/* ── Responsive ── */
-@media (max-width: 760px) {
-  #app-list { grid-template-columns: 1fr; gap: 18px; }
-  .hero { padding: 34px 0 26px; }
-  .card-footer { flex-direction: column; align-items: flex-start; }
-  .card-actions { width: 100%; }
-  .btn-launch { flex: 1; justify-content: center; }
-  .search-row { flex-wrap: wrap; }
-  .collection-meta { width: 100%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .card { animation: none; }
-  .card:hover, .btn-launch:hover { transform: none; }
-}
-</style>
+<!-- Inter is self-hosted (front-page.css imports src/shared/fonts/inter.css,
+     the same file The Cabinet uses); only the serif and the mono come from
+     Google, as on cabinet.html. -->
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/front-page/front-page.css">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
-<!-- ══ HERO ══════════════════════════════════════════ -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-top">
-      <a class="cabinet-pill" href="/cabinet.html">❄ Open the Cabinet ↗</a>
-    </div>
-    <h1>A cabinet of small, <em>strange</em> tools.</h1>
-    <p class="hero-desc">
-      Standalone web apps — <strong>genuinely useful tools</strong>.
-      No download, no sign-up to explore;
-      the few that remember your work just plug into accounts you already own. Pick one and step in,
-      or scan a card's QR code to open it on your phone.
-    </p>
-  </div>
-</section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- The Cone of Cold snowflake — the same three strokes as The Cabinet's
+       brand mark (public/cabinet-logo.svg), in currentColor. -->
+  <symbol id="snowflake" viewBox="0 0 64 64"><path d="M32 13v38M48 22L16 42M48 42L16 22" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></symbol>
+</svg>
 
-<div class="container"><div class="rule"></div></div>
+<header class="container site-header">
+  <a class="brand" href="/" aria-label="Cone of Cold — home">
+    <svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#snowflake"/></svg>
+    <span class="brand-name">Cone of Cold</span>
+  </a>
+  <nav class="header-nav" aria-label="Site">
+    <a class="cabinet-link" href="/cabinet.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16M10.5 7.8h3M10.5 16.2h3"/></svg>
+      <span><span class="long">The </span>Cabinet</span>
+    </a>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Theme: Light (tap to switch)" title="Theme: Light">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6.1 6.1 0 0 0 9.6 9.6z"/></svg>
+    </button>
+  </nav>
+</header>
 
-<!-- ══ APPS ══════════════════════════════════════════ -->
-<section id="apps">
-  <div class="container">
+<main>
+  <section class="container intro" aria-labelledby="page-title">
+    <h1 id="page-title">A cabinet of small, <em>strange</em> tools.</h1>
+    <p class="lede">Standalone web apps that run in your browser. No download and no sign-up to explore; the few that remember your work plug into accounts you already own.</p>
+  </section>
 
-    <!-- Filter bar -->
-    <div class="filter-bar">
-      <div class="search-row">
-        <div class="collection-meta">
-          <span id="result-count">— apps</span>
-          <span class="dot">·</span>
-          <span id="updated-meta">updated —</span>
-        </div>
-        <div class="search-wrap">
-          <input id="search" type="search" aria-label="Search apps" placeholder="Search apps, tags, descriptions…" autocomplete="off" spellcheck="false">
-        </div>
-        <button id="clear-btn">✕ clear</button>
+  <section class="container directory" id="apps" aria-labelledby="apps-heading">
+    <h2 class="sr-only" id="apps-heading">Apps</h2>
+
+    <div class="toolbar">
+      <div class="search" id="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input id="search" type="search" aria-label="Search apps" placeholder="Search apps, tags, descriptions" autocomplete="off" spellcheck="false">
+        <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
       </div>
-      <div class="tags-row" id="tags-row"></div>
+      <p class="result-meta">
+        <span id="result-count" role="status">— apps</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span id="updated-meta">updated —</span>
+        <button type="button" class="clear-filters" id="clear-btn" hidden>Clear filters</button>
+      </p>
     </div>
 
-    <!-- Card grid -->
+    <div class="tags-row" id="tags-row" role="group" aria-label="Filter by tag"></div>
+
     <div id="app-list"></div>
+  </section>
+</main>
 
-  </div>
-</section>
-
-<!-- ══ QR DIALOG ═════════════════════════════════════════
-     One shared dialog, reused for every card (not one per app) — its
-     content is (re)rendered each time it's opened. ══ -->
-<dialog id="qr-dialog" class="qr-dialog">
-  <button type="button" id="qr-close" class="qr-close" aria-label="Close">✕</button>
-  <h3 id="qr-title" class="qr-title"></h3>
+<!-- One shared QR dialog, re-rendered per app rather than one per card. -->
+<dialog id="qr-dialog" class="qr-dialog" aria-labelledby="qr-title">
+  <button type="button" id="qr-close" class="qr-close" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg>
+  </button>
+  <h2 id="qr-title" class="qr-title"></h2>
   <div class="qr-canvas-wrap"><canvas id="qr-canvas" width="240" height="240"></canvas></div>
   <p class="qr-hint">Scan to open on your phone</p>
   <p id="qr-url" class="qr-url"></p>
 </dialog>
 
-<!-- ══ FOOTER ════════════════════════════════════════ -->
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-inner">
-      <img class="logo-mark" src="/cone-of-cold.png" alt="Cone of Cold" width="380" height="380">
-    </div>
+    <p class="footer-brand"><svg aria-hidden="true" focusable="false"><use href="#snowflake"/></svg>Cone of Cold</p>
     <!-- Upkeep: the cabinet tidies itself every morning. The badge is a
          static image so it says pass/fail even when the API below is
          unreachable; the line next to it adds the part a badge can't — when,
@@ -463,29 +133,63 @@ a { color: inherit; text-decoration: none; }
     <!-- Build provenance + the gauges that only show up when they matter.
          Rendered from <meta> tags stamped by vite.config.js — no network. -->
     <div class="build-line" id="build-line" hidden></div>
-    <div class="footer-credit">© <span id="footer-year">2026</span> Cone of Cold · built with Claude · runs in your browser · <a href="https://github.com/jormania/app-playground" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <p class="footer-credit">© <span id="footer-year">2026</span> Cone of Cold · built with Claude · runs in your browser · <a href="https://github.com/jormania/app-playground" target="_blank" rel="noopener">GitHub</a></p>
   </div>
 </footer>
 
 <script type="module">
+// App data lives in src/apps-registry.js — the same source The Cabinet reads.
+// Add new apps there, not here. Card markup, filtering and URL state are in
+// src/front-page/directory.js (tested); this script owns the DOM and events.
 import { APPS, CAT_TAGS, STACK_TAGS } from '/src/apps-registry.js';
 import { appQrUrl, renderAppQr } from '/src/shared/qrCode.ts';
-// App data lives in src/apps-registry.js — the same source the Cabinet
-// (cabinet.html) reads from. Add new apps there, not here.
+import { applyTheme, loadThemePref, saveThemePref, toggleTheme, THEME_KEY } from '/src/cabinet/lib/theme.js';
+import {
+  escapeHtml, filterApps, filterRowTags, visibleRowTags, readFilterState,
+  filterStateToSearch, latestDeployedDate, MONTHS_FULL, renderCard,
+} from '/src/front-page/directory.js';
+
+// ─────────────────────────────────────────────────────
+// THEME — The Cabinet's own preference and helpers (cabinet:theme), so a
+// choice made on either page holds on both.
+// ─────────────────────────────────────────────────────
+const themeToggleEl = document.getElementById("theme-toggle");
+let theme = loadThemePref();
+function paintTheme() {
+  applyTheme(theme);
+  const name = theme === "dark" ? "Dark" : "Light";
+  themeToggleEl.setAttribute("aria-label", `Theme: ${name} (tap to switch)`);
+  themeToggleEl.title = `Theme: ${name}`;
+}
+paintTheme();
+themeToggleEl.addEventListener("click", () => {
+  theme = toggleTheme(theme);
+  saveThemePref(theme);
+  paintTheme();
+});
+// Changed in The Cabinet in another tab, or on the way back to this page.
+window.addEventListener("storage", (e) => {
+  if (e.key === THEME_KEY) { theme = loadThemePref(); paintTheme(); }
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) { theme = loadThemePref(); paintTheme(); }
+});
 
 // ─────────────────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────────────────
-let activeTag     = "";
-let searchQuery   = "";
-let tagsExpanded  = false;
+let activeTag    = "";
+let searchQuery  = "";
+let tagsExpanded = false;
 
-// DOM refs
 const searchEl      = document.getElementById("search");
+const searchWrapEl  = document.getElementById("search-wrap");
+const searchClearEl = document.getElementById("search-clear");
 const clearBtn      = document.getElementById("clear-btn");
 const tagsRowEl     = document.getElementById("tags-row");
 const appListEl     = document.getElementById("app-list");
 const resultCountEl = document.getElementById("result-count");
+const updatedMetaEl = document.getElementById("updated-meta");
 const qrDialogEl    = document.getElementById("qr-dialog");
 const qrCanvasEl    = document.getElementById("qr-canvas");
 const qrTitleEl     = document.getElementById("qr-title");
@@ -493,295 +197,171 @@ const qrUrlEl       = document.getElementById("qr-url");
 const qrCloseBtn    = document.getElementById("qr-close");
 
 // ─────────────────────────────────────────────────────
-// TAGS
+// TAGS — collapsed to one tidy row by default; "+N more" reveals the rest,
+// and an active tag stays visible even collapsed so a shared ?tag= never
+// hides its own pill. Stack tags stay off this row (see filterRowTags).
 // ─────────────────────────────────────────────────────
-// Stack tags (react/vite/notion) are excluded from the filter row — they're
-// already shown per-card as the "tech" meta-chip and barely narrow anything
-// (react alone covers 16 of 21 apps). They stay searchable via the search
-// box and clickable from a card's own tag pills; they just don't get a
-// dedicated chip up top. See the STACK_TAGS comment in apps-registry.js.
-const ALL_TAGS = [...new Set(APPS.flatMap(a => a.tags))]
-  .filter(t => !STACK_TAGS.has(t))
-  .sort();
-
-// Collapsed to one tidy row by default — with 35+ tags across 21 apps,
-// showing every tag up front used to run the filter bar into a wall of
-// pills. "+N more" reveals the rest; an already-active tag stays visible
-// even collapsed so a URL-shared filter (?tag=...) never hides its own pill.
+const ALL_TAGS = filterRowTags(APPS, STACK_TAGS);
 const COLLAPSED_TAG_COUNT = 9;
 
-// ─────────────────────────────────────────────────────
-// "updated <Month YYYY>" — derived from the newest deployed app
-// ─────────────────────────────────────────────────────
-const MONTHS_SHORT = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
-const MONTHS_FULL  = ["January","February","March","April","May","June",
-                      "July","August","September","October","November","December"];
-function parseDeployed(s) {
-  const [mon, yr] = (s || "").trim().split(/\s+/);
-  const m = MONTHS_SHORT.indexOf((mon || "").slice(0, 3).toLowerCase());
-  const y = parseInt(yr, 10);
-  return (m < 0 || isNaN(y)) ? null : { y, m };
-}
-function latestDeployedDate() {
-  let best = null;
-  for (const a of APPS) {
-    const d = parseDeployed(a.deployed);
-    if (d && (!best || d.y > best.y || (d.y === best.y && d.m > best.m))) best = d;
-  }
-  return best;
-}
-function latestDeployed() {
-  const best = latestDeployedDate();
-  return best ? `${MONTHS_FULL[best.m]} ${best.y}` : "";
-}
-
-// The "Latest" pill used to be a manually-set `latest: true` flag per app —
-// it drifted to three apps carrying it at once because adding a new one never
-// reminds you to unset it on the last one. APPS[0] is authoritative instead:
-// new apps go at the top of the registry (see its header comment), so there is
-// nothing to remember and nothing that can desync.
+// APPS[0] is the newest app: new apps go at the top of the registry, so there
+// is no per-app "latest" flag to forget to unset.
 const LATEST_APP = APPS[0];
-function isLatest(app) { return app === LATEST_APP; }
+
+function setTag(tag) {
+  activeTag = activeTag === tag ? "" : tag;
+  applyFilters();
+  updateURL();
+}
 
 function buildTagChips() {
-  tagsRowEl.innerHTML = "";
-
-  const collapsedSlice = ALL_TAGS.slice(0, COLLAPSED_TAG_COUNT);
-  let visibleTags = tagsExpanded ? ALL_TAGS : collapsedSlice;
-  if (!tagsExpanded && activeTag && !visibleTags.includes(activeTag)) {
-    visibleTags = [...visibleTags, activeTag];
-  }
-
-  visibleTags.forEach(tag => {
+  tagsRowEl.textContent = "";
+  for (const tag of visibleRowTags(ALL_TAGS, { expanded: tagsExpanded, activeTag, count: COLLAPSED_TAG_COUNT })) {
     const btn = document.createElement("button");
-    btn.className = "tag-chip" + (activeTag === tag ? " active" : "");
+    btn.type = "button";
+    btn.className = "tag-chip";
     btn.textContent = tag;
-    btn.addEventListener("click", () => {
-      activeTag = activeTag === tag ? "" : tag;
-      applyFilters();
-      updateURL();
-    });
+    btn.setAttribute("aria-pressed", String(activeTag === tag));
+    btn.addEventListener("click", () => setTag(tag));
     tagsRowEl.appendChild(btn);
-  });
-
-  const hiddenCount = ALL_TAGS.length - collapsedSlice.length;
-  if (hiddenCount > 0) {
+  }
+  const hidden = ALL_TAGS.length - Math.min(ALL_TAGS.length, COLLAPSED_TAG_COUNT);
+  if (hidden > 0) {
     const toggle = document.createElement("button");
+    toggle.type = "button";
     toggle.className = "tag-chip tag-toggle";
-    toggle.textContent = tagsExpanded ? "− show less" : `+${hiddenCount} more`;
+    toggle.textContent = tagsExpanded ? "Show fewer" : `+${hidden} more`;
+    toggle.setAttribute("aria-expanded", String(tagsExpanded));
     toggle.addEventListener("click", () => {
       tagsExpanded = !tagsExpanded;
       buildTagChips();
+      tagsRowEl.querySelector(".tag-toggle")?.focus();
     });
     tagsRowEl.appendChild(toggle);
   }
 }
 
 // ─────────────────────────────────────────────────────
-// FILTER
-// ─────────────────────────────────────────────────────
-function doFilter() {
-  const q = searchQuery.toLowerCase().trim();
-  return APPS.filter(app => {
-    const matchTag    = !activeTag || app.tags.includes(activeTag);
-    const matchSearch = !q
-      || app.title.toLowerCase().includes(q)
-      || app.subtitle.toLowerCase().includes(q)
-      || app.description.toLowerCase().includes(q)
-      || (app.features || []).some(f => f.toLowerCase().includes(q))
-      || app.tags.some(t => t.includes(q))
-      || (app.tech || "").toLowerCase().includes(q);
-    return matchTag && matchSearch;
-  });
-}
-
-// ─────────────────────────────────────────────────────
-// RENDER
-// ─────────────────────────────────────────────────────
-const QR_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <rect x="3" y="3" width="7" height="7" rx="1"/>
-  <rect x="14" y="3" width="7" height="7" rx="1"/>
-  <rect x="3" y="14" width="7" height="7" rx="1"/>
-  <path d="M14 14h3v3h-3zM20.5 14v3M14 20.5h3M20.5 20.5v.01"/>
-</svg>`;
-
-function renderCard(app) {
-  const base   = "/";
-  const appUrl = base + app.file;
-
-  const tagsHtml = app.tags.map(t => {
-    const isCat    = CAT_TAGS.has(t);
-    const isActive = t === activeTag;
-    const cls      = ["tag", isCat ? "cat" : "", isActive ? "active-filter" : ""].filter(Boolean).join(" ");
-    return `<span class="${cls}" data-tag="${t}">${t}</span>`;
-  }).join("");
-
-  const featuresHtml = (app.features || []).length
-    ? `<details class="card-details">
-         <summary>What's inside</summary>
-         <ul class="card-features">${app.features.map(f => `<li>${f}</li>`).join("")}</ul>
-       </details>`
-    : "";
-
-  const guideHtml = app.guide
-    ? `<a class="card-guide" href="${base + app.guide}" target="_blank" rel="noopener">guide ↗</a>`
-    : "";
-
-  const versionHtml = app.version
-    ? `<span class="card-version">${app.version}</span>`
-    : "";
-
-  const latestHtml = isLatest(app)
-    ? `<span class="card-latest">✦ Latest</span>`
-    : "";
-
-  const metaHtml = [
-    app.deployed ? `<span class="meta-chip date">${app.deployed}</span>` : "",
-    app.tech     ? `<span class="meta-chip stack">${app.tech}</span>` : "",
-    app.ds       ? "" : `<span class="meta-chip legacy">Legacy</span>`,
-  ].filter(Boolean).join("");
-
-  return `
-    <article class="card${isLatest(app) ? " is-latest" : ""}">
-      <div class="card-inner">
-        <div class="card-top">
-          <div class="card-icon" style="background:${app.iconBg || "var(--gold-dim)"}">
-            ${app.emoji}
-          </div>
-          <div class="card-meta">
-            <div class="card-title-row">
-              <span class="card-title">${app.title}</span>
-              ${latestHtml}
-              ${versionHtml}
-              ${guideHtml}
-            </div>
-            <div class="card-subtitle">${app.subtitle}</div>
-          </div>
-        </div>
-        <div class="card-tags">${tagsHtml}</div>
-        <p class="card-desc">${app.description}</p>
-        ${featuresHtml}
-        <div class="card-footer">
-          <div class="card-meta-row">${metaHtml}</div>
-          <div class="card-actions">
-            <button type="button" class="btn-qr" data-file="${app.file}" aria-label="Show QR code to open ${app.title} on your phone" title="Scan to open on phone">${QR_ICON_SVG}</button>
-            <a class="btn-launch" href="${appUrl}" target="_blank" rel="noopener">Launch →</a>
-          </div>
-        </div>
-      </div>
-    </article>
-  `;
-}
-
-// ─────────────────────────────────────────────────────
 // APPLY FILTERS
 // ─────────────────────────────────────────────────────
 function applyFilters() {
-  const results    = doFilter();
+  const results    = filterApps(APPS, { query: searchQuery, tag: activeTag });
   const total      = APPS.length;
-  const isFiltered = activeTag || searchQuery.trim();
+  const isFiltered = !!(activeTag || searchQuery.trim());
 
   resultCountEl.textContent = isFiltered
-    ? (results.length === 0 ? "no results" : `${results.length} of ${total} shown`)
+    ? (results.length === 0 ? "No apps match" : `${results.length} of ${total} apps`)
     : `${total} apps`;
-
-  clearBtn.classList.toggle("visible", !!isFiltered);
+  clearBtn.hidden = !isFiltered;
+  searchClearEl.hidden = !searchQuery;
+  searchWrapEl.classList.toggle("has-query", !!searchQuery);
   buildTagChips();
 
   if (results.length === 0) {
+    const what = activeTag && searchQuery.trim()
+      ? `“${escapeHtml(searchQuery.trim())}” in #${escapeHtml(activeTag)}`
+      : activeTag ? `#${escapeHtml(activeTag)}` : `“${escapeHtml(searchQuery.trim())}”`;
     appListEl.innerHTML = `
       <div class="empty-state">
-        <p>Nothing matches${activeTag ? ` the tag “${activeTag}”` : " your search"}.</p>
-        <button class="empty-clear">Clear filters</button>
+        <p class="empty-title">Nothing matches ${what}.</p>
+        <p class="empty-hint">Search covers names, descriptions, features and tags.</p>
+        <button type="button" class="empty-clear">Clear filters</button>
       </div>`;
-    // type="module" scripts don't leak functions onto window, so this can't
-    // be an inline onclick — wire it up directly instead.
-    appListEl.querySelector(".empty-clear").addEventListener("click", clearAll);
   } else {
-    appListEl.innerHTML = results.map(renderCard).join("");
-
-    // Tag clicks on cards
-    appListEl.querySelectorAll(".tag[data-tag]").forEach(el => {
-      el.addEventListener("click", () => {
-        const t = el.dataset.tag;
-        activeTag = activeTag === t ? "" : t;
-        applyFilters();
-        updateURL();
-      });
-    });
+    appListEl.innerHTML = results
+      .map((app) => renderCard(app, { activeTag, isLatest: app === LATEST_APP, catTags: CAT_TAGS }))
+      .join("");
   }
 }
 
 // ─────────────────────────────────────────────────────
-// URL PARAMS
+// URL — ?q= and ?tag= (replaceState, so filtering never stacks history).
 // ─────────────────────────────────────────────────────
 function updateURL() {
   try {
-    const p = new URLSearchParams();
-    if (searchQuery.trim()) p.set("q", searchQuery.trim());
-    if (activeTag)          p.set("tag", activeTag);
-    const qs = p.toString();
-    history.replaceState({}, "", qs ? `?${qs}` : location.pathname);
+    const qs = filterStateToSearch({ query: searchQuery, tag: activeTag });
+    history.replaceState({}, "", qs || location.pathname);
   } catch (_) {
-    // Silently ignored in sandboxed/srcdoc contexts (e.g. Claude artifact preview).
-    // URL params work correctly on the deployed site.
+    // Ignored in sandboxed/srcdoc contexts; works on the deployed site.
   }
 }
 
 function readURL() {
-  const p    = new URLSearchParams(location.search);
-  searchQuery = p.get("q") || "";
-  activeTag   = p.get("tag") || "";
+  const state = readFilterState(location.search);
+  searchQuery = state.query;
+  activeTag   = state.tag;
   searchEl.value = searchQuery;
 }
 
-// ─────────────────────────────────────────────────────
-// CLEAR
-// ─────────────────────────────────────────────────────
 function clearAll() {
   activeTag = ""; searchQuery = ""; searchEl.value = "";
   applyFilters(); updateURL();
 }
 
 // ─────────────────────────────────────────────────────
-// QR CODE — "scan to open on phone". One shared dialog, its canvas rendered
-// lazily (only once opened, not for every card up front). Encodes the plain
-// https:// URL, never the intent:// scheme: a QR scanned by a phone's
-// camera/scanner app is already an external ACTION_VIEW intent — exactly
-// the case Android resolves against an installed WebAPK on its own — unlike
-// a same-tab link tap inside the Cabinet, which is why that rewrite exists
-// there at all (see CABINET.md).
+// QR CODE — one shared dialog, its canvas rendered only once opened. Encodes
+// the plain https:// URL, never the intent:// scheme: a scanned QR is already
+// an external ACTION_VIEW intent, which Android resolves against an installed
+// WebAPK on its own (see CABINET.md).
 // ─────────────────────────────────────────────────────
 async function openQr(app) {
-  qrTitleEl.textContent = `Scan to open ${app.title}`;
+  qrTitleEl.textContent = `Open ${app.title} on your phone`;
   qrUrlEl.textContent = appQrUrl(app.file);
   qrDialogEl.showModal();
   await renderAppQr(qrCanvasEl, app.file);
 }
 
 // ─────────────────────────────────────────────────────
-// EVENTS + INIT
+// EVENTS
 // ─────────────────────────────────────────────────────
 searchEl.addEventListener("input", () => {
   searchQuery = searchEl.value;
   applyFilters(); updateURL();
 });
+searchEl.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && searchEl.value) {
+    e.preventDefault();
+    searchEl.value = ""; searchQuery = "";
+    applyFilters(); updateURL();
+  }
+});
+searchClearEl.addEventListener("click", () => {
+  searchEl.value = ""; searchQuery = "";
+  applyFilters(); updateURL();
+  searchEl.focus();
+});
 clearBtn.addEventListener("click", clearAll);
 
-// Delegated so it keeps working across every innerHTML re-render of the
-// card grid, instead of needing to be re-bound per card like the tag chips.
+// "/" jumps to search, unless you're already typing somewhere.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = document.activeElement;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if (qrDialogEl.open) return;
+  e.preventDefault();
+  searchEl.focus();
+});
+
+// Delegated, so it survives every re-render of the grid.
 appListEl.addEventListener("click", (e) => {
-  const btn = e.target.closest(".btn-qr");
-  if (!btn) return;
-  const app = APPS.find(a => a.file === btn.dataset.file);
+  const tagBtn = e.target.closest(".card-tag[data-tag]");
+  if (tagBtn) { setTag(tagBtn.dataset.tag); return; }
+  if (e.target.closest(".empty-clear")) { clearAll(); searchEl.focus(); return; }
+  const qrBtn = e.target.closest(".btn-qr");
+  if (!qrBtn) return;
+  const app = APPS.find((a) => a.file === qrBtn.dataset.file);
   if (app) openQr(app);
 });
+
 qrCloseBtn.addEventListener("click", () => qrDialogEl.close());
 qrDialogEl.addEventListener("click", (e) => {
-  // A click that lands on the <dialog> element itself (not any of its
-  // children) is a backdrop click — close on it, same as Escape.
+  // A click on the <dialog> element itself, not its children, is the backdrop.
   if (e.target === qrDialogEl) qrDialogEl.close();
 });
+
+// The URL can change under us when a page comes back from the back/forward
+// cache, or through history navigation; re-read it rather than trust state.
+window.addEventListener("popstate", () => { readURL(); applyFilters(); });
 
 // Build metadata stamped into <head> at build time by vite.config.js. Absent
 // under `vite dev`, where every reader below falls back or stays quiet.
@@ -794,13 +374,13 @@ const buildMeta = (name) => {
 // fall back to the newest app `deployed` value in dev where no meta is injected.
 const deployRaw  = buildMeta("deploy-date");
 const deployDate = deployRaw ? new Date(deployRaw) : null;
-const latestDate = latestDeployedDate();
+const latestDate = latestDeployedDate(APPS);
 if (deployDate && !isNaN(deployDate)) {
-  document.getElementById("updated-meta").textContent =
+  updatedMetaEl.textContent =
     `updated ${MONTHS_FULL[deployDate.getMonth()]} ${deployDate.getDate()}, ${deployDate.getFullYear()}`;
   document.getElementById("footer-year").textContent = deployDate.getFullYear();
 } else if (latestDate) {
-  document.getElementById("updated-meta").textContent = `updated ${MONTHS_FULL[latestDate.m]} ${latestDate.y}`;
+  updatedMetaEl.textContent = `updated ${MONTHS_FULL[latestDate.m]} ${latestDate.y}`;
   document.getElementById("footer-year").textContent = latestDate.y;
 }
 
@@ -837,8 +417,9 @@ const UPKEEP_VERDICT = {
   timed_out: "timed out",
 };
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Every value from the network or the build stamp goes through escapeHtml
+// before it reaches innerHTML (src/front-page/directory.js).
+const esc = escapeHtml;
 
 // The workflow stops opening PRs once this many are already waiting, so the
 // count is not just "some review owed" — past five it is about to halt the
@@ -915,8 +496,8 @@ async function renderUpkeep() {
       : (UPKEEP_VERDICT[run.conclusion] || run.conclusion || "finished");
 
     const parts = [
-      `last run <a href="${run.html_url}" target="_blank" rel="noopener">#${run.run_number}</a>`,
-      `${verdict} ${upkeepAgo(run.run_started_at || run.created_at)}`,
+      `last run <a href="${esc(run.html_url)}" target="_blank" rel="noopener">#${esc(run.run_number)}</a>`,
+      `${esc(verdict)} ${esc(upkeepAgo(run.run_started_at || run.created_at))}`,
     ];
 
     // A second, independent request: if it fails we still show the run line.
