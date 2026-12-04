@@ -150,16 +150,39 @@ export function undismissedChanges(changes, dismissedKeys = []) {
   return (changes ?? []).filter((c) => !dismissed.has(changeSignature(c)))
 }
 
-/** One line summarising a scan, for the venue row and for Notion's Last Result. */
+/** Did this check actually read the venue? `ok` and `empty` only — the same
+ *  rule `answeredVenues` uses. A suspect partial read (`health.partial`, §9.98)
+ *  still counts as READ for Last Checked: something real came back from the
+ *  venue, and the row should say when. It does not count as a full answer for
+ *  the diff, which is a different question and lives with the diff. */
+export function wasRead(result) {
+  return result?.status === 'ok' || result?.status === 'empty'
+}
+
+/** One line summarising a scan, for the venue row and for Notion's Last Result.
+ *
+ *  **A failure carries its own date** (§9.98). `Last Checked` means "when this
+ *  venue was last actually read" — its own Notion description says so — and is
+ *  now only written for a read. A failure leaves it alone and says here when
+ *  it was tried, so a row reads "Last checked 2 Dec · not read on 4 Dec — bot
+ *  check" instead of wearing today's date over a programme from two days ago.
+ *  Same shape as `notCheckedNote`, which has done this for skipped venues
+ *  since §9.89. */
 export function summarize(result) {
   if (!result) return ''
-  if (result.status !== 'ok' && result.status !== 'empty') return result.detail || result.status
+  if (!wasRead(result)) {
+    const what = result.detail || result.status
+    return result.checkedAt ? `not read on ${result.checkedAt} — ${what}` : what
+  }
   // Read fine despite the site's own status line saying otherwise (§9.61) —
   // recorded here so a venue serving its programme under an HTTP 500 shows up
   // in its own Last Result instead of looking perfectly healthy.
   const served = result.servedStatus ? ` · served under HTTP ${result.servedStatus}` : ''
+  // What the venue's own history made of this read (health.js `judge`), when
+  // the scan was judged: "far fewer than the usual ~30", "posters missing".
+  const health = result.health?.short ? ` · ${result.health.short}` : ''
   const n = result.events.length
-  if (n === 0) return `nothing upcoming${served}`
+  if (n === 0) return `nothing upcoming${health}${served}`
   const soldOut = result.events.filter((e) => e.ticketState === 'sold-out').length
-  return `${n} event${n === 1 ? '' : 's'}${soldOut ? ` · ${soldOut} sold out` : ''}${served}`
+  return `${n} event${n === 1 ? '' : 's'}${soldOut ? ` · ${soldOut} sold out` : ''}${health}${served}`
 }

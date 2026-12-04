@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import VenueList from './VenueList.jsx';
 import { troubleByVenue } from './programme.js';
 
@@ -146,5 +146,74 @@ describe('the production-page cache, said in plain words (§9.79)', () => {
   it('stays quiet when the venue was never reached', () => {
     render1(undefined);
     expect(screen.queryByText(/Production pages/)).toBeNull();
+  });
+});
+
+describe('VenueList — the operational dashboard (§9.98)', () => {
+  it('sums the collection above the list', () => {
+    render(<VenueList {...props} venues={[
+      venue(),
+      venue({ id: 'v2', name: 'Sala Radio', status: 'paused' }),
+      venue({ id: 'v3', name: 'TNB', status: 'paused', lastResult: 'checked by hand on 2026-12-03' }),
+      venue({ id: 'v4', name: 'Odeon', lastResult: 'not read on 2026-12-04 — bot check' }),
+    ]} />);
+    expect(screen.getByText(/4 venues · 2 monitored · 1 paused · 1 checked by hand/)).toBeTruthy();
+    expect(screen.getByText(/1 needs attention/)).toBeTruthy();
+  });
+
+  it('says a failed venue\'s showings are left off, from when it last worked', () => {
+    const scan = new Map([['Teatrul Excelsior', { venue: 'Teatrul Excelsior', status: 'unreachable', kind: 'waiting-room', detail: 'A waiting room.', checkedAt: '2026-12-04', events: [] }]]);
+    render(<VenueList {...props} venues={[venue()]} scanByVenue={scan}
+      healthByUrl={{ [venue().url]: { lastOkAt: '2026-08-26T03:00:00Z', entries: [] } }} />);
+    expect(screen.getByText(/left off the programme until a check reads it again/)).toBeTruthy();
+    expect(screen.getByText(/nothing of it is reported as cancelled/)).toBeTruthy();
+  });
+
+  it('shows the recent-check history folded away', () => {
+    const record = { lastOkAt: '2026-12-03T03:00:00Z', entries: [
+      { at: '2026-12-04T03:00:00Z', status: 'throttled', kind: 'rate-limited', http: 429, ms: 1200, requests: 1, detail: 'Rate-limited.' },
+      { at: '2026-12-03T03:00:00Z', status: 'ok', events: 24, http: 200, ms: 900, requests: 3 },
+    ] };
+    const { container } = render(<VenueList {...props} venues={[venue()]} healthByUrl={{ [venue().url]: record }} />);
+    expect(container.querySelector('details.venue__history')).toBeTruthy();
+    expect(screen.getByText('Recent checks (2)')).toBeTruthy();
+    expect(screen.getByText(/held at the door · rate limited · HTTP 429/)).toBeTruthy();
+  });
+
+  it('runs a source test on request and shows the verdict', async () => {
+    const onTest = vi.fn().mockResolvedValue({
+      status: 'ok', http: 200, ms: 800, requests: 2, events: 12, parsed: 12,
+      reader: { id: 'excelsior', generic: false, minItems: 3 },
+      quality: { coverage: { time: 100, image: 90, price: 80, link: 100 } },
+      samples: [{ date: '2026-12-10', time: '19:00', title: 'Peter Pan' }],
+      trust: { level: 'ready', reasons: [] },
+    });
+    render(<VenueList {...props} venues={[venue()]} onTest={onTest} />);
+    fireEvent.click(screen.getByRole('button', { name: /Test the source for Teatrul Excelsior/ }));
+    expect(await screen.findByText(/Readable — fine to monitor/)).toBeTruthy();
+    expect(onTest).toHaveBeenCalledWith(expect.objectContaining({ name: 'Teatrul Excelsior' }));
+    expect(screen.getByText(/Peter Pan/)).toBeTruthy();
+  });
+
+  it('says so when the test itself cannot run', async () => {
+    const onTest = vi.fn().mockRejectedValue(new Error('The test could not run (500).'));
+    render(<VenueList {...props} venues={[venue()]} onTest={onTest} />);
+    fireEvent.click(screen.getByRole('button', { name: /Test the source/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not run/);
+  });
+
+  it('offers "Checked today" only on venues that are not checked automatically', () => {
+    const onHandCheck = vi.fn();
+    render(<VenueList {...props} onHandCheck={onHandCheck} venues={[venue(), venue({ id: 'v2', name: 'TNB', status: 'paused' })]} />);
+    const buttons = screen.getAllByRole('button', { name: 'Checked today' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(onHandCheck).toHaveBeenCalledWith(expect.objectContaining({ name: 'TNB' }));
+  });
+
+  it('links the official page by host', () => {
+    render(<VenueList {...props} venues={[venue()]} />);
+    const link = screen.getByRole('link', { name: /Open programme · teatrul-excelsior\.ro/ });
+    expect(link.getAttribute('href')).toBe('https://teatrul-excelsior.ro/program/');
   });
 });

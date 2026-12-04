@@ -239,7 +239,9 @@ button { color: inherit; font: inherit; }
 /* The "is this venue okay?" answer, on the screen that already lists every
    venue — Settings' old, entirely redundant "Venue health" list is gone. A
    failure reason used to sit in exactly the same grey as "24 events". */
-.venue__scan--trouble { color: var(--color-danger); }
+/* Doubled class: `.venue__scan`'s own faint colour is declared further down
+   at the same specificity and used to win, so the trouble colour never showed. */
+.venue__scan.venue__scan--trouble { color: var(--color-danger); }
 
 .venue__where {
   margin: 0.15rem 0 0;
@@ -304,10 +306,83 @@ button { color: inherit; font: inherit; }
 
 .venue__actions {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   flex-shrink: 0;
   padding-top: 0.15rem;
 }
+
+/* §9.98 — the row as an operational answer. A venue that needs a person gets
+   a coloured left edge, so a long list can be skimmed for the few that do. */
+.venue--attention { border-left: 3px solid var(--color-warning); padding-left: calc(1rem - 2px); }
+
+.listcount__attention { color: var(--color-warning); font-weight: 600; }
+
+/* What the programme is (and isn't) showing for this venue right now. Muted:
+   it explains the state, the chip already announced it. */
+.venue__stale {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.venue__history { margin-top: 0.4rem; font-size: 0.75rem; color: var(--color-muted); }
+.venue__history summary { cursor: pointer; color: var(--color-faint); }
+.venue__history ol { margin: 0.35rem 0 0; padding-left: 1.1rem; line-height: 1.55; }
+.venue__history-when { font-variant-numeric: tabular-nums; }
+.venue__history-detail { display: block; color: var(--color-faint); overflow-wrap: anywhere; }
+
+/* ── Source test report (§9.98) ────────────────────────────────────────── */
+.srctest {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-border-2);
+  border-radius: 0.4rem;
+  background: var(--color-surface-2);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.srctest--ok { border-left-color: var(--color-success); }
+.srctest--warn { border-left-color: var(--color-warning); }
+.srctest--stop { border-left-color: var(--color-danger); }
+
+.srctest__verdict { margin: 0; font-weight: 600; }
+.srctest--ok .srctest__verdict { color: var(--color-success); }
+.srctest--warn .srctest__verdict { color: var(--color-warning); }
+.srctest--stop .srctest__verdict { color: var(--color-danger); }
+
+.srctest__reasons { margin: 0.25rem 0 0; padding-left: 1.1rem; color: var(--color-muted); }
+
+.srctest__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.15rem 0.75rem;
+  margin: 0.5rem 0 0;
+}
+.srctest__facts dt { color: var(--color-faint); }
+.srctest__facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.srctest__detail { margin: 0.4rem 0 0; color: var(--color-muted); overflow-wrap: anywhere; }
+
+.srctest__samples { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.srctest__when { font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.srctest__aside { color: var(--color-faint); }
+
+.srctest__trace { margin-top: 0.5rem; color: var(--color-muted); }
+.srctest__trace summary { cursor: pointer; color: var(--color-faint); }
+.srctest__trace ol { margin: 0.3rem 0 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .srctest__facts { grid-template-columns: minmax(0, 1fr); }
+  .srctest__facts dd { margin-bottom: 0.25rem; }
+}
+
+.vform__test { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: -0.35rem; }
+.vform__testhint { color: var(--color-faint); font-size: 0.78rem; }
 
 .chip {
   font-size: 0.68rem;
@@ -323,6 +398,7 @@ button { color: inherit; font: inherit; }
 .chip--paused { border-color: var(--color-warning); color: var(--color-warning); }
 .chip--warn { border-color: var(--color-warning); color: var(--color-warning); }
 .chip--stop { border-color: var(--color-danger); color: var(--color-danger); }
+.chip--ok { border-color: var(--color-success); color: var(--color-success); }
 
 .linkbtn {
   background: none;

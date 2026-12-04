@@ -21,8 +21,9 @@ import {
   troubleByVenue, cacheByVenue, CATEGORY_LABEL,
 } from './programme.js'
 import { annotateSaved, buildFindingsIndex, EMPTY_INDEX } from './findings.js'
-import { summarize, changeSignature, undismissedChanges } from './changes.js'
-import { runScan, loadLastScan } from './scanClient.js'
+import { summarize, wasRead, changeSignature, undismissedChanges } from './changes.js'
+import { runScan, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
+import { handCheckNote, localDay } from './venueHealth.js'
 import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist } from './store.js'
 import { FACET, FACETS, applyFacet, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
@@ -511,6 +512,23 @@ export default function App() {
   // counterpart question to "could it be read at all", on the same screen.
   const venueCache = useMemo(() => cacheByVenue(scan?.venues), [scan])
 
+  // The last check's full per-venue result, for the row's verdict and the
+  // stale-programme line (§9.98). Keyed by name, like the two maps above.
+  const scanByVenue = useMemo(() => new Map((scan?.venues ?? []).map((v) => [v.venue, v])), [scan])
+
+  // Each venue's recent check history from the server (§9.98). Context only:
+  // loaded once venues are in and again after a check, and an empty map when
+  // the endpoint is unavailable (demo, offline) — the rows then say what
+  // Notion alone can say.
+  const [venueHistory, setVenueHistory] = useState({})
+  const venueUrlsKey = venues.map((v) => v.url).filter(Boolean).sort().join('\n')
+  useEffect(() => {
+    if (client.mode === 'demo' || !venueUrlsKey) return undefined
+    let live = true
+    loadVenueHealth(venueUrlsKey.split('\n')).then((h) => { if (live) setVenueHistory(h) })
+    return () => { live = false }
+  }, [client.mode, venueUrlsKey, scan?.checkedAt])
+
   // See changes.js's undismissedChanges for what this filters and why.
   const visibleChanges = useMemo(() => undismissedChanges(scan?.changes, dismissedKeys), [scan, dismissedKeys])
   // Distinct from "this scan found nothing new" (scan.changes itself empty,
@@ -575,7 +593,9 @@ export default function App() {
         if (!venueResult.venueId) continue
         try {
           const saved = await client.recordScan(venueResult.venueId, {
-            checkedAt: venueResult.checkedAt,
+            // Only a read moves Last Checked (§9.98); a failure is dated
+            // inside Last Result by `summarize` instead.
+            checkedAt: wasRead(venueResult) ? venueResult.checkedAt : null,
             result: summarize(venueResult),
           })
           setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
@@ -600,6 +620,15 @@ export default function App() {
       const saved = await client.setStatus(venue.id, next.status)
       setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
       if (scan) setScanStale(true)
+    })
+
+  // A paused venue someone looked at by hand: dated in its Last Result, which
+  // nothing else writes while it is paused. Status and Last Checked are left
+  // alone — the venue was not read by Marquee.
+  const handleHandCheck = (venue) =>
+    withBusy(venue.id, async () => {
+      const saved = await client.recordScan(venue.id, { checkedAt: null, result: handCheckNote(localDay()) })
+      setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
     })
 
   const handleRemove = () =>
@@ -896,6 +925,10 @@ export default function App() {
               busyId={busyId}
               troubleByVenue={venueTrouble}
               cacheByVenue={venueCache}
+              scanByVenue={scanByVenue}
+              healthByUrl={venueHistory}
+              onTest={client.mode === 'demo' ? null : (v) => testSource(v)}
+              onHandCheck={handleHandCheck}
               onTogglePause={handleTogglePause}
               onEdit={(v) => { setEditing(v); setFormOpen(true) }}
               onRemove={(v) => setRemoving(v)}
@@ -920,6 +953,7 @@ export default function App() {
         open={formOpen}
         venue={editing}
         existing={venues}
+        onTest={client.mode === 'demo' ? null : (v) => testSource(v)}
         onSave={handleSave}
         onClose={() => { setFormOpen(false); setEditing(null) }}
       />

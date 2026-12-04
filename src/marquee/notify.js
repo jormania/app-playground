@@ -147,7 +147,8 @@ export function toSnapshotMap(events) {
 export function answeredVenues(venues) {
   const out = new Set()
   for (const v of venues ?? []) {
-    if (v && (v.status === 'ok' || v.status === 'empty')) out.add(v.venue)
+    // A suspect partial read (§9.98) is not a full answer — see scanClient.js.
+    if (v && (v.status === 'ok' || v.status === 'empty') && !v.health?.partial) out.add(v.venue)
   }
   return out
 }

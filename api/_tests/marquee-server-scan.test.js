@@ -231,7 +231,7 @@ describe('runScheduledCheck', () => {
     delete process.env.MARQUEE_NOTION_TOKEN
     const fetchImpl = vi.fn()
     vi.stubGlobal('fetch', fetchImpl)
-    expect(await runScheduledCheck(new Date())).toEqual({ configured: false, changes: [], venues: [], truncated: null, writeFailures: [] })
+    expect(await runScheduledCheck(new Date())).toEqual({ configured: false, changes: [], venues: [], truncated: null, writeFailures: [], backedOff: [] })
     expect(fetchImpl).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })
@@ -473,5 +473,123 @@ describe('marqueeEmailSection / marqueeOnlySubject', () => {
       expect(section.html).not.toContain('<script>')
       expect(section.html).toContain('&lt;script&gt;')
     })
+  })
+})
+
+// §9.98 — history, backoff, one retry, and what a failed check may write.
+describe('runScheduledCheck: health history, backoff and retry (§9.98)', () => {
+  const OLD_ENV = { ...process.env }
+  const NOW = new Date('2026-12-04T18:00:00Z')
+  const URL_A = 'https://a.example/program/'
+
+  beforeEach(() => {
+    process.env = { ...OLD_ENV, MARQUEE_NOTION_TOKEN: 'server-token', MARQUEE_VENUES_DB_ID: 'db1' }
+    kv.store = new Map()
+  })
+
+  const row = (id, name, url) => ({
+    id,
+    properties: {
+      Name: { title: [{ plain_text: name }] },
+      'Programme URL': { url },
+      Adapter: { select: { name: 'jsonld' } },
+      'Adapter Config': { rich_text: [] },
+      'Category Default': { select: { name: 'concert' } },
+    },
+  })
+  const page = (titles) => `<!-- ${'padding '.repeat(80)} -->${titles.map((t, i) => `<script type="application/ld+json">{"@type":"Event","name":"${t}","startDate":"2026-12-${String(10 + i).padStart(2, '0')}T19:00:00"}</script>`).join('')}`
+  const titles = (n) => Array.from({ length: n }, (_, i) => `Show ${i + 1}`)
+
+  /** Every fetch a run makes, with a programmable answer for the venue page. */
+  function wire(answer) {
+    const writes = []
+    let venueCalls = 0
+    const fn = vi.fn(async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('api.notion.com/v1/databases')) return { ok: true, json: async () => ({ results: [row('p1', 'Hall A', URL_A)], has_more: false }) }
+      if (u.includes('api.notion.com/v1/pages/')) { writes.push(JSON.parse(init.body).properties); return { ok: true } }
+      venueCalls++
+      return answer(venueCalls)
+    })
+    return { fn, writes, venueCalls: () => venueCalls }
+  }
+  const ok = (body) => ({ ok: true, status: 200, text: async () => body, json: async () => ({}) })
+
+  it('a failed check writes Last Result only, dated, and leaves Last Checked alone', async () => {
+    const w = wire(() => ({ ok: false, status: 403, text: async () => '' }))
+    vi.stubGlobal('fetch', w.fn)
+    await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(Object.keys(w.writes[0])).toEqual(['Last Result'])
+    expect(w.writes[0]['Last Result'].rich_text[0].text.content).toMatch(/^not read on 2026-12-04 — The page answered 403/)
+  })
+
+  it('a successful check writes both, and the history remembers when it last worked', async () => {
+    const w = wire(() => ok(page(titles(4))))
+    vi.stubGlobal('fetch', w.fn)
+    await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(Object.keys(w.writes[0]).sort()).toEqual(['Last Checked', 'Last Result'])
+    const history = kv.store.get('marquee:health')['a.example/program']
+    expect(history).toMatchObject({ name: 'Hall A', lastOkEvents: 4 })
+    expect(history.entries[0]).toMatchObject({ status: 'ok', events: 4, carried: false })
+  })
+
+  it('backs off after three refusals in a row, says when it will ask again, and keeps the programme', async () => {
+    // Three nights of bot checks already on record.
+    kv.store.set('marquee:health', {
+      'a.example/program': {
+        name: 'Hall A',
+        entries: [3, 2, 1].map((d) => ({ status: 'throttled', kind: 'bot-check', at: `2026-12-0${d}T18:00:00Z` })),
+      },
+    })
+    kv.store.set('marquee:server-snapshot', { scannedAt: 'x', events: { k1: { venue: 'Hall A', title: 'Kept', date: '2026-12-20', ticketState: 'open' } } })
+    const w = wire(() => ok(page(titles(4))))
+    vi.stubGlobal('fetch', w.fn)
+    const out = await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(w.venueCalls()).toBe(0)
+    expect(out.backedOff).toEqual(['Hall A'])
+    expect(Object.keys(w.writes[0])).toEqual(['Last Result'])
+    expect(w.writes[0]['Last Result'].rich_text[0].text.content).toMatch(/not tried on 2026-12-04 — refused on the last 3 checks \(bot check\); the scheduled check will ask again on 2026-12-05/)
+    // Not an answer: nothing reported cancelled, and the snapshot keeps its showing.
+    expect(out.changes).toEqual([])
+    expect(kv.store.get('marquee:server-snapshot').events.k1).toBeTruthy()
+  })
+
+  it('retries a site error once, at the end, and records only the final outcome', async () => {
+    const w = wire((n) => (n === 1 ? { ok: false, status: 503, text: async () => '' } : ok(page(titles(4)))))
+    vi.stubGlobal('fetch', w.fn)
+    const out = await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(w.venueCalls()).toBe(2)
+    expect(out.venues[0]).toMatchObject({ status: 'ok', retried: true })
+    expect(w.writes).toHaveLength(1)
+    expect(kv.store.get('marquee:health')['a.example/program'].entries).toHaveLength(1)
+  })
+
+  it('never retries a rate limit', async () => {
+    const w = wire(() => ({ ok: false, status: 429, text: async () => '' }))
+    vi.stubGlobal('fetch', w.fn)
+    await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(w.venueCalls()).toBe(1)
+  })
+
+  it('a suspect partial read reports what it found, and cancels nothing it missed', async () => {
+    // A venue that has listed ~20 for three checks running now reads 2.
+    kv.store.set('marquee:health', {
+      'a.example/program': { name: 'Hall A', entries: [20, 21, 19].map((n) => ({ status: 'ok', kind: null, events: n, at: '2026-12-01T18:00:00Z' })) },
+    })
+    const before = Object.fromEntries(titles(20).map((t, i) => [`k${i}`, { venue: 'Hall A', title: t, date: '2026-12-20', ticketState: 'open' }]))
+    kv.store.set('marquee:server-snapshot', { scannedAt: 'x', events: before })
+    const w = wire(() => ok(page(['Brand New', 'Another'])))
+    vi.stubGlobal('fetch', w.fn)
+    const out = await runScheduledCheck(NOW, { startedAt: Date.now() })
+    vi.unstubAllGlobals()
+    expect(out.venues[0].health).toMatchObject({ verdict: 'partial', partial: true })
+    expect(out.changes.filter((c) => c.kind === 'cancelled')).toEqual([])
+    expect(out.changes.filter((c) => c.kind === 'new-event')).toHaveLength(2)
+    expect(w.writes[0]['Last Result'].rich_text[0].text.content).toMatch(/2 events · far fewer than the usual ~20/)
   })
 })

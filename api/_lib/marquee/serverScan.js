@@ -28,9 +28,11 @@
 // the caller, and starts the next run with whatever it dropped.
 
 import { scanVenue, horizonFor, REQUEST_TIMEOUT_MS } from './scan.js'
-import { diff, toSnapshot, summarize, carryUnanswered } from './diff.js'
+import { diff, toSnapshot, summarize, carryUnanswered, wasRead } from './diff.js'
 import { queryActiveVenues, writeScanResult, writeNotChecked } from './serverVenues.js'
 import { kvGet, kvSet } from '../kv.js'
+import { judge, backoffFor, KIND, KIND_LABEL, TRANSIENT_KINDS } from './health.js'
+import { loadHealth, saveHealth, addEntry, entryOf, venueKey } from './history.js'
 
 const SNAPSHOT_KEY = 'marquee:server-snapshot'
 /** Which venue the next run should begin with — see `rotate` below. */
@@ -90,6 +92,13 @@ export function notCheckedNote({ on, checked, total }) {
   return `not checked on ${on} — the scheduled run ran out of time after ${checked} of ${total} venues; this one is first in line next run`
 }
 
+/** What a backed-off venue's row says (§9.98). Dated, like the note above,
+ *  and naming the day it will be asked again so the row is never a mystery. */
+export function backoffNote({ on, streak, kind, until }) {
+  const what = KIND_LABEL[kind] ?? 'refused'
+  return `not tried on ${on} — refused on the last ${streak} checks (${what}); the scheduled check will ask again on ${until}. A manual check from the app always tries.`
+}
+
 /**
  * Scan every active venue, diff against the last SCHEDULED check, and record
  * this one. Returns `{ configured, changes, venues, truncated, writeFailures }`
@@ -108,15 +117,20 @@ export async function runScheduledCheck(now = new Date(), {
   hardBudgetMs = HARD_BUDGET_MS,
 } = {}) {
   const token = process.env.MARQUEE_NOTION_TOKEN
-  if (!token) return { configured: false, changes: [], venues: [], truncated: null, writeFailures: [] }
+  if (!token) return { configured: false, changes: [], venues: [], truncated: null, writeFailures: [], backedOff: [] }
   const dbId = process.env.MARQUEE_VENUES_DB_ID || DEFAULT_VENUES_DB_ID
 
   const active = (await queryActiveVenues(token, dbId))
     .filter((v) => v.url && v.adapter && v.adapter !== 'unsupported')
   const ordered = rotate(active, await kvGet(CURSOR_KEY))
 
+  // Each venue's recent outcomes (history.js). Read once, written once at the
+  // end; the scan never waits on it and a store that is down costs only
+  // tomorrow's comparison.
+  const health = await loadHealth()
   const results = []
   const skipped = []
+  const backedOff = []
   const writeFailures = []
   const record = async (venue, write) => {
     // Best-effort: keeps the venue rows' Last Checked/Last Result current even
@@ -129,24 +143,79 @@ export async function runScheduledCheck(now = new Date(), {
     try { await write() } catch { writeFailures.push(venue.name) }
   }
 
+  const today = now.toISOString().slice(0, 10)
+  const remember = (venue, result) => {
+    const key = venueKey(venue.url)
+    const judged = judge(result, health[key])
+    result.health = judged
+    health[key] = addEntry(health[key], entryOf(result, { at: now.toISOString(), judged }), { name: venue.name })
+  }
+  const writeResult = (venue, result) => record(venue, () => writeScanResult(token, venue.id, {
+    // Only a read moves Last Checked; a failure is dated inside Last Result.
+    checkedAt: wasRead(result) ? result.checkedAt : null,
+    result: summarize(result),
+  }))
+  const scanOne = async (venue) => {
+    // A venue begun near the line gets whatever is left of the hard budget, so
+    // one unanswering socket can't run past the ceiling and take the email with
+    // it. Never below a second: a doomed request is still better than a request
+    // aborted before it was made, which would report a working venue as dead.
+    const remaining = Math.max(1000, hardBudgetMs - (Date.now() - startedAt))
+    return scanVenue(venue, {
+      now,
+      horizonDays: horizonFor(venue),
+      timeoutMs: Math.min(REQUEST_TIMEOUT_MS, remaining),
+    })
+  }
+
+  const retryable = []
   for (let i = 0; i < ordered.length; i++) {
     const venue = ordered[i]
     if (Date.now() - startedAt >= startBudgetMs) {
       skipped.push(...ordered.slice(i))
       break
     }
-    // A venue begun near the line gets whatever is left of the hard budget, so
-    // one unanswering socket can't run past the ceiling and take the email with
-    // it. Never below a second: a doomed request is still better than a request
-    // aborted before it was made, which would report a working venue as dead.
-    const remaining = Math.max(1000, hardBudgetMs - (Date.now() - startedAt))
-    const result = await scanVenue(venue, {
-      now,
-      horizonDays: horizonFor(venue),
-      timeoutMs: Math.min(REQUEST_TIMEOUT_MS, remaining),
-    })
+    // **A venue that keeps refusing us is not asked every night** (§9.98).
+    // Three refusals in a row — a bot check, a queue, a 403, a socket shut —
+    // and the next ask waits two days, then four, then a week, never longer.
+    // Those answers do not change because we asked again, and asking anyway
+    // is the opposite of what the site is telling us. A parser failure or a
+    // timeout is never backed off. The row says when it will be asked next.
+    const wait = backoffFor(health[venueKey(venue.url)], now)
+    if (wait.skip) {
+      const last = health[venueKey(venue.url)]?.entries?.find((e) => e.kind !== KIND.SKIPPED)
+      const note = backoffNote({ on: today, streak: wait.streak, kind: last?.kind, until: wait.until })
+      backedOff.push(venue.name)
+      results.push({ venueId: venue.id ?? null, venue: venue.name, adapter: venue.adapter, checkedAt: today, status: 'skipped', kind: KIND.SKIPPED, detail: note, events: [] })
+      health[venueKey(venue.url)] = addEntry(health[venueKey(venue.url)], entryOf({ status: 'skipped', kind: KIND.SKIPPED, detail: note, events: [] }, { at: now.toISOString() }), { name: venue.name })
+      await record(venue, () => writeNotChecked(token, venue.id, note))
+      continue
+    }
+    const result = await scanOne(venue)
     results.push(result)
-    await record(venue, () => writeScanResult(token, venue.id, { checkedAt: result.checkedAt, result: summarize(result) }))
+    // Worth one more try, later: a timeout or a 5xx may be a bad minute. Its
+    // row is written after the retry decides, never twice.
+    if (TRANSIENT_KINDS.has(result.kind)) {
+      retryable.push({ venue, index: results.length - 1 })
+      continue
+    }
+    remember(venue, result)
+    await writeResult(venue, result)
+  }
+
+  // **One retry, at the end, and only on time that is genuinely spare.** By
+  // now every other venue has had its turn, so a slow site gets a second
+  // chance without costing anyone theirs; a venue the run never reached is
+  // not overtaken by one it already tried. Never for a refusal or a rate
+  // limit — a limiter asked again in the same minute is a limiter provoked.
+  for (const { venue, index } of retryable) {
+    if (skipped.length === 0 && Date.now() - startedAt < startBudgetMs) {
+      const again = await scanOne(venue)
+      again.retried = true
+      results[index] = again
+    }
+    remember(venue, results[index])
+    await writeResult(venue, results[index])
   }
 
   const truncated = skipped.length > 0
@@ -164,7 +233,12 @@ export async function runScheduledCheck(now = new Date(), {
   // round, so a list that fits again goes back to its natural order.
   await kvSet(CURSOR_KEY, skipped[0]?.id ?? null)
 
-  const answeredVenues = results.filter((r) => r.status === 'ok' || r.status === 'empty').map((r) => r.venue)
+  await saveHealth(health, { now })
+
+  // A suspect partial read (health.js `judge`) is kept and diffed for what it
+  // found, but its venue does not count as having answered in full — so the
+  // showings it missed are carried, never reported as cancelled.
+  const answeredVenues = results.filter((r) => wasRead(r) && !r.health?.partial).map((r) => r.venue)
   const events = results.flatMap((r) => r.events)
   const previous = await kvGet(SNAPSHOT_KEY)
   // Carried BEFORE the diff, not after: a venue this run never reached keeps
@@ -176,5 +250,5 @@ export async function runScheduledCheck(now = new Date(), {
   const { changes } = diff(previous, current, { now })
   await kvSet(SNAPSHOT_KEY, current)
 
-  return { configured: true, changes, venues: results, truncated, writeFailures }
+  return { configured: true, changes, venues: results, truncated, writeFailures, backedOff }
 }

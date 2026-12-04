@@ -9,6 +9,7 @@
 import { dedupe } from './shared.js'
 import { getAdapter } from './registry.js'
 import { loadDetails, saveDetails, isFresh, kvStore, DEFAULT_TTL_MS } from './detailCache.js'
+import { KIND, kindOfError, kindOfStatus, jsRendered, inspectEvents, validDate } from './health.js'
 
 export const STATUS = {
   OK: 'ok',
@@ -179,7 +180,7 @@ export function looksLikeBotCheck(pages) {
 export function assess(adapter, pages, events) {
   const bytes = pages.reduce((n, p) => n + (p.body?.length ?? (p.json ? JSON.stringify(p.json).length : 0)), 0)
   if (bytes < 500) {
-    return { status: STATUS.PARSER_BROKEN, detail: 'The page came back essentially empty.' }
+    return { status: STATUS.PARSER_BROKEN, kind: KIND.EMPTY_BODY, detail: 'The page came back essentially empty.' }
   }
   // **Zero events has two causes and this gate cannot tell them apart.** The
   // reader may have broken, or the programme may simply not be on the page any
@@ -196,17 +197,28 @@ export function assess(adapter, pages, events) {
   if (events.length === 0) {
     return {
       status: STATUS.PARSER_BROKEN,
+      kind: KIND.PARSER,
       detail: 'No events could be read from the page — either its markup changed, or the programme is no longer published on it.',
     }
   }
   if (events.length < (adapter.minItems ?? 1)) {
     return {
       status: STATUS.PARSER_BROKEN,
+      kind: KIND.BELOW_FLOOR,
       detail: `Only ${events.length} event${events.length === 1 ? '' : 's'} could be read, fewer than the ${adapter.minItems} this venue normally lists.`,
     }
   }
   if (!events.some((e) => e.date)) {
-    return { status: STATUS.PARSER_BROKEN, detail: 'No event had a readable date — the date format has probably changed.' }
+    return { status: STATUS.PARSER_BROKEN, kind: KIND.NO_DATES, detail: 'No event had a readable date — the date format has probably changed.' }
+  }
+  // A date that is present but is not a date. `makeEvent` only asks for
+  // something truthy, so "2026-9-12" (Odeon's un-padded JSON-LD, §1b) or a
+  // month name that slipped through would pass the check above and then
+  // compare as a string against today — filed in the wrong place, or kept
+  // forever. When most of a read is like that, the date format changed.
+  const invalid = events.filter((e) => !validDate(e.date)).length
+  if (invalid > events.length / 2) {
+    return { status: STATUS.PARSER_BROKEN, kind: KIND.NO_DATES, detail: `${invalid} of ${events.length} events had a date that could not be read — the date format has probably changed.` }
   }
   return { status: STATUS.OK, detail: null }
 }
@@ -247,6 +259,15 @@ const MAX_ENRICH_ROUNDS = 3
 /** Fetch one request an adapter asked for. Never throws: a failure is a value, so
  *  one dead venue can't take the whole scan down with it. */
 async function fetchOne(request, fetchImpl, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const started = Date.now()
+  const page = await fetchOneRaw(request, fetchImpl, timeoutMs)
+  // How long the request took, for the diagnostics a venue's history and the
+  // source test show. Not used to decide anything.
+  page.ms = Date.now() - started
+  return page
+}
+
+async function fetchOneRaw(request, fetchImpl, timeoutMs) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
   try {
@@ -285,6 +306,7 @@ async function fetchOne(request, fetchImpl, timeoutMs = REQUEST_TIMEOUT_MS) {
     if (res.status === 304) {
       return { url: request.url, tag: request.tag ?? null, ok: false, notModified: true, status: 304, optional: request.optional === true }
     }
+    const contentType = res.headers?.get?.('content-type') ?? null
     if (!res.ok) {
       // A non-2xx can still carry the entire page. teatrulmetropolis.ro serves
       // its complete programme — 18 showings, posters, ticket links — under an
@@ -299,9 +321,20 @@ async function fetchOne(request, fetchImpl, timeoutMs = REQUEST_TIMEOUT_MS) {
       // errors returns an error document, not a feed, and `res.json()` would
       // throw on it anyway.
       const body = request.json ? undefined : await res.text().catch(() => undefined)
-      return { url: request.url, tag: request.tag ?? null, ok: false, status: res.status, body, optional: request.optional === true }
+      return { url: request.url, tag: request.tag ?? null, ok: false, status: res.status, contentType, body, optional: request.optional === true }
     }
-    if (request.json) return { url: request.url, tag: request.tag ?? null, ok: true, status: res.status, json: await res.json() }
+    if (request.json) {
+      // A feed that answers 200 with something that is not JSON — a
+      // challenge page, a maintenance notice, a truncated body. It used to
+      // throw out of `res.json()` into the transport-failure branch below and
+      // be reported as "Could not reach the page: Unexpected token <", which
+      // names the wrong layer: the server answered, its answer was not a feed.
+      try {
+        return { url: request.url, tag: request.tag ?? null, ok: true, status: res.status, contentType, json: await res.json() }
+      } catch (err) {
+        return { url: request.url, tag: request.tag ?? null, ok: false, status: res.status, contentType, malformed: true, error: err?.message ?? 'not JSON', optional: request.optional === true }
+      }
+    }
     // A response that is not text and not JSON. seats.io serves its seat maps
     // as bytes (`application/vnd.seatsio` — every byte of the JSON shifted by a
     // constant, see seatsio.js), and `res.text()` would decode those through
@@ -319,6 +352,7 @@ async function fetchOne(request, fetchImpl, timeoutMs = REQUEST_TIMEOUT_MS) {
       tag: request.tag ?? null,
       ok: true,
       status: res.status,
+      contentType,
       etag: res.headers?.get?.('etag') ?? null,
       lastModified: res.headers?.get?.('last-modified') ?? null,
       body: await res.text(),
@@ -365,18 +399,63 @@ export async function scanVenue(venue, {
   detailStore = kvStore,
   detailTtlMs = DEFAULT_TTL_MS,
   detailBudget = DETAIL_BUDGET_PER_SCAN,
+  // The source test (§9.98) turns the third hop off: seat counts are a
+  // nicety, cost a request per showing, and say nothing about whether the
+  // venue can be read. A real scan always runs it.
+  enrich = true,
+  // Hand back a per-request trace (URL, status, size, content type, time) so
+  // the test can show what was actually asked and answered. Off for real
+  // scans, whose results are posted to the browser for every venue.
+  diagnostics = false,
 } = {}) {
+  const startedAt = Date.now()
   const adapter = getAdapter(venue.adapter)
   const checkedAt = now.toISOString().slice(0, 10)
   const base = { venueId: venue.id ?? null, venue: venue.name, adapter: venue.adapter, checkedAt }
 
   if (!adapter) {
-    return { ...base, status: STATUS.UNSUPPORTED, detail: 'No reader is registered for this venue.', events: [] }
+    return { ...base, status: STATUS.UNSUPPORTED, kind: KIND.UNSUPPORTED, detail: 'No reader is registered for this venue.', events: [] }
   }
+
+  // Every request this scan makes, in order — counted for the venue's history
+  // (one expensive venue should be visible as one) and traced for the test.
+  const trace = []
+  const get = async (request) => {
+    const page = await fetchOne(request, fetchImpl, timeoutMs)
+    trace.push(page)
+    return page
+  }
+  // What every result carries besides its verdict: the listing's HTTP status,
+  // how long the venue took and how many requests it cost.
+  const finish = (result) => ({
+    ...result,
+    http: trace[0]?.status ?? null,
+    ms: Date.now() - startedAt,
+    requests: trace.length,
+    ...(diagnostics
+      ? {
+        trace: trace.map((p) => ({
+          url: p.url,
+          status: p.status,
+          ok: p.ok,
+          bytes: typeof p.body === 'string' ? p.body.length : (p.json ? JSON.stringify(p.json).length : (p.bytes?.length ?? 0)),
+          contentType: p.contentType ?? null,
+          ms: p.ms ?? null,
+          error: p.error ?? null,
+          notModified: Boolean(p.notModified),
+          optional: Boolean(p.optional),
+        })),
+        // What the first page publishes as schema.org, whatever reader is
+        // assigned — the honest answer to "would the generic reader work
+        // here", and the first thing §1b's checklist says to look at.
+        structured: structuredDataOf(trace[0]?.body),
+      }
+      : {}),
+  })
 
   const pages = []
   for (const request of adapter.requests(venue, { now })) {
-    pages.push(await fetchOne(request, fetchImpl, timeoutMs))
+    pages.push(await get(request))
   }
 
   // An `optional` request is an enrichment source (metropolis.js's mystage
@@ -406,9 +485,31 @@ export async function scanVenue(venue, {
   const readableAnyway = Boolean(failed) && !throttled
     && pages.every((p) => p.ok || p.optional || Boolean(p.body))
 
-  if (failed && !readableAnyway) {
-    return {
+  // A feed that answered with something other than JSON. Never parsed
+  // through: there is nothing to parse. Reported as the reader's problem only
+  // when the answer was not a web page — an HTML answer to a JSON request is
+  // far more often a challenge or an error page than a changed feed.
+  if (failed?.malformed && !throttled) {
+    const html = /html/i.test(failed.contentType ?? '')
+    return finish({
       ...base,
+      status: html ? STATUS.UNREACHABLE : STATUS.PARSER_BROKEN,
+      kind: KIND.MALFORMED_FEED,
+      detail: html
+        ? `The feed answered with a web page instead of data (HTTP ${failed.status}) — usually a bot check or an error page in front of it.`
+        : `The feed answered HTTP ${failed.status} but its data could not be read (${failed.error}).`,
+      events: [],
+    })
+  }
+
+  if (failed && !readableAnyway) {
+    const kind = waitingRoom ? (failed.waitingRoom ? KIND.WAITING_ROOM : KIND.REDIRECT_LOOP)
+      : rateLimited ? KIND.RATE_LIMITED
+      : failed.status ? kindOfStatus(failed.status)
+      : kindOfError(failed.error)
+    return finish({
+      ...base,
+      kind,
       status: throttled ? STATUS.THROTTLED : STATUS.UNREACHABLE,
       detail: waitingRoom
         ? (failed.waitingRoom
@@ -425,10 +526,10 @@ export async function scanVenue(venue, {
         : rateLimited
         ? `The venue’s server is rate-limiting us (${failed.status}). Try again in a few minutes.`
         : failed.status
-          ? `The page answered ${failed.status}.`
+          ? statusSentence(failed.status)
           : `Could not reach the page: ${failed.error}.`,
       events: [],
-    }
+    })
   }
 
   // Extra pages (eventbook's pagination) are discovered from the first response.
@@ -519,10 +620,8 @@ export async function scanVenue(venue, {
       }
 
       if (cacheable) fetched++
-      const page = await fetchOne(
+      const page = await get(
         entry ? { ...request, conditional: { etag: entry.etag, lastModified: entry.lastModified } } : request,
-        fetchImpl,
-        timeoutMs,
       )
 
       // Stale by our clock, unchanged by the site's. Keep the record and reset
@@ -612,7 +711,7 @@ export async function scanVenue(venue, {
   // nicety and "is this venue readable at all" is the product: it runs after
   // the health decisions above, a page that fails is simply dropped, and an
   // adapter that throws in here loses its counts rather than its venue.
-  if (typeof adapter.enrich === 'function') {
+  if (enrich && typeof adapter.enrich === 'function') {
     // Called until it stops asking, because one round is not always enough to
     // reach the answer. Excelsior needs a single round (a ticketing call per
     // showing). Oveit needs two: the first learns which seating chart each
@@ -635,18 +734,21 @@ export async function scanVenue(venue, {
       if (fresh.length === 0) break
       for (const request of fresh) {
         asked.add(`${request.method ?? 'GET'} ${request.url} ${request.body ?? ''}`)
-        const page = await fetchOne({ ...request, optional: true }, fetchImpl, timeoutMs)
+        const page = await get({ ...request, optional: true })
         if (page.ok) pages.push(page)
       }
     }
   }
 
   let events
+  let raw
   try {
-    events = dedupe(adapter.parse(pages, { venue, now, details }))
+    raw = adapter.parse(pages, { venue, now, details })
+    events = dedupe(raw)
   } catch (err) {
-    return { ...base, status: STATUS.PARSER_BROKEN, detail: `The reader threw: ${err.message}`, events: [] }
+    return finish({ ...base, status: STATUS.PARSER_BROKEN, kind: KIND.PARSER, detail: `The reader threw: ${err.message}`, events: [] })
   }
+  const quality = inspectEvents(raw, events, { now })
 
   const verdict = assess(adapter, pages, events)
   if (verdict.status !== STATUS.OK) {
@@ -655,12 +757,13 @@ export async function scanVenue(venue, {
     // Checked most-specific first — a bot check is a better answer than the
     // status line it happened to arrive under.
     if (looksLikeBotCheck(pages)) {
-      return {
+      return finish({
         ...base,
         status: STATUS.THROTTLED,
+        kind: KIND.BOT_CHECK,
         detail: 'The site served a bot check instead of the page. Nothing is broken here; try again later.',
         events: [],
-      }
+      })
     }
     // A page we only read because we ignored its status line, that then failed
     // the gate, is a site that is down — not markup that changed. Reporting
@@ -668,9 +771,25 @@ export async function scanVenue(venue, {
     // reader that is fine, which is the exact false alarm the gate exists to
     // avoid making.
     if (failed) {
-      return { ...base, status: STATUS.UNREACHABLE, detail: `The page answered ${failed.status}.`, events: [] }
+      return finish({ ...base, status: STATUS.UNREACHABLE, kind: kindOfStatus(failed.status), detail: statusSentence(failed.status), events: [] })
     }
-    return { ...base, ...verdict, events: [] }
+    // Nothing readable, and the page is the kind that draws its programme in
+    // the browser. Still `parser-broken` — it still needs a person — but the
+    // sentence now points at the cause instead of at our reader (§9.95, §9.98).
+    // Only asked once the read is already empty, like the bot check above.
+    const rendered = events.length === 0 ? jsRendered(pages) : null
+    if (rendered) {
+      return finish({
+        ...base,
+        status: STATUS.PARSER_BROKEN,
+        kind: KIND.JS_RENDERED,
+        detail: rendered.host
+          ? `The page loads its programme in the browser from ${rendered.host}, so none of it is in what the site sends us. A reader cannot see it here; look for the venue’s ticketing site or a feed instead.`
+          : 'The page is an empty shell that a browser fills in with JavaScript, so none of the programme is in what the site sends us. Look for the venue’s ticketing site or a feed instead.',
+        events: [],
+      })
+    }
+    return finish({ ...base, kind: verdict.kind ?? KIND.PARSER, ...verdict, events: [], quality })
   }
 
   // Past showings and anything absurdly far out are dropped AFTER the health gate,
@@ -679,14 +798,24 @@ export async function scanVenue(venue, {
   const todayKey = now.toISOString().slice(0, 10)
   const horizon = new Date(now.getTime() + horizonDays * 86400000).toISOString().slice(0, 10)
   const upcoming = events
-    .filter((e) => e.date >= todayKey && e.date <= horizon)
+    .filter((e) => validDate(e.date) && e.date >= todayKey && e.date <= horizon)
     .sort((a, b) => (a.date === b.date ? String(a.time).localeCompare(String(b.time)) : a.date.localeCompare(b.date)))
 
-  return {
+  return finish({
     ...base,
     cache,
     status: upcoming.length ? STATUS.OK : STATUS.EMPTY,
-    detail: upcoming.length ? null : 'Nothing upcoming is listed right now.',
+    kind: upcoming.length ? null : KIND.EMPTY,
+    // How much the reader understood before the horizon cut — the evidence
+    // that tells "healthy, nothing upcoming" (CNDB on 2026-12-04: 78 entries
+    // read, every one already past) from a reader that found nothing at all.
+    parsed: events.length,
+    quality: inspectEvents(raw, upcoming, { now }),
+    detail: upcoming.length
+      ? null
+      : events.length
+        ? `Nothing upcoming is listed right now — the page was read (${events.length} entr${events.length === 1 ? 'y' : 'ies'}, all past or beyond the next ${horizonDays} days).`
+        : 'Nothing upcoming is listed right now.',
     // Read fine, but the site said otherwise — carried through to the venue's
     // Last Result (`summarize`) so a misconfigured site is on the record
     // rather than silently papered over. It is the venue's bug to fix, not
@@ -694,5 +823,24 @@ export async function scanVenue(venue, {
     // blank page tomorrow.
     ...(failed ? { servedStatus: failed.status } : {}),
     events: upcoming,
-  }
+  })
+}
+
+/** How much schema.org a page carries: `ld+json` blocks, and Event objects
+ *  (any `…Event` subtype — TheaterEvent, MusicEvent, ScreeningEvent) inside
+ *  them. Counted, not parsed: this is a diagnostic, not a reader. */
+export function structuredDataOf(body) {
+  if (typeof body !== 'string') return null
+  const blocks = body.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) ?? []
+  const events = blocks.join(' ').match(/"@type"\s*:\s*(?:\[\s*)?"(?:[A-Za-z]*Event)"/g) ?? []
+  return { ldBlocks: blocks.length, ldEvents: events.length }
+}
+
+/** What a status we could not read through means, in a sentence that says
+ *  what to do about it where there is something to do. */
+export function statusSentence(status) {
+  if (status === 404 || status === 410) return `The page answered ${status} — it no longer exists at this address. Check the venue’s site for where the programme moved, and edit the URL.`
+  if (status === 401 || status === 403) return `The page answered ${status} — the site refused the request. That is usually deliberate on the site’s side, not a fault here.`
+  if (status >= 500) return `The page answered ${status} — the venue’s site is having trouble. Usually temporary.`
+  return `The page answered ${status}.`
 }

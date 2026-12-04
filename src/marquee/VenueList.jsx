@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { getAdapter } from './adapters.js'
-import { isActive } from './venues.js'
 import { formatDay } from './format.js'
+import { venueHealth, healthSummary } from './venueHealth.js'
+import SourceTestReport from './SourceTestReport.jsx'
 
 /** "12 from cache, 0 fetched fresh" — what the last check did with this venue's
  *  per-production pages.
@@ -23,68 +25,141 @@ function cacheSummary(cache) {
   return parts.join(', ')
 }
 
-/** One venue, as a row you can pause, edit or remove.
+const when = (date) => (date ? formatDay(date, { relative: true }) : null)
+
+const HISTORY_WORDS = {
+  ok: 'read',
+  empty: 'read, nothing upcoming',
+  throttled: 'held at the door',
+  unreachable: 'not reached',
+  'parser-broken': 'not readable',
+  skipped: 'not tried',
+}
+
+/** The last few checks, newest first — the history that one Last Result line
+ *  cannot hold (§9.98). Folded away: it answers "how long has this been
+ *  going on", which is a second question, not the first. */
+function HistoryDetails({ record }) {
+  const entries = record?.entries ?? []
+  if (!entries.length) return null
+  return (
+    <details className="venue__history">
+      <summary>Recent checks ({entries.length})</summary>
+      <ol>
+        {entries.map((e) => (
+          <li key={e.at}>
+            <span className="venue__history-when">{formatDay(String(e.at).slice(0, 10))}</span>
+            {' — '}
+            {HISTORY_WORDS[e.status] ?? e.status}
+            {e.status === 'ok' ? ` (${e.events} event${e.events === 1 ? '' : 's'})` : ''}
+            {e.kind && e.status !== 'ok' && e.status !== 'empty' ? ` · ${e.kind.replace(/-/g, ' ')}` : ''}
+            {e.http ? ` · HTTP ${e.http}` : ''}
+            {Number.isFinite(e.ms) ? ` · ${(e.ms / 1000).toFixed(1)}s` : ''}
+            {e.requests ? `, ${e.requests} req` : ''}
+            {e.carried ? ' · previous programme kept' : ''}
+            {e.detail && e.status !== 'ok' && e.status !== 'empty' ? <span className="venue__history-detail">{e.detail}</span> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+/** One venue, as a row that answers five questions: is it monitored, when did
+ *  it last work, what happened last time, is there anything to do, and where
+ *  is its official page.
  *
  *  A paused venue is dimmed but never hidden or moved out of reach — pausing is
- *  meant to be as easy to undo as it was to do. */
-function VenueRow({ venue, busy, trouble, cache, onTogglePause, onEdit, onRemove }) {
-  const active = isActive(venue)
+ *  meant to be as easy to undo as it was to do. One that cannot be read
+ *  automatically can stay on the list as a venue you check by hand. */
+function VenueRow({ venue, busy, scanned, record, cache, onTogglePause, onEdit, onRemove, onTest, onHandCheck }) {
+  const h = venueHealth(venue, { scanned, record })
   const adapter = getAdapter(venue.adapter)
+  const active = h.monitoring === 'automated'
+  const [testing, setTesting] = useState(false)
+  const [report, setReport] = useState(null)
+  const [testError, setTestError] = useState(null)
   const host = (() => {
     try { return new URL(venue.url).hostname.replace(/^www\./, '') } catch { return venue.url }
   })()
 
+  async function runTest() {
+    if (!onTest || testing) return
+    setTesting(true)
+    setTestError(null)
+    try {
+      setReport(await onTest(venue))
+    } catch (err) {
+      setTestError(err?.message || 'The test could not run.')
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const chipTone = h.label === 'paused' ? 'paused' : h.tone === 'attention' ? (/rate-limited|blocked|partial|fields/.test(h.label) ? 'warn' : 'stop') : h.tone === 'quiet' ? 'quiet' : 'ok'
+  const failed = Boolean(scanned) && scanned.status !== 'ok' && scanned.status !== 'empty'
+  const neverChecked = !scanned && !venue.lastChecked && !venue.lastResult
+
   return (
-    <li className={`venue ${active ? '' : 'venue--paused'}`}>
+    <li className={`venue ${active ? '' : 'venue--paused'} ${h.attention ? 'venue--attention' : ''}`}>
       <div className="venue__main">
         <div className="venue__head">
           <h3 className="venue__name">{venue.name || 'Untitled venue'}</h3>
-          {!active && <span className="chip chip--paused">paused</span>}
-          {venue.adapter === 'jsonld' && (
-            <span className="chip chip--warn" title="Read with the generic schema.org reader — may find nothing on this site.">
+          {/* The one-word answer to "is it okay". Taken from the last scan's
+              own verdict when this session ran one, else from what Notion
+              holds — never by guessing from a quiet week. */}
+          {!neverChecked || !active
+            ? <span className={`chip chip--${chipTone}`} title={scanned?.detail ?? ''}>{h.label}</span>
+            : null}
+          {h.generic && (
+            <span className="chip chip--warn" title="Read with the generic schema.org reader — not written for this site.">
               generic reader
             </span>
           )}
-          {/* Whether the venue is OKAY was the one question Settings' old
-              "Venue health" list existed to answer, and neither screen
-              actually answered it: a failure reason landed in `Last result`
-              as the same grey text as "24 events". Taken from the last
-              scan's own per-venue status rather than by reading that text,
-              so it says exactly what the check said — and only for venues
-              that check actually covered. */}
-          {trouble && (
-            <span className={`chip chip--${trouble.status === 'throttled' ? 'warn' : 'stop'}`} title={trouble.detail ?? ''}>
-              {trouble.status === 'throttled' ? 'rate-limited' : 'not readable'}
+          {h.streak >= 2 && (
+            <span className="chip chip--stop" title="Checks in a row that did not read this venue.">
+              {h.streak}× in a row
             </span>
           )}
         </div>
         <a className="venue__url" href={venue.url} target="_blank" rel="noreferrer noopener">
-          {host}
+          Open programme · {host} <span aria-hidden="true">↗</span>
         </a>
         <p className="venue__meta">
           {adapter ? adapter.label : 'no reader'}
+          {adapter ? (h.generic ? ' (generic)' : ' (written for this site)') : ''}
           {venue.config ? ` · ${venue.config}` : ''}
           {venue.category ? ` · saves as ${venue.category}` : ''}
         </p>
-        <p className={`venue__scan ${trouble ? 'venue__scan--trouble' : ''}`}>
-          {venue.lastChecked
-            ? `Last checked ${formatDay(venue.lastChecked, { relative: true })}${venue.lastResult ? ` · ${venue.lastResult}` : ''}`
-            : 'Never checked'}
+        <p className={`venue__scan ${failed ? 'venue__scan--trouble' : ''}`}>
+          {neverChecked
+            ? 'Never checked'
+            : `Last checked ${when(h.lastTried ?? venue.lastChecked) ?? 'at an unknown time'}${h.outcome ? ` · ${h.outcome}` : ''}`}
         </p>
-        {/* Detail-page cache, on its own line rather than folded into the scan
-            line above: that line is about the venue, this one is about how
-            Marquee read it, and running them together made a sentence that
-            answered neither. Only shown when there is something to say. */}
+        {/* The stale-programme rule, said out loud. A failed read contributes
+            nothing to the programme, so the venue's showings are simply not
+            there — never yesterday's dressed as today's. */}
+        {active && h.stale && (
+          <p className="venue__stale">
+            Last worked {when(h.lastWorked)}. Its showings are left off the programme until a check reads it again; nothing of it is reported as cancelled meanwhile.
+          </p>
+        )}
+        {active && !h.lastWorked && h.outcome && !h.stale && h.tone === 'attention' && (
+          <p className="venue__stale">No successful read on record.</p>
+        )}
+        {h.note && <p className="venue__stale">{h.note}</p>}
+        {!active && (
+          <p className="venue__stale">
+            {h.monitoring === 'by-hand'
+              ? `Not checked automatically — you last looked at its programme yourself ${when(h.handChecked)}.`
+              : 'Paused — not checked automatically. Open its programme above to look by hand.'}
+          </p>
+        )}
         {cacheSummary(cache) && (
           <p className="venue__cache" title="How many of this venue's production pages Marquee read from its saved copy instead of downloading again — fewer downloads is why the venue stops rate-limiting us.">
             Production pages · {cacheSummary(cache)}
           </p>
         )}
-        {/* Address and Area were editable and then invisible — you could set
-            them and never see them again outside Notion. The address is what
-            makes a saved Wanderlist finding drop its map pin first try
-            (`placeFor` in wanderlist.js), so a venue missing one is worth
-            being able to notice. */}
         {(venue.address || venue.area) && (
           <p className="venue__where">
             {venue.address}
@@ -93,8 +168,21 @@ function VenueRow({ venue, busy, trouble, cache, onTogglePause, onEdit, onRemove
           </p>
         )}
         {venue.notes && <p className="venue__notes">{venue.notes}</p>}
+        <HistoryDetails record={record} />
+        {testError && <p className="warn warn--stop" role="alert">{testError}</p>}
+        {report && <SourceTestReport report={report} readerLabel={adapter?.label} />}
       </div>
       <div className="venue__actions">
+        {onTest && venue.url && venue.adapter && (
+          <button type="button" className="linkbtn" disabled={busy || testing} onClick={runTest} aria-label={`Test the source for ${venue.name}`}>
+            {testing ? 'Testing…' : report ? 'Test again' : 'Test'}
+          </button>
+        )}
+        {!active && onHandCheck && (
+          <button type="button" className="linkbtn" disabled={busy} onClick={() => onHandCheck(venue)} title="Record that you looked at its programme yourself today">
+            Checked today
+          </button>
+        )}
         <button type="button" className="linkbtn" disabled={busy} onClick={() => onTogglePause(venue)}>
           {active ? 'Pause' : 'Resume'}
         </button>
@@ -109,7 +197,20 @@ function VenueRow({ venue, busy, trouble, cache, onTogglePause, onEdit, onRemove
   )
 }
 
-export default function VenueList({ venues, search = '', busyId, troubleByVenue = new Map(), cacheByVenue = new Map(), onTogglePause, onEdit, onRemove }) {
+/** The scan result for one venue, from either the full per-venue results or
+ *  the older trouble map (status + detail only). */
+function scannedFor(venue, scanByVenue, troubleByVenue) {
+  const full = scanByVenue?.get?.(venue.name)
+  if (full) return full
+  const trouble = troubleByVenue?.get?.(venue.name)
+  return trouble ? { status: trouble.status, detail: trouble.detail ?? null, kind: trouble.kind ?? null, checkedAt: null, events: [] } : null
+}
+
+export default function VenueList({
+  venues, search = '', busyId,
+  troubleByVenue = new Map(), scanByVenue = null, cacheByVenue = new Map(), healthByUrl = {},
+  onTogglePause, onEdit, onRemove, onTest = null, onHandCheck = null,
+}) {
   if (!venues.length) {
     // A search that matches nothing is its own answer, and a different one
     // from having no venues at all — the same distinction Programme's
@@ -122,12 +223,18 @@ export default function VenueList({ venues, search = '', busyId, troubleByVenue 
       </p>
     )
   }
-  const paused = venues.filter((v) => !isActive(v)).length
+  const rows = venues.map((v) => venueHealth(v, { scanned: scannedFor(v, scanByVenue, troubleByVenue), record: healthByUrl[v.url] ?? null }))
+  const sum = healthSummary(rows)
   return (
     <>
       <p className="listcount">
-        {venues.length} {venues.length === 1 ? 'venue' : 'venues'}
-        {paused ? ` · ${paused} paused` : ''}
+        {sum.total} {sum.total === 1 ? 'venue' : 'venues'}
+        {` · ${sum.active} monitored`}
+        {sum.paused ? ` · ${sum.paused} paused` : ''}
+        {sum.byHand ? ` · ${sum.byHand} checked by hand` : ''}
+        {sum.attention
+          ? <strong className="listcount__attention">{` · ${sum.attention} need${sum.attention === 1 ? 's' : ''} attention`}</strong>
+          : null}
       </p>
       <ul className="venues">
         {venues.map((venue) => (
@@ -135,11 +242,14 @@ export default function VenueList({ venues, search = '', busyId, troubleByVenue 
             key={venue.id ?? venue.url}
             venue={venue}
             busy={busyId === venue.id}
-            trouble={troubleByVenue.get(venue.name) ?? null}
+            scanned={scannedFor(venue, scanByVenue, troubleByVenue)}
+            record={healthByUrl[venue.url] ?? null}
             cache={cacheByVenue.get(venue.name) ?? null}
             onTogglePause={onTogglePause}
             onEdit={onEdit}
             onRemove={onRemove}
+            onTest={onTest}
+            onHandCheck={onHandCheck}
           />
         ))}
       </ul>

@@ -42,13 +42,17 @@ export async function runScan(venues, { fetchImpl = fetch, now = new Date(), wat
   const res = await fetchImpl(SCAN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ venues: payload }),
+    // `record`: add this check to each venue's recent history (§9.98). Only
+    // Marquee's own check asks; Long Listen and the notification worker don't.
+    body: JSON.stringify({ venues: payload, record: true }),
   })
   let data = {}
   try { data = await res.json() } catch { /* non-JSON error body */ }
   if (!res.ok) throw new Error(data?.message || `The scan failed (${res.status}).`)
 
-  const answered = (data.venues ?? []).filter((v) => v.status === 'ok' || v.status === 'empty')
+  // A suspect partial read (health.partial, §9.98) is shown but does not count
+  // as a full answer: its missing showings are carried, never called cancelled.
+  const answered = (data.venues ?? []).filter((v) => (v.status === 'ok' || v.status === 'empty') && !v.health?.partial)
   const answeredNames = answered.map((v) => v.venue)
 
   const previous = loadSnapshot()
@@ -80,4 +84,45 @@ export async function runScan(venues, { fetchImpl = fetch, now = new Date(), wat
   }
   saveLastScan(scan)
   return scan
+}
+
+/**
+ * "Test source" (§9.98): a bounded read of one venue's page, before or without
+ * saving it. Resolves to the endpoint's report — status, kind, HTTP status,
+ * events found, a few examples, field coverage, what the page publishes as
+ * schema.org, and a `trust` verdict. Throws only when the endpoint itself
+ * could not be reached; a source that cannot be read is a normal answer.
+ */
+export async function testSource(venue, { fetchImpl = fetch } = {}) {
+  const res = await fetchImpl(SCAN_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      mode: 'test',
+      venue: { name: venue.name || null, url: venue.url, adapter: venue.adapter, config: venue.config ?? null, category: venue.category ?? null },
+    }),
+  })
+  let data = {}
+  try { data = await res.json() } catch { /* non-JSON error body */ }
+  if (!res.ok) throw new Error(data?.message || `The test could not run (${res.status}).`)
+  return data
+}
+
+/** Each venue's recent check history, keyed by its programme URL. Best-effort:
+ *  history is context, so any failure resolves to an empty map. */
+export async function loadVenueHealth(urls, { fetchImpl = fetch } = {}) {
+  const list = (urls ?? []).filter(Boolean)
+  if (!list.length) return {}
+  try {
+    const res = await fetchImpl(SCAN_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'health', urls: list }),
+    })
+    if (!res.ok) return {}
+    const data = await res.json()
+    return data?.health && typeof data.health === 'object' ? data.health : {}
+  } catch {
+    return {}
+  }
 }
