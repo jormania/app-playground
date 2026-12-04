@@ -55,7 +55,7 @@ describe('createOfflineClient', () => {
     // Reconnect → sync replays the outbox.
     setOnline(true)
     inner.createEntry.mockResolvedValue({ id: 'server-2', name: 'two' })
-    expect(await c.sync()).toBe(1)
+    expect((await c.sync()).synced).toBe(1)
     expect(c.hasPending()).toBe(false)
     expect(inner.createEntry).toHaveBeenCalledWith({ name: 'two' })
   })
@@ -77,7 +77,7 @@ describe('createOfflineClient', () => {
     await c.updateEntry(created.id, { name: 'refined' })
     setOnline(true)
     inner.createEntry.mockResolvedValue({ id: 's', name: 'refined' })
-    expect(await c.sync()).toBe(1)
+    expect((await c.sync()).synced).toBe(1)
     expect(inner.createEntry).toHaveBeenCalledTimes(1)
     expect(inner.createEntry).toHaveBeenCalledWith({ name: 'refined' })
   })

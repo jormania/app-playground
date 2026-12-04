@@ -208,7 +208,8 @@ button always produces a real message to check end-to-end.
 `CalendarView.jsx` — a Monday-start month grid. Each day box shows up to **three markers**:
 a **Planned** dot (`--blue`, from `plannedDate` — **hollow** when undecided, **filled solid**
 once `Going` is checked on at least one of that day's entries), an **Expiring** dot (`--red`,
-from `dateExpiring`), and a **Tickets** dot (`--gold`, an entry with ticket/registration
+from `dateExpiring`, drawn as a **diamond**), and a **Tickets** dot (`--gold`, a small
+**ticket-stub rectangle**, an entry with ticket/registration
 files on it — rides whichever date the entry itself lands on, planned first then expiring,
 since the files have no date of their own). Selecting a day opens an **agenda panel** beneath
 the grid listing that day's entries — both Planned-Date and Date-Expiring matches, each
@@ -358,6 +359,94 @@ The calendar agenda has no swipes.
   photo/link/ticket shortcuts stay on the open item.
 - **Plan** is a button on the open item, not only a swipe; the masthead is hidden while an
   item or the editor is open; the editor's Save/Cancel/Delete row sticks to the bottom.
+
+## Reliability, accessibility and quality pass (2026-12-04)
+
+No schema change, no new dependency, no new serverless function; every localStorage key
+kept (one added, below). Tests: `offlineSync.test.js`, `sync.ui.test.jsx`,
+`a11y.ui.test.jsx`, `editor.ui.test.jsx`, `map.ui.test.jsx`, plus additions to
+`dates`/`links`/`notionClient` tests.
+
+### Offline sync (`offlineClient.js`, `SyncBanner.jsx`)
+
+- **Errors are classified** (`classifyError`): network, rate-limited (429) and server
+  (5xx/408/409) are **transient** and retried with backoff (15 s doubling, capped at
+  10 min; reconnecting or Retry skips the wait). Auth (401), permission/missing (403/404),
+  validation (other 4xx) and storage are **permanent**: the op is marked `blocked` and
+  waits for the user, never retried in a loop and never dropped.
+- **Sync goes op by op** and removes each op as Notion confirms it, so an interrupted sync
+  never re-sends what already landed. A blocked op doesn't hold up the ones behind it;
+  a transient failure stops the run (the network is down for all of them). One sync at a
+  time per database.
+- **Duplicate creates on timeout.** A create that fails with a network error may still
+  have reached Notion. The op is marked `ambiguous`; before re-sending, `findCreated`
+  looks for a row with the same Name created since the first attempt (−2 min). Read-only
+  query, no new property. A create that is known never to have been sent skips the check.
+- **Other writers stay visible.** A queued *field* edit lays only its fields over the
+  fresh server row; a full editor save overlays the whole entry, as before.
+- **Storage.** Writing the outbox is checked: if the device refuses (quota, private mode)
+  the change is reported as **not saved** (`OfflineStorageError`) instead of looking
+  queued. An unreadable outbox is copied once to **`wanderlist_outbox_corrupt:<db>`**
+  (new key) and never overwritten; the cache is best-effort.
+- **The banner** says what the outbox is doing: offline with the count of changes saved
+  on this device; "Not synced yet" with Retry now; "N changes can't sync" with the reason,
+  Retry, and Review → per-change **Discard** (confirmed; it's the only copy). A sync that
+  lands toasts "Synced N changes". `client.status()` and `client.discardOp(id)` back it.
+
+### Accessibility
+
+- **List rows and agenda cards** are no longer `role=button` containers holding links
+  and buttons. The name is the card's one open-button, its `::after` stretched over the
+  card (the "card link" pattern), so a tap anywhere still opens it; the link, rail and
+  chips sit above it as independent controls. Enter/Space work natively; focus is drawn
+  around the whole card. Swipes still start anywhere on the card surface.
+- **Calendar days** carry a full label ("Friday, 4 December 2026, today — 2 planned
+  (1 going), 1 expiring, tickets on file"), `aria-current="date"` on today,
+  `aria-pressed` for the selection, and a roving tabindex. Arrows move by day/week,
+  Home/End within the week, PageUp/PageDown by month (clamped to the month's last day).
+  Today also gets a bold, underlined number, and each marker its own shape, so nothing
+  relies on colour alone.
+- **Menus** (Filter, Sort, ⋯): `menuitemradio`/`menuitemcheckbox` with `aria-checked`,
+  focus on open, arrows/Home/End, Escape and choosing return focus to the trigger, Tab
+  and Back close. **Modal/Lightbox**: the focus trap no longer re-runs (and steals focus)
+  on every parent re-render; focus is restored only to an element still on the page.
+
+### Editor and attachments
+
+- **Tickets upload one by one** and every file that lands is kept even if a later one
+  fails; each failure (or over-8 MB skip) is named. Closing the editor mid-upload stops
+  the batch and sets no state.
+- **Object URLs**: a photo preview is made only after a successful upload; replaced,
+  cancelled and unsaved previews are revoked, and a failed save re-arms that. Fresh
+  ticket previews are revoked on remove and when the editor closes.
+- **Save after the entry itself saved**: a failed photo/ticket attach says the entry *is*
+  saved and what wasn't attached; Save again retries just that. A new entry appears in
+  the list at once, so Cancel after such a failure lands on it. An offline save that
+  carried files says the files were not saved.
+- **Unattached uploads** (cancelled, closed, failed attach) can't be deleted through
+  Notion's API; Notion expires unattached file uploads on its own.
+- **Validation**: Link must be a full http(s) address; Cost a number ≥ 0 (it used to be
+  dropped silently). Save stays pressable and takes you to the first field to fix; the
+  form is `noValidate` so the browser's own bubbles don't compete. Tags pasted with
+  commas split into separate chips (Notion rejects commas in select options); inner
+  spaces collapse. Planned and Expires stay independent (no min/max between them).
+- **Changed?** now notices "removed one ticket, added another" (same count).
+
+### Links, map, toolbar
+
+- **`links.safeHref`**: every stored link (Link, Place URL) goes through it before an
+  href. Rows written by Radar-B or Claude can hold a bare `example.com` (made https) or
+  something that isn't a web address (no button).
+- **Map**: one tap selects (`aria-pressed`, plus an inset bar), the selected place and
+  its **Open** button sit right under the map, and double-click no longer opens (it was
+  invisible on touch). Says how many entries have no place.
+- **Multi-marker map — evaluated, not built.** The keyless Google embed shows one pin by
+  design. All pins at once needs either the Maps JavaScript API (API key, billing, CSP
+  for `maps.googleapis.com`) or Leaflet + OSM tiles (a new dependency, tile-host CSP,
+  and geocoding every free-text Place, which the Notion schema doesn't store). Worth it
+  only if the map becomes a primary view; the list-plus-one-pin covers "where is it".
+- **Toolbar** fits one row again at 360 px: it was 2 px too wide and wrapped the view
+  switcher onto its own row.
 
 ## M5+ (parked)
 

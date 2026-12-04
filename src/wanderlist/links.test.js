@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { test, expect, describe, vi, beforeEach } from 'vitest'
-import { mapsLink, openTickets } from './links.js'
+import { mapsLink, openTickets, safeHref } from './links.js'
 
 describe('mapsLink', () => {
   test('prefers the resolved placeUrl', () => {
@@ -42,5 +42,24 @@ describe('openTickets', () => {
     openTickets({ tickets: [] }, onOpen)
     expect(openSpy).not.toHaveBeenCalled()
     expect(onOpen).not.toHaveBeenCalled()
+  })
+})
+
+describe('safeHref', () => {
+  test('keeps http(s) addresses as they are', () => {
+    expect(safeHref('https://example.com/a?b=1')).toBe('https://example.com/a?b=1')
+    expect(safeHref(' http://ex.ro ')).toBe('http://ex.ro')
+  })
+  test('a bare domain from another writer becomes https', () => {
+    expect(safeHref('example.com')).toBe('https://example.com')
+    expect(safeHref('www.cinemapro.ro/program')).toBe('https://www.cinemapro.ro/program')
+  })
+  test('anything else gets no link at all', () => {
+    for (const bad of ['javascript:alert(1)', 'mailto:a@b.ro', 'not a link', 'Cinema Pro', '', null, undefined, 42]) {
+      expect(safeHref(bad)).toBeNull()
+    }
+  })
+  test('mapsLink ignores an unusable placeUrl and falls back to a search', () => {
+    expect(mapsLink('MNAR', 'javascript:alert(1)')).toMatch(/^https:\/\/www\.google\.com\/maps\/search\//)
   })
 })

@@ -1,11 +1,25 @@
-import { useState, useMemo } from 'react'
-import { monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
+import { useState, useMemo, useRef, useEffect } from 'react'
+import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
 import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
 import MetaChips from './MetaChips.jsx'
 import TicketsModal from './TicketsModal.jsx'
-import { openTickets } from './links.js'
+import { openTickets, safeHref } from './links.js'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+const n = (count, one, many = `${one}`) => `${count} ${count === 1 ? one : many}`
+
+// What a day box says to a screen reader — everything its markers show, in words, so no
+// state is carried by colour or shape alone: "Friday, 4 December 2026, today — 2 planned
+// (1 going), 1 expiring, tickets on file". Selection is aria-pressed, not text.
+export function dayLabel(key, m, { today = false } = {}) {
+  const parts = []
+  if (m?.planned) parts.push(`${n(m.planned, 'planned')}${m.going ? ` (${m.going === m.planned ? (m.planned === 1 ? 'going' : 'all going') : `${m.going} going`})` : ''}`)
+  if (m?.expiring) parts.push(`${n(m.expiring, 'expiring')}`)
+  if (m?.tickets) parts.push('tickets on file')
+  const head = `${formatHuman(key)}${today ? ', today' : ''}`
+  return parts.length ? `${head} — ${parts.join(', ')}` : head
+}
 
 // Month calendar (M2). Each day box carries up to three markers — a Planned dot, an
 // Expiring dot, and a Tickets dot (something with ticket files on it lands that day) — and
@@ -26,26 +40,37 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
   // "All", a done thing's planned/expiring date no longer means anything going forward, so
   // it shouldn't still light up a dot on a day yet to come. A day already past keeps its
   // dot regardless — that's a quiet, honest record of what happened, not a forecast.
-  const { plannedKeys, goingKeys, expiringKeys, ticketKeys } = useMemo(() => {
-    const planned = new Set(), going = new Set(), expiring = new Set(), tickets = new Set()
+  const marks = useMemo(() => {
+    const byDay = new Map()
+    const at = key => {
+      let m = byDay.get(key)
+      if (!m) byDay.set(key, m = { planned: 0, going: 0, expiring: 0, tickets: 0 })
+      return m
+    }
     const suppress = (entry, key) => Boolean(entry?.attended) && key >= today
     for (const e of entries || []) {
       const pd = e?.plannedDate, ed = e?.dateExpiring
       if (pd && !suppress(e, pd)) {
-        planned.add(pd)
-        if (e?.going) going.add(pd)
+        at(pd).planned++
+        if (e?.going) at(pd).going++
       }
-      if (ed && !suppress(e, ed)) expiring.add(ed)
+      if (ed && !suppress(e, ed)) at(ed).expiring++
       if (e?.tickets?.length > 0) {
-        if (pd && !suppress(e, pd)) tickets.add(pd)
-        else if (ed && !suppress(e, ed)) tickets.add(ed)
+        if (pd && !suppress(e, pd)) at(pd).tickets++
+        else if (ed && !suppress(e, ed)) at(ed).tickets++
       }
     }
-    return { plannedKeys: planned, goingKeys: going, expiringKeys: expiring, ticketKeys: tickets }
+    return byDay
   }, [entries, today])
 
   const weeks = useMemo(() => monthGrid(month.year, month.month, 1), [month])
   const agenda = useMemo(() => entriesOnDay(entries, selected), [entries, selected])
+  // One day is in the Tab order (roving tabindex): the selected one if it's on screen,
+  // else the 1st of the shown month — so the grid is always reachable after paging months.
+  const tabDay = useMemo(() => {
+    const flat = weeks.flat()
+    return flat.some(c => c.key === selected) ? selected : flat.find(c => c.inMonth)?.key
+  }, [weeks, selected])
 
   function pick(cell) {
     setSelected(cell.key)
@@ -53,6 +78,36 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
       const d = keyToDate(cell.key)
       if (d) setMonth({ year: d.getFullYear(), month: d.getMonth() })
     }
+  }
+
+  // Arrow keys walk the days (±1 / ±7), Home/End the week, PageUp/PageDown the month —
+  // the grid pattern's keys. Selection follows, the month turns when the day leaves it,
+  // and focus is moved to the new day once it has rendered.
+  const gridRef = useRef(null)
+  const focusKey = useRef(null)
+  useEffect(() => {
+    if (!focusKey.current) return
+    const el = gridRef.current?.querySelector(`[data-day="${focusKey.current}"]`)
+    focusKey.current = null
+    el?.focus()
+  })
+  function onGridKey(ev) {
+    const from = keyToDate(ev.target?.dataset?.day)
+    if (!from) return
+    const dow = (from.getDay() + 6) % 7 // Monday = 0
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -dow, End: 6 - dow }[ev.key]
+    let to
+    if (step != null) to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + step)
+    else if (ev.key === 'PageUp' || ev.key === 'PageDown') {
+      const delta = ev.key === 'PageUp' ? -1 : 1
+      const last = new Date(from.getFullYear(), from.getMonth() + delta + 1, 0).getDate()
+      to = new Date(from.getFullYear(), from.getMonth() + delta, Math.min(from.getDate(), last))
+    } else return
+    ev.preventDefault()
+    const key = todayKey(to)
+    setSelected(key)
+    setMonth({ year: to.getFullYear(), month: to.getMonth() })
+    focusKey.current = key
   }
   function goToday() {
     const d = keyToDate(today) || new Date()
@@ -76,12 +131,13 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
       <div className="cal-grid cal-dow-row">
         {WEEKDAYS.map(d => <div key={d} className="cal-dow">{d}</div>)}
       </div>
-      <div className="cal-grid">
+      <div className="cal-grid" ref={gridRef} onKeyDown={onGridKey}>
         {weeks.flat().map(cell => {
-          const planned = plannedKeys.has(cell.key)
-          const going = goingKeys.has(cell.key)
-          const expiring = expiringKeys.has(cell.key)
-          const hasTickets = ticketKeys.has(cell.key)
+          const m = marks.get(cell.key)
+          const planned = m?.planned > 0
+          const going = m?.going > 0
+          const expiring = m?.expiring > 0
+          const hasTickets = m?.tickets > 0
           const cls = [
             'cal-cell',
             cell.inMonth ? 'in' : 'out',
@@ -90,7 +146,17 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
             cell.key === selected ? 'selected' : '',
           ].join(' ')
           return (
-            <button key={cell.key} className={cls} onClick={() => pick(cell)} aria-label={cell.key}>
+            <button
+              key={cell.key}
+              type="button"
+              data-day={cell.key}
+              className={cls}
+              onClick={() => pick(cell)}
+              aria-label={dayLabel(cell.key, m, { today: cell.key === today })}
+              aria-current={cell.key === today ? 'date' : undefined}
+              aria-pressed={cell.key === selected}
+              tabIndex={cell.key === tabDay ? 0 : -1}
+            >
               <span className="cal-day">{cell.day}</span>
               {(planned || expiring || hasTickets) && (
                 <span className="cal-dots">
@@ -112,7 +178,7 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
       </div>
 
       <div className="cal-agenda">
-        <div className="cal-agenda-head">{formatHuman(selected)}</div>
+        <div className="cal-agenda-head" aria-live="polite">{formatHuman(selected)}{selected === today ? ' · today' : ''}</div>
         {agenda.length === 0 ? (
           <p className="cal-agenda-empty">Nothing planned or expiring on this day.</p>
         ) : (
@@ -120,18 +186,17 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
             const n = expiring ? daysUntil(entry.dateExpiring, today) : null
             const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
             return (
-              <div
-                key={entry.id}
-                className={`agenda-card${entry.attended ? ' attended' : ''}`}
-                role="button" tabIndex={0}
-                onClick={() => onOpen(entry)}
-                onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(entry) } }}
-              >
+              // Same structure as a list row (ListView.jsx): the name is the card's one
+              // open-button, stretched over the card; the link, tickets and chips are
+              // their own controls above it.
+              <div key={entry.id} className={`agenda-card${entry.attended ? ' attended' : ''}`}>
                 <div className="agenda-main">
                   <div className="agenda-top">
-                    <span className="agenda-name">{entry.name || 'Untitled'}</span>
-                    {entry.link && (
-                      <a className="row-link" href={entry.link} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /></a>
+                    <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
+                      <span className="agenda-name">{entry.name || 'Untitled'}</span>
+                    </button>
+                    {safeHref(entry.link) && (
+                      <a className="row-link" href={safeHref(entry.link)} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /></a>
                     )}
                   </div>
                   <div className="row-badges">

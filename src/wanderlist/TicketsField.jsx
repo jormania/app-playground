@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { TicketIcon, CloseIcon, ExternalIcon } from './icons.jsx'
 
 // Comfortably above what a real ticket PDF/screenshot needs, matching the server relay's
@@ -21,7 +21,14 @@ export default function TicketsField({ client, tickets, onChange, onBusyChange, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const disabled = saving || busy || offline
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  const latest = useRef(tickets)
+  latest.current = tickets
 
+  // Files upload one by one. Each one that lands is kept even if a later one fails, and
+  // every failure is named — a batch of three where the last fails leaves two tickets and
+  // says which one didn't make it, rather than dropping all three behind one error.
   async function handleFiles(e) {
     const files = Array.from(e.target.files || [])
     e.target.value = '' // allow picking the same file(s) again
@@ -29,24 +36,36 @@ export default function TicketsField({ client, tickets, onChange, onBusyChange, 
     setError('')
     setBusy(true)
     onBusyChange?.(true)
+    const uploaded = []
+    const problems = []
     try {
-      const uploaded = []
       for (const file of files) {
-        if (file.size > MAX_BYTES) { setError(`"${file.name}" is too large (max 8MB) — skipped.`); continue }
-        const result = await client.uploadFile(file, file.name)
-        uploaded.push({
-          name: result.name || file.name,
-          fileUploadId: result.ref,
-          url: null,
-          previewUrl: isPdf(file) ? null : URL.createObjectURL(file),
-          pending: true,
-        })
+        if (file.size > MAX_BYTES) { problems.push(`“${file.name}” is too large (max 8MB)`); continue }
+        try {
+          const result = await client.uploadFile(file, file.name)
+          uploaded.push({
+            name: result.name || file.name,
+            fileUploadId: result.ref,
+            url: null,
+            previewUrl: isPdf(file) || !mounted.current ? null : URL.createObjectURL(file),
+            pending: true,
+          })
+        } catch (err) {
+          problems.push(`“${file.name}” didn’t upload${err?.message ? ` (${err.message})` : ''}`)
+        }
+        if (!mounted.current) break // editor closed: stop uploading into nowhere
       }
-      if (uploaded.length) onChange([...tickets, ...uploaded])
-    } catch (err) {
-      setError(err.message || 'Could not add that ticket — try again.')
     } finally {
-      setBusy(false)
+      if (mounted.current) {
+        if (uploaded.length) onChange([...latest.current, ...uploaded])
+        if (problems.length) {
+          const kept = uploaded.length ? ` ${uploaded.length} other${uploaded.length === 1 ? '' : 's'} added.` : ''
+          setError(`${problems.join('; ')}.${kept}`)
+        }
+        setBusy(false)
+      } else {
+        for (const t of uploaded) if (t.previewUrl) URL.revokeObjectURL(t.previewUrl)
+      }
       onBusyChange?.(false)
     }
   }

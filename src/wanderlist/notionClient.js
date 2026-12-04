@@ -112,6 +112,26 @@ export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fe
       return toEntry(page)
     },
 
+    // Did a create whose answer was lost actually land? (offlineClient.js, `ambiguous`.)
+    // A row with exactly this Name created since `sinceMs`, give or take two minutes of
+    // clock skew between this device and Notion. Read-only; no schema change — Name and
+    // created_time are all it needs.
+    async findCreated(entry, sinceMs) {
+      const name = (entry?.name || '').trim()
+      if (!name || !sinceMs) return null
+      const since = new Date(sinceMs - 2 * 60_000).toISOString()
+      const page = await call(`databases/${databaseId}/query`, 'POST', {
+        filter: { and: [
+          { property: 'Name', title: { equals: name } },
+          { timestamp: 'created_time', created_time: { on_or_after: since } },
+        ] },
+        sorts: [{ timestamp: 'created_time', direction: 'ascending' }],
+        page_size: 1,
+      })
+      const hit = (page.results || [])[0]
+      return hit ? toEntry(hit) : null
+    },
+
     // Into Notion's trash, where it can still be restored for 30 days.
     async archiveEntry(id) {
       await call(`pages/${id}`, 'PATCH', { archived: true })

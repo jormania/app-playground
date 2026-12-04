@@ -11,10 +11,15 @@ import { expiryLabel, formatMedium } from './dates.js'
 // the map on it. Keyless Google embed (maps.google.com/…&output=embed), so no API key or CSP
 // allowance is needed; the trade-off (chosen deliberately over a custom multi-pin map) is a
 // single pin at a time rather than all places at once — the familiar Google map is worth it.
+//
+// One tap selects (the map re-centres; the row shows as current); opening an entry is the
+// explicit "Open …" button under the map. Double-click used to open too — invisible on
+// touch and undiscoverable with a keyboard, so it's gone rather than kept as a second route.
 export default function MapModal({ entries, today, onOpen, onClose }) {
   const mapped = useMemo(() => mapEntries(entries, today), [entries, today])
   const [focusId, setFocusId] = useState(mapped[0]?.id ?? null)
   const focus = mapped.find(e => e.id === focusId) || mapped[0] || null
+  const unmapped = (entries || []).length - mapped.length
 
   return (
     <Modal title="Map" onClose={onClose} wide>
@@ -30,7 +35,13 @@ export default function MapModal({ entries, today, onOpen, onClose }) {
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
-          <ul className="map-list">
+          {focus && (
+            <div className="map-focus-actions" aria-live="polite">
+              <MetaChips category={focus.category} place={focus.place} placeUrl={focus.placeUrl} tags={focus.tags} cost={focus.cost} compact />
+              <button type="button" className="btn btn-sm" onClick={() => { onClose(); onOpen(focus) }}>Open “{focus.name || 'Untitled'}”</button>
+            </div>
+          )}
+          <ul className="map-list" aria-label="Places — choose one to show it on the map">
             {mapped.map(e => {
               const active = e.id === focus?.id
               const when = e.dateExpiring
@@ -42,8 +53,7 @@ export default function MapModal({ entries, today, onOpen, onClose }) {
                     type="button"
                     className={`map-item${active ? ' active' : ''}`}
                     onClick={() => setFocusId(e.id)}
-                    onDoubleClick={() => { onClose(); onOpen(e) }}
-                    title={active ? 'Open this entry' : 'Show on the map'}
+                    aria-pressed={active}
                   >
                     <span className="map-item-name">{e.name || 'Untitled'}</span>
                     <span className="map-item-place">{e.place}</span>
@@ -57,11 +67,8 @@ export default function MapModal({ entries, today, onOpen, onClose }) {
               )
             })}
           </ul>
-          {focus && (
-            <div className="map-focus-actions">
-              <MetaChips category={focus.category} place={focus.place} placeUrl={focus.placeUrl} tags={focus.tags} cost={focus.cost} compact />
-              <button type="button" className="btn btn-sm" onClick={() => { onClose(); onOpen(focus) }}>Open “{focus.name || 'Untitled'}”</button>
-            </div>
+          {unmapped > 0 && (
+            <p className="hint">{unmapped} {unmapped === 1 ? 'entry has' : 'entries have'} no place yet, so {unmapped === 1 ? 'isn’t' : 'aren’t'} on the map.</p>
           )}
         </div>
       )}

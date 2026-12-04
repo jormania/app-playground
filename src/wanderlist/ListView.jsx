@@ -5,12 +5,20 @@ import { CheckIcon, CheckCircleIcon, ExternalIcon, HourglassIcon, CalendarIcon, 
 import MetaChips from './MetaChips.jsx'
 import Lightbox from './Lightbox.jsx'
 import TicketsModal from './TicketsModal.jsx'
-import { openTickets } from './links.js'
+import { openTickets, safeHref } from './links.js'
 import { haptic } from './haptics.js'
 
 // Primary read view: the triaged, sorted backlog as cards. Expiring-soon items carry a
-// warm pill and (via App's sort) float up; attended items dim and sink. The row is a
-// focusable div so the tappable filter chips + quick actions can nest inside it.
+// warm pill and (via App's sort) float up; attended items dim and sink.
+//
+// Semantics: the row is a plain container, not a button. Its one primary action —
+// open the item — is a real <button> on the name, whose ::after stretches over the whole
+// card (wanderlist.css, .row-open), so a tap anywhere on the card still opens it. The
+// rail toggles, the link, the photo, the tickets and the chips are separate controls
+// layered above that overlay: each is reachable by Tab, works with Enter/Space, and
+// never opens the item by accident. (It used to be a div role="button" wrapping those
+// buttons and links — interactive content nested in a button, which screen readers
+// flatten into one control.)
 function ExpiryPill({ dateKey, today }) {
   const n = daysUntil(dateKey, today)
   if (n == null) return null
@@ -35,19 +43,14 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
   const rowEl = (
     <div
       className={`entry-row${e.attended ? ' attended' : ''}${compact ? ' compact' : ''}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => {
-        if (dragged.current) { dragged.current = false; return }
-        onOpen(e)
-      }}
-      onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(e) } }}
       {...(swipeEnabled ? {
         style: { touchAction: 'pan-y', transform: dx ? `translateX(${dx}px)` : undefined },
-        // A drag starting on a rail button, link or chip is a tap on that control.
+        // A drag starting on a rail button, link or chip is a tap on that control. The
+        // card's own open-overlay (.row-open) is the card itself, so it swipes.
         onPointerDown: ev => {
           dragged.current = false
-          if (!ev.target.closest('a, button, [data-noswipe]')) bind.onPointerDown(ev)
+          const control = ev.target.closest('a, button, [data-noswipe]')
+          if (!control || control.classList.contains('row-open')) bind.onPointerDown(ev)
         },
         onPointerMove: bind.onPointerMove,
         onPointerUp: ev => { if (dx !== 0) dragged.current = true; bind.onPointerUp(ev) },
@@ -56,7 +59,17 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
     >
       <div className="row-main">
         <div className="row-top">
-          <span className="row-name">{e.name || 'Untitled'}</span>
+          <button
+            type="button"
+            className="row-open"
+            onClick={() => {
+              // The click a browser fires after a swipe's pointerup isn't a tap.
+              if (dragged.current) { dragged.current = false; return }
+              onOpen(e)
+            }}
+          >
+            <span className="row-name">{e.name || 'Untitled'}</span>
+          </button>
           {e.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
         </div>
         <div className="row-badges">
@@ -91,8 +104,8 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
             onClick={ev => { ev.stopPropagation(); haptic(); onPhoto(e.photo.url) }}
           ><img src={e.photo.url} alt="" loading="lazy" /></button>
         )}
-        {!compact && e.link && (
-          <a className="row-link" href={e.link} target="_blank" rel="noopener" title="Open link"
+        {!compact && safeHref(e.link) && (
+          <a className="row-link" href={safeHref(e.link)} target="_blank" rel="noopener" title="Open link"
              onClick={ev => { ev.stopPropagation(); haptic() }}><ExternalIcon /></a>
         )}
         {!compact && e.tickets?.length > 0 && (

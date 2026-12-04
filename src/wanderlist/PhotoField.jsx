@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { isImageFile, resizePhoto, photoFilename } from './photo.js'
 import { PhotoIcon } from './icons.jsx'
 
@@ -11,6 +11,10 @@ export default function PhotoField({ client, nameHint, currentPhoto, removed, pe
   const inputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // The editor can close while an upload is still running; its result then has nowhere
+  // to go, and must not set state or leave a preview URL behind.
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
   const effective = pending ? { url: pending.previewUrl } : (!removed && currentPhoto) ? currentPhoto : null
   const disabled = saving || busy || offline
@@ -26,13 +30,14 @@ export default function PhotoField({ client, nameHint, currentPhoto, removed, pe
     try {
       const blob = await resizePhoto(file)
       const filename = photoFilename(nameHint)
-      const previewUrl = URL.createObjectURL(blob)
       const uploaded = await client.uploadFile(blob, filename)
-      onPicked({ ref: uploaded.ref, name: uploaded.name || filename, previewUrl })
+      if (!mounted.current) return // closed mid-upload: the unattached upload just expires in Notion
+      // The preview is made only once the upload succeeded, so a failed one leaks nothing.
+      onPicked({ ref: uploaded.ref, name: uploaded.name || filename, previewUrl: URL.createObjectURL(blob) })
     } catch (err) {
-      setError(err.message || 'Could not add that photo — try again.')
+      if (mounted.current) setError(err.message || 'Could not add that photo — try again.')
     } finally {
-      setBusy(false)
+      if (mounted.current) setBusy(false)
       onBusyChange?.(false)
     }
   }
@@ -52,7 +57,7 @@ export default function PhotoField({ client, nameHint, currentPhoto, removed, pe
               {busy ? 'Uploading…' : 'Replace'}
             </button>
             {pending ? (
-              <button type="button" className="btn-ghost" onClick={onClearPending} disabled={disabled}>Cancel</button>
+              <button type="button" className="btn-ghost" onClick={onClearPending} disabled={disabled} aria-label="Cancel new photo">Cancel</button>
             ) : (
               <button type="button" className="field-remove" onClick={onRemove} disabled={disabled}>Remove</button>
             )}
@@ -66,7 +71,7 @@ export default function PhotoField({ client, nameHint, currentPhoto, removed, pe
           {removed ? (
             <span className="hint">
               Will be removed on save ·{' '}
-              <a role="button" tabIndex={0} onClick={onUndoRemove} onKeyDown={ev => ev.key === 'Enter' && onUndoRemove()}>Undo</a>
+              <button type="button" className="linklike" onClick={onUndoRemove}>Undo</button>
             </span>
           ) : (
             <span className="hint">one image · a poster, a street shot, a clipping</span>

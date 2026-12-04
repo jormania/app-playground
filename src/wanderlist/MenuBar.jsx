@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { ListIcon, CalendarIcon, GuideIcon, GearIcon, PlusIcon, MoreIcon, CloseIcon, SearchIcon, SortIcon, StatsIcon, MapIcon, SunIcon, MoonIcon, CheckIcon } from './icons.jsx'
 import { SCOPES, STATUSES, FLAGS, SORTS } from './search.js'
+import { useBackToClose } from '../shared/useBackToClose'
 
 const GUIDE_URL = '/wanderlist-guide.html'
 const VIEWS = [
@@ -11,22 +12,45 @@ const VIEWS = [
 // Shared behaviour for the status/sort/⋯ dropdowns: Escape closes and returns focus to
 // the button that opened it, and opening one focuses its first item — the same two things
 // Modal.jsx already does for the bigger dialogs, brought down to these small popovers too.
+//
+// Also: Back closes an open popover (not the app); ↑/↓/Home/End move between items, as a
+// role="menu" promises; Tab leaves the menu and closes it; and choosing an item hands
+// focus back to the trigger BEFORE the item's action runs — otherwise focus sat on a
+// menu item that had just been removed, i.e. nowhere, and a dialog opened from the menu
+// (Settings, Stats, Map) had nothing to restore focus to when it closed.
 function usePopover() {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
+  useBackToClose(open, () => setOpen(false))
 
   useEffect(() => {
     if (!open) return
-    menuRef.current?.querySelector('[role="menuitem"]')?.focus()
+    const items = () => Array.from(menuRef.current?.querySelectorAll('[role^="menuitem"]') || [])
+    ;(items().find(i => i.classList.contains('active')) || items()[0])?.focus()
     function onKeyDown(e) {
-      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus() }
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); return }
+      if (!menuRef.current?.contains(document.activeElement)) return
+      if (e.key === 'Tab') { setOpen(false); return }
+      const list = items()
+      const i = list.indexOf(document.activeElement)
+      const go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key]
+      if (go === undefined || !list.length) return
+      e.preventDefault()
+      list[(go + list.length) % list.length].focus()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  return { open, setOpen, triggerRef, menuRef }
+  // Close and return focus to the trigger; then run what was chosen, if anything.
+  function choose(action) {
+    setOpen(false)
+    triggerRef.current?.focus()
+    action?.()
+  }
+
+  return { open, setOpen, triggerRef, menuRef, choose }
 }
 
 // One bar, same on every width. Two packed groups: the view switcher, Search, the Filter
@@ -118,13 +142,13 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
                 <div className="more-scrim" onClick={() => statusPop.setOpen(false)} />
                 <div className="more-menu left" role="menu" ref={statusPop.menuRef}>
                   {STATUSES.map(s => (
-                    <button key={s.value} role="menuitem" className={status === s.value ? 'active' : ''} onClick={() => { statusPop.setOpen(false); onStatus(s.value) }}>
+                    <button key={s.value} role="menuitemradio" aria-checked={status === s.value} className={status === s.value ? 'active' : ''} onClick={() => statusPop.choose(() => onStatus(s.value))}>
                       {s.label}
                     </button>
                   ))}
                   <div className="menu-divider" role="separator" />
                   {FLAGS.map(f => (
-                    <button key={f.key} role="menuitem" aria-pressed={flagValues[f.key]} className={flagValues[f.key] ? 'active' : ''} onClick={() => flagSetters[f.key](!flagValues[f.key])}>
+                    <button key={f.key} role="menuitemcheckbox" aria-checked={flagValues[f.key]} className={flagValues[f.key] ? 'active' : ''} onClick={() => flagSetters[f.key](!flagValues[f.key])}>
                       {flagValues[f.key] ? <CheckIcon /> : <span style={{ width: '1em' }} />} {f.label}
                     </button>
                   ))}
@@ -142,7 +166,7 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
                   <div className="more-scrim" onClick={() => sortPop.setOpen(false)} />
                   <div className="more-menu" role="menu" ref={sortPop.menuRef}>
                     {SORTS.map(s => (
-                      <button key={s.value} role="menuitem" className={sort === s.value ? 'active' : ''} onClick={() => { sortPop.setOpen(false); onSort(s.value) }}>
+                      <button key={s.value} role="menuitemradio" aria-checked={sort === s.value} className={sort === s.value ? 'active' : ''} onClick={() => sortPop.choose(() => onSort(s.value))}>
                         {sort === s.value ? <CheckIcon /> : <span style={{ width: '1em' }} />} {s.label}
                       </button>
                     ))}
@@ -163,7 +187,7 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
                 <div className="more-menu" role="menu" ref={more.menuRef}>
                   {appActions.map(a => a.href
                     ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => more.setOpen(false)}><a.Icon /> {a.label}</a>
-                    : <button key={a.key} role="menuitem" onClick={() => { more.setOpen(false); a.onClick() }}><a.Icon /> {a.label}</button>
+                    : <button key={a.key} role="menuitem" onClick={() => more.choose(a.onClick)}><a.Icon /> {a.label}</button>
                   )}
                 </div>
               </>

@@ -22,13 +22,17 @@ export default function ChipInput({ values, options = [], onChange, kind = 'tag'
   const exactExists = options.some(o => o.toLowerCase() === lower) || values.some(v => v.toLowerCase() === lower)
   const atCapacity = single && values.length >= 1
 
+  // A pasted "outdoor, free" becomes two chips: Notion refuses a select option with a
+  // comma in it (a 400 that would block the whole save), and inner runs of spaces collapse.
   function add(value, refocus = true) {
-    const v = norm(value)
-    if (!v) return
+    const parts = String(value).split(',').map(x => norm(x.replace(/\s+/g, ' '))).filter(Boolean)
+    if (!parts.length) return
     if (single) {
-      onChange([v])
-    } else if (!values.some(x => x.toLowerCase() === v.toLowerCase())) {
-      onChange([...values, v])
+      onChange([parts[0]])
+    } else {
+      const next = [...values]
+      for (const v of parts) if (!next.some(x => x.toLowerCase() === v)) next.push(v)
+      if (next.length !== values.length) onChange(next)
     }
     setDraft('')
     setOpen(false)

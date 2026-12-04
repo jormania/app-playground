@@ -48,3 +48,25 @@ describe('notionClient delete and restore', () => {
     ])
   })
 })
+
+describe('notionClient.findCreated', () => {
+  test('looks for a row with this exact Name created since the first attempt (minus clock skew)', async () => {
+    const fetchImpl = vi.fn(async () => ({ results: [page('landed')] }))
+    const c = createNotionClient('tok', { databaseId: 'db', fetchImpl })
+    const since = Date.parse('2026-12-04T10:00:00Z')
+    const hit = await c.findCreated({ name: '  Concert  ' }, since)
+    expect(hit.id).toBe('landed')
+    const [, path, method, body] = fetchImpl.mock.calls[0]
+    expect([path, method]).toEqual(['databases/db/query', 'POST'])
+    expect(body.filter.and[0]).toEqual({ property: 'Name', title: { equals: 'Concert' } })
+    expect(body.filter.and[1].created_time.on_or_after).toBe('2026-12-04T09:58:00.000Z')
+  })
+
+  test('no row, or nothing to search by: null', async () => {
+    const fetchImpl = vi.fn(async () => ({ results: [] }))
+    const c = createNotionClient('tok', { databaseId: 'db', fetchImpl })
+    expect(await c.findCreated({ name: 'x' }, 1)).toBeNull()
+    expect(await c.findCreated({ name: '' }, 1)).toBeNull()
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+})

@@ -122,3 +122,28 @@ describe('entriesOnDay', () => {
     expect(entriesOnDay(entries, '2026-07-20')).toEqual([])
   })
 })
+
+// Bucharest (the suite's TZ) springs forward on 28 Mar 2027 and falls back on 31 Oct
+// 2027: days that are 23 and 25 hours long. Every key must still appear exactly once,
+// in order, and daysUntil must count calendar days, not 24-hour blocks.
+describe('daylight-saving months', () => {
+  const keys = (y, m) => monthGrid(y, m, 1).flat().map(c => c.key)
+  test.each([[2027, 2], [2027, 9]])('%i-%i grid has no repeated or missing day', (y, m) => {
+    const k = keys(y, m)
+    expect(new Set(k).size).toBe(k.length)
+    for (let i = 1; i < k.length; i++) {
+      const a = new Date(k[i - 1]), b = new Date(k[i])
+      expect(Math.round((b - a) / 86400000)).toBe(1)
+    }
+    const inMonth = monthGrid(y, m, 1).flat().filter(c => c.inMonth).length
+    expect(inMonth).toBe(31)
+  })
+  test('daysUntil across both switches', () => {
+    expect(daysUntil('2027-03-29', '2027-03-27')).toBe(2)
+    expect(daysUntil('2027-11-01', '2027-10-30')).toBe(2)
+  })
+  test('stepMonth crosses the year both ways', () => {
+    expect(stepMonth({ year: 2026, month: 11 }, 1)).toEqual({ year: 2027, month: 0 })
+    expect(stepMonth({ year: 2027, month: 0 }, -1)).toEqual({ year: 2026, month: 11 })
+  })
+})

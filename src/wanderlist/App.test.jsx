@@ -22,6 +22,9 @@ async function open() {
 }
 
 const rowFor = (name) => screen.getByText(name, { selector: '.row-name' }).closest('.entry-row')
+// What a tap on the card hits in a real browser: the name's open-button, whose ::after
+// covers the card (ListView.jsx). Without layout, happy-dom can't route a click there.
+const openFor = (name) => screen.getByText(name, { selector: '.row-name' }).closest('button')
 
 // A horizontal touch drag well past useSwipeAction's 72px threshold, followed by the
 // click a real browser fires on pointerup.
@@ -78,9 +81,17 @@ describe('Wanderlist list swipes', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test('a swipe that starts on the card surface (its open-overlay) is still a swipe', async () => {
+    await open()
+    swipe(openFor(NAME), 'left')
+    expect(await screen.findByRole('dialog', { name: 'Plan it' })).toBeTruthy()
+    // …and the click that trails the gesture didn't also open the item.
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+
   test('a plain tap still opens the entry', async () => {
     await open()
-    await userEvent.click(rowFor(NAME))
+    await userEvent.click(openFor(NAME))
     expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
     expect(screen.queryByText(/curiosit/)).toBeNull()
   })
@@ -98,7 +109,8 @@ describe('Wanderlist list swipes', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: /Swipe on list cards/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    swipe(rowFor(NAME), 'right')
+    // On the card's surface, i.e. its open-overlay — where a real finger lands.
+    swipe(openFor(NAME), 'right')
     // No swipe fired — the trailing click opened the entry instead, still unattended.
     expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
@@ -106,7 +118,7 @@ describe('Wanderlist list swipes', () => {
 })
 
 const back = () => act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 20)) })
-const openEntry = async () => { await userEvent.click(rowFor(NAME)) ; return screen.findByRole('button', { name: 'Edit' }) }
+const openEntry = async () => { await userEvent.click(openFor(NAME)) ; return screen.findByRole('button', { name: 'Edit' }) }
 
 describe('Wanderlist navigation', () => {
   test('Back closes an open item instead of leaving the app', async () => {
@@ -209,7 +221,7 @@ describe('Wanderlist compact rows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(within(rowFor(NAME)).queryByText(desc)).toBeNull()
     expect(within(rowFor(NAME)).getByRole('button', { name: 'Mark attended' })).toBeTruthy()
-    await userEvent.click(rowFor(NAME))
+    await userEvent.click(openFor(NAME))
     expect(await screen.findByText(desc)).toBeTruthy()
   })
 })

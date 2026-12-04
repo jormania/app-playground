@@ -3,6 +3,8 @@ import { collectOptions } from './notion.js'
 import { todayKey } from './dates.js'
 import { foldText } from './search.js'
 import { getClient } from './store.js'
+import { isWebUrl } from './links.js'
+export { isWebUrl }
 import ChipInput from './ChipInput.jsx'
 import PlaceInput from './PlaceInput.jsx'
 import PhotoField from './PhotoField.jsx'
@@ -13,7 +15,10 @@ import { NameIcon, TextIcon, LinkIcon, CategoryIcon, PlaceIcon, TagIcon, Hourgla
 // Create or edit one item. Everything but a Name is optional — this is a low-friction
 // backlog, so you can jot a bare idea now and flesh it out later. Category is a single
 // chip, Place is Google-autocompleted (with plain-text fallback), Tags are freeform.
-export default function EntryEditor({ initial, entries, onSave, onCancel, onDelete, dirtyRef, saving, error }) {
+// `offline` comes from App (live mode and no connection): uploads need Notion, so the
+// photo/ticket pickers say so instead of failing. It used to be read off a client this
+// editor built for itself, whose `offline` flag was never set — so it was always false.
+export default function EntryEditor({ initial, entries, onSave, onCancel, onDelete, dirtyRef, saving, error, offline = false }) {
   const isNew = !initial.id
 
   const [name, setName] = useState(initial.name || '')
@@ -65,16 +70,33 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   useEffect(() => () => {
     if (pendingPhoto?.previewUrl && !photoSavedRef.current) URL.revokeObjectURL(pendingPhoto.previewUrl)
   }, [pendingPhoto])
+  // A save that failed leaves the editor open with the photo still pending — it wasn't
+  // saved after all, so a later replace/cancel/close must release its preview again.
+  useEffect(() => { if (error) photoSavedRef.current = false }, [error])
+  // Tickets uploaded this session carry blob: previews; release them when the editor
+  // closes. (The saved row never points at them: it uses the upload ref / Notion's URL.)
+  const ticketsRef = useRef(tickets)
+  ticketsRef.current = tickets
+  useEffect(() => () => {
+    for (const t of ticketsRef.current) if (t?.pending && t.previewUrl) URL.revokeObjectURL(t.previewUrl)
+  }, [])
 
   const categoryOptions = useMemo(() => collectOptions(entries, 'category'), [entries])
   const tagOptions = useMemo(() => collectOptions(entries, 'tags'), [entries])
 
   useEffect(() => { if (isNew) nameRef.current?.focus() }, [isNew])
 
+  // Field checks that block Save, each shown under its field. Kept to what would
+  // otherwise be lost or rejected: a link that isn't a web address (Notion's URL field
+  // would store it, but every Open button would then go nowhere) and a cost that isn't a
+  // number of lei 0 or more (it used to be dropped silently on save).
+  const linkError = link.trim() && !isWebUrl(link.trim()) ? 'Use a full web address, starting with https://' : ''
+  const costError = !tags.includes('free') && cost.trim() !== '' && !(Number.isFinite(Number(cost)) && Number(cost) >= 0)
+    ? 'Cost is a number of lei, 0 or more — or leave it empty.' : ''
   const canSave = name.trim().length > 0 && !saving && !photoBusy && !ticketsBusy
 
   // Unsaved changes, for App's "Discard your changes?" on Cancel and on the phone's Back.
-  const snapshot = JSON.stringify([name, description, link, category, place, placeUrl, tags, cost, dateExpiring, plannedDate, plannedTime, going, tickets.length, Boolean(pendingPhoto), photoRemoved])
+  const snapshot = JSON.stringify([name, description, link, category, place, placeUrl, tags, cost, dateExpiring, plannedDate, plannedTime, going, tickets.map(t => t.fileUploadId || t.url).join('|'), Boolean(pendingPhoto), photoRemoved])
   const [initialSnapshot] = useState(snapshot)
   const dirty = snapshot !== initialSnapshot
   useEffect(() => {
@@ -105,6 +127,16 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   function submit(e) {
     e?.preventDefault()
     if (!canSave) return
+    // Save stays pressable with a field error showing: a disabled button explains
+    // nothing, and the error can sit under the sticky action bar on a phone. Pressing it
+    // takes you to the first field that needs fixing instead.
+    const invalid = linkError ? 'f-link' : costError ? 'f-cost' : null
+    if (invalid) {
+      const el = document.getElementById(invalid)
+      el?.focus()
+      el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      return
+    }
     let photoAction
     if (pendingPhoto) { photoAction = { type: 'set', ref: pendingPhoto.ref, name: pendingPhoto.name }; photoSavedRef.current = true }
     else if (photoRemoved) photoAction = { type: 'remove' }
@@ -119,7 +151,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
       place: place.trim(),
       placeUrl: placeUrl.trim(),
       tags,
-      cost: tags.includes('free') || cost.trim() === '' || Number.isNaN(Number(cost)) ? null : Number(cost),
+      cost: tags.includes('free') || cost.trim() === '' ? null : Number(cost),
       dateExpiring: dateExpiring || null,
       plannedDate: plannedDate || null,
       plannedTime: plannedDate ? (plannedTime || null) : null,
@@ -136,7 +168,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   }
 
   return (
-    <form className="editor" onSubmit={submit} onKeyDown={onKeyDown}>
+    <form className="editor" onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <div className="editor-head">
         <div>
           <h2>{isNew ? <>Add to your <em>list</em></> : <>Edit <em>this</em></>}</h2>
@@ -169,7 +201,9 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
         </div>
         <div className="field">
           <label htmlFor="f-link"><LinkIcon /> Link</label>
-          <input id="f-link" type="url" inputMode="url" value={link} placeholder="https://…" onChange={e => setLink(e.target.value)} />
+          <input id="f-link" type="url" inputMode="url" value={link} placeholder="https://…" onChange={e => setLink(e.target.value)}
+            aria-invalid={linkError ? true : undefined} aria-describedby={linkError ? 'f-link-err' : undefined} />
+          {linkError && <p className="field-error" id="f-link-err">{linkError}</p>}
         </div>
       </div>
 
@@ -184,7 +218,9 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
         <div className="field">
           <label htmlFor="f-cost"><CoinIcon /> Cost <span className="opt">— in lei, optional</span></label>
           <input id="f-cost" type="number" inputMode="decimal" min="0" step="1" value={cost}
-            placeholder="e.g. 80" onChange={e => setCost(e.target.value)} />
+            placeholder="e.g. 80" onChange={e => setCost(e.target.value)}
+            aria-invalid={costError ? true : undefined} aria-describedby={costError ? 'f-cost-err' : undefined} />
+          {costError && <p className="field-error" id="f-cost-err">{costError}</p>}
         </div>
       )}
 
@@ -238,7 +274,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
         removed={photoRemoved}
         pending={pendingPhoto}
         saving={saving}
-        offline={client.mode === 'fixtures' ? false : Boolean(client.offline)}
+        offline={offline}
         onPicked={setPendingPhoto}
         onBusyChange={setPhotoBusy}
         onRemove={() => setPhotoRemoved(true)}
@@ -254,7 +290,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
         onChange={setTicketsState}
         onBusyChange={setTicketsBusy}
         saving={saving}
-        offline={client.mode === 'fixtures' ? false : Boolean(client.offline)}
+        offline={offline}
       />
 
       {/* Sticks to the bottom of the screen while the form scrolls: the editor is long on

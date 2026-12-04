@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { entryIdFromHash, findById, notionUrlForId } from './deeplink.js'
 import './wanderlist.css'
+import { isTransient } from './offlineClient.js'
 import { getClient, isLive, loadPreset, savePreset, applyPreset, nextPreset, presetById, modeOf, THEME_KEY, loadViewPrefs, saveViewPrefs } from './store.js'
 import { todayKey } from './dates.js'
 import { triage, filterByStatus, filterByFlags, filterBySearch } from './search.js'
@@ -13,6 +14,7 @@ import SettingsModal from './SettingsModal.jsx'
 import StatsModal from './StatsModal.jsx'
 import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
+import SyncBanner from './SyncBanner.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
 
 // The list's empty state, tailored to *why* it's empty — a search or flag with no hits, a
@@ -44,6 +46,9 @@ export default function App() {
   const [showMap, setShowMap] = useState(false)
   const [live, setLive] = useState(isLive())
   const [offline, setOffline] = useState(false)
+  // The outbox's state for SyncBanner: { phase, pending, blocked, error, blockedOps,
+  // storageProblem }. phase: 'idle' | 'syncing' | 'failed' | 'blocked'.
+  const [sync, setSync] = useState(null)
 
   // Read once at mount (lazy initializer) — not per render, which re-hit localStorage on
   // every keystroke while searching.
@@ -95,23 +100,58 @@ export default function App() {
     hadFocusRef.current = has
   }, [focus])
 
+  // Re-read the outbox's state into the banner. `phase` carries over unless given.
+  const refreshSync = useCallback((client, phase) => {
+    if (!client?.status) { setSync(null); return }
+    const s = client.status()
+    setSync(prev => {
+      const next = phase ?? (s.blocked ? 'blocked' : s.pending ? (prev?.phase === 'failed' ? 'failed' : 'idle') : 'idle')
+      return { ...s, phase: next, error: s.lastError ?? (next === 'idle' ? null : prev?.error ?? null) }
+    })
+  }, [])
+
   const lastLoadRef = useRef(0)
-  const load = useCallback(async () => {
+  const toastRef = useRef(null)
+  // `force` skips the transient-failure backoff (reconnecting, Retry); `includeBlocked`
+  // also retries changes Notion refused (only from the Retry button).
+  const load = useCallback(async ({ force = false, includeBlocked = false } = {}) => {
     lastLoadRef.current = Date.now()
     setLoading(true)
     setLoadError('')
     const client = getClient()
     try {
-      if (client.sync && navigator.onLine !== false) { try { await client.sync() } catch { /* stays queued */ } }
+      if (client.sync && navigator.onLine !== false && client.hasPending()) {
+        refreshSync(client, 'syncing')
+        const r = await client.sync({ force, includeBlocked })
+        refreshSync(client, r.error && isTransient(r.error.kind) ? 'failed' : r.blocked ? 'blocked' : 'idle')
+        if (r.error) setSync(s => (s ? { ...s, error: r.error } : s))
+        if (r.synced > 0) toastRef.current?.({ text: r.remaining ? `Synced ${r.synced} of ${r.synced + r.remaining} changes to Notion` : `Synced ${r.synced} change${r.synced === 1 ? '' : 's'} to Notion` })
+        // An item created offline has just got its real id: keep it open if it was.
+        const created = r.created || {}
+        if (Object.keys(created).length) {
+          setFocus(f => (f?.kind === 'view' && created[f.entry.id] ? { kind: 'view', entry: { ...f.entry, id: created[f.entry.id], pending: false } } : f))
+        }
+      }
       const list = await client.listEntries()
       setEntries(list)
       setOffline(Boolean(client.offline))
+      // Re-point an open item at its fresh copy (and its new id, once synced).
+      setFocus(f => (f?.kind === 'view' ? { kind: 'view', entry: list.find(e => e.id === f.entry.id) || f.entry } : f))
+      refreshSync(client)
     } catch (err) {
       setLoadError(err.message || 'Could not load your list.')
+      refreshSync(client)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [refreshSync])
+
+  const retrySync = () => load({ force: true, includeBlocked: true })
+  function discardChange(opId) {
+    const client = getClient()
+    client.discardOp?.(opId)
+    load()
+  }
 
   useEffect(() => { load() }, [load])
 
@@ -129,7 +169,8 @@ export default function App() {
 
   // Reconnecting flushes the outbox and refreshes; losing the connection flips the banner.
   useEffect(() => {
-    const onOnline = () => load()
+    // Connectivity is back: retry what's waiting straight away, backoff or not.
+    const onOnline = () => load({ force: true })
     const onOffline = () => setOffline(true)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
@@ -194,23 +235,51 @@ export default function App() {
       // patching the one that already exists.
       if (wasNew && saved.id) {
         setFocus(f => (f?.kind === 'edit' ? { kind: 'edit', initial: { ...f.initial, id: saved.id } } : f))
+        // …and put it on the list now, so Cancel after a failed attach lands on the entry
+        // that does exist rather than on a list that doesn't show it yet.
+        setEntries(list => [saved, ...list.filter(e => e.id !== saved.id)])
       }
-      // Photo/ticket actions need a real page id, and Notion itself — skip if the base save
-      // just got queued offline (saved.pending); nothing to attach to yet.
-      if (photoAction && !saved.pending) {
-        if (photoAction.type === 'set') saved = await client.attachPhoto(saved.id, { ref: photoAction.ref, name: photoAction.name })
-        else if (photoAction.type === 'remove') saved = await client.removePhoto(saved.id)
+      // Photo/ticket actions need a real page id, and Notion itself. If the base save just
+      // got queued offline (saved.pending) there's nothing to attach to yet — and saying
+      // "saved" would imply the files were too, so the note below says they weren't.
+      let note = ''
+      if ((photoAction || ticketsAction) && saved.pending) {
+        const what = [photoAction?.type === 'set' && 'photo', photoAction?.type === 'remove' && 'photo removal', ticketsAction && 'tickets'].filter(Boolean).join(' and ')
+        note = `Saved on this device, but the ${what} couldn’t go with it offline and ${what.endsWith('s') ? 'were' : 'was'} not saved. Add ${what.endsWith('s') ? 'them' : 'it'} again once you’re online.`
+      } else {
+        // The entry itself is in Notion now. A failure from here on is an ATTACHMENT
+        // failure, and is reported as one — the editor stays open on the saved entry
+        // with the upload still in hand, so Save again retries just the attaching.
+        try {
+          if (photoAction?.type === 'set') saved = await client.attachPhoto(saved.id, { ref: photoAction.ref, name: photoAction.name })
+          else if (photoAction?.type === 'remove') saved = await client.removePhoto(saved.id)
+        } catch (err) {
+          throw new Error(`“${entry.name}” is saved, but the photo ${photoAction.type === 'set' ? 'was uploaded and not attached' : 'wasn’t removed'} (${err.message || 'Notion error'}). Press Save again to retry.`)
+        }
+        try {
+          if (ticketsAction) saved = await client.setTickets(saved.id, ticketsAction.files)
+        } catch (err) {
+          throw new Error(`“${entry.name}” is saved${photoAction ? ' with its photo' : ''}, but the tickets weren’t updated (${err.message || 'Notion error'}). Press Save again to retry.`)
+        }
       }
-      if (ticketsAction && !saved.pending) {
-        saved = await client.setTickets(saved.id, ticketsAction.files)
+      editorDirtyRef.current = false
+      // The save is done. A refresh that fails now (a blip) mustn't read as a failed
+      // save: fall back to what Notion just returned.
+      let fresh = saved
+      try {
+        const list = await client.listEntries()
+        setEntries(list)
+        setOffline(Boolean(client.offline))
+        fresh = list.find(e => e.id === saved.id) || saved
+      } catch {
+        setEntries(list => (wasNew ? [saved, ...list.filter(e => e.id !== saved.id)] : list.map(e => (e.id === saved.id ? saved : e))))
       }
-      const list = await client.listEntries()
-      setEntries(list)
-      setOffline(Boolean(client.offline))
-      const fresh = list.find(e => e.id === saved.id) || saved
+      refreshSync(client)
       setFocus({ kind: 'view', entry: fresh })
+      if (note) setSaveError(note)
     } catch (err) {
       setSaveError(err.message || 'Could not save — try again.')
+      refreshSync(getClient())
     } finally {
       setSaving(false)
     }
@@ -230,6 +299,7 @@ export default function App() {
       const list = await client.listEntries()
       setEntries(list)
       setOffline(Boolean(client.offline))
+      refreshSync(client)
       setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: list.find(e => e.id === entry.id) || updated } : f))
       return true
     } catch (err) {
@@ -251,6 +321,7 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 5000)
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  toastRef.current = showToast
   function toggleAttendedFromList(entry) {
     const attended = !entry.attended
     updateFields(entry, { attended })
@@ -372,10 +443,8 @@ export default function App() {
               <button onClick={() => setShowSettings(true)}>Connect</button>
             </div>
           )}
-          {live && offline && !focus && (
-            <div className="banner offline">
-              <span><b>Offline.</b> Showing your last synced list — anything you add now saves here and syncs to Notion when you’re back.</span>
-            </div>
+          {live && !focus && (
+            <SyncBanner sync={sync} offline={offline} onRetry={retrySync} onDiscard={discardChange} />
           )}
           {loadError && <div className="error-note" aria-live="polite">{loadError}</div>}
           {/* A real id that isn't in this list: filtered out, not yet synced, or
@@ -402,6 +471,7 @@ export default function App() {
               onCancel={leaveEditor}
               onDelete={handleDelete}
               dirtyRef={editorDirtyRef}
+              offline={live && (offline || navigator.onLine === false)}
             />
           ) : focus?.kind === 'view' ? (
             <EntryView
