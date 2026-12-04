@@ -383,16 +383,14 @@ bottom. Under `(orientation: landscape) and (max-height: 560px)`:
   with the height; Rhythm echo puts the Tap pad beside the rhythm.
 Portrait is unchanged. Home, Settings and Studio scroll as before.
 
-Full screen is a setting (2026-12-04). KeyPath runs from a Chrome shortcut on
-Gabriel's phone (an install there claims the whole site, `CABINET.md`), and #100
-made the first tap enter full screen to hide Chrome's toolbar. Chrome answers
-every entry with a "to exit full screen, drag from the top" toast that no page
-can suppress, and it covered the keys, so the call was dropped. Gabriel asked
-for it back: it is now Settings → Display → "Full screen on tap", a player
-setting, **on by default**, through `shared/useFullscreenOnTap`. The toast is
-the known cost and the switch is the answer to it. The layout above is still
-sized for a tab with the toolbar (about 290 px tall on the S24), so it works
-either way.
+No full screen. KeyPath runs from a Chrome shortcut on Gabriel's phone (an
+install there claims the whole site, `CABINET.md`), and #100 made the first tap
+enter full screen to hide Chrome's toolbar. Chrome answers every entry with a
+"to exit full screen, drag from the top" toast that no page can suppress, and
+it covered the keys, so KeyPath no longer calls `fullscreenOnTap()`. It came
+back briefly as a setting on 2026-12-04 and was taken out the same day: what
+matters is the screen staying awake (below), not the toolbar. The layout above
+is sized for a tab with the toolbar (about 290 px tall on the S24).
 
 ### Songs for everyday use
 
@@ -1302,9 +1300,9 @@ reproduced or traced, then all of it fixed. In three tiers, as reported:
 - *A take not kept was lost without a word*: Record again cleared it, and so did leaving the
   Studio. It is kept on the phone as a draft (`K.studioDraft`, in the backup) until Keep or
   Discard, with the song it came from; Record while it waits asks first ("Record over it").
-- *The screen never slept while KeyPath was open.* It stays awake where she plays (a song, a
-  game, a step, the Studio, connecting the keyboard: `keepsAwake` in `Shell.tsx`) and sleeps as
-  usual on Home, the lists and Settings.
+- *The screen never slept while KeyPath was open.* It stayed awake only where she plays and
+  slept on Home, the lists and Settings, until 2026-12-04: it now stays on on every screen for
+  as long as KeyPath is open and visible (`useWakeLock(true)` in `Shell.tsx`), at Gabriel's ask.
 
 **Tier 2, real defects on rarer paths.**
 
@@ -2027,7 +2025,7 @@ install it and get the full screen):
   gen:keypath-icons`, a scoped service worker (`public/keypath-sw.js`,
   production only; navigations network-first, so the installed app opens
   the latest deploy when online), and `watchInstalled('keypath-react.html')`.
-- The screen stays on across the whole tutor (wake lock in `Shell.tsx`).
+- The screen stays on across the whole tutor, every screen (wake lock in `Shell.tsx`).
 
 **Engine refinements** (after Nora has used the taster; tune on her playing):
 - **Note length.** Only note *starts* are judged. Holding a note for its full
