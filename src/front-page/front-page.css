@@ -548,7 +548,6 @@ button { font: inherit; }
 }
 
 .card-tag::before { content: '#'; opacity: 0.6; }
-.card-tag.is-cat { color: var(--color-muted); }
 .card-tag:hover { color: var(--color-ink); background: var(--color-surface-2); }
 .card-tag.is-active { color: var(--color-accent); font-weight: 600; }
 

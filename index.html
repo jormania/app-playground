@@ -141,7 +141,7 @@
 // App data lives in src/apps-registry.js — the same source The Cabinet reads.
 // Add new apps there, not here. Card markup, filtering and URL state are in
 // src/front-page/directory.js (tested); this script owns the DOM and events.
-import { APPS, CAT_TAGS, STACK_TAGS } from '/src/apps-registry.js';
+import { APPS, TAGS } from '/src/apps-registry.js';
 import { appQrUrl, renderAppQr } from '/src/shared/qrCode.ts';
 import { applyTheme, loadThemePref, saveThemePref, toggleTheme, THEME_KEY } from '/src/cabinet/lib/theme.js';
 import {
@@ -201,7 +201,7 @@ const qrCloseBtn    = document.getElementById("qr-close");
 // and an active tag stays visible even collapsed so a shared ?tag= never
 // hides its own pill. Stack tags stay off this row (see filterRowTags).
 // ─────────────────────────────────────────────────────
-const ALL_TAGS = filterRowTags(APPS, STACK_TAGS);
+const ALL_TAGS = filterRowTags(APPS, TAGS);
 const COLLAPSED_TAG_COUNT = 9;
 
 // APPS[0] is the newest app: new apps go at the top of the registry, so there
@@ -221,6 +221,7 @@ function buildTagChips() {
     btn.type = "button";
     btn.className = "tag-chip";
     btn.textContent = tag;
+    btn.title = TAGS[tag];
     btn.setAttribute("aria-pressed", String(activeTag === tag));
     btn.addEventListener("click", () => setTag(tag));
     tagsRowEl.appendChild(btn);
@@ -269,7 +270,7 @@ function applyFilters() {
       </div>`;
   } else {
     appListEl.innerHTML = results
-      .map((app) => renderCard(app, { activeTag, isLatest: app === LATEST_APP, catTags: CAT_TAGS }))
+      .map((app) => renderCard(app, { activeTag, isLatest: app === LATEST_APP, tagRules: TAGS }))
       .join("");
   }
 }
@@ -289,8 +290,10 @@ function updateURL() {
 function readURL() {
   const state = readFilterState(location.search);
   searchQuery = state.query;
-  activeTag   = state.tag;
+  // A retired tag in an old link (?tag=kawaii) is ignored rather than showing nothing.
+  activeTag   = ALL_TAGS.includes(state.tag) ? state.tag : "";
   searchEl.value = searchQuery;
+  if (state.tag && !activeTag) updateURL();
 }
 
 function clearAll() {

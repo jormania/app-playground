@@ -11,22 +11,22 @@ a few are self-contained static HTML pages. Either way they run entirely in your
 
 | App | Tags | Entry file |
 | --- | --- | --- |
-| [WhereItWent](https://coneofcold.vercel.app/where-it-went-react.html) | finance · analytics · notion · react · vite | `where-it-went-react.html` |
-| [Click Deck](https://coneofcold.vercel.app/click-deck-react.html) | gaming · backlog · tracker · react · vite | `click-deck-react.html` |
-| [Loom](https://coneofcold.vercel.app/loom-react.html) | habits · planner · notion · react · vite | `loom-react.html` |
-| [Wanderlist](https://coneofcold.vercel.app/wanderlist-react.html) | travel · map · notion · react · vite | `wanderlist-react.html` |
-| [Yoru](https://coneofcold.vercel.app/yoru-react.html) | sleep · ambient · react · vite | `yoru-react.html` |
-| [Daily Stoic](https://coneofcold.vercel.app/daily-stoic-react.html) | mindfulness · writing · react · vite | `daily-stoic-react.html` |
-| [Law of the Day](https://coneofcold.vercel.app/law-of-the-day-react.html) | quiz · strategy · reading · react · vite | `law-of-the-day-react.html` |
-| [Tempo](https://coneofcold.vercel.app/tempo-react.html) | mindfulness · fitness · breathing · react · vite | `tempo-react.html` |
-| [Sol Odyssey](https://coneofcold.vercel.app/sol-odysseys-react.html) | habits · growth · tracker · notion | `sol-odysseys-react.html` |
-| [Touch Grass](https://coneofcold.vercel.app/touch-grass-react.html) | outdoor · react · vite | `touch-grass-react.html` |
-| [Journal of Delights](https://coneofcold.vercel.app/journal-of-delights-react.html) | mindfulness · writing · react · notion | `journal-of-delights-react.html` |
-| [Kettlebell Training](https://coneofcold.vercel.app/kettlebell-training-react.html) | fitness · svg · react · vite | `kettlebell-training-react.html` |
-| [Touch Grass · Original (v7, legacy)](https://coneofcold.vercel.app/touch-grass.html) | outdoor · ambient | `touch-grass.html` |
-| [Touch Grass · Thrive (legacy)](https://coneofcold.vercel.app/touch-grass-vio.html) | outdoor · mindfulness | `touch-grass-vio.html` |
-| [Touch Grass · Nora (legacy)](https://coneofcold.vercel.app/touch-grass-nora.html) | outdoor · kawaii | `touch-grass-nora.html` |
-| [Codex Alchymicus — KCD2](https://coneofcold.vercel.app/kcd2-codex-v3.html) | gaming | `kcd2-codex-v3.html` |
+| [WhereItWent](https://coneofcold.vercel.app/where-it-went-react.html) | money · notion | `where-it-went-react.html` |
+| [Click Deck](https://coneofcold.vercel.app/click-deck-react.html) | video games · notion | `click-deck-react.html` |
+| [Loom](https://coneofcold.vercel.app/loom-react.html) | productivity · notion | `loom-react.html` |
+| [Wanderlist](https://coneofcold.vercel.app/wanderlist-react.html) | events · notion | `wanderlist-react.html` |
+| [Yoru](https://coneofcold.vercel.app/yoru-react.html) | mindfulness · breathing | `yoru-react.html` |
+| [Daily Stoic](https://coneofcold.vercel.app/daily-stoic-react.html) | mindfulness · writing · notion | `daily-stoic-react.html` |
+| [Law of the Day](https://coneofcold.vercel.app/law-of-the-day-react.html) | puzzles · learning · ai | `law-of-the-day-react.html` |
+| [Tempo](https://coneofcold.vercel.app/tempo-react.html) | fitness · mindfulness · breathing · productivity | `tempo-react.html` |
+| [Sol Odyssey](https://coneofcold.vercel.app/sol-odysseys-react.html) | productivity · notion | `sol-odysseys-react.html` |
+| [Touch Grass](https://coneofcold.vercel.app/touch-grass-react.html) | outdoor · ai | `touch-grass-react.html` |
+| [Journal of Delights](https://coneofcold.vercel.app/journal-of-delights-react.html) | mindfulness · writing · notion | `journal-of-delights-react.html` |
+| [Kettlebell Training](https://coneofcold.vercel.app/kettlebell-training-react.html) | fitness · learning | `kettlebell-training-react.html` |
+| [Touch Grass · Original (v7, legacy)](https://coneofcold.vercel.app/touch-grass.html) | outdoor · ai | `touch-grass.html` |
+| [Touch Grass · Thrive (legacy)](https://coneofcold.vercel.app/touch-grass-vio.html) | outdoor · mindfulness · ai | `touch-grass-vio.html` |
+| [Touch Grass · Nora (legacy)](https://coneofcold.vercel.app/touch-grass-nora.html) | outdoor · ai | `touch-grass-nora.html` |
+| [Codex Alchymicus — KCD2](https://coneofcold.vercel.app/kcd2-codex-v3.html) | video games | `kcd2-codex-v3.html` |
 
 The "legacy" rows are older, design-locked apps kept live but not actively developed —
 see [`LEGACY.md`](LEGACY.md). All ten are registered in one place:
