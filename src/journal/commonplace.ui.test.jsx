@@ -2,7 +2,7 @@
 // The commonplace layer in the app itself: list rows with one open control, chips that
 // combine into the search, matched words in context, the thread card, Related, the
 // Rediscover view, the sync banner, the edit-conflict note and the calendar's keys.
-import { test, expect, beforeEach, afterEach, vi } from 'vitest'
+import { test, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest'
 import { render, screen, cleanup, fireEvent, within, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
@@ -167,4 +167,43 @@ test('calendar days are buttons reached with one Tab and moved through with the 
     fireEvent.click(future)
     expect(onNewOn).not.toHaveBeenCalled()
   }
+})
+
+test('a search can be saved, run again from above the list, and forgotten', async () => {
+  await start()
+  await userEvent.type(search(), '#birds -snow')
+  await userEvent.click(screen.getByRole('button', { name: 'Save this search' }))
+  expect(screen.getByRole('button', { name: 'Saved · forget it' }).getAttribute('aria-pressed')).toBe('true')
+  await userEvent.clear(search())
+  const strip = screen.getByRole('navigation', { name: 'Saved searches' })
+  await userEvent.click(within(strip).getByRole('button', { name: '#birds -snow' }))
+  expect(search().value).toBe('#birds -snow')
+  expect(document.querySelectorAll('.entry-row').length).toBe(2)
+  await userEvent.clear(search())
+  await userEvent.click(screen.getByRole('button', { name: 'Forget saved search #birds -snow' }))
+  expect(screen.queryByRole('navigation', { name: 'Saved searches' })).toBeNull()
+})
+
+test('Export offers HTML, Markdown and JSON; the text ones download at once', async () => {
+  const urls = []
+  const { createObjectURL, revokeObjectURL } = URL
+  URL.createObjectURL = (b) => { urls.push(b); return 'blob:x' }
+  URL.revokeObjectURL = () => {}
+  onTestFinished(() => { URL.createObjectURL = createObjectURL; URL.revokeObjectURL = revokeObjectURL })
+  const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { clicked.names.push(this.download) })
+  clicked.names = []
+  await start()
+  await userEvent.click(screen.getAllByRole('button', { name: 'Export' })[0])
+  const dialog = screen.getByRole('dialog', { name: 'Export' })
+  expect(within(dialog).getAllByRole('button').map(b => b.querySelector('.export-name')?.textContent).filter(Boolean)).toEqual(['Book · HTML', 'Markdown', 'JSON'])
+  await userEvent.click(within(dialog).getByRole('button', { name: /Markdown/ }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(clicked.names[0]).toMatch(/^journal-of-delights-\d{4}-\d{2}-\d{2}\.md$/)
+  const text = await urls[0].text()
+  expect(text).toContain('## the swifts again')
+  expect(screen.getByRole('status').textContent).toMatch(/Exported 6 delights as Markdown/)
+  await userEvent.click(screen.getAllByRole('button', { name: 'Export' })[0])
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /JSON/ }))
+  expect(clicked.names[1]).toMatch(/\.json$/)
+  expect(JSON.parse(await urls[1].text()).count).toBe(6)
 })

@@ -118,6 +118,24 @@ tags, day), so it never scans the journal pairwise.
   stays quiet;
 - recently opened here.
 
+## Saved searches and plain-text export (implemented, P1)
+
+**Saved searches** (`store.js`, `SavedSearches.jsx`). *Save this search* on the hint
+line while searching; saved ones sit above the list when no search runs, a tap to run,
+× to forget. Stored as `{ query, scope, savedAt }` in `jod_saved_searches`, newest first,
+capped at 24; case and spacing don't make a second copy, the scope does. Per device, like
+drafts: a search is a way of reading, not part of the journal, so nothing goes to Notion.
+
+**Export** now opens a choice (`ExportModal.jsx`): *Book · HTML* as before (photos baked
+in, paced fetches), *Markdown* and *JSON* (`exportText.js`). The text exports are built
+from the entries in memory: no requests, offline-safe, instant. Neither embeds photos:
+Notion's photo links expire, and data URIs make a text file unreadable, so each delight
+names its photo and the HTML export keeps the pictures. Markdown escapes only a line that
+Markdown would reinterpret (`# `, `- `, `1. `, `>`, rules, fences) and inline markers in
+titles and chips; the writing is otherwise byte-for-byte. JSON (`format: 1`) carries date,
+title, entry, tags, people, word count, the photo's name, the Notion page id (null for a
+delight still waiting to sync, which is marked `unsynced`).
+
 ## Architecture decisions
 
 1. **Local, deterministic, explainable over learned.** tf-idf with visible shared words
@@ -151,8 +169,6 @@ tags, day), so it never scans the journal pairwise.
 
 | P | Item | Why | How / where | Cost · risk |
 |---|---|---|---|---|
-| P1 | Saved searches | Thread cards and operators make good searches worth keeping ("@Mara #light"). | A short list in localStorage, shown under the search hint; no Notion change. | Small · none |
-| P1 | Markdown/JSON export | The HTML export is for reading; a plain-text one is for keeping and moving. | Beside `exportHtml.js`; same photo pacing. | Small · none |
 | P2 | Confirm a motif as a tag | A recurring word ("swifts") could become a tag on the delights that hold it. | Explicit, per delight, previewed; batched writes paced for the relay. | Medium · bulk writes to Notion: must be reviewable and undoable |
 | P2 | Voice capture | Speaking a delight on a walk. | Web Speech API into the Entry field; text only. | Medium · Chrome sends audio to Google's servers: must be opt-in, disclosed, off by default |
 | P2 | Pre-index on load for very large journals | Above ~5,000 delights the index build approaches 0.5 s. | Build in an idle callback or a worker. | Small · none |

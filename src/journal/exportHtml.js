@@ -7,6 +7,7 @@
 // wraps the result in a Blob download.
 import { sortByDateDesc, formatHuman, todayKey } from './dates.js'
 import { fetchPhotoBlob } from './notionPhoto.js'
+import { downloadText } from './exportText.js'
 
 function esc(s) {
   return String(s == null ? '' : s)
@@ -135,16 +136,7 @@ export async function withEmbeddedPhotos(entries, { concurrency = 2, spacingMs =
 export async function downloadJournal(entries, { onProgress } = {}) {
   const withPhotos = await withEmbeddedPhotos(entries, { onProgress })
   const html = buildExportHtml(withPhotos)
-  const blob = new Blob([html], { type: 'text/html' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `journal-of-delights-${todayKey()}.html`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  // Revoked on the next turn: revoking in the same task can cancel the download in Safari.
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  downloadText(html, `journal-of-delights-${todayKey()}.html`, 'text/html')
   const wanted = (entries || []).filter(e => e.photo?.url).length
   const embedded = withPhotos.filter(e => e.photo?.dataUrl).length
   return { entries: withPhotos.length, photos: embedded, missingPhotos: wanted - embedded }

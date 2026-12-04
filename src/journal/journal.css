@@ -873,3 +873,32 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
    ones show their glyph only (named by aria-label and a tooltip). */
 .seg button:not(.active) span { display: none; }
 .seg button:not(.active) { padding: 5px 10px; }
+
+/* Saved searches (2026-12-04): a quiet strip over the list, and the save toggle on the hint line. */
+.saved-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 16px; }
+.saved-strip .field-label { margin-right: 2px; }
+.saved-item { display: inline-flex; align-items: center; border: 1px solid var(--border2); border-radius: 999px; overflow: hidden; }
+.saved-run, .saved-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-family: var(--mono); font-size: 0.6875rem; }
+.saved-run { padding: 4px 4px 4px 11px; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-remove { display: inline-flex; padding: 4px 9px 4px 5px; color: var(--faint); font-size: 11px; }
+.saved-run:hover { color: var(--ink); }
+.saved-remove:hover { color: var(--ink); }
+.saved-run:focus-visible, .saved-remove:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 999px; }
+.hint-btn {
+  margin-left: 8px; background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 2px 9px;
+  font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); cursor: pointer;
+}
+.hint-btn:hover { color: var(--ink); border-color: var(--blue); }
+.hint-btn[aria-pressed="true"] { color: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+
+/* Export choices. */
+.export-lede { color: var(--muted); margin: 0 0 14px; font-size: 0.9rem; }
+.export-kinds { display: flex; flex-direction: column; gap: 8px; }
+.export-kind {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface);
+}
+.export-kind:hover { border-color: var(--border2); }
+.export-kind:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.export-name { font-weight: 500; }
+.export-about { font-size: 0.85rem; color: var(--muted); font-weight: 300; line-height: 1.5; }
