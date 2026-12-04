@@ -189,3 +189,56 @@ export function clearEditDraft(id) {
     try { localStorage.setItem(EDIT_DRAFTS_KEY, JSON.stringify(map)) } catch { /* ignore */ }
   }
 }
+
+// ── Saved searches ──────────────────────────────────────────────────────────
+// Searches worth coming back to ("@Mara #light", "fog -rain"), kept on this device as
+// { query, scope, savedAt }, newest first. Local only, like the drafts: a search says
+// how this device reads the journal, not what is in it, so it never goes to Notion.
+const SAVED_KEY = 'jod_saved_searches'
+const SAVED_CAP = 24
+const sameSearch = (a, b) => a.query.trim().replace(/\s+/g, ' ').toLowerCase() === b.query.trim().replace(/\s+/g, ' ').toLowerCase() && (a.scope || 'all') === (b.scope || 'all')
+
+export function getSavedSearches() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')
+    return Array.isArray(list) ? list.filter(s => s && typeof s.query === 'string' && s.query.trim()) : []
+  } catch { return [] }
+}
+function writeSaved(list) {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)) } catch { /* ignore quota */ }
+}
+export function isSavedSearch(query, scope = 'all') {
+  return Boolean(query && query.trim()) && getSavedSearches().some(s => sameSearch(s, { query, scope }))
+}
+/** Save (or move to the front) a search. Returns the new list. */
+export function saveSearch(query, scope = 'all', when = new Date()) {
+  const q = String(query || '').trim()
+  if (!q) return getSavedSearches()
+  const entry = { query: q, scope: scope || 'all', savedAt: when.toISOString() }
+  const list = [entry, ...getSavedSearches().filter(s => !sameSearch(s, entry))].slice(0, SAVED_CAP)
+  writeSaved(list)
+  return list
+}
+export function removeSavedSearch(query, scope = 'all') {
+  const list = getSavedSearches().filter(s => !sameSearch(s, { query, scope }))
+  writeSaved(list)
+  return list
+}
+
+// ── Dictation ───────────────────────────────────────────────────────────────
+// Off by default: the browser's speech service is online (voice.js). The language is ''
+// to follow the device.
+const DICTATION_KEY = 'jod_dictation'
+const DICTATION_LANG_KEY = 'jod_dictation_lang'
+export function getDictationEnabled() {
+  try { return localStorage.getItem(DICTATION_KEY) === '1' } catch { return false }
+}
+export function setDictationEnabled(on) {
+  try { localStorage.setItem(DICTATION_KEY, on ? '1' : '0') } catch { /* ignore */ }
+}
+export function getDictationLang() {
+  try { return localStorage.getItem(DICTATION_LANG_KEY) || '' } catch { return '' }
+}
+export function setDictationLang(lang) {
+  try { localStorage.setItem(DICTATION_LANG_KEY, lang || '') } catch { /* ignore */ }
+}

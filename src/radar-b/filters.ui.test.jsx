@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Filters as a reader meets them: real labels on every chip, a live count, a
 // visible summary once the sheet closes, and an empty lens that points elsewhere.
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { describe, test, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
@@ -25,6 +25,11 @@ describe('the filter sheet', () => {
   })
 
   test('says how many events the filters leave in this lens, live', async () => {
+    // "Azi" holds only what is still ahead today: late in the evening a single (free)
+    // event can be left, and the free filter then changes nothing. Read it at noon.
+    const noon = new Date(); noon.setHours(12, 0, 0, 0)
+    vi.useFakeTimers({ now: noon, toFake: ['Date'] })
+    onTestFinished(() => vi.useRealTimers())
     const sheet = await openFilters()
     const count = () => sheet.querySelector('.filterCount').textContent
     const before = count()

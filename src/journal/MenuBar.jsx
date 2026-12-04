@@ -25,7 +25,7 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
 
   const actions = [
     { key: 'stats', Icon: StatsIcon, label: 'Stats', onClick: onStats, title: 'Stats' },
-    { key: 'export', Icon: ExportIcon, label: 'Export', onClick: onExport, title: 'Export as an HTML file' },
+    { key: 'export', Icon: ExportIcon, label: 'Export', onClick: onExport, title: 'Export the journal' },
     // Cycles through the six palettes (each press flips light↔dark, so the sun/moon glyph — the mode
     // you'll switch TO — stays truthful); the title names the palette you're on.
     { key: 'theme', Icon: dark ? SunIcon : MoonIcon, label: 'Theme', onClick: onCycleTheme, title: `${themeName} — tap to cycle themes` },
