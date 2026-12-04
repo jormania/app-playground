@@ -634,6 +634,15 @@ not linger on screen. The prompt says why it helps (write it down, your mind can
 stop holding it). `prompt` → `writing` → **"set it down"** → `held` (gone from
 view, one faint way to glance back). At the session's end it's **discarded**.
 
+## Full screen on tap (2026-12-04)
+
+On a phone in a browser tab or shortcut, the first tap hides Chrome's toolbar
+and Android's buttons (`shared/useFullscreenOnTap`), and any later tap puts it
+back after something took it away. It's on by default (`DEFAULT_SETTINGS.fullscreen`):
+a night app wants the whole dark screen. Settings → "full screen on tap" turns it
+off, and the row only shows where it can apply. Chrome shows a short "to exit full
+screen" note on every entry; no page can hide it.
+
 ## Same-night resume; PWA
 
 A night rolls over at 4am ([`lib/night.js`](src/yoru/lib/night.js)); a session

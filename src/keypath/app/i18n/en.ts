@@ -38,6 +38,8 @@ export const en = {
   scoreToggleHint: 'A strip of the music on the staff, the bar you are in tinted and a thin line moving with the notes, so the notes you play are also the notes you read. Shows while a song plays.',
   scoreAria: 'The music: bars {a} and {b}',
   fingerFade: 'Fade them once a song is learnt',
+  fullscreenToggle: 'Full screen on tap',
+  fullscreenToggleHint: 'Hides Chrome’s bar and the phone’s buttons from the first tap, like an installed app. Chrome shows a short “to exit full screen” note each time; turn this off to keep KeyPath a normal page.',
   fingerFadeHint: 'A song counts as learnt once you have played the whole of it, with hardly a slip. Its numbers go, and new songs keep theirs. Turn this off to keep them everywhere.',
   fingersSuggestedNote: 'The numbers with a dashed edge are suggestions.',
   placeRightThumb: 'Right thumb on {note}',

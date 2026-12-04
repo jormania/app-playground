@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { createNightSoundscape } from '../lib/soundscape'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
+import { enterFullscreen, fullscreenAvailable } from '../../shared/fullscreen'
 import Mixer from './Mixer'
 import styles from './Settings.module.css'
 
@@ -47,6 +48,11 @@ const SCREEN_OPTIONS = [
   { value: 'lit', label: 'Stay lit' },
   { value: 'dark', label: 'Go dark' },
   { value: 'off', label: 'Turn off' },
+]
+
+const FULLSCREEN_OPTIONS = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
 ]
 
 const MOON_PATH_OPTIONS = [
@@ -336,6 +342,23 @@ export default function Settings({ settings, onChange, onClose }) {
           <span className={styles.label}>atmosphere</span>
           <SegmentedControl options={PALETTE_OPTIONS} value={settings.palette ?? 'storm'} onChange={(v) => onChange({ palette: v })} />
         </div>
+
+        {fullscreenAvailable() && (
+          <div className={styles.row}>
+            <span className={styles.label}>full screen on tap</span>
+            <SegmentedControl
+              size="sm"
+              options={FULLSCREEN_OPTIONS}
+              value={settings.fullscreen === false ? 'off' : 'on'}
+              onChange={(v) => {
+                // This tap is the gesture full screen needs; the listener in
+                // App only exists once the setting is on.
+                if (v === 'on') enterFullscreen()
+                onChange({ fullscreen: v === 'on' })
+              }}
+            />
+          </div>
+        )}
 
         {/* With the screen dark or off you can't see the orb, so breathwork —
             and its pattern — don't apply and are hidden. */}

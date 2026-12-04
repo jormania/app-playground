@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shareNative } from '../shared/share.js'
-import { fullscreenOnTap, enterFullscreen, leaveFullscreen } from '../shared/fullscreen'
+import { enterFullscreen } from '../shared/fullscreen'
+import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { dedupe } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
 import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
@@ -78,10 +79,7 @@ function RadarB({ prefs, setPrefs }) {
 
   // Full screen on tap, only when asked for in Settings. Turning it off also leaves
   // full screen at once, so the page is a normal page again without a reload.
-  useEffect(() => {
-    if (!prefs.fullscreen) { leaveFullscreen(); return undefined }
-    return fullscreenOnTap()
-  }, [prefs.fullscreen])
+  useFullscreenOnTap(prefs.fullscreen === true)
   useEffect(() => { saveLocal(local) }, [local])
 
   // ── Load ────────────────────────────────────────────────────────────────

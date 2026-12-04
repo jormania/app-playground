@@ -10,8 +10,9 @@
 // switching apps, or the back gesture, which in Chrome leaves full screen before it
 // navigates.
 //
-// It is opt-in: an app turns it on only when its user asked for it (Radar-B's
-// Settings → "Full screen on tap", off by default). On by itself it read as the page
+// It is opt-in: an app turns it on only when its user asked for it, always behind
+// its own switch in Settings (Radar-B's off by default; KeyPath, Yoru and Lexi5 on
+// by default at the owner's ask). On by itself it read as the page
 // jumping into app mode a few taps in, with no way to stay a normal page
 // (2026-12-04).
 //

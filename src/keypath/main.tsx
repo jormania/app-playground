@@ -7,9 +7,8 @@ import { systemPrefersDark } from '../shared/theme'
 import { watchInstalled } from '../shared/installFlag'
 
 watchInstalled('keypath-react.html')
-// No fullscreenOnTap() here, unlike Radar-B: Chrome shows its "to exit full screen" toast
-// on every entry, over the keys, and the landscape layout fits beside Chrome's toolbar
-// (KEYPATH_TUTOR.md, "Landscape").
+// Full screen on tap is a player setting, on by default, applied in Shell
+// (KEYPATH_TUTOR.md, "Landscape": Chrome's "to exit full screen" toast is the cost).
 
 // Scoped service worker, confined to this page like every other app's.
 // Production only (CLAUDE.md, "Service workers & dev"). Navigations are

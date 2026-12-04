@@ -14,6 +14,7 @@ import { disableReminder, enableReminder, readReminder, REMINDER_HOURS, reminder
 import type { StringKey } from '../i18n'
 import { loadOutputLevel, saveOutputLevel, withLevel } from '../../probe/outputLevel'
 import { setKeyboardLevel } from '../../probe/audioContext'
+import { enterFullscreen, fullscreenAvailable } from '../../../shared/fullscreen'
 import styles from '../app.module.css'
 
 const KEY_CHECK: Record<KeyCheck, StringKey> = {
@@ -339,6 +340,18 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         <SettingsToggle label={t('fingerNumbers')} hint={t('fingerNumbersHint')} checked={settings.fingers} onChange={(e) => void updateSetting('fingers', e.target.checked)} />
         <SettingsToggle label={t('scoreToggle')} hint={t('scoreToggleHint')} checked={settings.score} onChange={(e) => void updateSetting('score', e.target.checked)} />
         {settings.fingers && <SettingsToggle label={t('fingerFade')} hint={t('fingerFadeHint')} checked={settings.fingersFade} onChange={(e) => void updateSetting('fingersFade', e.target.checked)} />}
+        {fullscreenAvailable() && (
+          <SettingsToggle
+            label={t('fullscreenToggle')}
+            hint={t('fullscreenToggleHint')}
+            checked={settings.fullscreen}
+            onChange={(e) => {
+              // This tap is the gesture full screen needs; Shell's listener follows the setting.
+              if (e.target.checked) enterFullscreen()
+              void updateSetting('fullscreen', e.target.checked)
+            }}
+          />
+        )}
       </Section>
 
       {/* How a song is judged, and what the end of it shows. */}

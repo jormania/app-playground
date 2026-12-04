@@ -25,6 +25,7 @@ import { SelectField } from '../../ds/components/SelectField'
 import styles from './Settings.module.css'
 import { extractAnthropicText, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
 import { curationRequest } from '../lib/curate'
+import { enterFullscreen, fullscreenAvailable } from '../../shared/fullscreen'
 
 const CURATE_TIMEOUT_MS = 30000
 // Sending the full existing list as an exclusion prompt scales input cost with list
@@ -273,6 +274,18 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
             checked={config.highContrast}
             onChange={(e) => updateConfig({ highContrast: e.target.checked })}
           />
+          {fullscreenAvailable() && (
+            <SettingsToggle
+              label="Full Screen on Tap"
+              hint="Hides the browser bar and the phone's buttons from the first tap, like an installed app. Off, Lexi5 stays a normal page."
+              checked={config.fullscreen !== false}
+              onChange={(e) => {
+                // This tap is the gesture full screen needs.
+                if (e.target.checked) enterFullscreen()
+                updateConfig({ fullscreen: e.target.checked })
+              }}
+            />
+          )}
         </div>
 
         <div className={styles.themeRow}>

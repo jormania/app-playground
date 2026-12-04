@@ -56,6 +56,8 @@ export interface ProfileSettings extends JudgeSettings {
   fingersFade: boolean
   /** A coach's note under the report, written by Claude, when the phone has a key (songs/coach.ts). */
   coach: boolean
+  /** Full screen on tap (shared/fullscreen.ts): Chrome's toolbar and Android's buttons hidden from the first tap. Only on a phone in a browser tab or shortcut. */
+  fullscreen: boolean
 }
 
 export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
@@ -67,6 +69,7 @@ export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
   fingersFade: true,
   score: false,
   coach: true,
+  fullscreen: true,
 }
 
 const ONE_OF = {
