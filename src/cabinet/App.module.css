@@ -34,6 +34,11 @@
   --shadow-lg: 0 18px 48px -12px rgba(60, 42, 16, 0.28);
   /* The Cabinet's own: the serif reserved for its name and tagline. */
   --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  /* main.jsx loads src/shared/fonts/inter.css, which names the face
+     'Inter Variable'; the DS stack asks only for 'Inter', so without this a
+     phone with no Inter installed fell back to its system font. */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-display: var(--font-sans);
 }
 
 :global(:root[data-theme='dark']) {

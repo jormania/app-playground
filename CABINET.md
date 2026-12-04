@@ -36,11 +36,13 @@ than invented separately — see the comment atop
   which portals to `<body>`; with the palette scoped to `.shell` it opened in
   the DS's stock blue. Both page colours are also the browser-chrome colours in
   `lib/theme.js` and `cabinet.html`'s pre-paint script — keep all three in step.
-- **Marks, not emoji.** Each tile draws a mark from
-  [`components/marks.jsx`](src/cabinet/components/marks.jsx) (keyed by
-  `app.file`) on a plate whose hue comes from the registry's `iconBg`
-  ([`lib/appHue.js`](src/cabinet/lib/appHue.js) keeps the hue and clamps
-  saturation, so every plate has the same weight). A new app needs nothing
+- **Marks, not emoji.** Each tile draws a mark keyed by `app.file` on a plate
+  whose hue comes from the registry's `iconBg` (`appHue` keeps the hue and
+  clamps saturation, so every plate has the same weight). The artwork and the
+  hue logic live in [`src/shared/appMarks.js`](src/shared/appMarks.js), which
+  the front page (`index.html`) also draws from;
+  [`components/marks.jsx`](src/cabinet/components/marks.jsx) and
+  [`lib/appHue.js`](src/cabinet/lib/appHue.js) are thin wrappers over it. A new app needs nothing
   here: with no mark it shows its serif monogram on the same plate. Drawing one
   later is optional — 24px box, 1.6 stroke, `currentColor`.
 - **The sheet** hides the Modal's own `<h2>` visually (it stays the accessible

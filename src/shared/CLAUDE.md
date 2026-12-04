@@ -98,6 +98,11 @@ first app's tests prove the move was behaviour-preserving.
   `neighbours(ids, id, has)` over the order the reader came from (frozen at open), and
   `useSwipePager` for the page swipe (touch and pen only; `[data-no-swipe]` opts out)
   and the arrow keys. Each app draws its own pager footer.
+- [`appMarks.js`](appMarks.js) — the drawn app marks (static SVG, keyed by
+  `app.file`), the monogram fallback, and `appHue`/`hueStyle` for plate colour.
+  Shared by The Cabinet (`components/marks.jsx` renders it in React) and the front
+  page (`appMarkHtml` returns HTML). Marks are authored markup, never registry
+  text, which is why they may go through `innerHTML`; a new app needs no mark.
 - [`useBackToClose.ts`](useBackToClose.ts) — `useBackToClose(open, onClose)`: an in-page
   layer (detail, sheet, editor, modal) owns a history entry while open, so the phone's
   Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that
