@@ -231,7 +231,7 @@ from the summary (`splitSourceLine`); Radar-B writes that line with `withSourceL
 
 *Previous / Next (2026-12-04):* the detail steps through the stream in the order shown
 (day groups, then "anytime", then "started today"), frozen when it opened. Swipe left
-for next, right for previous (touch only), the arrow keys, or the pager at the foot
+for next, right for previous (touch only), the arrow keys, or the pager bar fixed to the bottom of the screen
 ("Anterior" / "Următorul", "n din total"). Moving swaps the event in place: Back still
 closes the detail in one step, and each event reached counts as seen. Shared with
 Wanderlist: `src/shared/useSwipePager.ts`.

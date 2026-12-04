@@ -57,7 +57,8 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   }
 
   return (
-    <article className={`entry-view${dx ? ' is-paging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+    <>
+    <article className={`entry-view${prev || next ? ' has-pager' : ''}${dx ? ' is-paging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
       <div className="detail-head">
         <div className="detail-nav">
           {/* One row with Mark attended on a phone: Back drops to its arrow there (the
@@ -178,7 +179,10 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       </div>
       {shareStatus === 'copied' && <span className="share-status">Copied to clipboard</span>}
       {shareStatus === 'error' && <span className="share-status err">Couldn’t share</span>}
+    </article>
 
+      {/* Fixed to the bottom of the screen, outside the article: the article moves
+          with a swipe (a transformed parent would carry a fixed child with it). */}
       {(prev || next) && (
         <nav className="ev-pager" aria-label="Other items">
           {prev
@@ -196,6 +200,6 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
             : <span />}
         </nav>
       )}
-    </article>
+    </>
   )
 }

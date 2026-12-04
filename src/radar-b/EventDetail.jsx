@@ -215,7 +215,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
 
   return (
     <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId} ref={scrollRef}>
-      <div className={`detailInner${dx ? ' isPaging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+      <div className={`detailInner${dx ? ' isPaging' : ''}${prev || next ? ' hasPager' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
         <div className="detailBar">
@@ -433,25 +433,27 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
               : `${t('detail.checkedAgo', { when: relativeDays(stalenessDays(event, now), t) })} ${t('detail.mayBeStale')}`}
           </p>
         )}
-
-        {(prev || next) && (
-          <nav className="pager" aria-label={t('detail.pager')}>
-            {prev
-              ? <button type="button" className="pagerBtn" onClick={() => onGo(prev)}>
-                  <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
-                  <span className="pagerName">{prev.name}</span>
-                </button>
-              : <span />}
-            {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
-            {next
-              ? <button type="button" className="pagerBtn next" onClick={() => onGo(next)}>
-                  <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
-                  <span className="pagerName">{next.name}</span>
-                </button>
-              : <span />}
-          </nav>
-        )}
       </div>
+
+      {/* Fixed to the bottom of the screen, outside .detailInner: that moves with a
+          swipe, and a transformed parent would carry a fixed child with it. */}
+      {(prev || next) && (
+        <nav className="pager" aria-label={t('detail.pager')}>
+          {prev
+            ? <button type="button" className="pagerBtn" onClick={() => onGo(prev)}>
+                <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
+                <span className="pagerName">{prev.name}</span>
+              </button>
+            : <span />}
+          {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
+          {next
+            ? <button type="button" className="pagerBtn next" onClick={() => onGo(next)}>
+                <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
+                <span className="pagerName">{next.name}</span>
+              </button>
+            : <span />}
+        </nav>
+      )}
     </div>
   )
 }

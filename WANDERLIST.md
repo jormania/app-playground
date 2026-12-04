@@ -469,8 +469,8 @@ whole). Rows saved before Marquee wrote the line have no Source section.
 **Previous / Next (2026-12-04).** An open item steps to its neighbours in the order it
 was opened from: the list as filtered and sorted, or the calendar by date (from the map,
 or a deep link, there is no order and no pager). Swipe left for next, right for previous
-(touch and pen only; a drag on the photo is left alone), the arrow keys, or the pager at
-the foot with the neighbour's name and "n / total". The order is frozen at open, so
+(touch and pen only; a drag on the photo is left alone), the arrow keys, or the pager bar
+fixed to the bottom of the screen, with the neighbour's name and "n / total". The order is frozen at open, so
 marking an item attended doesn't shift the way forward. Moving replaces the item in
 place, so Back still returns to the list in one step. Shared with Radar-B:
 `src/shared/useSwipePager.ts`.
