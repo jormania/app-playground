@@ -17,6 +17,16 @@ should never depend on it. Only **new** apps build on `src/ds/`.
 | Journal of Delights | [`src/journal/`](src/journal/) | `journal-of-delights-react.html` |
 | Kettlebell Training | [`src/kettlebell/`](src/kettlebell/) | `kettlebell-training-react.html` |
 
+**Journal of Delights takes Wanderlist's improvements, at the owner's ask (2026-12-04).**
+Wanderlist was built as JoD's sibling and has since moved ahead; the owner asked for
+its interaction and detail-view changes to come back to JoD. So far: Previous/Next
+from an open delight (swipe, arrow keys, a bar fixed to the foot), Back closing every
+layer, the detail view in labelled sections, the list scroll kept on return, a quiet
+background refresh, accent-insensitive search. JoD keeps its own palette, type and
+CSS, and still never imports `src/ds/`; what it shares with Wanderlist goes through
+`src/shared/` (`useSwipePager`, `useBackToClose`, `useDialog`, `text`). Porting more
+of Wanderlist is welcome; restyling JoD in the design system is not.
+
 ## Companion static pages (part of the current apps)
 
 - `public/touch-grass-react-almanac.html` — Touch Grass almanac

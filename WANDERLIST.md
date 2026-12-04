@@ -18,6 +18,13 @@ Connect-Notion section. Unlike Journal of Delights/Sol Odyssey, the *live* datab
 list under **My events**, predating the app; the spec links to it in place instead of
 relocating it.
 
+**Journal of Delights follows (2026-12-04).** At the owner's ask, JoD took this app's
+detail-view grammar, Previous/Next, Back-closes-every-layer and list-scroll restore.
+The shared parts sit in `src/shared/` — `useSwipePager`, `useBackToClose`, and two
+promoted from here: `useDialog` (Modal and Lightbox behaviour) and `text` (`foldText`,
+`paragraphs`; `search.js` and `sections.js` re-export them). A change to one of those
+reaches both apps; a change to a pager bar or its CSS reaches only the app it is in.
+
 ## Design-system note (deliberate deviation)
 
 The repo rule is "new apps build on `src/ds/`." Wanderlist **intentionally does not** — it

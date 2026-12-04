@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { ListIcon, CalendarIcon, YearIcon, GuideIcon, GearIcon, PlusIcon, StatsIcon, ExportIcon, MoreIcon, CloseIcon, SunIcon, MoonIcon } from './icons.jsx'
+import { ListIcon, CalendarIcon, YearIcon, RediscoverIcon, GuideIcon, GearIcon, PlusIcon, StatsIcon, ExportIcon, MoreIcon, CloseIcon, SunIcon, MoonIcon } from './icons.jsx'
 import { SCOPES } from './search.js'
+import { useBackToClose } from '../shared/useBackToClose'
 
 const GUIDE_URL = '/journal-of-delights-guide.html'
 const VIEWS = [
   { id: 'list', Icon: ListIcon, label: 'List' },
   { id: 'calendar', Icon: CalendarIcon, label: 'Calendar' },
   { id: 'year', Icon: YearIcon, label: 'Heatmap' },
+  { id: 'rediscover', Icon: RediscoverIcon, label: 'Rediscover' },
 ]
 
 // The slim sticky bar: view selector · search (with scope) · Today · actions.
@@ -16,6 +18,9 @@ const VIEWS = [
 export default function MenuBar({ view, onView, query, scope, onQuery, onScope, onToday, onStats, onExport, onSettings, themeMode, themeName, onCycleTheme }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [viewOpen, setViewOpen] = useState(false)
+  // An open menu is a layer too: the phone's Back closes it rather than leaving the app.
+  useBackToClose(moreOpen, () => setMoreOpen(false))
+  useBackToClose(viewOpen, () => setViewOpen(false))
   const dark = themeMode !== 'light'
 
   const actions = [
@@ -35,7 +40,7 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
         {/* Desktop: segmented control */}
         <div className="seg" role="tablist" aria-label="View">
           {VIEWS.map(v => (
-            <button key={v.id} className={view === v.id ? 'active' : ''} aria-selected={view === v.id} onClick={() => onView(v.id)}>
+            <button key={v.id} className={view === v.id ? 'active' : ''} aria-selected={view === v.id} aria-label={v.label} title={v.label} onClick={() => onView(v.id)}>
               <v.Icon /><span>{v.label}</span>
             </button>
           ))}
@@ -69,6 +74,7 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
             type="search"
             value={query}
             placeholder="search…"
+            title={'Words, or #tag @person "a phrase" -not year:2025 after:2025-03 before:2025-09'}
             onChange={e => onQuery(e.target.value)}
             autoComplete="off"
             spellCheck="false"

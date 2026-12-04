@@ -341,7 +341,6 @@ main { padding: 26px 0 80px; }
   background: color-mix(in srgb, var(--blue) 10%, transparent);
   border-radius: 999px; padding: 2px 7px; white-space: nowrap; align-self: center;
 }
-.ev-date .pending-pill { margin-left: 10px; vertical-align: middle; }
 
 /* Transient feedback after the clipboard fallback in EntryView's Share
    button — the native OS share sheet gives its own confirmation, so this
@@ -450,21 +449,78 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
 .cal-cell.today { border-color: var(--purple); color: var(--ink); }
 .cal-cell.has-entry { background: linear-gradient(180deg, var(--surface2), var(--surface)); color: var(--ink); border-color: var(--border2); cursor: pointer; }
 .cal-cell.has-entry:hover, .cal-cell.in:hover { border-color: var(--blue); transform: translateY(-1px); }
-.cal-cell.in { cursor: pointer; }
+.cal-cell.in { cursor: pointer; font: inherit; }
+.cal-cell.future:not(.has-entry) { cursor: default; opacity: 0.55; }
+.cal-cell.future:not(.has-entry):hover { border-color: var(--border); transform: none; }
+.cal-cell:focus-visible, .year-cell:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .cal-cell .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
 
 /* ── Single entry view ── */
-/* Keep prose-heavy views readable even though the column is now wider (860). */
+/* Keep prose-heavy views readable even though the column is now wider (860).
+   The layout follows Wanderlist's item view (itself The Long Listen's grammar): the
+   date as a kicker above the title, the essayette as paragraphs, then each fact under
+   its own small capitalised label, separated by space rather than rules. */
 .entry-view, .editor { max-width: 720px; margin-left: auto; margin-right: auto; }
-.entry-view .ev-date { font-family: var(--mono); font-size: 0.75rem; color: var(--purple); letter-spacing: 0.04em; }
+/* Header: Back + Edit are one secondary-button pair on the left; On this day hugs the
+   right. Same pill height/radius throughout. */
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.detail-nav { display: flex; align-items: center; gap: 8px; }
+.ev-kicker {
+  margin: 4px 0 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--purple);
+}
+.ev-kicker .pending-pill { margin-left: 10px; vertical-align: middle; letter-spacing: 0.06em; }
+.entry-view h1:focus { outline: none; }
 .entry-view h1 { font-family: var(--sans); font-weight: 500; font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 8px 0 4px; color: var(--ink); }
-.entry-view .ev-body { font-family: var(--sans); font-weight: 300; font-size: 1.0625rem; line-height: 1.75; color: var(--ink); margin: 22px 0; white-space: pre-wrap; }
-.entry-view .meta-row { margin-top: 14px; }
+.entry-view .ev-kicker + h1 { margin-top: 6px; }
+.entry-view .ev-body { font-family: var(--sans); font-weight: 300; font-size: 1.0625rem; line-height: 1.75; color: var(--ink); margin: 22px 0 6px; }
+.entry-view .ev-body p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.entry-view .ev-body p + p { margin-top: 0.9em; }
+.ev-section { margin-top: 22px; }
+.ev-label {
+  display: flex; align-items: center; gap: 7px; margin: 0 0 8px;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.ev-label svg { font-size: 14px; color: var(--muted); flex-shrink: 0; }
+.ev-section .meta-row { gap: 7px; }
 .ev-foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
 .ev-foot .count { display: inline-flex; align-items: center; gap: 6px; }
-/* Edit/Email/Share as one group, not three independent flex items — keeps
-   them together on a wrap instead of one peeling off onto its own row. */
+/* Email/Share as one group, not independent flex items — keeps them together on a
+   wrap instead of one peeling off onto its own row. */
 .ev-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+/* Short labels are the narrow-screen variant; see the 560px block. */
+.lbl-short { display: none; }
+
+/* Previous / Next: a bar fixed to the foot of the screen on an open delight — the
+   direction in the section-label grammar (mono, small caps), the neighbour's title
+   under it. The page swipes the same way (src/shared/useSwipePager); pan-y keeps
+   vertical scrolling with the browser. Same bar as Wanderlist's. */
+.entry-view { touch-action: pan-y; }
+.entry-view.is-paging { user-select: none; }
+.ev-pager {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+  padding: 8px max(16px, calc((100vw - 720px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg2); border-top: 1px solid var(--border2); box-shadow: 0 -6px 20px var(--shadow);
+}
+/* Room under the article for the bar, so its last line never hides beneath it. */
+.entry-view.has-pager { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.ev-pager-btn {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; justify-content: center;
+  padding: 4px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+}
+.ev-pager-btn.next { text-align: right; align-items: flex-end; }
+.ev-pager-dir {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.ev-pager-dir svg { font-size: 13px; color: var(--muted); }
+.ev-pager-name { max-width: 100%; font-size: 0.88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .ev-pager-btn:hover .ev-pager-name { color: var(--blue); } }
+.ev-pager-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+.ev-pager-pos { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); white-space: nowrap; }
 
 /* ── Buttons ── */
 .btn {
@@ -597,7 +653,8 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
 .year-months { display: grid; gap: 2px; margin-bottom: 5px; height: 1.1em; }
 .year-month { grid-row: 1; font-family: var(--mono); font-size: 0.6rem; color: var(--faint); white-space: nowrap; }
 .year-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 2px; }
-.year-cell { border-radius: 3px; background: var(--surface); border: 1px solid var(--border); }
+.year-cell { border-radius: 3px; background: var(--surface); border: 1px solid var(--border); padding: 0; width: 12px; height: 12px; }
+.year-cell.future:not(.lit) { cursor: default; opacity: 0.5; }
 .year-cell.empty { visibility: hidden; }
 .year-cell:not(.empty) { cursor: pointer; }
 .year-cell.lit { background: var(--gold); border-color: var(--gold-soft); }
@@ -661,7 +718,7 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
    (photo-thumb-sepia, a fixed square) is meant to crop; this one just scales
    down to fit, capped so a tall portrait doesn't dominate the page. */
 .entry-photo { margin: 18px 0; }
-.entry-photo .photo-thumb-plain { width: auto; height: auto; max-width: min(100%, 340px); display: inline-block; cursor: default; }
+.entry-photo .photo-thumb-plain { width: auto; height: auto; max-width: min(100%, 340px); display: inline-block; }
 .entry-photo .photo-thumb-plain img { width: auto; height: auto; max-width: 100%; max-height: 420px; object-fit: contain; }
 
 /* ── Lightbox ── */
@@ -696,8 +753,123 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
   .actions-overflow { display: block; }
   /* small basis so view + search + Today + ⋯ all share one row */
   .search-wrap { flex: 1 1 80px; min-width: 80px; max-width: none; }
+  /* An open delight's header stays one row: Back drops to its arrow (the label stays
+     for screen readers), the pills tighten. */
+  .detail-head { flex-wrap: nowrap; gap: 6px; }
+  .detail-nav { gap: 6px; }
+  .detail-head .btn { padding: 8px 12px; font-size: 0.8rem; gap: 6px; white-space: nowrap; }
+  .detail-head .btn-back { padding: 8px 10px; }
+  .detail-head .btn-back .lbl-full { display: none; }
+  .ev-actions .lbl-full { display: none; }
+  .ev-actions .lbl-short { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .entry-row:hover, .cal-cell:hover { transform: none; }
 }
+
+/* ── Commonplace layer (2026-12-04): sync banner, related, search context, Rediscover ──
+   Same tokens and grammar as the rest of the file: mono small caps for labels, the
+   section rhythm of the entry view, chips for filters. */
+.photo-missing {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 60px;
+  background: var(--surface); color: var(--faint); font-family: var(--mono); font-size: 0.6rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+.entry-photo .photo-missing { width: 220px; height: 140px; border-radius: 10px; }
+
+.banner-actions { display: inline-flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.banner-actions button, .sync-item button {
+  background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 11px;
+  font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); cursor: pointer;
+}
+.banner-actions button:hover, .sync-item button:hover { color: var(--ink); border-color: var(--blue); }
+.restore-note { margin-bottom: 16px; }
+.conflict-note p { margin: 0 0 8px; }
+.conflict-theirs { font-family: var(--sans); color: var(--muted); font-size: 0.875rem; }
+.conflict-note .btn-row { margin-top: 10px; }
+
+.banner.sync { flex-direction: column; align-items: stretch; gap: 8px; }
+.sync-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sync-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8125rem; }
+.sync-item .sync-what { flex: 1 1 220px; min-width: 0; }
+.sync-item .sync-why { display: block; font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); }
+
+/* Related delights, under the entry's own sections. */
+.related-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.related-item {
+  display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: none; border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; margin: 0 -10px; cursor: pointer;
+}
+.related-item:hover { border-color: var(--border); background: var(--surface); }
+.related-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.related-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.related-date { font-family: var(--mono); font-size: 0.6875rem; color: var(--purple); white-space: nowrap; }
+.related-title { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.related-why { font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); }
+
+/* Search: matched words in context; the filter syntax hint; a thread summary. */
+.row-excerpt mark, .rd-card mark { background: color-mix(in srgb, var(--gold) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.search-hint { font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); margin: 0 0 12px; line-height: 1.7; }
+.search-hint code { color: var(--muted); }
+.thread-card {
+  border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+  background: linear-gradient(180deg, var(--surface), var(--bg2));
+}
+.thread-card .thread-line { font-size: 0.9rem; color: var(--ink); margin: 0 0 8px; }
+.thread-card .thread-span { color: var(--muted); }
+.thread-card .meta-row { gap: 7px; }
+.thread-card .field-label { margin-right: 4px; }
+
+/* List rows: one open-button per row; the chips and the photo are their own controls. */
+.row-open {
+  all: unset; display: block; cursor: pointer; min-width: 0; border-radius: 6px;
+}
+.row-open:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.row-more { display: block; margin: 18px auto 0; }
+
+/* Rediscover. */
+.rediscover { display: flex; flex-direction: column; gap: 26px; }
+.rd-intro { color: var(--muted); font-size: 0.9375rem; font-weight: 300; margin: 0; }
+.rd-section > .ev-label { margin-bottom: 10px; }
+.rd-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.rd-card {
+  display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  background: linear-gradient(180deg, var(--surface), var(--bg2)); transition: border-color 0.16s, transform 0.16s;
+}
+.rd-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.rd-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.rd-card .rd-date { font-family: var(--mono); font-size: 0.6875rem; color: var(--purple); }
+.rd-card .rd-title { font-weight: 500; }
+.rd-card .rd-text { font-weight: 300; font-size: 0.875rem; color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rd-random .rd-card { padding: 16px 18px; }
+.rd-random .rd-text { -webkit-line-clamp: 6; font-size: 0.95rem; }
+.rd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rd-echo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.rd-echo-join { align-self: center; font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); text-align: center; }
+.rd-why { font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); margin: 6px 0 0; }
+.rd-motifs { display: flex; flex-wrap: wrap; gap: 7px; }
+.rd-motifs .chip { cursor: pointer; }
+.chip.word { color: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.rd-obs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rd-obs button { all: unset; cursor: pointer; font-size: 0.95rem; line-height: 1.5; color: var(--ink); border-bottom: 1px dotted var(--border2); }
+.rd-obs button:hover { color: var(--blue); }
+.rd-obs button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 3px; }
+.rd-empty { color: var(--faint); font-family: var(--serif); font-style: italic; font-size: 1.02rem; margin: 0; }
+.rd-quiet { color: var(--faint); font-family: var(--mono); font-size: 0.72rem; margin: 0; }
+
+@media (max-width: 560px) {
+  .rd-echo { grid-template-columns: 1fr; }
+  .rd-echo-join { text-align: left; }
+  .rd-cards { grid-template-columns: 1fr; }
+}
+.banner-actions button { margin-left: 0; }
+.rd-card .rd-photo { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; filter: sepia(0.15); }
+.rd-card .photo-missing.rd-photo { height: 80px; }
+.rd-echo-wrap + .rd-echo-wrap { margin-top: 14px; }
+.export-status { margin-bottom: 16px; }
+/* Four views don't fit beside the search and the actions in the 860px bar: the inactive
+   ones show their glyph only (named by aria-label and a tooltip). */
+.seg button:not(.active) span { display: none; }
+.seg button:not(.active) { padding: 5px 10px; }

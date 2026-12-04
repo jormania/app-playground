@@ -169,11 +169,6 @@ export const DEFAULT_SETTINGS = {
   // already have sounds exactly as it did until you ask for this.
   loudness: false,
   palette: 'storm',
-  // Full screen on tap (src/shared/fullscreen.ts): hides Chrome's toolbar and
-  // Android's buttons from the first tap, the way an install would. On by
-  // default here — a night app wants the whole dark screen — and a switch in
-  // Settings; it only means anything on a phone in a browser tab or shortcut.
-  fullscreen: true,
   name: '',
   hintSeen: false, // first-run "tap 夜" hint
   customMixes: [], // saved mixer blends: [{ id, name, mix }]

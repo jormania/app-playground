@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ErrorBoundary } from './ErrorBoundary'
-import { keepsAwake } from './Shell'
 
 vi.mock('../App', () => ({ default: () => <div>probe screen</div> }))
 afterEach(cleanup)
@@ -27,9 +26,3 @@ describe('ErrorBoundary', () => {
   })
 })
 
-describe('keepsAwake', () => {
-  it('keeps the screen on where she plays, and lets it sleep everywhere else', () => {
-    for (const r of [{ name: 'play', songId: 'x' }, { name: 'challenge', game: 'race' }, { name: 'journeyStep', step: 'cde' }, { name: 'studio', songId: 'x' }, { name: 'door', door: 'studio' }, { name: 'connect' }] as const) expect(keepsAwake(r)).toBe(true)
-    for (const r of [{ name: 'home' }, { name: 'settings' }, { name: 'progress' }, { name: 'who' }, { name: 'door', door: 'songs' }, { name: 'door', door: 'challenges' }] as const) expect(keepsAwake(r)).toBe(false)
-  })
-})

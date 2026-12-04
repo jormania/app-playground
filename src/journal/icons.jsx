@@ -48,6 +48,7 @@ export const ListIcon = (p) => (
 export const CalendarIcon = DateIcon
 export const PlusIcon = (p) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>)
 export const BackIcon = (p) => (<svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>)
+export const NextIcon = (p) => (<svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>)
 export const GuideIcon = (p) => (
   <svg {...base} {...p}><path d="M4 5.5A2 2 0 0 1 6 4h6v16H6a2 2 0 0 0-2 1.5z" /><path d="M20 5.5A2 2 0 0 0 18 4h-6v16h6a2 2 0 0 1 2 1.5z" /></svg>
 )
@@ -90,4 +91,8 @@ export const MailIcon = (p) => (
 // More — three dots, for the mobile overflow menu.
 export const MoreIcon = (p) => (
   <svg {...base} {...p}><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" /></svg>
+)
+// Rediscover — a loop arrow round a small spark: going back round to something.
+export const RediscoverIcon = (p) => (
+  <svg {...base} {...p}><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v4h-4" /><path d="M12 9v6M9 12h6" /></svg>
 )

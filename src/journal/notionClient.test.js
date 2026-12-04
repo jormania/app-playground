@@ -145,3 +145,70 @@ describe('error handling', () => {
     expect(globalThis.fetch).toHaveBeenCalledWith(PROXY_URL, expect.objectContaining({ method: 'POST' }))
   })
 })
+
+describe('resilience', () => {
+  const err = (status, retryAfter) => Object.assign(new Error(`HTTP ${status}`), { status, ...(retryAfter ? { retryAfter } : {}) })
+
+  test('a rate-limited page of a long journal is retried, honouring Retry-After', async () => {
+    const sleep = vi.fn(() => Promise.resolve())
+    let n = 0
+    const fetchImpl = vi.fn(() => {
+      n++
+      if (n === 2) return Promise.reject(err(429, 3))
+      if (n === 1) return Promise.resolve({ results: [pageFor('a', 'one', '2026-06-24')], has_more: true, next_cursor: 'c2' })
+      return Promise.resolve({ results: [pageFor('b', 'two', '2026-06-23')], has_more: false })
+    })
+    const client = createNotionClient('t', { fetchImpl, sleep })
+    const entries = await client.listEntries()
+    expect(entries.map(e => e.id)).toEqual(['a', 'b'])
+    expect(sleep).toHaveBeenCalledWith(3000)
+  })
+
+  test('a refusal is not retried', async () => {
+    const sleep = vi.fn(() => Promise.resolve())
+    const fetchImpl = vi.fn(() => Promise.reject(err(400)))
+    const client = createNotionClient('t', { fetchImpl, sleep })
+    await expect(client.listEntries()).rejects.toThrow('HTTP 400')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+
+  test('gives up after the retry budget', async () => {
+    const sleep = vi.fn(() => Promise.resolve())
+    const fetchImpl = vi.fn(() => Promise.reject(err(503)))
+    const client = createNotionClient('t', { fetchImpl, sleep, retries: 2 })
+    await expect(client.listEntries()).rejects.toThrow('HTTP 503')
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('updateEntry conflict check', () => {
+  const base = { title: 'one', date: '2026-06-24', entry: 'note', tags: [], people: [] }
+
+  test('writes when Notion still holds the copy the edit started from', async () => {
+    const { client, calls } = makeClient((path, method) => (method === 'GET' ? pageFor('a', 'one', '2026-06-24') : pageFor('a', 'one!', '2026-06-24')))
+    await client.updateEntry('a', { ...base, title: 'one!' }, { base })
+    expect(calls.map(c => c.method)).toEqual(['GET', 'PATCH'])
+  })
+
+  test('refuses with the remote copy when the page changed elsewhere', async () => {
+    const { client, calls } = makeClient(() => pageFor('a', 'changed on the phone', '2026-06-24'))
+    const p = client.updateEntry('a', { ...base, title: 'mine' }, { base })
+    await expect(p).rejects.toMatchObject({ code: 'conflict', remote: expect.objectContaining({ title: 'changed on the phone' }) })
+    expect(calls.map(c => c.method)).toEqual(['GET'])
+  })
+
+  test('force writes without looking; no base means the old behaviour', async () => {
+    const { client, calls } = makeClient(() => pageFor('a', 'x', '2026-06-24'))
+    await client.updateEntry('a', base, { base, force: true })
+    await client.updateEntry('a', base)
+    expect(calls.map(c => c.method)).toEqual(['PATCH', 'PATCH'])
+  })
+
+  test('findOnDate asks for exactly that day', async () => {
+    const { client, calls } = makeClient(() => ({ results: [pageFor('a', 'one', '2026-06-24')] }))
+    const found = await client.findOnDate('2026-06-24')
+    expect(found[0].id).toBe('a')
+    expect(calls[0].body.filter).toEqual({ property: 'Date', date: { equals: '2026-06-24' } })
+  })
+})

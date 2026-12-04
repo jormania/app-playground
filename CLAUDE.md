@@ -65,7 +65,7 @@ rather than copying an app's local copy.** Today it has: `notify/`, `installFlag
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
 `findings`, `share`, `anthropic`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
-`useFullscreenOnTap`, `appMarks`. Several apps deliberately
+`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`. Several apps deliberately
 keep their own version of one of these, so read
 [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) before promoting, re-exporting or
 reconciling anything. Rules that apply from any app:
@@ -127,7 +127,7 @@ by design.
 | The Long Listen | `src/long-listen/` | strict TS, DS — orchestral curator; its own `CLAUDE.md`, and [`LONG_LISTEN.md`](LONG_LISTEN.md) |
 | Mat Days | `src/mat-days/` | strict TS, DS — yoga library and practice companion; [`MAT_DAYS.md`](MAT_DAYS.md): never invent video metadata |
 | InFlow | `src/inflow/` | strict TS, DS — freelancer income, optional costs/P&L and tax, Notion or device; [`INFLOW.md`](INFLOW.md): tax rulesets are frozen per year, stored reserves are never recomputed. The Revolut CSV import (`lib/import/`, experimental, off by default, never switched on by "Everything") must never guess: an unknown column, decimal mark or date order goes to manual mapping, and its fixtures stay invented |
-| Journal of Delights | `src/journal/` | JSX, legacy, no typecheck |
+| Journal of Delights | `src/journal/` | JSX, legacy, no typecheck — [`JOURNAL.md`](JOURNAL.md) first (sync, conflicts, the commonplace layer); takes Wanderlist's UI improvements at the owner's ask, see [`LEGACY.md`](LEGACY.md) |
 | Kettlebell Training | `src/kettlebell/` | JSX, legacy, no typecheck |
 | Touch Grass | `src/touch-grass/` | JSX, legacy, no typecheck |
 | Static HTML apps | `public/*.html` | design-locked, hand-authored — edit in place |

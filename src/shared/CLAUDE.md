@@ -85,16 +85,16 @@ first app's tests prove the move was behaviour-preserving.
   Chrome won't install properly on the owner's phone (CABINET.md, "Update
   (2026-09-24)"). **KeyPath tried it and dropped it**: Chrome shows a "to exit full
   screen" toast on every entry, which no page can hide, and on KeyPath it sat over
-  the keys; it came back as a setting, on by default, at the owner's ask (2026-12-04),
-  the toast being the known cost. **Always behind a Settings switch**: never call it unconditionally at startup. Radar-B did,
+  the keys (it came back as a setting on 2026-12-04 and was dropped again the same
+  day; the owner wants the screen kept awake, not full screen). **Always behind a Settings switch**: never call it unconditionally at startup. Radar-B did,
   and on a phone the page went full screen a few taps in, unasked (2026-12-04); it
   now runs only behind Settings → "Full screen on tap", off by default.
   `fullscreenAvailable()` says whether to offer that switch, `enterFullscreen()` uses
   the tap that turns it on, `leaveFullscreen()` undoes it when turned off.
   [`useFullscreenOnTap.ts`](useFullscreenOnTap.ts) is the React side: `useFullscreenOnTap(on)`
-  listens while `on` and leaves full screen when it turns off. Radar-B (off by
-  default), KeyPath, Yoru and Lexi5 (on by default, at the owner's ask) all go
-  through it, each with its own switch in Settings.
+  listens while `on` and leaves full screen when it turns off. Radar-B, off by
+  default, is the only user. KeyPath, Yoru and Lexi5 had it for a day
+  (2026-12-04) and the owner dropped it: no use for those apps.
 - [`haptics.ts`](haptics.ts) — `triggerHaptic(type)` for a named intent (`light`,
   `heavy`, `success`, `transition`).
 - [`mediaSession.js`](mediaSession.js) — `useMediaSession()`, which holds a silent
@@ -117,6 +117,16 @@ first app's tests prove the move was behaviour-preserving.
   Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that
   returns `false` refuses (unsaved changes). It sets `history.scrollRestoration` to
   `manual` — the browser restoring a popped entry's offset fought the apps' own restore.
+
+- [`useDialog.ts`](useDialog.ts) — `useDialog(ref, onClose, {keysOn, initialFocus})`: what
+  every in-page dialog shares — Back closes it (`useBackToClose`), focus goes in and
+  returns to a still-connected opener, Tab is trapped, Escape closes, and `onClose` is
+  read through a ref so a parent re-render never re-runs the focus. Promoted from
+  Wanderlist's Modal and Lightbox; Journal of Delights' Modal and Lightbox use it too.
+  Each app keeps its own markup and CSS.
+- [`text.ts`](text.ts) — `foldText` (lowercase, diacritics stripped, for search) and
+  `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
+  `sections.js` re-export them); Journal of Delights' search and entry view use them.
 
 ## Not tidy-ups waiting to happen
 

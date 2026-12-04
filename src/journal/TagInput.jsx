@@ -17,10 +17,19 @@ export default function TagInput({ values, options, onChange, kind = 'tag', plac
   )
   const exactExists = options.some(o => o.toLowerCase() === lower) || values.some(v => v.toLowerCase() === lower)
 
+  // Notion refuses a multi-select option with a comma in it — a pasted "light, rain" would
+  // have failed the whole save (or sat in the offline outbox, refused) — so commas split
+  // into separate values. A value that already exists in another case takes the existing
+  // spelling, so "mara" doesn't mint a second option beside "Mara".
   function add(value, refocus = true) {
-    const v = norm(value)
-    if (!v) return
-    if (!values.some(x => x.toLowerCase() === v.toLowerCase())) onChange([...values, v])
+    const next = [...values]
+    for (const piece of String(value).split(',')) {
+      const v = norm(piece)
+      if (!v) continue
+      const canonical = options.find(o => o.toLowerCase() === v.toLowerCase()) || v
+      if (!next.some(x => x.toLowerCase() === canonical.toLowerCase())) next.push(canonical)
+    }
+    if (next.length !== values.length) onChange(next)
     setDraft('')
     setOpen(false)
     if (refocus) inputRef.current?.focus()

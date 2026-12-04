@@ -3,6 +3,7 @@
 // must match somewhere in scope (AND), case-insensitively. Empty query returns
 // everything. Kept pure and separate from React so it's cheap to test.
 import { daysUntil, todayKey } from './dates.js'
+import { foldText } from '../shared/text'
 
 export const SCOPES = [
   { value: 'all', label: 'all' },
@@ -59,11 +60,9 @@ export const SORTS = [
   { value: 'az', label: 'A–Z' },
 ]
 
-// Lowercased with diacritics stripped, so "carturesti" finds "Cărturești" and "sala" finds
-// "Sală" — typing Romanian diacritics on a phone keyboard is a long-press per letter.
-export function foldText(text) {
-  return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-}
+// Lowercased with diacritics stripped ("carturesti" finds "Cărturești"). Promoted to
+// src/shared/text.ts, which Journal of Delights' search uses too; re-exported here.
+export { foldText }
 
 function haystack(entry, scope) {
   const parts = []

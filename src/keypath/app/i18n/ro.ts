@@ -40,8 +40,6 @@ export const ro: Record<StringKey, string> = {
   scoreToggleHint: 'O bandă cu muzica pe portativ, cu măsura în care ești colorată ușor și o linie subțire care merge odată cu notele, ca notele pe care le cânți să fie și notele pe care le citești. Apare cât cântă un cântec.',
   scoreAria: 'Partitura: măsurile {a} și {b}',
   fingerFade: 'Să dispară când cântecul e învățat',
-  fullscreenToggle: 'Ecran complet la atingere',
-  fullscreenToggleHint: 'Ascunde bara Chrome și butoanele telefonului de la prima atingere, ca o aplicație instalată. Chrome arată de fiecare dată un scurt mesaj „pentru a ieși din ecranul complet”; oprește asta ca KeyPath să rămână o pagină obișnuită.',
   fingerFadeHint: 'Un cântec e învățat când l-ai cântat întreg, cu foarte puține greșeli. Numerele lui dispar, iar cântecele noi le păstrează. Oprește asta ca să le păstrezi peste tot.',
   fingersSuggestedNote: 'Numerele cu margine punctată sunt sugestii.',
   placeRightThumb: 'Degetul mare de la dreapta pe {note}',

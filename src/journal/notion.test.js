@@ -73,11 +73,19 @@ describe('toEntry', () => {
       entry: 'It held its shape a beat too long.',
       wordCount: 8,
       photo: null,
+      editedAt: null,
     })
+  })
+  test('keeps the day of a Date that Notion stores with a time', () => {
+    const timed = { ...page, properties: { ...page.properties, Date: { date: { start: '2026-06-24T10:00:00.000+03:00' } } } }
+    expect(toEntry(timed).date).toBe('2026-06-24')
+  })
+  test('carries last_edited_time as editedAt', () => {
+    expect(toEntry({ ...page, last_edited_time: '2026-06-25T08:00:00.000Z' }).editedAt).toBe('2026-06-25T08:00:00.000Z')
   })
   test('survives missing/empty properties', () => {
     const e = toEntry({ id: 'x', properties: {} })
-    expect(e).toEqual({ id: 'x', title: '', date: null, tags: [], people: [], entry: '', wordCount: null, photo: null })
+    expect(e).toEqual({ id: 'x', title: '', date: null, tags: [], people: [], entry: '', wordCount: null, photo: null, editedAt: null })
   })
   test('accepts a Name title property as a fallback', () => {
     const e = toEntry({ id: 'y', properties: { Name: { title: [{ plain_text: 'untitled' }] } } })

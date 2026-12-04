@@ -27,14 +27,29 @@ export function onThisDayMatches(entries, date = new Date()) {
   return entriesOnSameDay(entries, todayKey(date)).map((e) => ({ date: e.date, title: e.title || 'untitled' }))
 }
 
-// Pure: the snapshot the worker needs to decide both nudges.
+// Pure: the snapshot the worker needs to decide both nudges, on whatever day it wakes
+// (public/journal-reminders-core.js reads it). todayLogged and onThisDay are kept for a
+// worker still running the previous version until it updates.
+const PAST_PER_DAY = 3
 export function computeReminderState(entries, { enabled = false, wantNudge = true, wantOnThisDay = true, date = new Date() } = {}) {
   const today = todayKey(date)
-  const hasToday = (entries || []).some((e) => e && e.date === today)
+  const dated = (entries || []).filter((e) => e && typeof e.date === 'string' && e.date.length >= 10)
+  const hasToday = dated.some((e) => e.date === today)
+  let lastWritten = ''
+  const pastByDay = {}
+  for (const e of [...dated].sort((a, b) => b.date.localeCompare(a.date))) {
+    if (e.date <= today && e.date > lastWritten) lastWritten = e.date
+    const md = e.date.slice(5, 10)
+    const list = pastByDay[md] || (pastByDay[md] = [])
+    if (list.length < PAST_PER_DAY + 1) list.push({ date: e.date, title: e.title || 'untitled' })
+  }
   return {
     enabled: !!enabled,
     wantNudge: !!wantNudge,
     wantOnThisDay: !!wantOnThisDay,
+    computedFor: today,
+    lastWritten,
+    pastByDay,
     todayLogged: hasToday ? today : '',
     onThisDay: onThisDayMatches(entries, date),
   }
