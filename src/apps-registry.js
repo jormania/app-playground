@@ -2,12 +2,12 @@
 // APP REGISTRY — single source of truth for index.html's card grid AND the
 // Cabinet dashboard (src/cabinet/). Add new apps here only.
 //
-// Tags: a closed list, TAGS below, each with the rule that decides it. An app
-// gets a tag when someone tapping that tag would be glad to find it: what the
-// app is for, or a substantial part of what it offers, never a passing feature.
-// Every tag must fit at least two apps and the list stays at 15 or fewer;
-// src/apps-registry.tags.test.js enforces both. Implementation (React, Vite) is not
-// a tag: the card's tech line already says it.
+// Tags: a closed list, TAGS below, each with the rule that decides it. How to
+// tag an app, and how to change the list, is in CLAUDE.md, "App tags": read it
+// before touching either. In short: decide from the code, not the blurb; one to
+// four tags, in TAGS order, at least one of them a purpose tag (above `ai`);
+// each tag on two or more apps, 15 at most. src/apps-registry.tags.test.js
+// enforces the shape; whether a tag is *true* is on whoever assigns it.
 // Pre-design-system apps show a "Legacy" chip by default; set ds: true on an
 // app built on src/ds/ to drop it.
 // deployed: "Mon YYYY" (e.g. "Jun 2026") — drives both the date chip and the
@@ -29,14 +29,15 @@
 // "static" entries never have one.
 // See CABINET.md for the full checklist when adding a new app.
 // ─────────────────────────────────────────────────────
-// In display order: what an app is for first, then how it works.
+// In display order. Purpose tags first; the last two, ai and notion, say how an
+// app works and never stand alone.
 export const TAGS = {
   mindfulness: "A practice for a calmer or more attentive mind: meditation, wind-down, reflection, noticing.",
   breathing: "Guided breathwork: paced breathing, a breath protocol, or a library of breath practices.",
   fitness: "Physical training: a workout, yoga practice or interval session you do with your body.",
   outdoor: "Made to be used outside, or to get you outside.",
   music: "Listening to music or learning to play it.",
-  learning: "Teaches a skill or a body of knowledge, step by step.",
+  learning: "Teaches a skill or a body of knowledge you progress through.",
   writing: "You write in it: a journal, reflections or notes you keep.",
   productivity: "Getting things done: planning the week, timed focus, or keeping one daily commitment.",
   money: "Tracks your income, spending or budgets.",
@@ -44,8 +45,8 @@ export const TAGS = {
   puzzles: "A daily game you solve: a word, a scenario, a right answer.",
   "video games": "A companion to video games: a catalogue, a backlog, a recipe book.",
   curation: "Chooses something for you, from a larger pool, each day or week, with a reason.",
-  ai: "Claude does the app's core work. An optional add-on on your own key does not count.",
-  notion: "Can keep its data in your own Notion workspace.",
+  ai: "Claude does the app's main work, even with a fallback for when it is unreachable. An optional helper on your own key does not count.",
+  notion: "Reads or writes your own Notion workspace, required or optional.",
 };
 
 export const APPS = [
@@ -83,7 +84,7 @@ export const APPS = [
     subtitle: "yoga companion · find your practice",
     deployed: "Nov 2026",
     tech: "React + Vite",
-    tags: ["fitness", "mindfulness", "breathing", "curation"],
+    tags: ["mindfulness", "breathing", "fitness", "curation"],
     ds: true,
     kind: "react-vite",
     manifest: "/mat-days.webmanifest",
@@ -452,7 +453,7 @@ export const APPS = [
     subtitle: "48 laws · one scenario · daily",
     deployed: "Jul 2026",
     tech: "React + Vite",
-    tags: ["puzzles", "learning", "ai"],
+    tags: ["learning", "puzzles", "ai"],
     ds: true,
     kind: "react-vite",
     manifest: "/law-of-the-day.webmanifest",
@@ -476,7 +477,7 @@ export const APPS = [
     subtitle: "movement · focus · breath",
     deployed: "Jul 2026",
     tech: "React + Vite",
-    tags: ["fitness", "mindfulness", "breathing", "productivity"],
+    tags: ["mindfulness", "breathing", "fitness", "productivity"],
     ds: true,
     kind: "react-vite",
     manifest: "/tempo.webmanifest",
@@ -616,7 +617,7 @@ export const APPS = [
     version: "v1",
     deployed: "Jun 2026",
     tech: "Vanilla HTML",
-    tags: ["outdoor", "mindfulness", "ai"],
+    tags: ["mindfulness", "outdoor", "ai"],
     kind: "static",
     description: "A warm version of Touch Grass built around mindful presence. Step outside without a goal, walk as long as you need, and come back to what the walk quietly left behind — small moments of noticing, not surreal objects.",
     features: [
