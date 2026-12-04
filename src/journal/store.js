@@ -224,3 +224,21 @@ export function removeSavedSearch(query, scope = 'all') {
   writeSaved(list)
   return list
 }
+
+// ── Dictation ───────────────────────────────────────────────────────────────
+// Off by default: the browser's speech service is online (voice.js). The language is ''
+// to follow the device.
+const DICTATION_KEY = 'jod_dictation'
+const DICTATION_LANG_KEY = 'jod_dictation_lang'
+export function getDictationEnabled() {
+  try { return localStorage.getItem(DICTATION_KEY) === '1' } catch { return false }
+}
+export function setDictationEnabled(on) {
+  try { localStorage.setItem(DICTATION_KEY, on ? '1' : '0') } catch { /* ignore */ }
+}
+export function getDictationLang() {
+  try { return localStorage.getItem(DICTATION_LANG_KEY) || '' } catch { return '' }
+}
+export function setDictationLang(lang) {
+  try { localStorage.setItem(DICTATION_LANG_KEY, lang || '') } catch { /* ignore */ }
+}

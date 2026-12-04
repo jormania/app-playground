@@ -5,6 +5,8 @@ import { getDraft, saveDraft, clearDraft, getClient, getEditDraft, saveEditDraft
 import TagInput from './TagInput.jsx'
 import PhotoField from './PhotoField.jsx'
 import Lightbox from './Lightbox.jsx'
+import Dictate from './Dictate.jsx'
+import { appendPhrase } from './voice.js'
 import { TitleIcon, DateIcon, EntryIcon, TagIcon, PeopleIcon, HistoryIcon } from './icons.jsx'
 
 // Create or edit one delight. Enforces the journal's single hard rule at the app
@@ -211,6 +213,7 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
         <label htmlFor="f-entry"><EntryIcon /> Entry</label>
         <textarea id="f-entry" value={text} placeholder="Write it down before it dissolves…" onChange={e => setText(e.target.value)} />
         <div className="entry-meta">
+          <Dictate offline={offline} onPhrase={(phrase) => setText(t => appendPhrase(t, phrase))} />
           <span className={`wordcount ${inRange ? 'in-range' : ''}`}>{count} {count === 1 ? 'word' : 'words'}</span>
         </div>
       </div>

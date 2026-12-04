@@ -6,7 +6,7 @@ import { todayKey, findByDate, sortByDateDesc } from './dates.js'
 import { filterEntries, parseQuery, chipToken, addToken } from './search.js'
 import { downloadJournal } from './exportHtml.js'
 import { downloadMarkdown, downloadJson } from './exportText.js'
-import { buildIndex } from './connections.js'
+import { useConnectionIndex } from './useConnectionIndex.js'
 import { thread } from './rediscover.js'
 import { foldText } from '../shared/text'
 import MenuBar from './MenuBar.jsx'
@@ -164,8 +164,9 @@ export default function App() {
   }, [load])
 
   const filtered = useMemo(() => filterEntries(entries, query, scope), [entries, query, scope])
-  // Connections are rebuilt only when the entries change (a few ms per hundred delights).
-  const index = useMemo(() => buildIndex(entries), [entries])
+  // Connections are rebuilt only when the entries change; deferred to idle time on a very
+  // long journal (useConnectionIndex).
+  const index = useConnectionIndex(entries)
   // A query that is exactly one #tag or one @person gets a thread card over the list.
   const threadInfo = useMemo(() => {
     const q = parseQuery(query)
@@ -520,6 +521,7 @@ export default function App() {
               onOpen={(e, order) => openView(e, order)}
               onSearch={searchFor}
               onStale={onStalePhoto}
+              onWritten={load}
             />
           ) : view === 'calendar' ? (
             <CalendarView

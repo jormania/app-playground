@@ -902,3 +902,35 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
 .export-kind:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .export-name { font-weight: 500; }
 .export-about { font-size: 0.85rem; color: var(--muted); font-weight: 300; line-height: 1.5; }
+
+/* Dictation (opt-in, Settings). The entry's meta row holds the button on the left. */
+.entry-meta:has(.dictate) { justify-content: space-between; align-items: center; gap: 10px; }
+.dictate { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.dictate-btn { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.dictate-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.dictate-btn.listening .dictate-dot { background: var(--red); animation: dictate-pulse 1.2s ease-in-out infinite; }
+.dictate-heard { font-family: var(--serif); font-style: italic; font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@keyframes dictate-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dictate-btn.listening .dictate-dot { animation: none; } }
+
+/* Making a motif a tag (TagMotifModal). */
+.rd-motif-pair { display: inline-flex; align-items: center; gap: 2px; }
+.rd-tag-it {
+  background: none; border: 1px dashed var(--border2); border-radius: 999px; padding: 3px 7px; cursor: pointer;
+  font-family: var(--mono); font-size: 0.625rem; color: var(--faint);
+}
+.rd-tag-it:hover { color: var(--ink); border-color: var(--blue); }
+.rd-tag-it:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tm-lede { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+.tm-name { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.tm-name input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; color: var(--ink); font: inherit; }
+.tm-list { list-style: none; margin: 10px 0; padding: 0; max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.tm-item { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; font-size: 0.875rem; cursor: pointer; }
+.tm-item input { margin-top: 3px; flex-shrink: 0; }
+.tm-has { opacity: 0.55; cursor: default; }
+.tm-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tm-title { font-weight: 500; }
+.tm-already { color: var(--faint); font-family: var(--mono); font-size: 0.6875rem; }
+.tm-excerpt { color: var(--muted); font-weight: 300; font-size: 0.8125rem; line-height: 1.45; }
+.tm-excerpt mark { background: color-mix(in srgb, var(--gold) 28%, transparent); color: inherit; border-radius: 3px; }
+.tm-progress, .tm-result { font-size: 0.9rem; }

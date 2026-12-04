@@ -207,3 +207,63 @@ test('Export offers HTML, Markdown and JSON; the text ones download at once', as
   expect(clicked.names[1]).toMatch(/\.json$/)
   expect(JSON.parse(await urls[1].text()).count).toBe(6)
 })
+
+test('dictation stays hidden until switched on, then adds finished phrases to the entry', async () => {
+  class FakeRec { constructor() { FakeRec.last = this } start() {} stop() { this.onend() } }
+  vi.stubGlobal('webkitSpeechRecognition', FakeRec)
+  await start()
+  await userEvent.click(screen.getByRole('button', { name: /Today/ }))
+  expect(screen.queryByRole('button', { name: /Dictate/ })).toBeNull()
+  cleanup()
+  localStorage.setItem('jod_dictation', '1')
+  await start()
+  await userEvent.click(screen.getByRole('button', { name: /Today/ }))
+  const entry = screen.getByLabelText(/Entry/)
+  await userEvent.type(entry, 'At dusk.')
+  await userEvent.click(screen.getByRole('button', { name: /Dictate/ }))
+  act(() => FakeRec.last.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'the swifts came back' }], { isFinal: false })] }))
+  expect(entry.value).toBe('At dusk.')
+  expect(document.querySelector('.dictate-heard').textContent).toMatch(/the swifts came back/)
+  act(() => FakeRec.last.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'the swifts came back' }], { isFinal: true })] }))
+  expect(entry.value).toBe('At dusk. the swifts came back')
+  await userEvent.click(screen.getByRole('button', { name: /Stop/ }))
+  expect(screen.getByRole('button', { name: /Dictate/ }).getAttribute('aria-pressed')).toBe('false')
+})
+
+test('a recurring word becomes a tag on the delights chosen, and can be undone', async () => {
+  const L = [
+    { id: 'l1', date: '2025-01-10', title: 'lantern', entry: 'A paper lantern in the window.', tags: [], people: [] },
+    { id: 'l2', date: '2025-04-02', title: 'walk', entry: 'Lanterns along the river.', tags: [], people: [] },
+    { id: 'l3', date: '2025-09-15', title: 'night', entry: 'The lantern went out and we laughed.', tags: [], people: [] },
+    { id: 'x1', date: '2025-02-01', title: 'bread', entry: 'Bread.', tags: [], people: [] },
+    { id: 'x2', date: '2025-03-01', title: 'tea', entry: 'Tea.', tags: [], people: [] },
+  ]
+  localStorage.setItem('jod_fixture_entries', JSON.stringify(L))
+  vi.stubGlobal('confirm', vi.fn(() => true))
+  await start()
+  await userEvent.click(screen.getAllByRole('button', { name: /Rediscover/ })[0])
+  await userEvent.click(screen.getByRole('button', { name: 'Make “lantern” a tag' }))
+  const dialog = screen.getByRole('dialog', { name: 'Tag “lantern”' })
+  expect(within(dialog).getAllByRole('checkbox')).toHaveLength(3)
+  // Leave the middle one out.
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /walk/ }))
+  const go = within(dialog).getByRole('button', { name: 'Add #lantern to 2 delights' })
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  await userEvent.click(go)
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+  vi.useRealTimers()
+  await waitFor(() => expect(within(dialog).getByRole('status').textContent).toMatch(/Added #lantern to 2 delights/))
+  const stored = () => JSON.parse(localStorage.getItem('jod_fixture_entries'))
+  expect(stored().filter(e => e.tags.includes('lantern')).map(e => e.id).sort()).toEqual(['l1', 'l3'])
+  expect(stored().find(e => e.id === 'l1').entry).toBe('A paper lantern in the window.')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+  // Undo later, from Rediscover.
+  await userEvent.click(screen.getByRole('button', { name: 'Undo…' }))
+  const undo = screen.getByRole('dialog', { name: 'Undo a tagging' })
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  await userEvent.click(within(undo).getByRole('button', { name: 'Take #lantern off 2 delights' }))
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+  vi.useRealTimers()
+  await waitFor(() => expect(within(undo).getByRole('status').textContent).toMatch(/Took #lantern off 2 delights/))
+  expect(stored().some(e => e.tags.includes('lantern'))).toBe(false)
+})

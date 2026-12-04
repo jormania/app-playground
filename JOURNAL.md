@@ -136,6 +136,37 @@ titles and chips; the writing is otherwise byte-for-byte. JSON (`format: 1`) car
 title, entry, tags, people, word count, the photo's name, the Notion page id (null for a
 delight still waiting to sync, which is marked `unsynced`).
 
+## Motif to tag, dictation, deferred index (implemented, P2)
+
+**A recurring word becomes a tag** (`bulkTag.js`, `TagMotifModal.jsx`). In Rediscover's
+"What keeps coming back", each word motif has a **+#** button. It opens a review: every
+delight that holds the word (counted as motifs count it: folded, plural-insensitive),
+with the word marked in context, ticked except those already tagged; the tag name is
+editable, comma-free, at most 100 characters, and an existing tag that folds the same
+is reused so no near-duplicate Notion option is made. Nothing is written until the
+button that names the count is pressed. Writes go one at a time, 1.1 s apart (a
+conflict-checked update is two relay requests; the relay allows 20 in 10 s), each
+against the copy it was planned from: a delight changed elsewhere is skipped and named,
+never overwritten. Only Tags change; the writing is never touched. The run can be
+stopped, undone at once, or undone later from Rediscover (the last run is kept as
+`jod_last_tagging`); undo re-reads the journal first and takes the tag off exactly the
+delights that run added it to. Offline, each write joins the outbox like any edit.
+
+**Dictation** (`voice.js`, `Dictate.jsx`, Settings → Dictation). Off by default. When
+on, and the browser has the Web Speech API (Chrome, Edge, Samsung Internet), a
+**Dictate** button sits beside the entry. Finished phrases are appended to the end of
+the text; what is still being heard shows beside the button and is never written in.
+Nothing is corrected or rewritten. The Settings text says plainly that the browser
+sends the audio to its maker's online speech service; the app records and keeps
+nothing. Language: device, English (UK/US) or Română. Disabled offline (the service is
+online); errors (microphone blocked, no connection, unsupported language) are said in
+words.
+
+**Deferred index** (`useConnectionIndex.js`). Up to 1,500 delights the connections index
+is built during render, so Related is there on an open delight's first paint. Above
+that it is built at the next idle moment after the list paints; until then Related and
+echoes don't show. An index built for an older list is never used for a newer one.
+
 ## Architecture decisions
 
 1. **Local, deterministic, explainable over learned.** tf-idf with visible shared words
@@ -165,13 +196,16 @@ delight still waiting to sync, which is marked `unsynced`).
 8. **Inactive view buttons show glyphs only** on desktop: a fourth view would otherwise
    wrap the 860 px bar. Each keeps its name as `aria-label` and tooltip.
 
+9. **The service worker caches only what can't go stale under its name**: Vite's hashed
+   `/assets/` files and the shell's own files, plus the app page itself after a good
+   navigation (`journal-shell-v2`). The first version cached every same-origin GET, which
+   would have frozen Vercel's unhashed analytics script at its first copy, and under
+   `vite preview` stored the dev server's HTML fallback as a script.
+
 ## Roadmap — what remains, in order
 
 | P | Item | Why | How / where | Cost · risk |
 |---|---|---|---|---|
-| P2 | Confirm a motif as a tag | A recurring word ("swifts") could become a tag on the delights that hold it. | Explicit, per delight, previewed; batched writes paced for the relay. | Medium · bulk writes to Notion: must be reviewable and undoable |
-| P2 | Voice capture | Speaking a delight on a walk. | Web Speech API into the Entry field; text only. | Medium · Chrome sends audio to Google's servers: must be opt-in, disclosed, off by default |
-| P2 | Pre-index on load for very large journals | Above ~5,000 delights the index build approaches 0.5 s. | Build in an idle callback or a worker. | Small · none |
 | P3 | Semantic related (embeddings) | Finds kinship without shared words ("fog" ~ "mist"). | transformers.js, multilingual MiniLM, on device, opt-in; reasons still shown as the tf-idf ones. | Large · 25–120 MB download, battery; adds a dependency |
 | P3 | Ask the journal (Claude, BYO key) | Natural-language questions over the journal. | `src/shared/anthropic`, consent per question, quoting delights by date, read-only. | Medium · sends text to an API: explicit opt-in every time; never rewrites entries |
 | P3 | Writing suggestions | — | **Not recommended.** It works against the practice: the point is the writer's own attention and words. | — |
