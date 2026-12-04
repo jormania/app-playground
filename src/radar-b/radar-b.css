@@ -628,7 +628,6 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
    same way (src/shared/useSwipePager); pan-y leaves vertical scrolling to the browser. */
 .detailInner { touch-action: pan-y; }
 .detailInner.isPaging { user-select: none; }
-.detailInner:not(.isPaging) { transition: transform var(--duration) var(--ease); }
 .pager {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-sm);
@@ -654,7 +653,6 @@ body:has(.pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area-in
 @media (hover: hover) { .pagerBtn:hover .pagerName { color: var(--color-accent); } }
 .pagerBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: var(--radius-sm); }
 .pagerPos { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-faint); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .detailInner:not(.isPaging) { transition: none; } }
 
 .actions { display: flex; gap: var(--space-xs); margin-top: var(--space-lg); flex-wrap: wrap; }
 .actions > * { flex: 1 1 auto; }

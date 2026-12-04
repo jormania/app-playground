@@ -618,7 +618,6 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
    (src/shared/useSwipePager); pan-y keeps vertical scrolling with the browser. */
 .entry-view { touch-action: pan-y; }
 .entry-view.is-paging { user-select: none; }
-.entry-view:not(.is-paging) { transition: transform 0.18s ease-out; }
 .ev-pager {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
@@ -643,7 +642,6 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 @media (hover: hover) { .ev-pager-btn:hover .ev-pager-name { color: var(--blue); } }
 .ev-pager-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
 .ev-pager-pos { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .entry-view:not(.is-paging) { transition: none; } }
 
 /* ── Buttons ── */
 .btn {

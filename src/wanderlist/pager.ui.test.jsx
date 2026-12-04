@@ -7,7 +7,11 @@ import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
 import { __resetBackToClose } from '../shared/useBackToClose'
 
+// Without Web Animations the move is immediate (the motion is checked in a browser).
+const animate = Element.prototype.animate
+afterEach(() => { Element.prototype.animate = animate })
 beforeEach(() => {
+  Element.prototype.animate = undefined
   localStorage.clear()
   __resetBackToClose()
   window.history.replaceState(null, '')

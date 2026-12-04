@@ -155,7 +155,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
   const [provOpen, setProvOpen] = useState(false)
   const scrollRef = useRef(null)
   // Previous/Next: a swipe on the page, the arrow keys, or the pager at the foot.
-  const { dx, bind } = useSwipePager({
+  const { ref: pageRef, dx, style: pageStyle, bind, go } = useSwipePager({
     onPrev: prev && onGo ? () => onGo(prev) : null,
     onNext: next && onGo ? () => onGo(next) : null,
     disabled: !paging,
@@ -215,7 +215,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
 
   return (
     <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId} ref={scrollRef}>
-      <div className={`detailInner${dx ? ' isPaging' : ''}${prev || next ? ' hasPager' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+      <div className={`detailInner${dx ? ' isPaging' : ''}${prev || next ? ' hasPager' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
         <div className="detailBar">
@@ -440,14 +440,14 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
       {(prev || next) && (
         <nav className="pager" aria-label={t('detail.pager')}>
           {prev
-            ? <button type="button" className="pagerBtn" onClick={() => onGo(prev)}>
+            ? <button type="button" className="pagerBtn" onClick={() => go('prev')}>
                 <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
                 <span className="pagerName">{prev.name}</span>
               </button>
             : <span />}
           {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
           {next
-            ? <button type="button" className="pagerBtn next" onClick={() => onGo(next)}>
+            ? <button type="button" className="pagerBtn next" onClick={() => go('next')}>
                 <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
                 <span className="pagerName">{next.name}</span>
               </button>

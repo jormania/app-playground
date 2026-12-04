@@ -405,6 +405,10 @@ describe('Radar-B in demo mode', () => {
 })
 
 describe('Previous / Next in the detail', () => {
+  // Without Web Animations the move is immediate (the motion is checked in a browser).
+  const animate = Element.prototype.animate
+  beforeEach(() => { Element.prototype.animate = undefined })
+  afterEach(() => { Element.prototype.animate = animate })
   test('walks the stream in its own order, in the reader’s language, and Back closes', async () => {
     await open()
     const names = [...document.querySelectorAll('.cards .cardName')].map((h) => h.textContent)

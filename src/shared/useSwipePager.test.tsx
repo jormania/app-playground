@@ -1,9 +1,22 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { neighbours, useSwipePager } from './useSwipePager'
 
-afterEach(cleanup)
+// Without Web Animations the move is immediate; the animated path is checked in a
+// real browser (it needs layout and frames).
+const animate = Element.prototype.animate
+let clock = 0
+beforeEach(() => {
+  ;(Element.prototype as { animate?: unknown }).animate = undefined
+  clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+})
+afterEach(() => {
+  cleanup()
+  Element.prototype.animate = animate
+  vi.restoreAllMocks()
+})
 
 describe('neighbours', () => {
   it('finds the items either side and the place among them', () => {
@@ -22,9 +35,10 @@ describe('neighbours', () => {
 })
 
 function Harness({ onPrev, onNext, disabled }: { onPrev?: () => void; onNext?: () => void; disabled?: boolean }) {
-  const { dx, bind } = useSwipePager({ onPrev, onNext, disabled })
+  const { ref, dx, bind, go } = useSwipePager({ onPrev, onNext, disabled })
   return (
-    <div data-testid="page" data-dx={dx} {...bind}>
+    <div data-testid="page" data-dx={dx} ref={ref as React.RefObject<HTMLDivElement>} {...bind}>
+      <button type="button" onClick={() => go('next')}>next</button>
       <div data-testid="photo" data-no-swipe />
       <input data-testid="field" />
     </div>
@@ -46,6 +60,35 @@ describe('useSwipePager', () => {
     expect(onNext).toHaveBeenCalledTimes(1)
     swipe(screen.getByTestId('page'), 100, 250)
     expect(onPrev).toHaveBeenCalledTimes(1)
+  })
+
+  it('a short slow drag springs back; a short fast flick still goes', () => {
+    const onNext = vi.fn()
+    render(<Harness onNext={onNext} />)
+    const page = screen.getByTestId('page')
+    fireEvent.pointerDown(page, { pointerId: 1, clientX: 300, clientY: 100, pointerType: 'touch', button: 0 })
+    clock = 100
+    fireEvent.pointerMove(page, { pointerId: 1, clientX: 280, clientY: 100 })
+    clock = 200
+    fireEvent.pointerMove(page, { pointerId: 1, clientX: 260, clientY: 100 })
+    fireEvent.pointerUp(page, { pointerId: 1, clientX: 260, clientY: 100 })
+    expect(onNext).not.toHaveBeenCalled()
+    expect(page.dataset.dx).toBe('0')
+    clock = 1000
+    fireEvent.pointerDown(page, { pointerId: 2, clientX: 300, clientY: 100, pointerType: 'touch', button: 0 })
+    clock = 1010
+    fireEvent.pointerMove(page, { pointerId: 2, clientX: 285, clientY: 100 })
+    clock = 1030
+    fireEvent.pointerMove(page, { pointerId: 2, clientX: 260, clientY: 100 })
+    fireEvent.pointerUp(page, { pointerId: 2, clientX: 260, clientY: 100 })
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('the pager’s go() moves the same way', () => {
+    const onNext = vi.fn()
+    render(<Harness onNext={onNext} />)
+    fireEvent.click(screen.getByRole('button', { name: 'next' }))
+    expect(onNext).toHaveBeenCalledTimes(1)
   })
 
   it('a mouse drag is text selection, not a page turn', () => {

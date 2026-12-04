@@ -42,7 +42,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
     setLightboxOpen(false)
     titleRef.current?.focus({ preventScroll: true })
   }, [entry.id])
-  const { dx, bind } = useSwipePager({
+  const { ref: pageRef, dx, style: pageStyle, bind, go } = useSwipePager({
     onPrev: prev && onGo ? () => onGo(prev) : null,
     onNext: next && onGo ? () => onGo(next) : null,
     disabled: !paging || lightboxOpen,
@@ -58,7 +58,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
   return (
     <>
-    <article className={`entry-view${prev || next ? ' has-pager' : ''}${dx ? ' is-paging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+    <article className={`entry-view${prev || next ? ' has-pager' : ''}${dx ? ' is-paging' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
       <div className="detail-head">
         <div className="detail-nav">
           {/* One row with Mark attended on a phone: Back drops to its arrow there (the
@@ -186,14 +186,14 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {(prev || next) && (
         <nav className="ev-pager" aria-label="Other items">
           {prev
-            ? <button type="button" className="ev-pager-btn prev" onClick={() => onGo(prev)}>
+            ? <button type="button" className="ev-pager-btn prev" onClick={() => go('prev')}>
                 <span className="ev-pager-dir"><BackIcon /> Previous</span>
                 <span className="ev-pager-name">{prev.name || 'Untitled'}</span>
               </button>
             : <span />}
           {count > 1 && <span className="ev-pager-pos" aria-label={`Item ${position} of ${count}`}>{position} / {count}</span>}
           {next
-            ? <button type="button" className="ev-pager-btn next" onClick={() => onGo(next)}>
+            ? <button type="button" className="ev-pager-btn next" onClick={() => go('next')}>
                 <span className="ev-pager-dir">Next <NextIcon /></span>
                 <span className="ev-pager-name">{next.name || 'Untitled'}</span>
               </button>
