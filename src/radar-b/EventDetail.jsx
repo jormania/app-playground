@@ -4,10 +4,11 @@ import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, fo
 import { signalsFor, signalLabel, freshness } from './signals.js'
 import { mapUrlFor, appUrlFor } from './wanderlist.js'
 import { fold } from './dedupe.js'
-import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
+import { BackIcon, NextIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
 import { useT } from './i18n.js'
 import { splitPlace } from '../shared/findings.js'
 import { Hero } from './Hero.jsx'
+import { useSwipePager } from '../shared/useSwipePager'
 import { canExport, icsHref, icsFilename } from './ics.js'
 import { showsFieldProvenance, fieldProvenance, conflictCount, hasConflict, originLabel, valueLabel } from './provenance.js'
 
@@ -147,11 +148,18 @@ function Differs({ onShow }) {
  * stream behind it `inert`, Escape and Back close it (App), and focus returns
  * to the card that opened it.
  */
-export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) {
+export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, prev, next, position, count, onGo, paging = true }) {
   const t = useT()
   const headingRef = useRef(null)
   const provRef = useRef(null)
   const [provOpen, setProvOpen] = useState(false)
+  const scrollRef = useRef(null)
+  // Previous/Next: a swipe on the page, the arrow keys, or the pager at the foot.
+  const { dx, bind } = useSwipePager({
+    onPrev: prev && onGo ? () => onGo(prev) : null,
+    onNext: next && onGo ? () => onGo(next) : null,
+    disabled: !paging,
+  })
 
   // Focus in on open, back out on close. The detail is mounted unkeyed, so a
   // different event opened in place gets the heading focused again.
@@ -162,7 +170,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
     }
   }, [])
   useEffect(() => {
-    headingRef.current?.focus()
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    headingRef.current?.focus({ preventScroll: true })
     setProvOpen(false)
   }, [event.id])
 
@@ -205,8 +214,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
   }
 
   return (
-    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId}>
-      <div className="detailInner">
+    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId} ref={scrollRef}>
+      <div className={`detailInner${dx ? ' isPaging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
         <div className="detailBar">
@@ -423,6 +432,24 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
               ? t('detail.neverChecked')
               : `${t('detail.checkedAgo', { when: relativeDays(stalenessDays(event, now), t) })} ${t('detail.mayBeStale')}`}
           </p>
+        )}
+
+        {(prev || next) && (
+          <nav className="pager" aria-label={t('detail.pager')}>
+            {prev
+              ? <button type="button" className="pagerBtn" onClick={() => onGo(prev)}>
+                  <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
+                  <span className="pagerName">{prev.name}</span>
+                </button>
+              : <span />}
+            {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
+            {next
+              ? <button type="button" className="pagerBtn next" onClick={() => onGo(next)}>
+                  <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
+                  <span className="pagerName">{next.name}</span>
+                </button>
+              : <span />}
+          </nav>
         )}
       </div>
     </div>

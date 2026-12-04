@@ -30,6 +30,9 @@ export const ExternalIcon = (p) => (
 export const BackIcon = (p) => (
   <svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>
 )
+export const NextIcon = (p) => (
+  <svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>
+)
 // A bare minus read as "collapse" or "remove one", not "hide this event" — and
 // sat next to a bare chevron with no visual distinction between "go back" and
 // "make it disappear". An eye-with-a-slash is the standard, unmistakable "hide

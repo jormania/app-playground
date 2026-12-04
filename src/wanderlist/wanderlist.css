@@ -570,6 +570,7 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
   animation: check-pop 0.3s ease;
 }
 @media (hover: hover) { .btn.done:hover { border-color: var(--green); } }
+.entry-view h1:focus { outline: none; }
 .entry-view h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 10px 0 4px; color: var(--ink); }
 .entry-view .ev-body { font-family: var(--sans); font-weight: 400; font-size: 1.0625rem; line-height: 1.7; color: var(--ink); margin: 18px 0 6px; }
 .entry-view .ev-body p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
@@ -611,6 +612,36 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
    clipboard fallback — carries WhatsApp/Email/everything else, so those don't need their
    own buttons here). Always rendered — Share works even with no link or place. */
 .ev-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+/* Previous / Next at the foot of an item: the direction in the section-label grammar
+   (mono, small caps), the neighbour's name under it. The page swipes the same way
+   (src/shared/useSwipePager); pan-y keeps vertical scrolling with the browser. */
+.entry-view { touch-action: pan-y; }
+.entry-view.is-paging { user-select: none; }
+.entry-view:not(.is-paging) { transition: transform 0.18s ease-out; }
+.ev-pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px;
+  margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+}
+.ev-pager-btn {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 0;
+  background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer;
+}
+.ev-pager-btn.next { text-align: right; align-items: flex-end; }
+.ev-pager-dir {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.ev-pager-dir svg { font-size: 13px; color: var(--muted); }
+.ev-pager-name {
+  max-width: 100%; font-size: 0.9rem; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+@media (hover: hover) { .ev-pager-btn:hover .ev-pager-name { color: var(--blue); } }
+.ev-pager-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+.ev-pager-pos { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); padding-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .entry-view:not(.is-paging) { transition: none; } }
 
 /* ── Buttons ── */
 .btn {

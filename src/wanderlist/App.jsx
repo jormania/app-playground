@@ -16,6 +16,7 @@ import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
 import SyncBanner from './SyncBanner.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
+import { neighbours } from '../shared/useSwipePager'
 
 // The list's empty state, tailored to *why* it's empty — a search or flag with no hits, a
 // Backlog filter with nothing left to do, or an Attended filter with nothing checked off
@@ -63,6 +64,9 @@ export default function App() {
   const [swipe, setSwipe] = useState(initialViewPrefs.swipe !== false)
   const [compact, setCompact] = useState(Boolean(initialViewPrefs.compact))
   const [planFor, setPlanFor] = useState(null)   // the entry the Plan sheet is open on
+  // The order an open item was reached from (ids), for its Previous/Next: the list as
+  // filtered and sorted, or the calendar by date. Frozen at open — see useSwipePager.
+  const [viewOrder, setViewOrder] = useState([])
   const [toast, setToast] = useState(null)       // null | { text, undo? }
   const [preset, setPresetState] = useState(loadPreset())
 
@@ -161,7 +165,7 @@ export default function App() {
   useEffect(() => {
     if (!pendingEntryId || loading) return
     const entry = findById(entries, pendingEntryId)
-    if (entry) setFocus({ kind: 'view', entry })
+    if (entry) { setViewOrder([]); setFocus({ kind: 'view', entry }) }
     else setDeepLinkMiss(pendingEntryId)
     setPendingEntryId(null)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -203,6 +207,29 @@ export default function App() {
     [entries, status, query, scope, goingOnly, ticketsOnly]
   )
   const filtering = query.trim().length > 0 || goingOnly || ticketsOnly
+
+  // Calendar order for Previous/Next: dated entries by their date, as the grid reads.
+  const calendarOrder = useMemo(
+    () => calendarEntries
+      .filter(e => e.plannedDate || e.dateExpiring)
+      .map(e => ({ id: e.id, key: `${e.plannedDate || e.dateExpiring}T${e.plannedTime || ''}`, name: e.name || '' }))
+      .sort((a, b) => a.key.localeCompare(b.key) || a.name.localeCompare(b.name))
+      .map(e => e.id),
+    [calendarEntries]
+  )
+  function openView(entry, order) {
+    setViewOrder(order || [])
+    openFocus({ kind: 'view', entry })
+  }
+  // Previous/Next from the open item. Moving replaces the item in place: no history
+  // entry of its own, so Back still returns to the list in one step.
+  const pager = useMemo(() => {
+    if (focus?.kind !== 'view') return null
+    const byId = new Map(entries.map(e => [e.id, e]))
+    const n = neighbours(viewOrder, focus.entry.id, id => byId.has(id))
+    if (n.count < 2 || !n.position) return null
+    return { prev: byId.get(n.prevId) || null, next: byId.get(n.nextId) || null, position: n.position, count: n.count }
+  }, [focus, viewOrder, entries])
 
   function openAdd() {
     setSaveError('')
@@ -483,6 +510,12 @@ export default function App() {
               onToggleAttended={toggleAttended}
               saving={saving}
               today={today}
+              prev={pager?.prev}
+              next={pager?.next}
+              position={pager?.position}
+              count={pager?.count}
+              onGo={(e) => setFocus({ kind: 'view', entry: e })}
+              paging={!planFor && !showMap && !showStats && !showSettings}
             />
           ) : loading && entries.length === 0 ? (
             // Only the first load shows a placeholder. A refresh (tab regained focus, back
@@ -493,14 +526,14 @@ export default function App() {
             <CalendarView
               entries={calendarEntries}
               today={today}
-              onOpen={(e) => openFocus({ kind: 'view', entry: e })}
+              onOpen={(e) => openView(e, calendarOrder)}
               onChip={filterByChip}
             />
           ) : (
             <ListView
               entries={filtered}
               total={entries.length}
-              onOpen={(e) => openFocus({ kind: 'view', entry: e })}
+              onOpen={(e) => openView(e, filtered.map(f => f.id))}
               onChip={filterByChip}
               onToggleAttended={toggleAttendedFromList}
               onToggleGoing={toggleGoing}
@@ -549,7 +582,7 @@ export default function App() {
         <MapModal
           entries={entries}
           today={today}
-          onOpen={(e) => openFocus({ kind: 'view', entry: e })}
+          onOpen={(e) => openView(e)}
           onClose={() => setShowMap(false)}
         />
       )}

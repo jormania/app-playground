@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatHuman, formatTime, expiryLabel, daysUntil, isPlannedPast } from './dates.js'
-import { BackIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon, PlaceIcon, TagIcon, CoinIcon, RadarIcon } from './icons.jsx'
+import { BackIcon, NextIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon, PlaceIcon, TagIcon, CoinIcon, RadarIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
 import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
+import { useSwipePager } from '../shared/useSwipePager'
 
 // Single-item detail view. Header grammar: Back + Edit sit together on the left as one
 // secondary-button pair; the one decision that changes the item's state — Mark attended —
@@ -15,7 +16,11 @@ import { safeHref, mapsLink } from './links.js'
 // Tags (cost, category, tags), Where (venue over address, opens Maps) and Tickets — and
 // one links row (Open link / Add to Calendar / Open in Maps / Share…). Share opens the OS
 // sheet (WhatsApp, Email, and everything else the device offers), text-only.
-export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today }) {
+//
+// Previous/Next walk the order the item was opened from (App.jsx's viewOrder): a swipe
+// on the page, the arrow keys, or the pager at the foot. Shared gesture:
+// src/shared/useSwipePager.
+export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today, prev, next, position, count, onGo, paging = true }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
   const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -27,6 +32,21 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as MetaChips: no price on a thing tagged free.
   const showCost = entry.cost != null && entry.cost !== '' && !(entry.tags || []).includes('free')
+  // Moving to another item lands on its title, so a keyboard or screen-reader user
+  // starts reading the new one at the top (not on a pager button at the far end).
+  const titleRef = useRef(null)
+  const shownId = useRef(entry.id)
+  useEffect(() => {
+    if (shownId.current === entry.id) return
+    shownId.current = entry.id
+    setLightboxOpen(false)
+    titleRef.current?.focus({ preventScroll: true })
+  }, [entry.id])
+  const { dx, bind } = useSwipePager({
+    onPrev: prev && onGo ? () => onGo(prev) : null,
+    onNext: next && onGo ? () => onGo(next) : null,
+    disabled: !paging || lightboxOpen,
+  })
 
   async function handleShare() {
     const r = await shareNative(entry)
@@ -37,7 +57,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   }
 
   return (
-    <article className="entry-view">
+    <article className={`entry-view${dx ? ' is-paging' : ''}`} {...bind} style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
       <div className="detail-head">
         <div className="detail-nav">
           {/* One row with Mark attended on a phone: Back drops to its arrow there (the
@@ -63,7 +83,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
             : <>{categoryGlyph(entry.category)} {entry.category}</>}
         </p>
       )}
-      <h1>{entry.name || 'Untitled'}</h1>
+      <h1 ref={titleRef} tabIndex={-1}>{entry.name || 'Untitled'}</h1>
 
       {/* When, right under the title: the deadline and the plan are what you act on. */}
       <div className="ev-badges">
@@ -83,7 +103,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       </div>
 
       {entry.photo && (
-        <div className="entry-photo">
+        <div className="entry-photo" data-no-swipe>
           <button type="button" className="photo-thumb" onClick={() => setLightboxOpen(true)} title="View full size">
             <img src={entry.photo.url} alt="" />
           </button>
@@ -95,8 +115,6 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
         <div className="ev-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
       )}
 
-      {/* The rest as labelled sections, one per kind of fact, each only when it has
-          something to say. Source is lifted out of the Description (sections.js). */}
       {/* The rest as sections, each under its own small label (the same grammar as The
           Long Listen and Radar-B's detail), each only when it has something to say.
           Source is lifted out of the Description (sections.js). */}
@@ -160,6 +178,24 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       </div>
       {shareStatus === 'copied' && <span className="share-status">Copied to clipboard</span>}
       {shareStatus === 'error' && <span className="share-status err">Couldn’t share</span>}
+
+      {(prev || next) && (
+        <nav className="ev-pager" aria-label="Other items">
+          {prev
+            ? <button type="button" className="ev-pager-btn prev" onClick={() => onGo(prev)}>
+                <span className="ev-pager-dir"><BackIcon /> Previous</span>
+                <span className="ev-pager-name">{prev.name || 'Untitled'}</span>
+              </button>
+            : <span />}
+          {count > 1 && <span className="ev-pager-pos" aria-label={`Item ${position} of ${count}`}>{position} / {count}</span>}
+          {next
+            ? <button type="button" className="ev-pager-btn next" onClick={() => onGo(next)}>
+                <span className="ev-pager-dir">Next <NextIcon /></span>
+                <span className="ev-pager-name">{next.name || 'Untitled'}</span>
+              </button>
+            : <span />}
+        </nav>
+      )}
     </article>
   )
 }

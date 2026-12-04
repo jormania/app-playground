@@ -108,6 +108,10 @@ const RO = {
   // ── Detail ───────────────────────────────────────────────────────────────
   'detail.back': 'Înapoi',
   'detail.hide': 'Ascunde',
+  'detail.prev': 'Anterior',
+  'detail.next': 'Următorul',
+  'detail.pager': 'Alte evenimente',
+  'detail.position': '{n} din {total}',
   'detail.uncertain': 'Informație aproximativă — o singură sursă, fără confirmare de la organizator. Verifică înainte să pleci de acasă.',
   'detail.when': 'Când',
   'detail.where': 'Unde',
@@ -372,6 +376,10 @@ const EN = {
 
   'detail.back': 'Back',
   'detail.hide': 'Hide',
+  'detail.prev': 'Previous',
+  'detail.next': 'Next',
+  'detail.pager': 'Other events',
+  'detail.position': '{n} of {total}',
   'detail.uncertain': 'Approximate information — a single source, unconfirmed by the organiser. Check before you leave the house.',
   'detail.when': 'When',
   'detail.where': 'Where',

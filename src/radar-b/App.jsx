@@ -9,6 +9,7 @@ import { signalLabel } from './signals.js'
 import { connectionState, relativeAge, nextFetchedAt } from './freshness.js'
 import { EventCard } from './EventCard.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
+import { neighbours } from '../shared/useSwipePager'
 import { EventDetail } from './EventDetail.jsx'
 import { FilterSheet } from './FilterSheet.jsx'
 import { SaveSheet } from './SaveSheet.jsx'
@@ -49,6 +50,9 @@ function RadarB({ prefs, setPrefs }) {
   const [showFilters, setShowFilters] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [open, setOpen] = useState(null)     // the event whose detail is showing
+  // The stream's order when the detail opened (ids), for its Previous/Next. Frozen:
+  // hiding or saving one mustn't shift the way forward (src/shared/useSwipePager).
+  const [openOrder, setOpenOrder] = useState([])
   const [saving, setSaving] = useState(null) // the event being saved
   const [saveBusy, setSaveBusy] = useState(false)
   const [saveError, setSaveError] = useState(null)
@@ -262,6 +266,10 @@ function RadarB({ prefs, setPrefs }) {
 
   // ── Actions ─────────────────────────────────────────────────────────────
   function openEvent(event) {
+    setOpenOrder([...stream.days.flatMap((d) => d.events), ...stream.standing, ...stream.started].map((e) => e.id))
+    showEvent(event)
+  }
+  function showEvent(event) {
     setOpen(event)
     // Opening is the "seen" signal — it's what makes "new to you" mean anything.
     setLocal((l) => (l.seen.includes(event.id) ? l : { ...l, seen: [...l.seen, event.id] }))
@@ -343,6 +351,16 @@ function RadarB({ prefs, setPrefs }) {
     const t = setTimeout(() => setToast(null), toast.undo ? 6000 : 2600)
     return () => clearTimeout(t)
   }, [toast])
+
+  // Previous/Next inside the detail. Moving swaps the event in place: no history
+  // entry of its own, so Back still returns to the stream in one step.
+  const pager = useMemo(() => {
+    if (!open) return null
+    const byId = new Map(pool.map((e) => [e.id, e]))
+    const n = neighbours(openOrder, open.id, (id) => byId.has(id))
+    if (n.count < 2 || !n.position) return null
+    return { prev: byId.get(n.prevId) ?? null, next: byId.get(n.nextId) ?? null, position: n.position, count: n.count }
+  }, [open, openOrder, pool])
 
   // ── Back gesture / Escape ──────────────────────────────────────────────
   // Each layer owns a history entry while it is open, so the phone's Back closes
@@ -601,6 +619,12 @@ function RadarB({ prefs, setPrefs }) {
       {open && (
         <EventDetail
           event={open}
+          prev={pager?.prev}
+          next={pager?.next}
+          position={pager?.position}
+          count={pager?.count}
+          onGo={showEvent}
+          paging={!saving}
           now={now}
           onClose={() => setOpen(null)}
           onSave={startSave}
