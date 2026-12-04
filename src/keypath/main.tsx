@@ -7,8 +7,8 @@ import { systemPrefersDark } from '../shared/theme'
 import { watchInstalled } from '../shared/installFlag'
 
 watchInstalled('keypath-react.html')
-// Full screen on tap is a player setting, on by default, applied in Shell
-// (KEYPATH_TUTOR.md, "Landscape": Chrome's "to exit full screen" toast is the cost).
+// No full screen: Chrome's "to exit full screen" toast covers the keys, and the
+// owner prefers the screen kept awake instead (KEYPATH_TUTOR.md, "Landscape").
 
 // Scoped service worker, confined to this page like every other app's.
 // Production only (CLAUDE.md, "Service workers & dev"). Navigations are

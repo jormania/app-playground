@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useConfig } from './lib/config'
-import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { useGameState, getWord, getWordProgress, isValidGuess, hasCustomDictionary, recordServedWord, loadDictionary, isDictionaryLoaded, getDayRecord, describeDay, DICTIONARY_LABELS } from './lib/gameState'
 import { hapticTap, hapticError, hapticWin } from './lib/haptics'
 import { validateHardMode } from './lib/hardMode'
@@ -32,7 +31,6 @@ const prefersReducedMotion = () =>
 
 export function App() {
   const { config, updateConfig } = useConfig()
-  useFullscreenOnTap(config.fullscreen !== false)
   
   // Extract seed from URL if present
   const [urlSeed] = useState(() => new URLSearchParams(window.location.search).get('seed'))

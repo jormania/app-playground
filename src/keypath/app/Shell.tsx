@@ -6,7 +6,6 @@ import { DEFAULT_PROFILE_SETTINGS, ProfileRepo, type Profile, type ProfileSettin
 import { hrefOf, navigate, useRoute, type Route } from './router'
 import { indexedDbStore, type KeyValueStore } from './store'
 import { useWakeLock } from '../../shared/useWakeLock'
-import { useFullscreenOnTap } from '../../shared/useFullscreenOnTap'
 import { useReminderSync } from './reminder'
 import { WhoIsPlaying } from './screens/WhoIsPlaying'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -52,11 +51,6 @@ export function doorOf(route: Route): Door | null {
  * The KeyPath app: who's playing, the four doors, settings, diagnostics.
  * Everything is kept on this phone (store.ts).
  */
-/** The screens played at the keyboard: the screen stays awake on these, and only these. */
-export function keepsAwake(route: Route): boolean {
-  return route.name === 'play' || route.name === 'challenge' || route.name === 'journeyStep' || route.name === 'studio' || route.name === 'connect' || (route.name === 'door' && route.door === 'studio')
-}
-
 export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
   const profiles = useMemo(() => new ProfileRepo(store), [store])
   const log = useMemo(() => new EngagementLog(store), [store])
@@ -125,21 +119,18 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
     }
   }, [route, profile, log])
 
-  // Hands are on the keys, not the phone: the screen stays on where she plays
-  // (a song, a game, a Journey step, the Studio, connecting the keyboard), and
-  // sleeps as usual on Home, the lists and Settings, so a phone left on the
-  // stand doesn't stay lit until its battery runs out. Chrome drops the lock
-  // when the page is hidden; the hook takes it back.
-  useWakeLock(keepsAwake(route))
+  // Hands are on the keys, not the phone: the screen stays on for as long as
+  // KeyPath is open, on every screen (Gabriel's ask, 2026-12-04; it used to sleep
+  // on Home, the lists and Settings, and went dark between songs). Chrome drops
+  // the lock when the page is hidden, so leaving the app or locking the phone
+  // still lets it sleep; the hook takes the lock back on return.
+  useWakeLock(true)
 
   // Diagnostics is its own download: fetched once KeyPath has settled, so it is cached for offline.
   useEffect(() => {
     const timer = setTimeout(prefetchDiagnostics, 5000)
     return () => clearTimeout(timer)
   }, [])
-
-  // Full screen on tap, per the player's setting (on by default; Settings → Display).
-  useFullscreenOnTap(settings.fullscreen)
 
   // Language drives the page's own lang attribute too (screen readers, hyphenation).
   useEffect(() => {

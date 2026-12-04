@@ -28,6 +28,23 @@ async function createPlayer(name: string) {
 }
 
 describe('KeyPath shell', () => {
+  it('keeps the screen awake on every screen, Home and Settings included', async () => {
+    const request = vi.fn(() => Promise.resolve({ release: () => Promise.resolve(), addEventListener: () => {} }))
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+    try {
+      await start()
+      await createPlayer('Nora')
+      await waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
+      const held = request.mock.calls.length
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+      await screen.findByText('Settings for Nora')
+      // Moving between screens neither drops nor re-takes the lock.
+      expect(request).toHaveBeenCalledTimes(held)
+    } finally {
+      Reflect.deleteProperty(navigator, 'wakeLock')
+    }
+  })
+
   it('asks who’s playing on a new phone, and opens into that player next time', async () => {
     const store = await start()
     expect(await screen.findByText('Who’s playing?')).toBeTruthy()
