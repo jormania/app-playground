@@ -65,27 +65,38 @@ describe('echoes', () => {
 })
 
 describe('a long journal', () => {
-  it('indexes and relates 2,000 delights quickly', () => {
-    // ~600 distinct words, Zipf-ish: a few common, most rare, as in real writing.
-    const vocab = Array.from({ length: 600 }, (_, k) => `w${k.toString(36)}x${'abcdefgh'[k % 8]}`)
-    let seed = 7
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-    const word = () => vocab[Math.floor(vocab.length * rnd() ** 2.2)]
-    const big = Array.from({ length: 2000 }, (_, i) => {
-      const d = new Date(2021, 0, 1 + i)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      const text = Array.from({ length: 60 }, word).join(' ')
-      return { id: `n${i}`, date: key, title: `${word()} ${word()}`, entry: text, tags: [vocab[i % 40]], people: i % 11 === 0 ? ['Mara'] : [] }
-    })
+  // ~600 distinct words, Zipf-ish: a few common, most rare, as in real writing.
+  const vocab = Array.from({ length: 600 }, (_, k) => `w${k.toString(36)}x${'abcdefgh'[k % 8]}`)
+  let seed = 7
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const word = () => vocab[Math.floor(vocab.length * rnd() ** 2.2)]
+  const big = Array.from({ length: 2000 }, (_, i) => {
+    const d = new Date(2021, 0, 1 + i)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const text = Array.from({ length: 60 }, word).join(' ')
+    return { id: `n${i}`, date: key, title: `${word()} ${word()}`, entry: text, tags: [vocab[i % 40]], people: i % 11 === 0 ? ['Mara'] : [] }
+  })
+  const index = buildIndex(big)
+
+  it('indexes and relates 2,000 delights quickly (what opening a delight costs)', () => {
     const t0 = performance.now()
-    const index = buildIndex(big)
-    const r = related(index, 'n1500')
+    const r = related(buildIndex(big), 'n1500')
     const t1 = performance.now()
-    echoes(index)
-    const t2 = performance.now()
-    console.info(`2,000 delights: index + related ${Math.round(t1 - t0)} ms, echoes ${Math.round(t2 - t1)} ms`)
+    console.info(`2,000 delights: index + related ${Math.round(t1 - t0)} ms`)
     expect(r.length).toBeGreaterThan(0)
     expect(t1 - t0).toBeLessThan(2500)
-    expect(t2 - t1).toBeLessThan(15000)
   })
+
+  // The echo search is the costly one: every delight against its candidates. The app runs
+  // it in slices after first paint (echoesInSlices), so its total time is background work,
+  // not a freeze; this guards it from growing without bound. About 3 s on a laptop and
+  // twice that on a CI runner, hence its own timeout.
+  it('finds echoes across 2,000 delights in bounded time', () => {
+    const t0 = performance.now()
+    const found = echoes(index)
+    const ms = performance.now() - t0
+    console.info(`2,000 delights: echoes ${Math.round(ms)} ms`)
+    expect(found.length).toBeGreaterThan(0)
+    expect(ms).toBeLessThan(25000)
+  }, 40000)
 })
