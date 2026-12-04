@@ -222,6 +222,20 @@ ago" line, an event past its `Checked` window is dimmed with *last checked …*,
 
 ### Event detail
 
+*Presentation (2026-12-04):* a category kicker above the name (`cat.*` strings), and
+each fact under its own capitalised label stacked above it, separated by space —
+the grammar of The Long Listen and Wanderlist's item view, so an event reads the same
+in all three. A Findings row's combined `Place` shows as venue over address
+(`splitPlace`, `src/shared/findings.js`), and its "📡 Via …" source line is stripped
+from the summary (`splitSourceLine`); Radar-B writes that line with `withSourceLine`.
+
+*Previous / Next (2026-12-04):* the detail steps through the stream in the order shown
+(day groups, then "anytime", then "started today"), frozen when it opened. Swipe left
+for next, right for previous (touch only), the arrow keys, or the pager bar fixed to the bottom of the screen
+("Anterior" / "Următorul", "n din total"). Moving swaps the event in place: Back still
+closes the detail in one step, and each event reached counts as seen. Shared with
+Wanderlist: `src/shared/useSwipePager.ts`.
+
 Answers the brief's eight questions in that order, top to bottom: hero image → name →
 when (in prose: *"Saturday 21:00"*, *"runs through 14 September"*) → venue + area, with
 a Maps link → summary → price → *how to go* (tickets/booking) → **Sources** (every

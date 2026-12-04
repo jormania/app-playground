@@ -12,6 +12,7 @@
 // write the same columns.
 
 import { normalizeEvent } from './model.js'
+import { splitSourceLine } from '../shared/findings.js'
 import { formatTime, bucharestDayKey } from './dates.js'
 
 export const NOTION_VERSION = '2022-06-28'
@@ -183,7 +184,9 @@ export function fromFindingsPage(page) {
     venue: plain(p.Place),
     address: null,
     category: select(p.Category),
-    summary: plain(p.Description),
+    // Without the "📡 Via …" source line an app appended: that's provenance, not
+    // part of the summary (shared format, src/shared/findings.js).
+    summary: splitSourceLine(plain(p.Description)).body || null,
     signals: multi(p.Tags).filter((t) => ['free', 'ticketed', 'outdoor'].includes(t)),
     cost: number(p.Cost),
     link: url(p.Link),

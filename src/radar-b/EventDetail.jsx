@@ -4,11 +4,19 @@ import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, fo
 import { signalsFor, signalLabel, freshness } from './signals.js'
 import { mapUrlFor, appUrlFor } from './wanderlist.js'
 import { fold } from './dedupe.js'
-import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
+import { BackIcon, NextIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
 import { useT } from './i18n.js'
+import { splitPlace } from '../shared/findings.js'
 import { Hero } from './Hero.jsx'
+import { useSwipePager } from '../shared/useSwipePager'
 import { canExport, icsHref, icsFilename } from './ics.js'
 import { showsFieldProvenance, fieldProvenance, conflictCount, hasConflict, originLabel, valueLabel } from './provenance.js'
+
+/** Whether a category has a word in the current language (`t` echoes the key back
+ *  for one it doesn't know). */
+function hasCategoryWord(t, category) {
+  return t(`cat.${category}`) !== `cat.${category}`
+}
 
 /** Which store a mention came through, said in words rather than in a code. */
 const kindLabel = (kind, t) => t(`kind.${kind}`)
@@ -140,11 +148,18 @@ function Differs({ onShow }) {
  * stream behind it `inert`, Escape and Back close it (App), and focus returns
  * to the card that opened it.
  */
-export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) {
+export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, prev, next, position, count, onGo, paging = true }) {
   const t = useT()
   const headingRef = useRef(null)
   const provRef = useRef(null)
   const [provOpen, setProvOpen] = useState(false)
+  const scrollRef = useRef(null)
+  // Previous/Next: a swipe on the page, the arrow keys, or the pager at the foot.
+  const { ref: pageRef, dx, style: pageStyle, bind, go } = useSwipePager({
+    onPrev: prev && onGo ? () => onGo(prev) : null,
+    onNext: next && onGo ? () => onGo(next) : null,
+    disabled: !paging,
+  })
 
   // Focus in on open, back out on close. The detail is mounted unkeyed, so a
   // different event opened in place gets the heading focused again.
@@ -155,7 +170,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
     }
   }, [])
   useEffect(() => {
-    headingRef.current?.focus()
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    headingRef.current?.focus({ preventScroll: true })
     setProvOpen(false)
   }, [event.id])
 
@@ -169,6 +185,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
   const mapUrl = mapUrlFor(event)
   const free = sigs.includes('free')
   const showAddress = Boolean(event.address) && !sameplace(event.venue, event.address)
+  // With its own Address the Venue is a name; without one it may be a whole Place.
+  const venueParts = (event.address ? null : splitPlace(event.venue)) ?? { name: event.venue ?? '', address: '' }
   const area = areaLabel(event.area)
   const goUrl = goUrlFor(event)
   const span = spanOf(event)
@@ -196,8 +214,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
   }
 
   return (
-    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId}>
-      <div className="detailInner">
+    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId} ref={scrollRef}>
+      <div className={`detailInner${dx ? ' isPaging' : ''}${prev || next ? ' hasPager' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
         <div className="detailBar">
@@ -217,7 +235,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
 
         <Hero src={event.image} />
 
-        {/* ── 1. What ── */}
+        {/* ── 1. What ── The kind of thing, above its name: the same kicker as
+            Wanderlist's item view and The Long Listen. Said only for the closed
+            Findings vocabulary; anything else stays unsaid rather than raw. */}
+        {event.category && hasCategoryWord(t, event.category) && (
+          <p className="detailKicker">{t(`cat.${event.category}`)}</p>
+        )}
         <h1 className="detailName" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
 
         {/* Uncertainty is stated in words rather than implied by a dimmed pixel. */}
@@ -249,8 +272,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
             <div className="detailRow">
               <dt>{t('detail.where')}</dt>
               <dd>
-                {event.venue}
+                {/* Venue over address, as Wanderlist shows a Place. A Findings row
+                    has one combined `Place` ("Club Control, Strada …"), split at its
+                    first comma by the shared rule (src/shared/findings.js). */}
+                <span className="detailVenue">{venueParts.name || venueParts.address}</span>
                 {hasConflict(event, 'venue') && <> <Differs onShow={showProvenance} /></>}
+                {venueParts.name && venueParts.address && <div className="muted">{venueParts.address}</div>}
                 {/* A Radar row often carries the full address in BOTH `Venue` and
                     `Address`, and a Findings row has only one combined `Place`.
                     Rendering both verbatim printed the same line twice. */}
@@ -407,6 +434,26 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
           </p>
         )}
       </div>
+
+      {/* Fixed to the bottom of the screen, outside .detailInner: that moves with a
+          swipe, and a transformed parent would carry a fixed child with it. */}
+      {(prev || next) && (
+        <nav className="pager" aria-label={t('detail.pager')}>
+          {prev
+            ? <button type="button" className="pagerBtn" onClick={() => go('prev')}>
+                <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
+                <span className="pagerName">{prev.name}</span>
+              </button>
+            : <span />}
+          {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
+          {next
+            ? <button type="button" className="pagerBtn next" onClick={() => go('next')}>
+                <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
+                <span className="pagerName">{next.name}</span>
+              </button>
+            : <span />}
+        </nav>
+      )}
     </div>
   )
 }

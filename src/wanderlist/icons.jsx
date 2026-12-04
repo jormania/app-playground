@@ -28,6 +28,10 @@ export const PlaceIcon = (p) => (
 export const TagIcon = (p) => (
   <svg {...base} {...p}><path d="M3.5 11.5l8-8 9 1 1 9-8 8z" /><circle cx="15.5" cy="8.5" r="1.4" /></svg>
 )
+// Source — a signal: a dot with two arcs (who vouched for it, e.g. Radar-B's sources).
+export const RadarIcon = (p) => (
+  <svg {...base} {...p}><circle cx="6" cy="18" r="1.6" /><path d="M5 12.5a6.5 6.5 0 0 1 6.5 6.5M5 7a12 12 0 0 1 12 12" /></svg>
+)
 // Link — a chain.
 export const LinkIcon = (p) => (
   <svg {...base} {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5" /></svg>
@@ -72,6 +76,7 @@ export const ListIcon = (p) => (
 )
 export const PlusIcon = (p) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>)
 export const BackIcon = (p) => (<svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>)
+export const NextIcon = (p) => (<svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>)
 export const GuideIcon = (p) => (
   <svg {...base} {...p}><path d="M4 5.5A2 2 0 0 1 6 4h6v16H6a2 2 0 0 0-2 1.5z" /><path d="M20 5.5A2 2 0 0 0 18 4h-6v16h6a2 2 0 0 1 2 1.5z" /></svg>
 )

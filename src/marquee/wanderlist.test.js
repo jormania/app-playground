@@ -186,3 +186,16 @@ describe('an interdisciplinary venue — the production’s own category wins ov
     expect(tagsFor(showing, venue)).toEqual(expect.arrayContaining(['music', 'ticketed']))
   })
 })
+
+describe('the source line', () => {
+  const showing = { title: 'ctrl LIVE: The KVB', venue: 'Club Control', date: '2026-12-12', price: 80 }
+  it('ends with where it came from, in the shared format', () => {
+    const d = toDraft(showing, {}).description
+    expect(d).toBe('Cheapest published ticket 80 lei.\n\n📡 Via Marquee — listed by Club Control.')
+  })
+  it('keeps the venue’s synopsis as its own paragraph above the facts', () => {
+    const d = toDraft(showing, { production: { description: 'Shoegaze from London.', showings: [showing] } }).description
+    expect(d.split('\n\n')).toEqual(['Shoegaze from London.', 'Cheapest published ticket 80 lei.', '📡 Via Marquee — listed by Club Control.'])
+  })
+})
+

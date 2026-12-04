@@ -570,13 +570,78 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
   animation: check-pop 0.3s ease;
 }
 @media (hover: hover) { .btn.done:hover { border-color: var(--green); } }
+.entry-view h1:focus { outline: none; }
 .entry-view h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 10px 0 4px; color: var(--ink); }
-.entry-view .ev-body { font-family: var(--sans); font-weight: 400; font-size: 1.0625rem; line-height: 1.75; color: var(--ink); margin: 18px 0; white-space: pre-wrap; }
+.entry-view .ev-body { font-family: var(--sans); font-weight: 400; font-size: 1.0625rem; line-height: 1.7; color: var(--ink); margin: 18px 0 6px; }
+.entry-view .ev-body p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.entry-view .ev-body p + p { margin-top: 0.85em; }
+
+/* The sections under the body, in The Long Listen's grammar (and Radar-B's detail):
+   each under a small capitalised label of its own, separated by space, not rules. */
+.ev-kicker {
+  margin: 4px 0 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--purple);
+}
+.ev-kicker button { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ev-kicker button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+.ev-kicker svg { font-size: 13px; }
+.entry-view .ev-kicker + h1 { margin-top: 6px; }
+.ev-section { margin-top: 22px; }
+.ev-label {
+  display: flex; align-items: center; gap: 7px; margin: 0 0 8px;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.ev-label svg { font-size: 14px; color: var(--muted); flex-shrink: 0; }
+.ev-source { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
+.ev-source b { color: var(--ink); font-weight: 600; }
+.ev-place { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ev-place a { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+.ev-place-name { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.ev-place-address { font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
+.ev-place-address:only-child { font-size: 1rem; color: var(--ink); }
+@media (hover: hover) { .ev-place a:hover .ev-place-name, .ev-place a:hover .ev-place-address { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border2); } }
+.ev-place a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+.ev-place-more {
+  background: none; border: 0; padding: 0; font-family: var(--mono); font-size: 0.6875rem;
+  color: var(--cyan); cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.ev-section .ticket-list.plain { margin: 0; }
 .entry-view .meta { margin-top: 14px; }
 /* One row for every outbound action: Open link, Open in Maps, Share… (the OS sheet — or a
    clipboard fallback — carries WhatsApp/Email/everything else, so those don't need their
    own buttons here). Always rendered — Share works even with no link or place. */
 .ev-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+/* Previous / Next at the foot of an item: the direction in the section-label grammar
+   (mono, small caps), the neighbour's name under it. The page swipes the same way
+   (src/shared/useSwipePager); pan-y keeps vertical scrolling with the browser. */
+.entry-view { touch-action: pan-y; }
+.entry-view.is-paging { user-select: none; }
+.ev-pager {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+  padding: 8px max(16px, calc((100vw - 720px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg2); border-top: 1px solid var(--border2); box-shadow: 0 -6px 20px var(--shadow);
+}
+/* Room under the article for the bar, so its last line never hides beneath it. */
+.entry-view.has-pager { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.ev-pager-btn {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; justify-content: center;
+  padding: 4px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+}
+.ev-pager-btn.next { text-align: right; align-items: flex-end; }
+.ev-pager-dir {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.ev-pager-dir svg { font-size: 13px; color: var(--muted); }
+.ev-pager-name { max-width: 100%; font-size: 0.88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .ev-pager-btn:hover .ev-pager-name { color: var(--blue); } }
+.ev-pager-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+.ev-pager-pos { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); white-space: nowrap; }
 
 /* ── Buttons ── */
 .btn {

@@ -623,7 +623,7 @@ After the digest:
 | Wanderlist field | Source in digest |
 |---|---|
 | **Name** | **The Radar row's own `Name` field, verbatim** — not a fresh paraphrase of the digest line. See "Duplicate check": this is what keeps a save from chat and a save from Radar-B byte-identical, and what makes the next run's duplicate check able to find this one. |
-| **Description** | Cele 2–3 propoziții din digest, condensate — obligatoriu, nu se lasă gol |
+| **Description** | Din cele 2–3 propoziții ale digestului: ce este (cine, ce program, ce formă) și de ce merită — obligatoriu, nu se lasă gol. Prețul, sala și datele au câmpurile lor și **nu** țin loc de descriere. Dacă digestul n-are decât logistică, caută pagina evenimentului înainte de draft. Regulile complete: secțiunea „Writing the Description” din skill-ul **wanderlist**. |
 | **Category** | Backtick label din digest (`concert`, `art`, etc.) |
 | **Place** (name + address) | Adresa completă din digest, + „, București" |
 | **Map** | Google Maps search URL construit din adresa de mai sus |

@@ -448,6 +448,33 @@ kept (one added, below). Tests: `offlineSync.test.js`, `sync.ui.test.jsx`,
 - **Toolbar** fits one row again at 360 px: it was 2 px too wide and wrapped the view
   switcher onto its own row.
 
+### Item view sections (2026-12-04)
+
+The open item follows The Long Listen's grammar, shared with Radar-B's detail view:
+a **kicker** (the category, which filters) → **title** → dates → photo → **body**, one
+paragraph per blank-line block → **sections**, each under its own small capitalised
+label and shown only when it has something in it: **Source**, **Tags** (cost, tags),
+**Where** (venue over address, opens Maps, "Everything here" filters by place),
+**Tickets**. Presentation only; Notion still holds one Description and one Place.
+
+**The source line** is the shared convention for where a row came from (Findings has
+no Sources property): a last Description paragraph `📡 Via <app> — <detail>.`,
+written by `withSourceLine` and read by `splitSourceLine` in `src/shared/findings.js`.
+Radar-B writes it ("menționat de …"), Marquee writes it since 2026-12-04 ("listed by
+<venue>"); Wanderlist shows it as Source, Radar-B strips it from a Findings row's
+summary. The editor shows and saves it as part of the Description. `splitPlace` there
+is the shared venue/address split (a first part that is a street or a number stays
+whole). Rows saved before Marquee wrote the line have no Source section.
+
+**Previous / Next (2026-12-04).** An open item steps to its neighbours in the order it
+was opened from: the list as filtered and sorted, or the calendar by date (from the map,
+or a deep link, there is no order and no pager). Swipe left for next, right for previous
+(touch and pen only; a drag on the photo is left alone), the arrow keys, or the pager bar
+fixed to the bottom of the screen, with the neighbour's name and "n / total". The order is frozen at open, so
+marking an item attended doesn't shift the way forward. Moving replaces the item in
+place, so Back still returns to the list in one step. Shared with Radar-B:
+`src/shared/useSwipePager.ts`.
+
 ## M5+ (parked)
 
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each

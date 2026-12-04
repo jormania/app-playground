@@ -94,6 +94,10 @@ first app's tests prove the move was behaviour-preserving.
 - [`qrCode.ts`](qrCode.ts) — `appQrUrl(file)` and `renderAppQr()`, against the same
   hardcoded production origin as Cabinet's `installState.js`.
 - [`useSwipeAction.ts`](useSwipeAction.ts) — the swipe-to-act gesture hook.
+- [`useSwipePager.ts`](useSwipePager.ts) — previous/next from inside a detail page:
+  `neighbours(ids, id, has)` over the order the reader came from (frozen at open), and
+  `useSwipePager` for the page swipe (touch and pen only; `[data-no-swipe]` opts out)
+  and the arrow keys. Each app draws its own pager footer.
 - [`useBackToClose.ts`](useBackToClose.ts) — `useBackToClose(open, onClose)`: an in-page
   layer (detail, sheet, editor, modal) owns a history entry while open, so the phone's
   Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that

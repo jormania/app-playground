@@ -9,7 +9,7 @@
 // row saved from Marquee and one typed into Wanderlist are identical by
 // construction rather than by careful copying.
 
-import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS } from '../shared/findings.js'
+import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine } from '../shared/findings.js'
 
 export { FINDINGS_CATEGORIES, FINDINGS_TAGS }
 
@@ -63,6 +63,30 @@ export function tagsFor(showing, venue, production = null) {
   return [...new Set(tags)].filter((t) => FINDINGS_TAGS.includes(t))
 }
 
+/** The Description a keep writes: the venue's own words when a reader found any,
+ *  then the facts Marquee can state, then where it came from — the shared last
+ *  line (src/shared/findings.js) Radar-B writes too, so Wanderlist shows both as a
+ *  Source section rather than as the tail of the text. */
+export function describe(showing, production) {
+  const facts = [
+    production?.showings?.length > 1
+      ? `${production.showings.length} dates listed at ${showing.venue}.`
+      : null,
+    showing.hall ? `Hall: ${showing.hall}.` : null,
+    // Every source that publishes a price publishes the CHEAPEST one, so the
+    // number in Cost is a floor, not the price of a seat worth having. Saying so
+    // costs one clause and stops the row quietly overstating what it knows.
+    showing.price > 0 ? `Cheapest published ticket ${showing.price} lei.` : null,
+    showing.ticketState === 'sold-out' ? 'Listed as sold out when saved.' : null,
+  ].filter(Boolean).join(' ')
+  // The venue's own words, when a reader found any — real context rather than
+  // only the facts, which are all Marquee can otherwise state about something it
+  // never read a description of. A paragraph each, as Wanderlist shows them.
+  const body = [production?.description ?? null, facts].filter(Boolean).join('\n\n')
+  const text = showing.venue ? withSourceLine(body, 'Marquee', `listed by ${showing.venue}`) : body
+  return text || null
+}
+
 /**
  * The editable draft the save sheet opens with.
  *
@@ -81,21 +105,7 @@ export function toDraft(showing, { venue, production } = {}) {
     ?? (venue?.category && FINDINGS_CATEGORIES.includes(venue.category) ? venue.category : 'event')
   return {
     name: showing.title,
-    description: [
-      // The venue's own words, when a reader found any — real context rather
-      // than only the facts below, which are all Marquee can otherwise state
-      // about something it never actually read a description of.
-      production?.description ?? null,
-      production?.showings?.length > 1
-        ? `${production.showings.length} dates listed at ${showing.venue}.`
-        : null,
-      showing.hall ? `Hall: ${showing.hall}.` : null,
-      // Every source that publishes a price publishes the CHEAPEST one, so the
-      // number in Cost is a floor, not the price of a seat worth having. Saying so
-      // costs one clause and stops the row quietly overstating what it knows.
-      showing.price > 0 ? `Cheapest published ticket ${showing.price} lei.` : null,
-      showing.ticketState === 'sold-out' ? 'Listed as sold out when saved.' : null,
-    ].filter(Boolean).join(' ') || null,
+    description: describe(showing, production),
     link: showing.ticketsUrl || showing.link || null,
     category,
     place: placeFor(venue),
