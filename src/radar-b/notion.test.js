@@ -193,3 +193,18 @@ describe('splitStart reads a local wall clock, not a string slice', () => {
     expect(late.time).toBe(splitStart('2026-09-03T00:30:00.000+03:00').time)
   })
 })
+
+describe('fromFindingsPage — the source line', () => {
+  test('the "📡 Via …" line an app appended is not part of the summary', () => {
+    const page = { id: 'f', properties: {
+      Name: { title: [{ plain_text: 'Lazos y trazos' }] },
+      Description: { rich_text: [{ plain_text: 'Trei ilustratori.\n\n📡 Via Radar-B — menționat de Radio București FM.' }] },
+    } }
+    expect(fromFindingsPage(page).summary).toBe('Trei ilustratori.')
+  })
+  test('a description that is only the line leaves no summary', () => {
+    const page = { id: 'g', properties: { Name: { title: [{ plain_text: 'X' }] }, Description: { rich_text: [{ plain_text: '📡 Via Marquee — listed by Club Control.' }] } } }
+    expect(fromFindingsPage(page).summary).toBeNull()
+  })
+})
+

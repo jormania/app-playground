@@ -14,7 +14,7 @@ const entry = {
   dateExpiring: '2026-12-18',
 }
 const view = (props = {}) => render(<EntryView entry={entry} today="2026-12-04" onBack={() => {}} onEdit={() => {}} onToggleAttended={() => {}} {...props} />)
-const section = (label) => screen.getByText(label, { selector: 'dt' }).closest('.ev-fact')
+const section = (label) => screen.getByRole('region', { name: label })
 
 test('body, source, tags and place are separate sections', () => {
   view()
@@ -22,8 +22,8 @@ test('body, source, tags and place are separate sections', () => {
   expect([...body.querySelectorAll('p')].map(p => p.textContent)).toEqual(['Trei ilustratori spanioli și trei români în dialog.', 'Intrare liberă.'])
   expect(body.textContent).not.toMatch(/Radar-B/)
   expect(section('Source').textContent).toMatch(/Radar-B — menționat de Radio București FM/)
+  expect(document.querySelector('.ev-kicker').textContent).toMatch(/art/)
   const tags = section('Tags')
-  expect(within(tags).getByText('art')).toBeTruthy()
   expect(within(tags).getByText('expo')).toBeTruthy()
   expect(within(tags).queryByText(/lei/)).toBeNull() // free: no price
   const where = section('Where')
@@ -34,7 +34,8 @@ test('body, source, tags and place are separate sections', () => {
 
 test('sections with nothing to say are left out', () => {
   view({ entry: { id: 'y', name: 'Bare idea' } })
-  expect(document.querySelector('.ev-facts')).toBeNull()
+  expect(document.querySelector('.ev-section')).toBeNull()
+  expect(document.querySelector('.ev-kicker')).toBeNull()
   expect(document.querySelector('.ev-body')).toBeNull()
 })
 
@@ -43,6 +44,8 @@ test('chips and the place still filter the list', async () => {
   view({ onChip })
   await userEvent.click(within(section('Tags')).getByRole('button', { name: /expo/ }))
   expect(onChip).toHaveBeenLastCalledWith('tags', 'expo')
+  await userEvent.click(screen.getByRole('button', { name: /art/ }))
+  expect(onChip).toHaveBeenLastCalledWith('category', 'art')
   await userEvent.click(screen.getByRole('button', { name: 'Everything here' }))
   expect(onChip).toHaveBeenLastCalledWith('place', entry.place)
 })

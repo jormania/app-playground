@@ -6,9 +6,16 @@ import { mapUrlFor, appUrlFor } from './wanderlist.js'
 import { fold } from './dedupe.js'
 import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
 import { useT } from './i18n.js'
+import { splitPlace } from '../shared/findings.js'
 import { Hero } from './Hero.jsx'
 import { canExport, icsHref, icsFilename } from './ics.js'
 import { showsFieldProvenance, fieldProvenance, conflictCount, hasConflict, originLabel, valueLabel } from './provenance.js'
+
+/** Whether a category has a word in the current language (`t` echoes the key back
+ *  for one it doesn't know). */
+function hasCategoryWord(t, category) {
+  return t(`cat.${category}`) !== `cat.${category}`
+}
 
 /** Which store a mention came through, said in words rather than in a code. */
 const kindLabel = (kind, t) => t(`kind.${kind}`)
@@ -169,6 +176,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
   const mapUrl = mapUrlFor(event)
   const free = sigs.includes('free')
   const showAddress = Boolean(event.address) && !sameplace(event.venue, event.address)
+  // With its own Address the Venue is a name; without one it may be a whole Place.
+  const venueParts = (event.address ? null : splitPlace(event.venue)) ?? { name: event.venue ?? '', address: '' }
   const area = areaLabel(event.area)
   const goUrl = goUrlFor(event)
   const span = spanOf(event)
@@ -217,7 +226,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
 
         <Hero src={event.image} />
 
-        {/* ── 1. What ── */}
+        {/* ── 1. What ── The kind of thing, above its name: the same kicker as
+            Wanderlist's item view and The Long Listen. Said only for the closed
+            Findings vocabulary; anything else stays unsaid rather than raw. */}
+        {event.category && hasCategoryWord(t, event.category) && (
+          <p className="detailKicker">{t(`cat.${event.category}`)}</p>
+        )}
         <h1 className="detailName" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
 
         {/* Uncertainty is stated in words rather than implied by a dimmed pixel. */}
@@ -249,8 +263,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
             <div className="detailRow">
               <dt>{t('detail.where')}</dt>
               <dd>
-                {event.venue}
+                {/* Venue over address, as Wanderlist shows a Place. A Findings row
+                    has one combined `Place` ("Club Control, Strada …"), split at its
+                    first comma by the shared rule (src/shared/findings.js). */}
+                <span className="detailVenue">{venueParts.name || venueParts.address}</span>
                 {hasConflict(event, 'venue') && <> <Differs onShow={showProvenance} /></>}
+                {venueParts.name && venueParts.address && <div className="muted">{venueParts.address}</div>}
                 {/* A Radar row often carries the full address in BOTH `Venue` and
                     `Address`, and a Findings row has only one combined `Place`.
                     Rendering both verbatim printed the same line twice. */}

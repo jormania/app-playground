@@ -156,6 +156,16 @@ const RO = {
   'prov.confidence.uncertain': 'neconfirmat',
   'kind.recommendation': 'recomandare',
   'kind.editorial': 'menționat',
+  // Findings categories, as the detail view's kicker says them.
+  'cat.event': 'eveniment',
+  'cat.discovery': 'descoperire',
+  'cat.venue': 'loc',
+  'cat.idea': 'idee',
+  'cat.culture': 'cultură',
+  'cat.movie': 'film',
+  'cat.art': 'artă',
+  'cat.play': 'teatru',
+  'cat.concert': 'concert',
 
   'wl.going': 'Mergi',
   'wl.hasTickets': 'Bilete la tine',
@@ -410,6 +420,16 @@ const EN = {
   'prov.confidence.uncertain': 'unconfirmed',
   'kind.recommendation': 'recommendation',
   'kind.editorial': 'mentioned',
+  // Findings categories, as the detail view's kicker says them.
+  'cat.event': 'event',
+  'cat.discovery': 'discovery',
+  'cat.venue': 'venue',
+  'cat.idea': 'idea',
+  'cat.culture': 'culture',
+  'cat.movie': 'film',
+  'cat.art': 'art',
+  'cat.play': 'play',
+  'cat.concert': 'concert',
 
   'wl.going': 'Going',
   'wl.hasTickets': 'You have tickets',

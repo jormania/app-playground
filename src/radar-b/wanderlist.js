@@ -11,7 +11,7 @@
 // row looks like, used by both apps — a saved-from-Radar-B row and a saved-in-
 // Wanderlist row are byte-identical by construction, not by careful copying.
 
-import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS } from '../shared/findings.js'
+import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine } from '../shared/findings.js'
 import { signalsFor } from './signals.js'
 import { fold, titleSimilarity } from './dedupe.js'
 import { spanOf, formatTime, bucharestDayKey } from './dates.js'
@@ -168,7 +168,9 @@ export function withProvenance(description, event) {
   if (recs.length) bits.push(`recomandat de ${[...new Set(recs)].join(', ')}`)
   if (mentions.length) bits.push(`menționat de ${[...new Set(mentions)].join(', ')}`)
   if (!bits.length) return description
-  return `${description}\n\n📡 Via Radar-B — ${bits.join('; ')}.`
+  // The line's format is shared (src/shared/findings.js) so Wanderlist can show it
+  // as its own Source section and Radar-B can strip it when it reads the row back.
+  return withSourceLine(description, 'Radar-B', bits.join('; '))
 }
 
 /** `Description` is treated as required, exactly as the wanderlist skill insists —

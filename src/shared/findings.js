@@ -120,3 +120,50 @@ export function toFindingsProps(entry) {
     'Planned Date': { date: e.plannedDate ? { start: combinePlannedStart(e.plannedDate, e.plannedTime) } : null },
   }
 }
+
+// ── The source line ──────────────────────────────────────────────────────────
+// Findings has no Sources property: an app that adds a row says where it came from
+// in one last paragraph of the Description —
+//   "📡 Via Radar-B — menționat de Radio București FM."
+//   "📡 Via Marquee — listed by Club Control."
+// Written here by every app that adds rows (Radar-B, Marquee), read back here by
+// every app that shows them (Wanderlist's item view, Radar-B's detail), so the
+// format can't drift between writer and reader. A convention inside a text field,
+// not a schema change: Notion and the `wanderlist` skill see plain text.
+
+export const SOURCE_MARK = '📡'
+const SOURCE_LINE_RE = /(?:^|\n)[ \t]*📡[ \t]*Via[ \t]+([^—\n]+?)[ \t]*—[ \t]*([^\n]+?)[ \t]*\.?[ \t]*$/u
+
+/** Append the source line to a description. `detail` without a final full stop. */
+export function withSourceLine(description, via, detail) {
+  const body = description == null ? '' : String(description).replace(/\s+$/, '')
+  if (!via || !detail) return body
+  const line = `${SOURCE_MARK} Via ${via} — ${detail}.`
+  return body ? `${body}\n\n${line}` : line
+}
+
+/** Split a description into its body and its source line ({ via, detail } or null).
+ *  Only a LAST paragraph counts: the same words mid-text are someone's note. */
+export function splitSourceLine(description) {
+  const text = typeof description === 'string' ? description.replace(/\s+$/, '') : ''
+  const m = SOURCE_LINE_RE.exec(text)
+  if (!m) return { body: text, source: null }
+  return { body: text.slice(0, m.index).replace(/\s+$/, ''), source: { via: m[1].trim(), detail: m[2].trim() } }
+}
+
+// `Place` is one string holding venue, street and city. For display it splits at the
+// first comma into a venue name and an address — unless the first part is itself a
+// street or a number, in which case it is all address.
+const STREETISH = /^(str(ada)?|bd|b-?dul|bulevardul|calea|șos(eaua)?|sos(eaua)?|piața|splaiul|aleea|intrarea)\b\.?/iu
+
+/** "Club Control, Strada Constantin Mille 4, sector 1, București" →
+ *  { name: 'Club Control', address: 'Strada Constantin Mille 4, sector 1, București' }. */
+export function splitPlace(place) {
+  const text = typeof place === 'string' ? place.trim() : ''
+  if (!text) return null
+  const i = text.indexOf(',')
+  if (i < 0) return { name: text, address: '' }
+  const first = text.slice(0, i).trim()
+  if (STREETISH.test(first) || /^\d/.test(first)) return { name: '', address: text }
+  return { name: first, address: text.slice(i + 1).trim() }
+}

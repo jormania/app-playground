@@ -23,10 +23,8 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const { body, source } = splitSource(entry.description)
   const paras = paragraphs(body)
   const place = splitPlace(entry.place)
-  const chips = [
-    ...(entry.category ? [{ scope: 'category', kind: 'category', value: entry.category }] : []),
-    ...(entry.tags || []).map(t => ({ scope: 'tags', kind: 'tag', value: t })),
-  ]
+  // The category is the kicker above the title (and filters from there); Tags holds the tags.
+  const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as MetaChips: no price on a thing tagged free.
   const showCost = entry.cost != null && entry.cost !== '' && !(entry.tags || []).includes('free')
 
@@ -57,6 +55,14 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
           : <button className="btn primary" onClick={() => onToggleAttended(entry)} disabled={saving}><CheckCircleIcon /> Mark attended</button>}
       </div>
 
+      {/* The kicker, Long Listen's grammar: what kind of thing this is, above its name. */}
+      {entry.category && (
+        <p className="ev-kicker">
+          {onChip
+            ? <button type="button" onClick={() => onChip('category', entry.category)} title={`Filter by ${entry.category}`}>{categoryGlyph(entry.category)} {entry.category}</button>
+            : <>{categoryGlyph(entry.category)} {entry.category}</>}
+        </p>
+      )}
       <h1>{entry.name || 'Untitled'}</h1>
 
       {/* When, right under the title: the deadline and the plan are what you act on. */}
@@ -91,59 +97,54 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
       {/* The rest as labelled sections, one per kind of fact, each only when it has
           something to say. Source is lifted out of the Description (sections.js). */}
-      {(source || chips.length > 0 || showCost || place || entry.tickets?.length > 0) && (
-        <dl className="ev-facts">
-          {source && (
-            <div className="ev-fact">
-              <dt><RadarIcon /> Source</dt>
-              <dd className="ev-source"><b>{source.via}</b> — {source.detail}</dd>
-            </div>
-          )}
-          {(chips.length > 0 || showCost) && (
-            <div className="ev-fact">
-              <dt><TagIcon /> Tags</dt>
-              <dd className="meta-row">
-                {showCost && <span className="chip cost" title="Cost"><CoinIcon />{entry.cost} lei</span>}
-                {chips.map(c => (
-                  onChip
-                    ? <button key={`${c.kind}-${c.value}`} type="button" className={`chip ${c.kind}`} onClick={() => onChip(c.scope, c.value)} title={`Filter by ${c.value}`}>
-                        {c.kind === 'category' && categoryGlyph(c.value)}{c.value}
-                      </button>
-                    : <span key={`${c.kind}-${c.value}`} className={`chip ${c.kind}`}>{c.kind === 'category' && categoryGlyph(c.value)}{c.value}</span>
-                ))}
-              </dd>
-            </div>
-          )}
-          {place && (
-            <div className="ev-fact">
-              <dt><PlaceIcon /> Where</dt>
-              <dd className="ev-place">
-                <a href={mapsLink(entry.place, entry.placeUrl)} target="_blank" rel="noopener" title="Open in Maps">
-                  {place.name && <span className="ev-place-name">{place.name}</span>}
-                  {place.address && <span className="ev-place-address">{place.address}</span>}
-                </a>
-                {onChip && (
-                  <button type="button" className="linklike ev-place-more" onClick={() => onChip('place', entry.place)}>Everything here</button>
-                )}
-              </dd>
-            </div>
-          )}
-          {entry.tickets?.length > 0 && (
-            <div className="ev-fact">
-              <dt><TicketIcon /> Tickets</dt>
-              <dd>
-                <ul className="ticket-list plain">
-                  {entry.tickets.map((t, i) => (
-                    <li key={i} className="ticket-row">
-                      <TicketIcon />
-                      <a href={t.url} target="_blank" rel="noopener">{t.name}</a>
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-        </dl>
+      {/* The rest as sections, each under its own small label (the same grammar as The
+          Long Listen and Radar-B's detail), each only when it has something to say.
+          Source is lifted out of the Description (sections.js). */}
+      {source && (
+        <section className="ev-section" aria-labelledby="ev-h-source">
+          <h2 className="ev-label" id="ev-h-source"><RadarIcon /> Source</h2>
+          <p className="ev-source"><b>{source.via}</b> — {source.detail}</p>
+        </section>
+      )}
+      {(tagChips.length > 0 || showCost) && (
+        <section className="ev-section" aria-labelledby="ev-h-tags">
+          <h2 className="ev-label" id="ev-h-tags"><TagIcon /> Tags</h2>
+          <div className="meta-row">
+            {showCost && <span className="chip cost" title="Cost"><CoinIcon />{entry.cost} lei</span>}
+            {tagChips.map(c => (
+              onChip
+                ? <button key={c.value} type="button" className="chip tag" onClick={() => onChip(c.scope, c.value)} title={`Filter by ${c.value}`}>{c.value}</button>
+                : <span key={c.value} className="chip tag">{c.value}</span>
+            ))}
+          </div>
+        </section>
+      )}
+      {place && (
+        <section className="ev-section" aria-labelledby="ev-h-where">
+          <h2 className="ev-label" id="ev-h-where"><PlaceIcon /> Where</h2>
+          <div className="ev-place">
+            <a href={mapsLink(entry.place, entry.placeUrl)} target="_blank" rel="noopener" title="Open in Maps">
+              {place.name && <span className="ev-place-name">{place.name}</span>}
+              {place.address && <span className="ev-place-address">{place.address}</span>}
+            </a>
+            {onChip && (
+              <button type="button" className="ev-place-more" onClick={() => onChip('place', entry.place)}>Everything here</button>
+            )}
+          </div>
+        </section>
+      )}
+      {entry.tickets?.length > 0 && (
+        <section className="ev-section" aria-labelledby="ev-h-tickets">
+          <h2 className="ev-label" id="ev-h-tickets"><TicketIcon /> Tickets</h2>
+          <ul className="ticket-list plain">
+            {entry.tickets.map((t, i) => (
+              <li key={i} className="ticket-row">
+                <TicketIcon />
+                <a href={t.url} target="_blank" rel="noopener">{t.name}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="ev-links">

@@ -450,18 +450,21 @@ kept (one added, below). Tests: `offlineSync.test.js`, `sync.ui.test.jsx`,
 
 ### Item view sections (2026-12-04)
 
-The open item reads top to bottom as **title → dates → photo → body → a labelled panel**
-(Source, Tags, Where, Tickets), each section shown only when it has something in it.
-Presentation only (`sections.js`, pure and tested), so Notion still holds one
-Description and one Place:
-- **Source** is Radar-B's `📡 Via … — …` footer, lifted off the end of the Description
-  (exact format: `withProvenance` in `src/radar-b/wanderlist.js`; change both together).
-  The editor still shows and saves it as part of the Description.
-- **Body** is the rest of the Description, one paragraph per blank-line block.
-- **Tags** holds cost (never on `free`), category and tags; each still filters the list.
-- **Where** shows the venue (before the first comma) over the address, opens Maps, and
-  keeps "Everything here" for the place filter. A place that starts with a street
-  (Strada, Bd., Calea…) or a number is shown whole as the address.
+The open item follows The Long Listen's grammar, shared with Radar-B's detail view:
+a **kicker** (the category, which filters) → **title** → dates → photo → **body**, one
+paragraph per blank-line block → **sections**, each under its own small capitalised
+label and shown only when it has something in it: **Source**, **Tags** (cost, tags),
+**Where** (venue over address, opens Maps, "Everything here" filters by place),
+**Tickets**. Presentation only; Notion still holds one Description and one Place.
+
+**The source line** is the shared convention for where a row came from (Findings has
+no Sources property): a last Description paragraph `📡 Via <app> — <detail>.`,
+written by `withSourceLine` and read by `splitSourceLine` in `src/shared/findings.js`.
+Radar-B writes it ("menționat de …"), Marquee writes it since 2026-12-04 ("listed by
+<venue>"); Wanderlist shows it as Source, Radar-B strips it from a Findings row's
+summary. The editor shows and saves it as part of the Description. `splitPlace` there
+is the shared venue/address split (a first part that is a street or a number stays
+whole). Rows saved before Marquee wrote the line have no Source section.
 
 ## M5+ (parked)
 

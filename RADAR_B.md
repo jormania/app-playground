@@ -222,6 +222,13 @@ ago" line, an event past its `Checked` window is dimmed with *last checked …*,
 
 ### Event detail
 
+*Presentation (2026-12-04):* a category kicker above the name (`cat.*` strings), and
+each fact under its own capitalised label stacked above it, separated by space —
+the grammar of The Long Listen and Wanderlist's item view, so an event reads the same
+in all three. A Findings row's combined `Place` shows as venue over address
+(`splitPlace`, `src/shared/findings.js`), and its "📡 Via …" source line is stripped
+from the summary (`splitSourceLine`); Radar-B writes that line with `withSourceLine`.
+
 Answers the brief's eight questions in that order, top to bottom: hero image → name →
 when (in prose: *"Saturday 21:00"*, *"runs through 14 September"*) → venue + area, with
 a Maps link → summary → price → *how to go* (tickets/booking) → **Sources** (every

@@ -4891,3 +4891,13 @@ thing that went right: a throttled venue contributes no events, and
 `carryUnanswered` carries its showings only in the change-detection snapshot, so
 October's Excelsior dates were never displayed as if current. The venue's own
 Notes carry the date and the state; the status line no longer carries a promise.
+
+### 9.x Kept rows say where they came from (2026-12-04)
+
+A keep's Description (`describe` in `wanderlist.js`) is the venue's own synopsis when a
+reader found one, then the facts Marquee can state, a paragraph each, then the shared
+source line `📡 Via Marquee — listed by <venue>.` (`withSourceLine`,
+`src/shared/findings.js`) — the same line Radar-B writes, which Wanderlist shows as a
+Source section. A row with no synopsis used to read only "Cheapest published ticket
+N lei."; it now at least says where it came from.
+
