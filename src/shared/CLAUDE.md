@@ -85,7 +85,11 @@ first app's tests prove the move was behaviour-preserving.
   Chrome won't install properly on the owner's phone (CABINET.md, "Update
   (2026-09-24)"). **KeyPath tried it and dropped it**: Chrome shows a "to exit full
   screen" toast on every entry, which no page can hide, and on KeyPath it sat over
-  the keys.
+  the keys. **Opt-in only**: never call it unconditionally at startup. Radar-B did,
+  and on a phone the page went full screen a few taps in, unasked (2026-12-04); it
+  now runs only behind Settings → "Full screen on tap", off by default.
+  `fullscreenAvailable()` says whether to offer that switch, `enterFullscreen()` uses
+  the tap that turns it on, `leaveFullscreen()` undoes it when turned off.
 - [`haptics.ts`](haptics.ts) — `triggerHaptic(type)` for a named intent (`light`,
   `heavy`, `success`, `transition`).
 - [`mediaSession.js`](mediaSession.js) — `useMediaSession()`, which holds a silent

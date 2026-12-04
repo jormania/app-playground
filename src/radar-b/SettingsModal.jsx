@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Modal, Button } from '../ds'
 import { getToken, setToken, clearToken, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
 import { useT, LANGS } from './i18n.js'
+import { fullscreenAvailable } from '../shared/fullscreen'
 
 /**
  * Settings, in four named sections rather than one undifferentiated list.
@@ -59,7 +60,7 @@ export function ConnectionReport({ status, t }) {
   )
 }
 
-export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, intake, onIntake, hiddenCounts = {} }) {
+export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, fullscreen = false, onFullscreen, intake, onIntake, hiddenCounts = {} }) {
   const t = useT()
   const [token, setTokenValue] = useState(getToken())
   const [radar, setRadar] = useState(radarDb.get())
@@ -187,6 +188,17 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         checked={swipe}
         onChange={(v) => onSwipe?.(v)}
       />
+
+      {/* Only where it can apply: a phone, in a browser tab or shortcut. An installed
+          app already has the whole screen, and a desktop has no use for it. */}
+      {fullscreenAvailable() && (
+        <Toggle
+          label={t('settings.fullscreen')}
+          hint={t('settings.fullscreenHint')}
+          checked={fullscreen}
+          onChange={(v) => onFullscreen?.(v)}
+        />
+      )}
 
       {/* ── 4. Help ───────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.help')}</h3>

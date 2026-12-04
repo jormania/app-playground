@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shareNative } from '../shared/share.js'
+import { fullscreenOnTap, enterFullscreen, leaveFullscreen } from '../shared/fullscreen'
 import { dedupe } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
 import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
@@ -74,6 +75,13 @@ function RadarB({ prefs, setPrefs }) {
   // announces the UI in the right voice and the browser stops offering to
   // translate a page that's already in the reader's language.
   useEffect(() => { document.documentElement.lang = prefs.lang }, [prefs.lang])
+
+  // Full screen on tap, only when asked for in Settings. Turning it off also leaves
+  // full screen at once, so the page is a normal page again without a reload.
+  useEffect(() => {
+    if (!prefs.fullscreen) { leaveFullscreen(); return undefined }
+    return fullscreenOnTap()
+  }, [prefs.fullscreen])
   useEffect(() => { saveLocal(local) }, [local])
 
   // ── Load ────────────────────────────────────────────────────────────────
@@ -657,6 +665,12 @@ function RadarB({ prefs, setPrefs }) {
           onLang={(lang) => setPrefs((p) => ({ ...p, lang }))}
           swipe={prefs.swipe !== false}
           onSwipe={(swipe) => setPrefs((p) => ({ ...p, swipe }))}
+          fullscreen={prefs.fullscreen === true}
+          onFullscreen={(fullscreen) => {
+            // The tap that turns it on is a user gesture: use it, rather than wait for the next.
+            if (fullscreen) enterFullscreen()
+            setPrefs((p) => ({ ...p, fullscreen }))
+          }}
           intake={prefs.intake}
           onIntake={(intake) => setPrefs((p) => ({ ...p, intake }))}
           hiddenCounts={hiddenCounts}

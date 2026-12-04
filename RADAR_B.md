@@ -220,6 +220,17 @@ what you can't.
 ago" line, an event past its `Checked` window is dimmed with *last checked …*, and an
 `uncertain` event says so in words rather than rendering a guessed time as fact.
 
+### Full screen is a setting (2026-12-04)
+
+On a phone in a browser tab or Chrome shortcut, Radar-B used to enter full screen on
+the first tap, always (`fullscreenOnTap()` in `main.jsx`): it read as the page
+jumping into app mode on its own. It is now Settings → Appearance → "Ecran complet la
+atingere" / "Full screen on tap", **off by default** and stored in prefs. On, the tap
+that turns it on enters full screen and later taps restore it after switching apps;
+off, it leaves full screen at once. The switch is shown only where it can apply (a
+touch device, not installed, Fullscreen API present). No other app enters full
+screen (KeyPath dropped it, KEYPATH_TUTOR.md).
+
 ### Event detail
 
 *Presentation (2026-12-04):* a category kicker above the name (`cat.*` strings), and
