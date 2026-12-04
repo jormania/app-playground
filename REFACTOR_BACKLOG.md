@@ -2167,7 +2167,7 @@ the way R-004's did. That is the main cost of the item: each conversion needs it
 own test first. **One app per run**, and take Cabinet first — it is the smallest
 and its header already admits the copy.
 
-## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `open`
+## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 
 **Impact:** none visible. The cleanest duplicate in the repo: twelve lines and a
 27-line test file, twice.
@@ -2903,7 +2903,7 @@ unmount.
 `src/shared/useHashRoute.ts` taking the message type as an argument. File it
 when both apps' tests exist, since those tests are what prove that move.
 
-## R-052 — Silva's `richText.ts` merged the write side; the read side is still four identical `plainText` copies · `refactor` · `open`
+## R-052 — Silva's `richText.ts` merged the write side; the read side is still four identical `plainText` copies · `refactor` · `dropped 2026-12-04` — four one-line private copies inside one app, all covered by the mapping tests; nothing breaks if they stay
 
 **Impact:** none visible. Four private copies of the same five lines become one
 export beside the encoder that already replaced their write-side twins.
@@ -2959,7 +2959,7 @@ Leave `idbKv.ts` out of this item. It needs a fake IndexedDB, and the repo has n
 `diagnostics.test.ts`. No production code changes. Mutation-check by deleting the
 inner `try`/`catch` around `permissions.query`.
 
-## R-054 — `src/shared/fonts/` is missing from both catalogues of `src/shared/` · `modernise` · `open`
+## R-054 — `src/shared/fonts/` is missing from both catalogues of `src/shared/` · `modernise` · `dropped 2026-12-04` — catalogue doc drift; `DEPLOY.md:51`, where `CLAUDE.md` sends anyone touching a font import, already names all four stylesheets
 
 **Impact:** none visible. An agent that reads the shared catalogue before adding a
 font finds the four subset stylesheets R-027 built, instead of writing a fifth.
@@ -3053,3 +3053,45 @@ to `open`.
 To reject one, delete it — or just close the PR that proposed it, which is the
 same answer said faster. The agent treats a proposal that vanished from `main`
 as declined and will not raise it again.
+
+## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `proposed` — **bug**
+
+**Impact:** on the Monday after the clocks go forward, Daily Stoic opens on a fresh day
+instead of Sunday's reflection, and writing there no longer overwrites Sunday. Every
+other day reads the same as now, except that through the summer a winter-started
+cycle stops running one day behind. **Deadline: 2027-03-28**, the last Sunday of March.
+
+**Fails when:** the cycle start date falls in winter time (any "Start Over" or
+onboarding between 2026-10-25 and 2027-03-28) and the calendar reaches
+**2027-03-29**. `getCycleDay('2026-11-02', <2027-03-28>)` and
+`getCycleDay('2026-11-02', <2027-03-29>)` both return **147** (checked on this read
+with `npm test`, `TZ=Europe/Bucharest`). The day number is the localStorage key
+(`daily-stoic:reflection-147`, `fate-input-`, `acceptance-tags-`, `full-day-`) and the
+Notion `QuoteID` that `fetchReflectionForDay` / `upsertReflection` look a day up
+by. So Monday morning loads Sunday's reflection as its own, and saving replaces it
+in both stores. Sunday's entry is lost. Then in October a number is skipped
+(2026-10-24 → 292, 10-25 → 293, 10-26 → **295**), and the 7-day virtue weeks
+stop starting on Monday.
+
+**Why:** `src/daily-stoic/utils/date.ts:57-61` subtracts two *local* midnights in
+milliseconds and floors: `Math.floor((todayD - startD) / 86400000)`. Across a
+spring-forward, the span is 23 hours short of a whole number of days, so the floor
+drops a day. `getDayOfYear` four lines up already does it right: `Date.UTC` on the
+civil parts. The no-start-date fallback at `:51-55` has the same flaw. It also
+starts again at 1 every 1 January (2026-12-31 → 365, 2027-01-01 → 1). That path
+only applies to an install whose `daily-stoic:cycle-start-date` is empty: one
+onboarded 2026-07-11 to 07-15, before `98b644e6` anchored new users, or one whose
+key was cleared. For such an install, from 2027-07-11 each day's key collides with
+the same date's 2026 entry. Settings → Cycle Start Date shows whether yours is set.
+
+**Fix:** count civil days in UTC
+(`Date.UTC(y, m, d)` for both ends, as `getDayOfYear` does) in both branches of
+`getCycleDay`. Check `cycleDayToDateStr` (`:144`) still inverts it: it builds dates
+with the `Date` constructor, so it is right today. Pin it in
+`src/daily-stoic/utils/date.test.ts` with a winter start and dates either side of
+2027-03-28 and 2026-10-25. Today's tests never cross a DST change. It is `qol`, not
+`refactor`, because a winter-started cycle reads one day higher all summer once
+fixed. Whether the empty-start fallback should keep resetting each January is the
+owner's decision, so write it on the PR. No migration is needed for the
+spring bug, since no install can have hit it yet: the app shipped in July, so no
+winter start date has lived through a spring change.
