@@ -1,33 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { CloseIcon } from './icons.jsx'
+import { useDialog } from '../shared/useDialog'
 
-// Accessible modal shell shared by Settings, Stats, and On this day. Handles the
-// scrim, Esc-to-close, a focus trap, focus restore on close, and the dialog ARIA —
-// so each modal only supplies its title and body.
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-
+// Accessible modal shell shared by Settings, Stats, and On this day. The scrim and the
+// dialog ARIA are here; Back/Escape-to-close, the focus trap and focus restore are
+// src/shared/useDialog (the same hook Wanderlist's Modal uses), so each modal only
+// supplies its title and body.
 export default function Modal({ title, onClose, children, wide }) {
   const ref = useRef(null)
-
-  useEffect(() => {
-    const prev = document.activeElement
-    const el = ref.current
-    const focusables = () => Array.from(el.querySelectorAll(FOCUSABLE)).filter(n => !n.disabled && n.offsetParent !== null)
-    focusables()[0]?.focus()
-
-    function onKey(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose() }
-      else if (e.key === 'Tab') {
-        const f = focusables()
-        if (!f.length) return
-        const i = f.indexOf(document.activeElement)
-        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus() }
-        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() }
-      }
-    }
-    el.addEventListener('keydown', onKey)
-    return () => { el.removeEventListener('keydown', onKey); prev?.focus?.() }
-  }, [onClose])
+  useDialog(ref, onClose)
 
   return (
     <div className="modal-scrim" onClick={onClose}>

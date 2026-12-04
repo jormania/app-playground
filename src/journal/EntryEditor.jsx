@@ -11,7 +11,7 @@ import { TitleIcon, DateIcon, EntryIcon, TagIcon, PeopleIcon, HistoryIcon } from
 // level — one entry per calendar date — by detecting a clash and offering to open
 // the existing entry rather than silently creating a duplicate (Notion itself
 // won't stop two pages sharing a Date).
-export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onCancel, onOpenExisting, onOnThisDay, saving, error, offline }) {
+export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onCancel, onOpenExisting, onOnThisDay, saving, error, offline, backRef }) {
   const isNew = !initial.id
   // Resilience: for a new entry, pick up any locally-saved draft for this date so a
   // failed save or closed tab never loses what was written.
@@ -86,6 +86,18 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
     if (dirty && !window.confirm('Discard your changes to this delight?')) return
     onCancel()
   }
+
+  // The phone's Back (App.jsx asks through `backRef`; false keeps the editor open). A
+  // stray back gesture must never cost words: a new delight is kept as a draft, exactly
+  // as Save draft would (the auto-draft already holds it), rather than asking whether to
+  // throw it away; changes to a saved delight ask first, as Cancel does.
+  function requestBack() {
+    if (isNew) { handleSaveDraft(); return true }
+    if (dirty && !window.confirm('Discard your changes to this delight?')) return false
+    onCancel()
+    return true
+  }
+  if (backRef) backRef.current = requestBack
 
   // Quick entry: drop the cursor into the Title for a new delight.
   useEffect(() => { if (isNew) titleRef.current?.focus() }, [isNew])

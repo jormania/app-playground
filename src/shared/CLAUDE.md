@@ -118,6 +118,16 @@ first app's tests prove the move was behaviour-preserving.
   returns `false` refuses (unsaved changes). It sets `history.scrollRestoration` to
   `manual` — the browser restoring a popped entry's offset fought the apps' own restore.
 
+- [`useDialog.ts`](useDialog.ts) — `useDialog(ref, onClose, {keysOn, initialFocus})`: what
+  every in-page dialog shares — Back closes it (`useBackToClose`), focus goes in and
+  returns to a still-connected opener, Tab is trapped, Escape closes, and `onClose` is
+  read through a ref so a parent re-render never re-runs the focus. Promoted from
+  Wanderlist's Modal and Lightbox; Journal of Delights' Modal and Lightbox use it too.
+  Each app keeps its own markup and CSS.
+- [`text.ts`](text.ts) — `foldText` (lowercase, diacritics stripped, for search) and
+  `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
+  `sections.js` re-export them); Journal of Delights' search and entry view use them.
+
 ## Not tidy-ups waiting to happen
 
 - **`haptics` is an unreconciled overlap, not a missed promotion.**
