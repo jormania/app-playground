@@ -246,8 +246,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
             navigation the user initiated by tapping a link is never blocked. */}
         <div className="actions">
           {goUrl && (
-            <a className="actionBtn outline" href={goUrl} target="_blank" rel="noopener noreferrer">
-              {event.tickets ? t('detail.tickets') : t('detail.eventPage')}
+            <a className="actionBtn outline" href={goUrl} target="_blank" rel="noopener noreferrer"
+              aria-label={event.tickets ? t('detail.tickets') : t('detail.eventPage')}>
+              {/* One row on a phone: a one-word label under 480px (radar-b.css,
+                  .lblShort), the full one in aria-label and on wider screens. */}
+              <span className="lblFull">{event.tickets ? t('detail.tickets') : t('detail.eventPage')}</span>
+              <span className="lblShort">{event.tickets ? t('detail.tickets') : t('detail.eventPageShort')}</span>
             </a>
           )}
           {event.saved
@@ -255,9 +259,15 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
               // Same-origin and deliberately IN-TAB: Wanderlist is the next step
               // of one errand, and the back button returns here. A new tab would
               // strand the reader in a second copy of the site.
-              <a className="actionBtn primary" href={wanderlistUrl}>{t('wl.open')}</a>
+              <a className="actionBtn primary" href={wanderlistUrl} aria-label={t('wl.open')}>
+                <span className="lblFull">{t('wl.open')}</span><span className="lblShort">{t('wl.openShort')}</span>
+              </a>
             ))
-            : <Button onClick={() => onSave(event)} disabled={saving}>{saving ? t('detail.saving') : t('detail.save')}</Button>}
+            : (
+              <Button onClick={() => onSave(event)} disabled={saving} aria-label={saving ? t('detail.saving') : t('detail.save')}>
+                {saving ? t('detail.saving') : <><span className="lblFull">{t('detail.save')}</span><span className="lblShort">{t('detail.saveShort')}</span></>}
+              </Button>
+            )}
         </div>
       </div>
     </div>

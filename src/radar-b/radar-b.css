@@ -547,6 +547,15 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 
 .actions { display: flex; gap: var(--space-xs); margin-top: var(--space-lg); flex-wrap: wrap; }
 .actions > * { flex: 1 1 auto; }
+/* Short labels are the narrow-screen variant of the actions row. */
+.lblShort { display: none; }
+@media (max-width: 480px) {
+  /* Both actions on one row, halves of it: full Romanian labels needed ~400px. */
+  .actions { flex-wrap: nowrap; }
+  .actions > * { flex: 1 1 0; min-width: 0; padding-left: var(--space-sm); padding-right: var(--space-sm); white-space: nowrap; }
+  .actions .lblFull { display: none; }
+  .actions .lblShort { display: inline; }
+}
 
 /* A link that has to look and size exactly like a ds/Button, because in the
    actions row it sits beside one. It is an anchor rather than a `<button

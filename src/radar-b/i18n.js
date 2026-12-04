@@ -115,7 +115,9 @@ const RO = {
   'detail.mergedFrom': 'Reunit din {n} înregistrări.',
   'detail.tickets': 'Bilete',
   'detail.eventPage': 'Pagina evenimentului',
+  'detail.eventPageShort': 'Pagina',
   'detail.save': 'Salvează în Wanderlist',
+  'detail.saveShort': '+ Wanderlist',
   'detail.saving': 'Se salvează…',
   'kind.recommendation': 'recomandare',
   'kind.editorial': 'menționat',
@@ -124,6 +126,7 @@ const RO = {
   'wl.hasTickets': 'Bilete la tine',
   'wl.expires': 'expiră {date}',
   'wl.open': 'Deschide în Wanderlist',
+  'wl.openShort': 'Wanderlist',
 
   // ── Filters ──────────────────────────────────────────────────────────────
   'filters.title': 'Filtre',
@@ -302,7 +305,9 @@ const EN = {
   'detail.mergedFrom': 'Merged from {n} records.',
   'detail.tickets': 'Tickets',
   'detail.eventPage': 'Event page',
+  'detail.eventPageShort': 'Event page',
   'detail.save': 'Save to Wanderlist',
+  'detail.saveShort': '+ Wanderlist',
   'detail.saving': 'Saving…',
   'kind.recommendation': 'recommendation',
   'kind.editorial': 'mentioned',
@@ -311,6 +316,7 @@ const EN = {
   'wl.hasTickets': 'You have tickets',
   'wl.expires': 'expires {date}',
   'wl.open': 'Open in Wanderlist',
+  'wl.openShort': 'Wanderlist',
 
   'filters.title': 'Filters',
   'filters.what': 'What kind',

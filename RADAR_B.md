@@ -1314,3 +1314,8 @@ cards* turns it off (`prefs.swipe`, default on).
   text it read as a label, and the audit itself listed "no manual refresh" as missing.
   It now carries a ↻ that spins while a load runs (static under reduced motion).
 
+- **The detail's two action buttons stay on one row on a phone.** Under 480px the
+  row stops wrapping, each button takes half, and the labels switch to short forms
+  (`detail.eventPageShort`, `detail.saveShort`, `wl.openShort`); the full label stays
+  as the `aria-label`. Romanian's "Pagina evenimentului" + "Salvează în Wanderlist"
+  had wrapped even at 412px.
