@@ -197,3 +197,19 @@ describe('Wanderlist editing', () => {
     expect(screen.getAllByText(/3 February 2027/).length).toBeGreaterThan(0)
   })
 })
+
+describe('Wanderlist compact rows', () => {
+  test('Settings → Compact rows drops the description and chips from the list, not from the item', async () => {
+    await open()
+    const desc = /spiral bookshop keeps a quiet/
+    expect(within(rowFor(NAME)).getByText(desc)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'More' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Compact rows/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(within(rowFor(NAME)).queryByText(desc)).toBeNull()
+    expect(within(rowFor(NAME)).getByRole('button', { name: 'Mark attended' })).toBeTruthy()
+    await userEvent.click(rowFor(NAME))
+    expect(await screen.findByText(desc)).toBeTruthy()
+  })
+})

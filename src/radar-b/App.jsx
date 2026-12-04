@@ -358,7 +358,10 @@ function RadarB({ prefs, setPrefs }) {
             aria-label={t('app.refresh')}
             title={t('app.refresh')}
           >
-            {loading ? t('app.refreshing') : (refreshedLine ?? <RefreshIcon />)}
+            {/* The icon is always there: as plain text this read as a label, and the
+                tap-to-refresh behind it went unnoticed (audit, 2026-12-04). */}
+            <RefreshIcon className={`mastheadMetaIcon${loading ? ' spinning' : ''}`} aria-hidden="true" />
+            <span className="mastheadMetaText">{loading ? t('app.refreshing') : refreshedLine}</span>
           </button>
           <div className="mastheadActions">
             <button type="button" className="iconBtn" aria-label={t('app.search')} onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>

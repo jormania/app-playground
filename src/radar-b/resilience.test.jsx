@@ -68,6 +68,15 @@ describe('Radar-B when a refresh fails', () => {
   })
 })
 
+describe('Radar-B manual refresh', () => {
+  test('the refresh button next to the wordmark reloads on a tap', async () => {
+    await open()
+    failing.events = true
+    await userEvent.click(screen.getByRole('button', { name: 'Reîmprospătează' }))
+    expect(await screen.findByText(/Actualizarea n-a reușit/)).toBeTruthy()
+  })
+})
+
 describe('Radar-B back gesture and Escape', () => {
   test('Back closes the detail instead of leaving the app', async () => {
     await open()

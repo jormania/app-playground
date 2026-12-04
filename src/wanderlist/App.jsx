@@ -56,6 +56,7 @@ export default function App() {
   const [goingOnly, setGoingOnly] = useState(initialViewPrefs.goingOnly)
   const [ticketsOnly, setTicketsOnly] = useState(initialViewPrefs.ticketsOnly)
   const [swipe, setSwipe] = useState(initialViewPrefs.swipe !== false)
+  const [compact, setCompact] = useState(Boolean(initialViewPrefs.compact))
   const [planFor, setPlanFor] = useState(null)   // the entry the Plan sheet is open on
   const [toast, setToast] = useState(null)       // null | { text, undo? }
   const [preset, setPresetState] = useState(loadPreset())
@@ -66,7 +67,7 @@ export default function App() {
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
 
   // Remember the last view/status/flags/sort so a reload opens back up where you left it.
-  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe }) }, [view, status, sort, goingOnly, ticketsOnly, swipe])
+  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe, compact }) }, [view, status, sort, goingOnly, ticketsOnly, swipe, compact])
 
   // Live-sync the palette with the guide (and other tabs) via the shared theme key.
   useEffect(() => {
@@ -435,6 +436,7 @@ export default function App() {
               onToggleGoing={toggleGoing}
               onPlan={setPlanFor}
               swipeEnabled={swipe}
+              compact={compact}
               today={today}
               sort={sort}
               emptyMessage={emptyMessage(filtering, status, entries.length)}
@@ -456,6 +458,8 @@ export default function App() {
           onClose={() => setShowSettings(false)}
           onChanged={onSettingsChanged}
           swipe={swipe}
+          compact={compact}
+          onCompact={setCompact}
           onSwipe={setSwipe}
         />
       )}

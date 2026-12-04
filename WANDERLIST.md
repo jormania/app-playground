@@ -336,8 +336,10 @@ The calendar agenda has no swipes.
 - **Quick edits write only what they change.** The ✓ and Going toggles, swipes and the
   Plan sheet pass `fields` to `updateEntry` (`notionClient.pickProps`). Writing the whole
   entry from this tab's copy overwrote anything Radar-B, Marquee or Claude had changed
-  on the row since the list loaded. The editor still writes every property it shows. A
-  write queued offline still replays the whole entry.
+  on the row since the list loaded. The editor still writes every property it shows.
+  An edit queued offline keeps its field list and replays only those fields; two queued
+  edits to one item merge their lists, and a full editor save in the mix makes it a
+  full write. Ops queued before field lists existed replay in full, as they did.
 - **Delete.** In the editor, two taps; the row goes to Notion's trash (`archiveEntry`),
   with Undo (`restoreEntry`). Deleting needs a connection, except an item that never
   left the outbox.
@@ -351,6 +353,9 @@ The calendar agenda has no swipes.
   "Gathering your list…"; only the first load does.
 - **Search ignores diacritics**: `carturesti` finds `Cărturești` (`search.foldText`).
 - **Adding a duplicate says so**: a folded exact-name match shows a hint under Name.
+- **Compact rows** (Settings → List, off by default): name, date badges and the
+  Going/✓ rail only, nearly twice as many rows per screen; description, chips and the
+  photo/link/ticket shortcuts stay on the open item.
 - **Plan** is a button on the open item, not only a swipe; the masthead is hidden while an
   item or the editor is open; the editor's Save/Cancel/Delete row sticks to the bottom.
 

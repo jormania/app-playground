@@ -22,7 +22,7 @@ function ExpiryPill({ dateKey, today }) {
 // reveal layer: right marks it attended — which drops it off the Backlog — and left opens
 // the Plan sheet (Planned Date, time, Going). Same directions as Marquee and Radar-B
 // (`src/shared/useSwipeAction`): right is the positive action.
-function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, onPhoto, onTickets }) {
+function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets }) {
   const { dx, revealing, bind } = useSwipeAction({
     disabled: !swipeEnabled,
     onSwipeRight: () => { haptic(); onToggleAttended(e) },
@@ -34,7 +34,7 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
 
   const rowEl = (
     <div
-      className={`entry-row${e.attended ? ' attended' : ''}`}
+      className={`entry-row${e.attended ? ' attended' : ''}${compact ? ' compact' : ''}`}
       role="button"
       tabIndex={0}
       onClick={() => {
@@ -69,8 +69,10 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
             </span>
           )}
         </div>
-        {e.description && <div className="row-excerpt">{e.description}</div>}
-        <MetaChips category={e.category} place={e.place} placeUrl={e.placeUrl} tags={e.tags} cost={e.cost} onChip={onChip} compact />
+        {/* Compact (Settings → List) keeps what you scan a backlog for — the name and its
+            dates — and leaves the description and chips to the open item. */}
+        {!compact && e.description && <div className="row-excerpt">{e.description}</div>}
+        {!compact && <MetaChips category={e.category} place={e.place} placeUrl={e.placeUrl} tags={e.tags} cost={e.cost} onChip={onChip} compact />}
       </div>
       {/* A quick-check rail: Attended shows always, on or off, so it's a stable
           landmark; Photo/Link/Tickets are situational shortcuts to that thing (photo,
@@ -80,7 +82,7 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
           path. Each toggle/status gets its own colour (green=Attended, blue=Going,
           gold=Tickets), matched everywhere else that colour appears (pills, calendar). */}
       <div className="row-side">
-        {e.photo && (
+        {!compact && e.photo && (
           <button
             type="button"
             className="photo-thumb photo-thumb-sm"
@@ -89,11 +91,11 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
             onClick={ev => { ev.stopPropagation(); haptic(); onPhoto(e.photo.url) }}
           ><img src={e.photo.url} alt="" loading="lazy" /></button>
         )}
-        {e.link && (
+        {!compact && e.link && (
           <a className="row-link" href={e.link} target="_blank" rel="noopener" title="Open link"
              onClick={ev => { ev.stopPropagation(); haptic() }}><ExternalIcon /></a>
         )}
-        {e.tickets?.length > 0 && (
+        {!compact && e.tickets?.length > 0 && (
           <button
             type="button"
             className="row-tickets"
@@ -150,7 +152,7 @@ function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, o
   )
 }
 
-export default function ListView({ entries, total, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, emptyMessage, today, sort }) {
+export default function ListView({ entries, total, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, sort }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
 
@@ -191,6 +193,7 @@ export default function ListView({ entries, total, onOpen, onChip, onToggleAtten
             onToggleGoing={onToggleGoing}
             onPlan={onPlan}
             swipeEnabled={swipeEnabled}
+            compact={compact}
             onPhoto={setLightboxSrc}
             onTickets={setTicketsFor}
           />

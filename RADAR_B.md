@@ -1309,4 +1309,8 @@ cards* turns it off (`prefs.swipe`, default on).
 - **Escape closes the detail** on desktop (only while the save draft isn't on top).
 - **A toast with Undo stays 6 s** (plain notices 2.6 s): after a swipe the thumb is on the
   far side of the screen.
+- **The refresh was there all along, just unrecognisable.** The masthead's meta text
+  ("mod demo", "actualizat …") has been a tap-to-refresh button since §24, but as bare
+  text it read as a label, and the audit itself listed "no manual refresh" as missing.
+  It now carries a ↻ that spins while a load runs (static under reduced motion).
 

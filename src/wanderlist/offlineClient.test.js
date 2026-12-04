@@ -124,3 +124,52 @@ describe('quick edits and delete', () => {
     expect((await c.listEntries()).map(e => e.id)).toEqual(['b'])
   })
 })
+
+describe('quick edits queued offline replay only what they changed', () => {
+  beforeEach(() => { localStorage.clear(); setOnline(true) })
+
+  test('an offline ✓ syncs as an Attended-only write', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.updateEntry('a', { id: 'a', name: 'stale', attended: true }, ['attended'])
+    setOnline(true)
+    inner.updateEntry.mockResolvedValue({})
+    await c.sync()
+    expect(inner.updateEntry).toHaveBeenCalledWith('a', { id: 'a', name: 'stale', attended: true }, ['attended'])
+  })
+
+  test('two quick edits to the same item merge their fields', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.updateEntry('a', { id: 'a', attended: true }, ['attended'])
+    await c.updateEntry('a', { id: 'a', attended: true, going: true }, ['going'])
+    setOnline(true)
+    inner.updateEntry.mockResolvedValue({})
+    await c.sync()
+    expect(inner.updateEntry).toHaveBeenCalledTimes(1)
+    expect(inner.updateEntry.mock.calls[0][2]).toEqual(['attended', 'going'])
+  })
+
+  test('a full editor save in the mix makes the replay a full write', async () => {
+    setOnline(false)
+    const inner = makeInner()
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.updateEntry('a', { id: 'a', attended: true }, ['attended'])
+    await c.updateEntry('a', { id: 'a', attended: true, name: 'renamed' })
+    setOnline(true)
+    inner.updateEntry.mockResolvedValue({})
+    await c.sync()
+    expect(inner.updateEntry.mock.calls[0]).toHaveLength(2)
+  })
+
+  test('an edit queued before field lists existed still replays in full', async () => {
+    localStorage.setItem('wanderlist_outbox:db', JSON.stringify([{ tempId: 'old', kind: 'update', id: 'a', entry: { id: 'a', name: 'x' } }]))
+    const inner = makeInner()
+    inner.updateEntry.mockResolvedValue({})
+    const c = createOfflineClient(inner, { databaseId: 'db' })
+    await c.sync()
+    expect(inner.updateEntry).toHaveBeenCalledWith('a', { id: 'a', name: 'x' })
+  })
+})

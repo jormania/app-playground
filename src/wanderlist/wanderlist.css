@@ -934,3 +934,10 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
 }
 .btn-ghost.danger { margin-left: auto; color: var(--red); }
 .btn-ghost.danger.armed { font-weight: 600; text-decoration: underline; }
+
+/* ── Compact rows (Settings → List) ── name, dates and the Going/✓ rail only. */
+.entry-row.compact { padding: 10px 14px; align-items: center; }
+.entry-row.compact .row-name { font-size: 1.05rem; }
+.entry-row.compact .row-badges { margin-top: 6px; }
+.entry-row.compact .row-side { flex-direction: row; gap: 6px; }
+.list:has(.entry-row.compact) { gap: 8px; }

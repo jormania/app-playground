@@ -198,6 +198,12 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
   cursor: pointer;
 }
 .mastheadMeta:disabled { cursor: default; opacity: 0.7; }
+.mastheadMeta { display: inline-flex; align-items: center; gap: 5px; }
+.mastheadMetaIcon { flex: 0 0 auto; width: 13px; height: 13px; }
+.mastheadMetaText { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mastheadMetaIcon.spinning { animation: meta-spin 0.9s linear infinite; }
+@keyframes meta-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mastheadMetaIcon.spinning { animation: none; } }
 @media (hover: hover) {
   .mastheadMeta:not(:disabled):hover { color: var(--color-muted); }
 }

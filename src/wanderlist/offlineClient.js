@@ -51,6 +51,12 @@ function applyOutbox(base, outbox) {
   return list
 }
 
+// null means "every field". Two partial edits write the union of what each changed.
+function mergeFields(a, b) {
+  if (!a || !b) return null
+  return [...new Set([...a, ...b])]
+}
+
 export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
   const cacheKey = CACHE_PREFIX + databaseId
   const outboxKey = OUTBOX_PREFIX + databaseId
@@ -98,8 +104,9 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       return { ...entry, id, pending: true }
     },
 
-    // `fields` (see notionClient.updateEntry) narrows the live write only. A queued op
-    // keeps the whole entry: it replays later, from this device's view of the row.
+    // `fields` (see notionClient.updateEntry) narrows the write, live or queued: a quick
+    // edit made offline replays only what it changed, so it can't overwrite edits made
+    // on the row elsewhere in the meantime. No `fields` (the editor) writes everything.
     async updateEntry(id, entry, fields) {
       // Editing an item still queued (a pending create or a prior pending edit): amend
       // the queued op in place rather than stacking a second op against a temp id Notion
@@ -107,7 +114,12 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       const outbox = getOutbox()
       const queued = outbox.find(o => o.tempId === id || (o.kind === 'update' && o.id === id))
       if (queued) {
-        setOutbox(outbox.map(o => (o.tempId === queued.tempId ? { ...o, entry } : o)))
+        // A create writes everything anyway; an update's field list grows to cover both
+        // edits (and becomes "everything" if either was a full write).
+        const amended = queued.kind === 'create'
+          ? { ...queued, entry }
+          : { ...queued, entry, fields: mergeFields(queued.fields, fields) }
+        setOutbox(outbox.map(o => (o.tempId === queued.tempId ? amended : o)))
         return { ...entry, id, pending: true }
       }
       if (!offline()) {
@@ -119,7 +131,7 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
           if (!isOfflineError(err)) throw err
         }
       }
-      pushOp({ tempId: tempId(), kind: 'update', id, entry, queuedAt: Date.now() })
+      pushOp({ tempId: tempId(), kind: 'update', id, entry, fields: fields ?? null, queuedAt: Date.now() })
       return { ...entry, id, pending: true }
     },
 
@@ -180,6 +192,8 @@ export function createOfflineClient(inner, { databaseId = 'default' } = {}) {
       for (const op of getOutbox()) {
         try {
           if (op.kind === 'create') await inner.createEntry(op.entry)
+          // An op queued before field lists existed has none: a full write, as it was.
+          else if (op.fields) await inner.updateEntry(op.id, op.entry, op.fields)
           else await inner.updateEntry(op.id, op.entry)
           removeOp(op.tempId)
           synced++

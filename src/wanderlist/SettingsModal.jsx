@@ -46,7 +46,7 @@ function ThemePicker({ preset, onSetPreset }) {
 // are BYO and stored only in this browser (relayed to Notion through the proxy). The
 // reminder prefs, by contrast, are saved server-side (Vercel KV) so the daily cron can
 // read them with the app closed — see remindersConfig.js.
-export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, swipe = true, onSwipe }) {
+export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, swipe = true, onSwipe, compact = false, onCompact }) {
   const [token, setTokenValue] = useState(getToken())
   const [db, setDb] = useState(hasCustomDatabase() ? getDatabaseId() : '')
   const [testing, setTesting] = useState(false)
@@ -224,9 +224,13 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         <ThemePicker preset={preset} onSetPreset={onSetPreset} />
       </div>
 
-      {/* ── Gestures ── applies immediately and stays on this device, like the palette. */}
+      {/* ── List ── applies immediately and stays on this device, like the palette. */}
       <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>Gestures</label>
+        <label style={labelStyle}>List</label>
+        <label className="check-row">
+          <input type="checkbox" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
+          <span>Compact rows — name and dates only, nearly twice as many on screen</span>
+        </label>
         <label className="check-row">
           <input type="checkbox" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
           <span>Swipe on list cards — right marks attended, left opens Plan</span>
