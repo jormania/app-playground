@@ -1,12 +1,14 @@
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../ds'
-import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, formatTime } from './dates.js'
+import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, formatTime, daysLeft, CLOSING_SOON_DAYS, hasStarted } from './dates.js'
 import { signalsFor, signalLabel, freshness } from './signals.js'
 import { mapUrlFor, appUrlFor } from './wanderlist.js'
 import { fold } from './dedupe.js'
 import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
-import { formatWhen as formatWhenDate } from './dates.js'
 import { useT } from './i18n.js'
 import { Hero } from './Hero.jsx'
+import { canExport, icsHref, icsFilename } from './ics.js'
+import { showsFieldProvenance, fieldProvenance, conflictCount, hasConflict, originLabel, valueLabel } from './provenance.js'
 
 /** Which store a mention came through, said in words rather than in a code. */
 const kindLabel = (kind, t) => t(`kind.${kind}`)
@@ -92,8 +94,71 @@ function sameplace(a, b) {
   return fa === fb || fa.includes(fb) || fb.includes(fa)
 }
 
+/** The closing line for a run in its last week — the moment "see it anytime"
+ *  stops being true. Null otherwise: a run with months to go already reads
+ *  "until 30 November", and that is all there is to say. */
+export function closingNote(event, now, t) {
+  const n = daysLeft(event, now)
+  if (n === null || n >= CLOSING_SOON_DAYS) return null
+  if (n === 0) return t('detail.closesToday')
+  if (n === 1) return t('detail.closesTomorrow')
+  return t('detail.closesIn', { n })
+}
+
+/** A small "sources differ" marker beside a row whose value other records
+ *  contradict. It opens the field-level provenance below rather than putting
+ *  the disagreement inline: the row shows the best-supported value, and the
+ *  marker says there is more to know. */
+function Differs({ onShow }) {
+  const t = useT()
+  return (
+    <button type="button" className="differs" onClick={onShow}>
+      {t('prov.differs')}
+    </button>
+  )
+}
+
+/**
+ * The detail view, ordered by the questions it answers:
+ *   1. what is this            — name (+ an uncertainty warning in words)
+ *   2. when and where          — When (with closing date / started note / add to
+ *                                calendar), Where (with Maps)
+ *   3. why might I go          — summary and signals
+ *   4. what does it cost       — Cost, only when known
+ *   5. how do I go             — tickets / event page / save, BEFORE provenance:
+ *                                the action shouldn't sit below the footnotes
+ *   6. where did this come from — editorial sources, then (when the event was
+ *                                assembled from several records) which record
+ *                                each detail came from and where they disagree
+ *
+ * Official and editorial links stay apart: the actions row holds only the
+ * event's own page or tickets; every article and recommendation is in the
+ * source list, labelled as what it is.
+ *
+ * It is a modal dialog laid over the stream: it takes focus on open (its
+ * heading, so a screen reader starts with the event's name), App marks the
+ * stream behind it `inert`, Escape and Back close it (App), and focus returns
+ * to the card that opened it.
+ */
 export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) {
   const t = useT()
+  const headingRef = useRef(null)
+  const provRef = useRef(null)
+  const [provOpen, setProvOpen] = useState(false)
+
+  // Focus in on open, back out on close. The detail is mounted unkeyed, so a
+  // different event opened in place gets the heading focused again.
+  useEffect(() => {
+    const opener = document.activeElement
+    return () => {
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus()
+    }
+  }, [])
+  useEffect(() => {
+    headingRef.current?.focus()
+    setProvOpen(false)
+  }, [event.id])
+
   const sigs = signalsFor(event)
   const fresh = freshness(event, now)
   const sources = provenanceSources(event)
@@ -109,13 +174,29 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
   const span = spanOf(event)
   // A date RANGE has no start time to be unsure about — a festival simply runs
   // for three days. The note belongs only to a single dated day with no hour.
-  const timeUnknown = Boolean(span) && !event.hasTime && span.to.getTime() === span.from.getTime()
+  const timeUnknown = Boolean(span) && !event.hasTime && !span.openEnded && span.to.getTime() === span.from.getTime()
   const showCost = free || typeof event.cost === 'number'
   const chips = wlChips(event)
   const anyChip = chips.going || chips.plannedDate || chips.hasTickets || chips.dateExpiring
+  const closing = closingNote(event, now, t)
+  const started = hasStarted(event, now)
+  const exportable = canExport(event)
+  const fieldRows = showsFieldProvenance(event) ? fieldProvenance(event) : []
+  const nConflicts = conflictCount(event)
+  const headingId = `detail-name-${String(event.id ?? 'x').replace(/[^\w-]/g, '')}`
+
+  function showProvenance() {
+    setProvOpen(true)
+    // After the <details> has opened, bring it into view and give it focus so a
+    // keyboard or screen-reader user lands where the marker pointed.
+    requestAnimationFrame(() => {
+      provRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+      provRef.current?.querySelector('summary')?.focus()
+    })
+  }
 
   return (
-    <div className="detail" role="dialog" aria-modal="true" aria-label={event.name}>
+    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId}>
       <div className="detailInner">
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
@@ -136,38 +217,58 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
 
         <Hero src={event.image} />
 
-        <h1 className="detailName">{event.name}</h1>
+        {/* ── 1. What ── */}
+        <h1 className="detailName" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
 
         {/* Uncertainty is stated in words rather than implied by a dimmed pixel. */}
         {event.confidence === 'uncertain' && (
           <p className="notice warn">{t('detail.uncertain')}</p>
         )}
 
+        {/* ── 2. When and where ── */}
         <dl>
           <div className="detailRow">
             <dt>{t('detail.when')}</dt>
-            <dd>{formatWhen(event, now, t)}{timeUnknown && <span style={{ color: 'var(--color-faint)' }}> · {t('detail.timeUnconfirmed')}</span>}</dd>
+            <dd>
+              {formatWhen(event, now, t)}
+              {timeUnknown && <span className="faint"> · {t('detail.timeUnconfirmed')}</span>}
+              {started && <span className="faint"> · {t('detail.started')}</span>}
+              {hasConflict(event, 'when') && <> <Differs onShow={showProvenance} /></>}
+              {closing && <div className="closing">{closing}</div>}
+              {exportable && (
+                <div>
+                  {/* A real anchor carrying the file — no script in the tap (§19). */}
+                  <a className="detailLink" href={icsHref(event, now)} download={icsFilename(event)}>
+                    <CalendarIcon /> {t('detail.addToCalendar')}
+                  </a>
+                </div>
+              )}
+            </dd>
           </div>
           {(event.venue || event.address) && (
             <div className="detailRow">
               <dt>{t('detail.where')}</dt>
               <dd>
                 {event.venue}
+                {hasConflict(event, 'venue') && <> <Differs onShow={showProvenance} /></>}
                 {/* A Radar row often carries the full address in BOTH `Venue` and
                     `Address`, and a Findings row has only one combined `Place`.
                     Rendering both verbatim printed the same line twice. */}
-                {showAddress && <div style={{ color: 'var(--color-muted)' }}>{event.address}</div>}
-                {area && <div style={{ color: 'var(--color-faint)' }}>{area}</div>}
-                {mapUrl && <div><a href={mapUrl} target="_blank" rel="noreferrer">{t('detail.openMaps')} <ExternalIcon /></a></div>}
+                {showAddress && <div className="muted">{event.address}</div>}
+                {area && <div className="faint">{area}</div>}
+                {mapUrl && <div><a className="detailLink" href={mapUrl} target="_blank" rel="noreferrer">{t('detail.openMaps')} <ExternalIcon /></a></div>}
               </dd>
             </div>
           )}
-          {/* No cost row at all when the price is unknown — a row reading "Preț
-              necunoscut" is a line of screen spent saying nothing. */}
+          {/* ── 4. Cost — no row at all when the price is unknown: a row reading
+              "Preț necunoscut" is a line of screen spent saying nothing. ── */}
           {showCost && (
             <div className="detailRow">
               <dt>{t('detail.cost')}</dt>
-              <dd>{free ? t('detail.free') : t('card.lei', { n: event.cost })}</dd>
+              <dd>
+                {free ? t('detail.free') : t('card.lei', { n: event.cost })}
+                {hasConflict(event, 'cost') && <> <Differs onShow={showProvenance} /></>}
+              </dd>
             </div>
           )}
           {event.organizer && (
@@ -175,45 +276,13 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
           )}
         </dl>
 
+        {/* ── 3. Why ── */}
         {event.summary && <p className="detailSummary">{event.summary}</p>}
 
         {sigs.length > 0 && (
           <div className="cardFoot" style={{ marginTop: 'var(--space-md)' }}>
             {sigs.map((s) => <span key={s} className={`badge ${s}`}>{signalLabel(s, t)}</span>)}
           </div>
-        )}
-
-        {/* ── Provenance. The part no other app in the ecosystem can show. ──
-            The named-recommenders sentence that used to sit above this said the
-            same thing the list says, with each recommender already labelled
-            `recomandare` on its own row. */}
-        {sources.length > 0 && (
-          <>
-            <h2 className="sectionTitle">{t('detail.provenance')}</h2>
-            <ul className="sources">
-              {sources.map((s, i) => (
-                <li key={`${s.name}-${i}`} className={`source ${s.kind}`}>
-                  <span>
-                    {s.url
-                      ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} <ExternalIcon /></a>
-                      : s.name}
-                    {s.date && <span style={{ color: 'var(--color-faint)' }}> · {s.date}</span>}
-                  </span>
-                  <span className="sourceKind">{kindLabel(s.kind, t)}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        {/* Staleness is only worth stating when it's a warning. On a row checked
-            this week it was a line of small print restating "everything normal". */}
-        {(fresh.state === 'stale' || fresh.state === 'unknown') && (
-          <p className="provenanceNote">
-            {fresh.state === 'unknown'
-              ? t('detail.neverChecked')
-              : `${t('detail.checkedAgo', { when: relativeDays(stalenessDays(event, now), t) })} ${t('detail.mayBeStale')}`}
-          </p>
         )}
 
         {/* What you already decided, so the basics don't require opening
@@ -225,7 +294,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
             {chips.going && <span className="wlChip on"><CheckIcon /> {t('wl.going')}</span>}
             {chips.plannedDate && (
               <span className="wlChip">
-                <CalendarIcon /> {formatWhenDate({ start: event.plannedTime ? `${chips.plannedDate}T${event.plannedTime}` : chips.plannedDate, hasTime: Boolean(event.plannedTime) }, now, t)}
+                <CalendarIcon /> {formatWhen({ start: event.plannedTime ? `${chips.plannedDate}T${event.plannedTime}` : chips.plannedDate, hasTime: Boolean(event.plannedTime) }, now, t)}
               </span>
             )}
             {chips.hasTickets && <span className="wlChip gold">{t('wl.hasTickets')}</span>}
@@ -238,12 +307,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
           </div>
         )}
 
-        {/* One row, every entry in it something you can actually press.
-            ANCHORS, not `window.open`: Radar-B is launched from The Cabinet into
-            an Android Custom Tab, where a scripted `window.open` is silently
+        {/* ── 5. How to go. One row, every entry in it something you can actually
+            press. ANCHORS, not `window.open`: Radar-B is launched from The Cabinet
+            into an Android Custom Tab, where a scripted `window.open` is silently
             swallowed — which is exactly why both of these buttons did nothing on
             a phone while "Deschide în Maps", a plain link, always worked. A
-            navigation the user initiated by tapping a link is never blocked. */}
+            navigation the user initiated by tapping a link is never blocked. ── */}
         <div className="actions">
           {goUrl && (
             <a className="actionBtn outline" href={goUrl} target="_blank" rel="noopener noreferrer"
@@ -269,6 +338,74 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving }) 
               </Button>
             )}
         </div>
+
+        {/* ── 6. Provenance. The part no other app in the ecosystem can show. ──
+            The named-recommenders sentence that used to sit above this said the
+            same thing the list says, with each recommender already labelled
+            `recomandare` on its own row. */}
+        {sources.length > 0 && (
+          <>
+            <h2 className="sectionTitle">{t('detail.provenance')}</h2>
+            <ul className="sources">
+              {sources.map((s, i) => (
+                <li key={`${s.name}-${i}`} className={`source ${s.kind}`}>
+                  <span>
+                    {s.url
+                      ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} <ExternalIcon /></a>
+                      : s.name}
+                    {s.date && <span className="faint"> · {s.date}</span>}
+                  </span>
+                  <span className="sourceKind">{kindLabel(s.kind, t)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {/* Which record each detail came from — only when the event was put
+            together from several, or they disagree. Folded by default: it is the
+            footnote to the footnotes. */}
+        {fieldRows.length > 0 && (
+          <details className="fieldProv" ref={provRef} open={provOpen} onToggle={(e) => setProvOpen(e.currentTarget.open)}>
+            <summary>
+              {t('prov.toggle')}
+              {nConflicts > 0 && <span className="fieldProvWarn"> · {t('prov.disagreeCount', { n: nConflicts })}</span>}
+            </summary>
+            <dl className="fieldProvList">
+              {fieldRows.map((row) => (
+                <div key={row.field} className="fieldProvRow">
+                  <dt>{t(`prov.field.${row.field}`)}</dt>
+                  <dd>
+                    {row.origin && <span>{originLabel(row.origin, t)}</span>}
+                    {row.conflict && (
+                      <ul className="fieldProvConflicts">
+                        {row.conflict.others.map((o, i) => (
+                          <li key={i}>
+                            {t('prov.otherValue', { value: valueLabel(row.field, o.value, t) })}
+                            <span className="faint"> — {originLabel(o.origin, t)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="provenanceNote">{t('prov.note')}</p>
+          </details>
+        )}
+
+        {/* Staleness is only worth stating when it's a warning. On a row checked
+            this week it was a line of small print restating "everything normal".
+            This is the EVENT's own verification date — not when the app last
+            refreshed, which the masthead reports. */}
+        {(fresh.state === 'stale' || fresh.state === 'unknown') && (
+          <p className="provenanceNote">
+            {fresh.state === 'unknown'
+              ? t('detail.neverChecked')
+              : `${t('detail.checkedAgo', { when: relativeDays(stalenessDays(event, now), t) })} ${t('detail.mayBeStale')}`}
+          </p>
+        )}
       </div>
     </div>
   )

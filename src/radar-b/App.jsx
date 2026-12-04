@@ -3,8 +3,10 @@ import { shareNative } from '../shared/share.js'
 import { dedupe } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
 import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
-import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, inView, matchesFilters, passesIntake } from './search.js'
+import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, countsInView, matchesFilters, passesIntake } from './search.js'
 import { toSnapshot, diff, changeSignature, undismissedChanges } from './changes.js'
+import { signalLabel } from './signals.js'
+import { connectionState, relativeAge, nextFetchedAt } from './freshness.js'
 import { EventCard } from './EventCard.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
 import { EventDetail } from './EventDetail.jsx'
@@ -38,6 +40,8 @@ function RadarB({ prefs, setPrefs }) {
   dataRef.current = data
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false))
+  const [lastResult, setLastResult] = useState(null) // null until a refresh finishes this session
   const [now, setNow] = useState(() => new Date())
 
   const [filters, setFilters] = useState(emptyFilters)
@@ -88,13 +92,22 @@ function RadarB({ prefs, setPrefs }) {
       ])
       const failed = [events, saved, suggested].filter((r) => r.status === 'rejected')
       const prev = dataRef.current
+      const ok = { events: events.status === 'fulfilled', saved: saved.status === 'fulfilled', suggested: suggested.status === 'fulfilled' }
       const next = {
-        events: events.status === 'fulfilled' ? events.value : prev.events,
-        saved: saved.status === 'fulfilled' ? saved.value : prev.saved,
-        suggested: suggested.status === 'fulfilled' ? suggested.value : prev.suggested,
+        events: ok.events ? events.value : prev.events,
+        saved: ok.saved ? saved.value : prev.saved,
+        suggested: ok.suggested ? suggested.value : prev.suggested,
+        // When each source was last actually READ (freshness.js). A failed source
+        // keeps its old time, so the cache never claims to be newer than it is.
+        fetchedAt: nextFetchedAt(prev, ok, Date.now()),
       }
-      setData(next)
-      writeCache(next)
+      setLastResult(failed.length === 0 ? 'ok' : failed.length === 3 ? 'failed' : 'partial')
+      // Nothing read: the cache already holds exactly this; rewriting it would
+      // only move its timestamp.
+      if (failed.length < 3) {
+        setData(next)
+        writeCache(next)
+      }
       if (failed.length) setError({ key: 'app.refreshFailed', vars: { error: failed[0].reason?.message ?? '' } })
       // A diff against data that failed to load would be fiction — leave the last
       // "What's new" standing until a refresh that actually read Radar and Wanderlist.
@@ -115,6 +128,7 @@ function RadarB({ prefs, setPrefs }) {
       setDismissedChangeKeys([])
       saveDismissedChanges([])
     } catch (err) {
+      setLastResult('failed')
       setError(err.message)
     } finally {
       setLoading(false)
@@ -123,6 +137,19 @@ function RadarB({ prefs, setPrefs }) {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // The device's own word on the network. Going offline keeps everything on
+  // screen and says so; coming back reads Notion again straight away.
+  useEffect(() => {
+    const onOnline = () => { setOnline(true); load() }
+    const onOffline = () => setOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [load])
 
   // Refetch when the tab comes back into focus — this is what catches a Radar
   // refresh that happened while the app sat in the background, e.g. a
@@ -190,12 +217,30 @@ function RadarB({ prefs, setPrefs }) {
       out[view] = pool.filter((e) =>
         passesIntake(e, prefs.intake)
         && !dismissed.has(e.id)
-        && inView(e, view, now, { seenIds, firstSeen: local.firstSeen })
+        // Upcoming only: a timed event that started earlier today stays reachable
+        // under Today but is no longer something the count should promise.
+        && countsInView(e, view, now, { seenIds, firstSeen: local.firstSeen })
         && matchesFilters(e, filters),
       ).length
     }
     return out
   }, [pool, now, prefs.intake, dismissed, seenIds, local.firstSeen, filters])
+
+  // ── Filter feedback ─────────────────────────────────────────────────────
+  // What's narrowing the stream, said in one line, so an empty or thin lens is
+  // explained where you're looking rather than inside a closed sheet.
+  const filtersOn = hasActiveFilters(filters)
+  const searchOn = Boolean(filters.query.trim())
+  const filterSummary = [
+    ...filters.categories,
+    ...filters.areas,
+    ...filters.signals.map((s) => signalLabel(s, t)),
+    filters.maxCost === 0 ? t('filters.free') : filters.maxCost ? t('filters.maxCost', { n: filters.maxCost }) : null,
+  ].filter(Boolean).join(' · ')
+  const clearAllFilters = () => setFilters(emptyFilters())
+  // Where else there is something, for an empty lens: a way forward instead of
+  // a dead end. Counted with the same filters, so the numbers are honest.
+  const elsewhere = VIEWS.filter((v) => v !== prefs.view && counts[v] > 0)
 
   // What the "what's new" banner actually shows — everything from the last
   // diff, minus whatever was dismissed off THAT diff. See changes.js.
@@ -336,9 +381,32 @@ function RadarB({ prefs, setPrefs }) {
         ? t('app.updated', { when: data.suggested.refreshedAt })
         : null
 
+  // The app's own copy, as opposed to the events' Checked dates above
+  // (freshness.js). The normal states — live, or a cache that's minutes old
+  // while the refresh runs — say nothing. A failed refresh says so in the error
+  // notice, now with the age of what's on screen.
+  const conn = connectionState({ live: isLive(), online, lastResult, cache: data })
+  const copyAge = relativeAge(conn.since, now, t)
+  const CACHED_QUIET_MS = 10 * 60_000
+  const freshLine = conn.state === 'offline'
+    ? (copyAge ? t('fresh.offline', { when: copyAge }) : t('fresh.offlineEmpty'))
+    : conn.state === 'cached' && conn.since && now.getTime() - conn.since > CACHED_QUIET_MS
+      ? t('fresh.cached', { when: copyAge })
+      : null
+  const errorText = !error ? null
+    : typeof error === 'string' ? error
+    : `${t(error.key, error.vars)}${copyAge && (conn.state === 'failed' || conn.state === 'partial') ? ` ${t('fresh.copyFrom', { when: copyAge })}` : ''}`
+
+  // The filter and settings sheets are modal too (DS Modal traps focus); the
+  // page behind them goes inert for the same reason as behind the detail.
+  const behindModal = Boolean(open || showFilters || showSettings || saving)
+
   return (
     <div className="app">
-      <header className="masthead">
+      {/* While the detail is open it is a modal dialog: the stream behind it is
+          `inert`, so Tab can't wander into cards you can't see and a screen
+          reader doesn't read them. */}
+      <header className="masthead" inert={behindModal ? true : undefined}>
         <div className="mastheadTop">
           {/* The B is a bee — the Eye-Bee-M rebus, played straight. The glyph
               is decorative and `aria-hidden`; the heading's own label carries
@@ -409,7 +477,7 @@ function RadarB({ prefs, setPrefs }) {
         </div>
       </header>
 
-      <main className="stream">
+      <main className="stream" inert={behindModal ? true : undefined}>
         <Changes
           result={changesResult ? { ...changesResult, changes: visibleChanges } : changesResult}
           now={now}
@@ -417,7 +485,16 @@ function RadarB({ prefs, setPrefs }) {
           onOpen={openChange}
         />
 
-        {error && <p className="notice warn">{typeof error === 'string' ? error : t(error.key, error.vars)}</p>}
+        {filtersOn && (
+          <div className="filterBar">
+            <span className="filterBarText">{t('filters.active', { list: filterSummary })}</span>
+            <button type="button" className="chip" onClick={() => setFilters((f) => ({ ...emptyFilters(), query: f.query }))}>{t('filters.clear')}</button>
+          </div>
+        )}
+
+        {freshLine && <p className="notice freshLine" role="status">{freshLine}</p>}
+        {/* Offline already says why nothing refreshed; the fetch error would only repeat it. */}
+        {errorText && conn.state !== 'offline' && <p className="notice warn" role="alert">{errorText}</p>}
 
         {loading && pool.length === 0 && (
           <div className="cards">
@@ -430,7 +507,22 @@ function RadarB({ prefs, setPrefs }) {
             <RadarIcon style={{ color: 'var(--color-faint)' }} />
             <h2>{t('empty.title')}</h2>
             <p>{t(`empty.${prefs.view}`)}</p>
-            {hasActiveFilters(filters) && <p>{t('empty.filtersActive')}</p>}
+            {(filtersOn || searchOn) && <p>{t('empty.filtersActive')}</p>}
+            {elsewhere.length > 0 ? (
+              <>
+                <p>{t('empty.elsewhere')}</p>
+                <div className="chipRow emptyLenses">
+                  {elsewhere.map((v) => (
+                    <button key={v} type="button" className="chip" onClick={() => setPrefs((p) => ({ ...p, view: v }))}>
+                      {viewLabel(v, t)}<span className="n"> {counts[v]}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (filtersOn || searchOn) && <p>{t('empty.noneAnywhere')}</p>}
+            {(filtersOn || searchOn) && (
+              <button type="button" className="chip" onClick={clearAllFilters}>{t('filters.clearAll')}</button>
+            )}
           </div>
         )}
 
@@ -452,6 +544,20 @@ function RadarB({ prefs, setPrefs }) {
             <h2 className="dayHeading">{t('app.anytime')}</h2>
             <div className="cards">
               {stream.standing.map((event) => (
+                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Started earlier today: not upcoming, so not among the day groups and not
+            in the lens count; not declared over either — nobody published an end
+            time. Last, under its own heading, so it is there if you're running late. */}
+        {stream.started.length > 0 && (
+          <section className="dayGroup startedGroup">
+            <h2 className="dayHeading">{t('app.startedToday')}</h2>
+            <div className="cards">
+              {stream.started.map((event) => (
                 <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
               ))}
             </div>
@@ -482,7 +588,7 @@ function RadarB({ prefs, setPrefs }) {
       </main>
 
       {toast && (
-        <div className="toast">
+        <div className="toast" role="status" aria-live="polite">
           <span>{toast.text}</span>
           {toast.undo && (
             <button type="button" className="toastUndo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>
@@ -515,7 +621,8 @@ function RadarB({ prefs, setPrefs }) {
       )}
 
       {showFilters && (
-        <FilterSheet filters={filters} facets={allFacets} onChange={setFilters} onClose={() => setShowFilters(false)} />
+        <FilterSheet filters={filters} facets={allFacets} onChange={setFilters} onClose={() => setShowFilters(false)}
+          resultCount={counts[prefs.view]} view={prefs.view} />
       )}
 
       {showSettings && (

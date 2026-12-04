@@ -12,32 +12,40 @@
 // write the same columns.
 
 import { normalizeEvent } from './model.js'
-import { formatTime } from './dates.js'
+import { formatTime, bucharestDayKey } from './dates.js'
 
 export const NOTION_VERSION = '2022-06-28'
 
+// Property readers. Each one tolerates a property that is missing, of another
+// type (a column changed from select to text by hand), or malformed, and answers
+// "no value" rather than throwing: one odd row must never take the whole list
+// down with it. A `multi_select` option without a name used to throw inside
+// `.map`, and with it every row in the query.
+const isStr = (v) => typeof v === 'string'
+
 function plain(prop) {
   if (!prop) return null
-  const parts = prop.rich_text ?? prop.title ?? []
-  const text = parts.map((p) => p.plain_text ?? '').join('').trim()
+  const parts = Array.isArray(prop.rich_text) ? prop.rich_text : Array.isArray(prop.title) ? prop.title : []
+  const text = parts.map((p) => (isStr(p?.plain_text) ? p.plain_text : '')).join('').trim()
   return text || null
 }
 
 function select(prop) {
   const name = prop?.select?.name
-  return name ? name.trim().toLowerCase() : null
+  return isStr(name) && name.trim() ? name.trim().toLowerCase() : null
 }
 
 function multi(prop) {
-  return (prop?.multi_select ?? []).map((o) => o.name.trim().toLowerCase())
+  const list = Array.isArray(prop?.multi_select) ? prop.multi_select : []
+  return list.map((o) => o?.name).filter((n) => isStr(n) && n.trim()).map((n) => n.trim().toLowerCase())
 }
 
 function url(prop) {
-  return prop?.url?.trim() || null
+  return isStr(prop?.url) ? prop.url.trim() || null : null
 }
 
 function number(prop) {
-  return typeof prop?.number === 'number' ? prop.number : null
+  return typeof prop?.number === 'number' && Number.isFinite(prop.number) ? prop.number : null
 }
 
 function checkbox(prop) {
@@ -45,11 +53,17 @@ function checkbox(prop) {
 }
 
 function dateStart(prop) {
-  return prop?.date?.start ?? null
+  const v = prop?.date?.start
+  return isStr(v) && /^\d{4}-\d{2}-\d{2}/.test(v) ? v : null
+}
+
+function dateEnd(prop) {
+  const v = prop?.date?.end
+  return isStr(v) && /^\d{4}-\d{2}-\d{2}/.test(v) ? v : null
 }
 
 function hasFiles(prop) {
-  return (prop?.files ?? []).length > 0
+  return Array.isArray(prop?.files) && prop.files.length > 0
 }
 
 /** Split a Notion date `start` into a bare day key + optional 'HH:MM'.
@@ -66,12 +80,10 @@ export function splitStart(start) {
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(start))
   if (!m) return { date: null, time: null }
   if (!hasTimeOf(start)) return { date: m[1], time: null }
-  const d = new Date(start)
-  // A local render can cross midnight relative to the stored day — the day key
-  // has to come from the same instant as the time, or a 00:30 event lands on the
-  // wrong date.
-  if (Number.isNaN(d.getTime())) return { date: m[1], time: null }
-  const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  // The day key has to come from the same instant as the time, on the same
+  // (Bucharest) clock, or a 00:30 event lands on the wrong date.
+  const localDay = bucharestDayKey(start)
+  if (!localDay) return { date: m[1], time: null }
   return { date: localDay, time: formatTime(start) }
 }
 
@@ -89,7 +101,7 @@ export function hasTimeOf(start) {
  *  half-filled line. A `*` prefix marks a mention that is a RECOMMENDATION rather
  *  than a passing reference. */
 export function parseSources(text) {
-  if (!text) return []
+  if (!text || !isStr(text)) return []
   return text
     .split('\n')
     .map((line) => line.trim())
@@ -124,7 +136,7 @@ export function fromRadarPage(page) {
     key: plain(p.Key),
     name: plain(p.Name) ?? '(fără titlu)',
     start,
-    end: p.When?.date?.end ?? null,
+    end: dateEnd(p.When),
     hasTime: hasTimeOf(start),
     venue: plain(p.Venue),
     address: plain(p.Address),
@@ -147,8 +159,9 @@ export function fromRadarPage(page) {
 }
 
 function firstFileUrl(prop) {
-  const file = (prop?.files ?? [])[0]
-  return file?.external?.url ?? file?.file?.url ?? null
+  const file = Array.isArray(prop?.files) ? prop.files[0] : null
+  const u = file?.external?.url ?? file?.file?.url
+  return isStr(u) ? u : null
 }
 
 /** Wanderlist's Findings rows, read so Radar-B can tell what's already saved and
@@ -193,7 +206,7 @@ export function fromFindingsPage(page) {
 /** The two user-state columns Radar-B is allowed to write on a Radar row, and
  *  nothing else — see this file's header. `null` clears the date when undoing. */
 export function dismissalProps(dismissed, today = new Date()) {
-  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const iso = bucharestDayKey(today) // the city's date, whatever the device's clock says
   return {
     Dismissed: { checkbox: Boolean(dismissed) },
     'Dismissed At': { date: dismissed ? { start: iso } : null },

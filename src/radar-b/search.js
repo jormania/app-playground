@@ -2,7 +2,7 @@
 // screen renders. Pure — App.jsx passes state in and renders what comes back.
 
 import { fold } from './dedupe.js'
-import { lensesFor, isRunningNow, isPast, dayKey, spanOf, startOfDay } from './dates.js'
+import { lensesFor, isRunningNow, isPast, hasStarted, dayKey, spanOf, startOfDay } from './dates.js'
 import { signalsFor, sortForStream } from './signals.js'
 import { isIdea, isNonEvent } from './model.js'
 
@@ -98,11 +98,13 @@ export function matchesFilters(event, filters) {
  *  personalization in v1, and it is deliberately non-inferential: it reports a
  *  fact about what you have and haven't looked at, it does not model your taste. */
 export function isNewToYou(event, seenIds, firstSeen, now = new Date()) {
-  if (isPast(event, now)) return false
+  if (isPast(event, now) || hasStarted(event, now)) return false
   if (seenIds.has(event.id)) return false
   const added = firstSeen?.[event.id]
   if (!added) return true
-  return (Date.now() - added) / 86400000 <= 10
+  // The injected clock, not Date.now(): every other lens is judged against `now`,
+  // and a test (or a stale `now` between refreshes) must not see two different times.
+  return (now.getTime() - added) / 86400000 <= 10
 }
 
 export function inView(event, view, now, ctx = {}) {
@@ -111,17 +113,31 @@ export function inView(event, view, now, ctx = {}) {
   return lensesFor(event, now).has(view)
 }
 
+/** Is this event something still to come in this lens — what a lens count
+ *  should count? Everything in a lens is, except a timed event that started
+ *  earlier today: Today keeps it reachable, but it is not upcoming. */
+export function countsInView(event, view, now, ctx = {}) {
+  return inView(event, view, now, ctx) && !hasStarted(event, now)
+}
+
 /** The full home pipeline: dismissed out, view + filters applied, ranked, grouped
  *  by day. Long runs are pulled out of the day groups into their own section —
- *  an exhibition open for four months does not belong under "Saturday". */
+ *  an exhibition open for four months does not belong under "Saturday".
+ *
+ *  `started` holds today's timed events whose start time has passed. They are
+ *  not upcoming, and are not in `days`; nor are they declared over, since no
+ *  source gave an end time. App renders them last, under their own heading.
+ *  `total` counts only what is still to come. */
 export function buildStream(events, { view, filters, now = new Date(), intake = DEFAULT_INTAKE, dismissed = new Set(), seenIds = new Set(), firstSeen = {} } = {}) {
   const pool = events.filter((e) => passesIntake(e, intake) && !dismissed.has(e.id) && !isPast(e, now))
   const visible = pool.filter((e) => inView(e, view, now, { seenIds, firstSeen }) && matchesFilters(e, filters))
 
   const dated = []
   const standing = [] // running long-runs and undated things
+  const started = []
   for (const event of visible) {
-    if (view !== 'running' && (isRunningNow(event, now) || !spanOf(event))) standing.push(event)
+    if (hasStarted(event, now)) started.push(event)
+    else if (view !== 'running' && (isRunningNow(event, now) || !spanOf(event))) standing.push(event)
     else dated.push(event)
   }
 
@@ -131,8 +147,8 @@ export function buildStream(events, { view, filters, now = new Date(), intake = 
     // Group a multi-day event on the first of its days that is still ahead —
     // a festival that started yesterday belongs under today, not under its
     // opening night in the past.
-    const anchor = span ? new Date(Math.max(span.from.getTime(), startOfDay(now).getTime())) : now
-    const key = dayKey(anchor)
+    const today = startOfDay(now)
+    const key = dayKey(span && span.from > today ? span.from : today)
     if (!byDay.has(key)) byDay.set(key, [])
     byDay.get(key).push(event)
   }
@@ -141,7 +157,12 @@ export function buildStream(events, { view, filters, now = new Date(), intake = 
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([key, list]) => ({ key, events: sortForStream(list, now) }))
 
-  return { days, standing: sortForStream(standing, now), total: visible.length }
+  return {
+    days,
+    standing: sortForStream(standing, now),
+    started: sortForStream(started, now),
+    total: visible.length - started.length,
+  }
 }
 
 /** Facets for the filter sheet, counted over what's actually in the pool — an

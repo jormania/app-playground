@@ -165,7 +165,8 @@ describe('Radar-B in demo mode', () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     await userEvent.click(screen.getByRole('button', { name: 'gratuit' }))
-    const clear = screen.getByRole('button', { name: 'Șterge filtrele' })
+    // The filter bar behind the sheet has its own clear button; this is the sheet's.
+    const clear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Șterge filtrele' })
     expect(clear.disabled).toBe(false)
     await userEvent.click(clear)
     expect(screen.getByRole('button', { name: 'orice preț' }).getAttribute('aria-pressed')).toBe('true')

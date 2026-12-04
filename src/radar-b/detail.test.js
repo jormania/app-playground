@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { goUrlFor, areaLabel, provenanceSources, wlChips } from './EventDetail.jsx'
+import { goUrlFor, areaLabel, provenanceSources, wlChips, closingNote } from './EventDetail.jsx'
+import { cardTiming } from './EventCard.jsx'
+import { makeT } from './i18n.js'
+import { normalizeEvent } from './model.js'
 
 const src = (url) => ({ name: 'B365', url, kind: 'editorial' })
 
@@ -120,5 +123,30 @@ describe('wlChips — a chip must say something the screen has not already said'
   test('going and tickets are always facts in their own right', () => {
     expect(wlChips(ev({ going: true, hasTickets: true }))).toMatchObject({ going: true, hasTickets: true })
     expect(wlChips(ev({}))).toMatchObject({ going: false, hasTickets: false })
+  })
+})
+
+describe('card timing notes and the closing line', () => {
+  const NOW = new Date('2026-08-19T15:00:00+03:00')
+  const ro = makeT('ro')
+  const en = makeT('en')
+  const ev = (over) => normalizeEvent({ name: 'x', ...over })
+
+  test('"approximate" is a translated word, not Romanian CSS in both languages', () => {
+    const e = ev({ start: '2026-08-22', confidence: 'uncertain' })
+    expect(cardTiming(e, NOW, ro)).toEqual(['aproximativ'])
+    expect(cardTiming(e, NOW, en)).toEqual(['approximate'])
+  })
+
+  test('a run in its last week says so; one with months to go says nothing extra', () => {
+    expect(cardTiming(ev({ start: '2026-06-01', end: '2026-08-22' }), NOW, en)).toEqual(['closes in 3 days'])
+    expect(cardTiming(ev({ start: '2026-06-01', end: '2026-08-19' }), NOW, en)).toEqual(['last day'])
+    expect(cardTiming(ev({ start: '2026-06-01', end: '2026-11-30' }), NOW, en)).toEqual([])
+    expect(closingNote(ev({ start: '2026-06-01', end: '2026-08-20' }), NOW, en)).toBe('Closes tomorrow.')
+    expect(closingNote(ev({ start: '2026-06-01', end: '2026-11-30' }), NOW, en)).toBeNull()
+  })
+
+  test('an event that started earlier today says so', () => {
+    expect(cardTiming(ev({ start: '2026-08-19T10:00:00+03:00', hasTime: true }), NOW, en)).toEqual(['already started'])
   })
 })

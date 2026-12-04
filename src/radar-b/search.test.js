@@ -105,8 +105,14 @@ describe('isNewToYou', () => {
 
   test('something that has sat unopened for weeks stops counting as new', () => {
     const e = ev({ id: 'a', start: '2026-08-20' })
-    const old = { a: Date.now() - 30 * 86400000 }
+    const old = { a: WED.getTime() - 30 * 86400000 }
     expect(isNewToYou(e, new Set(), old, WED)).toBe(false)
+  })
+
+  test('judges age against the injected clock, not the machine clock', () => {
+    // Stamped two days before WED: new on WED, whatever today really is.
+    const e = ev({ id: 'a', start: '2026-08-20' })
+    expect(isNewToYou(e, new Set(), { a: WED.getTime() - 2 * 86400000 }, WED)).toBe(true)
   })
 })
 

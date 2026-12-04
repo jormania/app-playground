@@ -14,7 +14,7 @@
 import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS } from '../shared/findings.js'
 import { signalsFor } from './signals.js'
 import { fold, titleSimilarity } from './dedupe.js'
-import { spanOf, formatTime } from './dates.js'
+import { spanOf, formatTime, bucharestDayKey } from './dates.js'
 
 export { FINDINGS_CATEGORIES, FINDINGS_TAGS }
 
@@ -35,6 +35,7 @@ const TAG_FROM_SIGNAL = {
 export function expiryFor(event) {
   const span = spanOf(event)
   if (!span) return null
+  if (span.openEnded) return null // no closing date was published; none is invented
   if ((event.signals ?? []).includes('recurring')) return null // 🔁 — no single deadline applies
   return isoDay(span.to)
 }
@@ -139,12 +140,12 @@ export function toDraft(event, now = new Date()) {
     attended: false,
     going: false,
     cost: sigs.includes('free') ? null : event.cost,
-    dateAdded: isoDay(now),
+    dateAdded: bucharestDayKey(now),
     dateExpiring: expiryFor(event),
     plannedDate: span ? isoDay(span.from) : null,
     // Local wall clock, not a string slice — see `splitStart` in notion.js for
     // why the two differ whenever Notion hands the value back in UTC.
-    plannedTime: event.hasTime && event.start ? formatTime(event.start) : null,
+    plannedTime: event.hasTime && event.start && String(event.start).length > 10 ? formatTime(event.start) : null,
   }
 }
 

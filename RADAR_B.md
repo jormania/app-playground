@@ -1319,3 +1319,151 @@ cards* turns it off (`prefs.swipe`, default on).
   (`detail.eventPageShort`, `detail.saveShort`, `wl.openShort`); the full label stays
   as the `aria-label`. Romanian's "Pagina evenimentului" + "Salvează în Wanderlist"
   had wrapped even at 412px.
+
+## 30. Quality pass: time, ranking, provenance, calendar, filters, Notion, offline (2026-12-04)
+
+An improvement pass over the existing app, not a rebuild. Each rule below has tests;
+the file named is where it lives.
+
+### Time is Bucharest's (`dates.js`, `temporal.test.js`)
+
+- **"Today" is the city's date**, read through `Intl.DateTimeFormat` with
+  `Europe/Bucharest`, whatever the device's zone. A phone still on London time after a
+  trip used to see tomorrow's events under "Today" until 02:00. `changes.js` had the
+  same bug in UTC (its "today" was a day behind until 02:00/03:00).
+- **Calendar arithmetic steps dates, not milliseconds.** `addDays` and `daysBetween`
+  are DST-safe; "tomorrow" on the last Sunday of March is no longer 23 hours away.
+- **A timed value's day comes from its instant.** A start stored as
+  `2026-08-21T21:30:00Z` is 00:30 on the 22nd in Bucharest; slicing the string put it
+  on the 21st. `formatTime` and the `.ics` start use Bucharest's wall clock too.
+- **Started.** A single-day event with a published start time that has passed leaves
+  the forward lenses and isn't counted, but it isn't hidden: Today keeps it in an
+  "Au început deja azi" group at the bottom, because 20 minutes into a concert can still be
+  worth going to. A date-only event stays eligible all day: its hour is unknown.
+- **Open-ended runs.** A start, the `long-run` signal and no end date is a run whose
+  closing date nobody published. It used to be treated as a one-day event and vanish
+  the day after it opened. Now `spanOf` returns `openEnded`: it is "running" from its
+  start on, reads "de pe 12 sept." / "din 12 sept.", and is never past. No end is
+  inferred, so it gets no expiry in a Wanderlist draft and no calendar file.
+- **End dates.** An end before the start is ignored rather than trusted. No end time
+  is ever inferred from a start time.
+
+### Ranking (`signals.js` → `rank`, `signals.test.js`)
+
+The table in `rank`'s doc comment is the source; this is its summary. Ranking only
+orders events **within** a day (or the Anytime section), so it can't move an event to
+another day.
+
+| term | weight | why |
+|---|---|---|
+| not recommended | +100 | the editorial pick leads its day |
+| mainstream ("De știut") | +15 | broad appeal, easy to skip |
+| confidence `uncertain` | +40 | a title and a date in an article |
+| sold out | +30 | stated, and it means you can't go |
+| stale (checked ≥ 14 days ago) | +20 | may have changed since |
+| running, months to go | +10 | an always-on run yields to a one-night thing |
+| running, closing in < 7 days | −(7 − n) | a run in its last week rises |
+| time of day (Bucharest) | < 0.15 | evening after afternoon |
+| untimed | +0.2 | after the day's timed events |
+| ties | — | name (Romanian collation), then id: deterministic |
+
+Absent optional facts (no price, no ticket link, no check date, no time) add nothing.
+An unknown price is never read as free; only `cost: 0` or the `free` signal is free.
+
+### Field-level provenance (`dedupe.js`, `provenance.js`, `EventDetail.jsx`)
+
+- `fieldOrigins[field]` now names the **record** a detail came from (`recordOrigin`:
+  id, store, confidence, check date, that record's own sources). It used to credit
+  `sources[0]` of the winning row, which let the first-listed editorial roundup look
+  like it had confirmed a time it only repeated.
+- A Radar row with several sources is the skill's synthesis, and nothing records which
+  source supplied which detail, so it is shown as "compilat din A, B, C", never
+  credited to one of them. "Confirmat" means the row's confidence is `confirmed` (read
+  off the event's own page), nothing more.
+- `fieldConflicts` records where merged records disagree on when, venue, cost or link
+  (compared as the reader sees them: the Bucharest day and HH:MM, a normalised URL,
+  so a `www.` or a seconds field is not a disagreement). The detail marks a contested
+  row with "sursele diferă", which opens a folded
+  `<details>` listing each field's origin and the other values. It is shown only for
+  merged events or conflicts; a single row's source list already says everything. The
+  full source list stays.
+- A time is taken from another record only if it is for the **same day**; an
+  exhibition's opening-night time no longer overwrote its run's start.
+
+### Cards and detail (`EventCard.jsx`, `EventDetail.jsx`)
+
+- Cards: one timing note ("aproximativ", "a început", "se închide azi / mâine / în
+  N zile"), "recomandat · Name" when one source recommends it, and a stale note when
+  the row was checked ≥ 14 days ago. The hard-coded Romanian "aproximativ" in CSS is
+  gone (it showed in English too).
+- Detail order: what → when / where (with Maps) → cost → why → actions → where it came
+  from. The calendar link sits under When. The event page and tickets are official
+  links; articles stay in the source list.
+- Dialog semantics: `role="dialog"`, `aria-modal`, labelled by the heading, which takes
+  focus on open; focus returns to the card on close; the page behind is `inert` (also
+  behind the filter and settings sheets). The toast is `role="status"`, the refresh
+  error `role="alert"`.
+
+### Add to calendar (`ics.js`, `ics.test.js`)
+
+Built in the browser and handed over as a `data:` URL on a real `<a download>` (§19's
+Custom Tab rule). A timed event is written in Bucharest wall-clock time with `TZID`
+and a `VTIMEZONE`, and no `DTEND`, because none was published. A date-only event, or a
+run of days, is all-day, with the format's exclusive `DTEND`. Location is venue +
+address. The URL is tickets, then the event's link, never an article. The description
+names the sources. Text is escaped and lines folded at 75 octets without splitting a
+character. **No file** for undated, open-ended or `uncertain` events.
+
+### Filters and empty states (`FilterSheet.jsx`, `App.jsx`, `filters.ui.test.jsx`)
+
+- The sheet shows how many events the filters leave in the current lens, live.
+- Once closed, a filter bar says what is on, with one-tap clear.
+- An empty lens lists the other lenses that do have matches, or says nothing matches
+  anywhere and offers to clear filters and search.
+- Category and area chips showed `signal.concert` (they ran every facet through the
+  signal labeller). Fixed.
+- "Cu copii" includes only what's explicitly tagged, and the sheet says that a missing
+  tag isn't a no. Areas filter on the stored `Area` select; nothing is geocoded and
+  there's no map.
+
+### Notion reliability (`notion.js`, `notionClient.js`, `notionClient.test.js`)
+
+- **Test connection checks each resource separately**: the token (`users/me`), the Radar
+  database, Findings and the Suggested page, each one-row and read-only. The result
+  names which one failed and why: 401 means a wrong or revoked token; 404 means not
+  shared with the integration (Notion says 404 for both "missing" and "not shared");
+  400 means an id of the wrong kind; 403, 429, network and server errors are reported
+  as such. When the token is refused, the other three show as "not checked" rather
+  than three more 401s. Radar and Suggested are optional, so failing them is
+  "partial"; failing Findings or the token is "unusable". Empty form fields are tested
+  as the defaults they save as.
+- **Property readers tolerate bad data.** Wrong type, missing names in
+  `multi_select`, a NaN number or a non-ISO date read as "no value". A row the mapper
+  still can't read is skipped (`result.skipped`) and its neighbours survive. A failed
+  page request still fails the read: half a table is never passed off as all of it.
+- **Pagination stops on a repeated cursor** or `has_more` without one, and after
+  `MAX_PAGES`, instead of looping.
+- Write boundaries are unchanged: Findings (save) and the two dismissal columns on a
+  Radar row. No new serverless function; the existing `/api/notion` relay carries it.
+
+### The app's copy vs the events' check dates (`freshness.js`, `freshness.ui.test.jsx`)
+
+Two clocks, never mixed. `Checked` (an event's) is when the skill last verified it:
+the masthead's "actualizat … de /recommend" and a card's stale note. `fetchedAt` (the
+cache's, kept per source) is when this device last read Notion. A failed source keeps
+its old `fetchedAt`, and a refresh that read nothing doesn't rewrite the cache, so the
+copy never looks newer than it is. What the reader is told:
+
+- live: nothing (the normal state)
+- opening on a cache older than 10 min while the refresh runs: "Copia de pe
+  dispozitiv, citită … Se actualizează…"
+- offline (`navigator.onLine`): "Ești offline — arăt copia citită …"; coming back online
+  refreshes immediately
+- failed or partial refresh: the existing alert, plus how old the screen is
+
+### Known limits
+
+- `result.skipped` (unreadable rows) is counted but not shown.
+- `navigator.onLine` only knows about the device's link; a captive portal reads as
+  online and surfaces as a failed refresh instead.
+- An `uncertain` event can't be exported, even when its date happens to be right.

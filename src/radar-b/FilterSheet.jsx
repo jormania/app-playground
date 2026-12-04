@@ -2,7 +2,11 @@ import { Modal, Button } from '../ds'
 import { signalLabel } from './signals.js'
 import { useT } from './i18n.js'
 
-function Chips({ options, selected, onToggle, t }) {
+/** `label` turns a stored value into what the chip says. Signals are translated;
+ *  categories and areas are the closed Notion vocabulary and are shown as stored
+ *  (i18n.js, "What is deliberately NOT translated"). Every chip used to go
+ *  through signalLabel, so a category chip read `signal.concert`. */
+function Chips({ options, selected, onToggle, label = (v) => v }) {
   return (
     <div className="chipRow">
       {options.map(([value, count]) => (
@@ -13,7 +17,7 @@ function Chips({ options, selected, onToggle, t }) {
           aria-pressed={selected.includes(value)}
           onClick={() => onToggle(value)}
         >
-          {signalLabel(value, t)}<span className="n">{count}</span>
+          {label(value)}<span className="n"> {count}</span>
         </button>
       ))}
     </div>
@@ -52,7 +56,7 @@ function PriceChips({ value, onChange, t }) {
 
 /** One sheet for every facet. Options are counted over the live pool, so a filter
  *  that would return nothing is never offered in the first place. */
-export function FilterSheet({ filters, facets, onChange, onClose }) {
+export function FilterSheet({ filters, facets, onChange, onClose, resultCount = null, view = null }) {
   const t = useT()
   const toggle = (key) => (value) => {
     const list = filters[key]
@@ -64,17 +68,19 @@ export function FilterSheet({ filters, facets, onChange, onClose }) {
     <Modal open onClose={onClose} title={t('filters.title')}>
       {facets.categories.length > 0 && <>
         <p className="sectionTitle" style={{ marginTop: 0 }}>{t('filters.what')}</p>
-        <Chips options={facets.categories} selected={filters.categories} onToggle={toggle('categories')} t={t} />
+        <Chips options={facets.categories} selected={filters.categories} onToggle={toggle('categories')} />
       </>}
 
       {facets.areas.length > 0 && <>
         <p className="sectionTitle">{t('filters.where')}</p>
-        <Chips options={facets.areas} selected={filters.areas} onToggle={toggle('areas')} t={t} />
+        <Chips options={facets.areas} selected={filters.areas} onToggle={toggle('areas')} />
       </>}
 
       {facets.signals.length > 0 && <>
         <p className="sectionTitle">{t('filters.signals')}</p>
-        <Chips options={facets.signals} selected={filters.signals} onToggle={toggle('signals')} t={t} />
+        <Chips options={facets.signals} selected={filters.signals} onToggle={toggle('signals')} label={(v) => signalLabel(v, t)} />
+        {/* A missing `family` tag is not a "no": most sources never say either way. */}
+        {filters.signals.includes('family') && <p className="hint filterHint">{t('filters.familyNote')}</p>}
       </>}
 
       <p className="sectionTitle">{t('filters.price')}</p>
@@ -82,6 +88,13 @@ export function FilterSheet({ filters, facets, onChange, onClose }) {
       {filters.maxCost !== null && filters.maxCost > 0 && (
         <p className="hint" style={{ margin: '-0.25rem 0 1rem' }}>
           {t('filters.unpricedNote')}
+        </p>
+      )}
+
+      {/* Live feedback: what these filters leave in the lens you're on. */}
+      {resultCount !== null && (
+        <p className="filterCount" role="status" aria-live="polite">
+          {t('filters.matching', { n: resultCount, view: view ? t(`view.${view}`) : '' })}
         </p>
       )}
 

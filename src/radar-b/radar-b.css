@@ -210,6 +210,18 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 
 .mastheadActions { display: flex; gap: var(--space-2xs); align-items: center; }
 
+/* Touch targets. The masthead icons draw at 28px and the lens pills at ~24px, which
+   is small for a thumb. Each gets an invisible hit area of about 44px tall, spreading
+   sideways only into its own half of the gap so neighbours never overlap.
+   Nothing visible moves. The refresh line has overflow:hidden (for its ellipsis),
+   which would clip a pseudo-element, so it grows by padding instead, cancelled out by
+   a negative margin. */
+.iconBtn { position: relative; }
+.iconBtn::after { content: ''; position: absolute; inset: -8px -2px; }
+.lens { position: relative; }
+.lens::after { content: ''; position: absolute; inset: -8px -2px; }
+.mastheadMeta { padding-block: 12px; margin-block: -12px; }
+
 /* ── Lens bar ──────────────────────────────────────────────────────────── */
 
 /* Seven lenses don't fit one phone line, and that's fine — the bar scrolls
@@ -437,7 +449,12 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 /* An uncertain or stale row is dimmed rather than hidden — the brief's "do not
    present uncertain information with false precision". */
 .card.uncertain .cardName { color: var(--color-muted); }
-.card.uncertain .cardWhen::after { content: ' · aproximativ'; color: var(--color-faint); }
+/* Its "approximate" note is a translated word in the markup (cardTiming), not a
+   CSS `content:` string — that one was Romanian in both languages. */
+.cardWhenNote { color: var(--color-faint); }
+.staleNote { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-faint); }
+/* Started earlier today: still reachable, visibly not what's next. */
+.startedGroup .card { opacity: 0.72; }
 
 /* ── Detail ────────────────────────────────────────────────────────────── */
 
@@ -538,6 +555,55 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 }
 .source.recommendation .sourceKind { color: var(--signal); }
 
+.faint { color: var(--color-faint); }
+.muted { color: var(--color-muted); }
+
+/* A run's last days, under the When line: a fact worth acting on, said once. */
+.closing { color: var(--signal); font-size: var(--text-sm); margin-top: var(--space-3xs); }
+
+/* Secondary links inside a detail row (Maps, Add to calendar): a 44px-tall tap
+   area without looking like a button. */
+/* Inline-block with padding rather than inline-flex: under large text a flex link
+   wraps its label to full width and strands the icon at the far edge. As inline
+   content the icon stays beside the last word. 12px + 12px + the line ≈ 44px tap. */
+.detailLink {
+  display: inline-block;
+  padding: 12px 0; margin: -6px 0;
+  font-size: var(--text-sm);
+}
+.detailLink svg { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* "sources differ" — a quiet inline control that opens the field provenance. */
+.differs {
+  font: inherit; font-family: var(--font-mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--color-warning); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+  border-radius: var(--radius-sm); padding: 1px 6px; cursor: pointer;
+  vertical-align: 1px;
+}
+.differs:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+
+.fieldProv { margin-top: var(--space-sm); font-size: var(--text-sm); }
+.fieldProv > summary {
+  cursor: pointer; color: var(--color-muted); font-size: var(--text-xs);
+  min-height: 44px; display: flex; align-items: center; gap: 4px; list-style-position: inside;
+}
+.fieldProv > summary:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.fieldProvWarn { color: var(--color-warning); }
+.fieldProvList { margin: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
+.fieldProvRow { display: flex; gap: var(--space-sm); font-size: var(--text-xs); line-height: var(--leading-body); }
+.fieldProvRow dt {
+  flex: 0 0 7.5rem; font-family: var(--font-mono); text-transform: uppercase;
+  letter-spacing: 0.06em; font-size: 10px; color: var(--color-faint); padding-top: 2px;
+}
+.fieldProvRow dd { margin: 0; flex: 1; min-width: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.fieldProvConflicts { list-style: none; margin: 2px 0 0; padding: 0; color: var(--color-warning); }
+@media (max-width: 400px) {
+  .fieldProvRow { flex-direction: column; gap: 0; }
+  .fieldProvRow dt { flex-basis: auto; }
+}
+
 .provenanceNote {
   font-size: var(--text-xs);
   color: var(--color-faint);
@@ -601,6 +667,16 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 }
 
 .notice.warn { border-color: color-mix(in srgb, var(--color-warning) 45%, transparent); }
+
+.freshLine { margin: 0 0 var(--space-sm); }
+
+/* Settings → Test connection: one line per resource. */
+.diagSummary { margin: 0 0 0.4rem; font-weight: 600; }
+.diagList { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.diagRow { display: grid; grid-template-columns: 1.1rem 1fr; gap: 0.35rem; align-items: baseline; overflow-wrap: anywhere; }
+.diagRow.ok .diagMark { color: var(--color-success); }
+.diagRow.fail .diagMark { color: var(--color-warning); }
+.diagRow.na { opacity: 0.75; }
 
 /* ── "What's new" (Changes.jsx) ───────────────────────────────────────────── */
 
@@ -678,6 +754,18 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
   color: var(--color-ink);
   margin: 0 0 var(--space-2xs);
 }
+
+.emptyLenses { justify-content: center; margin: var(--space-xs) 0 var(--space-sm); }
+
+/* What's narrowing the stream, in one quiet line above it. */
+.filterBar {
+  display: flex; align-items: center; gap: var(--space-xs);
+  font-size: var(--text-xs); color: var(--color-muted);
+}
+.filterBarText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.filterBar .chip { flex: 0 0 auto; }
+.filterCount { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-xs); }
+.filterHint { margin: -0.25rem 0 1rem; }
 
 .searchRow { display: flex; gap: var(--space-xs); align-items: center; padding: 0 0 var(--space-sm); }
 

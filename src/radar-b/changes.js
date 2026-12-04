@@ -9,6 +9,8 @@
 //
 // Pure — no fetch, no storage, no React.
 
+import { bucharestDayKey, dayOf, dayKey } from './dates.js'
+
 export const CHANGE = {
   NEW: 'new-event',
   RECOMMENDED: 'recommended',
@@ -52,7 +54,9 @@ export function diff(previous, current, { now = new Date() } = {}) {
   if (!before) return { hadSnapshot: false, changes: [] }
 
   const changes = []
-  const todayKey = now.toISOString().slice(0, 10)
+  // Bucharest's date, not UTC's: between 00:00 and 03:00 in the city UTC is still
+  // on yesterday, which made yesterday's events read as "gone" instead of past.
+  const todayKey = bucharestDayKey(now)
 
   for (const [id, event] of Object.entries(after)) {
     const was = before[id]
@@ -75,7 +79,10 @@ export function diff(previous, current, { now = new Date() } = {}) {
   for (const [id, event] of Object.entries(before)) {
     if (after[id]) continue
     if (event.dismissed) continue // hidden on purpose, not gone
-    if (event.start && String(event.start).slice(0, 10) < todayKey) continue // it simply happened
+    // It simply happened. Judged on the LAST day, not the first: an exhibition
+    // that opened last month and leaves the pool while still running is news.
+    const last = dayOf(event.end) ?? dayOf(event.start)
+    if (last && dayKey(last) < todayKey) continue
     changes.push({ kind: CHANGE.GONE, key: id, ...event })
   }
 

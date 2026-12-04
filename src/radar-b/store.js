@@ -116,12 +116,16 @@ export function saveLastChanges(result) { writeJson(LAST_CHANGES_KEY, result) }
 export function loadDismissedChanges() { return readJson(DISMISSED_CHANGES_KEY, []) }
 export function saveDismissedChanges(keys) { writeJson(DISMISSED_CHANGES_KEY, keys) }
 
-export async function testConnection(token, radarRaw, findingsRaw) {
+/** Settings → "Test connection": the per-resource diagnosis (notionClient.js),
+ *  run against what's typed in the form, not what's saved. */
+export async function testConnection(token, radarRaw, findingsRaw, suggestedRaw) {
   const client = createNotionClient(String(token || '').trim(), {
-    radarDatabaseId: parseNotionId(radarRaw) || '',
+    // An empty field saves as "use the default" (idSetting), so it's tested as one.
+    radarDatabaseId: parseNotionId(radarRaw) || RADAR_DATABASE_ID,
     findingsDatabaseId: parseNotionId(findingsRaw) || FINDINGS_DATABASE_ID,
+    suggestedPageId: parseNotionId(suggestedRaw) || SUGGESTED_PAGE_ID,
   })
-  return client.probe()
+  return client.diagnose()
 }
 
 /** Build the active client fresh on demand, so just-saved settings take effect

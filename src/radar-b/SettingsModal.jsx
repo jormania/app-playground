@@ -30,6 +30,35 @@ function Toggle({ label, hint, count, countLabel, checked, onChange }) {
   )
 }
 
+/** What "Test connection" found, one line per thing Radar-B reads. A failure
+ *  names the resource and what to do about it; the optional sources (Radar,
+ *  Suggested) failing doesn't make the app unusable, and the summary says so. */
+const CHECK_ORDER = ['auth', 'radar', 'findings', 'suggested']
+
+export function ConnectionReport({ status, t }) {
+  if (!status.checks) return <p className="notice warn" role="alert">{status.message}</p>
+  const summary = status.ok ? t('diag.allOk') : status.usable ? t('diag.partial') : t('diag.unusable')
+  return (
+    <div className={`notice diagReport${status.ok ? '' : ' warn'}`} role="status">
+      <p className="diagSummary">{summary}</p>
+      <ul className="diagList">
+        {CHECK_ORDER.map((id) => status.checks.find((c) => c.resource === id)).filter(Boolean).map((c) => (
+          <li key={c.resource} className={`diagRow ${c.ok === true ? 'ok' : c.ok === false ? 'fail' : 'na'}`}>
+            <span className="diagMark" aria-hidden="true">{c.ok === true ? '✓' : c.ok === false ? '✕' : '–'}</span>
+            <span>
+              <strong>{t(`diag.${c.resource}`)}</strong>
+              {' — '}
+              {c.ok === true
+                ? (c.resource === 'auth' ? (c.name ? t('diag.authOk', { name: c.name }) : t('diag.ok')) : c.empty ? t('diag.okEmpty') : t('diag.ok'))
+                : t(`diag.kind.${c.kind}`, { resource: t(`diag.${c.resource}`) })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, intake, onIntake, hiddenCounts = {} }) {
   const t = useT()
   const [token, setTokenValue] = useState(getToken())
@@ -45,10 +74,10 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
     setTesting(true)
     setStatus(null)
     try {
-      await testConnection(token, radar, findings)
-      setStatus({ ok: true, message: t('settings.testOk') })
+      const result = await testConnection(token, radar, findings, suggested)
+      setStatus({ ok: result.ok, usable: result.usable, checks: result.checks })
     } catch (err) {
-      setStatus({ ok: false, message: err.message })
+      setStatus({ ok: false, checks: null, message: err.message })
     } finally {
       setTesting(false)
     }
@@ -132,7 +161,7 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         <span className="hint">{t('settings.suggestedPageHint')}</span>
       </label>
 
-      {status && <p className={`notice${status.ok ? '' : ' warn'}`}>{status.message}</p>}
+      {status && <ConnectionReport status={status} t={t} />}
 
       {/* ── 3. Appearance ───────────────────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.appearance')}</h3>

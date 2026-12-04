@@ -11,14 +11,14 @@
 //   • a stale row nobody has re-checked in weeks
 
 import { normalizeEvent } from './model.js'
-import { endOfWeek, startOfDay } from './dates.js'
+import { endOfWeek, startOfDay, addDays, daysBetween, dayKey, bucharestIso } from './dates.js'
 
 /** Dates are generated relative to "today" so the demo is never out of date. */
 function day(offset, time) {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  return time ? `${iso}T${time}:00+03:00` : iso
+  // Bucharest's today, and the offset Bucharest actually has on that date — a
+  // hard-coded +03:00 showed every winter demo time an hour early.
+  const key = dayKey(addDays(startOfDay(new Date()), offset))
+  return time ? bucharestIso(key, time) : key
 }
 
 /** A day offset that lands within the current calendar week no matter which day
@@ -27,7 +27,7 @@ function day(offset, time) {
  *  rolling seven days out. */
 function dayThisWeek(preferredOffset, time) {
   const now = new Date()
-  const daysLeftInWeek = Math.round((endOfWeek(now) - startOfDay(now)) / 86400000)
+  const daysLeftInWeek = daysBetween(startOfDay(now), endOfWeek(now))
   return day(Math.min(preferredOffset, daysLeftInWeek), time)
 }
 

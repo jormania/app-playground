@@ -58,6 +58,12 @@ describe('venueSimilarity', () => {
 })
 
 describe('dateOverlap', () => {
+  test('a start stored in UTC is compared on its Bucharest day, not its string prefix', () => {
+    // 21:30Z on the 21st is 00:30 on the 22nd in Bucharest (summer).
+    expect(dateOverlap(ev({ start: '2026-08-21T21:30:00.000Z', hasTime: true }), ev({ start: '2026-08-22' }))).toBe(true)
+    expect(dateOverlap(ev({ start: '2026-08-21T21:30:00.000Z', hasTime: true }), ev({ start: '2026-08-21' }))).toBe(false)
+  })
+
   test('single-day events overlap only on the same day', () => {
     expect(dateOverlap(ev({ start: '2026-08-21' }), ev({ start: '2026-08-21' }))).toBe(true)
     expect(dateOverlap(ev({ start: '2026-08-21' }), ev({ start: '2026-08-22' }))).toBe(false)
@@ -130,8 +136,9 @@ describe('mergeCluster', () => {
 
   test('records which source won each field, so a merge stays inspectable', () => {
     const merged = mergeCluster([reported, confirmed])
-    expect(merged.fieldOrigins.summary).toBe('Combinat')
-    expect(merged.fieldOrigins.address).toBe('Combinat')
+    expect(merged.fieldOrigins.summary).toMatchObject({ id: 'a', store: 'radar', confidence: 'confirmed', sources: ['Combinat'] })
+    expect(merged.fieldOrigins.address.id).toBe('a')
+    expect(merged.fieldOrigins.cost).toBeUndefined() // free wins: no price field is set
   })
 
   test('keeps the union of sources, never the intersection', () => {
@@ -219,5 +226,79 @@ describe('dedupe (whole pool)', () => {
 
   test('an empty pool is fine', () => {
     expect(dedupe([])).toEqual([])
+  })
+})
+
+describe('field provenance through a merge', () => {
+  const row = (over) => ev({ origin: 'radar', confidence: 'reported', ...over })
+
+  test('a field from a multi-source Radar row is credited to the row and ALL its sources, not the first one', () => {
+    const multi = row({
+      id: 'r1', name: 'Lumină difuză', venue: 'Combinat', start: '2026-08-21',
+      sources: [{ name: 'Curatorial', kind: 'recommendation' }, { name: 'B365' }],
+    })
+    const merged = mergeCluster([multi])
+    expect(merged.fieldOrigins.venue).toEqual({
+      id: 'r1', store: 'radar', confidence: 'reported', checked: null, sources: ['Curatorial', 'B365'],
+    })
+  })
+
+  test('your Wanderlist entry is a store, never an editorial source', () => {
+    const saved = ev({ id: 'w1', name: 'Lumină difuză', venue: 'Combinat', origin: 'wanderlist', saved: true, sources: [{ name: 'Wanderlist', kind: 'saved' }] })
+    const merged = mergeCluster([saved])
+    expect(merged.fieldOrigins.venue).toMatchObject({ store: 'wanderlist', sources: [] })
+  })
+
+  test('the complete source list survives, whichever record won each field', () => {
+    const a = row({ id: 'a', name: 'X', confidence: 'confirmed', sources: [{ name: 'Venue site' }] })
+    const b = row({ id: 'b', name: 'X', sources: [{ name: 'B365' }, { name: 'Zile și Nopți' }] })
+    expect(mergeCluster([a, b]).sources.map((s) => s.name)).toEqual(['Venue site', 'B365', 'Zile și Nopți'])
+  })
+
+  test('disagreeing days, times, venues, prices and pages are kept, with where each came from', () => {
+    const a = row({
+      id: 'a', name: 'Concert', confidence: 'confirmed', start: '2026-08-21T19:00:00+03:00', hasTime: true,
+      venue: 'Sala Radio', cost: 60, link: 'https://sala.example/concert', sources: [{ name: 'Sala Radio' }],
+    })
+    const b = row({
+      id: 'b', name: 'Concert', start: '2026-08-21T20:00:00+03:00', hasTime: true,
+      venue: 'Ateneul Român', cost: 80, link: 'https://bilete.example/concert', sources: [{ name: 'B365' }],
+    })
+    const c = mergeCluster([b, a]).fieldConflicts
+    expect(c.when.chosen).toEqual({ day: '2026-08-21', time: '19:00', end: null })
+    expect(c.when.others).toEqual([{ value: { day: '2026-08-21', time: '20:00', end: null }, origin: expect.objectContaining({ id: 'b', sources: ['B365'] }) }])
+    expect(c.venue.others[0].value).toBe('Ateneul Român')
+    expect(c.cost.others[0].value).toBe(80)
+    expect(c.link.others[0].value).toBe('https://bilete.example/concert')
+  })
+
+  test('more precision, silence and spelling variants are not disagreements', () => {
+    const a = row({ id: 'a', name: 'X', confidence: 'confirmed', start: '2026-08-21T19:00:00+03:00', hasTime: true, venue: 'ARCUB', link: 'https://www.arcub.ro/x/' })
+    const b = row({ id: 'b', name: 'X', start: '2026-08-21', venue: 'ARCUB — Hanul Gabroveni', link: 'http://arcub.ro/x?utm=1' })
+    const c = row({ id: 'c', name: 'X' })
+    expect(mergeCluster([a, b, c]).fieldConflicts).toEqual({})
+  })
+
+  test('"free" against a stated price is a disagreement', () => {
+    const a = row({ id: 'a', name: 'X', confidence: 'confirmed', signals: ['free'] })
+    const b = row({ id: 'b', name: 'X', cost: 40 })
+    expect(mergeCluster([a, b]).fieldConflicts.cost).toMatchObject({ chosen: 0, others: [{ value: 40 }] })
+  })
+
+  test('a time is never borrowed from a different day: the opening night does not become the exhibition’s start', () => {
+    const expo = row({ id: 'expo', name: 'Lumină', confidence: 'confirmed', start: '2026-08-01', end: '2026-10-30' })
+    const vernissage = row({ id: 'vern', name: 'Lumină', start: '2026-08-14T19:00:00+03:00', hasTime: true })
+    const merged = mergeCluster([expo, vernissage])
+    expect(merged.start).toBe('2026-08-01')
+    expect(merged.hasTime).toBe(false)
+    expect(merged.fieldConflicts.when.others[0].value.day).toBe('2026-08-14')
+  })
+
+  test('a time from a lower-confidence record on the SAME day is still taken — and credited to that record', () => {
+    const confirmed = row({ id: 'c', name: 'X', confidence: 'confirmed', start: '2026-08-21', sources: [{ name: 'Venue' }] })
+    const reported = row({ id: 'r', name: 'X', start: '2026-08-21T19:00:00+03:00', hasTime: true, sources: [{ name: 'B365' }] })
+    const merged = mergeCluster([confirmed, reported])
+    expect(merged.hasTime).toBe(true)
+    expect(merged.fieldOrigins.start).toMatchObject({ id: 'r', confidence: 'reported', sources: ['B365'] })
   })
 })

@@ -1,12 +1,27 @@
-import { formatWhen } from './dates.js'
-import { cardBadges, signalLabel } from './signals.js'
+import { formatWhen, daysLeft, CLOSING_SOON_DAYS, hasStarted } from './dates.js'
+import { cardBadges, signalLabel, recommenders, freshness } from './signals.js'
 import { areaLabel } from './EventDetail.jsx'
 import { useT } from './i18n.js'
 import { useRef } from 'react'
 import { useSwipeAction } from '../shared/useSwipeAction'
 
 /** One event in the stream. Deliberately dense but quiet: when, name, where, two
- *  lines of why, and at most two badges. Everything else waits for the detail. */
+ *  lines of why, and at most two badges. Everything else waits for the detail.
+ *
+ *  The first line carries the timing facts that change a decision — a run in its
+ *  last week, an event that has already started, a date that is only
+ *  approximate — as words on the line you already read, not as more badges. */
+export function cardTiming(event, now, t) {
+  const bits = []
+  if (event.confidence === 'uncertain') bits.push(t('card.approx'))
+  if (hasStarted(event, now)) bits.push(t('detail.started'))
+  const n = daysLeft(event, now)
+  if (n !== null && n < CLOSING_SOON_DAYS) {
+    bits.push(n === 0 ? t('card.closesToday') : n === 1 ? t('card.closesTomorrow') : t('card.closesIn', { n }))
+  }
+  return bits
+}
+
 /**
  * Swipe left hides the event (the detail view's own Hide, Undo toast included);
  * swipe right opens the Save-to-Wanderlist draft — never a silent save, see
@@ -32,6 +47,12 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
   const free = badges.includes('free') || event.cost === 0
   // `altundeva` is Area's "none of the above" — a filter value, not a place.
   const area = areaLabel(event.area)
+  const timing = cardTiming(event, now, t)
+  // Who recommended it, when it is one source — "recomandat · Curatorial" says why
+  // in the badge already there, rather than adding a line.
+  const recs = recommenders(event)
+  const recLabel = recs.length === 1 ? t('card.recommendedBy', { name: recs[0] }) : null
+  const fresh = freshness(event, now)
 
   const card = (
     <button
@@ -54,7 +75,10 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
         onPointerCancel: bind.onPointerCancel,
       } : {})}
     >
-      <div className="cardWhen">{formatWhen(event, now, t)}</div>
+      <div className="cardWhen">
+        {formatWhen(event, now, t)}
+        {timing.map((bit) => <span key={bit} className="cardWhenNote"> · {bit}</span>)}
+      </div>
       <h3 className="cardName">{event.name}</h3>
       {(event.venue || area) && (
         <div className="cardWhere">
@@ -66,12 +90,14 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
       <div className="cardFoot">
         {event.saved && <span className="badge saved">{t('card.inWanderlist')}</span>}
         {badges.map((s) => (
-          <span key={s} className={`badge ${s}`}>{signalLabel(s, t)}</span>
+          <span key={s} className={`badge ${s}`}>{s === 'recommended' && recLabel ? recLabel : signalLabel(s, t)}</span>
         ))}
         {/* Multiple independent mentions is itself a signal of confidence — the
             brief's "increase confidence and usefulness rather than create noise". */}
         {sourceCount > 1 && <span className="sourceCount">{t('card.sources', { n: sourceCount })}</span>}
         {!free && typeof event.cost === 'number' && <span className="price">{t('card.lei', { n: event.cost })}</span>}
+        {/* The row's own verification age — only when it is a warning. */}
+        {fresh.state === 'stale' && <span className="staleNote">{t('card.stale', { n: fresh.days })}</span>}
       </div>
     </button>
   )

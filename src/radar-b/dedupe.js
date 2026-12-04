@@ -10,6 +10,7 @@
 // mild annoyance. One card that swallowed a different event hides something real.
 
 import { trustScore, uniq, CONFIDENCE_RANK } from './model.js'
+import { dayOf, dayKey, formatTime, isDateTime } from './dates.js'
 
 // Romanian + English filler that carries no identity. Dropped before comparing, so
 // "Expoziția «Lumina»" and "Lumina — expoziție" recognise each other.
@@ -62,18 +63,22 @@ export function venueSimilarity(a, b) {
   return titleSimilarity(a, b)
 }
 
-export function dayOf(iso) {
-  return iso ? String(iso).slice(0, 10) : null
+// The Bucharest day a value falls on, as 'YYYY-MM-DD'. This used to be a string
+// slice, which put a start stored in UTC on the wrong day after 21:00/22:00 —
+// and so failed to merge it with the same event written in local time.
+function dayKeyOf(iso) {
+  const d = dayOf(iso)
+  return d ? dayKey(d) : null
 }
 
 /** Do two events' date ranges touch? Undated events return null (no evidence),
  *  same as venues. A single-day event is treated as the range [start, start]. */
 export function dateOverlap(a, b) {
-  const aStart = dayOf(a.start)
-  const bStart = dayOf(b.start)
+  const aStart = dayKeyOf(a.start)
+  const bStart = dayKeyOf(b.start)
   if (!aStart || !bStart) return null
-  const aEnd = dayOf(a.end) || aStart
-  const bEnd = dayOf(b.end) || bStart
+  const aEnd = dayKeyOf(a.end) || aStart
+  const bEnd = dayKeyOf(b.end) || bStart
   return aStart <= bEnd && bStart <= aEnd
 }
 
@@ -114,7 +119,18 @@ export function isSameEvent(a, b) {
 
 /** Merge a cluster into one event. Each field is taken from the highest-trust
  *  member that actually has it, and `fieldOrigins` records WHICH member won —
- *  so a merged record stays inspectable instead of becoming opaque. */
+ *  so a merged record stays inspectable instead of becoming opaque.
+ *
+ *  A field's origin is the RECORD it came from (a Radar row, your Wanderlist
+ *  entry), with that record's confidence and the sources behind it — never one
+ *  source picked out of the record's list. A Radar row is the skill's synthesis
+ *  of every mention it read; when it lists three sources, nothing says which of
+ *  them supplied the venue, and crediting the first one (as this used to) could
+ *  name an editorial source as confirming a detail it never printed.
+ *
+ *  `fieldConflicts` keeps the values that LOST, when they genuinely disagree
+ *  (another day, another time, another venue, another price, another page), so
+ *  a discrepancy is inspectable in the detail view rather than silently resolved. */
 export function mergeCluster(cluster) {
   const ordered = [...cluster].sort((a, b) => trustScore(b) - trustScore(a))
   const base = ordered[0]
@@ -129,19 +145,24 @@ export function mergeCluster(cluster) {
       const value = member[field]
       if (value !== null && value !== undefined && value !== '' && !(field === 'hasTime' && value === false)) {
         merged[field] = value
-        fieldOrigins[field] = sourceLabel(member)
+        fieldOrigins[field] = recordOrigin(member)
         break
       }
     }
   }
 
   // `start` and `hasTime` are one fact, not two. Taking a precise time from one
-  // member and a date from another would invent a time on the wrong day.
-  const timeWinner = ordered.find((m) => m.start && m.hasTime)
+  // member and a date from another would invent a time on the wrong day. A time
+  // is borrowed only from a member whose start falls on the SAME day as the
+  // winning start: an exhibition's opening-night row (one day, 19:00) used to
+  // overwrite the exhibition's own first day with the vernissage's.
+  const startDay = merged.start ? dayKey(dayOf(merged.start)) : null
+  const timeWinner = ordered.find((m) => m.start && m.hasTime && isDateTime(m.start)
+    && (!startDay || dayKey(dayOf(m.start)) === startDay))
   if (timeWinner) {
     merged.start = timeWinner.start
     merged.hasTime = true
-    fieldOrigins.start = sourceLabel(timeWinner)
+    fieldOrigins.start = recordOrigin(timeWinner)
   } else {
     merged.hasTime = false
   }
@@ -184,11 +205,69 @@ export function mergeCluster(cluster) {
   merged.checked = ordered.map((m) => m.checked).filter(Boolean).sort().pop() ?? null
   merged.mergedFrom = ordered.map((m) => m.id).filter(Boolean)
   merged.fieldOrigins = fieldOrigins
+  merged.fieldConflicts = fieldConflicts(ordered, merged)
   return merged
 }
 
-function sourceLabel(event) {
-  return event.sources?.[0]?.name || event.origin || 'unknown'
+/** Where a record came from, as provenance can honestly state it. */
+export function recordOrigin(member) {
+  return {
+    id: member.id ?? null,
+    store: member.origin ?? 'radar',
+    confidence: member.confidence ?? 'reported',
+    checked: member.checked ?? null,
+    // The editorial sources behind THIS record — all of them. Your own
+    // Wanderlist row is not a source (EventDetail's provenanceSources).
+    sources: uniq((member.sources ?? []).filter((s) => s.kind !== 'saved').map((s) => s.name)),
+  }
+}
+
+/** The value a field takes for disagreement purposes, or null when the member
+ *  says nothing about it (silence is never a disagreement). */
+const COMPARE = {
+  when(m) {
+    if (!m.start) return null
+    const day = dayKey(dayOf(m.start))
+    return { day, time: m.hasTime && isDateTime(m.start) ? formatTime(m.start) : null, end: m.end ? dayKey(dayOf(m.end)) : null }
+  },
+  venue(m) { return m.venue ? m.venue : null },
+  cost(m) {
+    if ((m.signals ?? []).includes('free')) return 0
+    return typeof m.cost === 'number' ? m.cost : null
+  },
+  link(m) { return m.link ? m.link : null },
+}
+
+const AGREE = {
+  // More precision is not disagreement: a time where the other has only the day,
+  // or a closing date where the other gave none.
+  when: (a, b) => a.day === b.day && (!a.time || !b.time || a.time === b.time) && (!a.end || !b.end || a.end === b.end),
+  venue: (a, b) => { const fa = fold(a); const fb = fold(b); return fa === fb || fa.includes(fb) || fb.includes(fa) },
+  cost: (a, b) => a === b,
+  link: (a, b) => normalizeUrl(a) === normalizeUrl(b),
+}
+
+function normalizeUrl(u) {
+  return String(u).trim().replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/^https?:\/\/(www\.)?/i, '').toLowerCase()
+}
+
+/** For each comparable field, every member value that disagrees with the
+ *  merged one — with the record it came from. Empty object when all agree. */
+export function fieldConflicts(ordered, merged) {
+  const out = {}
+  for (const field of Object.keys(COMPARE)) {
+    const chosen = COMPARE[field](merged)
+    if (chosen === null) continue
+    const others = []
+    for (const m of ordered) {
+      const v = COMPARE[field](m)
+      if (v === null || AGREE[field](chosen, v)) continue
+      if (others.some((o) => AGREE[field](o.value, v))) continue
+      others.push({ value: v, origin: recordOrigin(m) })
+    }
+    if (others.length) out[field] = { chosen, others }
+  }
+  return out
 }
 
 export function dedupeSources(sources) {
