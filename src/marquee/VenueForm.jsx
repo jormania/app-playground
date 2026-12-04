@@ -3,6 +3,7 @@ import { Button, Field, Modal, TextAreaField } from '../ds'
 import { SelectField } from '../ds/components/SelectField'
 import { validateVenue, suggestName, normalizeVenue, CATEGORIES, AREAS } from './venues.js'
 import { getAdapter } from './adapters.js'
+import SourceTestReport from './SourceTestReport.jsx'
 
 const BLANK = { name: '', url: '', category: 'event', area: '', address: '', notes: '' }
 
@@ -12,12 +13,17 @@ const BLANK = { name: '', url: '', category: 'event', area: '', address: '', not
  *  fills itself in, and the form says up front whether Marquee can actually read
  *  this site — rather than accepting anything and failing silently at scan time.
  */
-export default function VenueForm({ open, venue, existing, onSave, onClose }) {
+export default function VenueForm({ open, venue, existing, onSave, onClose, onTest = null }) {
   const [draft, setDraft] = useState(BLANK)
   const [touchedName, setTouchedName] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState(null)
+  // "Test source" (§9.98): one bounded read of the page as it would be
+  // scanned, before anything is saved. The result belongs to the URL it was
+  // run on — change the URL and it is no longer an answer about this venue.
+  const [test, setTest] = useState(null) // { key, report } | { key, error }
+  const [testing, setTesting] = useState(false)
 
   const editing = Boolean(venue?.id)
 
@@ -27,10 +33,29 @@ export default function VenueForm({ open, venue, existing, onSave, onClose }) {
     setTouchedName(Boolean(venue?.name))
     setSubmitted(false)
     setFailure(null)
+    setTest(null)
   }, [open, venue])
 
   const check = validateVenue(draft, existing)
   const reader = getAdapter(check.venue.adapter)
+  const testKey = `${check.venue.url}|${check.venue.adapter}|${check.venue.config ?? ''}`
+  const current = test?.key === testKey ? test : null
+  // A new venue the test could not read is added paused: a nightly check
+  // would only knock on the same closed door. Resuming it is one tap.
+  const addPaused = !editing && current?.report?.trust?.level === 'no'
+
+  async function runTest() {
+    if (!onTest || testing || !check.matched) return
+    setTesting(true)
+    const key = testKey
+    try {
+      setTest({ key, report: await onTest(check.venue) })
+    } catch (err) {
+      setTest({ key, error: err?.message || 'The test could not run.' })
+    } finally {
+      setTesting(false)
+    }
+  }
 
   function setUrl(url) {
     setDraft((d) => ({
@@ -48,7 +73,7 @@ export default function VenueForm({ open, venue, existing, onSave, onClose }) {
     setSaving(true)
     setFailure(null)
     try {
-      await onSave(check.venue)
+      await onSave(addPaused ? { ...check.venue, status: 'paused' } : check.venue)
       onClose()
     } catch (err) {
       setFailure(err?.message || 'Could not save that venue.')
@@ -79,6 +104,20 @@ export default function VenueForm({ open, venue, existing, onSave, onClose }) {
               : 'No built-in reader for this site.'}
             {reader?.note && check.matched ? ` ${reader.note}` : ''}
           </p>
+        )}
+
+        {onTest && draft.url && check.matched && !check.problemFor('url') && (
+          <div className="vform__test">
+            <Button type="button" variant="secondary" size="sm" onClick={runTest} disabled={testing || saving}>
+              {testing ? 'Testing…' : current ? 'Test again' : 'Test source'}
+            </Button>
+            <span className="vform__testhint">One read of the page, as a check would make it. Nothing is saved.</span>
+          </div>
+        )}
+        {current?.error && <p className="warn warn--stop" role="alert">{current.error}</p>}
+        {current?.report && <SourceTestReport report={current.report} readerLabel={reader?.label} />}
+        {addPaused && (
+          <p className="warn">It will be added paused, so scheduled checks don’t keep trying a page they can’t read. You can still check it by hand, or resume it later.</p>
         )}
 
         <Field
@@ -131,7 +170,7 @@ export default function VenueForm({ open, venue, existing, onSave, onClose }) {
         <div className="vform__actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : editing ? 'Save changes' : 'Add venue'}
+            {saving ? 'Saving…' : editing ? 'Save changes' : addPaused ? 'Add paused' : 'Add venue'}
           </Button>
         </div>
       </form>

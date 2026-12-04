@@ -912,6 +912,28 @@ describe('iabilet (a venue page that fans out into weekly bundles — Cinema Eur
         .toMatchObject({ date: '2026-10-02', time: '18:00', price: 20 })
     })
 
+    it('reads the bullet separator and the "Tarif" tier name (§9.98)', () => {
+      // 2026-12-04: "Vineri, 4 decembrie - 21:00 • The Thing - Tarif intreg".
+      // A fourth respelling of the separator, and the tier word changed from
+      // "Bilet" to "Tarif" in the same release. Every bundle showing dropped,
+      // Cinema Europa fell to 2 events against a floor of 3.
+      const events = iabilet.parse([{
+        url: 'https://www.iabilet.ro/bilete-cozy-winter-weekend-132962/',
+        body: fixture('iabilet-bundle-bullet.html'),
+      }], { venue })
+      // One event per film, not one per tier: "The Thing - Tarif intreg" and
+      // "The Thing - Tarif redus" are the same showing at two prices.
+      expect(events.map((e) => e.title)).toEqual([
+        'The Chronicles of Narnia: The Lion, the Witch and the Wardrobe',
+        'The Thing',
+        'The Grand Budapest Hotel',
+      ])
+      expect(events.find((e) => e.title === 'The Thing'))
+        .toMatchObject({ date: '2026-12-04', time: '21:00', price: 20 })
+      // The two season-pass rows carry no date and are not showings.
+      expect(events.some((e) => /abonament/i.test(e.title))).toBe(false)
+    })
+
     it('still reads the two older spellings', () => {
       // Accepting all three is the point: a reversion must not break this again.
       expect(iabilet.parse([bundlePage], { venue }).length).toBeGreaterThan(0)

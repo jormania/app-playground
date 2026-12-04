@@ -146,7 +146,8 @@ function toSnapshotMap(events) {
 function answeredVenues(venues) {
   var out = {};
   (venues || []).forEach(function (v) {
-    if (v && (v.status === 'ok' || v.status === 'empty')) out[v.venue] = true;
+    // A suspect partial read (MARQUEE.md §9.98) is not a full answer.
+    if (v && (v.status === 'ok' || v.status === 'empty') && !(v.health && v.health.partial)) out[v.venue] = true;
   });
   return out;
 }

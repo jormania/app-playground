@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest'
-import { runScan, loadSnapshot, saveSnapshot, loadLastScan } from './scanClient.js'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { runScan, loadSnapshot, saveSnapshot, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
 
 // The client half of the scan had no tests at all: the diff itself was covered
 // (changes.test.js), but the wiring around it — which venues count as having
@@ -107,3 +107,28 @@ describe('runScan, with a watchlist', () => {
     expect(result.changes.map((c) => c.kind)).toEqual(['tickets-opened'])
   })
 })
+
+describe('testSource and loadVenueHealth (§9.98)', () => {
+  const ok = (body) => vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => body });
+
+  it('asks the endpoint for a test with the venue, and nothing that is not the venue', async () => {
+    const fetchImpl = ok({ status: 'ok', trust: { level: 'ready' } });
+    const out = await testSource({ id: 'secret-row-id', name: 'X', url: 'https://a.ro/p', adapter: 'jsonld', notes: 'n' }, { fetchImpl });
+    expect(out.trust.level).toBe('ready');
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body);
+    expect(sent).toEqual({ mode: 'test', venue: { name: 'X', url: 'https://a.ro/p', adapter: 'jsonld', config: null, category: null } });
+  });
+
+  it('turns an error answer into an error with the server\'s message', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ message: 'No reader.' }) });
+    await expect(testSource({ url: 'https://a.ro', adapter: null }, { fetchImpl })).rejects.toThrow('No reader.');
+  });
+
+  it('history is best-effort: any failure is an empty map', async () => {
+    expect(await loadVenueHealth([], { fetchImpl: vi.fn() })).toEqual({});
+    expect(await loadVenueHealth(['https://a.ro'], { fetchImpl: vi.fn().mockRejectedValue(new Error('offline')) })).toEqual({});
+    expect(await loadVenueHealth(['https://a.ro'], { fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 500 }) })).toEqual({});
+    expect(await loadVenueHealth(['https://a.ro'], { fetchImpl: ok({ health: { 'https://a.ro': { entries: [] } } }) }))
+      .toEqual({ 'https://a.ro': { entries: [] } });
+  });
+});

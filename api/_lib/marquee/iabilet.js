@@ -192,6 +192,14 @@ function parseLdBlocks(html) {
  *    2026-08  em dash    "18:15 — Chungking Express - Bilet preț întreg"
  *    2026-09  hyphen     "18:00 - Dr. Strangelove - Bilet pret intreg"
  *    2026-09  pipe       "18:00 | Speed - Bilet pret intreg"     <- §9.90
+ *    2026-12  bullet     "21:00 • The Thing - Tarif intreg"      <- §9.98
+ *
+ *  The bullet arrived with a second change: the tier is now named "Tarif …"
+ *  rather than "Bilet …", and some rows carry no tier suffix at all. Cutting
+ *  only at "Bilet" would have read "The Thing - Tarif intreg" and "The Thing -
+ *  Tarif redus" as two films, so the cut now takes any of the tier words
+ *  iabilet has used. En dash and middle dot are accepted pre-emptively: the
+ *  next respelling should be a non-event, not another zero-event venue.
  *
  *  The pipe broke every row on the page at once and took Cinema Europa to zero
  *  events, which the health gate reported honestly as "its markup has probably
@@ -203,11 +211,15 @@ function parseLdBlocks(html) {
  *  the title is cut at the first "Bilet" rather than at a hyphen position —
  *  which also survives the occasional malformed tier text ("redus)elevi,
  *  studenti, pemsionari)") that comes after it. */
+/** Where a tariff row's title ends and its price tier begins: " - Bilet preț
+ *  întreg", " - Tarif redus", " -Bilet" with the space missing. */
+const TIER_SUFFIX = /^(.*?)\s*-\s*(?:bilet|tarif|abonament|pre[tț])(?=\s|$)/i
+
 function parseTariffName(name) {
-  const m = /^\s*[^,]+,\s*(\d{1,2})\s+(\S+)\s*[-—]\s*(\d{1,2}:\d{2})\s*[-—|]\s*(.*)$/.exec(String(name))
+  const m = /^\s*[^,]+,\s*(\d{1,2})\s+(\S+)\s*[-–—]\s*(\d{1,2}:\d{2})\s*[-–—|•·]\s*(.*)$/.exec(String(name))
   if (!m) return null
   const [, day, month, time, rest] = m
-  const titleMatch = /^(.*?)\s*-\s*[Bb]ilet\b/.exec(rest)
+  const titleMatch = TIER_SUFFIX.exec(rest)
   const title = textOf(titleMatch ? titleMatch[1] : rest)
   return { day, month, time: parseTime(time), title }
 }

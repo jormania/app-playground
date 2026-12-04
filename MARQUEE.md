@@ -4380,6 +4380,10 @@ absences at the source, not gaps in a reader:
   such field; the richer Strapi feed does, and remains unreachable. Its
   availability, once in the same list, is no longer missing — §9.71 counts the
   seats.io chart the venue's own seat picker reads.
+- **Four venues are paused or checked by hand as of 2026-12-04** — Sala Radio,
+  Teatrul Odeon, TNB and Teatrul Excelsior — each on an access control or an
+  off-page programme, not a reader defect. The evidence and decisions are in
+  §9.98; the Venues tab's **Test** button re-asks from production's network.
 - **Cinema Union read `empty`** on the day of the sweep — genuinely nothing
   upcoming listed, not a failure.
 - **CNDB serves a bot-check page instead of a poster about half the time**
@@ -4901,3 +4905,150 @@ source line `📡 Via Marquee — listed by <venue>.` (`withSourceLine`,
 Source section. A row with no synopsis used to read only "Cheapest published ticket
 N lei."; it now at least says where it came from.
 
+## 9.98 Health is a verdict, not a status code — the venue audit (2026-12-04)
+
+A full audit of the venue sources, prompted by three paused venues and a
+Venues tab that could say "not readable" but not *since when*, *how often*, or
+*what to do*. The four paused venues were looked at individually, one adapter defect was
+found and fixed, and the health model was rebuilt around the question the
+owner actually asks: **can I trust what the programme shows for this venue
+today?**
+
+### The paused venues, one by one
+
+| Venue | What answers | Cause | Fixable here? | Decision |
+|---|---|---|---|---|
+| **Sala Radio** | HTTP 200 from a dev container (150 KB, Cloudflare JSD script present); a bot check from Vercel's egress, four checks of four per its Notes | Cloudflare bot management scoring datacenter IPs (§9.86) | No — a JS challenge wants a browser, and passing it from a server is circumvention | Stay paused; check by hand, or re-test from production with the new **Test** button, which runs from Vercel's own network |
+| **Teatrul Odeon** | The page; the programme is drawn by a `projects.doimih.net` embed whose key sits in the page source (401 without it). The box office SPA's shop API needs a theatre GUID header and a session | The programme left the HTML (§9.95) | Technically yes, by calling a vendor's API with a key lifted from someone else's page. Not done — whether that is authorised is the owner's call, and the theatre is the one to ask | Stay paused; check by hand |
+| **TNB** | TCP reset on every path, `robots.txt` included | Refused at transport level from datacenter IPs | No | Stay paused; check by hand |
+| **Teatrul Excelsior** | Queue-it redirect on every path, `robots.txt` included (§9.97) | Blanket bot protection, no second source | No | Stay paused; check by hand |
+
+No venue's status was changed by this audit. One probe was not made: a call to
+Odeon's box-office API using the shop's own session header was stopped before
+it went out, as access the theatre had not offered. It stays unmade.
+
+### The defect: Cinema Europa read 2 of 17
+
+iabilet's weekend bundles changed their tariff rows from
+`21:00 - The Thing - Bilet` to `21:00 • The Thing - Tarif intreg`. `parseTariffName`
+knew one separator and two tier words, so every bundle with the new template
+read only its stragglers. Live: **2 events before, 17 after**. The separator
+class is now `[-–—|•·]`, the tier suffix takes `bilet|tarif|abonament|preț`, and
+a fixture cut from the live page pins it (`iabilet-bundle-bullet.html`).
+
+It reached the owner as *"Only 2 events could be read, fewer than the 3 this
+venue normally lists"* — caught, but only because 2 happened to sit under a
+floor of 3. Had the template change left three rows readable, a venue that
+answered 200 and parsed *something* would have looked healthy. That gap, a
+read far below the venue's own usual count, is what the partial verdict below
+closes.
+
+### Kinds, verdicts and the partial read
+
+`scan.js` statuses are unchanged (`ok`, `empty`, `parser-broken`, `throttled`,
+`unreachable`, `unsupported`) — Notion, the diff and the service worker all key
+on them. Beside the status every result now carries:
+
+- **`kind`** (`health.js` KIND) — *why*, from the evidence: `bot-check`,
+  `waiting-room`, `rate-limited`, `access-denied`, `redirect-loop`, `not-found`,
+  `server-error`, `timeout`, `dns`, `connection`, `tls`, `js-rendered`,
+  `malformed-feed`, `parser`, `below-floor`, `no-dates`, `empty`, `unsupported`,
+  `skipped`. A redirect loop with no queue host is no longer called a waiting
+  room. Malformed JSON from a feed used to read as "unreachable"; it is now
+  `parser-broken`/`malformed-feed` (or `unreachable` when the "feed" was an HTML
+  error page). A page whose programme is mounted by a widget script or a
+  framework shell is named `js-rendered`, with the widget's host and never its
+  key.
+- **`health`** (`judge(result, record)`) — a **verdict** against the venue's own
+  history: `healthy`, `healthy-empty`, `partial`, `field-loss`, `blocked`,
+  `rate-limited`, `js-only`, `network`, `parser`, `unsupported`, `skipped`.
+  - **Partial** needs three earlier good reads with a median of at least 8, and
+    today under 35 % of it. That is what Europa's 2-of-17 would have tripped.
+    Small venues and new ones are never called partial: a quiet week is not a
+    regression.
+  - **Field loss** needs a field (time, poster, price, link) at ≥ 80 % before and
+    ≤ 20 % now, over at least five events — a template change that keeps titles
+    and drops times.
+  - **Healthy-empty** with a history says "usually lists about N", so an empty
+    read of a busy venue is visible as unusual without being called broken.
+- **The invalid-date gate.** More than half the rows carrying unparseable dates
+  is `parser-broken`/`no-dates`, not a short programme.
+
+**A partial read does not count as an answer.** It is excluded from the
+answered set in all four places that compute one (`scanClient.js`, `notify.js`,
+`marquee-sw.js`, `serverScan`), so the events it missed are carried, not
+reported as cancelled.
+
+### History, in KV, bounded
+
+`marquee:health` (Upstash, same store as the detail cache) keeps the last **10**
+checks per venue, keyed by host + path, pruned after **120 days**. Each entry:
+time, status, kind, verdict, HTTP status, event count, field coverage, duration,
+request count, reader. Not in Notes (the owner's field) and not in a new
+endpoint: it rides `api/marquee-scan.js` as `mode: 'health'`. Only the
+scheduled scan and an app-initiated check with `record: true` write it; a test
+never does.
+
+### Last Checked now means "last read"
+
+Notion's field description always said it; the code wrote it on failures too.
+Now a failure leaves Last Checked alone and dates itself inside Last Result —
+`not read on 2026-12-04 — The site answered with a bot check.` — so "last
+worked" and "last tried" are both on the row. Rows written before this keep
+their old values; the Venues tab prefers the history's `lastOkAt` when it has
+one.
+
+### Backoff and one retry
+
+- **Backoff (scheduled scan only).** After 3 consecutive *access* refusals
+  (bot check, waiting room, access denied, connection reset, redirect loop) the
+  nightly scan stops asking for 2, then 4, then 7 days, and writes
+  `not tried on … — refused on the last N checks (…); the scheduled check will
+  ask again on DATE`. A manual check from the app always tries. This is the
+  "don't knock on a bot check every night" rule; it is not a status change and
+  never pauses anything.
+- **One retry for a transient failure** (timeout, 5xx, network, DNS), at the end
+  of the run, only if the start budget remains and nothing was truncated. **A
+  429 is never retried** in the same run.
+
+### Test source
+
+`POST /api/marquee-scan {mode:'test', venue}` — one bounded read: no store, ten
+seconds, at most three detail pages, no enrichment, nothing written. Returns
+the request trace, the schema.org blocks found, the parsed/upcoming counts,
+field coverage, five sample events and a trust level (`ready` / `uncertain` /
+`no`) with its reasons. In the app:
+
+- **Add/Edit venue → Test source**, once a reader matches the URL. The result is
+  tied to the URL it was run on. A **new** venue that tests `no` is added
+  **paused**, and the button says so; an edited venue is never paused by a test.
+- **Venues → Test** on every row with a reader. Because it runs on Vercel, it
+  answers the question a dev machine cannot: is this venue readable *from
+  production's network*.
+
+### The Venues tab as a dashboard
+
+Each row answers: is it monitored, when did it last work, what happened last
+time, is there anything to do, where is the official page. A summary line
+counts monitored / paused / checked-by-hand / needs-attention; a failing venue
+gets a coloured edge, a streak chip ("3× in a row"), and a sentence saying its
+showings are **left off the programme until a check reads it again, and nothing
+of it is reported as cancelled meanwhile**. A "Recent checks" disclosure shows
+the history. The generic schema.org reader is labelled as such.
+
+**Checked by hand.** A paused venue has a **Checked today** action that writes
+`checked by hand on DATE` to Last Result — no schema change, since nothing else
+writes that field while a venue is paused. That is the whole manual fallback:
+Marquee records that you looked, links you to the page, and does not become an
+event-entry form.
+
+### Left alone on purpose
+
+- No browser automation, proxy, or new dependency. Every venue that fails here
+  fails on an access control, and the fix for those is a browser on a
+  residential IP — circumvention by another name.
+- The Notion schema is unchanged.
+- `cndb` still accepts archive season URLs (`/calendar/2026-2027/`) as well as
+  the rolling `/calendar/`; the adapter note says to use the latter. Narrowing
+  the host match would break any row already saved with a season URL, so it is
+  left as a note.

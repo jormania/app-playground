@@ -89,8 +89,12 @@ async function patchVenue(token, pageId, properties) {
  *  Last Result, nothing else. Best-effort from the caller's side: one venue's
  *  Notion write failing must never stop the rest of the scheduled check. */
 export async function writeScanResult(token, pageId, { checkedAt, result }) {
+  // No date, no write to the date (§9.98): a check that did not read the
+  // venue leaves Last Checked on the last read that did, and says in Last
+  // Result when it tried. Sending `date: null` here would erase the only
+  // record of when the venue last worked.
   await patchVenue(token, pageId, {
-    'Last Checked': { date: checkedAt ? { start: checkedAt } : null },
+    ...(checkedAt ? { 'Last Checked': { date: { start: checkedAt } } } : {}),
     'Last Result': richText(result),
   })
 }

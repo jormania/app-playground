@@ -265,7 +265,7 @@ export function createFixtureClient() {
     },
 
     async recordScan(id, { checkedAt, result }) {
-      venues = venues.map((v) => (v.id === id ? { ...v, lastChecked: checkedAt, lastResult: result } : v))
+      venues = venues.map((v) => (v.id === id ? { ...v, lastChecked: checkedAt ?? v.lastChecked, lastResult: result } : v))
       return { ...venues.find((v) => v.id === id) }
     },
 

@@ -84,10 +84,17 @@ describe('narrow patches', () => {
     expect(statusProps('nonsense')[PROP.status].select).toEqual({ name: 'active' })
   })
 
-  it('scanResultProps touches only the scan columns, and clears a missing date', () => {
-    const props = scanResultProps({ checkedAt: null, result: '' })
+  it('scanResultProps touches only the scan columns', () => {
+    const props = scanResultProps({ checkedAt: '2026-12-04', result: '17 events' })
     expect(Object.keys(props).sort()).toEqual([PROP.lastChecked, PROP.lastResult].sort())
-    expect(props[PROP.lastChecked].date).toBeNull()
+    expect(props[PROP.lastChecked].date).toEqual({ start: '2026-12-04' })
+  })
+
+  it('a check that did not read the venue never touches Last Checked (§9.98)', () => {
+    // It used to write `date: null` — or today's date, from a failed scan —
+    // over the only record of when the venue last actually worked.
+    const props = scanResultProps({ checkedAt: null, result: 'not read on 2026-12-04 — bot check' })
+    expect(Object.keys(props)).toEqual([PROP.lastResult])
   })
 })
 

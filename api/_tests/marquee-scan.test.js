@@ -122,3 +122,67 @@ describe('?mode=cron — the manual diagnostic for the scheduled check', () => {
     expect(res.body.message).toMatch(/at least one venue/)
   })
 })
+
+// §9.98 — "Test source" before a venue is saved, and its history afterwards.
+describe('marquee-scan: mode=test and mode=health', () => {
+  const post = async (body) => {
+    const res = makeRes()
+    await handler({ method: 'POST', headers: { origin: 'http://localhost' }, body: JSON.stringify(body) }, res)
+    return res
+  }
+
+  it('tests a generic JSON-LD page and says plainly what it found', async () => {
+    const now = new Date()
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => eventPage(now), json: async () => ({}),
+    })))
+    const res = await post({ mode: 'test', venue: { url: 'https://example.com/a', adapter: 'jsonld', category: 'concert' } })
+    vi.unstubAllGlobals()
+    expect(res.statusCode).toBe(200)
+    expect(res.body.reader).toMatchObject({ id: 'jsonld', generic: true })
+    expect(res.body.structured).toEqual({ ldBlocks: 2, ldEvents: 2 })
+    expect(res.body.events).toBe(2)
+    expect(res.body.samples.map((s) => s.title)).toEqual(['Soon', 'Later'])
+    expect(res.body.trace[0]).toMatchObject({ status: 200, contentType: 'text/html' })
+    // Two events is too few to call a reader proven.
+    expect(res.body.trust.level).toBe('uncertain')
+  })
+
+  it('a generic reader on a page with no Events is not presented as working', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => `<html>${'<p>Programul nostru</p>'.repeat(60)}</html>`, json: async () => ({}),
+    })))
+    const res = await post({ mode: 'test', venue: { url: 'https://example.com/a', adapter: 'jsonld' } })
+    vi.unstubAllGlobals()
+    expect(res.body.structured).toEqual({ ldBlocks: 0, ldEvents: 0 })
+    expect(res.body.status).toBe('parser-broken')
+    expect(res.body.trust.level).toBe('no')
+  })
+
+  it('a failed test reports its kind and HTTP status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, headers: { get: () => 'text/html' }, text: async () => '' })))
+    const res = await post({ mode: 'test', venue: { url: 'https://example.com/gone', adapter: 'jsonld' } })
+    vi.unstubAllGlobals()
+    expect(res.body).toMatchObject({ status: 'unreachable', kind: 'not-found', http: 404 })
+    expect(res.body.trust.level).toBe('no')
+  })
+
+  it('a test needs a URL and a reader', async () => {
+    const res = await post({ mode: 'test', venue: { url: '' } })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('every scan result carries a health verdict', async () => {
+    const now = new Date()
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => eventPage(now), json: async () => ({}) })))
+    const res = await post({ venues: [{ id: 'h', name: 'Hall', url: 'https://example.com/b', adapter: 'jsonld', category: 'concert' }] })
+    vi.unstubAllGlobals()
+    expect(res.body.venues[0].health).toMatchObject({ verdict: 'healthy', partial: false })
+  })
+
+  it('health answers only for the URLs asked about', async () => {
+    const res = await post({ mode: 'health', urls: ['https://example.com/b'] })
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toHaveProperty('health')
+  })
+})

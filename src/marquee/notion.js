@@ -111,10 +111,15 @@ export function statusProps(status) {
   return { [PROP.status]: { select: selectOf(status, STATUSES) ?? { name: 'active' } } }
 }
 
-/** What a scan writes back, and nothing else. */
+/** What a scan writes back, and nothing else.
+ *
+ *  `checkedAt` is passed only for a check that actually READ the venue
+ *  (§9.98) — Last Checked's own Notion description is "when a scan last
+ *  succeeded". A failed check omits it and the column keeps its last real
+ *  date; it is never nulled, which would erase when the venue last worked. */
 export function scanResultProps({ checkedAt, result }) {
   return {
-    [PROP.lastChecked]: { date: checkedAt ? { start: checkedAt } : null },
+    ...(checkedAt ? { [PROP.lastChecked]: { date: { start: checkedAt } } } : {}),
     [PROP.lastResult]: { rich_text: richText(result) },
   }
 }
