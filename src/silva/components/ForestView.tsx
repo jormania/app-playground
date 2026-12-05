@@ -50,6 +50,8 @@ export interface ForestViewProps {
   onRelease: (id: string) => void
   onDelete: (id: string) => void
   onCutting?: (thing: Thing, body: string) => void
+  /** Edit's "Add a photo" — absent, the button is not offered. */
+  onAttachPhoto?: (id: string, file: File) => void
   onSeen: (id: string) => void
   onMakePath: (fromId: string, toId: string, why: string) => void
   showGraph?: boolean
@@ -71,7 +73,7 @@ export interface ForestViewProps {
  */
 export function ForestView({
   things, sources, loci, paths, vectorsById, seen, opened, previews, filter, onFilterChange,
-  selectedId, onOpen, onVisit, onEdit, onRelease, onDelete, onCutting, onSeen, onMakePath, showGraph = true,
+  selectedId, onOpen, onVisit, onEdit, onRelease, onDelete, onCutting, onAttachPhoto, onSeen, onMakePath, showGraph = true,
 }: ForestViewProps) {
   const [mode, setModeState] = useState<ForestMode>(() => readMode())
   const [sort, setSortState] = useState<LibrarySort>(() => readSort())
@@ -139,6 +141,7 @@ export function ForestView({
         onRelease={onRelease}
         onDelete={onDelete}
         onCutting={onCutting}
+        onAttachPhoto={onAttachPhoto}
         cuttings={cuttingsFrom(thing, things)}
         onSeen={onSeen}
         allSources={sources}

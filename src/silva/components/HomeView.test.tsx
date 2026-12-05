@@ -96,3 +96,16 @@ describe('From further back', () => {
     expect(again[0].id).not.toBe(shown.id)
   })
 })
+
+describe('Planting a photo from Today', () => {
+  it('hands the chosen picture on, and lets the gallery be chosen (no forced camera)', async () => {
+    const user = userEvent.setup()
+    const onPhoto = vi.fn()
+    renderHome([], { onPhoto })
+    const input = screen.getByLabelText('Plant a photo') as HTMLInputElement
+    expect(input.hasAttribute('capture')).toBe(false)
+    const file = new File(['x'], 'page.jpg', { type: 'image/jpeg' })
+    await user.upload(input, file)
+    expect(onPhoto).toHaveBeenCalledWith(file)
+  })
+})

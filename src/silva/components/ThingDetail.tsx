@@ -35,6 +35,8 @@ export interface ThingDetailProps {
   onRelease: (id: string) => void
   onDelete: (id: string) => void
   onCutting: (thing: Thing, body: string) => void
+  /** Edit's "Add a photo" — absent, the button is not offered. */
+  onAttachPhoto?: (id: string, file: File) => void
   onSeen: (id: string) => void
   onMakePath: (fromId: string, toId: string, why: string) => void
   onImageExpired: (id: string) => void
@@ -56,7 +58,7 @@ export interface ThingDetailProps {
 export function ThingDetail(props: ThingDetailProps) {
   const {
     thing, things, sources, loci, paths, vectorsById, previews, opened, capabilities, allTags, showGraph,
-    onClose, onOpenThing, onVisit, onEdit, onRelease, onDelete, onCutting, onSeen, onMakePath, onImageExpired,
+    onClose, onOpenThing, onVisit, onEdit, onRelease, onDelete, onCutting, onAttachPhoto, onSeen, onMakePath, onImageExpired,
     onBrowseDomain,
   } = props
   const headingId = useId()
@@ -133,6 +135,7 @@ export function ThingDetail(props: ThingDetailProps) {
           onRelease={onRelease}
           onDelete={onDelete}
           onCutting={onCutting}
+          onAttachPhoto={onAttachPhoto}
           cuttings={cuttingsFrom(thing, things)}
           onSeen={onSeen}
           allSources={sources}

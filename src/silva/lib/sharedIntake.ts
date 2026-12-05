@@ -220,6 +220,43 @@ export function parseSharedIntake(search: string): SharedIntake | null {
 }
 
 /**
+ * Images shared into Silva, waiting where the service worker put them.
+ *
+ * A share carrying files has to be a POST (Web Share Target), and Silva has
+ * no server function to receive one — the serverless budget is full, and
+ * this is not worth a function. So `public/silva-sw.js` answers the POST on
+ * the device itself: it files each image in its own cache under
+ * `/silva-share-inbox/<inbox>-<n>` and redirects here with
+ * `?shared-images=<count>&inbox=<inbox>` (plus any text, title and url the
+ * share also carried, which the ordinary parser above reads as before).
+ */
+export interface SharedImages {
+  inbox: string
+  count: number
+}
+
+export const SHARE_INBOX_PATH = '/silva-share-inbox/'
+const MAX_SHARED_IMAGES = 10
+
+export function parseSharedImages(search: string): SharedImages | null {
+  let params: URLSearchParams
+  try {
+    params = new URLSearchParams(search)
+  } catch {
+    return null
+  }
+  const inbox = params.get('inbox') || ''
+  const count = Number(params.get('shared-images'))
+  if (!/^[0-9a-z]{1,32}$/i.test(inbox) || !Number.isInteger(count) || count < 1) return null
+  return { inbox, count: Math.min(count, MAX_SHARED_IMAGES) }
+}
+
+/** Where the service worker filed shared image `n` of an inbox. */
+export function sharedImageKey(inbox: string, n: number): string {
+  return `${SHARE_INBOX_PATH}${inbox}-${n}`
+}
+
+/**
  * The URL to replace the current one with once a share has been taken in, so a
  * refresh doesn't re-add what you already captured. Keeps the path and hash,
  * drops the whole query — Silva has no other query parameters to preserve.

@@ -165,13 +165,15 @@ export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, s
          *  no way to create one; a picture of a page is a legitimate thing,
          *  deliberately not OCR'd (SILVA.md "Intake"). */}
         <Button className={styles.actionButton} size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
-          {busy ? 'Adding the photo…' : 'Photograph a page'}
+          {busy ? 'Adding the photo…' : 'Add a photo'}
         </Button>
         <input
           ref={fileRef}
           type="file"
           accept="image/*"
-          capture="environment"
+          // No `capture`: with it, Android went straight to the camera and
+          // a screenshot or a photo already taken could not be chosen at
+          // all. Without it the phone offers camera and gallery both.
           className={styles.fileInput}
           onChange={(e) => {
             const file = e.target.files?.[0]

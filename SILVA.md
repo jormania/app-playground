@@ -659,8 +659,32 @@ Four lanes into the understory:
    parameters *out* of the cache, so the cache no longer grows by a whole
    page copy per link shared (`public/silva-sw.js`).
    easiest to write is while you still remember why you shared it.
-4. **Photograph a page** — a picture of a physical book's page, kept as an
-   Image thing. Deliberately *not* OCR'd in v1: an image is a legitimate thing.
+4. **Add a photo** (formerly "Photograph a page") — a picture of a book's
+   page, a screenshot, anything, kept as an Image thing. Deliberately *not*
+   OCR'd by default: an image is a legitimate thing.
+
+   Three ways in (December 2026), all through the same `handlePhoto`:
+   **Photo** beside Plant on Today; **Add a photo** in the Nursery; and
+   **sharing an image to Silva** from any app. None of the file inputs sets
+   `capture`, which on Android went straight to the camera and made a photo
+   already taken impossible to choose; without it the phone offers camera
+   and gallery both. Edit also has **Add a photo / Replace the photo**, which
+   attaches a picture to a thing that already exists (`attachPhotoToThing`,
+   through `store.attachPhoto`; never transcribed — the thing has its words).
+
+   *Sharing images without a function.* A share carrying files must be a
+   POST, so the manifest's `share_target` is now POST/multipart with an
+   `image` file param, aimed at `/silva-react.html?share-target=1` — inside
+   the worker's scope. `public/silva-sw.js` answers that POST on the device:
+   it files each image in its own cache under `/silva-share-inbox/<inbox>-<n>`
+   and redirects (303) to `?shared-images=<n>&inbox=<inbox>` plus any text,
+   title and url, so text shares arrive on exactly the query they always did
+   and `parseSharedIntake` is unchanged. The app (`parseSharedImages`,
+   `takeSharedImages`) reads each file out of the cache, deletes it, and
+   hands it to `handlePhoto` once the forest has loaded. No serverless
+   function; the budget stays at 12. The one cost: a share now needs the
+   worker. Without it (never opened, or site data cleared) Vercel answers the
+   POST with 405 — opening Silva once installs the worker again.
 
    Downscaled by `shared/photo.ts`, then through the existing
    `api/notion-upload` relay — no new function. Without a token the blob goes

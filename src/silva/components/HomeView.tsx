@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Button } from '../../ds'
 import { readJson, writeJson } from '../../shared/storage'
 import type { Thing } from '../lib/notion'
@@ -35,6 +35,10 @@ export interface HomeViewProps {
   /** Things already on screen above Today (the provocation), left out of
    *  "From further back" so the same one is never offered twice. */
   alsoShown?: string[]
+  /** A photo planted from Today — camera or gallery — straight into the
+   *  Nursery, the same lane as the Nursery's own "Add a photo". */
+  onPhoto?: (file: File) => void
+  photoBusy?: boolean
 }
 
 /**
@@ -53,8 +57,10 @@ export interface HomeViewProps {
 export function HomeView({
   things, sources, seen, opened, previews, vectorsById, showWalk, nurseryCount, renderPlate,
   onCapture, onOpen, onVisit, onGo, onBrowseDomain, onBrowseUnopened, alsoShown = NOTHING_SHOWN,
+  onPhoto, photoBusy = false,
 }: HomeViewProps) {
   const [draft, setDraft] = useState('')
+  const photoRef = useRef<HTMLInputElement>(null)
   const [guideDismissed, setGuideDismissed] = useState(() => readJson<boolean>(GUIDE_KEY, false))
 
   const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources])
@@ -118,6 +124,25 @@ export function HomeView({
             enterKeyHint="done"
           />
           <Button type="submit" size="sm" disabled={!draft.trim()}>Plant</Button>
+          {onPhoto && (
+            <>
+              <Button type="button" size="sm" variant="outline" disabled={photoBusy} onClick={() => photoRef.current?.click()}>
+                {photoBusy ? 'Adding…' : 'Photo'}
+              </Button>
+              <input
+                ref={photoRef}
+                type="file"
+                accept="image/*"
+                className={styles.fileInput}
+                aria-label="Plant a photo"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) onPhoto(file)
+                }}
+              />
+            </>
+          )}
         </div>
         <p className={styles.captureHint}>
           It goes to the Nursery to wait for you.{' '}
