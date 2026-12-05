@@ -118,6 +118,25 @@ function trimDanglingJoiner(prose: string): string {
 }
 
 /**
+ * A share sheet's own label for the link, split off the end of the text.
+ *
+ * Sharing a highlighted passage from a phone's browser can send the quote
+ * followed by a line reading "Including link: https://…". That line is the
+ * share sheet describing itself, not part of the passage, and when the page
+ * address also arrived in its own field it was kept in the body for good —
+ * printed under the quote on every card. Only this exact label, only at the
+ * very end, and only before a single URL; anything else is left as written.
+ */
+const INCLUDING_LINK = /\s*Including link:\s*(https?:\/\/\S+)\s*$/i
+
+function splitIncludingLink(text: string): { prose: string; url: string } | null {
+  const match = INCLUDING_LINK.exec(text)
+  if (!match) return null
+  const prose = text.slice(0, match.index).trim()
+  return prose ? { prose, url: trimSentencePunctuation(match[1]) } : null
+}
+
+/**
  * Reads a share out of a query string, or returns null when there isn't one.
  *
  * Share sheets are inconsistent about which field carries what — several
@@ -134,8 +153,13 @@ export function parseSharedIntake(search: string): SharedIntake | null {
     return null
   }
 
-  const text = (params.get(TEXT) || '').trim()
-  const url = (params.get(URL_PARAM) || '').trim()
+  const rawText = (params.get(TEXT) || '').trim()
+  const labelled = splitIncludingLink(rawText)
+  const text = labelled ? labelled.prose : rawText
+  // The labelled link is the page only when the share sent no address of
+  // its own; when it did, that one is the article and this is often just
+  // the site's front page.
+  const url = (params.get(URL_PARAM) || '').trim() || labelled?.url || ''
   const title = (params.get(TITLE) || '').trim()
 
   if (!text && !url && !title) return null

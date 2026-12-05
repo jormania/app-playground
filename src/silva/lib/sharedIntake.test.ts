@@ -157,4 +157,27 @@ describe('urlWithoutShare', () => {
   it('returns the input unchanged when it cannot be parsed', () => {
     expect(urlWithoutShare('not a url')).toBe('not a url')
   })
+
+  // A highlighted passage shared from a phone's browser arrived as the quote
+  // plus "Including link: <front page>", with the article in `url` — and the
+  // label line stayed in the passage for good.
+  describe('the share sheet\'s "Including link:" line', () => {
+    const quote = '"Attention, taken to its highest degree, is the same thing as prayer,"'
+    const share = (extra: string) =>
+      '?' + new URLSearchParams({ text: `${quote}\n\nIncluding link: https://www.themarginalian.org/`, ...(extra ? { url: extra } : {}) }).toString()
+
+    it('is dropped, keeping the address the share sent on its own', () => {
+      expect(parseSharedIntake(share('https://www.themarginalian.org/2022/12/01/d-h-lawrence-divination-attention/')))
+        .toEqual({ body: quote, locator: 'https://www.themarginalian.org/2022/12/01/d-h-lawrence-divination-attention/' })
+    })
+
+    it('gives up its address when the share sent none', () => {
+      expect(parseSharedIntake(share(''))).toEqual({ body: quote, locator: 'https://www.themarginalian.org/' })
+    })
+
+    it('is left alone in the middle of your own words', () => {
+      const text = 'Including link: https://a.example/ was the label, and I kept writing after it'
+      expect(parseSharedIntake('?' + new URLSearchParams({ text }).toString())?.body).toBe(text)
+    })
+  })
 })
