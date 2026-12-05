@@ -1992,6 +1992,21 @@ Coming Soon flip branches inside the loop (their resolvers have their own tests)
 journal-dramatize pass. Still open: `clickdeck-studio-search` and `steam-search` (non-hltb
 modes), one per run, `clickdeck-studio-search.js` next.
 
+**`api/clickdeck-studio-search.js` done 2026-12-05**: `api/_tests/clickdeck-studio-search.test.js`, 23
+tests, real `_shared.js` guards and `_lib` resolvers, with `fetch` routed by URL and the
+politeness delays (fake timers, pinned clock) stubbed. Gates: 405, origin 403, the 429 on the
+21st call, 400 for a missing/empty/non-array studio list or bad JSON, string body parsed.
+Search: raw plus quoted term, nameless studios skipped, nothing found means no appdetails call,
+a failed search page as empty, dedupe by appid with quoted hits first, `excludeAppIds`, the
+15-hit cap, first studio wins an appid. Verification: accent/case/suffix-insensitive developer
+match, publisher and `steamDeveloper` alias, a weak containment match refused, non-`game` types
+and failed appdetails dropped, the 20-year filter by date and by bare year, Coming Soon never aged
+out and "To be announced" as TBA, the candidate's shape (price in dollars, tier, header-image
+fallback, review summary), reviews fetched for released games only; a network error as a 502, a
+non-OK appdetails call skipped. Four hand-made breakages (origin gate, appid dedupe, 20-year
+filter, type filter) each turned a test red. Handler untouched. Still open: `steam-search`
+(non-hltb modes), the last one, `steam-search.js` next.
+
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
 **Impact:** none visible. A branch list someone can read.
