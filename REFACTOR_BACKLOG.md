@@ -2182,6 +2182,14 @@ the way R-004's did. That is the main cost of the item: each conversion needs it
 own test first. **One app per run**, and take Cabinet first — it is the smallest
 and its header already admits the copy.
 
+**Cabinet done 2026-12-05**: `src/cabinet/lib/storage.test.js` (8 tests: defaults,
+round trips under `cabinet:`, the opened-stats count, corrupt JSON, a throwing
+`setItem`/`getItem`) written first and green against the old copy, then
+`read`/`write` became one-line wrappers over `readJson`/`writeJson`; the same 8 stay
+green. The `'null'` difference does not bite here: no Cabinet key ever stores a
+literal `null` (`order` is only saved as an array). Still open: Tempo, Yoru and Law of
+the Day, one per run, **Tempo next**.
+
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 
 **Impact:** none visible. The cleanest duplicate in the repo: twelve lines and a
