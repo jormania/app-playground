@@ -286,10 +286,11 @@ export function filterThings(things: Thing[], filter: LibraryFilter, ctx: Librar
 export type LibrarySort = 'recent' | 'oldest' | 'unvisited' | 'title'
 
 export const SORTS: { value: LibrarySort; label: string }[] = [
-  { value: 'recent', label: 'Kept most recently' },
-  { value: 'oldest', label: 'Kept longest ago' },
-  { value: 'unvisited', label: 'Longest unvisited' },
-  { value: 'title', label: 'By title' },
+  // Short enough to read whole in a phone's sort box beside the layouts.
+  { value: 'recent', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+  { value: 'unvisited', label: 'Least visited' },
+  { value: 'title', label: 'A to Z' },
 ]
 
 /** When a thing was last looked at or opened, falling back to when it was

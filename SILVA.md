@@ -414,7 +414,11 @@ the thread*. Kinds and roots appear only once there is something to refine;
 listing a kind with no question is the Forest's job. With nothing typed,
 Forage offers three kept things to start from, the same all day (seeded by
 the date, like the walk), and only things it has read, so each can be
-followed. Results are always a ranked list, whatever the Forest's layout. The header names the Map as *Map*, not the
+followed. Results are always a ranked list, whatever the Forest's layout. Forage's kind chips count *the results*
+(how many each kind would leave), not the collection, which is the
+Forest's count; the thread is held as ids, so an edit shows in it and a
+thing released meanwhile drops out. The Forest's orders are named short
+(*Newest, Oldest, Least visited, A to Z*) so a phone shows them whole. The header names the Map as *Map*, not the
 sub-view, matching its tab; the switch below names the sub-view.
 The fade is on the capture, never on its buttons: a whole row at 40% opacity
 read as disabled, with Keep looking untappable on exactly the things closest

@@ -63,9 +63,10 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
   const [vectors, setVectors] = useState<Map<string, Float32Array>>(vectorsById)
   const [query, setQuery] = useState(initialQuery)
   const [group, setGroup] = useState<KindGroup>('all')
-  /** The things followed by "More like this", oldest first. The last is
-   *  the question now; earlier ones are the way back. */
-  const [trail, setTrail] = useState<Thing[]>([])
+  /** The ids followed by "More like this", oldest first. The last is the
+   *  question now; earlier ones are the way back. Ids, not things, so an
+   *  edit shows and a thing released meanwhile drops out of the trail. */
+  const [trailIds, setTrailIds] = useState<string[]>([])
   const [sourceFilter, setSourceFilter] = useState<string | null>(null)
   const [queryVector, setQueryVector] = useState<Float32Array | null>(null)
   const [modelError, setModelError] = useState('')
@@ -131,21 +132,28 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
     }
   }, [query, phase])
 
-  const counts = useMemo(() => groupCounts(forageable), [forageable])
   const kindFilter = group !== 'all'
-  const faceted = filterBySource(kindFilter ? forageable.filter((t) => kindGroupOf(t) === group) : forageable, sourceFilter)
   const q = query.trim()
+  const byId = useMemo(() => new Map(forageable.map((t) => [t.id, t])), [forageable])
+  const trail = trailIds.map((id) => byId.get(id)).filter((t): t is Thing => Boolean(t))
   const origin = trail.length > 0 ? trail[trail.length - 1] : null
 
-  const searched: SearchResult[] = q && !origin
-    ? combineResults(query, faceted, queryVector, vectors, sourceById, (thing) => {
-      const preview = previewFor(thing, previews)
-      return [...(thing.tags ?? []), preview?.title ?? '', preview?.description ?? '', preview?.siteName ?? ''].join(' ')
-    })
-    : []
-  const { withWords, byMeaning } = splitByWords(searched)
-  const near: SearchResult[] = origin ? nearTo(origin, faceted, vectors) : []
-  const found = origin ? near.length : searched.length
+  // Matched across every kind first, so the kind chips can count what was
+  // found (a refine step says how much each kind would leave), then cut.
+  const rooted = filterBySource(forageable, sourceFilter)
+  const unrefined: SearchResult[] = origin
+    ? nearTo(origin, rooted, vectors)
+    : q
+      ? combineResults(query, rooted, queryVector, vectors, sourceById, (thing) => {
+        const preview = previewFor(thing, previews)
+        return [...(thing.tags ?? []), preview?.title ?? '', preview?.description ?? '', preview?.siteName ?? ''].join(' ')
+      })
+      : []
+  const counts = groupCounts(unrefined.map((r) => r.thing))
+  const refined = kindFilter ? unrefined.filter((r) => kindGroupOf(r.thing) === group) : unrefined
+  const { withWords, byMeaning } = splitByWords(origin ? [] : refined)
+  const near = origin ? refined : []
+  const found = refined.length
 
   const keptThings = useMemo(() => forageable.filter((t) => t.state === 'Kept'), [forageable])
   const today = new Date().toLocaleDateString('en-CA')
@@ -164,16 +172,16 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
 
   function typeQuery(next: string) {
     setQuery(next)
-    if (trail.length) setTrail([])
+    if (trailIds.length) setTrailIds([])
   }
   function follow(thing: Thing) {
-    setTrail((prev) => [...prev, thing])
+    setTrailIds((prev) => [...prev, thing.id])
     setQuery('')
     window.scrollTo?.({ top: 0 })
   }
   function clearAll() {
     setQuery('')
-    setTrail([])
+    setTrailIds([])
     setGroup('all')
     setSourceFilter(null)
   }
@@ -247,12 +255,12 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
             <p className={styles.threadTitle}>{titleFor(origin)}</p>
             <p className={find.status}>
               {trail.length > 1 && (
-                <button type="button" className={find.textLink} onClick={() => setTrail((prev) => prev.slice(0, -1))}>
-                  Back to {titleFor(trail[trail.length - 2]).slice(0, 40)}
+                <button type="button" className={find.textLink} onClick={() => setTrailIds(trail.slice(0, -1).map((t) => t.id))}>
+                  Back to {shorten(titleFor(trail[trail.length - 2]), 40)}
                 </button>
               )}
               <button type="button" className={find.textLink} onClick={() => onOpen?.(origin.id)}>Open it</button>
-              <button type="button" className={find.textLink} onClick={() => setTrail([])}>End the thread</button>
+              <button type="button" className={find.textLink} onClick={() => setTrailIds([])}>End the thread</button>
             </p>
           </div>
         )}
@@ -319,7 +327,7 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
                 {starts.map((thing) => renderResult({ thing, matchType: 'semantic', score: 1 }))}
               </ul>
             </section>
-          ) : phase !== 'ready' ? (
+          ) : phase !== 'ready' && !modelError ? (
             <p className={styles.sectionNote}>Starting points appear here once Forage has read your collection.</p>
           ) : null}
           {onBrowseAll && (
@@ -360,4 +368,12 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
       ) : null}
     </div>
   )
+}
+
+/** A title cut at a word, with an ellipsis, for a one-line link. */
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,.;:—–-]+$/, '')}…`
 }

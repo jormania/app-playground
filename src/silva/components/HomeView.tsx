@@ -119,7 +119,7 @@ export function HomeView({
             className={styles.captureInput}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="A link, a line, a thought"
+            placeholder="A link or a line"
             autoComplete="off"
             enterKeyHint="done"
           />

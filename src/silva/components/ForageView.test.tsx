@@ -225,3 +225,16 @@ describe('Forage, apart from the Forest', () => {
     expect(screen.queryByRole('button', { name: 'More like this' })).toBeNull()
   })
 })
+
+describe('Forage, refining what was found', () => {
+  it('counts each kind among the results, not across the whole collection', async () => {
+    renderView([
+      thing('q1', { kind: 'Question', body: 'a tram question?' }),
+      thing('p1', { kind: 'Passage', body: 'a tram passage' }),
+      thing('p2', { kind: 'Passage', body: 'nothing to do with it' }),
+    ])
+    await userEvent.type(screen.getByRole('searchbox'), 'tram')
+    const kinds = within(screen.getByRole('group', { name: 'Kind' })).getAllByRole('button').map((b) => b.textContent)
+    expect(kinds).toEqual(['Everything2', 'Passages1', 'Questions1'])
+  })
+})

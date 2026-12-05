@@ -33,7 +33,7 @@
   gap: var(--space-xs);
 }
 
-.sortLabel { display: block; flex: 1 1 0; min-width: 0; }
+.sortLabel { display: block; flex: 1 1 0; min-width: 0; max-width: 220px; }
 .sortLabel select { width: 100%; }
 
 /* Sized to its three words, not stretched across a row of its own. */
