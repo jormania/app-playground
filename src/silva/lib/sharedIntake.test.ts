@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseSharedIntake, urlWithoutShare } from './sharedIntake'
+import { withoutIncludingLink, parseSharedIntake, urlWithoutShare } from './sharedIntake'
 
 describe('parseSharedIntake', () => {
   it('returns null when nothing was shared', () => {
@@ -179,5 +179,18 @@ describe('urlWithoutShare', () => {
       const text = 'Including link: https://a.example/ was the label, and I kept writing after it'
       expect(parseSharedIntake('?' + new URLSearchParams({ text }).toString())?.body).toBe(text)
     })
+  })
+})
+
+describe('withoutIncludingLink', () => {
+  it('takes the label line off a kept passage', () => {
+    expect(withoutIncludingLink('"Attention is prayer,"\n\nIncluding link: https://www.themarginalian.org/'))
+      .toBe('"Attention is prayer,"')
+  })
+
+  it('leaves everything else alone', () => {
+    expect(withoutIncludingLink('A passage with no label.')).toBeNull()
+    expect(withoutIncludingLink('Including link: https://a.example/ and more words')).toBeNull()
+    expect(withoutIncludingLink('Including link: https://a.example/')).toBeNull()
   })
 })

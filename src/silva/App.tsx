@@ -41,7 +41,7 @@ import {
 import { peekVectors, pruneVectors } from './lib/vectorCache'
 import { pruneLinkPreviews, getLinkPreview, primeLinkPreview } from './lib/linkPreviewCache'
 import { readSeen, writeSeen, withSeen, prunedSeen, type SeenMap } from './lib/seen'
-import { parseSharedIntake, urlWithoutShare, type SharedIntake } from './lib/sharedIntake'
+import { parseSharedIntake, urlWithoutShare, withoutIncludingLink, type SharedIntake } from './lib/sharedIntake'
 import { putLocalPhoto, localImageRef, pruneLocalPhotos } from './lib/photoStore'
 import { ocrPhoto } from './lib/ocr'
 import { resizePhoto, photoFilename, isImageFile } from '../shared/photo'
@@ -565,6 +565,9 @@ export default function App() {
         // never looked at again, and one that will not resolve is simply
         // tried again next load.
         void resolveShortLinks(settled, () => cancelled)
+        // And passages shared before the intake learned to drop the share
+        // sheet's "Including link: …" line (lib/sharedIntake.ts).
+        void dropShareLabels(settled, () => cancelled)
         // And the costliest of the three: a page photograph is 200–400 KB
         // against a vector's ~1.5 KB, and nothing has ever reclaimed one.
         //
@@ -648,6 +651,30 @@ export default function App() {
           // thing while this was in flight is not overwritten by the reply.
           setThings((prev) => prev.map((t) => (t.id === thing.id ? { ...t, link } : t)))
           void primeLinkPreview(link, preview)
+        } catch {
+          // Left as it was; tried again on the next load.
+        }
+      }
+    }
+
+    /**
+     * Takes the share sheet's "Including link: <url>" line off the end of
+     * passages kept before the intake dropped it (owner's call, December
+     * 2026). Only that exact last line, only `body` is written, one thing at
+     * a time; a failure leaves the passage as it was, to be tried next load.
+     */
+    async function dropShareLabels(candidates: Thing[], isCancelled: () => boolean) {
+      for (const thing of candidates) {
+        if (isCancelled()) return
+        if (thing.state === 'Released' || thing.id.startsWith(DRAFT_PREFIX)) continue
+        const body = withoutIncludingLink(thing.body)
+        if (body === null) continue
+        const current = forestRef.current.things.find((t) => t.id === thing.id)
+        if (current && current.body !== thing.body) continue
+        try {
+          await store.updateThing(thing.id, { body })
+          if (isCancelled()) return
+          setThings((prev) => prev.map((t) => (t.id === thing.id && t.body === thing.body ? { ...t, body } : t)))
         } catch {
           // Left as it was; tried again on the next load.
         }

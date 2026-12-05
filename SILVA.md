@@ -775,6 +775,14 @@ resolved one is no longer a shortener and is never looked at again. The
 preview already in hand is filed under the new address (`primeLinkPreview`),
 so the card does not fetch the page twice.
 
+**The share sheet's "Including link:" line.** Sharing a highlighted passage
+from a phone's browser can send the quote followed by "Including link:
+<url>". The intake (`lib/sharedIntake.ts`) drops that exact last line; its
+address becomes the locator only when the share sent no address of its own.
+Passages kept before that are repaired on load (`dropShareLabels` in App.tsx,
+owner's call, December 2026): only that exact final line comes off, only
+`body` is written, and the phrase anywhere else is left as you wrote it.
+
 A pasted link is also the one capture that arrives with a **Kind** already set
 (`intakeKind`): `Link`, read out of the pasted text the same way the `link`
 field itself is. That is the only Kind Silva ever sets for you — every other

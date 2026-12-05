@@ -137,6 +137,16 @@ function splitIncludingLink(text: string): { prose: string; url: string } | null
 }
 
 /**
+ * A kept body with that label line taken off its end, or null when it has
+ * none (or when nothing but the label would remain). The repair for
+ * passages shared before the intake dropped it (App.tsx, on load).
+ */
+export function withoutIncludingLink(body: string): string | null {
+  const split = splitIncludingLink(body.trim())
+  return split ? split.prose : null
+}
+
+/**
  * Reads a share out of a query string, or returns null when there isn't one.
  *
  * Share sheets are inconsistent about which field carries what — several
