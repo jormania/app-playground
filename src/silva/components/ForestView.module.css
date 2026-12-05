@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 /* Plates keep their original reading measure; the library layouts use the
@@ -19,18 +19,26 @@
 .toolbar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   min-width: 0;
+}
+
+.searchRow {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: stretch;
 }
 
 .searchWrap {
   display: block;
+  flex: 1;
+  min-width: 0;
 }
 
 .search {
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-sm) var(--space-md);
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -66,8 +74,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 36px;
-  padding: 0 var(--space-md);
+  min-height: 32px;
+  padding: 0 var(--space-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -91,15 +99,23 @@
 
 .controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
-.sortLabel { display: block; }
+.sortLabel { display: block; flex: 1 1 0; min-width: 0; }
+.sortLabel .select { width: 100%; }
+
+/* Sized to its three words, not stretched across a row of its own. */
+.layout {
+  width: auto;
+  flex: none;
+  margin-left: auto;
+}
 
 .select {
-  min-height: 36px;
+  min-height: 32px;
   max-width: 100%;
   padding: 0 var(--space-sm);
   border: 1px solid var(--color-border);
@@ -111,7 +127,8 @@
 }
 
 .moreToggle {
-  min-height: 36px;
+  flex: none;
+  min-height: 40px;
   padding: 0 var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

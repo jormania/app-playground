@@ -151,17 +151,31 @@ export function ForestView({
   return (
     <div className={styles.forest} data-mode={mode}>
       <div className={styles.toolbar}>
-        <label className={styles.searchWrap}>
-          <span className={styles.visuallyHidden}>Search the forest</span>
-          <input
-            type="search"
-            className={styles.search}
-            value={filter.query}
-            onChange={(e) => update({ query: e.target.value })}
-            placeholder="Find by words, note, site or tag"
-            enterKeyHint="search"
-          />
-        </label>
+        {/* Three slim rows — search with Narrow beside it, the kinds, then
+            order and layout — so the first thing you kept is on screen
+            without scrolling past the controls. */}
+        <div className={styles.searchRow}>
+          <label className={styles.searchWrap}>
+            <span className={styles.visuallyHidden}>Search the forest</span>
+            <input
+              type="search"
+              className={styles.search}
+              value={filter.query}
+              onChange={(e) => update({ query: e.target.value })}
+              placeholder="Search the forest"
+              enterKeyHint="search"
+            />
+          </label>
+
+          <button
+            type="button"
+            className={styles.moreToggle}
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+          >
+            Narrow{hasSecondaryFilter(filter) ? ' •' : ''}
+          </button>
+        </div>
 
         <div className={styles.chips} role="group" aria-label="Kind">
           {groups.map((g) => (
@@ -185,15 +199,7 @@ export function ForestView({
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
-          <button
-            type="button"
-            className={styles.moreToggle}
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen((o) => !o)}
-          >
-            Narrow{hasSecondaryFilter(filter) ? ' •' : ''}
-          </button>
-          <SegmentedControl value={mode} onChange={(v) => setMode(v as ForestMode)} options={MODES} size="sm" label="Layout" />
+          <SegmentedControl className={styles.layout} value={mode} onChange={(v) => setMode(v as ForestMode)} options={MODES} size="sm" label="Layout" />
         </div>
 
         {moreOpen && (
@@ -243,7 +249,9 @@ export function ForestView({
           </div>
         )}
 
-        <p className={styles.status} aria-live="polite">
+        {/* Unnarrowed, the count is the Everything chip's own number, so the
+            line is kept for screen readers only. */}
+        <p className={narrowed ? styles.status : styles.visuallyHidden} aria-live="polite">
           {narrowed ? `${shown.length} of ${kept.length}` : `${kept.length} kept`}
           {narrowed && (
             <button type="button" className={styles.clear} onClick={() => onFilterChange(EMPTY_FILTER)}>Clear</button>
