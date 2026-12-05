@@ -1992,6 +1992,21 @@ Coming Soon flip branches inside the loop (their resolvers have their own tests)
 journal-dramatize pass. Still open: `clickdeck-studio-search` and `steam-search` (non-hltb
 modes), one per run, `clickdeck-studio-search.js` next.
 
+**`api/clickdeck-studio-search.js` done 2026-12-05**: `api/_tests/clickdeck-studio-search.test.js`, 23
+tests, real `_shared.js` guards and `_lib` resolvers, with `fetch` routed by URL and the
+politeness delays (fake timers, pinned clock) stubbed. Gates: 405, origin 403, the 429 on the
+21st call, 400 for a missing/empty/non-array studio list or bad JSON, string body parsed.
+Search: raw plus quoted term, nameless studios skipped, nothing found means no appdetails call,
+a failed search page as empty, dedupe by appid with quoted hits first, `excludeAppIds`, the
+15-hit cap, first studio wins an appid. Verification: accent/case/suffix-insensitive developer
+match, publisher and `steamDeveloper` alias, a weak containment match refused, non-`game` types
+and failed appdetails dropped, the 20-year filter by date and by bare year, Coming Soon never aged
+out and "To be announced" as TBA, the candidate's shape (price in dollars, tier, header-image
+fallback, review summary), reviews fetched for released games only; a network error as a 502, a
+non-OK appdetails call skipped. Four hand-made breakages (origin gate, appid dedupe, 20-year
+filter, type filter) each turned a test red. Handler untouched. Still open: `steam-search`
+(non-hltb modes), the last one, `steam-search.js` next.
+
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
 **Impact:** none visible. A branch list someone can read.
@@ -2166,6 +2181,14 @@ blind `git mv`:
 the way R-004's did. That is the main cost of the item: each conversion needs its
 own test first. **One app per run**, and take Cabinet first — it is the smallest
 and its header already admits the copy.
+
+**Cabinet done 2026-12-05**: `src/cabinet/lib/storage.test.js` (8 tests: defaults,
+round trips under `cabinet:`, the opened-stats count, corrupt JSON, a throwing
+`setItem`/`getItem`) written first and green against the old copy, then
+`read`/`write` became one-line wrappers over `readJson`/`writeJson`; the same 8 stay
+green. The `'null'` difference does not bite here: no Cabinet key ever stores a
+literal `null` (`order` is only saved as an array). Still open: Tempo, Yoru and Law of
+the Day, one per run, **Tempo next**.
 
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 

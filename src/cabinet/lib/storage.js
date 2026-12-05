@@ -1,24 +1,12 @@
 // Home-grid panel order, one dedicated key so it doesn't collide with the
-// theme preference in lib/theme.js. Same read/write shape as Tempo's storage.
+// theme preference in lib/theme.js. Reads and writes go through src/shared/storage.
+
+import { readJson, writeJson } from '../../shared/storage'
 
 const PREFIX = 'cabinet:'
 
-function read(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function write(key, value) {
-  try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
-  } catch {
-    // private browsing / quota exceeded — persistence is a nice-to-have, skip silently
-  }
-}
+const read = (key, fallback) => readJson(PREFIX + key, fallback)
+const write = (key, value) => { writeJson(PREFIX + key, value) }
 
 export function loadOrder() {
   return read('order', null)
