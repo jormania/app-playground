@@ -80,12 +80,31 @@ export function NurseryView({
     />
   )
 
+  // What the three buttons do and what the fade means — said once, at the
+  // top, because a fading row and a Release beside a Delete are otherwise
+  // left for you to guess at. The season stays a fade on the rows; the
+  // number lives only here, as a fact about the nursery, not a countdown.
+  const intro = (
+    <p className={styles.intro}>
+      Captures wait here for {seasonDays} days, fading as their time runs out. <strong>Keep</strong> moves
+      one into the Forest (<strong>+ Why</strong> adds a note as you do). <strong>Release</strong> lets it go,
+      and you can undo it; anything left undecided is released for you at the end. <strong>Delete</strong> removes
+      it entirely.
+    </p>
+  )
+
   if (groups.length === 1 && !groups[0].source) {
-    return <ul className={styles.list}>{groups[0].things.map(rowFor)}</ul>
+    return (
+      <>
+        {intro}
+        <ul className={styles.list}>{groups[0].things.map(rowFor)}</ul>
+      </>
+    )
   }
 
   return (
     <div className={styles.groups}>
+      {intro}
       {groups.map((group) => (
         <section key={group.source?.id ?? 'unsourced'} className={styles.group}>
           {group.source && (

@@ -109,7 +109,7 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
         <h4 className={styles.sectionTitle}>What you see</h4>
         <SettingsToggle
           label="Show the walk"
-          hint="The short stretch at the head of the Forest, weighted toward what you haven't looked at in a while. Off leaves the forest to be walked on your own."
+          hint="A few kept things on Today, weighted toward what you haven't looked at in a while — the same ones all day. Off leaves the forest to be walked on your own."
           checked={config.showWalk}
           onChange={(e) => onChange({ showWalk: e.target.checked })}
         />

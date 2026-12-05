@@ -370,6 +370,18 @@ Forest cover it), reading-progress tracking, highlights inside a page, any
 "underground pair" on Today (the one-provocation-per-session rule already
 governs that), and storing link metadata in Notion (it stays a device cache).
 
+**Each screen says what it does (December 2026).** The guide on Today can be
+dismissed, so no screen may depend on it. Forage with nothing to look for
+says what it does and offers the Forest: "All" and "Every root" mean *no
+filter*, and an empty page under a lit "All" chip had read as broken. The
+Nursery opens with one paragraph on the season (its length is printed there,
+as a fact about the nursery; the rows themselves still fade without a
+number) and on what Keep, + Why, Release and Delete each do. The walk says
+what it is and that it is the same all day. Both map drawings say that a dot
+is a kept thing and can be tapped. The Kobo import says where
+`KoboReader.sqlite` lives (the reader's hidden `.kobo` folder, over USB).
+User-facing text says *clearing*, never *locus*.
+
 ## Opening the app
 
 Silva mirrors the whole collection to the device (`lib/collectionCache.ts`,

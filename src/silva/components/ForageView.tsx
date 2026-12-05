@@ -28,6 +28,9 @@ export interface ForageViewProps {
   /** Opens a result in the detail sheet. */
   onOpen?: (id: string) => void
   onVisit?: (id: string) => void
+  /** Goes to the Forest, where everything is listed — offered when Forage
+   *  has nothing to look for yet. */
+  onBrowseAll?: () => void
 }
 
 type IndexPhase = 'loading-model' | 'indexing' | 'ready'
@@ -40,7 +43,7 @@ const NO_OPENED: SeenMap = {}
  *  time this view mounts (i.e. the first time Search is opened), not on
  *  every app load. Lexical results appear immediately; semantic results
  *  fill in once the model and index are ready. */
-export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEWS, opened = NO_OPENED, onOpen, onVisit }: ForageViewProps) {
+export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEWS, opened = NO_OPENED, onOpen, onVisit, onBrowseAll }: ForageViewProps) {
   // Released things are out of scope entirely: SILVA.md's "compost, not debt"
   // means something you let go has left the collection, and a box that keeps
   // digging it back up is the opposite of that. They are neither indexed (so
@@ -215,6 +218,28 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
         <p className={styles.error}>
           {modelError} Lexical search still works while this is unavailable.
         </p>
+      )}
+
+      {/* Forage lists nothing until it has something to look for — "All"
+          and "Every root" mean no filter, not "show everything". Said
+          plainly, because an empty page under a lit "All" chip reads as
+          broken. Browsing everything is the Forest's job. */}
+      {forageable.length > 0 && !query.trim() && !kindFilter && !sourceFilter && (
+        <div className={styles.idle}>
+          <p className={styles.idleText}>
+            Type what you remember — a word, a name, a site, or roughly what it was about — and Forage finds it
+            by its words or by its meaning. Or pick a kind{usedSources.length > 1 ? ' or a root' : ''} to list just those.
+          </p>
+          {onBrowseAll && (
+            <button type="button" className={styles.idleLink} onClick={onBrowseAll}>
+              To see everything, open the Forest
+            </button>
+          )}
+        </div>
+      )}
+
+      {forageable.length === 0 && (
+        <p className={styles.empty}>Nothing to forage yet. Things you plant and keep become searchable here.</p>
       )}
 
       {results.length === 0 && (query.trim() || kindFilter || sourceFilter) && (

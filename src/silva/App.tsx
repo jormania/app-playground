@@ -1991,6 +1991,7 @@ export default function App() {
             opened={opened}
             onOpen={openThing}
             onVisit={handleVisit}
+            onBrowseAll={() => setView('forest')}
           />
         ) : (
           <HearthView

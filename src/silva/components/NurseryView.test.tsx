@@ -441,3 +441,12 @@ describe('NurseryView — a capture still on this device', () => {
     expect(screen.queryByText('on this device only')).toBeNull()
   })
 })
+
+describe('NurseryView explains its buttons', () => {
+  it('says what Keep, Release and Delete do, and how long the season is', () => {
+    render(<NurseryView things={[arrival('a', 3)]} seasonDays={90} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} />)
+    const intro = screen.getByText(/Captures wait here for 90 days/)
+    expect(intro.textContent).toMatch(/Release lets it go, and you can undo it/)
+    expect(intro.textContent).toMatch(/Delete removes it entirely/)
+  })
+})

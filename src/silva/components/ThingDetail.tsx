@@ -115,6 +115,7 @@ export function ThingDetail(props: ThingDetailProps) {
             type="button"
             className={styles.favourite}
             aria-pressed={Boolean(thing.favourite)}
+            title="Favourites can be shown on their own from the Forest's Narrow"
             onClick={() => onEdit(thing.id, { favourite: !thing.favourite })}
           >
             {thing.favourite ? '★ Favourite' : '☆ Favourite'}

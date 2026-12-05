@@ -264,3 +264,15 @@
   font-variant: small-caps;
   opacity: 0.75;
 }
+
+.intro {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  line-height: var(--leading-body);
+}
+
+.intro strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}

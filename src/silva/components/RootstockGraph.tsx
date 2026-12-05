@@ -128,6 +128,9 @@ export function RootstockGraph({ things, sources }: RootstockGraphProps) {
         })}
       </svg>
 
+      {/* The dots are controls, and nothing about a dot says so. */}
+      {!selectedThing && <p className={styles.caption}>Each dot is a kept thing, beside the source it came from. Tap one to read it and light up the rest of its root.</p>}
+
       {selectedThing && (
         <div className={styles.panel}>
           {selectedThing.kind && <p className={styles.panelKind}>{selectedThing.kind}</p>}

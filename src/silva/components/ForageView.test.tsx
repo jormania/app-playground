@@ -164,3 +164,28 @@ describe('ForageView', () => {
     await waitFor(() => expect(screen.getByText(/Nothing found for "zzzzz"/)).toBeTruthy())
   })
 })
+
+// "All" lit and an empty page read as broken (owner's report, December 2026):
+// with nothing to look for, Forage now says what it does and where
+// everything is.
+describe('Forage with nothing to look for', () => {
+  it('explains itself and offers the Forest', async () => {
+    const onBrowseAll = vi.fn()
+    render(<ForageView things={[thing('a')]} sources={[]} vectorsById={new Map()} onBrowseAll={onBrowseAll} />)
+    expect(screen.getByText(/Type what you remember/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'To see everything, open the Forest' }))
+    expect(onBrowseAll).toHaveBeenCalledOnce()
+  })
+
+  it('stops explaining once there is a query or a kind', async () => {
+    renderView([thing('a', { kind: 'Passage' })])
+    await userEvent.click(screen.getByRole('button', { name: 'Passage' }))
+    expect(screen.queryByText(/Type what you remember/)).toBeNull()
+  })
+
+  it('says plainly when there is nothing at all to forage', () => {
+    renderView([])
+    expect(screen.getByText(/Nothing to forage yet/)).toBeTruthy()
+    expect(screen.queryByText(/Type what you remember/)).toBeNull()
+  })
+})
