@@ -2,7 +2,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ThingDetail, type ThingDetailProps } from './ThingDetail'
+import { ThingDetail, openableUrl, type ThingDetailProps } from './ThingDetail'
 import type { Thing } from '../lib/notion'
 import { NO_OPTIONAL_PROPERTIES } from '../lib/notion'
 import { thing } from './testThings'
@@ -30,9 +30,12 @@ describe('ThingDetail', () => {
   it('leads a link with the page, and records a visit when it is opened', async () => {
     const user = userEvent.setup()
     const props = renderDetail(link)
-    const open = screen.getByRole('link', { name: /Open the page/ })
+    const open = screen.getByRole('link', { name: /Open on nesslabs\.com/ })
     expect(open.getAttribute('href')).toBe('https://nesslabs.com/curiosity-attractors')
-    expect(screen.getByText('Not yet opened from Silva')).toBeTruthy()
+    // No printed address and no "not yet opened" reproach.
+    const page = screen.getByRole('region', { name: 'The page' })
+    expect(page.textContent).not.toContain('https://')
+    expect(page.textContent).not.toContain('Not yet opened')
     open.addEventListener('click', (e) => e.preventDefault())
     await user.click(open)
     expect(props.onVisit).toHaveBeenCalledWith('l')
@@ -42,7 +45,7 @@ describe('ThingDetail', () => {
     const user = userEvent.setup()
     const props = renderDetail(link)
     expect(screen.getByRole('region', { name: 'More from nesslabs.com' }).textContent).toContain('Personal experiments')
-    await user.click(screen.getByRole('button', { name: 'Everything from this site' }))
+    await user.click(screen.getByRole('button', { name: 'All 2 from nesslabs.com in the Forest' }))
     expect(props.onBrowseDomain).toHaveBeenCalledWith('nesslabs.com')
   })
 
@@ -75,8 +78,8 @@ describe('ThingDetail', () => {
     view.rerender(<ThingDetail {...props} thing={link} />)
     view.rerender(<ThingDetail {...props} thing={sibling} />)
     expect(screen.getAllByRole('region', { name: 'The page' })).toHaveLength(1)
-    expect(screen.getAllByRole('link', { name: /Open the page/ })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: /Open the page/ }).getAttribute('href')).toBe(sibling.link)
+    expect(screen.getAllByRole('link', { name: /Open on/ })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Open on/ }).getAttribute('href')).toBe(sibling.link)
   })
 
   it('closes with Back and with Escape', async () => {
@@ -86,5 +89,21 @@ describe('ThingDetail', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1)
     await user.keyboard('{Escape}')
     expect(props.onClose).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('openableUrl', () => {
+  const short = 'https://share.google/aX4igCDS4MbqmOdTH'
+  const preview = (finalUrl?: string) => ({ title: null, description: null, image: null, siteName: 'share.google', url: short, finalUrl })
+
+  it('opens where a shortener leads, once the preview server has followed it', () => {
+    expect(openableUrl(short, preview('https://www.cbr.com/european-anime-masterpieces/'))).toBe('https://www.cbr.com/european-anime-masterpieces/')
+  })
+
+  it('keeps the stored link without a preview, or when the final address is not http(s)', () => {
+    expect(openableUrl(short, null)).toBe(short)
+    expect(openableUrl(short, preview())).toBe(short)
+    expect(openableUrl(short, preview('javascript:alert(1)'))).toBe(short)
+    expect(openableUrl(short, preview('not a url'))).toBe(short)
   })
 })

@@ -337,11 +337,17 @@ a thing is, or any of the rules above it in this document unless named here.
 The **Hearth** moved to a button at the header's end.
 
 **One detail for every thing** (`components/ThingDetail.tsx`), opened from any
-card: full screen on a phone, a panel beside the list from 1100px. A link
-leads with the page (image, site, title, description, **Open the page**, copy,
-*Everything from this site*), then the plate itself (edit, release, cuttings,
-the neighbourhood), tags where the database has them, *More from this site*
-and *Also from this root*. Back, Escape and the system back gesture close it.
+card: full screen on a phone, a panel beside the list from 1100px. A link is
+**one specimen, not two boxes**: the page's image heads the plate (tapping it
+opens the page), then the title and your note, then — under a hairline —
+what the page says about itself, **Open on cbr.com** and **Share** (Copy link
+where the device has no share sheet), then the plate's dates and actions.
+No printed URL and no "not yet opened" line: the address is one tap away,
+and the cards already carry that mark. A shortened link opens where it
+leads, as followed by the preview server (`openableUrl`); the stored link is
+untouched. Below: tags where the database has them, *More from this site*
+(with the whole site in the Forest) and *Also from this root*. Back, Escape
+and the system back gesture close it.
 
 **Principles this revision challenges, on purpose.**
 

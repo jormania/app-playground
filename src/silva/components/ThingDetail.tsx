@@ -9,7 +9,7 @@ import { useBackToClose } from '../../shared/useBackToClose'
 import { useLinkPreview } from './useLinkPreview'
 import { SpecimenPlate } from './SpecimenPlate'
 import { Neighbourhood } from './Neighbourhood'
-import { ThingCard, Favicon } from './ThingCard'
+import { ThingCard } from './ThingCard'
 import { cuttingsFrom } from '../lib/cuttings'
 import { domainOf, isLinkThing, linkOf, titleOf } from '../lib/library'
 import { isBareUrl } from '../lib/kindInference'
@@ -101,6 +101,7 @@ export function ThingDetail(props: ThingDetailProps) {
   )
 
   const plateHasHeadline = Boolean(thing.body.trim()) && !isBareUrl(thing.body)
+  const openHref = link ? openableUrl(link, preview) : null
 
   return (
     <aside className={styles.sheet} aria-labelledby={headingId} role="complementary">
@@ -141,20 +142,21 @@ export function ThingDetail(props: ThingDetailProps) {
           // follows your note.
           lead={isLink && link ? (
             <LinkLead
+              href={openHref}
               preview={preview}
               headline={plateHasHeadline ? null : titleOf(thing, preview)}
+              onVisit={() => onVisit(thing.id)}
             />
           ) : undefined}
           afterNote={isLink && link ? (
             <LinkPage
-              url={link}
+              href={openHref}
               preview={preview}
               domain={domain}
               headline={titleOf(thing, preview)}
               plateHasHeadline={plateHasHeadline}
               openedOn={opened[thing.id]}
               onVisit={() => onVisit(thing.id)}
-              onBrowseDomain={domain && sameSite.length > 0 ? () => onBrowseDomain(domain) : undefined}
             />
           ) : undefined}
           onImageExpired={onImageExpired}
@@ -181,11 +183,9 @@ export function ThingDetail(props: ThingDetailProps) {
                 <ThingCard key={t.id} thing={t} layout="row" opened={Boolean(opened[t.id])} onOpen={onOpenThing} onVisit={onVisit} />
               ))}
             </div>
-            {sameSite.length > 4 && (
-              <button type="button" className={styles.more} onClick={() => onBrowseDomain(domain)}>
-                All {sameSite.length + 1} from {domain}
-              </button>
-            )}
+            <button type="button" className={styles.more} onClick={() => onBrowseDomain(domain)}>
+              All {sameSite.length + 1} from {domain} in the Forest
+            </button>
           </section>
         )}
 
@@ -204,39 +204,72 @@ export function ThingDetail(props: ThingDetailProps) {
   )
 }
 
+/**
+ * The address to open: where a shortener actually leads, once the preview
+ * server has followed it, rather than the shortener itself. A share.google
+ * link otherwise opens Google's own interstitial first, and keeps working
+ * only for as long as Google keeps the redirect. The stored link is never
+ * changed by this — only what the button opens and what Share hands on.
+ * `finalUrl` comes from a server that refuses private addresses at every
+ * hop, and only http(s) is accepted here.
+ */
+export function openableUrl(link: string, preview: LinkPreview | null): string {
+  const final = preview?.finalUrl
+  if (!final || final === link) return link
+  try {
+    const parsed = new URL(final)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : link
+  } catch {
+    return link
+  }
+}
+
 /** The head of a link's plate: the page's own image, mounted like a
- *  photograph on the sheet, and — when the body is only the URL, so the
- *  plate has no words of its own to set — the page's title in their place. */
-function LinkLead({ preview, headline }: { preview: LinkPreview | null; headline: string | null }) {
+ *  photograph on the sheet — and a way in, since a picture of the page is
+ *  what people tap — plus, when the body is only the URL, the page's title
+ *  in place of words the plate does not have. */
+function LinkLead({ href, preview, headline, onVisit }: { href: string | null; preview: LinkPreview | null; headline: string | null; onVisit: () => void }) {
   const [imageFailed, setImageFailed] = useState(false)
   const image = preview?.image && !imageFailed ? preview.image : null
   if (!image && !headline) return null
   return (
     <>
-      {image && (
-        <img className={styles.leadImage} src={image} alt="" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+      {image && href && (
+        // Out of the tab order and hidden from screen readers: the Open
+        // button below is the one labelled way to the page.
+        <a href={href} target="_blank" rel="noopener noreferrer" onClick={onVisit} tabIndex={-1} aria-hidden="true" className={styles.leadLink}>
+          <img className={styles.leadImage} src={image} alt="" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+        </a>
       )}
       {headline && <p className={styles.leadTitle}>{headline}</p>}
     </>
   )
 }
 
-/** What the page says about itself, and the way there, set under your note
- *  inside the same plate. The site and year are not repeated: the plate's
- *  own label line already carries the root and its year. */
+/**
+ * What the page says about itself, and the way there, set under your note
+ * inside the same plate.
+ *
+ * Deliberately sparse. No printed address: it is the least readable thing
+ * a link has, and it is one tap away under Share or Copy. No separate site
+ * line: the site names the Open button ("Open on cbr.com"), which is both
+ * where it is and what it does. No "not yet opened": the cards say that,
+ * and here it would be a reproach under every new link. The site and year
+ * are not repeated either — the plate's label line carries the root.
+ */
 function LinkPage({
-  url, preview, domain, headline, plateHasHeadline, openedOn, onVisit, onBrowseDomain,
+  href, preview, domain, headline, plateHasHeadline, openedOn, onVisit,
 }: {
-  url: string
+  href: string | null
   preview: LinkPreview | null
   domain: string | null
   headline: string
   plateHasHeadline: boolean
   openedOn?: string
   onVisit: () => void
-  onBrowseDomain?: () => void
 }) {
   const [copied, setCopied] = useState(false)
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   // The plate sets the body as its headline; the page's own title is worth
   // a line only when it says something different.
   const pageTitle = plateHasHeadline && preview?.title && preview.title.trim().toLowerCase() !== headline.trim().toLowerCase()
@@ -246,13 +279,23 @@ function LinkPage({
     ? preview.description
     : null
 
-  async function copy() {
+  if (!href) return null
+
+  async function share() {
+    if (canShare) {
+      try {
+        await navigator.share({ title: preview?.title ?? headline, url: href! })
+      } catch {
+        // Dismissed, or refused: nothing to do.
+      }
+      return
+    }
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(href!)
       setCopied(true)
       setTimeout(() => setCopied(false), 1600)
     } catch {
-      // The address is on screen and selectable.
+      // No clipboard: the Open button still carries the address.
     }
   }
 
@@ -260,29 +303,20 @@ function LinkPage({
     <section className={styles.page} aria-label="The page">
       {(pageTitle || description) && (
         <div className={styles.pageSays}>
-          {domain && (
-            <p className={styles.pageFrom}>
-              <Favicon preview={preview} domain={domain} />
-              <span>From {preview?.siteName && preview.siteName !== domain ? preview.siteName : domain}</span>
-            </p>
-          )}
           {pageTitle && <p className={styles.pageTitle}>{pageTitle}</p>}
           {description && <p className={styles.pageDesc}>{description}</p>}
         </div>
       )}
       <div className={styles.pageActions}>
-        <a className={styles.openButton} href={url} target="_blank" rel="noopener noreferrer" onClick={onVisit}>
-          Open the page <span aria-hidden="true">↗</span>
+        <a className={styles.openButton} href={href} target="_blank" rel="noopener noreferrer" onClick={onVisit}>
+          <span>{domain ? `Open on ${domain}` : 'Open the page'}</span>
+          <span aria-hidden="true">↗</span>
         </a>
-        <button type="button" className={styles.secondary} onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-        {onBrowseDomain && (
-          <button type="button" className={styles.secondary} onClick={onBrowseDomain}>Everything from this site</button>
-        )}
+        <button type="button" className={styles.secondary} onClick={share}>
+          {canShare ? 'Share' : copied ? 'Copied' : 'Copy link'}
+        </button>
+        {openedOn && <span className={styles.opened}>Opened {formatShortDate(openedOn)}</span>}
       </div>
-      <p className={styles.pageFoot}>
-        <span className={styles.url}>{url}</span>
-        <span>{openedOn ? `Last opened from Silva ${formatShortDate(openedOn)}` : 'Not yet opened from Silva'}</span>
-      </p>
     </section>
   )
 }
