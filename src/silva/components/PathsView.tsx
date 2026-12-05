@@ -5,6 +5,12 @@ import type { Locus } from '../lib/loci'
 import type { Path } from '../lib/paths'
 import { UndergroundGraph } from './UndergroundGraph'
 import { ExpandableText } from './ExpandableText'
+import { ThingCard } from './ThingCard'
+import type { Source } from '../lib/sources'
+import type { LinkPreview } from '../lib/linkPreviewCache'
+import type { SeenMap } from '../lib/seen'
+import { isLinkThing, previewFor } from '../lib/library'
+import { formatShortDate } from '../lib/dates'
 import styles from './PathsView.module.css'
 
 export interface PathsViewProps {
@@ -22,7 +28,26 @@ export interface PathsViewProps {
    *  whole-forest visualisation is hidden, for the density it can reach at
    *  real scale rather than because it's wrong at smaller ones. */
   showGraph?: boolean
+  /** With these, each end of a path is the thing's own card — a link shows
+   *  its site and image, a passage its root — and opens its detail. Without
+   *  them, the plain text it always was. */
+  sources?: Source[]
+  previews?: Map<string, LinkPreview>
+  opened?: SeenMap
+  onOpen?: (id: string) => void
+  onVisit?: (id: string) => void
 }
+
+/** Everything a path's two ends need to show as cards. */
+interface EndContext {
+  sourceTitle: (thing: Thing) => string | undefined
+  previews: Map<string, LinkPreview>
+  opened: SeenMap
+  onOpen: (id: string) => void
+  onVisit?: (id: string) => void
+}
+
+const NO_PREVIEWS = new Map<string, LinkPreview>()
 
 function summarize(thing: Thing | undefined, max = 60): string {
   if (!thing) return '(no longer here)'
@@ -57,7 +82,16 @@ export function PathsView({
   onEditWhy,
   onRemove,
   showGraph = true,
+  sources = [],
+  previews = NO_PREVIEWS,
+  opened = {},
+  onOpen,
+  onVisit,
 }: PathsViewProps) {
+  const sourceById = new Map(sources.map((src) => [src.id, src.title]))
+  const ends: EndContext | null = onOpen
+    ? { sourceTitle: (t) => (t.sourceId ? sourceById.get(t.sourceId) : undefined), previews, opened, onOpen, onVisit }
+    : null
   const [making, setMaking] = useState(false)
   const kept = things.filter((t) => t.state === 'Kept')
   // Kept-only, same as the graph above it (lib/graph.ts) — a released end
@@ -102,6 +136,7 @@ export function PathsView({
               toThing={path.toId ? byId.get(path.toId) : undefined}
               onEditWhy={onEditWhy}
               onRemove={onRemove}
+              ends={ends}
             />
           ))}
         </ul>
@@ -160,8 +195,29 @@ function MakeForm({
   )
 }
 
-function ConnectionEnd({ label, thing }: { label: string; thing: Thing | undefined }) {
+function ConnectionEnd({ label, thing, ends }: { label: string; thing: Thing | undefined; ends: EndContext | null }) {
   const body = thing?.body ?? '(no longer here)'
+
+  // The same card the Forest shows: a link reads as a link (site, image,
+  // title) and a passage as a passage (kind, root), and a tap opens it.
+  // Plain text gave the two ends of a path no shape at all — an article and
+  // a quotation looked identical, and neither went anywhere.
+  if (thing && ends) {
+    return (
+      <div className={styles.connectionCard}>
+        <span className={styles.connectionLabel}>{label}</span>
+        <ThingCard
+          thing={thing}
+          layout="row"
+          sourceTitle={ends.sourceTitle(thing)}
+          preview={previewFor(thing, ends.previews)}
+          opened={isLinkThing(thing) ? Boolean(ends.opened[thing.id]) : undefined}
+          onOpen={ends.onOpen}
+          onVisit={ends.onVisit}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className={styles.connectionEnd}>
@@ -182,10 +238,12 @@ function PathRow({
   toThing,
   onEditWhy,
   onRemove,
+  ends,
 }: {
   path: Path
   fromThing: Thing | undefined
   toThing: Thing | undefined
+  ends: EndContext | null
   onEditWhy: (pathId: string, why: string) => void
   onRemove: (pathId: string) => void
 }) {
@@ -196,8 +254,8 @@ function PathRow({
   return (
     <li className={styles.row}>
       <div className={styles.connection}>
-        <ConnectionEnd label="From" thing={fromThing} />
-        <ConnectionEnd label="To" thing={toThing} />
+        <ConnectionEnd label="From" thing={fromThing} ends={ends} />
+        <ConnectionEnd label="To" thing={toThing} ends={ends} />
       </div>
 
       {editing ? (
@@ -220,7 +278,11 @@ function PathRow({
 
       <div className={styles.rowFooter}>
         <span className={styles.meta}>
-          {path.origin && <span className={styles.originBadge}>{path.origin}</span>} made {path.made}
+          {/* "Accepted" was the Notion option's name, not something a reader
+              would say: it means the pair was Silva's suggestion and you
+              kept it. A path of your own needs no badge at all. */}
+          {path.origin === 'Accepted' && <span className={styles.originBadge}>Silva's suggestion</span>}
+          {path.made ? ` Made ${formatShortDate(path.made)}` : ''}
         </span>
         {!editing && (
           <div className={styles.rowActions}>

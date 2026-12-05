@@ -1971,6 +1971,11 @@ export default function App() {
                 onEditWhy={handleEditPathWhy}
                 onRemove={handleRemovePath}
                 showGraph={config.showGraph}
+                sources={sources}
+                previews={previews}
+                opened={opened}
+                onOpen={openThing}
+                onVisit={handleVisit}
               />
             ) : (
               <RootsView
