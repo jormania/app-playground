@@ -50,6 +50,20 @@ describe('getLinkPreview', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  // A share.google link kept naming share.google as its site: its preview
+  // was cached by the server version that did not follow redirects.
+  it('fetches again, once, a preview cached by an older server version', async () => {
+    const url = 'https://share.google/abc'
+    store.set(`silva:linkpreview:${url}`, { preview: fakePreview({ url, siteName: 'share.google' }), fetchedAt: Date.now() })
+    const fresh = fakePreview({ url, siteName: 'CBR', finalUrl: 'https://www.cbr.com/european-anime/' })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => fresh })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await getLinkPreview(url)).toEqual(fresh)
+    expect(await getLinkPreview(url)).toEqual(fresh)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('re-fetches once the cached preview is past its TTL', async () => {
     const preview = fakePreview()
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => preview })

@@ -91,9 +91,26 @@ export async function peekLinkPreviews(urls: Iterable<string>): Promise<Map<stri
   return out
 }
 
+/**
+ * Which shape of preview the server returned when this entry was stored.
+ *
+ * Version 2 is the server that follows redirects itself and reports where
+ * they ended (`finalUrl`) and the site's `favicon`. Entries written before
+ * it carry neither, so a `share.google` link went on naming share.google as
+ * its site for up to `TTL_MS` after the server learned better. An entry
+ * from an older version is treated as expired: fetched again once, then
+ * cached as usual.
+ */
+export const PREVIEW_CACHE_VERSION = 2
+
 interface CachedPreview {
   preview: LinkPreview
   fetchedAt: number
+  v?: number
+}
+
+function isFresh(cached: CachedPreview | undefined): cached is CachedPreview {
+  return Boolean(cached && cached.v === PREVIEW_CACHE_VERSION && Date.now() - cached.fetchedAt < TTL_MS)
 }
 
 const cacheKey = (url: string) => `${PREFIX}${url}`
@@ -113,7 +130,7 @@ export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
 
   try {
     const cached = await get<CachedPreview>(cacheKey(url))
-    if (cached && Date.now() - cached.fetchedAt < TTL_MS) return cached.preview
+    if (isFresh(cached)) return cached.preview
   } catch {
     // Falls through to a live fetch.
   }
@@ -144,7 +161,7 @@ async function fetchPreview(url: string): Promise<LinkPreview | null> {
       }
     }
     try {
-      await set(cacheKey(url), { preview, fetchedAt: Date.now() } satisfies CachedPreview)
+      await set(cacheKey(url), { preview, fetchedAt: Date.now(), v: PREVIEW_CACHE_VERSION } satisfies CachedPreview)
     } catch {
       // A full or unavailable IndexedDB just means this link re-fetches
       // next time — the preview itself is still shown this time.

@@ -100,6 +100,8 @@ export function ThingDetail(props: ThingDetailProps) {
     [thing.sourceId, thing.id, kept, sameSite],
   )
 
+  const plateHasHeadline = Boolean(thing.body.trim()) && !isBareUrl(thing.body)
+
   return (
     <aside className={styles.sheet} aria-labelledby={headingId} role="complementary">
       <div className={styles.bar}>
@@ -120,24 +122,6 @@ export function ThingDetail(props: ThingDetailProps) {
       </div>
 
       <div className={styles.scroll} ref={scrollRef}>
-        {isLink && link && (
-          <LinkHero
-            // Each sibling gets its own key. All three once shared `thing.id`,
-            // and duplicate keys among siblings leave React unable to tell
-            // them apart: switching to another thing kept the old page box
-            // in place, so every "More from this site" tap stacked one more.
-            key={`hero-${thing.id}`}
-            url={link}
-            preview={preview}
-            domain={domain}
-            headline={titleOf(thing, preview)}
-            plateHasHeadline={Boolean(thing.body.trim()) && !isBareUrl(thing.body)}
-            openedOn={opened[thing.id]}
-            onVisit={() => onVisit(thing.id)}
-            onBrowseDomain={domain && sameSite.length > 0 ? () => onBrowseDomain(domain) : undefined}
-          />
-        )}
-
         <SpecimenPlate
           key={`plate-${thing.id}`}
           thing={thing}
@@ -151,6 +135,28 @@ export function ThingDetail(props: ThingDetailProps) {
           onSeen={onSeen}
           allSources={sources}
           hideLinkCard={isLink}
+          hideKind
+          // One specimen, not two boxes: the page's image heads the plate,
+          // and what the page says about itself, with the way to open it,
+          // follows your note.
+          lead={isLink && link ? (
+            <LinkLead
+              preview={preview}
+              headline={plateHasHeadline ? null : titleOf(thing, preview)}
+            />
+          ) : undefined}
+          afterNote={isLink && link ? (
+            <LinkPage
+              url={link}
+              preview={preview}
+              domain={domain}
+              headline={titleOf(thing, preview)}
+              plateHasHeadline={plateHasHeadline}
+              openedOn={opened[thing.id]}
+              onVisit={() => onVisit(thing.id)}
+              onBrowseDomain={domain && sameSite.length > 0 ? () => onBrowseDomain(domain) : undefined}
+            />
+          ) : undefined}
           onImageExpired={onImageExpired}
         >
           <Neighbourhood
@@ -198,31 +204,47 @@ export function ThingDetail(props: ThingDetailProps) {
   )
 }
 
-/** The page a link points at, set large: its image, the site's mark and
- *  name, the headline, byline and standfirst, and the one action that
- *  matters most — going there. */
-function LinkHero({
+/** The head of a link's plate: the page's own image, mounted like a
+ *  photograph on the sheet, and — when the body is only the URL, so the
+ *  plate has no words of its own to set — the page's title in their place. */
+function LinkLead({ preview, headline }: { preview: LinkPreview | null; headline: string | null }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const image = preview?.image && !imageFailed ? preview.image : null
+  if (!image && !headline) return null
+  return (
+    <>
+      {image && (
+        <img className={styles.leadImage} src={image} alt="" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+      )}
+      {headline && <p className={styles.leadTitle}>{headline}</p>}
+    </>
+  )
+}
+
+/** What the page says about itself, and the way there, set under your note
+ *  inside the same plate. The site and year are not repeated: the plate's
+ *  own label line already carries the root and its year. */
+function LinkPage({
   url, preview, domain, headline, plateHasHeadline, openedOn, onVisit, onBrowseDomain,
 }: {
   url: string
   preview: LinkPreview | null
   domain: string | null
   headline: string
-  /** False when the plate's body is empty or only the URL, so the hero has
-   *  to name the link itself. */
   plateHasHeadline: boolean
   openedOn?: string
   onVisit: () => void
   onBrowseDomain?: () => void
 }) {
-  const [imageFailed, setImageFailed] = useState(false)
   const [copied, setCopied] = useState(false)
-  const byline = [preview?.author, preview?.publishedYear].filter(Boolean).join(' · ')
-  // The plate below sets the body as its headline; repeating the page's
-  // own title here is only worth it when it says something different.
-  const pageTitle = !plateHasHeadline
-    ? headline
-    : preview?.title && preview.title.trim().toLowerCase() !== headline.trim().toLowerCase() ? preview.title : null
+  // The plate sets the body as its headline; the page's own title is worth
+  // a line only when it says something different.
+  const pageTitle = plateHasHeadline && preview?.title && preview.title.trim().toLowerCase() !== headline.trim().toLowerCase()
+    ? preview.title
+    : null
+  const description = preview?.description && preview.description.trim().toLowerCase() !== headline.trim().toLowerCase()
+    ? preview.description
+    : null
 
   async function copy() {
     try {
@@ -235,34 +257,32 @@ function LinkHero({
   }
 
   return (
-    <section className={styles.hero} aria-label="The page">
-      {preview?.image && !imageFailed && (
-        <img className={styles.heroImage} src={preview.image} alt="" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
-      )}
-      <div className={styles.heroBody}>
-        {domain && (
-          <p className={styles.heroSite}>
-            <Favicon preview={preview} domain={domain} />
-            <span>{preview?.siteName && preview.siteName !== domain ? `${preview.siteName} · ${domain}` : domain}</span>
-          </p>
-        )}
-        {pageTitle && <p className={styles.heroTitle}>{pageTitle}</p>}
-        {byline && <p className={styles.heroByline}>{byline}</p>}
-        {preview?.description && <p className={styles.heroDesc}>{preview.description}</p>}
-        <div className={styles.heroActions}>
-          <a className={styles.openButton} href={url} target="_blank" rel="noopener noreferrer" onClick={onVisit}>
-            Open the page <span aria-hidden="true">↗</span>
-          </a>
-          <button type="button" className={styles.secondary} onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-          {onBrowseDomain && (
-            <button type="button" className={styles.secondary} onClick={onBrowseDomain}>Everything from this site</button>
+    <section className={styles.page} aria-label="The page">
+      {(pageTitle || description) && (
+        <div className={styles.pageSays}>
+          {domain && (
+            <p className={styles.pageFrom}>
+              <Favicon preview={preview} domain={domain} />
+              <span>From {preview?.siteName && preview.siteName !== domain ? preview.siteName : domain}</span>
+            </p>
           )}
+          {pageTitle && <p className={styles.pageTitle}>{pageTitle}</p>}
+          {description && <p className={styles.pageDesc}>{description}</p>}
         </div>
-        <p className={styles.heroFoot}>
-          <span className={styles.url}>{url}</span>
-          <span>{openedOn ? `Last opened from Silva ${formatShortDate(openedOn)}` : 'Not yet opened from Silva'}</span>
-        </p>
+      )}
+      <div className={styles.pageActions}>
+        <a className={styles.openButton} href={url} target="_blank" rel="noopener noreferrer" onClick={onVisit}>
+          Open the page <span aria-hidden="true">↗</span>
+        </a>
+        <button type="button" className={styles.secondary} onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+        {onBrowseDomain && (
+          <button type="button" className={styles.secondary} onClick={onBrowseDomain}>Everything from this site</button>
+        )}
       </div>
+      <p className={styles.pageFoot}>
+        <span className={styles.url}>{url}</span>
+        <span>{openedOn ? `Last opened from Silva ${formatShortDate(openedOn)}` : 'Not yet opened from Silva'}</span>
+      </p>
     </section>
   )
 }

@@ -72,6 +72,15 @@ export interface SpecimenPlateProps {
   /** Leaves the link card out — the detail view sets the page above the
    *  plate in a larger form (LinkHero), and printing it twice is noise. */
   hideLinkCard?: boolean
+  /** Set at the head of the plate, above the passage — the detail view puts
+   *  a link's page image here, so the link and what you wrote about it are
+   *  one specimen rather than two boxes. */
+  lead?: React.ReactNode
+  /** Set straight after your note, before the plate's dates — the detail
+   *  view puts what the page says about itself and the way to open it here. */
+  afterNote?: React.ReactNode
+  /** Leaves out the kind label, for a surface that already names it. */
+  hideKind?: boolean
   /** A photograph failed to load. For a live thing that is almost always a
    *  signed Notion URL past its hour (App.tsx re-reads the row). */
   onImageExpired?: (id: string) => void
@@ -100,6 +109,9 @@ export function SpecimenPlate({
   allSources = [],
   children,
   hideLinkCard = false,
+  lead,
+  afterNote,
+  hideKind = false,
   onImageExpired,
 }: SpecimenPlateProps) {
   // Unique per plate: the Forest mounts a window of these at once, and a
@@ -276,7 +288,8 @@ export function SpecimenPlate({
 
   return (
     <article className={styles.plate} ref={plateRef as React.Ref<HTMLElement>}>
-      {thing.kind && <p className={styles.kind}>{thing.kind}</p>}
+      {thing.kind && !hideKind && <p className={styles.kind}>{thing.kind}</p>}
+      {lead}
       {thing.image && thing.body && (
         <div className={styles.viewToggle} role="group" aria-label="Show photograph or transcribed text">
           <button
@@ -308,6 +321,7 @@ export function SpecimenPlate({
       )}
       {thing.body && !bodyIsJustTheLink && (!thing.image || viewMode === 'text') && <p className={styles.body}>{thing.body}</p>}
       {thing.note && <p className={styles.note}>{thing.note}</p>}
+      {afterNote}
       <ThingLabel thing={thing} sourceTitle={source?.title} />
       {/* Named as clearings for anyone meeting a bare "What outlasts" on a
        *  plate with no idea what it refers to — the word appears nowhere
