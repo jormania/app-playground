@@ -12,7 +12,7 @@ vi.mock('idb-keyval', () => ({
   keys: async () => [...store.keys()],
 }))
 
-const { getLinkPreview, pruneLinkPreviews, primeLinkPreview, onLinkPreview } = await import('./linkPreviewCache.ts')
+const { getLinkPreview, pruneLinkPreviews, primeLinkPreview, onLinkPreview, PREVIEW_CACHE_VERSION } = await import('./linkPreviewCache.ts')
 
 function fakePreview(over: Partial<Awaited<ReturnType<typeof getLinkPreview>>> = {}) {
   return { title: 'A Title', description: 'A description', image: 'https://example.com/og.png', siteName: 'example.com', url: 'https://example.com/page', ...over }
@@ -36,7 +36,7 @@ describe('getLinkPreview', () => {
     const result = await getLinkPreview('https://example.com/page')
     expect(result).toEqual(preview)
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/notion-photo-proxy?mode=link-preview&url=' + encodeURIComponent('https://example.com/page'),
+      '/api/notion-photo-proxy?mode=link-preview&url=' + encodeURIComponent('https://example.com/page') + '&v=' + PREVIEW_CACHE_VERSION,
     )
   })
 

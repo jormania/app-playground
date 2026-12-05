@@ -100,9 +100,13 @@ export async function peekLinkPreviews(urls: Iterable<string>): Promise<Map<stri
  * its site for up to `TTL_MS` after the server learned better. An entry
  * from an older version is treated as expired: fetched again once, then
  * cached as usual. Version 3 decodes numeric and double-encoded HTML
- * entities, which version 2 left on screen as "&#8220;".
+ * entities, which version 2 left on screen as "&#8220;". Version 4 changes
+ * nothing on the server: version 3 asked the same URL as version 2, so the
+ * browser answered from its own day-long HTTP cache of the old reply and
+ * filed it as version 3. The version now rides in the request (`&v=`),
+ * so each bump asks the relay afresh.
  */
-export const PREVIEW_CACHE_VERSION = 3
+export const PREVIEW_CACHE_VERSION = 4
 
 interface CachedPreview {
   preview: LinkPreview
@@ -147,7 +151,9 @@ export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
 async function fetchPreview(url: string): Promise<LinkPreview | null> {
   try {
     const preview = await previewQueue(async () => {
-      const res = await fetch(`/api/notion-photo-proxy?mode=link-preview&url=${encodeURIComponent(url)}`)
+      // `v` is ignored by the relay; it only keeps the browser's HTTP cache
+      // from answering a new version with an old version's reply.
+      const res = await fetch(`/api/notion-photo-proxy?mode=link-preview&url=${encodeURIComponent(url)}&v=${PREVIEW_CACHE_VERSION}`)
       // Thrown rather than returned so the queue can recognise a 429 or a
       // transient 5xx and try again — returning null here is what made a
       // rate-limited preview fail permanently.
