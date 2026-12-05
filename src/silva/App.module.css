@@ -123,3 +123,86 @@
 .error {
   color: var(--color-danger);
 }
+
+/* The library views use the width they are given; reading views (the
+   Nursery, the Map, the Hearth) keep the reading measure above. */
+.main[data-view='forest'],
+.main[data-view='home'] {
+  max-width: 1180px;
+}
+
+.main[data-view='home'] {
+  max-width: 880px;
+}
+
+/* From 1100px the detail is a panel on the right rather than a sheet over
+   everything, so the list it was opened from stays in view beside it. */
+@media (min-width: 1100px) {
+  .app[data-detail='open'] .header {
+    margin-right: min(520px, 42vw);
+  }
+
+  .app[data-detail='open'] .main {
+    margin-right: min(520px, 42vw);
+    margin-left: 0;
+    padding-left: var(--space-xl);
+  }
+}
+
+/* Settings, out of the tab row: a small button at the header's end. */
+.hearthButton {
+  position: absolute;
+  top: calc(var(--space-xs) + env(safe-area-inset-top, 0px));
+  right: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.hearthButton:hover,
+.hearthButton[aria-current='page'] {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+
+.hearthButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hearthLabel { display: none; }
+
+@media (min-width: 720px) {
+  .header {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .hearthButton {
+    position: static;
+  }
+
+  .hearthLabel { display: inline; }
+}
+
+.subnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.subnavHint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../ds'
 import type { Source } from '../lib/sources'
 import { sourceInputValue } from '../lib/sourceCapture'
+import { intakeFields } from '../lib/intakeFields'
+import { domainOf } from '../lib/library'
+import { useLinkPreview } from './useLinkPreview'
 import styles from './IntakeField.module.css'
 
 const SOURCE_LIST_ID = 'silva-source-suggestions'
@@ -28,6 +31,10 @@ export interface IntakeFieldProps {
    *  `resolveSource`'s similarity check. Absent, the field is exactly the
    *  plain text input it always was. */
   sources?: Source[]
+  /** Given the link being typed, the notice to show if the forest already
+   *  holds it — the same "said, not enforced" line as `notice`, for a link
+   *  pasted by hand rather than shared in. */
+  duplicateFor?: (link: string) => string | null
 }
 
 /** Type-or-paste intake — one required field, no required metadata beyond it
@@ -40,7 +47,7 @@ export interface IntakeFieldProps {
  *  ("Shelby Foote — The Civil War"), never a picker; resolving that text
  *  into a real Source (reuse a match, create otherwise) happens in App.tsx
  *  (lib/sourceCapture.ts), which is the only place that needs the store. */
-export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, sources = [], notice = null }: IntakeFieldProps) {
+export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, sources = [], notice = null, duplicateFor }: IntakeFieldProps) {
   const [value, setValue] = useState('')
   const [locator, setLocator] = useState('')
   const [source, setSource] = useState('')
@@ -70,6 +77,18 @@ export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, s
       field.setSelectionRange(field.value.length, field.value.length)
     }
   }, [prefill])
+
+  // The link this capture carries, read the same way App will read it on
+  // submit — settled for half a second so a URL being typed is not fetched
+  // once per keystroke.
+  const typedLink = useMemo(() => intakeFields(value, locator).link, [value, locator])
+  const [settledLink, setSettledLink] = useState<string | null>(null)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledLink(typedLink), typedLink ? 500 : 0)
+    return () => clearTimeout(timer)
+  }, [typedLink])
+  const typedDuplicate = settledLink && duplicateFor ? duplicateFor(settledLink) : null
+  const shownNotice = notice ?? typedDuplicate
 
   function submit() {
     const body = value.trim()
@@ -134,7 +153,9 @@ export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, s
         />
       )}
 
-      {notice && <p className={styles.notice} role="status">{notice}</p>}
+      {settledLink && <CapturePreview url={settledLink} />}
+
+      {shownNotice && <p className={styles.notice} role="status">{shownNotice}</p>}
 
       <div className={styles.actions}>
         <Button className={styles.actionButton} size="sm" onClick={submit} disabled={busy || (!value.trim() && !locator.trim())}>
@@ -159,6 +180,29 @@ export function IntakeField({ onSubmit, onPhoto, prefill = null, busy = false, s
             if (file) onPhoto(file)
           }}
         />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * What the pasted link is, before it is kept: the page's title, site and
+ * image, so a bare URL is recognisable at the moment you decide whether to
+ * add a note. Uses the same cache and the same privacy gate as every other
+ * preview (lib/linkPrivacy.ts) — a link that may not be fetched simply shows
+ * its address.
+ */
+function CapturePreview({ url }: { url: string }) {
+  const preview = useLinkPreview(url)
+  const domain = domainOf({ body: url, link: url }, preview)
+  return (
+    <div className={styles.preview} aria-label="The link you are adding">
+      {preview?.image && (
+        <img className={styles.previewImage} src={preview.image} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true }} />
+      )}
+      <div className={styles.previewText}>
+        <p className={styles.previewTitle}>{preview?.title || url}</p>
+        <p className={styles.previewSite}>{domain}</p>
       </div>
     </div>
   )

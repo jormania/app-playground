@@ -6,7 +6,12 @@
 // main.tsx (see CLAUDE.md "Service workers & dev") — under `vite dev` a
 // cache-first worker pins the first copy of every unhashed dev URL forever.
 
-var CACHE = 'silva-cache-v1';
+// v2: v1's stale-while-revalidate branch also stored every same-origin GET
+// under /api/ — each link preview, keyed by its full query string — so the
+// cache grew by one entry per link ever rendered and a preview could be
+// served from it past the client's own TTL. Bumping the name lets `activate`
+// below drop that whole cache once.
+var CACHE = 'silva-cache-v2';
 var CACHE_PREFIX = 'silva-';
 
 self.addEventListener('install', function () {
@@ -36,6 +41,13 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Dynamic responses are never this worker's business. The app keeps its
+  // own caches with their own lifetimes (the link-preview TTL in
+  // lib/linkPreviewCache.ts, the collection mirror in lib/collectionCache.ts);
+  // a second, silent copy here would serve answers past those lifetimes and
+  // grow without bound. Not calling respondWith hands the request straight
+  // to the network, exactly as if no worker were installed.
+  if (new URL(req.url).pathname.indexOf('/api/') === 0) return;
 
   if (req.mode === 'navigate') {
     // A share arrives as a navigation carrying a query string

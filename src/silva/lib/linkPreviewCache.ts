@@ -50,7 +50,45 @@ export interface LinkPreview {
   /** Publication year only — a full ISO timestamp is precision no specimen
    *  label wants. Optional for the same reason as `author`. */
   publishedYear?: string | null
+  /** The site's own icon (api/_lib/linkPreview.js `pageFavicon`). Optional:
+   *  previews cached before it existed have none, and the card falls back to
+   *  a lettered mark. */
+  favicon?: string | null
+  /** Where the URL actually led, after redirects — a `share.google` link's
+   *  real site. Optional for the same reason. */
+  finalUrl?: string | null
   url: string
+}
+
+type PreviewListener = (url: string, preview: LinkPreview) => void
+const listeners = new Set<PreviewListener>()
+
+/** Called whenever a preview is fetched fresh, so a view holding a map of
+ *  many previews (the library's site facet) can fold the new one in without
+ *  every card reporting back up. Returns the unsubscribe. */
+export function onLinkPreview(listener: PreviewListener): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/**
+ * Whatever is already cached for these URLs — never a network request, and
+ * past-TTL entries included (a month-old preview is still the right site
+ * name for a facet). For whole-collection views: the site filter, search
+ * over page descriptions, "missing preview". The cards themselves still go
+ * through `getLinkPreview`, which fetches what is missing.
+ */
+export async function peekLinkPreviews(urls: Iterable<string>): Promise<Map<string, LinkPreview>> {
+  const out = new Map<string, LinkPreview>()
+  await Promise.all([...new Set(urls)].map(async (url) => {
+    try {
+      const cached = await get<CachedPreview>(cacheKey(url))
+      if (cached?.preview) out.set(url, cached.preview)
+    } catch {
+      // Nothing cached is the same as nothing known.
+    }
+  }))
+  return out
 }
 
 interface CachedPreview {
@@ -98,6 +136,13 @@ async function fetchPreview(url: string): Promise<LinkPreview | null> {
       if (!res.ok) throw { status: res.status }
       return (await res.json()) as LinkPreview
     })
+    for (const listener of listeners) {
+      try {
+        listener(url, preview)
+      } catch {
+        // A listener's failure is its own.
+      }
+    }
     try {
       await set(cacheKey(url), { preview, fetchedAt: Date.now() } satisfies CachedPreview)
     } catch {

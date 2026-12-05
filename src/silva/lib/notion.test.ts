@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toThing, toNotionThingProps, patchProps, deriveHandle } from './notion'
+import { toThing, toNotionThingProps, patchProps, deriveHandle, capabilitiesFromSchema, cleanTags } from './notion'
 
 function fakePage(properties: Record<string, unknown>, id = 'thing-1', createdTime?: string) {
   return { id, properties, ...(createdTime ? { created_time: createdTime } : {}) }
@@ -73,6 +73,8 @@ describe('toThing', () => {
       link: 'https://example.com',
       koboBookmarkId: 'bm-1',
       arrived: '2026-05-09',
+      tags: [],
+      favourite: false,
     })
   })
 
@@ -128,6 +130,8 @@ describe('toNotionThingProps', () => {
       // without one. That it *can't* be written is the point: nothing in
       // Silva can forge a thing's arrival.
       arrived: null,
+      tags: [],
+      favourite: false,
     }
     const notionProps = echoPlainText(toNotionThingProps(original))
     const roundtripped = toThing(fakePage(notionProps, original.id))
@@ -163,5 +167,46 @@ describe('toThing — arrival', () => {
 
   it('is null for a page with no stamp at all', () => {
     expect(toThing(fakePage({}, 'thing-3')).arrived).toBeNull()
+  })
+})
+
+describe('optional Tags and Favourite', () => {
+  const page = (properties: Record<string, unknown>) => ({ id: 'p', properties })
+
+  it('read as empty and false from a database without them', () => {
+    const thing = toThing(page({ Body: { rich_text: [{ plain_text: 'x' }] } }))
+    expect(thing.tags).toEqual([])
+    expect(thing.favourite).toBe(false)
+  })
+
+  it('read the values when present', () => {
+    const thing = toThing(page({
+      Tags: { multi_select: [{ name: 'to cook' }, { name: ' Romanian ' }] },
+      Favourite: { checkbox: true },
+    }))
+    expect(thing.tags).toEqual(['to cook', 'Romanian'])
+    expect(thing.favourite).toBe(true)
+  })
+
+  it('are never part of a full payload, so a create cannot name a missing property', () => {
+    const props = toNotionThingProps({ body: 'x', tags: ['a'], favourite: true })
+    expect(props).not.toHaveProperty('Tags')
+    expect(props).not.toHaveProperty('Favourite')
+  })
+
+  it('are written by patchProps only when the patch carries them, cleaned', () => {
+    expect(patchProps({ state: 'Kept' })).not.toHaveProperty('Tags')
+    expect(patchProps({ tags: ['a, b', 'A, B', '', 'c'] })).toEqual({ Tags: { multi_select: [{ name: 'a b' }, { name: 'c' }] } })
+    expect(patchProps({ favourite: false })).toEqual({ Favourite: { checkbox: false } })
+  })
+
+  it('are detected from a schema by name and type', () => {
+    expect(capabilitiesFromSchema({ Tags: { type: 'multi_select' }, Favourite: { type: 'checkbox' } })).toEqual({ tags: true, favourite: true })
+    expect(capabilitiesFromSchema({ Tags: { type: 'rich_text' } })).toEqual({ tags: false, favourite: false })
+    expect(capabilitiesFromSchema(undefined)).toEqual({ tags: false, favourite: false })
+  })
+
+  it('cleanTags folds case duplicates and trims', () => {
+    expect(cleanTags([' Rome ', 'rome', 'Paris'])).toEqual(['Rome', 'Paris'])
   })
 })

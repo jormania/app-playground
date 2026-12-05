@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Thing, ThingKind } from '../lib/notion'
 import type { Source } from '../lib/sources'
 import { embed } from '../lib/embeddings'
-import { indexThings } from '../lib/indexer'
+import { indexThings, indexSignature } from '../lib/indexer'
 import { combineResults, filterByKind, filterBySource, type SearchResult } from '../lib/search'
-import { ExpandableText } from './ExpandableText'
+import type { LinkPreview } from '../lib/linkPreviewCache'
+import type { SeenMap } from '../lib/seen'
+import { ThingCard } from './ThingCard'
+import { isLinkThing, matchReason, matchedFields, previewFor, type LibraryContext } from '../lib/library'
 import styles from './ForageView.module.css'
 
 // Same order as notion.ts's ThingKind union — a fixed vocabulary, not
@@ -19,26 +22,25 @@ export interface ForageViewProps {
    *  rather than from an empty map, so with the indexer on it is ready the
    *  moment the view opens instead of re-walking the whole collection. */
   vectorsById: Map<string, Float32Array>
+  /** Cached link previews, so a link is findable by its page's own words. */
+  previews?: Map<string, LinkPreview>
+  opened?: SeenMap
+  /** Opens a result in the detail sheet. */
+  onOpen?: (id: string) => void
+  onVisit?: (id: string) => void
 }
 
 type IndexPhase = 'loading-model' | 'indexing' | 'ready'
 
-/**
- * A result used to be truncated at 140 characters with nothing to click —
- * you could find the thing you were looking for and still not be able to
- * read it, which made foraging a dead end and sent you off to scroll the
- * Forest by hand. Expanding in place is what Clearings and Paths already do
- * with a long body; opening a full plate here would quietly turn Forage
- * into a second Forest, which it is deliberately not.
- */
-const RESULT_PREVIEW_LENGTH = 140
+const NO_PREVIEWS = new Map<string, LinkPreview>()
+const NO_OPENED: SeenMap = {}
 
 /** Search — lexical and semantic matching in one box (SILVA.md "Views").
  *  Only starts loading the embedding model and indexing things the first
  *  time this view mounts (i.e. the first time Search is opened), not on
  *  every app load. Lexical results appear immediately; semantic results
  *  fill in once the model and index are ready. */
-export function ForageView({ things, sources, vectorsById }: ForageViewProps) {
+export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEWS, opened = NO_OPENED, onOpen, onVisit }: ForageViewProps) {
   // Released things are out of scope entirely: SILVA.md's "compost, not debt"
   // means something you let go has left the collection, and a box that keeps
   // digging it back up is the opposite of that. They are neither indexed (so
@@ -68,7 +70,7 @@ export function ForageView({ things, sources, vectorsById }: ForageViewProps) {
   // stayed unsearchable-by-meaning until the tab was reloaded. Everything
   // already indexed is a cache hit, so re-running is cheap: the pass costs one
   // embed per genuinely new or edited body (lib/indexer.ts).
-  const signature = forageable.map((t) => `${t.id}:${t.body.length}`).join('|')
+  const signature = useMemo(() => indexSignature(forageable), [forageable])
   useEffect(() => {
     cancelledRef.current = false
 
@@ -125,12 +127,28 @@ export function ForageView({ things, sources, vectorsById }: ForageViewProps) {
 
   const faceted = filterBySource(filterByKind(forageable, kindFilter), sourceFilter)
   const results: SearchResult[] = query.trim()
-    ? combineResults(query, faceted, queryVector, vectors, sourceById)
+    ? combineResults(query, faceted, queryVector, vectors, sourceById, (thing) => {
+      const preview = previewFor(thing, previews)
+      return [...(thing.tags ?? []), preview?.title ?? '', preview?.description ?? '', preview?.siteName ?? ''].join(' ')
+    })
     : kindFilter || sourceFilter
       ? faceted.map((thing): SearchResult => ({ thing, matchType: 'lexical', score: 1 }))
       : []
 
   const sourceFilterName = sourceFilter ? sourceById.get(sourceFilter)?.title : null
+  const ctx: LibraryContext = { sources: sourceById, previews, opened, seen: {} }
+
+  /** Says where a match was found in words a person uses — "Found in your
+   *  note", "Close in meaning" — instead of the old lexical/semantic badge,
+   *  which described the machinery rather than the result. */
+  function reasonFor(result: SearchResult): string | undefined {
+    if (!query.trim()) return undefined
+    const fields = result.matchType === 'semantic' ? [] : matchedFields(query, result.thing, ctx)
+    const where = fields.length > 0 ? matchReason(fields) : ''
+    if (result.matchType === 'semantic') return 'Close in meaning, though none of your words appear'
+    if (result.matchType === 'both') return where ? `${where}, and close in meaning` : 'Close in meaning'
+    return where || undefined
+  }
 
   return (
     <div className={styles.wrap}>
@@ -216,17 +234,18 @@ export function ForageView({ things, sources, vectorsById }: ForageViewProps) {
           const source = result.thing.sourceId ? sourceById.get(result.thing.sourceId) : undefined
           return (
             <li key={result.thing.id} className={styles.row}>
-              <ExpandableText
-                text={result.thing.body}
-                max={RESULT_PREVIEW_LENGTH}
-                textClassName={styles.body}
-                toggleClassName={styles.expandToggle}
+              <ThingCard
+                thing={result.thing}
+                layout="row"
+                sourceTitle={source?.title}
+                highlight={query}
+                preview={previewFor(result.thing, previews)}
+                reason={reasonFor(result)}
+                opened={isLinkThing(result.thing) ? Boolean(opened[result.thing.id]) : undefined}
+                onOpen={(id) => onOpen?.(id)}
+                onVisit={onVisit}
               />
-              <p className={styles.meta}>
-                <span className={styles.badge}>{result.matchType}</span>
-                <span className={styles.state}>{result.thing.state}</span>
-                {source && <span className={styles.source}>{source.title}</span>}
-              </p>
+              {result.thing.state !== 'Kept' && <p className={styles.meta}><span className={styles.state}>In the nursery</span></p>}
             </li>
           )
         })}

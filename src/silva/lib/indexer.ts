@@ -103,3 +103,19 @@ export async function indexThings(
 export function indexableThings(things: Thing[]): Thing[] {
   return things.filter((thing) => thing.state === 'Kept')
 }
+
+/**
+ * The identity of a set of things *for indexing purposes*: which things, and
+ * what each one currently says.
+ *
+ * Forage re-runs the indexer whenever this changes. It used to be built from
+ * each body's *length*, so an edit that kept the length — a corrected typo,
+ * "affect" for "effect", a swapped word — left the signature unchanged, the
+ * pass never re-ran, and semantic search kept answering from the vector of
+ * the old wording until the view was remounted. The content hash is the same
+ * key the vector cache itself is stored under (vectorCache.ts), so the two
+ * can no longer disagree about whether a thing has changed.
+ */
+export function indexSignature(things: Thing[]): string {
+  return things.map((t) => `${t.id}:${contentHash(t.body)}`).join('|')
+}
