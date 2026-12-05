@@ -39,7 +39,7 @@ import {
   thresholdCrossed,
 } from './lib/provocationThreshold'
 import { peekVectors, pruneVectors } from './lib/vectorCache'
-import { pruneLinkPreviews, getLinkPreview } from './lib/linkPreviewCache'
+import { pruneLinkPreviews, getLinkPreview, primeLinkPreview } from './lib/linkPreviewCache'
 import { readSeen, writeSeen, withSeen, prunedSeen, type SeenMap } from './lib/seen'
 import { parseSharedIntake, urlWithoutShare, type SharedIntake } from './lib/sharedIntake'
 import { putLocalPhoto, localImageRef, pruneLocalPhotos } from './lib/photoStore'
@@ -62,7 +62,7 @@ import {
   incrementalSince,
   mergeById,
 } from './lib/collectionCache'
-import { linkFactsPatch, linkSourceTitle } from './lib/linkFacts'
+import { linkAddressPatch, linkFactsPatch, linkSourceTitle, shortLinksToResolve } from './lib/linkFacts'
 import { loadThemeChoice, saveThemeChoice, watchTheme, type ThemeChoice } from './lib/theme'
 import styles from './App.module.css'
 
@@ -553,6 +553,13 @@ export default function App() {
         void pruneLinkPreviews(
           settled.map((t) => t.link).filter((link): link is string => Boolean(link)),
         )
+        // Links kept before the keep learned to store the real address
+        // (lib/linkFacts.ts, `linkAddressPatch`), still pointing at a
+        // shortener. Background, paced by the preview queue, and
+        // self-limiting: a repaired link is no longer a shortener, so it is
+        // never looked at again, and one that will not resolve is simply
+        // tried again next load.
+        void resolveShortLinks(settled, () => cancelled)
         // And the costliest of the three: a page photograph is 200–400 KB
         // against a vector's ~1.5 KB, and nothing has ever reclaimed one.
         //
@@ -609,6 +616,36 @@ export default function App() {
           setError((e as Error).message || 'Could not load the forest.')
         }
         setLoading(false)
+      }
+    }
+
+    /**
+     * Rewrites every live link still stored as a shortener to the page it
+     * leads to — the repair for links kept before `fillLinkFacts` did this at
+     * keep time. Only the `link` field is written (patchProps writes nothing
+     * else), one thing at a time, and a failure leaves that link as it was.
+     */
+    async function resolveShortLinks(candidates: Thing[], isCancelled: () => boolean) {
+      const shortened = shortLinksToResolve(candidates, (id) => id.startsWith(DRAFT_PREFIX))
+      for (const thing of shortened) {
+        if (isCancelled()) return
+        const preview = await getLinkPreview(thing.link!)
+        const patch = linkAddressPatch(thing, preview)
+        if (!patch?.link || !preview || isCancelled()) continue
+        // Skipped if the thing was edited or removed while the preview was on its way.
+        const current = forestRef.current.things.find((t) => t.id === thing.id)
+        if (!current || current.link !== thing.link) continue
+        try {
+          const link = patch.link
+          await store.updateThing(thing.id, { link })
+          if (isCancelled()) return
+          // Only the link is taken from the write, so an edit made to the same
+          // thing while this was in flight is not overwritten by the reply.
+          setThings((prev) => prev.map((t) => (t.id === thing.id ? { ...t, link } : t)))
+          void primeLinkPreview(link, preview)
+        } catch {
+          // Left as it was; tried again on the next load.
+        }
       }
     }
 
@@ -776,6 +813,7 @@ export default function App() {
 
     const previous: Partial<Thing> = {
       body: thing.body,
+      link: thing.link,
       handle: thing.handle,
       locator: thing.locator,
       sourceId: thing.sourceId,
@@ -794,6 +832,7 @@ export default function App() {
       }
       const updated = await store.updateThing(liveId(thing.id), patch)
       setThings((prev) => prev.map((t) => (t.id === updated.id || isThis(t) ? updated : t)))
+      if (patch.link) void primeLinkPreview(patch.link, preview)
     } catch {
       // Reverts this one thing rather than the whole forest (`write`'s
       // snapshot rollback would undo unrelated edits made in the meantime),

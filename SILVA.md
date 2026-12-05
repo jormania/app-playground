@@ -344,8 +344,8 @@ what the page says about itself, **Open on cbr.com** and **Share** (Copy link
 where the device has no share sheet), then the plate's dates and actions.
 No printed URL and no "not yet opened" line: the address is one tap away,
 and the cards already carry that mark. A shortened link opens where it
-leads, as followed by the preview server (`openableUrl`); the stored link is
-untouched. Below: tags where the database has them, *More from this site*
+leads, as followed by the preview server (`openableUrl`) — for the moment
+before its stored link has been resolved (below). Below: tags where the database has them, *More from this site*
 (with the whole site in the Forest) and *Also from this root*. Back, Escape
 and the system back gesture close it.
 
@@ -736,6 +736,27 @@ left nothing:
   through the same `resolveSource` the typed lane uses (threshold 0.9), so a
   forest ends up with one "Ness Labs" and not four, created with Source kind
   `Article`. A link you already filed under someone stays filed under them.
+- **`link`** itself, and only when it is a **shortener** (`share.google`,
+  `t.co`, `bit.ly` and the rest of `SHORTENERS` in `lib/library.ts`): it is
+  replaced by the page the redirect ends on, as the preview server followed
+  it (`finalUrl`). A shortener hides the site and is one more server that can
+  retire and take the link with it, page intact or not. The swap is refused
+  unless the destination is an ordinary http(s) page, not another shortener,
+  one `linkPrivacy` would let the relay fetch, and not Google's own
+  interstitial for a share link it would not forward
+  (`google.com/share.google?q=…`). This is the one place Silva rewrites a
+  field you might think of as yours, and it is deliberate (owner's call,
+  December 2026): the address changes, the page does not. The body is left
+  alone except through the bare-URL title rule above.
+
+Links kept before that rule existed are **repaired on load**
+(`resolveShortLinks` in App.tsx, picked by `shortLinksToResolve`): every
+live, non-Released thing still stored as a shortener is resolved through the
+same preview fetch, paced by its queue, and only its `link` is written. A link
+that will not resolve stays as it was and is tried again next load; a
+resolved one is no longer a shortener and is never looked at again. The
+preview already in hand is filed under the new address (`primeLinkPreview`),
+so the card does not fetch the page twice.
 
 A pasted link is also the one capture that arrives with a **Kind** already set
 (`intakeKind`): `Link`, read out of the pasted text the same way the `link`

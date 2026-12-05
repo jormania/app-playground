@@ -174,6 +174,27 @@ async function fetchPreview(url: string): Promise<LinkPreview | null> {
   }
 }
 
+/**
+ * Files a preview already in hand under another URL — the real address a
+ * shortened link was just rewritten to — so the card does not ask the relay
+ * about the same page twice, and tells the listeners as a fresh fetch would.
+ */
+export async function primeLinkPreview(url: string, preview: LinkPreview): Promise<void> {
+  if (!mayFetchPreview(url)) return
+  for (const listener of listeners) {
+    try {
+      listener(url, preview)
+    } catch {
+      // A listener's failure is its own.
+    }
+  }
+  try {
+    await set(cacheKey(url), { preview, fetchedAt: Date.now(), v: PREVIEW_CACHE_VERSION } satisfies CachedPreview)
+  } catch {
+    // Fetched normally next time.
+  }
+}
+
 /** Removes cached previews for links no longer on any live thing — cheap
  *  housekeeping, same pattern as `vectorCache.ts`'s `pruneVectors`. */
 export async function pruneLinkPreviews(liveUrls: Iterable<string>): Promise<number> {

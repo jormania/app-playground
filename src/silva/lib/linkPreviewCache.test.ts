@@ -12,7 +12,7 @@ vi.mock('idb-keyval', () => ({
   keys: async () => [...store.keys()],
 }))
 
-const { getLinkPreview, pruneLinkPreviews } = await import('./linkPreviewCache.ts')
+const { getLinkPreview, pruneLinkPreviews, primeLinkPreview, onLinkPreview } = await import('./linkPreviewCache.ts')
 
 function fakePreview(over: Partial<Awaited<ReturnType<typeof getLinkPreview>>> = {}) {
   return { title: 'A Title', description: 'A description', image: 'https://example.com/og.png', siteName: 'example.com', url: 'https://example.com/page', ...over }
@@ -165,5 +165,26 @@ describe('pruneLinkPreviews', () => {
     // Kept link's cache survives — no re-fetch needed for it.
     await getLinkPreview('https://kept.example.com')
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('primeLinkPreview', () => {
+  it('files a preview under the real address, so the card never asks for it again', async () => {
+    const real = 'https://www.cbr.com/european-anime/'
+    const preview = fakePreview({ url: real, siteName: 'CBR' })
+    const heard: string[] = []
+    const off = onLinkPreview((url) => heard.push(url))
+    await primeLinkPreview(real, preview)
+    off()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await getLinkPreview(real)).toEqual(preview)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(heard).toEqual([real])
+  })
+
+  it('files nothing for a URL the privacy rule keeps from the relay', async () => {
+    await primeLinkPreview('https://intranet/page', fakePreview())
+    expect(store.size).toBe(0)
   })
 })
