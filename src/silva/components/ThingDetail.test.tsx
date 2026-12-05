@@ -63,6 +63,22 @@ describe('ThingDetail', () => {
     expect(props.onEdit).toHaveBeenCalledWith('l', { favourite: true })
   })
 
+  // The bug behind "links stop opening": the page box, the plate and the tag
+  // editor shared one React key, so moving to another thing left the old page
+  // box behind, one more per tap, each squeezed to a strip with its Open
+  // button clipped away.
+  it('shows exactly one page when moving from thing to thing', () => {
+    const props = renderDetail(link)
+    cleanup()
+    const view = render(<ThingDetail {...props} thing={link} />)
+    view.rerender(<ThingDetail {...props} thing={sibling} />)
+    view.rerender(<ThingDetail {...props} thing={link} />)
+    view.rerender(<ThingDetail {...props} thing={sibling} />)
+    expect(screen.getAllByRole('region', { name: 'The page' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: /Open the page/ })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Open the page/ }).getAttribute('href')).toBe(sibling.link)
+  })
+
   it('closes with Back and with Escape', async () => {
     const user = userEvent.setup()
     const props = renderDetail(link)

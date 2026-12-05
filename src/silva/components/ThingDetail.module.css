@@ -83,6 +83,14 @@
   gap: var(--space-md);
 }
 
+/* The sheet scrolls; its sections never shrink to fit it. A flex column
+   shrinks children whose content can be clipped (the hero has overflow:
+   hidden for its rounded corners), and on a long plate that squeezed the
+   page's title and the Open button out of sight. */
+.scroll > * {
+  flex-shrink: 0;
+}
+
 .hero {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

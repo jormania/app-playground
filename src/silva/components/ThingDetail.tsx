@@ -122,7 +122,11 @@ export function ThingDetail(props: ThingDetailProps) {
       <div className={styles.scroll} ref={scrollRef}>
         {isLink && link && (
           <LinkHero
-            key={thing.id}
+            // Each sibling gets its own key. All three once shared `thing.id`,
+            // and duplicate keys among siblings leave React unable to tell
+            // them apart: switching to another thing kept the old page box
+            // in place, so every "More from this site" tap stacked one more.
+            key={`hero-${thing.id}`}
             url={link}
             preview={preview}
             domain={domain}
@@ -135,7 +139,7 @@ export function ThingDetail(props: ThingDetailProps) {
         )}
 
         <SpecimenPlate
-          key={thing.id}
+          key={`plate-${thing.id}`}
           thing={thing}
           source={source}
           locusNames={thing.lociIds.map((id) => locusById.get(id)?.name).filter((n): n is string => Boolean(n))}
@@ -160,7 +164,7 @@ export function ThingDetail(props: ThingDetailProps) {
         </SpecimenPlate>
 
         {capabilities.tags && thing.state !== 'Released' && (
-          <TagEditor key={thing.id} tags={thing.tags ?? []} allTags={allTags} onChange={(tags) => onEdit(thing.id, { tags })} />
+          <TagEditor key={`tags-${thing.id}`} tags={thing.tags ?? []} allTags={allTags} onChange={(tags) => onEdit(thing.id, { tags })} />
         )}
 
         {sameSite.length > 0 && domain && (
