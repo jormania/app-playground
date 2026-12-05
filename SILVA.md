@@ -381,6 +381,11 @@ what it is and that it is the same all day. Both map drawings say that a dot
 is a kept thing and can be tapped. The Kobo import says where
 `KoboReader.sqlite` lives (the reader's hidden `.kobo` folder, over USB).
 User-facing text says *clearing*, never *locus*.
+The fade is on the capture, never on its buttons: a whole row at 40% opacity
+read as disabled, with Keep looking untappable on exactly the things closest
+to being released. Today's *From further back* is chosen from what is not
+already on the page, the provocation's things included, so the same thing is
+never offered twice.
 
 ## Opening the app
 

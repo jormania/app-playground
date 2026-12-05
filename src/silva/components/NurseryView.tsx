@@ -189,11 +189,13 @@ function NurseryRow({
   return (
     <li
       className={styles.row}
-      style={{ opacity: 0.4 + fade * 0.6 }}
       title={seasonText}
     >
-      {thumbSrc && <img className={styles.thumb} src={thumbSrc} alt={thumbAlt} loading="lazy" />}
-      <div className={styles.body}>
+      {/* The season fades the capture, never its buttons: a whole row at
+          40% read as disabled, with Keep looking untappable on exactly the
+          things closest to being released. */}
+      {thumbSrc && <img className={styles.thumb} src={thumbSrc} alt={thumbAlt} loading="lazy" style={{ opacity: 0.4 + fade * 0.6 }} />}
+      <div className={styles.body} style={{ opacity: 0.4 + fade * 0.6 }}>
         {thing.kind && <span className={styles.kind}>{thing.kind}</span>}
         {/* A Link thing sits here as its bare URL until Keep gives it the
          *  article's title (lib/linkFacts.ts) — so "what even is this" is a

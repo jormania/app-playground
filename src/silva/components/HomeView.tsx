@@ -13,6 +13,7 @@ import {
 import styles from './HomeView.module.css'
 
 const GUIDE_KEY = 'silva:home-guide-dismissed'
+const NOTHING_SHOWN: string[] = []
 
 export interface HomeViewProps {
   things: Thing[]
@@ -31,6 +32,9 @@ export interface HomeViewProps {
   onGo: (view: 'forest' | 'nursery' | 'forage') => void
   onBrowseDomain: (domain: string) => void
   onBrowseUnopened: () => void
+  /** Things already on screen above Today (the provocation), left out of
+   *  "From further back" so the same one is never offered twice. */
+  alsoShown?: string[]
 }
 
 /**
@@ -48,7 +52,7 @@ export interface HomeViewProps {
  */
 export function HomeView({
   things, sources, seen, opened, previews, vectorsById, showWalk, nurseryCount, renderPlate,
-  onCapture, onOpen, onVisit, onGo, onBrowseDomain, onBrowseUnopened,
+  onCapture, onOpen, onVisit, onGo, onBrowseDomain, onBrowseUnopened, alsoShown = NOTHING_SHOWN,
 }: HomeViewProps) {
   const [draft, setDraft] = useState('')
   const [guideDismissed, setGuideDismissed] = useState(() => readJson<boolean>(GUIDE_KEY, false))
@@ -65,11 +69,13 @@ export function HomeView({
   const unopened = unopenedAll.filter((t) => !recentIds.has(t.id)).slice(0, 3)
   const today = new Date().toLocaleDateString('en-CA')
   const further = useMemo(() => {
-    const pick = fromFurtherBack(kept, ctx, today)
-    return pick && !recentIds.has(pick.id) ? pick : null
-    // recentIds is derived from kept; the pick is fixed for the day.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kept, ctx, today])
+    // Chosen from what is not already on this page — the four kept lately
+    // and whatever the provocation above is showing — rather than chosen
+    // first and then hidden, which left the section empty on exactly the
+    // days it collided.
+    const onScreen = new Set([...kept.slice(0, 4).map((t) => t.id), ...alsoShown])
+    return fromFurtherBack(kept.filter((t) => !onScreen.has(t.id)), ctx, today)
+  }, [kept, ctx, today, alsoShown])
   const sites = useMemo(() => recurringDomains(kept, previews).slice(0, 6), [kept, previews])
 
   function submit(event: React.FormEvent) {

@@ -69,6 +69,16 @@
 
 .chips::-webkit-scrollbar { display: none; }
 
+/* A clipped last chip ("Q…") gave no sign the row went on; the fade at the
+   right edge does, the way a page shows it continues. Only where the row
+   can actually overflow — wide screens show every chip. */
+@media (max-width: 719px) {
+  .chips {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+}
+
 .chip {
   flex: none;
   display: inline-flex;

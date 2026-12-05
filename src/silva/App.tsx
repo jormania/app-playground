@@ -30,7 +30,7 @@ import { ProvocationBanner } from './components/ProvocationBanner'
 import { HearthView } from './components/HearthView'
 import { Toasts, useToasts } from './components/Toasts'
 import { TabBar } from './components/TabBar'
-import { pickProvocation, provocationKey, type Provocation } from './lib/provocations'
+import { pickProvocation, provocationKey, provocationThingIds, type Provocation } from './lib/provocations'
 import { readDismissed, addDismissed, hasShownThisSession, markShownThisSession } from './lib/provocationDismissals'
 import {
   collectionFingerprint,
@@ -220,6 +220,7 @@ export default function App() {
   }
   const [importOpen, setImportOpen] = useState(false)
   const [provocation, setProvocation] = useState<Provocation | null>(null)
+  const provocationIds = useMemo(() => provocationThingIds(provocation), [provocation])
   const [vectorsById, setVectorsById] = useState<Map<string, Float32Array>>(new Map())
   const [indexing, setIndexing] = useState<{ done: number; total: number; loadingModel: boolean } | null>(null)
   const [seen, setSeen] = useState<SeenMap>({})
@@ -1905,6 +1906,7 @@ export default function App() {
             onGo={(v) => setView(v)}
             onBrowseDomain={browseDomain}
             onBrowseUnopened={browseUnopened}
+            alsoShown={provocationIds}
           />
         ) : view === 'forest' ? (
           <ForestView

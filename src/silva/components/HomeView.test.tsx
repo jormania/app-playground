@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HomeView, type HomeViewProps } from './HomeView'
 import type { Thing } from '../lib/notion'
@@ -75,5 +75,24 @@ describe('HomeView', () => {
   it('has a gentle empty state', () => {
     renderHome([])
     expect(screen.getByText('The forest is empty so far.')).toBeTruthy()
+  })
+})
+
+describe('From further back', () => {
+  // The provocation at the top of Today and this section once offered the
+  // same thing, one under the other.
+  it('never repeats what the provocation is already showing', () => {
+    const pickedIn = () => {
+      const region = screen.getByRole('region', { name: 'From further back' })
+      return links.filter((t) => within(region).queryByText(t.body, { exact: true }))
+    }
+    renderHome(links)
+    const [shown] = pickedIn()
+    expect(shown).toBeTruthy()
+    cleanup()
+    renderHome(links, { alsoShown: [shown.id] })
+    const again = pickedIn()
+    expect(again).toHaveLength(1)
+    expect(again[0].id).not.toBe(shown.id)
   })
 })
