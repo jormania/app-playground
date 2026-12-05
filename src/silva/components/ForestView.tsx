@@ -208,13 +208,16 @@ export function ForestView({
                 </select>
               </label>
             )}
-            <div className={styles.toggles}>
+            <div
+              className={styles.toggles}
+              data-count={(kept.some((t) => t.favourite) ? 1 : 0) + (linkCount > 0 ? 3 : 0)}
+            >
               {kept.some((t) => t.favourite) && (
                 <Toggle label="Favourites" checked={filter.favourites} onChange={(v) => update({ favourites: v })} />
               )}
               {linkCount > 0 && (
                 <>
-                  <Toggle label="Not yet opened" checked={filter.unopened} onChange={(v) => update({ unopened: v })} />
+                  <Toggle label="Unopened" checked={filter.unopened} onChange={(v) => update({ unopened: v })} />
                   <Toggle label="No preview" checked={filter.missingPreview} onChange={(v) => update({ missingPreview: v })} />
                   <Toggle label="Kept twice" checked={filter.duplicates} onChange={(v) => update({ duplicates: v })} />
                 </>
