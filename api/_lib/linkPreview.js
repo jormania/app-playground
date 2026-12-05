@@ -178,14 +178,31 @@ export function emptyPreview(url) {
   }
 }
 
+const NAMED_ENTITIES = {
+  quot: '"', apos: "'", lt: '<', gt: '>', nbsp: '\u00a0',
+  lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d',
+  ndash: '\u2013', mdash: '\u2014', hellip: '\u2026', middot: '\u00b7',
+}
+
+function codePoint(n) {
+  return Number.isInteger(n) && n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff)
+    ? String.fromCodePoint(n)
+    : null
+}
+
+/**
+ * Meta content as text. `&amp;` goes first, so a double-encoded entity —
+ * WordPress writes `&amp;#8220;` into og:description, which used to reach
+ * the screen as a literal "&#8220;" — decodes all the way to its character.
+ * Numeric entities in decimal and hex, and the named ones publishers
+ * actually put in titles and standfirsts; anything else is left as written.
+ */
 export function decodeEntities(s) {
   return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&apos;/g, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&#(\d+);/g, (m, d) => codePoint(Number(d)) ?? m)
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => codePoint(parseInt(h, 16)) ?? m)
+    .replace(/&([a-z]+);/gi, (m, name) => NAMED_ENTITIES[name.toLowerCase()] ?? m)
 }
 
 export function metaTags(html) {

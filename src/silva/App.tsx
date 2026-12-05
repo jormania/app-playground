@@ -213,6 +213,10 @@ export default function App() {
     setViewState(next)
     // A detail belongs to the view it was opened from.
     setSelectedId(null)
+    // The page itself scrolls, so a new view used to open at the old one's
+    // scroll position — "The whole forest" from the foot of Today landed
+    // halfway down the Forest. A different view starts at its top.
+    if (next !== view) window.scrollTo({ top: 0 })
   }
   const [importOpen, setImportOpen] = useState(false)
   const [provocation, setProvocation] = useState<Provocation | null>(null)

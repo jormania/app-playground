@@ -99,9 +99,10 @@ export async function peekLinkPreviews(urls: Iterable<string>): Promise<Map<stri
  * it carry neither, so a `share.google` link went on naming share.google as
  * its site for up to `TTL_MS` after the server learned better. An entry
  * from an older version is treated as expired: fetched again once, then
- * cached as usual.
+ * cached as usual. Version 3 decodes numeric and double-encoded HTML
+ * entities, which version 2 left on screen as "&#8220;".
  */
-export const PREVIEW_CACHE_VERSION = 2
+export const PREVIEW_CACHE_VERSION = 3
 
 interface CachedPreview {
   preview: LinkPreview

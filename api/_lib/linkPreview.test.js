@@ -95,6 +95,18 @@ describe('decodeEntities', () => {
   test('decodes the handful of entities meta content actually uses', () => {
     expect(decodeEntities('Tom &amp; Jerry &#39;s Big &quot;Day&quot; &lt;3&gt;')).toBe('Tom & Jerry \'s Big "Day" <3>')
   })
+
+  // The Marginalian's og:description reached the screen as
+  // "&#8220;An act of pure attention…&#8221;".
+  test('decodes numeric entities, including double-encoded ones', () => {
+    expect(decodeEntities('&amp;#8220;An act of pure attention&amp;#8221;')).toBe('\u201cAn act of pure attention\u201d')
+    expect(decodeEntities('&#8216;x&#x2019; &#039;y&#39;')).toBe('\u2018x\u2019 \'y\'')
+  })
+
+  test('decodes the typographic named entities and leaves unknown ones alone', () => {
+    expect(decodeEntities('A &mdash; B &hellip; &ldquo;C&rdquo; &bogus;')).toBe('A \u2014 B \u2026 \u201cC\u201d &bogus;')
+    expect(decodeEntities('&#0; &#xD800;')).toBe('&#0; &#xD800;')
+  })
 })
 
 describe('metaTags', () => {
