@@ -10,12 +10,13 @@ import type { LinkPreview } from '../lib/linkPreviewCache'
 import { SpecimenPlate } from './SpecimenPlate'
 import { Neighbourhood } from './Neighbourhood'
 import { ThingCard } from './ThingCard'
+import { EmptyState, KindChips, Lede, SearchField, findingStyles as find, groupCounts as countGroups, MODE_KEY } from './FindKit'
 import { cuttingsFrom } from '../lib/cuttings'
 import { useProgressiveList } from './useProgressiveList'
 import {
-  EMPTY_FILTER, KIND_GROUPS, SORTS, domainFacets, filterThings, isLinkThing, isNarrowed, kindGroupOf,
+  EMPTY_FILTER, SORTS, domainFacets, filterThings, isLinkThing, isNarrowed,
   matchReason, matchedFields, previewFor, sortThings, tagFacets,
-  type KindGroup, type LibraryContext, type LibraryFilter, type LibrarySort,
+  type LibraryContext, type LibraryFilter, type LibrarySort,
 } from '../lib/library'
 import styles from './ForestView.module.css'
 
@@ -27,7 +28,6 @@ const MODES: { value: ForestMode; label: string }[] = [
   { value: 'plates', label: 'Plates' },
 ]
 
-const MODE_KEY = 'silva:forest-mode'
 const SORT_KEY = 'silva:forest-sort'
 
 export interface ForestViewProps {
@@ -55,6 +55,8 @@ export interface ForestViewProps {
   onSeen: (id: string) => void
   onMakePath: (fromId: string, toId: string, why: string) => void
   showGraph?: boolean
+  /** Carries the search box's words to Forage, which also finds by meaning. */
+  onForage?: (query: string) => void
 }
 
 /**
@@ -73,7 +75,7 @@ export interface ForestViewProps {
  */
 export function ForestView({
   things, sources, loci, paths, vectorsById, seen, opened, previews, filter, onFilterChange,
-  selectedId, onOpen, onVisit, onEdit, onRelease, onDelete, onCutting, onAttachPhoto, onSeen, onMakePath, showGraph = true,
+  selectedId, onOpen, onVisit, onEdit, onRelease, onDelete, onCutting, onAttachPhoto, onSeen, onMakePath, showGraph = true, onForage,
 }: ForestViewProps) {
   const [mode, setModeState] = useState<ForestMode>(() => readMode())
   const [sort, setSortState] = useState<LibrarySort>(() => readSort())
@@ -100,14 +102,7 @@ export function ForestView({
   const kept = useMemo(() => things.filter((t) => t.state === 'Kept'), [things])
   const ctx: LibraryContext = useMemo(() => ({ sources: sourceById, previews, opened, seen }), [sourceById, previews, opened, seen])
 
-  const groupCounts = useMemo(() => {
-    const counts = new Map<KindGroup, number>([['all', kept.length]])
-    for (const thing of kept) {
-      const group = kindGroupOf(thing)
-      counts.set(group, (counts.get(group) ?? 0) + 1)
-    }
-    return counts
-  }, [kept])
+  const groupCounts = useMemo(() => countGroups(kept), [kept])
 
   const shown = useMemo(() => sortThings(filterThings(kept, filter, ctx), sort, ctx), [kept, filter, ctx, sort])
   const domains = useMemo(() => domainFacets(kept, previews), [kept, previews])
@@ -118,18 +113,15 @@ export function ForestView({
 
   if (kept.length === 0) {
     return (
-      <div className={styles.emptyState}>
-        <p className={styles.emptyTitle}>Nothing kept yet.</p>
-        <p className={styles.emptyText}>
-          Things arrive in the Nursery — a link shared from your phone, a passage, a photograph of a page.
-          Keep the ones worth keeping and they gather here, where you can browse them by kind, site or tag.
-        </p>
-      </div>
+      <EmptyState title="Nothing kept yet.">
+        Things arrive in the Nursery — a link shared from your phone, a passage, a photograph of a page.
+        Keep the ones worth keeping and they gather here, where you can browse them by kind, site or tag.
+      </EmptyState>
     )
   }
 
   const narrowed = isNarrowed(filter) || filter.group !== 'all'
-  const groups = KIND_GROUPS.filter((g) => g.value === 'all' || (groupCounts.get(g.value) ?? 0) > 0)
+  const query = filter.query.trim()
 
   function renderPlate(thing: Thing) {
     return (
@@ -154,21 +146,17 @@ export function ForestView({
   return (
     <div className={styles.forest} data-mode={mode}>
       <div className={styles.toolbar}>
+        <Lede>Everything you kept, to browse and narrow.</Lede>
         {/* Three slim rows — search with Narrow beside it, the kinds, then
             order and layout — so the first thing you kept is on screen
             without scrolling past the controls. */}
-        <div className={styles.searchRow}>
-          <label className={styles.searchWrap}>
-            <span className={styles.visuallyHidden}>Search the forest</span>
-            <input
-              type="search"
-              className={styles.search}
-              value={filter.query}
-              onChange={(e) => update({ query: e.target.value })}
-              placeholder="Search the forest"
-              enterKeyHint="search"
-            />
-          </label>
+        <div className={find.searchRow}>
+          <SearchField
+            label="Search the forest"
+            placeholder="Search by words"
+            value={filter.query}
+            onChange={(query) => update({ query })}
+          />
 
           <button
             type="button"
@@ -180,25 +168,12 @@ export function ForestView({
           </button>
         </div>
 
-        <div className={styles.chips} role="group" aria-label="Kind">
-          {groups.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              className={styles.chip}
-              aria-pressed={filter.group === g.value}
-              onClick={() => update({ group: g.value })}
-            >
-              {g.label}
-              <span className={styles.count}>{groupCounts.get(g.value) ?? 0}</span>
-            </button>
-          ))}
-        </div>
+        <KindChips counts={groupCounts} value={filter.group} onChange={(group) => update({ group })} />
 
         <div className={styles.controls}>
           <label className={styles.sortLabel}>
             <span className={styles.visuallyHidden}>Order</span>
-            <select className={styles.select} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
+            <select className={find.select} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
@@ -210,7 +185,7 @@ export function ForestView({
             {domains.length > 0 && (
               <label className={styles.facet}>
                 <span>Site</span>
-                <select className={styles.select} value={filter.domain ?? ''} onChange={(e) => update({ domain: e.target.value || null })}>
+                <select className={find.select} value={filter.domain ?? ''} onChange={(e) => update({ domain: e.target.value || null })}>
                   <option value="">Any site</option>
                   {domains.map((d) => <option key={d.value} value={d.value}>{d.label} ({d.count})</option>)}
                 </select>
@@ -219,7 +194,7 @@ export function ForestView({
             {tags.length > 0 && (
               <label className={styles.facet}>
                 <span>Tag</span>
-                <select className={styles.select} value={filter.tag ?? ''} onChange={(e) => update({ tag: e.target.value || null })}>
+                <select className={find.select} value={filter.tag ?? ''} onChange={(e) => update({ tag: e.target.value || null })}>
                   <option value="">Any tag</option>
                   {tags.map((t) => <option key={t.value} value={t.value}>{t.label} ({t.count})</option>)}
                 </select>
@@ -228,7 +203,7 @@ export function ForestView({
             {loci.length > 0 && (
               <label className={styles.facet}>
                 <span>Clearing</span>
-                <select className={styles.select} value={filter.locusId ?? ''} onChange={(e) => update({ locusId: e.target.value || null })}>
+                <select className={find.select} value={filter.locusId ?? ''} onChange={(e) => update({ locusId: e.target.value || null })}>
                   <option value="">Any clearing</option>
                   {loci.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
@@ -254,25 +229,30 @@ export function ForestView({
 
         {/* Unnarrowed, the count is the Everything chip's own number, so the
             line is kept for screen readers only. */}
-        <p className={narrowed ? styles.status : styles.visuallyHidden} aria-live="polite">
+        <p className={narrowed ? find.status : find.visuallyHidden} aria-live="polite">
           {narrowed ? `${shown.length} of ${kept.length}` : `${kept.length} kept`}
           {narrowed && (
-            <button type="button" className={styles.clear} onClick={() => onFilterChange(EMPTY_FILTER)}>Clear</button>
+            <button type="button" className={find.textLink} onClick={() => onFilterChange(EMPTY_FILTER)}>Clear</button>
+          )}
+          {query && onForage && shown.length > 0 && (
+            <button type="button" className={find.textLink} onClick={() => onForage(query)}>Search by meaning in Forage</button>
           )}
         </p>
       </div>
 
       {shown.length === 0 ? (
-        <div className={styles.emptyState}>
-          <p className={styles.emptyTitle}>Nothing here matches.</p>
-          <p className={styles.emptyText}>Try fewer words, or clear the narrowing. Forage searches by meaning as well as words.</p>
-        </div>
+        <EmptyState
+          title="Nothing here matches."
+          action={query && onForage ? { label: `Look for “${query}” by meaning in Forage`, onClick: () => onForage(query) } : undefined}
+        >
+          Try fewer words, or clear the narrowing.{query && onForage ? ' Forage also finds things by what they mean.' : ''}
+        </EmptyState>
       ) : mode === 'plates' ? (
         <div className={styles.plates}>
           {visible.map((thing) => <div key={thing.id}>{renderPlate(thing)}</div>)}
         </div>
       ) : (
-        <div className={mode === 'cards' ? styles.grid : styles.list}>
+        <div className={mode === 'cards' ? find.grid : find.list}>
           {visible.map((thing) => (
             <ThingCard
               key={thing.id}
@@ -318,7 +298,7 @@ function readSort(): LibrarySort {
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" className={styles.chip} aria-pressed={checked} onClick={() => onChange(!checked)}>
+    <button type="button" className={find.chip} aria-pressed={checked} onClick={() => onChange(!checked)}>
       {label}
     </button>
   )

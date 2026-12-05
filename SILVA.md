@@ -331,7 +331,7 @@ a thing is, or any of the rules above it in this document unless named here.
 | **Today** (`home`) | Where Silva opens. Quick capture into the Nursery, a dismissible first-use guide, the day's provocation (moved here from the Forest), the walk (moved here from the Forest's head, still governed by "Show the walk"), and four finite ways back in: *Kept lately*, *Kept, not yet opened*, *From further back* (one least-visited thing, seeded by the date), *Sites you return to*. One descriptive sentence of counts about the collection; none about you. |
 | **Forest** | The kept collection, browsable: search, kind groups with counts, sort, a *Narrow* drawer (site, tag, clearing, favourites, not yet opened, no preview, kept twice), and three layouts — **Cards**, **List**, and the original **Plates**, unchanged. Layout and sort persist on the device. |
 | **Nursery** | Unchanged, plus a preview of a pasted link before it is added, and the duplicate notice for a typed link (it was share-only). |
-| **Forage** | Unchanged matching; results are now cards that open the detail, with search terms marked and a plain reason line ("Found in your note", "Close in meaning") in place of the lexical/semantic badge. Tags and a link's cached page title and description are searched. |
+| **Forage** | Unchanged matching; results are now cards (since December 2026 in the Forest's layout and kind groups; see below) that open the detail, with search terms marked and a plain reason line ("Found in your note", "Close in meaning") in place of the lexical/semantic badge. Tags and a link's cached page title and description are searched. |
 | **Map** | Clearings · Paths · Roots behind one switch, each with a one-line explanation. They are three readings of the collection's shape, not three daily destinations. |
 
 The **Hearth** moved to a button at the header's end.
@@ -381,6 +381,23 @@ what it is and that it is the same all day. Both map drawings say that a dot
 is a kept thing and can be tapped. The Kobo import says where
 `KoboReader.sqlite` lives (the reader's hidden `.kobo` folder, over USB).
 User-facing text says *clearing*, never *locus*.
+
+**The Forest and Forage are one way of finding, in two strengths (December
+2026).** They had drifted into separate screens: different chip words ("All ·
+Passage · Observation" against "Everything · Passages 4"), different selects,
+empty states and result layouts, and nothing said how they differed. They now
+share `components/FindKit.tsx` and `finding.module.css`: the same search box,
+the same kind groups with counts (`KIND_GROUPS`), the same status line, empty
+state and select, and Forage's results take the layout chosen in the Forest
+(Cards or List; Plates shows as Cards). Each opens with one line on its
+purpose: the Forest is *everything you kept, to browse and narrow* and
+matches words ("Search by words"); Forage is *what you half remember, found
+by meaning too* ("Search by meaning"). A Forest search offers **Search by
+meaning in Forage** beside its count, and again when nothing matches,
+carrying the words across; Forage with nothing to look for, or nothing found,
+offers the Forest. Words handed over last only for that visit: opening Forage
+from its tab starts empty. The header names the Map as *Map*, not the
+sub-view, matching its tab; the switch below names the sub-view.
 The fade is on the capture, never on its buttons: a whole row at 40% opacity
 read as disabled, with Keep looking untappable on exactly the things closest
 to being released. Today's *From further back* is chosen from what is not

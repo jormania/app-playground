@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ForageView } from './ForageView'
 import type { Thing } from '../lib/notion'
@@ -70,7 +70,7 @@ describe('ForageView', () => {
     const user = userEvent.setup()
     renderView([thing('a', { body: 'a dog at the tram stop' }), thing('b', { body: 'something else' })])
 
-    await user.type(screen.getByRole('textbox'), 'tram')
+    await user.type(screen.getByRole('searchbox'), 'tram')
     await waitFor(() => expect(resultTitled(/a dog at the tram stop/)).toBeTruthy())
     expect(resultTitled(/something else/)).toBeNull()
   })
@@ -84,7 +84,7 @@ describe('ForageView', () => {
       thing('gone', { body: 'a released tram passage', state: 'Released' }),
     ])
 
-    await user.type(screen.getByRole('textbox'), 'tram')
+    await user.type(screen.getByRole('searchbox'), 'tram')
     await waitFor(() => expect(resultTitled(/a kept tram passage/)).toBeTruthy())
     expect(resultTitled(/a released tram passage/)).toBeNull()
   })
@@ -97,7 +97,7 @@ describe('ForageView', () => {
     const onOpen = vi.fn()
     renderView([thing('a', { body: `tram ${'x'.repeat(400)}` })], [], onOpen)
 
-    await user.type(screen.getByRole('textbox'), 'tram')
+    await user.type(screen.getByRole('searchbox'), 'tram')
     const open = await screen.findByRole('button', { name: /^Open: tram/ })
     await user.click(open)
     expect(onOpen).toHaveBeenCalledWith('a')
@@ -107,7 +107,7 @@ describe('ForageView', () => {
     const user = userEvent.setup()
     renderView([thing('a', { body: 'a short passage', note: 'read on the tram' })])
 
-    await user.type(screen.getByRole('textbox'), 'tram')
+    await user.type(screen.getByRole('searchbox'), 'tram')
     await waitFor(() => expect(screen.getByText('Found in your note')).toBeTruthy())
     expect(screen.getByText('tram', { selector: 'mark' })).toBeTruthy()
   })
@@ -124,10 +124,10 @@ describe('ForageView', () => {
         previews={previews}
       />,
     )
-    await user.type(screen.getByRole('textbox'), 'ways of seeing')
+    await user.type(screen.getByRole('searchbox'), 'ways of seeing')
     await waitFor(() => expect(resultTitled(/John Berger/)).toBeTruthy())
-    await user.clear(screen.getByRole('textbox'))
-    await user.type(screen.getByRole('textbox'), 'berger-essays')
+    await user.clear(screen.getByRole('searchbox'))
+    await user.type(screen.getByRole('searchbox'), 'berger-essays')
     await waitFor(() => expect(screen.getByText('Found in a tag')).toBeTruthy())
   })
 
@@ -135,7 +135,7 @@ describe('ForageView', () => {
     const user = userEvent.setup()
     renderView([thing('q', { kind: 'Question' }), thing('p', { kind: 'Passage' })])
 
-    await user.click(screen.getByRole('button', { name: 'Question' }))
+    await user.click(screen.getByRole('button', { name: /^Questions/ }))
     await waitFor(() => expect(resultTitled(/body of q/)).toBeTruthy())
     expect(resultTitled(/body of p/)).toBeNull()
   })
@@ -160,8 +160,8 @@ describe('ForageView', () => {
     const user = userEvent.setup()
     renderView([thing('a', { body: 'nothing relevant here' })])
 
-    await user.type(screen.getByRole('textbox'), 'zzzzz')
-    await waitFor(() => expect(screen.getByText(/Nothing found for "zzzzz"/)).toBeTruthy())
+    await user.type(screen.getByRole('searchbox'), 'zzzzz')
+    await waitFor(() => expect(screen.getByText(/Nothing found for “zzzzz”/)).toBeTruthy())
   })
 })
 
@@ -172,20 +172,34 @@ describe('Forage with nothing to look for', () => {
   it('explains itself and offers the Forest', async () => {
     const onBrowseAll = vi.fn()
     render(<ForageView things={[thing('a')]} sources={[]} vectorsById={new Map()} onBrowseAll={onBrowseAll} />)
-    expect(screen.getByText(/Type what you remember/)).toBeTruthy()
+    expect(screen.getByText(/What do you remember?/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'To see everything, open the Forest' }))
     expect(onBrowseAll).toHaveBeenCalledOnce()
   })
 
   it('stops explaining once there is a query or a kind', async () => {
     renderView([thing('a', { kind: 'Passage' })])
-    await userEvent.click(screen.getByRole('button', { name: 'Passage' }))
-    expect(screen.queryByText(/Type what you remember/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Passages/ }))
+    expect(screen.queryByText(/What do you remember?/)).toBeNull()
   })
 
   it('says plainly when there is nothing at all to forage', () => {
     renderView([])
     expect(screen.getByText(/Nothing to forage yet/)).toBeTruthy()
-    expect(screen.queryByText(/Type what you remember/)).toBeNull()
+    expect(screen.queryByText(/What do you remember?/)).toBeNull()
+  })
+})
+
+describe('Forage, in step with the Forest', () => {
+  it('starts from words handed over by the Forest', async () => {
+    render(<ForageView things={[thing('a', { body: 'a tram at dusk' })]} sources={[]} vectorsById={new Map()} initialQuery="tram" />)
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('tram')
+    await waitFor(() => expect(screen.getByText('tram', { selector: 'mark' })).toBeTruthy())
+  })
+
+  it('names kinds as the Forest does, with counts', () => {
+    renderView([thing('q', { kind: 'Question' }), thing('d', { kind: 'Dialogue' }), thing('p', { kind: 'Passage' })])
+    const kinds = within(screen.getByRole('group', { name: 'Kind' })).getAllByRole('button').map((b) => b.textContent)
+    expect(kinds).toEqual(['Everything3', 'Passages2', 'Questions1'])
   })
 })

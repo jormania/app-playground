@@ -228,6 +228,9 @@ export default function App() {
   // what came in, and the first of them ran before the query was cleared.
   const [view, setViewState] = useState<View>(() => (arrived || arrivedImages ? 'nursery' : 'home'))
   const [mapView, setMapView] = useState<MapView>('clearings')
+  /** Words the Forest's search box hands to Forage; the key remounts Forage
+   *  so a second hand-over replaces the first. */
+  const [forageSeed, setForageSeed] = useState({ query: '', n: 0 })
   /** The thing open in the detail sheet, over whichever view you were in. */
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /** The Forest's narrowing, held here so other views can open it narrowed. */
@@ -243,6 +246,8 @@ export default function App() {
     setViewState(next)
     // A detail belongs to the view it was opened from.
     setSelectedId(null)
+    // Words handed from the Forest last time are not today's question.
+    setForageSeed((prev) => (prev.query ? { query: '', n: prev.n } : prev))
     // The page itself scrolls, so a new view used to open at the old one's
     // scroll position — "The whole forest" from the foot of Today landed
     // halfway down the Forest. A different view starts at its top.
@@ -1913,9 +1918,7 @@ export default function App() {
 
   const whereLabel = view === 'hearth'
     ? 'Hearth'
-    : view === 'map'
-      ? MAP_VIEWS.find((v) => v.value === mapView)?.label
-      : VIEWS.find((v) => v.value === view)?.label
+    : VIEWS.find((v) => v.value === view)?.label
 
   return (
     <div className={styles.app} data-detail={selectedThing ? 'open' : undefined}>
@@ -2046,6 +2049,11 @@ export default function App() {
             onSeen={markSeen}
             onMakePath={handleMakePath}
             showGraph={config.showGraph}
+            onForage={(query) => {
+              // After setView, which drops any earlier seed.
+              setView('forage')
+              setForageSeed((prev) => ({ query, n: prev.n + 1 }))
+            }}
           />
         ) : view === 'map' ? (
           <>
@@ -2112,6 +2120,8 @@ export default function App() {
           </>
         ) : view === 'forage' ? (
           <ForageView
+            key={forageSeed.n}
+            initialQuery={forageSeed.query}
             things={things}
             sources={sources}
             vectorsById={vectorsById}

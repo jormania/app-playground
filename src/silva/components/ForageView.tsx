@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Thing, ThingKind } from '../lib/notion'
+import type { Thing } from '../lib/notion'
 import type { Source } from '../lib/sources'
 import { embed } from '../lib/embeddings'
 import { indexThings, indexSignature } from '../lib/indexer'
-import { combineResults, filterByKind, filterBySource, type SearchResult } from '../lib/search'
+import { combineResults, filterBySource, type SearchResult } from '../lib/search'
 import type { LinkPreview } from '../lib/linkPreviewCache'
 import type { SeenMap } from '../lib/seen'
 import { ThingCard } from './ThingCard'
-import { isLinkThing, matchReason, matchedFields, previewFor, type LibraryContext } from '../lib/library'
+import { readJson } from '../../shared/storage'
+import { KIND_GROUPS, isLinkThing, kindGroupOf, matchReason, matchedFields, previewFor, type KindGroup, type LibraryContext } from '../lib/library'
+import { EmptyState, KindChips, Lede, SearchField, findingStyles as find, groupCounts, MODE_KEY } from './FindKit'
 import styles from './ForageView.module.css'
 
-// Same order as notion.ts's ThingKind union — a fixed vocabulary, not
-// derived from what's actually present, so a kind with zero things right
-// now still shows as a filter (consistent, not a moving target).
-const ALL_KINDS: ThingKind[] = ['Passage', 'Observation', 'Dialogue', 'Question', 'Image', 'Link', 'Fragment', 'Mine']
 
 export interface ForageViewProps {
   things: Thing[]
@@ -31,6 +29,8 @@ export interface ForageViewProps {
   /** Goes to the Forest, where everything is listed — offered when Forage
    *  has nothing to look for yet. */
   onBrowseAll?: () => void
+  /** Words carried over from the Forest's search box. */
+  initialQuery?: string
 }
 
 type IndexPhase = 'loading-model' | 'indexing' | 'ready'
@@ -43,7 +43,7 @@ const NO_OPENED: SeenMap = {}
  *  time this view mounts (i.e. the first time Search is opened), not on
  *  every app load. Lexical results appear immediately; semantic results
  *  fill in once the model and index are ready. */
-export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEWS, opened = NO_OPENED, onOpen, onVisit, onBrowseAll }: ForageViewProps) {
+export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEWS, opened = NO_OPENED, onOpen, onVisit, onBrowseAll, initialQuery = '' }: ForageViewProps) {
   // Released things are out of scope entirely: SILVA.md's "compost, not debt"
   // means something you let go has left the collection, and a box that keeps
   // digging it back up is the opposite of that. They are neither indexed (so
@@ -61,8 +61,8 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
   const [phase, setPhase] = useState<IndexPhase>('loading-model')
   const [progress, setProgress] = useState({ done: 0, total: forageable.length })
   const [vectors, setVectors] = useState<Map<string, Float32Array>>(vectorsById)
-  const [query, setQuery] = useState('')
-  const [kindFilter, setKindFilter] = useState<ThingKind | null>(null)
+  const [query, setQuery] = useState(initialQuery)
+  const [group, setGroup] = useState<KindGroup>('all')
   const [sourceFilter, setSourceFilter] = useState<string | null>(null)
   const [queryVector, setQueryVector] = useState<Float32Array | null>(null)
   const [modelError, setModelError] = useState('')
@@ -128,7 +128,12 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
     }
   }, [query, phase])
 
-  const faceted = filterBySource(filterByKind(forageable, kindFilter), sourceFilter)
+  // The Forest's layout, so a result looks the same whichever way you found it.
+  const layout = readJson<string>(MODE_KEY, 'cards') === 'list' ? 'row' : 'card'
+  const counts = useMemo(() => groupCounts(forageable), [forageable])
+  const kindFilter = group !== 'all'
+  const groupLabel = KIND_GROUPS.find((g) => g.value === group)?.label.toLowerCase() ?? ''
+  const faceted = filterBySource(kindFilter ? forageable.filter((t) => kindGroupOf(t) === group) : forageable, sourceFilter)
   const results: SearchResult[] = query.trim()
     ? combineResults(query, faceted, queryVector, vectors, sourceById, (thing) => {
       const preview = previewFor(thing, previews)
@@ -153,50 +158,33 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
     return where || undefined
   }
 
+  const q = query.trim()
+  const looking = Boolean(q || kindFilter || sourceFilter)
+
   return (
     <div className={styles.wrap}>
-      <input
-        className={styles.input}
-        type="text"
-        aria-label="Forage for something by its words or by its meaning"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="I remember something about…"
-        disabled={forageable.length === 0}
-      />
-
-      <div className={styles.kindFilters} role="group" aria-label="Filter by kind">
-        <button
-          type="button"
-          className={styles.kindChip}
-          data-active={kindFilter === null}
-          aria-pressed={kindFilter === null}
-          onClick={() => setKindFilter(null)}
-        >
-          All
-        </button>
-        {ALL_KINDS.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            className={styles.kindChip}
-            data-active={kindFilter === kind}
-            aria-pressed={kindFilter === kind}
-            onClick={() => setKindFilter(kindFilter === kind ? null : kind)}
-          >
-            {kind}
-          </button>
-        ))}
+      <div className={styles.toolbar}>
+      <Lede>What you half remember, found by meaning too.</Lede>
+      <div className={find.searchRow}>
+        <SearchField
+          label="Forage for something by its words or by its meaning"
+          placeholder="Search by meaning"
+          value={query}
+          onChange={setQuery}
+          disabled={forageable.length === 0}
+        />
       </div>
 
+      <KindChips counts={counts} value={group} onChange={setGroup} />
+
       {/* A dropdown, not chips like Kind above — a forest can plausibly hold
-          dozens of roots, where it holds exactly eight kinds. Only shown
-          once there's a second source to actually narrow between. */}
+          dozens of roots. Only shown once there's a second source to
+          actually narrow between. */}
       {usedSources.length > 1 && (
         <label className={styles.sourceFilter}>
-          <span className={styles.srOnly}>Narrow to one root</span>
+          <span className={find.visuallyHidden}>Narrow to one root</span>
           <select
-            className={styles.select}
+            className={find.select}
             value={sourceFilter ?? ''}
             onChange={(e) => setSourceFilter(e.target.value || null)}
           >
@@ -206,62 +194,73 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
         </label>
       )}
 
-      {phase !== 'ready' && (
-        <p className={styles.status}>
-          {progress.done === 0
-            ? 'Loading the search model — first time only, about 25 MB…'
-            : `Indexing ${progress.done} of ${progress.total}…`}
+      {(phase !== 'ready' || (looking && results.length > 0)) && (
+        <p className={find.status} aria-live="polite">
+          {phase !== 'ready' && (
+            <span>
+              {progress.done === 0
+                ? 'Loading the search model — first time only, about 25 MB…'
+                : `Learning what things mean: ${progress.done} of ${progress.total}…`}
+            </span>
+          )}
+          {phase === 'ready' && looking && results.length > 0 && <span>{results.length} found</span>}
+          {looking && results.length > 0 && (
+            <button type="button" className={find.textLink} onClick={() => { setQuery(''); setGroup('all'); setSourceFilter(null) }}>Clear</button>
+          )}
         </p>
       )}
 
       {modelError && (
-        <p className={styles.error}>
-          {modelError} Lexical search still works while this is unavailable.
+        <p className={find.error}>
+          {modelError} Word matches still work while this is unavailable.
         </p>
       )}
 
-      {/* Forage lists nothing until it has something to look for — "All"
-          and "Every root" mean no filter, not "show everything". Said
-          plainly, because an empty page under a lit "All" chip reads as
-          broken. Browsing everything is the Forest's job. */}
-      {forageable.length > 0 && !query.trim() && !kindFilter && !sourceFilter && (
-        <div className={styles.idle}>
-          <p className={styles.idleText}>
-            Type what you remember — a word, a name, a site, or roughly what it was about — and Forage finds it
-            by its words or by its meaning. Or pick a kind{usedSources.length > 1 ? ' or a root' : ''} to list just those.
-          </p>
-          {onBrowseAll && (
-            <button type="button" className={styles.idleLink} onClick={onBrowseAll}>
-              To see everything, open the Forest
-            </button>
-          )}
-        </div>
+      </div>
+
+      {/* Forage lists nothing until it has something to look for — the
+          Everything chip and "Every root" mean no filter, not "show
+          everything". Said plainly, because an empty page under a lit chip
+          reads as broken. Browsing everything is the Forest's job. */}
+      {forageable.length > 0 && !looking && (
+        <EmptyState
+          title="What do you remember?"
+          action={onBrowseAll ? { label: 'To see everything, open the Forest', onClick: onBrowseAll } : undefined}
+        >
+          Type a word, a name, a site, or roughly what it was about. Forage finds it by its words or by its
+          meaning. Or pick a kind{usedSources.length > 1 ? ' or a root' : ''} to list just those.
+        </EmptyState>
       )}
 
       {forageable.length === 0 && (
-        <p className={styles.empty}>Nothing to forage yet. Things you plant and keep become searchable here.</p>
+        <EmptyState title="Nothing to forage yet.">Things you plant and keep become searchable here.</EmptyState>
       )}
 
-      {results.length === 0 && (query.trim() || kindFilter || sourceFilter) && (
-        <p className={styles.empty}>
-          {query.trim()
-            ? `Nothing found for "${query.trim()}".`
+      {results.length === 0 && looking && (
+        <EmptyState
+          title={q ? `Nothing found for “${q}”.` : 'Nothing here yet.'}
+          action={onBrowseAll ? { label: 'Browse the Forest instead', onClick: onBrowseAll } : undefined}
+        >
+          {q
+            ? phase === 'ready'
+              ? 'Try other words, or describe it differently. Meaning matches need no exact words.'
+              : 'Meaning matches arrive once the search model is ready; word matches are already in.'
             : kindFilter && sourceFilterName
-              ? `Nothing here is a ${kindFilter} from ${sourceFilterName}.`
+              ? `No ${groupLabel} from ${sourceFilterName}.`
               : kindFilter
-                ? `Nothing kept as ${kindFilter} yet.`
+                ? `No ${groupLabel} kept yet.`
                 : `Nothing here is from ${sourceFilterName} yet.`}
-        </p>
+        </EmptyState>
       )}
 
-      <ul className={styles.list}>
+      <div className={layout === 'card' ? find.grid : find.list}>
         {results.map((result) => {
           const source = result.thing.sourceId ? sourceById.get(result.thing.sourceId) : undefined
           return (
-            <li key={result.thing.id} className={styles.row}>
+            <div key={result.thing.id} className={styles.row}>
               <ThingCard
                 thing={result.thing}
-                layout="row"
+                layout={layout}
                 sourceTitle={source?.title}
                 highlight={query}
                 preview={previewFor(result.thing, previews)}
@@ -271,10 +270,10 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
                 onVisit={onVisit}
               />
               {result.thing.state !== 'Kept' && <p className={styles.meta}><span className={styles.state}>In the nursery</span></p>}
-            </li>
+            </div>
           )
         })}
-      </ul>
+      </div>
     </div>
   )
 }

@@ -20,13 +20,14 @@ const things: Thing[] = [
   thing('nursery', { state: 'Understory', body: 'not kept yet' }),
 ]
 
-function Harness({ onOpen = vi.fn(), initial = EMPTY_FILTER }: { onOpen?: (id: string) => void; initial?: LibraryFilter }) {
+function Harness({ onOpen = vi.fn(), initial = EMPTY_FILTER, onForage }: { onOpen?: (id: string) => void; initial?: LibraryFilter; onForage?: (q: string) => void }) {
   const [filter, setFilter] = useState<LibraryFilter>(initial)
   return (
     <ForestView
       things={things} sources={[]} loci={[]} paths={[]} vectorsById={new Map()} seen={{}} opened={{}} previews={new Map()}
       filter={filter} onFilterChange={setFilter} onOpen={onOpen} onVisit={vi.fn()}
       onEdit={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} onSeen={vi.fn()} onMakePath={vi.fn()}
+      onForage={onForage}
     />
   )
 }
@@ -81,5 +82,35 @@ describe('ForestView', () => {
     render(<Harness />)
     await user.type(screen.getByRole('searchbox'), 'zzzz')
     expect(screen.getByText('Nothing here matches.')).toBeTruthy()
+  })
+})
+
+// The Forest matches words; Forage also matches meaning. A search here hands
+// its words across rather than leaving you to type them again.
+describe('ForestView, handing a search to Forage', () => {
+  it('offers Forage beside the count while there are matches', async () => {
+    const user = userEvent.setup()
+    const onForage = vi.fn()
+    render(<Harness onForage={onForage} />)
+    await user.type(screen.getByRole('searchbox'), 'curiosity')
+    await user.click(screen.getByRole('button', { name: 'Search by meaning in Forage' }))
+    expect(onForage).toHaveBeenCalledWith('curiosity')
+  })
+
+  it('offers it again when nothing matches', async () => {
+    const user = userEvent.setup()
+    const onForage = vi.fn()
+    render(<Harness onForage={onForage} />)
+    await user.type(screen.getByRole('searchbox'), 'wonder')
+    expect(screen.getByText('Nothing here matches.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Look for “wonder” by meaning in Forage/ }))
+    expect(onForage).toHaveBeenCalledWith('wonder')
+  })
+
+  it('offers nothing when there is no Forage to hand to', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(screen.getByRole('searchbox'), 'curiosity')
+    expect(screen.queryByRole('button', { name: /Forage/ })).toBeNull()
   })
 })
