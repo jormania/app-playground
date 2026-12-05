@@ -402,3 +402,28 @@ describe('SpecimenPlate — cuttings already taken', () => {
     expect(screen.getByText(/as if you had typed it out of a book/i)).toBeTruthy()
   })
 })
+
+describe('Adding a photo while editing', () => {
+  it('attaches the chosen picture straight away', async () => {
+    const user = userEvent.setup()
+    const onAttachPhoto = vi.fn()
+    render(<SpecimenPlate thing={thing()} {...handlers} onAttachPhoto={onAttachPhoto} />)
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const input = screen.getByLabelText('Add a photo', { selector: 'input' }) as HTMLInputElement
+    expect(input.hasAttribute('capture')).toBe(false)
+    const file = new File(['x'], 'beside.jpg', { type: 'image/jpeg' })
+    await user.upload(input, file)
+    expect(onAttachPhoto).toHaveBeenCalledWith('a', file)
+  })
+
+  it('offers to replace a photo that is already there, and nothing without the handler', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<SpecimenPlate thing={thing({ image: 'https://files.notion.so/p.jpg' })} {...handlers} onAttachPhoto={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('button', { name: 'Replace the photo' })).toBeTruthy()
+    unmount()
+    render(<SpecimenPlate thing={thing()} {...handlers} />)
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.queryByRole('button', { name: /photo/ })).toBeNull()
+  })
+})

@@ -41,7 +41,7 @@ import {
 import { peekVectors, pruneVectors } from './lib/vectorCache'
 import { pruneLinkPreviews, getLinkPreview, primeLinkPreview } from './lib/linkPreviewCache'
 import { readSeen, writeSeen, withSeen, prunedSeen, type SeenMap } from './lib/seen'
-import { parseSharedIntake, urlWithoutShare, withoutIncludingLink, type SharedIntake } from './lib/sharedIntake'
+import { parseSharedIntake, parseSharedImages, sharedImageKey, urlWithoutShare, withoutIncludingLink, type SharedIntake } from './lib/sharedIntake'
 import { putLocalPhoto, localImageRef, pruneLocalPhotos } from './lib/photoStore'
 import { ocrPhoto } from './lib/ocr'
 import { resizePhoto, photoFilename, isImageFile } from '../shared/photo'
@@ -153,12 +153,42 @@ function errorText(e: unknown): string {
  * here, it is the same value however often the component mounts, and both
  * the opening view and the intake prefill come off the one read.
  */
+const arrivedImages = typeof window === 'undefined' ? null : parseSharedImages(window.location.search)
 const arrived: SharedIntake | null = (() => {
   if (typeof window === 'undefined') return null
   const parsed = parseSharedIntake(window.location.search)
-  if (parsed) window.history.replaceState(null, '', urlWithoutShare(window.location.href))
+  if (parsed || arrivedImages) window.history.replaceState(null, '', urlWithoutShare(window.location.href))
   return parsed
 })()
+
+/** The shared images the service worker filed, as files, each taken out of
+ *  its cache as it is read so a reload never adds them twice. */
+async function takeSharedImages(): Promise<File[]> {
+  if (!arrivedImages || typeof caches === 'undefined') return []
+  const files: File[] = []
+  for (let n = 0; n < arrivedImages.count; n++) {
+    const key = sharedImageKey(arrivedImages.inbox, n)
+    try {
+      const res = await caches.match(key)
+      if (!res) continue
+      const blob = await res.blob()
+      const type = res.headers.get('Content-Type') || blob.type || 'image/jpeg'
+      let name = `shared-${n + 1}.jpg`
+      try {
+        name = decodeURIComponent(res.headers.get('X-Silva-Filename') || '') || name
+      } catch {
+        // A malformed name is not worth losing the picture over.
+      }
+      files.push(new File([blob], name, { type }))
+      for (const cacheName of await caches.keys()) {
+        if (cacheName.startsWith('silva-')) await (await caches.open(cacheName)).delete(key)
+      }
+    } catch {
+      // A file that cannot be read is skipped; the rest still land.
+    }
+  }
+  return files
+}
 
 export default function App() {
   // SILVA.md: "Light and dark, syncing to the device." Syncing is the
@@ -196,7 +226,7 @@ export default function App() {
   // same single parse as `shared` below (`arrived`), not a second one of its
   // own: two reads of `location.search` is two chances to disagree about
   // what came in, and the first of them ran before the query was cleared.
-  const [view, setViewState] = useState<View>(() => (arrived ? 'nursery' : 'home'))
+  const [view, setViewState] = useState<View>(() => (arrived || arrivedImages ? 'nursery' : 'home'))
   const [mapView, setMapView] = useState<MapView>('clearings')
   /** The thing open in the detail sheet, over whichever view you were in. */
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -1481,6 +1511,61 @@ export default function App() {
     }
   }
 
+  // Images shared into Silva from another app (lib/sharedIntake.ts,
+  // `parseSharedImages`), taken in once the forest has loaded, so they land
+  // in the Nursery through exactly the lane a photo taken here does. The ref
+  // keeps StrictMode's second effect run from adding them twice.
+  const sharedImagesTaken = useRef(false)
+  useEffect(() => {
+    if (loading || sharedImagesTaken.current || !arrivedImages) return
+    sharedImagesTaken.current = true
+    void (async () => {
+      const files = await takeSharedImages()
+      if (files.length === 0) {
+        notify('The shared image did not arrive. Try sharing it again.', { tone: 'alarm' })
+        return
+      }
+      for (const file of files) await handlePhoto(file)
+    })()
+    // handlePhoto is this render's closure over the loaded store and config,
+    // which is exactly the one wanted; this runs once, when loading ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading])
+
+  /**
+   * A photo for a thing that already exists — Edit's "Add a photo". The same
+   * resize and the same upload as a new photograph; only where it lands
+   * differs. A thing that had a photo has it replaced (Notion's files
+   * property holds the one this sends). Never transcribed: the thing already
+   * has its words, and you chose this picture to sit beside them.
+   */
+  async function attachPhotoToThing(thingId: string, file: File) {
+    if (!isImageFile(file)) {
+      notify('That file is not an image.', { tone: 'alarm' })
+      return
+    }
+    setPhotoBusy(true)
+    try {
+      const blob = await resizePhoto(file)
+      const id = liveId(thingId)
+      let updated: Thing
+      if (!config.notionToken) {
+        const localId = `local-${Date.now()}`
+        await putLocalPhoto(localId, blob)
+        updated = await store.updateThing(id, { image: localImageRef(localId) })
+      } else {
+        const photo = await store.uploadPhoto(blob, photoFilename(file.name))
+        updated = await store.attachPhoto(id, photo)
+      }
+      setThings((prev) => prev.map((t) => (t.id === updated.id || t.id === thingId ? updated : t)))
+      notify('Photo added.')
+    } catch (e) {
+      notify(`That photo could not be added${errorText(e)}`, { tone: 'alarm' })
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
   /**
    * OCR, run once, in the background, after the photo itself is already safe
    * (lib/ocr.ts). Deliberately not awaited by handlePhoto — a vision round
@@ -1815,6 +1900,7 @@ export default function App() {
         onRelease={handleRelease}
         onDelete={handleDeleteThing}
         onCutting={handleCutting}
+        onAttachPhoto={attachPhotoToThing}
         cuttings={cuttingsFrom(thing, things)}
         onSeen={markSeen}
         allSources={sources}
@@ -1934,6 +2020,8 @@ export default function App() {
             onBrowseDomain={browseDomain}
             onBrowseUnopened={browseUnopened}
             alsoShown={provocationIds}
+            onPhoto={handlePhoto}
+            photoBusy={photoBusy}
           />
         ) : view === 'forest' ? (
           <ForestView
@@ -1954,6 +2042,7 @@ export default function App() {
             onRelease={handleRelease}
             onDelete={handleDeleteThing}
             onCutting={handleCutting}
+            onAttachPhoto={attachPhotoToThing}
             onSeen={markSeen}
             onMakePath={handleMakePath}
             showGraph={config.showGraph}
@@ -2013,6 +2102,7 @@ export default function App() {
                 onReleaseThing={handleRelease}
                 onDeleteThing={handleDeleteThing}
                 onCutting={handleCutting}
+                onAttachPhoto={attachPhotoToThing}
                 onDeleteSource={handleDeleteSource}
                 onSeen={markSeen}
                 onEditSource={handleEditSource}
@@ -2062,6 +2152,7 @@ export default function App() {
           onRelease={handleRelease}
           onDelete={handleDeleteThing}
           onCutting={handleCutting}
+          onAttachPhoto={attachPhotoToThing}
           onSeen={markSeen}
           onMakePath={handleMakePath}
           onImageExpired={handleImageExpired}

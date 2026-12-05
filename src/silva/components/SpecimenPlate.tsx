@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button, Field, TextAreaField, ConfirmModal } from '../../ds'
 import type { Thing, ThingKind } from '../lib/notion'
 import type { Source } from '../lib/sources'
@@ -84,6 +84,9 @@ export interface SpecimenPlateProps {
   /** A photograph failed to load. For a live thing that is almost always a
    *  signed Notion URL past its hour (App.tsx re-reads the row). */
   onImageExpired?: (id: string) => void
+  /** Edit's "Add a photo": sends the chosen picture to be attached at once.
+   *  Absent, the edit form offers no photo control. */
+  onAttachPhoto?: (id: string, file: File) => void
 }
 
 /**
@@ -113,6 +116,7 @@ export function SpecimenPlate({
   afterNote,
   hideKind = false,
   onImageExpired,
+  onAttachPhoto,
 }: SpecimenPlateProps) {
   // Unique per plate: the Forest mounts a window of these at once, and a
   // datalist id repeated across them would be duplicate ids in one document.
@@ -127,6 +131,7 @@ export function SpecimenPlate({
   )
 
   const [editing, setEditing] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // Which view — photo or transcribed text — this thing last showed. Only
@@ -277,6 +282,31 @@ export function SpecimenPlate({
             rows={3}
           />
           <Field label="Link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
+          {/* No `capture` on the input: the phone then offers the camera
+              and the gallery both, so a screenshot or an old photo can go
+              beside a passage as easily as a new one. Attached at once, not
+              on Save — a photo is not a draft field, and Cancel then reads
+              as "keep the words as they were", which is what it does. */}
+          {onAttachPhoto && (
+            <div className={styles.photoRow}>
+              <Button size="sm" variant="outline" onClick={() => photoInputRef.current?.click()}>
+                {thing.image ? 'Replace the photo' : 'Add a photo'}
+              </Button>
+              <span className={styles.photoHint}>Saved straight away. Camera or gallery.</span>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                className={styles.fileInput}
+                aria-label={thing.image ? 'Replace the photo' : 'Add a photo'}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) onAttachPhoto(thing.id, file)
+                }}
+              />
+            </div>
+          )}
           <div className={styles.actions}>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
             <Button size="sm" disabled={!body.trim()} onClick={save}>Save</Button>

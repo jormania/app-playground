@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { withoutIncludingLink, parseSharedIntake, urlWithoutShare } from './sharedIntake'
+import { withoutIncludingLink, parseSharedIntake, parseSharedImages, sharedImageKey, urlWithoutShare } from './sharedIntake'
 
 describe('parseSharedIntake', () => {
   it('returns null when nothing was shared', () => {
@@ -192,5 +192,22 @@ describe('withoutIncludingLink', () => {
     expect(withoutIncludingLink('A passage with no label.')).toBeNull()
     expect(withoutIncludingLink('Including link: https://a.example/ and more words')).toBeNull()
     expect(withoutIncludingLink('Including link: https://a.example/')).toBeNull()
+  })
+})
+
+describe('parseSharedImages', () => {
+  it('reads the inbox the service worker filed shared images under', () => {
+    expect(parseSharedImages('?shared-images=2&inbox=lq3x9a')).toEqual({ inbox: 'lq3x9a', count: 2 })
+  })
+
+  it('caps the count and refuses anything malformed', () => {
+    expect(parseSharedImages('?shared-images=50&inbox=abc')).toEqual({ inbox: 'abc', count: 10 })
+    expect(parseSharedImages('?shared-images=0&inbox=abc')).toBeNull()
+    expect(parseSharedImages('?shared-images=2&inbox=../../x')).toBeNull()
+    expect(parseSharedImages('?text=hello')).toBeNull()
+  })
+
+  it('names where each image waits', () => {
+    expect(sharedImageKey('abc', 1)).toBe('/silva-share-inbox/abc-1')
   })
 })
