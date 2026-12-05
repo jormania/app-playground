@@ -56,6 +56,50 @@ Anything under **`## Proposed`** is the agent's own idea and will not be worked
 until a human moves it up into the main list. That move is the whole approval
 ritual: cut the block, paste it above, change `proposed` to `open`.
 
+## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `open` — **bug**
+
+Approved 2026-12-05 and put at the top.
+
+**Impact:** on the Monday after the clocks go forward, Daily Stoic opens on a fresh day
+instead of Sunday's reflection, and writing there no longer overwrites Sunday. Every
+other day reads the same as now, except that through the summer a winter-started
+cycle stops running one day behind. **Deadline: 2027-03-28**, the last Sunday of March.
+
+**Fails when:** the cycle start date falls in winter time (any "Start Over" or
+onboarding between 2026-10-25 and 2027-03-28) and the calendar reaches
+**2027-03-29**. `getCycleDay('2026-11-02', <2027-03-28>)` and
+`getCycleDay('2026-11-02', <2027-03-29>)` both return **147** (checked on this read
+with `npm test`, `TZ=Europe/Bucharest`). The day number is the localStorage key
+(`daily-stoic:reflection-147`, `fate-input-`, `acceptance-tags-`, `full-day-`) and the
+Notion `QuoteID` that `fetchReflectionForDay` / `upsertReflection` look a day up
+by. So Monday morning loads Sunday's reflection as its own, and saving replaces it
+in both stores. Sunday's entry is lost. Then in October a number is skipped
+(2026-10-24 → 292, 10-25 → 293, 10-26 → **295**), and the 7-day virtue weeks
+stop starting on Monday.
+
+**Why:** `src/daily-stoic/utils/date.ts:57-61` subtracts two *local* midnights in
+milliseconds and floors: `Math.floor((todayD - startD) / 86400000)`. Across a
+spring-forward, the span is 23 hours short of a whole number of days, so the floor
+drops a day. `getDayOfYear` four lines up already does it right: `Date.UTC` on the
+civil parts. The no-start-date fallback at `:51-55` has the same flaw. It also
+starts again at 1 every 1 January (2026-12-31 → 365, 2027-01-01 → 1). That path
+only applies to an install whose `daily-stoic:cycle-start-date` is empty: one
+onboarded 2026-07-11 to 07-15, before `98b644e6` anchored new users, or one whose
+key was cleared. For such an install, from 2027-07-11 each day's key collides with
+the same date's 2026 entry. Settings → Cycle Start Date shows whether yours is set.
+
+**Fix:** count civil days in UTC
+(`Date.UTC(y, m, d)` for both ends, as `getDayOfYear` does) in both branches of
+`getCycleDay`. Check `cycleDayToDateStr` (`:144`) still inverts it: it builds dates
+with the `Date` constructor, so it is right today. Pin it in
+`src/daily-stoic/utils/date.test.ts` with a winter start and dates either side of
+2027-03-28 and 2026-10-25. Today's tests never cross a DST change. It is `qol`, not
+`refactor`, because a winter-started cycle reads one day higher all summer once
+fixed. Whether the empty-start fallback should keep resetting each January is the
+owner's decision, so write it on the PR. No migration is needed for the
+spring bug, since no install can have hit it yet: the app shipped in July, so no
+winter start date has lived through a spring change.
+
 ## R-058 — The suite goes red the moment the backlog has no open item · `modernise` · `done 2026-11-30`
 
 **Impact:** none visible. Without it, clearing the queue (which is the goal) turns every gate red, including the daily merge check.
@@ -3076,45 +3120,3 @@ to `open`.
 To reject one, delete it — or just close the PR that proposed it, which is the
 same answer said faster. The agent treats a proposal that vanished from `main`
 as declined and will not raise it again.
-
-## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `proposed` — **bug**
-
-**Impact:** on the Monday after the clocks go forward, Daily Stoic opens on a fresh day
-instead of Sunday's reflection, and writing there no longer overwrites Sunday. Every
-other day reads the same as now, except that through the summer a winter-started
-cycle stops running one day behind. **Deadline: 2027-03-28**, the last Sunday of March.
-
-**Fails when:** the cycle start date falls in winter time (any "Start Over" or
-onboarding between 2026-10-25 and 2027-03-28) and the calendar reaches
-**2027-03-29**. `getCycleDay('2026-11-02', <2027-03-28>)` and
-`getCycleDay('2026-11-02', <2027-03-29>)` both return **147** (checked on this read
-with `npm test`, `TZ=Europe/Bucharest`). The day number is the localStorage key
-(`daily-stoic:reflection-147`, `fate-input-`, `acceptance-tags-`, `full-day-`) and the
-Notion `QuoteID` that `fetchReflectionForDay` / `upsertReflection` look a day up
-by. So Monday morning loads Sunday's reflection as its own, and saving replaces it
-in both stores. Sunday's entry is lost. Then in October a number is skipped
-(2026-10-24 → 292, 10-25 → 293, 10-26 → **295**), and the 7-day virtue weeks
-stop starting on Monday.
-
-**Why:** `src/daily-stoic/utils/date.ts:57-61` subtracts two *local* midnights in
-milliseconds and floors: `Math.floor((todayD - startD) / 86400000)`. Across a
-spring-forward, the span is 23 hours short of a whole number of days, so the floor
-drops a day. `getDayOfYear` four lines up already does it right: `Date.UTC` on the
-civil parts. The no-start-date fallback at `:51-55` has the same flaw. It also
-starts again at 1 every 1 January (2026-12-31 → 365, 2027-01-01 → 1). That path
-only applies to an install whose `daily-stoic:cycle-start-date` is empty: one
-onboarded 2026-07-11 to 07-15, before `98b644e6` anchored new users, or one whose
-key was cleared. For such an install, from 2027-07-11 each day's key collides with
-the same date's 2026 entry. Settings → Cycle Start Date shows whether yours is set.
-
-**Fix:** count civil days in UTC
-(`Date.UTC(y, m, d)` for both ends, as `getDayOfYear` does) in both branches of
-`getCycleDay`. Check `cycleDayToDateStr` (`:144`) still inverts it: it builds dates
-with the `Date` constructor, so it is right today. Pin it in
-`src/daily-stoic/utils/date.test.ts` with a winter start and dates either side of
-2027-03-28 and 2026-10-25. Today's tests never cross a DST change. It is `qol`, not
-`refactor`, because a winter-started cycle reads one day higher all summer once
-fixed. Whether the empty-start fallback should keep resetting each January is the
-owner's decision, so write it on the PR. No migration is needed for the
-spring bug, since no install can have hit it yet: the app shipped in July, so no
-winter start date has lived through a spring change.
