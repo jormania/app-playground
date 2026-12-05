@@ -389,14 +389,32 @@ empty states and result layouts, and nothing said how they differed. They now
 share `components/FindKit.tsx` and `finding.module.css`: the same search box,
 the same kind groups with counts (`KIND_GROUPS`), the same status line, empty
 state and select, and Forage's results take the layout chosen in the Forest
-(Cards or List; Plates shows as Cards). Each opens with one line on its
+(superseded below: Forage's results are now always a ranked list). Each opens with one line on its
 purpose: the Forest is *everything you kept, to browse and narrow* and
 matches words ("Search by words"); Forage is *what you half remember, found
 by meaning too* ("Search by meaning"). A Forest search offers **Search by
 meaning in Forage** beside its count, and again when nothing matches,
 carrying the words across; Forage with nothing to look for, or nothing found,
 offers the Forest. Words handed over last only for that visit: opening Forage
-from its tab starts empty. The header names the Map as *Map*, not the
+from its tab starts empty.
+
+**Then made distinct in purpose (December 2026).** Shared styling, separate
+jobs. The **Forest** answers *what is here?*: it opens on the collection's
+shape (`collectionSentence`, "12 kept — 4 passages, 6 notes…"), then the
+kind chips, then a box that only *filters by words*, then order and layout;
+ordered by date, the list is cut into months (`timeSections`), so a scroll
+shows the collection's seasons. **Forage** answers *where was that?* and
+*what else is like it?* (`lib/forage.ts`): a question first ("I remember
+something about…"); results split into **With your words** and **Close in
+meaning** (the second is what only Forage can show, each marked *Very close /
+Close / Further off*, never a number); and any result offers **More like
+this**, which follows a thread: the results become what sits nearest that
+thing, with the thing shown above them, a way back along the trail, and *End
+the thread*. Kinds and roots appear only once there is something to refine;
+listing a kind with no question is the Forest's job. With nothing typed,
+Forage offers three kept things to start from, the same all day (seeded by
+the date, like the walk), and only things it has read, so each can be
+followed. Results are always a ranked list, whatever the Forest's layout. The header names the Map as *Map*, not the
 sub-view, matching its tab; the switch below names the sub-view.
 The fade is on the capture, never on its buttons: a whole row at 40% opacity
 read as disabled, with Keep looking untappable on exactly the things closest

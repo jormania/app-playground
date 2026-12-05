@@ -14,8 +14,8 @@ import { EmptyState, KindChips, Lede, SearchField, findingStyles as find, groupC
 import { cuttingsFrom } from '../lib/cuttings'
 import { useProgressiveList } from './useProgressiveList'
 import {
-  EMPTY_FILTER, SORTS, domainFacets, filterThings, isLinkThing, isNarrowed,
-  matchReason, matchedFields, previewFor, sortThings, tagFacets,
+  EMPTY_FILTER, SORTS, collectionSentence, domainFacets, filterThings, isLinkThing, isNarrowed,
+  matchReason, matchedFields, previewFor, sortThings, tagFacets, timeSections,
   type LibraryContext, type LibraryFilter, type LibrarySort,
 } from '../lib/library'
 import styles from './ForestView.module.css'
@@ -146,14 +146,15 @@ export function ForestView({
   return (
     <div className={styles.forest} data-mode={mode}>
       <div className={styles.toolbar}>
-        <Lede>Everything you kept, to browse and narrow.</Lede>
-        {/* Three slim rows — search with Narrow beside it, the kinds, then
-            order and layout — so the first thing you kept is on screen
-            without scrolling past the controls. */}
+        {/* The Forest answers "what is here?": it opens on the collection's
+            shape (counts by kind), then the kinds, then a word filter. Forage
+            is where a half-memory goes; this box only narrows. */}
+        <Lede>{collectionSentence(kept)}</Lede>
+        <KindChips counts={groupCounts} value={filter.group} onChange={(group) => update({ group })} />
         <div className={find.searchRow}>
           <SearchField
-            label="Search the forest"
-            placeholder="Search by words"
+            label="Filter the forest by words"
+            placeholder="Filter by words"
             value={filter.query}
             onChange={(query) => update({ query })}
           />
@@ -167,8 +168,6 @@ export function ForestView({
             Narrow{hasSecondaryFilter(filter) ? ' •' : ''}
           </button>
         </div>
-
-        <KindChips counts={groupCounts} value={filter.group} onChange={(group) => update({ group })} />
 
         <div className={styles.controls}>
           <label className={styles.sortLabel}>
@@ -252,8 +251,12 @@ export function ForestView({
           {visible.map((thing) => <div key={thing.id}>{renderPlate(thing)}</div>)}
         </div>
       ) : (
-        <div className={mode === 'cards' ? find.grid : find.list}>
-          {visible.map((thing) => (
+        <div className={styles.sections}>
+          {timeSections(visible, sort).map((section) => (
+            <section key={section.key || 'all'} aria-label={section.label || undefined} className={styles.section}>
+              {section.label && <h2 className={styles.sectionHead}>{section.label}</h2>}
+              <div className={mode === 'cards' ? find.grid : find.list}>
+          {section.things.map((thing) => (
             <ThingCard
               key={thing.id}
               thing={thing}
@@ -267,6 +270,9 @@ export function ForestView({
               onOpen={onOpen}
               onVisit={onVisit}
             />
+          ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

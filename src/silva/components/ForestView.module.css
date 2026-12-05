@@ -107,6 +107,30 @@
   white-space: nowrap;
 }
 
+/* Months, when the order is by date: the collection's seasons. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.sectionHead {
+  margin: 0;
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-muted);
+}
+
 /* The mount point for the next page (useProgressiveList). Has to occupy a
    little height: a zero-height element can sit exactly on a scroll boundary
    and never register as intersecting. */

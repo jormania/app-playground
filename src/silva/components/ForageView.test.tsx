@@ -131,19 +131,24 @@ describe('ForageView', () => {
     await waitFor(() => expect(screen.getByText('Found in a tag')).toBeTruthy())
   })
 
-  it('narrows by kind with no query at all', async () => {
+  // Refining is a second step: listing a kind with no question is the
+  // Forest's job, so the kinds appear once there is something to refine.
+  it('offers kinds only once there is a question, then narrows by them', async () => {
     const user = userEvent.setup()
     renderView([thing('q', { kind: 'Question' }), thing('p', { kind: 'Passage' })])
+    expect(screen.queryByRole('group', { name: 'Kind' })).toBeNull()
 
+    await user.type(screen.getByRole('searchbox'), 'body')
     await user.click(screen.getByRole('button', { name: /^Questions/ }))
     await waitFor(() => expect(resultTitled(/body of q/)).toBeTruthy())
     expect(resultTitled(/body of p/)).toBeNull()
   })
 
   // A dropdown that can only ever say "Every source" is noise.
-  it('offers a source filter only once there are two sources to choose between', () => {
+  it('offers a source filter only once there are two sources to choose between', async () => {
     const oneSource = [thing('a', { sourceId: 's1' })]
     const { rerender } = renderView(oneSource, [source('s1', 'Meditations')])
+    await userEvent.type(screen.getByRole('searchbox'), 'body')
     expect(screen.queryByRole('combobox')).toBeNull()
 
     rerender(
@@ -177,9 +182,9 @@ describe('Forage with nothing to look for', () => {
     expect(onBrowseAll).toHaveBeenCalledOnce()
   })
 
-  it('stops explaining once there is a query or a kind', async () => {
+  it('stops explaining once there is a question', async () => {
     renderView([thing('a', { kind: 'Passage' })])
-    await userEvent.click(screen.getByRole('button', { name: /^Passages/ }))
+    await userEvent.type(screen.getByRole('searchbox'), 'body')
     expect(screen.queryByText(/What do you remember?/)).toBeNull()
   })
 
@@ -197,9 +202,26 @@ describe('Forage, in step with the Forest', () => {
     await waitFor(() => expect(screen.getByText('tram', { selector: 'mark' })).toBeTruthy())
   })
 
-  it('names kinds as the Forest does, with counts', () => {
+  it('names kinds as the Forest does, with counts', async () => {
     renderView([thing('q', { kind: 'Question' }), thing('d', { kind: 'Dialogue' }), thing('p', { kind: 'Passage' })])
+    await userEvent.type(screen.getByRole('searchbox'), 'body')
     const kinds = within(screen.getByRole('group', { name: 'Kind' })).getAllByRole('button').map((b) => b.textContent)
     expect(kinds).toEqual(['Everything3', 'Passages2', 'Questions1'])
+  })
+})
+
+describe('Forage, apart from the Forest', () => {
+  it('heads word matches as such', async () => {
+    renderView([thing('a', { body: 'a tram at dusk' })])
+    await userEvent.type(screen.getByRole('searchbox'), 'tram')
+    expect(await screen.findByRole('region', { name: 'With your words' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Close in meaning' })).toBeNull()
+  })
+
+  it('offers no thread to follow from a thing it has not read yet', async () => {
+    renderView([thing('a', { body: 'a tram at dusk' })])
+    await userEvent.type(screen.getByRole('searchbox'), 'tram')
+    await screen.findByRole('region', { name: 'With your words' })
+    expect(screen.queryByRole('button', { name: 'More like this' })).toBeNull()
   })
 })

@@ -430,3 +430,41 @@ export function collectionSentence(kept: Thing[]): string {
     })
   return `${kept.length} kept — ${parts.join(', ')}`
 }
+
+// ── Time ───────────────────────────────────────────────────────────────────
+
+export interface TimeSection {
+  /** `YYYY-MM`, or `''` when the order is not by date. */
+  key: string
+  /** "December 2026", or `''` for no heading. */
+  label: string
+  things: Thing[]
+}
+
+/**
+ * The Forest's list cut into months when it is ordered by when things were
+ * kept, so a scroll shows the collection's seasons as well as its items.
+ * Any other order gets one section with no heading: months over a title
+ * order would be noise. Things already arrive sorted; this only cuts.
+ */
+export function timeSections(things: Thing[], sort: LibrarySort): TimeSection[] {
+  if (sort !== 'recent' && sort !== 'oldest') return [{ key: '', label: '', things }]
+  const sections: TimeSection[] = []
+  for (const thing of things) {
+    const date = thing.kept ?? thing.encountered ?? ''
+    const key = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : 'undated'
+    let last = sections[sections.length - 1]
+    if (!last || last.key !== key) {
+      last = { key, label: monthLabel(key), things: [] }
+      sections.push(last)
+    }
+    last.things.push(thing)
+  }
+  return sections
+}
+
+function monthLabel(key: string): string {
+  if (key === 'undated') return 'Undated'
+  const [y, m] = key.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+}

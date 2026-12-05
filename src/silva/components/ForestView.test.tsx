@@ -114,3 +114,17 @@ describe('ForestView, handing a search to Forage', () => {
     expect(screen.queryByRole('button', { name: /Forage/ })).toBeNull()
   })
 })
+
+// The Forest answers "what is here?": it opens on the collection's shape and
+// shows its seasons when ordered by date.
+describe('ForestView, the collection at a glance', () => {
+  it('opens on a sentence of counts by kind', () => {
+    render(<Harness />)
+    expect(screen.getByText('3 kept — 2 links, 1 passage')).toBeTruthy()
+  })
+
+  it('heads each month when ordered by when things were kept', () => {
+    render(<Harness />)
+    expect(screen.getByRole('heading', { level: 2, name: 'August 2026' })).toBeTruthy()
+  })
+})

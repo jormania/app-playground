@@ -3,7 +3,7 @@ import type { Thing } from './notion'
 import type { LinkPreview } from './linkPreviewCache'
 import {
   EMPTY_FILTER, collectionSentence, domainFacets, domainOf, duplicateIds, filterThings, fromFurtherBack,
-  highlightRuns, kindGroupOf, matchReason, matchedFields, recurringDomains, sortThings, tagFacets, titleOf,
+  highlightRuns, kindGroupOf, matchReason, matchedFields, recurringDomains, sortThings, tagFacets, timeSections, titleOf,
   type LibraryContext,
 } from './library'
 
@@ -173,5 +173,23 @@ describe('collectionSentence', () => {
   it('describes, never scores', () => {
     expect(collectionSentence([ness, ness2, foote, crumbs])).toBe('4 kept — 2 links, 1 passage, 1 note')
     expect(collectionSentence([])).toBe('Nothing kept yet.')
+  })
+})
+
+describe('timeSections', () => {
+  const t = (id: string, kept: string | null) => thing(id, { kept, encountered: '' })
+  it('cuts a date order into months, in the order given', () => {
+    const sections = timeSections([t('a', '2026-12-02'), t('b', '2026-12-01'), t('c', '2026-11-20'), t('d', null)], 'recent')
+    expect(sections.map((s) => [s.label, s.things.map((x) => x.id)])).toEqual([
+      ['December 2026', ['a', 'b']],
+      ['November 2026', ['c']],
+      ['Undated', ['d']],
+    ])
+  })
+
+  it('gives one unheaded section for an order that is not by date', () => {
+    const sections = timeSections([t('a', '2026-12-02'), t('b', '2025-01-01')], 'title')
+    expect(sections).toHaveLength(1)
+    expect(sections[0].label).toBe('')
   })
 })

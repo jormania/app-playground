@@ -7,9 +7,9 @@ import { combineResults, filterBySource, type SearchResult } from '../lib/search
 import type { LinkPreview } from '../lib/linkPreviewCache'
 import type { SeenMap } from '../lib/seen'
 import { ThingCard } from './ThingCard'
-import { readJson } from '../../shared/storage'
-import { KIND_GROUPS, isLinkThing, kindGroupOf, matchReason, matchedFields, previewFor, type KindGroup, type LibraryContext } from '../lib/library'
-import { EmptyState, KindChips, Lede, SearchField, findingStyles as find, groupCounts, MODE_KEY } from './FindKit'
+import { isLinkThing, kindGroupOf, matchReason, matchedFields, previewFor, titleOf, type KindGroup, type LibraryContext } from '../lib/library'
+import { EmptyState, KindChips, Lede, SearchField, findingStyles as find, groupCounts } from './FindKit'
+import { nearTo, nearness, splitByWords, startingPoints } from '../lib/forage'
 import styles from './ForageView.module.css'
 
 
@@ -63,6 +63,9 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
   const [vectors, setVectors] = useState<Map<string, Float32Array>>(vectorsById)
   const [query, setQuery] = useState(initialQuery)
   const [group, setGroup] = useState<KindGroup>('all')
+  /** The things followed by "More like this", oldest first. The last is
+   *  the question now; earlier ones are the way back. */
+  const [trail, setTrail] = useState<Thing[]>([])
   const [sourceFilter, setSourceFilter] = useState<string | null>(null)
   const [queryVector, setQueryVector] = useState<Float32Array | null>(null)
   const [modelError, setModelError] = useState('')
@@ -128,152 +131,233 @@ export function ForageView({ things, sources, vectorsById, previews = NO_PREVIEW
     }
   }, [query, phase])
 
-  // The Forest's layout, so a result looks the same whichever way you found it.
-  const layout = readJson<string>(MODE_KEY, 'cards') === 'list' ? 'row' : 'card'
   const counts = useMemo(() => groupCounts(forageable), [forageable])
   const kindFilter = group !== 'all'
-  const groupLabel = KIND_GROUPS.find((g) => g.value === group)?.label.toLowerCase() ?? ''
   const faceted = filterBySource(kindFilter ? forageable.filter((t) => kindGroupOf(t) === group) : forageable, sourceFilter)
-  const results: SearchResult[] = query.trim()
+  const q = query.trim()
+  const origin = trail.length > 0 ? trail[trail.length - 1] : null
+
+  const searched: SearchResult[] = q && !origin
     ? combineResults(query, faceted, queryVector, vectors, sourceById, (thing) => {
       const preview = previewFor(thing, previews)
       return [...(thing.tags ?? []), preview?.title ?? '', preview?.description ?? '', preview?.siteName ?? ''].join(' ')
     })
-    : kindFilter || sourceFilter
-      ? faceted.map((thing): SearchResult => ({ thing, matchType: 'lexical', score: 1 }))
-      : []
+    : []
+  const { withWords, byMeaning } = splitByWords(searched)
+  const near: SearchResult[] = origin ? nearTo(origin, faceted, vectors) : []
+  const found = origin ? near.length : searched.length
 
-  const sourceFilterName = sourceFilter ? sourceById.get(sourceFilter)?.title : null
+  const keptThings = useMemo(() => forageable.filter((t) => t.state === 'Kept'), [forageable])
+  const today = new Date().toLocaleDateString('en-CA')
+  const starts = useMemo(() => startingPoints(keptThings, vectors, today), [keptThings, vectors, today])
+
   const ctx: LibraryContext = { sources: sourceById, previews, opened, seen: {} }
+  const titleFor = (thing: Thing) => titleOf(thing, previewFor(thing, previews))
 
-  /** Says where a match was found in words a person uses — "Found in your
-   *  note", "Close in meaning" — instead of the old lexical/semantic badge,
-   *  which described the machinery rather than the result. */
-  function reasonFor(result: SearchResult): string | undefined {
-    if (!query.trim()) return undefined
-    const fields = result.matchType === 'semantic' ? [] : matchedFields(query, result.thing, ctx)
+  /** Where a word match was found, in words a person uses. */
+  function whereFound(result: SearchResult): string | undefined {
+    const fields = matchedFields(query, result.thing, ctx)
     const where = fields.length > 0 ? matchReason(fields) : ''
-    if (result.matchType === 'semantic') return 'Close in meaning, though none of your words appear'
-    if (result.matchType === 'both') return where ? `${where}, and close in meaning` : 'Close in meaning'
+    if (result.matchType === 'both') return where ? `${where}, and close in meaning` : 'Close in meaning too'
     return where || undefined
   }
 
-  const q = query.trim()
-  const looking = Boolean(q || kindFilter || sourceFilter)
+  function typeQuery(next: string) {
+    setQuery(next)
+    if (trail.length) setTrail([])
+  }
+  function follow(thing: Thing) {
+    setTrail((prev) => [...prev, thing])
+    setQuery('')
+    window.scrollTo?.({ top: 0 })
+  }
+  function clearAll() {
+    setQuery('')
+    setTrail([])
+    setGroup('all')
+    setSourceFilter(null)
+  }
+
+  const looking = Boolean(q || origin)
+  const canFollow = (thing: Thing) => vectors.has(thing.id)
+
+  function renderResult(result: SearchResult, reason?: string) {
+    const thing = result.thing
+    const source = thing.sourceId ? sourceById.get(thing.sourceId) : undefined
+    return (
+      <li key={thing.id} className={styles.row}>
+        <ThingCard
+          thing={thing}
+          layout="row"
+          sourceTitle={source?.title}
+          highlight={origin ? '' : query}
+          preview={previewFor(thing, previews)}
+          reason={reason}
+          opened={isLinkThing(thing) ? Boolean(opened[thing.id]) : undefined}
+          onOpen={(id) => onOpen?.(id)}
+          onVisit={onVisit}
+        />
+        <p className={styles.meta}>
+          {thing.state !== 'Kept' && <span className={styles.state}>In the nursery</span>}
+          {canFollow(thing) && (
+            <button type="button" className={find.textLink} onClick={() => follow(thing)}>
+              More like this
+            </button>
+          )}
+        </p>
+      </li>
+    )
+  }
+
+  function renderSection(title: string, results: SearchResult[], reasonOf: (r: SearchResult) => string | undefined, note?: string) {
+    if (results.length === 0) return null
+    return (
+      <section className={styles.section} aria-label={title}>
+        <h2 className={styles.sectionHead}>
+          {title} <span className={find.count}>{results.length}</span>
+        </h2>
+        {note && <p className={styles.sectionNote}>{note}</p>}
+        <ul className={styles.results}>
+          {results.map((r) => renderResult(r, reasonOf(r)))}
+        </ul>
+      </section>
+    )
+  }
 
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
-      <Lede>What you half remember, found by meaning too.</Lede>
-      <div className={find.searchRow}>
-        <SearchField
-          label="Forage for something by its words or by its meaning"
-          placeholder="Search by meaning"
-          value={query}
-          onChange={setQuery}
-          disabled={forageable.length === 0}
-        />
+        {/* Forage answers "where was that?" and "what else is like it?":
+            a question first, then what is near it, then a thread to follow.
+            The Forest is where the whole collection is listed. */}
+        <Lede>Describe what you half remember. Forage looks for your words, and for things that mean something close.</Lede>
+        <div className={find.searchRow}>
+          <SearchField
+            label="Forage for something by its words or by its meaning"
+            placeholder="I remember something about…"
+            value={query}
+            onChange={typeQuery}
+            disabled={forageable.length === 0}
+          />
+        </div>
+
+        {origin && (
+          <div className={styles.thread} aria-label="Following a thread">
+            <p className={styles.threadLabel}>Near</p>
+            <p className={styles.threadTitle}>{titleFor(origin)}</p>
+            <p className={find.status}>
+              {trail.length > 1 && (
+                <button type="button" className={find.textLink} onClick={() => setTrail((prev) => prev.slice(0, -1))}>
+                  Back to {titleFor(trail[trail.length - 2]).slice(0, 40)}
+                </button>
+              )}
+              <button type="button" className={find.textLink} onClick={() => onOpen?.(origin.id)}>Open it</button>
+              <button type="button" className={find.textLink} onClick={() => setTrail([])}>End the thread</button>
+            </p>
+          </div>
+        )}
+
+        {/* Refining is a second step here, after there is something to
+            refine: listing a kind with no question is the Forest's job. */}
+        {looking && (
+          <div className={styles.refine}>
+            <KindChips counts={counts} value={group} onChange={setGroup} />
+            {usedSources.length > 1 && (
+              <label className={styles.sourceFilter}>
+                <span className={find.visuallyHidden}>Narrow to one root</span>
+                <select
+                  className={find.select}
+                  value={sourceFilter ?? ''}
+                  onChange={(e) => setSourceFilter(e.target.value || null)}
+                >
+                  <option value="">Every root</option>
+                  {usedSources.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+
+        {(phase !== 'ready' || (looking && found > 0)) && (
+          <p className={find.status} aria-live="polite">
+            {phase !== 'ready' && (
+              <span>
+                {progress.done === 0
+                  ? 'Loading the search model — first time only, about 25 MB…'
+                  : `Reading what things mean: ${progress.done} of ${progress.total}…`}
+              </span>
+            )}
+            {phase === 'ready' && looking && found > 0 && <span>{found} found</span>}
+            {looking && found > 0 && (
+              <button type="button" className={find.textLink} onClick={clearAll}>Clear</button>
+            )}
+          </p>
+        )}
+
+        {modelError && (
+          <p className={find.error}>
+            {modelError} Word matches still work while this is unavailable.
+          </p>
+        )}
       </div>
-
-      <KindChips counts={counts} value={group} onChange={setGroup} />
-
-      {/* A dropdown, not chips like Kind above — a forest can plausibly hold
-          dozens of roots. Only shown once there's a second source to
-          actually narrow between. */}
-      {usedSources.length > 1 && (
-        <label className={styles.sourceFilter}>
-          <span className={find.visuallyHidden}>Narrow to one root</span>
-          <select
-            className={find.select}
-            value={sourceFilter ?? ''}
-            onChange={(e) => setSourceFilter(e.target.value || null)}
-          >
-            <option value="">Every root</option>
-            {usedSources.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-          </select>
-        </label>
-      )}
-
-      {(phase !== 'ready' || (looking && results.length > 0)) && (
-        <p className={find.status} aria-live="polite">
-          {phase !== 'ready' && (
-            <span>
-              {progress.done === 0
-                ? 'Loading the search model — first time only, about 25 MB…'
-                : `Learning what things mean: ${progress.done} of ${progress.total}…`}
-            </span>
-          )}
-          {phase === 'ready' && looking && results.length > 0 && <span>{results.length} found</span>}
-          {looking && results.length > 0 && (
-            <button type="button" className={find.textLink} onClick={() => { setQuery(''); setGroup('all'); setSourceFilter(null) }}>Clear</button>
-          )}
-        </p>
-      )}
-
-      {modelError && (
-        <p className={find.error}>
-          {modelError} Word matches still work while this is unavailable.
-        </p>
-      )}
-
-      </div>
-
-      {/* Forage lists nothing until it has something to look for — the
-          Everything chip and "Every root" mean no filter, not "show
-          everything". Said plainly, because an empty page under a lit chip
-          reads as broken. Browsing everything is the Forest's job. */}
-      {forageable.length > 0 && !looking && (
-        <EmptyState
-          title="What do you remember?"
-          action={onBrowseAll ? { label: 'To see everything, open the Forest', onClick: onBrowseAll } : undefined}
-        >
-          Type a word, a name, a site, or roughly what it was about. Forage finds it by its words or by its
-          meaning. Or pick a kind{usedSources.length > 1 ? ' or a root' : ''} to list just those.
-        </EmptyState>
-      )}
 
       {forageable.length === 0 && (
         <EmptyState title="Nothing to forage yet.">Things you plant and keep become searchable here.</EmptyState>
       )}
 
-      {results.length === 0 && looking && (
+      {forageable.length > 0 && !looking && (
+        <>
+          <EmptyState title="What do you remember?">
+            A word, a name, a site, or roughly what it was about. Things that share your words come first;
+            things that only mean something close come after. Any of them can lead to more like it.
+          </EmptyState>
+          {starts.length > 0 ? (
+            <section className={styles.section} aria-label="Start from something you kept">
+              <h2 className={styles.sectionHead}>Or start from something you kept</h2>
+              <p className={styles.sectionNote}>Three kept things, different each day. Follow one to see what sits near it.</p>
+              <ul className={styles.results}>
+                {starts.map((thing) => renderResult({ thing, matchType: 'semantic', score: 1 }))}
+              </ul>
+            </section>
+          ) : phase !== 'ready' ? (
+            <p className={styles.sectionNote}>Starting points appear here once Forage has read your collection.</p>
+          ) : null}
+          {onBrowseAll && (
+            <button type="button" className={`${find.textLink} ${styles.centre}`} onClick={onBrowseAll}>
+              To see everything, open the Forest
+            </button>
+          )}
+        </>
+      )}
+
+      {looking && found === 0 && (
         <EmptyState
-          title={q ? `Nothing found for “${q}”.` : 'Nothing here yet.'}
+          title={origin ? 'Nothing sits close to this yet.' : `Nothing found for “${q}”.`}
           action={onBrowseAll ? { label: 'Browse the Forest instead', onClick: onBrowseAll } : undefined}
         >
-          {q
-            ? phase === 'ready'
+          {origin
+            ? kindFilter || sourceFilter
+              ? 'Try every kind and every root.'
+              : 'It may be the only one of its kind so far. That is worth knowing too.'
+            : phase === 'ready'
               ? 'Try other words, or describe it differently. Meaning matches need no exact words.'
-              : 'Meaning matches arrive once the search model is ready; word matches are already in.'
-            : kindFilter && sourceFilterName
-              ? `No ${groupLabel} from ${sourceFilterName}.`
-              : kindFilter
-                ? `No ${groupLabel} kept yet.`
-                : `Nothing here is from ${sourceFilterName} yet.`}
+              : 'Meaning matches arrive once the search model is ready; word matches are already in.'}
         </EmptyState>
       )}
 
-      <div className={layout === 'card' ? find.grid : find.list}>
-        {results.map((result) => {
-          const source = result.thing.sourceId ? sourceById.get(result.thing.sourceId) : undefined
-          return (
-            <div key={result.thing.id} className={styles.row}>
-              <ThingCard
-                thing={result.thing}
-                layout={layout}
-                sourceTitle={source?.title}
-                highlight={query}
-                preview={previewFor(result.thing, previews)}
-                reason={reasonFor(result)}
-                opened={isLinkThing(result.thing) ? Boolean(opened[result.thing.id]) : undefined}
-                onOpen={(id) => onOpen?.(id)}
-                onVisit={onVisit}
-              />
-              {result.thing.state !== 'Kept' && <p className={styles.meta}><span className={styles.state}>In the nursery</span></p>}
-            </div>
-          )
-        })}
-      </div>
+      {origin ? (
+        renderSection('Near it, closest first', near, (r) => nearness(r.score))
+      ) : q ? (
+        <>
+          {renderSection('With your words', withWords, whereFound)}
+          {renderSection(
+            'Close in meaning',
+            byMeaning,
+            (r) => nearness(r.score),
+            'None of your words appear in these. Forage found them by what they are about.',
+          )}
+        </>
+      ) : null}
     </div>
   )
 }
