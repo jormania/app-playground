@@ -126,3 +126,32 @@ export async function forgetCapture(id: string): Promise<void> {
     // rather than a loss — the lesser of the two.
   }
 }
+
+/**
+ * The row Notion already holds for a queued capture, if the capture in fact
+ * landed before.
+ *
+ * A drain creates the row, then forgets the capture. Notion has no
+ * idempotency key, so a crash, a closed tab or a timed-out response between
+ * those two steps left a capture that *had* landed still queued — and the
+ * next drain created it a second time. Before sending, the drain now asks
+ * whether the forest already holds a live row that is this capture: the same
+ * words, the same link and the same day it reached you, still unkept. That
+ * is specific enough that a match is the earlier send, not a coincidence; the
+ * one case it folds together — the identical text captured twice offline on
+ * the same day — is a double tap far more often than it is two thoughts.
+ */
+export function landedCopy<T extends { id: string; body: string; link: string | null; encountered: string; state: string }>(
+  capture: QueuedCapture,
+  things: T[],
+  isLocalOnly: (id: string) => boolean,
+): T | null {
+  return things.find((t) =>
+    t.id !== capture.id
+    && !isLocalOnly(t.id)
+    && t.state === 'Understory'
+    && t.body === capture.body
+    && (t.link ?? null) === (capture.link ?? null)
+    && t.encountered === capture.encountered,
+  ) ?? null
+}

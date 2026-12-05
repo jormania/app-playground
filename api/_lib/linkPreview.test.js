@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'vitest'
-import { isPrivateHost, emptyPreview, decodeEntities, metaTags, parsePreview } from './linkPreview.js'
+import { isPrivateHost, isPrivateAddress, assertPublicHost, pageFavicon, emptyPreview, decodeEntities, metaTags, parsePreview } from './linkPreview.js'
 
 describe('isPrivateHost', () => {
   test('rejects loopback, private, and link-local hosts', () => {
@@ -15,11 +15,78 @@ describe('isPrivateHost', () => {
   })
 })
 
+describe('isPrivateAddress', () => {
+  test.each([
+    '0.1.2.3', '10.255.0.1', '100.64.0.1', '100.127.255.255', '127.0.0.1', '169.254.169.254',
+    '172.16.0.1', '192.0.0.8', '192.0.2.1', '192.168.0.1', '198.18.0.1', '198.51.100.7',
+    '203.0.113.9', '224.0.0.1', '255.255.255.255',
+    '::', '::1', '[::1]', 'fc00::1', 'fd12:3456::1', 'fe80::1%eth0', 'ff02::1', '2001:db8::1',
+    '::ffff:127.0.0.1', '::ffff:7f00:1', '[::ffff:a9fe:a9fe]', '::127.0.0.1', '64:ff9b::a00:1',
+  ])('%s is private', (address) => {
+    expect(isPrivateAddress(address)).toBe(true)
+  })
+
+  test.each(['8.8.8.8', '93.184.215.14', '100.63.255.255', '100.128.0.0', '172.15.0.1', '172.32.0.1',
+    '2606:4700::1111', '::ffff:8.8.8.8', '64:ff9b::808:808'])('%s is public', (address) => {
+    expect(isPrivateAddress(address)).toBe(false)
+  })
+
+  test('garbage is neither (and isPrivateHost treats a dotless name as private)', () => {
+    expect(isPrivateAddress('example.com')).toBe(false)
+    expect(isPrivateAddress('1.2.3')).toBe(false)
+    expect(isPrivateHost('intranet')).toBe(true)
+    expect(isPrivateHost('')).toBe(true)
+  })
+})
+
+describe('assertPublicHost', () => {
+  const answers = (...addresses) => async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }))
+
+  test('passes a name whose every answer is public', async () => {
+    await expect(assertPublicHost('example.com', answers('93.184.215.14', '2606:2800::1'))).resolves.toBeUndefined()
+  })
+
+  test('refuses a name with any private answer', async () => {
+    await expect(assertPublicHost('example.com', answers('93.184.215.14', '10.0.0.1'))).rejects.toThrow()
+  })
+
+  test('refuses an empty answer', async () => {
+    await expect(assertPublicHost('example.com', answers())).rejects.toThrow()
+  })
+
+  test('does not resolve an IP literal, and still refuses a private one', async () => {
+    let asked = false
+    const lookup = async () => { asked = true; return [] }
+    await expect(assertPublicHost('8.8.8.8', lookup)).resolves.toBeUndefined()
+    await expect(assertPublicHost('127.0.0.1', lookup)).rejects.toThrow()
+    expect(asked).toBe(false)
+  })
+})
+
+describe('pageFavicon', () => {
+  const page = new URL('https://example.com/a/b')
+
+  test('prefers the largest declared icon, resolved against the page', () => {
+    const html = '<link rel="icon" href="/s.png" sizes="16x16"><link rel="icon" href="big.png" sizes="96x96">'
+    expect(pageFavicon(html, page)).toBe('https://example.com/a/big.png')
+  })
+
+  test('reads apple-touch-icon and shortcut icon', () => {
+    expect(pageFavicon('<link rel="apple-touch-icon" href="/apple.png">', page)).toBe('https://example.com/apple.png')
+    expect(pageFavicon('<link rel="shortcut icon" href="/fav.ico">', page)).toBe('https://example.com/fav.ico')
+  })
+
+  test('falls back to /favicon.ico and refuses data: icons', () => {
+    expect(pageFavicon('<title>x</title>', page)).toBe('https://example.com/favicon.ico')
+    expect(pageFavicon('<link rel="icon" href="data:image/png;base64,AAA">', page)).toBeNull()
+  })
+})
+
 describe('emptyPreview', () => {
   test('carries the hostname and href with everything else null', () => {
     expect(emptyPreview(new URL('https://example.com/a/b'))).toEqual({
       title: null, description: null, image: null, siteName: 'example.com',
-      author: null, publishedYear: null, url: 'https://example.com/a/b',
+      author: null, publishedYear: null, favicon: null, url: 'https://example.com/a/b',
     })
   })
 })
@@ -78,7 +145,7 @@ describe('parsePreview', () => {
   test('a page with no metadata at all still returns a well-formed shape', () => {
     expect(parsePreview('<html><body>Nothing here.</body></html>', url)).toEqual({
       title: null, description: null, image: null, siteName: 'example.com',
-      author: null, publishedYear: null, url: 'https://example.com/article',
+      author: null, publishedYear: null, favicon: 'https://example.com/favicon.ico', url: 'https://example.com/article',
     })
   })
 

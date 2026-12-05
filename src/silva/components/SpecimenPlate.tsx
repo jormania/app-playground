@@ -69,6 +69,12 @@ export interface SpecimenPlateProps {
   /** The neighbourhood panel, when there is one. Rendered under the actions so
    *  the passage is still the first and largest thing on the plate. */
   children?: React.ReactNode
+  /** Leaves the link card out — the detail view sets the page above the
+   *  plate in a larger form (LinkHero), and printing it twice is noise. */
+  hideLinkCard?: boolean
+  /** A photograph failed to load. For a live thing that is almost always a
+   *  signed Notion URL past its hour (App.tsx re-reads the row). */
+  onImageExpired?: (id: string) => void
 }
 
 /**
@@ -93,6 +99,8 @@ export function SpecimenPlate({
   onSeen,
   allSources = [],
   children,
+  hideLinkCard = false,
+  onImageExpired,
 }: SpecimenPlateProps) {
   // Unique per plate: the Forest mounts a window of these at once, and a
   // datalist id repeated across them would be duplicate ids in one document.
@@ -296,7 +304,7 @@ export function SpecimenPlate({
         </div>
       )}
       {thing.image && (!thing.body || viewMode === 'image') && (
-        <PlateImage image={thing.image} alt={thing.handle || 'A photographed page'} />
+        <PlateImage image={thing.image} alt={thing.handle || 'A photographed page'} onError={() => onImageExpired?.(thing.id)} />
       )}
       {thing.body && !bodyIsJustTheLink && (!thing.image || viewMode === 'text') && <p className={styles.body}>{thing.body}</p>}
       {thing.note && <p className={styles.note}>{thing.note}</p>}
@@ -311,7 +319,7 @@ export function SpecimenPlate({
           ))}
         </p>
       )}
-      {readLink && <LinkCard url={readLink} body={bodyIsJustTheLink ? '' : thing.body} />}
+      {readLink && !hideLinkCard && <LinkCard url={readLink} body={bodyIsJustTheLink ? '' : thing.body} />}
       <div className={styles.plateActions}>
         <Button size="sm" variant="ghost" onClick={startEditing}>Edit</Button>
         <Button size="sm" variant="ghost" onClick={copyBody}>{copied ? 'Copied' : 'Copy'}</Button>
@@ -443,10 +451,26 @@ export function SpecimenPlate({
  *  card's own image (see LinkCard below) — a border and rounded corners,
  *  never a drop shadow: SILVA.md's "depth read through an inset line" rule
  *  applies as much to a photograph as to a plate. */
-function PlateImage({ image, alt }: { image: string; alt: string }) {
+function PlateImage({ image, alt, onError }: { image: string; alt: string; onError?: () => void }) {
   const src = usePhotoUrl(image)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   if (!src) return null
-  return <img className={styles.image} src={src} alt={alt} loading="lazy" />
+  // A failed photograph says so in words instead of a broken-image glyph,
+  // and asks once for a fresh URL — keyed on the src, so a refreshed one
+  // gets its own chance to load.
+  if (failedSrc === src) return <p className={styles.imageMissing}>The photograph could not be loaded just now.</p>
+  return (
+    <img
+      className={styles.image}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => {
+        setFailedSrc(src)
+        onError?.()
+      }}
+    />
+  )
 }
 
 /** A link, shown the way a label would print it: host and path, without the
@@ -472,6 +496,7 @@ function displayUrl(url: string): string {
  */
 function LinkCard({ url, body = '' }: { url: string; body?: string }) {
   const preview = useLinkPreview(url)
+  const [imageFailed, setImageFailed] = useState(false)
 
   // The plate already prints the body at reading size, and a link kept from
   // a share sheet *is* its own headline — the card underneath then repeated
@@ -496,7 +521,9 @@ function LinkCard({ url, body = '' }: { url: string; body?: string }) {
 
   return (
     <a className={styles.linkCard} href={url} target="_blank" rel="noopener noreferrer">
-      {preview.image && <img className={styles.linkCardImage} src={preview.image} alt="" loading="lazy" />}
+      {preview.image && !imageFailed && (
+        <img className={styles.linkCardImage} src={preview.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+      )}
       <span className={styles.linkCardBody}>
         {!echoesBody && <span className={styles.linkCardTitle}>{title || displayUrl(url)}</span>}
         {preview.description && <span className={styles.linkCardDesc}>{preview.description}</span>}

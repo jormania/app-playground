@@ -126,3 +126,34 @@ describe('sourceInputValue', () => {
     expect(parseSourceInput(sourceInputValue(original))).toEqual({ title: 'The Civil War', author: 'Shelby Foote' })
   })
 })
+
+describe('resolveSource and authors', () => {
+  const src = (id: string, title: string, author = ''): Source => ({ id, title, author, kind: null, cover: null, koboVolumeId: null, notes: '' })
+
+  it('does not attach a title match whose named author conflicts', () => {
+    const existing = [src('m', 'Meditations', 'Marcus Aurelius')]
+    expect(resolveSource('Meditations by Descartes', existing)).toEqual({ kind: 'new', title: 'Meditations', author: 'Descartes' })
+  })
+
+  it('attaches when the authors agree in a different form', () => {
+    const existing = [src('m', 'Meditations', 'Marcus Aurelius')]
+    expect(resolveSource('Meditations by Aurelius', existing)).toMatchObject({ kind: 'existing', source: { id: 'm' } })
+    expect(resolveSource('Meditations (Penguin) by marcus aurelius', existing)).toMatchObject({ kind: 'existing' })
+  })
+
+  it('prefers the candidate whose author agrees over one whose author does not', () => {
+    const existing = [src('a', 'Meditations', 'Marcus Aurelius'), src('d', 'Meditations', 'René Descartes')]
+    expect(resolveSource('Meditations by Descartes', existing)).toMatchObject({ kind: 'existing', source: { id: 'd' } })
+  })
+
+  it('with a typed author and an authorless source, only an exact title attaches', () => {
+    const existing = [src('x', 'Meditations on First Philosophy')]
+    expect(resolveSource('Meditations by Descartes', existing).kind).toBe('new')
+    expect(resolveSource('Meditations on First Philosophy by Descartes', existing)).toMatchObject({ kind: 'existing', source: { id: 'x' } })
+  })
+
+  it('without a typed author, behaves exactly as before', () => {
+    const existing = [src('m', 'Meditations', 'Marcus Aurelius')]
+    expect(resolveSource('Meditations', existing)).toMatchObject({ kind: 'existing', source: { id: 'm' } })
+  })
+})

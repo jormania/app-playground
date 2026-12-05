@@ -12,12 +12,16 @@ import type { Source } from '../lib/sources'
 vi.mock('../lib/indexer', () => ({
   indexThings: vi.fn(async () => new Map()),
   indexableThings: (things: Thing[]) => things,
+  indexSignature: (things: Thing[]) => things.map((t) => `${t.id}:${t.body}`).join('|'),
 }))
 vi.mock('../lib/embeddings', () => ({
   embed: vi.fn(async () => new Float32Array([1, 0])),
   cosineSimilarity: () => 0,
   contentHash: (s: string) => s,
 }))
+
+// Cards fetch their own link preview; these tests hand previews in.
+vi.mock('./useLinkPreview', () => ({ useLinkPreview: () => null }))
 
 afterEach(cleanup)
 
@@ -46,9 +50,15 @@ function source(id: string, title: string): Source {
   return { id, title, author: '', kind: null, cover: null, koboVolumeId: null, notes: '' }
 }
 
-function renderView(things: Thing[], sources: Source[] = []) {
-  return render(<ForageView things={things} sources={sources} vectorsById={new Map()} />)
+function renderView(things: Thing[], sources: Source[] = [], onOpen = vi.fn()) {
+  return render(<ForageView things={things} sources={sources} vectorsById={new Map()} onOpen={onOpen} />)
 }
+
+/** A result's title is split around <mark>ed search terms, so match on the
+ *  heading's whole text rather than on one text node. */
+const resultTitled = (text: string | RegExp) => screen.queryByRole('heading', {
+  name: (name) => (typeof text === 'string' ? name === text : text.test(name)),
+})
 
 describe('ForageView', () => {
   it('shows nothing until you actually ask for something', () => {
@@ -61,8 +71,8 @@ describe('ForageView', () => {
     renderView([thing('a', { body: 'a dog at the tram stop' }), thing('b', { body: 'something else' })])
 
     await user.type(screen.getByRole('textbox'), 'tram')
-    await waitFor(() => expect(screen.getByText(/a dog at the tram stop/)).toBeTruthy())
-    expect(screen.queryByText(/something else/)).toBeNull()
+    await waitFor(() => expect(resultTitled(/a dog at the tram stop/)).toBeTruthy())
+    expect(resultTitled(/something else/)).toBeNull()
   })
 
   // SILVA.md's "compost, not debt": something you let go has left the
@@ -75,33 +85,50 @@ describe('ForageView', () => {
     ])
 
     await user.type(screen.getByRole('textbox'), 'tram')
-    await waitFor(() => expect(screen.getByText(/a kept tram passage/)).toBeTruthy())
-    expect(screen.queryByText(/a released tram passage/)).toBeNull()
+    await waitFor(() => expect(resultTitled(/a kept tram passage/)).toBeTruthy())
+    expect(resultTitled(/a released tram passage/)).toBeNull()
   })
 
-  // The dead end this fixes: a result was truncated at 140 characters with
-  // nothing to click, so you could find the thing you were looking for and
-  // still not be able to read it.
-  it('lets a long result be read in place rather than sending you to the Forest', async () => {
+  // The dead end the old in-place expander fixed — finding a thing and not
+  // being able to read it — is now closed by opening the result in the
+  // detail sheet, where the whole plate is.
+  it('opens a result in the detail sheet', async () => {
     const user = userEvent.setup()
-    const long = `tram ${'x'.repeat(400)}`
-    renderView([thing('a', { body: long })])
+    const onOpen = vi.fn()
+    renderView([thing('a', { body: `tram ${'x'.repeat(400)}` })], [], onOpen)
 
     await user.type(screen.getByRole('textbox'), 'tram')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy())
-
-    await user.click(screen.getByRole('button', { name: 'Show more' }))
-    expect(screen.getByText(long)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy()
+    const open = await screen.findByRole('button', { name: /^Open: tram/ })
+    await user.click(open)
+    expect(onOpen).toHaveBeenCalledWith('a')
   })
 
-  it('offers no expand toggle for a result short enough to already be whole', async () => {
+  it('marks the words searched for, and says where a match was found', async () => {
     const user = userEvent.setup()
-    renderView([thing('a', { body: 'a short tram note' })])
+    renderView([thing('a', { body: 'a short passage', note: 'read on the tram' })])
 
     await user.type(screen.getByRole('textbox'), 'tram')
-    await waitFor(() => expect(screen.getByText('a short tram note')).toBeTruthy())
-    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    await waitFor(() => expect(screen.getByText('Found in your note')).toBeTruthy())
+    expect(screen.getByText('tram', { selector: 'mark' })).toBeTruthy()
+  })
+
+  it('finds a link by its tags and its page description', async () => {
+    const user = userEvent.setup()
+    const link = 'https://share.google/abc'
+    const previews = new Map([[link, { title: 'Where to start with John Berger', description: 'Ways of Seeing and after', image: null, siteName: 'theguardian.com', url: link }]])
+    render(
+      <ForageView
+        things={[thing('l', { kind: 'Link', body: link, link, tags: ['berger-essays'] }), thing('o', { body: 'other' })]}
+        sources={[]}
+        vectorsById={new Map()}
+        previews={previews}
+      />,
+    )
+    await user.type(screen.getByRole('textbox'), 'ways of seeing')
+    await waitFor(() => expect(resultTitled(/John Berger/)).toBeTruthy())
+    await user.clear(screen.getByRole('textbox'))
+    await user.type(screen.getByRole('textbox'), 'berger-essays')
+    await waitFor(() => expect(screen.getByText('Found in a tag')).toBeTruthy())
   })
 
   it('narrows by kind with no query at all', async () => {
@@ -109,8 +136,8 @@ describe('ForageView', () => {
     renderView([thing('q', { kind: 'Question' }), thing('p', { kind: 'Passage' })])
 
     await user.click(screen.getByRole('button', { name: 'Question' }))
-    await waitFor(() => expect(screen.getByText(/body of q/)).toBeTruthy())
-    expect(screen.queryByText(/body of p/)).toBeNull()
+    await waitFor(() => expect(resultTitled(/body of q/)).toBeTruthy())
+    expect(resultTitled(/body of p/)).toBeNull()
   })
 
   // A dropdown that can only ever say "Every source" is noise.

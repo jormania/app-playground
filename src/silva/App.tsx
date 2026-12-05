@@ -10,6 +10,15 @@ import { withoutLocus, withLocusReplaced } from './lib/loci'
 import type { Path } from './lib/paths'
 import { deriveLabel } from './lib/paths'
 import { ForestView } from './components/ForestView'
+import { HomeView } from './components/HomeView'
+import { ThingDetail } from './components/ThingDetail'
+import { SpecimenPlate } from './components/SpecimenPlate'
+import { Neighbourhood } from './components/Neighbourhood'
+import { usePreviewMap } from './components/usePreviewMap'
+import { cuttingsFrom } from './lib/cuttings'
+import { readOpened, writeOpened, withOpened, prunedOpened, type OpenedMap } from './lib/opened'
+import { EMPTY_FILTER, linkOf, tagFacets, type LibraryFilter } from './lib/library'
+import { NO_OPTIONAL_PROPERTIES, type ThingCapabilities } from './lib/notion'
 import { NurseryView } from './components/NurseryView'
 import { IntakeField } from './components/IntakeField'
 import { KoboImportPanel } from './components/KoboImportPanel'
@@ -43,7 +52,7 @@ import { resolveSource } from './lib/sourceCapture'
 import { intakeFields } from './lib/intakeFields'
 import { effectiveLink } from './lib/kindInference'
 import { findLinkDuplicate, duplicateNotice } from './lib/linkDuplicate'
-import { queueCapture, queuedCaptures, forgetCapture, looksOffline, type QueuedCapture } from './lib/outbox'
+import { queueCapture, queuedCaptures, forgetCapture, looksOffline, landedCopy, type QueuedCapture } from './lib/outbox'
 import { normalizeCapturedText } from './lib/textNormalize'
 import {
   readCollectionCache,
@@ -57,19 +66,31 @@ import { linkFactsPatch, linkSourceTitle } from './lib/linkFacts'
 import { loadThemeChoice, saveThemeChoice, watchTheme, type ThemeChoice } from './lib/theme'
 import styles from './App.module.css'
 
-type View = 'forest' | 'nursery' | 'clearings' | 'paths' | 'roots' | 'forage' | 'hearth'
+type View = 'home' | 'forest' | 'nursery' | 'forage' | 'map' | 'hearth'
+type MapView = 'clearings' | 'paths' | 'roots'
 
 /** One list, two presentations: the segmented control on a desktop header and
  *  the bottom TabBar on a phone. The `value`s double as icon names in
- *  components/TabBar.tsx. */
-const VIEWS: { value: View; label: string }[] = [
+ *  components/TabBar.tsx.
+ *
+ *  Five, down from seven. Clearings, Paths and Roots are three ways of
+ *  looking at the shape of the collection rather than three daily
+ *  destinations, so they share one tab (the Map) with a switch of their own;
+ *  the Hearth is settings, reached from the header. Seven equal tabs gave
+ *  each one 9.5px of label on a phone and put settings on the same footing
+ *  as reading. */
+const VIEWS: { value: Exclude<View, 'hearth'>; label: string }[] = [
+  { value: 'home', label: 'Today' },
   { value: 'forest', label: 'Forest' },
   { value: 'nursery', label: 'Nursery' },
+  { value: 'forage', label: 'Forage' },
+  { value: 'map', label: 'Map' },
+]
+
+const MAP_VIEWS: { value: MapView; label: string }[] = [
   { value: 'clearings', label: 'Clearings' },
   { value: 'paths', label: 'Paths' },
   { value: 'roots', label: 'Roots' },
-  { value: 'forage', label: 'Forage' },
-  { value: 'hearth', label: 'Hearth' },
 ]
 
 /** A collection snapshot, so a failed live write can put back exactly what
@@ -85,7 +106,13 @@ interface Forest {
  *  this prefix is how the reconcile step finds them again. */
 const DRAFT_PREFIX = 'silva-draft-'
 let draftCounter = 0
-const draftId = () => `${DRAFT_PREFIX}${(draftCounter += 1)}`
+/** Unique across launches, not only within one. A capture queued offline
+ *  keeps its draft id in the outbox (lib/outbox.ts) and is hydrated back
+ *  under it on the next open — when the counter had restarted at 1, so the
+ *  first new capture could take the same id as a queued one, and the two
+ *  rows then reconciled into each other. */
+const DRAFT_SESSION = Date.now().toString(36)
+const draftId = () => `${DRAFT_PREFIX}${DRAFT_SESSION}-${(draftCounter += 1)}`
 
 /** A queued capture as the row it is already showing as, so a reopened app
  *  puts it back exactly where it was (lib/outbox.ts). */
@@ -169,7 +196,24 @@ export default function App() {
   // same single parse as `shared` below (`arrived`), not a second one of its
   // own: two reads of `location.search` is two chances to disagree about
   // what came in, and the first of them ran before the query was cleared.
-  const [view, setView] = useState<View>(() => (arrived ? 'nursery' : 'forest'))
+  const [view, setViewState] = useState<View>(() => (arrived ? 'nursery' : 'home'))
+  const [mapView, setMapView] = useState<MapView>('clearings')
+  /** The thing open in the detail sheet, over whichever view you were in. */
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  /** The Forest's narrowing, held here so other views can open it narrowed. */
+  const [forestFilter, setForestFilter] = useState<LibraryFilter>(EMPTY_FILTER)
+  /** Links followed from Silva — device-local, like `seen` (lib/opened.ts). */
+  const [opened, setOpened] = useState<OpenedMap>({})
+  /** Whether this Things database has the optional Tags / Favourite
+   *  properties. Feature-detected, never assumed (SILVA.md, "Optional
+   *  properties"). */
+  const [capabilities, setCapabilities] = useState<ThingCapabilities>(NO_OPTIONAL_PROPERTIES)
+
+  function setView(next: View) {
+    setViewState(next)
+    // A detail belongs to the view it was opened from.
+    setSelectedId(null)
+  }
   const [importOpen, setImportOpen] = useState(false)
   const [provocation, setProvocation] = useState<Provocation | null>(null)
   const [vectorsById, setVectorsById] = useState<Map<string, Float32Array>>(new Map())
@@ -493,6 +537,9 @@ export default function App() {
         const loadedSeen = prunedSeen(await readSeen(), settled.map((t) => t.id))
         if (cancelled) return
         setSeen(loadedSeen)
+        const loadedOpened = prunedOpened(await readOpened(), settled.map((t) => t.id))
+        if (cancelled) return
+        setOpened(loadedOpened)
         // Cached vectors for things that no longer exist, dropped in the
         // background. `pruneVectors` was written, tested and then never
         // called from anywhere, so IndexedDB grew by ~1.5 KB per deleted
@@ -626,6 +673,24 @@ export default function App() {
    * by design — SILVA.md forbids scoring anything in the collection, and the
    * defence is that this measures *you*, not the things.
    */
+  // Optional properties, read off the live schema once per store. A failure
+  // reads as "neither", which only hides two editors.
+  useEffect(() => {
+    let cancelled = false
+    store.thingCapabilities().then((caps) => {
+      if (!cancelled) setCapabilities(caps)
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [store])
+
+  const handleVisit = useCallback((id: string) => {
+    setOpened((prev) => {
+      const next = withOpened(prev, id)
+      if (next !== prev) void writeOpened(next)
+      return next
+    })
+  }, [])
+
   const markSeen = useCallback((id: string) => {
     setSeen((prev) => {
       const next = withSeen(prev, [id])
@@ -941,7 +1006,12 @@ export default function App() {
   /** `sourceInput` is undefined when the edit form's Source field wasn't
    *  touched at all — vs. an empty string, which means it was actively
    *  cleared, and should blank `sourceId` rather than leave it stale. */
-  function handleEditThing(id: string, patch: Partial<Thing>, sourceInput?: string) {
+  function handleEditThing(id: string, patchIn: Partial<Thing>, sourceInput?: string) {
+    // Never send a property this database does not have: Notion would refuse
+    // the whole edit. The editors are hidden in that case anyway.
+    const patch: Partial<Thing> = { ...patchIn }
+    if (!capabilities.tags) delete patch.tags
+    if (!capabilities.favourite) delete patch.favourite
     const { sourceId, sourceDraft } = sourceInput !== undefined
       ? resolveSourceDraft(sourceInput)
       : { sourceId: undefined, sourceDraft: null }
@@ -1160,6 +1230,25 @@ export default function App() {
    */
   const sendCapture = useCallback(
     async (capture: QueuedCapture) => {
+      // Already sent once, by a drain that was interrupted before it could
+      // forget the capture — fold the local copy into the row that landed
+      // rather than creating it a second time (lib/outbox.ts `landedCopy`).
+      const landed = landedCopy(
+        capture,
+        forestRef.current.things,
+        (id) => id.startsWith(DRAFT_PREFIX) || id.startsWith('local-'),
+      )
+      if (landed) {
+        await forgetCapture(capture.id)
+        realIdByDraft.current.set(capture.id, landed.id)
+        setThings((prev) => prev.filter((t) => t.id !== capture.id))
+        setPendingIds((prev) => {
+          const next = new Set(prev)
+          next.delete(capture.id)
+          return next
+        })
+        return
+      }
       // An inherited source outranks a typed one — a cutting knows exactly
       // which source it belongs to. Checked against the forest as it stands
       // now, so an id whose row has since gone is not written into a new one.
@@ -1586,34 +1675,120 @@ export default function App() {
   function handleAcceptProvocationPair(a: Thing, b: Thing, why: string) {
     walkPath(a, b, why, 'Accepted')
     setProvocation(null)
-    setView('paths')
+    setView('map')
+    setMapView('paths')
     notify('Path walked — it is drawn in Paths.')
   }
 
   function handleAcceptClearingForming(clusterThings: Thing[], name: string) {
     handleCoin(name, '', clusterThings.map((t) => t.id))
     setProvocation(null)
-    setView('clearings')
+    setView('map')
+    setMapView('clearings')
     notify(`"${name}" coined.`)
   }
 
+  /**
+   * A photograph whose signed Notion URL has expired (they last an hour).
+   * Fetch the page again for a fresh one; a thing that has gone from Notion
+   * meanwhile is left as it is, to be dropped by the next sync.
+   */
+  const refreshingImages = useRef(new Set<string>())
+  function handleImageExpired(id: string) {
+    const real = liveId(id)
+    if (refreshingImages.current.has(real) || real.startsWith('local-') || real.startsWith('silva-draft')) return
+    refreshingImages.current.add(real)
+    store.getThing(real).then((fresh) => {
+      if (fresh && fresh.image) setThings((prev) => prev.map((t) => (t.id === real ? { ...t, image: fresh.image } : t)))
+    }).catch(() => {})
+  }
+
+  function openThing(id: string) {
+    setSelectedId(id)
+  }
+
+  function browseDomain(domain: string) {
+    setForestFilter({ ...EMPTY_FILTER, domain })
+    setView('forest')
+  }
+
+  function browseUnopened() {
+    setForestFilter({ ...EMPTY_FILTER, group: 'links', unopened: true })
+    setView('forest')
+  }
+
+  function handleQuickCapture(text: string) {
+    handleIntake(text)
+    notify('Planted — it is waiting in the Nursery.')
+  }
+
+  const keptLinks = useMemo(
+    () => things.filter((t) => t.state !== 'Released').map((t) => linkOf(t)).filter((l): l is string => Boolean(l)),
+    [things],
+  )
+  const previews = usePreviewMap(keptLinks)
+  const allTags = useMemo(() => tagFacets(things.filter((t) => t.state === 'Kept')).map((f) => f.label), [things])
+  const selectedThing = selectedId
+    ? things.find((t) => (t.id === selectedId || t.id === realIdByDraft.current.get(selectedId)) && t.state !== 'Released') ?? null
+    : null
+
+  const sourceById = new Map(sources.map((s) => [s.id, s]))
+  const locusById = new Map(loci.map((l) => [l.id, l]))
+  function renderPlate(thing: Thing) {
+    return (
+      <SpecimenPlate
+        thing={thing}
+        source={thing.sourceId ? sourceById.get(thing.sourceId) : undefined}
+        locusNames={thing.lociIds.map((id) => locusById.get(id)?.name).filter((n): n is string => Boolean(n))}
+        onEdit={handleEditThing}
+        onRelease={handleRelease}
+        onDelete={handleDeleteThing}
+        onCutting={handleCutting}
+        cuttings={cuttingsFrom(thing, things)}
+        onSeen={markSeen}
+        allSources={sources}
+        onImageExpired={handleImageExpired}
+      >
+        <Neighbourhood thing={thing} things={things} paths={paths} vectorsById={vectorsById} onMakePath={handleMakePath} showGraph={config.showGraph} />
+      </SpecimenPlate>
+    )
+  }
+
+  const whereLabel = view === 'hearth'
+    ? 'Hearth'
+    : view === 'map'
+      ? MAP_VIEWS.find((v) => v.value === mapView)?.label
+      : VIEWS.find((v) => v.value === view)?.label
+
   return (
-    <div className={styles.app}>
+    <div className={styles.app} data-detail={selectedThing ? 'open' : undefined}>
       <header className={styles.header}>
         <div className={styles.headerRow}>
           <h1 className={styles.title}>Silva</h1>
           {/* Names the view on a phone, where navigation lives at the far end
            *  of the screen in 9.5px small caps. */}
-          <span className={styles.where}>{VIEWS.find((v) => v.value === view)?.label}</span>
+          <span className={styles.where}>{whereLabel}</span>
         </div>
         <div className={styles.nav}>
           <SegmentedControl
-            value={view}
+            value={view === 'hearth' ? '' : view}
             onChange={(v) => setView(v as View)}
             options={VIEWS}
             size="sm"
           />
         </div>
+        <button
+          type="button"
+          className={styles.hearthButton}
+          aria-label="Hearth — settings"
+          aria-current={view === 'hearth' ? 'page' : undefined}
+          onClick={() => setView(view === 'hearth' ? 'home' : 'hearth')}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 9h16" /><circle cx="9" cy="9" r="2.2" /><path d="M4 15h16" /><circle cx="15" cy="15" r="2.2" />
+          </svg>
+          <span className={styles.hearthLabel}>Hearth</span>
+        </button>
       </header>
 
       {error && <p className={styles.error}>{error}</p>}
@@ -1626,7 +1801,7 @@ export default function App() {
           the view Silva opens on, so nothing is missed by confining it here.
           Switching away never dismisses it: it is still waiting on the way
           back. */}
-      {provocation && view === 'forest' && (
+      {provocation && view === 'home' && (
         <ProvocationBanner
           provocation={provocation}
           onDismiss={handleDismissProvocation}
@@ -1635,7 +1810,7 @@ export default function App() {
         />
       )}
 
-      <main className={styles.main}>
+      <main className={styles.main} data-view={view}>
         {loading ? (
           <p className={styles.loading}>Walking into the forest…</p>
         ) : view === 'nursery' ? (
@@ -1647,6 +1822,7 @@ export default function App() {
               busy={photoBusy}
               sources={sources}
               notice={sharedDuplicate}
+              duplicateFor={(link) => duplicateNotice(findLinkDuplicate(things, link))}
             />
             {importOpen ? (
               <KoboImportPanel
@@ -1669,6 +1845,24 @@ export default function App() {
               onDelete={handleDeleteThing}
             />
           </>
+        ) : view === 'home' ? (
+          <HomeView
+            things={things}
+            sources={sources}
+            seen={seen}
+            opened={opened}
+            previews={previews}
+            vectorsById={vectorsById}
+            showWalk={config.showWalk}
+            nurseryCount={nurseryThings.length}
+            renderPlate={renderPlate}
+            onCapture={handleQuickCapture}
+            onOpen={openThing}
+            onVisit={handleVisit}
+            onGo={(v) => setView(v)}
+            onBrowseDomain={browseDomain}
+            onBrowseUnopened={browseUnopened}
+          />
         ) : view === 'forest' ? (
           <ForestView
             things={things}
@@ -1677,54 +1871,88 @@ export default function App() {
             paths={paths}
             vectorsById={vectorsById}
             seen={seen}
+            opened={opened}
+            previews={previews}
+            filter={forestFilter}
+            onFilterChange={setForestFilter}
+            selectedId={selectedThing?.id ?? null}
+            onOpen={openThing}
+            onVisit={handleVisit}
             onEdit={handleEditThing}
             onRelease={handleRelease}
             onDelete={handleDeleteThing}
             onCutting={handleCutting}
             onSeen={markSeen}
             onMakePath={handleMakePath}
-            showWalk={config.showWalk}
             showGraph={config.showGraph}
           />
-        ) : view === 'clearings' ? (
-          <ClearingsView
-            things={things}
-            loci={loci}
-            onCoin={handleCoin}
-            onRename={handleRename}
-            onAddThings={handleAddThings}
-            onRemoveThing={handleRemoveThing}
-            onMerge={handleMerge}
-            onDissolve={handleDissolve}
-            onSplit={handleSplit}
-          />
-        ) : view === 'paths' ? (
-          <PathsView
-            things={things}
-            loci={loci}
-            paths={paths}
-            vectorsById={vectorsById}
-            onMake={handleMakePath}
-            onEditWhy={handleEditPathWhy}
-            onRemove={handleRemovePath}
-            showGraph={config.showGraph}
-          />
-        ) : view === 'roots' ? (
-          <RootsView
+        ) : view === 'map' ? (
+          <>
+            <div className={styles.subnav}>
+              <SegmentedControl
+                value={mapView}
+                onChange={(v) => setMapView(v as MapView)}
+                options={MAP_VIEWS}
+                size="sm"
+                label="Map"
+              />
+              <p className={styles.subnavHint}>
+                {mapView === 'clearings'
+                  ? 'Clearings gather kept things that belong together. Name one when you notice it.'
+                  : mapView === 'paths'
+                    ? 'A path joins two things, with a sentence saying why.'
+                    : 'Roots are where things came from: the books, sites and people that fed the forest.'}
+              </p>
+            </div>
+            {mapView === 'clearings' ? (
+              <ClearingsView
+                things={things}
+                loci={loci}
+                onCoin={handleCoin}
+                onRename={handleRename}
+                onAddThings={handleAddThings}
+                onRemoveThing={handleRemoveThing}
+                onMerge={handleMerge}
+                onDissolve={handleDissolve}
+                onSplit={handleSplit}
+              />
+            ) : mapView === 'paths' ? (
+              <PathsView
+                things={things}
+                loci={loci}
+                paths={paths}
+                vectorsById={vectorsById}
+                onMake={handleMakePath}
+                onEditWhy={handleEditPathWhy}
+                onRemove={handleRemovePath}
+                showGraph={config.showGraph}
+              />
+            ) : (
+              <RootsView
+                things={things}
+                sources={sources}
+                loci={loci}
+                onEditThing={handleEditThing}
+                onReleaseThing={handleRelease}
+                onDeleteThing={handleDeleteThing}
+                onCutting={handleCutting}
+                onDeleteSource={handleDeleteSource}
+                onSeen={markSeen}
+                onEditSource={handleEditSource}
+                showRootstock={config.showRootstock}
+              />
+            )}
+          </>
+        ) : view === 'forage' ? (
+          <ForageView
             things={things}
             sources={sources}
-            loci={loci}
-            onEditThing={handleEditThing}
-            onReleaseThing={handleRelease}
-            onDeleteThing={handleDeleteThing}
-            onCutting={handleCutting}
-            onDeleteSource={handleDeleteSource}
-            onSeen={markSeen}
-            onEditSource={handleEditSource}
-            showRootstock={config.showRootstock}
+            vectorsById={vectorsById}
+            previews={previews}
+            opened={opened}
+            onOpen={openThing}
+            onVisit={handleVisit}
           />
-        ) : view === 'forage' ? (
-          <ForageView things={things} sources={sources} vectorsById={vectorsById} />
         ) : (
           <HearthView
             config={config}
@@ -1735,6 +1963,33 @@ export default function App() {
           />
         )}
       </main>
+
+      {selectedThing && (
+        <ThingDetail
+          thing={selectedThing}
+          things={things}
+          sources={sources}
+          loci={loci}
+          paths={paths}
+          vectorsById={vectorsById}
+          previews={previews}
+          opened={opened}
+          capabilities={capabilities}
+          allTags={allTags}
+          showGraph={config.showGraph}
+          onClose={() => setSelectedId(null)}
+          onOpenThing={openThing}
+          onVisit={handleVisit}
+          onEdit={handleEditThing}
+          onRelease={handleRelease}
+          onDelete={handleDeleteThing}
+          onCutting={handleCutting}
+          onSeen={markSeen}
+          onMakePath={handleMakePath}
+          onImageExpired={handleImageExpired}
+          onBrowseDomain={browseDomain}
+        />
+      )}
 
       <TabBar value={view} options={VIEWS} onChange={(v) => setView(v as View)} />
 

@@ -34,7 +34,7 @@
  * the text clearly names one, and only proposes a new one otherwise.
  */
 
-import { titleSimilarity } from './bookMatch'
+import { titleSimilarity, normalizeTitle } from './bookMatch'
 import type { Source } from './sources'
 
 /**
@@ -85,6 +85,23 @@ export type SourceResolution =
  * What a typed source line should become. Pure — the caller does the actual
  * creating, so this stays testable and free of the store.
  */
+/**
+ * Whether two author strings can name the same person. Lenient about form
+ * ("Marcus Aurelius" / "Aurelius", "S. Weil" / "Simone Weil") and strict
+ * about substance: some shared surname-length word, or one contained in the
+ * other, after the same normalisation titles get.
+ */
+export function authorsCompatible(a: string, b: string): boolean {
+  const na = normalizeTitle(a)
+  const nb = normalizeTitle(b)
+  if (!na || !nb) return true
+  if (na === nb || na.includes(nb) || nb.includes(na)) return true
+  const words = (s: string) => new Set(s.split(' ').filter((w) => w.length > 2))
+  const wa = words(na)
+  for (const w of words(nb)) if (wa.has(w)) return true
+  return false
+}
+
 export function resolveSource(input: string, existingSources: Source[]): SourceResolution {
   const { title, author } = parseSourceInput(input)
   if (!title) return { kind: 'none' }
@@ -93,6 +110,15 @@ export function resolveSource(input: string, existingSources: Source[]): SourceR
   for (const source of existingSources) {
     const similarity = titleSimilarity(title, source.title)
     if (similarity < CAPTURE_MATCH_THRESHOLD) continue
+    // An author you typed is evidence, not decoration. It used to be parsed
+    // and then ignored, so "Meditations by Descartes" attached itself to an
+    // existing "Meditations" by Marcus Aurelius on title alone. Two named
+    // authors that disagree are two different works.
+    if (author && source.author && !authorsCompatible(author, source.author)) continue
+    // A typed author against a source with none is unverifiable, so it only
+    // attaches on an exact title — "Meditations by Descartes" must not ride
+    // a containment match onto "Meditations on First Philosophy".
+    if (author && !source.author && similarity < 1) continue
     if (!best || similarity > best.similarity) best = { source, similarity }
   }
 

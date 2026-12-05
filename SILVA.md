@@ -224,6 +224,10 @@ threads) and Journal of Delights (three ways to read) already establish here.
 - **The forest** — the default. One thing at a time, typeset to be read, not a
   row in a table. Scroll is a walk, not a list.
 
+  *(Since the December 2026 revision Silva opens on **Today**, the walk lives
+  there, and the Forest is browsable — see "The December 2026 revision"
+  below. The walk itself is unchanged.)*
+
   The walk sits at its head: a short, finite stretch — `WALK_SIZE` things —
   weighted by what you have gone longest without actually looking at
   (`lib/walk.ts`), with the full scroll below it unchanged.
@@ -310,6 +314,55 @@ a URL from memory, but a publication's domain is the part people do recall —
 and a kept link *loses* its URL from the body the moment the article's title
 lands there, which had been leaving the piece unfindable by the only handle
 its reader had.
+
+## The December 2026 revision: Today, the Forest as a library, one detail
+
+An audit of the live collection (eleven kept things, ten of them links, nine
+with a note, no clearings yet) found the app's reading surfaces sound and its
+*finding* surfaces missing. A collection of links that can only be scrolled
+one plate at a time, newest first, is one you stop opening. This revision
+changes navigation and adds browsing; it does not change what is stored, what
+a thing is, or any of the rules above it in this document unless named here.
+
+**Navigation is five tabs, not seven.**
+
+| Tab | What it is |
+|---|---|
+| **Today** (`home`) | Where Silva opens. Quick capture into the Nursery, a dismissible first-use guide, the day's provocation (moved here from the Forest), the walk (moved here from the Forest's head, still governed by "Show the walk"), and four finite ways back in: *Kept lately*, *Kept, not yet opened*, *From further back* (one least-visited thing, seeded by the date), *Sites you return to*. One descriptive sentence of counts about the collection; none about you. |
+| **Forest** | The kept collection, browsable: search, kind groups with counts, sort, a *Narrow* drawer (site, tag, clearing, favourites, not yet opened, no preview, kept twice), and three layouts — **Cards**, **List**, and the original **Plates**, unchanged. Layout and sort persist on the device. |
+| **Nursery** | Unchanged, plus a preview of a pasted link before it is added, and the duplicate notice for a typed link (it was share-only). |
+| **Forage** | Unchanged matching; results are now cards that open the detail, with search terms marked and a plain reason line ("Found in your note", "Close in meaning") in place of the lexical/semantic badge. Tags and a link's cached page title and description are searched. |
+| **Map** | Clearings · Paths · Roots behind one switch, each with a one-line explanation. They are three readings of the collection's shape, not three daily destinations. |
+
+The **Hearth** moved to a button at the header's end.
+
+**One detail for every thing** (`components/ThingDetail.tsx`), opened from any
+card: full screen on a phone, a panel beside the list from 1100px. A link
+leads with the page (image, site, title, description, **Open the page**, copy,
+*Everything from this site*), then the plate itself (edit, release, cuttings,
+the neighbourhood), tags where the database has them, *More from this site*
+and *Also from this root*. Back, Escape and the system back gesture close it.
+
+**Principles this revision challenges, on purpose.**
+
+- *"A filterable index is a library move."* The Forest now filters. The
+  defence: filters are facts about a thing (its kind, its site, a tag you
+  gave it), nothing ranks by worth, and the walk, the neighbourhood and the
+  provocations remain where Silva does its real work. Browsing is a way back
+  to things, not a replacement for being shown them.
+- *"Seen history is never a number."* Still true of `seen`. Two related
+  things are now visible: a link's **"Not yet opened"** mark and filter
+  (from the separate `opened` history, below), and a **"Longest unvisited"**
+  sort. Neither is a count, a streak or a score, but both make your own
+  attention visible in a way the original rule avoided. If that turns out to
+  feel like a to-do list, remove the mark and keep the filter.
+- *`Mine` must never be segregated* is kept: the kind groups fold `Mine` into
+  **Notes** with Observation and Fragment.
+
+Not done, deliberately: a Collections database (clearings + tags + a narrowed
+Forest cover it), reading-progress tracking, highlights inside a page, any
+"underground pair" on Today (the one-provocation-per-session rule already
+governs that), and storing link metadata in Notion (it stays a device cache).
 
 ## Opening the app
 
@@ -611,6 +664,28 @@ line the card already falls back to whenever a preview is missing. The bias is
 one-directional on purpose: a withheld preview costs a thumbnail, and a sent
 one cannot be taken back.
 
+The server side has its own gate, independent of this one (`api/_lib/linkPreview.js`,
+`api/notion-photo-proxy.js`), because the client is not a security boundary:
+
+- **Every hostname is resolved before it is fetched**, and refused if *any*
+  address it resolves to is private, loopback, link-local, CGNAT, multicast,
+  reserved or documentation space, in IPv4 or IPv6 — including IPv4-mapped,
+  -compatible and NAT64 forms, and integer/hex IPv4 literals.
+- **Redirects are followed by hand** (at most five), and every hop is checked
+  the same way. A public page redirecting to `169.254.169.254` is refused.
+  Credentials in a URL and non-http(s) schemes are refused at every hop.
+- Bounded body, timeout, HTML only; the response is a handful of parsed
+  fields (title, description, image, site, favicon, final URL), never the
+  page itself. Cached privately for a day.
+- **Residual risk:** DNS rebinding between the check and the connection is
+  not closed — that needs a pinned-address dispatcher, which needs a
+  dependency this repo does not carry. The exposure is small because only
+  parsed metadata fields are ever returned.
+
+The service worker (`public/silva-sw.js`, cache `silva-cache-v2`) never
+caches `/api/` responses: a preview, a Notion read or a relay error stored
+there would have been served stale, or to the wrong token, indefinitely.
+
 
 ### A kept link takes the article's title
 
@@ -762,6 +837,16 @@ repaired retroactively.
 > a count, never a visible ordering that reads as a leaderboard of your own
 > attention. It only ever chooses what to put in front of you.
 
+### What you have opened
+
+A fourth piece of device-local state (`lib/opened.ts`, IndexedDB key
+`silva:opened`, never Notion): the day a link was last followed *from
+Silva* — the card's site line, the detail's **Open the page**. It is
+deliberately narrower than "read": Silva cannot know what you did in the
+tab it opened. It feeds the "Not yet opened" mark, filter and Today section,
+and the "Longest unvisited" sort alongside `seen`. Pruned with the collection
+on every full load, like `seen`.
+
 ## Data and architecture
 
 **Notion-backed, BYO token, local-first**, like Loom, Wanderlist, Journal of
@@ -845,6 +930,30 @@ Property names are exact. Four databases.
 | `Image` | files | for `Image` things and page photographs |
 | `Link` | url | for `Link` things |
 | `Kobo Bookmark ID` | rich text | Kobo's `BookmarkID` — the dedupe key; empty for anything not imported |
+| `Tags` | multi-select | **optional** — practical handles you add in the detail ("to cook", "Romanian"); not themes, which are what clearings are for |
+| `Favourite` | checkbox | **optional** — a mark you set in the detail; a filter in the Forest |
+
+**The two optional properties are feature-detected, never assumed.** Silva
+reads the Things database's schema once per session (`store.thingCapabilities`,
+`notion.ts`'s `capabilitiesFromSchema`, which checks the type as well as the
+name). Without them the tag editor and the favourite button are simply not
+shown; a create never names them (`toNotionThingProps` leaves both out), and
+an edit names them only when the edit is a tag or favourite edit — and App
+strips those from any edit when the database lacks them. Nothing existing is
+rewritten, and a database without them behaves exactly as before.
+
+To turn them on, in Notion (by hand; Silva never alters a schema):
+
+1. Open the **Things** database as a full page.
+2. Click **+** at the end of the property header (or *⋯ → Properties → New
+   property*).
+3. Name it exactly `Tags`, type **Multi-select**. Add no options; Silva
+   creates them as you tag.
+4. Again: name it exactly `Favourite` (British spelling), type **Checkbox**.
+5. Reopen Silva (or pull to refresh). The editors appear in a thing's detail.
+
+Renaming either property, or giving it another type, turns the feature off
+again rather than breaking anything.
 
 `Body` is rich text rather than the title because Notion titles are
 single-line and a passage is not. `Handle` exists so the row is legible in

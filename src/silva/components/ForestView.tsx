@@ -1,15 +1,34 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { SegmentedControl } from '../../ds'
+import { readJson, writeJson } from '../../shared/storage'
 import type { Thing } from '../lib/notion'
 import type { Source } from '../lib/sources'
 import type { Locus } from '../lib/loci'
 import type { Path } from '../lib/paths'
 import type { SeenMap } from '../lib/seen'
+import type { LinkPreview } from '../lib/linkPreviewCache'
 import { SpecimenPlate } from './SpecimenPlate'
 import { Neighbourhood } from './Neighbourhood'
-import { TodaysWalk } from './TodaysWalk'
+import { ThingCard } from './ThingCard'
 import { cuttingsFrom } from '../lib/cuttings'
 import { useProgressiveList } from './useProgressiveList'
+import {
+  EMPTY_FILTER, KIND_GROUPS, SORTS, domainFacets, filterThings, isLinkThing, isNarrowed, kindGroupOf,
+  matchReason, matchedFields, previewFor, sortThings, tagFacets,
+  type KindGroup, type LibraryContext, type LibraryFilter, type LibrarySort,
+} from '../lib/library'
 import styles from './ForestView.module.css'
+
+export type ForestMode = 'plates' | 'cards' | 'list'
+
+const MODES: { value: ForestMode; label: string }[] = [
+  { value: 'cards', label: 'Cards' },
+  { value: 'list', label: 'List' },
+  { value: 'plates', label: 'Plates' },
+]
+
+const MODE_KEY = 'silva:forest-mode'
+const SORT_KEY = 'silva:forest-sort'
 
 export interface ForestViewProps {
   things: Thing[]
@@ -18,69 +37,99 @@ export interface ForestViewProps {
   paths: Path[]
   vectorsById: Map<string, Float32Array>
   seen: SeenMap
+  opened: SeenMap
+  previews: Map<string, LinkPreview>
+  /** Held by App so other views ("Everything from this site") can open the
+   *  Forest already narrowed. */
+  filter: LibraryFilter
+  onFilterChange: (filter: LibraryFilter) => void
+  selectedId?: string | null
+  onOpen: (id: string) => void
+  onVisit: (id: string) => void
   onEdit: (id: string, patch: Partial<Thing>, sourceInput?: string) => void
   onRelease: (id: string) => void
   onDelete: (id: string) => void
-  /** Plants a passage taken out of a link's own page as a thing of its own
-   *  (App.tsx's `handleCutting`). Passed straight through to the plate. */
   onCutting?: (thing: Thing, body: string) => void
   onSeen: (id: string) => void
   onMakePath: (fromId: string, toId: string, why: string) => void
-  /** Settings' "Show the walk" — on by default. Off just means the Forest is
-   *  the scroll alone, for anyone who'd rather nothing above it claim their
-   *  attention first. */
-  showWalk?: boolean
-  /** Settings' "Show the graph" — on by default. Off hides the crossing in
-   *  Underground *and* the small node-link drawing inside a plate's own
-   *  Neighbourhood panel: both are the same kind of picture, so turning off
-   *  "the graph" turns off graphs, full stop. The rest of Neighbourhood
-   *  (the "Near this" toggle, the path lists, "Walk a path") is untouched —
-   *  that's the make-a-path form, not the drawing, and SILVA.md is explicit
-   *  paths themselves are unaffected by this setting either way. */
   showGraph?: boolean
 }
 
-/** The kept collection. The walk sits at the head — a short, finite,
- *  once-a-day stretch weighted by what you haven't looked at (SILVA.md:
- *  "Scroll is a walk, not a list") — with the full forest below it,
- *  unchanged: every kept thing, one at a time, in the order you kept them.
+/**
+ * The kept collection, browsable.
  *
- *  This used to also carry a "Show" dropdown narrowing that scroll to one
- *  clearing — cut rather than kept, because it duplicated ClearingsView's
- *  own locus detail screen (which already lists a clearing's members, with
- *  the clearing's own name and meaning at the top — strictly more context
- *  than a flat filtered list here could offer) and it worked against the
- *  very rule that names this component: a filterable index is a library
- *  move, and the Forest's whole reason for existing is not to be one. */
+ * Plates — the original one-at-a-time reading surface — are still here as
+ * a layout, unchanged, with dwell tracking and the neighbourhood. Cards and
+ * List are the library layouts the collection had outgrown its absence of:
+ * with ten of eleven kept things being links, scrolling plates newest-first
+ * was the only way back to anything. The daily walk moved to Home, where it
+ * is the first thing you meet rather than something sitting on top of the
+ * library. See SILVA.md, "The Forest as a library".
+ *
+ * Nothing here ranks by worth. Sorts are by date, by title or by how long
+ * since you looked; filters are facts about the thing.
+ */
 export function ForestView({
-  things,
-  sources,
-  loci,
-  paths,
-  vectorsById,
-  seen,
-  onEdit,
-  onRelease,
-  onDelete,
-  onCutting,
-  onSeen,
-  onMakePath,
-  showWalk = true,
-  showGraph = true,
+  things, sources, loci, paths, vectorsById, seen, opened, previews, filter, onFilterChange,
+  selectedId, onOpen, onVisit, onEdit, onRelease, onDelete, onCutting, onSeen, onMakePath, showGraph = true,
 }: ForestViewProps) {
+  const [mode, setModeState] = useState<ForestMode>(() => readMode())
+  const [sort, setSortState] = useState<LibrarySort>(() => readSort())
+  const [moreOpen, setMoreOpen] = useState(() => hasSecondaryFilter(filter))
+
+  // A filter arriving from elsewhere (a site link in a detail) opens the
+  // drawer it lives in, so the narrowing is visible and undoable.
+  useEffect(() => {
+    if (hasSecondaryFilter(filter)) setMoreOpen(true)
+  }, [filter])
+
+  function setMode(next: ForestMode) {
+    setModeState(next)
+    writeJson(MODE_KEY, next)
+  }
+  function setSort(next: LibrarySort) {
+    setSortState(next)
+    writeJson(SORT_KEY, next)
+  }
+  const update = (patch: Partial<LibraryFilter>) => onFilterChange({ ...filter, ...patch })
+
   const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources])
   const locusById = useMemo(() => new Map(loci.map((l) => [l.id, l])), [loci])
+  const kept = useMemo(() => things.filter((t) => t.state === 'Kept'), [things])
+  const ctx: LibraryContext = useMemo(() => ({ sources: sourceById, previews, opened, seen }), [sourceById, previews, opened, seen])
 
-  const kept = useMemo(
-    () => [...things]
-      .filter((thing) => thing.state === 'Kept')
-      .sort((a, b) => (b.kept || '').localeCompare(a.kept || '')),
-    [things],
-  )
+  const groupCounts = useMemo(() => {
+    const counts = new Map<KindGroup, number>([['all', kept.length]])
+    for (const thing of kept) {
+      const group = kindGroupOf(thing)
+      counts.set(group, (counts.get(group) ?? 0) + 1)
+    }
+    return counts
+  }, [kept])
 
-  // One plate, however it's reached — so the walk and the scroll are provably
-  // the same reading surface, including dwell tracking and the neighbourhood.
-  function renderThing(thing: Thing) {
+  const shown = useMemo(() => sortThings(filterThings(kept, filter, ctx), sort, ctx), [kept, filter, ctx, sort])
+  const domains = useMemo(() => domainFacets(kept, previews), [kept, previews])
+  const tags = useMemo(() => tagFacets(kept), [kept])
+  const linkCount = groupCounts.get('links') ?? 0
+
+  const { visible, hasMore, sentinelRef } = useProgressiveList(shown, mode === 'plates' ? 20 : 48)
+
+  if (kept.length === 0) {
+    return (
+      <div className={styles.emptyState}>
+        <p className={styles.emptyTitle}>Nothing kept yet.</p>
+        <p className={styles.emptyText}>
+          Things arrive in the Nursery — a link shared from your phone, a passage, a photograph of a page.
+          Keep the ones worth keeping and they gather here, where you can browse them by kind, site or tag.
+        </p>
+      </div>
+    )
+  }
+
+  const narrowed = isNarrowed(filter) || filter.group !== 'all'
+  const groups = KIND_GROUPS.filter((g) => g.value === 'all' || (groupCounts.get(g.value) ?? 0) > 0)
+
+  function renderPlate(thing: Thing) {
     return (
       <SpecimenPlate
         thing={thing}
@@ -94,39 +143,172 @@ export function ForestView({
         onSeen={onSeen}
         allSources={sources}
       >
-        <Neighbourhood
-          thing={thing}
-          things={things}
-          paths={paths}
-          vectorsById={vectorsById}
-          onMakePath={onMakePath}
-          showGraph={showGraph}
-        />
+        <Neighbourhood thing={thing} things={things} paths={paths} vectorsById={vectorsById} onMakePath={onMakePath} showGraph={showGraph} />
       </SpecimenPlate>
     )
   }
 
-  // Only the DOM is paged; `kept` itself stays whole for everything else.
-  const { visible, hasMore, sentinelRef } = useProgressiveList(kept)
-
-  if (kept.length === 0) {
-    return (
-      <p className={styles.empty}>
-        Nothing kept yet. Things you keep from the nursery gather here.
-      </p>
-    )
-  }
-
   return (
-    <div className={styles.forest}>
-      {showWalk && <TodaysWalk things={things} seen={seen} renderThing={renderThing} vectorsById={vectorsById} />}
-      {visible.map((thing) => <div key={thing.id}>{renderThing(thing)}</div>)}
-      {/* The scroll grows as it is walked. Nothing is hidden from the app —
-       *  the walk, Forage, the crossing and every provocation still see the
-       *  whole collection; only the DOM is paged, because a plate is an
-       *  expensive thing to mount and there is no reason to mount one for a
-       *  passage ten thousand pixels below the fold. See useProgressiveList. */}
+    <div className={styles.forest} data-mode={mode}>
+      <div className={styles.toolbar}>
+        <label className={styles.searchWrap}>
+          <span className={styles.visuallyHidden}>Search the forest</span>
+          <input
+            type="search"
+            className={styles.search}
+            value={filter.query}
+            onChange={(e) => update({ query: e.target.value })}
+            placeholder="Find by words, note, site or tag"
+            enterKeyHint="search"
+          />
+        </label>
+
+        <div className={styles.chips} role="group" aria-label="Kind">
+          {groups.map((g) => (
+            <button
+              key={g.value}
+              type="button"
+              className={styles.chip}
+              aria-pressed={filter.group === g.value}
+              onClick={() => update({ group: g.value })}
+            >
+              {g.label}
+              <span className={styles.count}>{groupCounts.get(g.value) ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.controls}>
+          <label className={styles.sortLabel}>
+            <span className={styles.visuallyHidden}>Order</span>
+            <select className={styles.select} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.moreToggle}
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+          >
+            Narrow{hasSecondaryFilter(filter) ? ' •' : ''}
+          </button>
+          <SegmentedControl value={mode} onChange={(v) => setMode(v as ForestMode)} options={MODES} size="sm" label="Layout" />
+        </div>
+
+        {moreOpen && (
+          <div className={styles.drawer}>
+            {domains.length > 0 && (
+              <label className={styles.facet}>
+                <span>Site</span>
+                <select className={styles.select} value={filter.domain ?? ''} onChange={(e) => update({ domain: e.target.value || null })}>
+                  <option value="">Any site</option>
+                  {domains.map((d) => <option key={d.value} value={d.value}>{d.label} ({d.count})</option>)}
+                </select>
+              </label>
+            )}
+            {tags.length > 0 && (
+              <label className={styles.facet}>
+                <span>Tag</span>
+                <select className={styles.select} value={filter.tag ?? ''} onChange={(e) => update({ tag: e.target.value || null })}>
+                  <option value="">Any tag</option>
+                  {tags.map((t) => <option key={t.value} value={t.value}>{t.label} ({t.count})</option>)}
+                </select>
+              </label>
+            )}
+            {loci.length > 0 && (
+              <label className={styles.facet}>
+                <span>Clearing</span>
+                <select className={styles.select} value={filter.locusId ?? ''} onChange={(e) => update({ locusId: e.target.value || null })}>
+                  <option value="">Any clearing</option>
+                  {loci.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              </label>
+            )}
+            <div className={styles.toggles}>
+              {kept.some((t) => t.favourite) && (
+                <Toggle label="Favourites" checked={filter.favourites} onChange={(v) => update({ favourites: v })} />
+              )}
+              {linkCount > 0 && (
+                <>
+                  <Toggle label="Not yet opened" checked={filter.unopened} onChange={(v) => update({ unopened: v })} />
+                  <Toggle label="No preview" checked={filter.missingPreview} onChange={(v) => update({ missingPreview: v })} />
+                  <Toggle label="Kept twice" checked={filter.duplicates} onChange={(v) => update({ duplicates: v })} />
+                </>
+              )}
+            </div>
+            {domains.length === 0 && tags.length === 0 && loci.length === 0 && linkCount === 0 && (
+              <p className={styles.hint}>Sites, tags and clearings appear here once the forest has some.</p>
+            )}
+          </div>
+        )}
+
+        <p className={styles.status} aria-live="polite">
+          {narrowed ? `${shown.length} of ${kept.length}` : `${kept.length} kept`}
+          {narrowed && (
+            <button type="button" className={styles.clear} onClick={() => onFilterChange(EMPTY_FILTER)}>Clear</button>
+          )}
+        </p>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className={styles.emptyState}>
+          <p className={styles.emptyTitle}>Nothing here matches.</p>
+          <p className={styles.emptyText}>Try fewer words, or clear the narrowing. Forage searches by meaning as well as words.</p>
+        </div>
+      ) : mode === 'plates' ? (
+        <div className={styles.plates}>
+          {visible.map((thing) => <div key={thing.id}>{renderPlate(thing)}</div>)}
+        </div>
+      ) : (
+        <div className={mode === 'cards' ? styles.grid : styles.list}>
+          {visible.map((thing) => (
+            <ThingCard
+              key={thing.id}
+              thing={thing}
+              layout={mode === 'cards' ? 'card' : 'row'}
+              sourceTitle={thing.sourceId ? sourceById.get(thing.sourceId)?.title : undefined}
+              highlight={filter.query}
+              preview={previewFor(thing, previews)}
+              reason={filter.query.trim() ? reasonFor(filter.query, thing, ctx) : undefined}
+              selected={thing.id === selectedId}
+              opened={isLinkThing(thing) ? Boolean(opened[thing.id]) : undefined}
+              onOpen={onOpen}
+              onVisit={onVisit}
+            />
+          ))}
+        </div>
+      )}
       {hasMore && <div ref={sentinelRef} aria-hidden="true" className={styles.sentinel} />}
     </div>
+  )
+}
+
+function reasonFor(query: string, thing: Thing, ctx: LibraryContext): string | undefined {
+  const fields = matchedFields(query, thing, ctx)
+  // "Found in its words" says nothing a highlighted title doesn't.
+  if (fields.length === 0 || (fields.length === 1 && fields[0] === 'words')) return undefined
+  return matchReason(fields)
+}
+
+function hasSecondaryFilter(filter: LibraryFilter): boolean {
+  return Boolean(filter.domain || filter.tag || filter.locusId || filter.sourceId || filter.favourites || filter.unopened || filter.missingPreview || filter.duplicates)
+}
+
+function readMode(): ForestMode {
+  const stored = readJson<string>(MODE_KEY, 'cards')
+  return MODES.some((m) => m.value === stored) ? (stored as ForestMode) : 'cards'
+}
+
+function readSort(): LibrarySort {
+  const stored = readJson<string>(SORT_KEY, 'recent')
+  return SORTS.some((s) => s.value === stored) ? (stored as LibrarySort) : 'recent'
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" className={styles.chip} aria-pressed={checked} onClick={() => onChange(!checked)}>
+      {label}
+    </button>
   )
 }

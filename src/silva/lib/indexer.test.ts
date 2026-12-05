@@ -92,3 +92,21 @@ describe('indexThings', () => {
     expect(seen).toEqual([0, 1, 2])
   })
 })
+
+describe('indexSignature', () => {
+  const base: Omit<Thing, 'id' | 'body'> = { handle: '', kind: null, state: 'Kept', sourceId: null, locator: '', encountered: '2026-01-01', kept: null, note: '', lociIds: [], image: null, link: null, koboBookmarkId: null, arrived: null }
+
+  it('changes when a body changes without changing length', async () => {
+    const { indexSignature } = await import('./indexer')
+    const before = indexSignature([{ ...base, id: 'a', body: 'the effect of rain' }])
+    const after = indexSignature([{ ...base, id: 'a', body: 'the affect of rain' }])
+    expect(before).not.toBe(after)
+  })
+
+  it('is stable for unchanged things and changes when one is added', async () => {
+    const { indexSignature } = await import('./indexer')
+    const one = [{ ...base, id: 'a', body: 'x' }]
+    expect(indexSignature(one)).toBe(indexSignature([...one]))
+    expect(indexSignature([...one, { ...base, id: 'b', body: 'x' }])).not.toBe(indexSignature(one))
+  })
+})

@@ -5,6 +5,34 @@ import { useEffect, useRef } from 'react'
  *  fill with fifty things is worthless within a week. */
 export const DWELL_VISIBLE_RATIO = 0.5
 export const DWELL_MS = 1500
+/** For a plate taller than the screen, the share of the *viewport* it has to
+ *  fill instead. Higher than half on purpose: a long plate covers the screen
+ *  for a while even when scrolled past briskly, so the bar it replaces must
+ *  not be easier to clear than the one a short plate faces. */
+export const DWELL_VIEWPORT_RATIO = 0.6
+
+/** Observer thresholds fine enough that a tall plate's ratio is re-reported
+ *  as it scrolls — with a single 0.5 threshold, a plate twice the viewport's
+ *  height could never report at all. */
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20)
+
+/**
+ * Whether a plate is on screen enough to count as being read.
+ *
+ * The rule used to be a flat "half the plate visible", which a plate taller
+ * than twice the viewport — a long passage on a phone, a photographed page
+ * with its transcription — can never satisfy: at most a screenful of it is
+ * ever visible. Those were exactly the things that took longest to read,
+ * and they were never recorded as seen, so the walk kept offering them as
+ * neglected. Now the bar is half the plate *or* most of the screen,
+ * whichever is smaller: unchanged for every plate that fits, and reachable
+ * for one that does not.
+ */
+export function isDwellVisible(visibleHeight: number, plateHeight: number, viewportHeight: number): boolean {
+  if (plateHeight <= 0 || visibleHeight <= 0) return false
+  const needed = Math.min(plateHeight * DWELL_VISIBLE_RATIO, viewportHeight * DWELL_VIEWPORT_RATIO)
+  return visibleHeight >= needed
+}
 
 export interface DwellOptions {
   /** Fired once, the first time the element is dwelled on. */
@@ -53,7 +81,9 @@ export function useDwell({ onSeen, disabled = false }: DwellOptions) {
       (entries) => {
         for (const entry of entries) {
           if (done) return
-          if (entry.isIntersecting && entry.intersectionRatio >= DWELL_VISIBLE_RATIO) {
+          const viewport = entry.rootBounds?.height
+            || (typeof window !== 'undefined' ? window.innerHeight : 0)
+          if (entry.isIntersecting && isDwellVisible(entry.intersectionRect.height, entry.boundingClientRect.height, viewport)) {
             if (timer === null) {
               timer = setTimeout(() => {
                 done = true
@@ -69,7 +99,7 @@ export function useDwell({ onSeen, disabled = false }: DwellOptions) {
           }
         }
       },
-      { threshold: [DWELL_VISIBLE_RATIO] },
+      { threshold: THRESHOLDS },
     )
 
     observer.observe(element)

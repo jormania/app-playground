@@ -9,7 +9,7 @@
  * store grows whatever those build-order steps need, not speculatively now.
  */
 
-import { toThing, toNotionThingProps, patchProps, deriveHandle, type Thing } from './notion'
+import { toThing, toNotionThingProps, patchProps, deriveHandle, capabilitiesFromSchema, type Thing, type ThingCapabilities } from './notion'
 import { todayIso } from './understory'
 import { toSource, toNotionSourceProps, patchSourceProps, type Source } from './sources'
 import { toLocus, toNotionLocusProps, patchLocusProps, type Locus } from './loci'
@@ -208,6 +208,24 @@ export class SilvaStore {
     return !this.token
   }
 
+  /**
+   * Which optional Things properties this database has (`Tags`,
+   * `Favourite`). The demo forest has both. A live database is asked once
+   * per load with the same harmless read `testConnection` makes; a failure
+   * answers "neither", which hides the controls rather than risking a write
+   * Notion would refuse.
+   */
+  async thingCapabilities(): Promise<ThingCapabilities> {
+    if (this.useDemo()) return { tags: true, favourite: true }
+    if (!this.thingsDbId) return { tags: false, favourite: false }
+    try {
+      const db = await this.request(`databases/${this.thingsDbId}`, 'GET')
+      return capabilitiesFromSchema(db.properties)
+    } catch {
+      return { tags: false, favourite: false }
+    }
+  }
+
   /** A harmless read against the Things database — enough to tell a real
    *  token/workspace from a typo without creating or changing anything. */
   async testConnection(): Promise<{ ok: boolean; message: string }> {
@@ -285,6 +303,26 @@ export class SilvaStore {
     if (!this.thingsDbId) return []
     const pages = await this.fetchAllPages(this.thingsDbId, since)
     return pages.map((page) => toThing(page as { id: string; properties: Record<string, unknown> }))
+  }
+
+  /**
+   * One thing, read fresh. Used when a photograph's signed Notion URL has
+   * expired: Notion signs file URLs for about an hour, while the device
+   * mirror (lib/collectionCache.ts) and incremental sync keep a row
+   * unchanged for a day or more — so a cached image goes dark long before
+   * anything else about the row is stale. Re-reading the page mints a new
+   * URL. Null when the row is gone (archived or deleted in Notion).
+   */
+  async getThing(id: string): Promise<Thing | null> {
+    if (this.useDemo()) return demoThings.find((t) => t.id === id) ?? null
+    try {
+      const page = await this.request(`pages/${id}`, 'GET')
+      if ((page as { archived?: boolean }).archived || (page as { in_trash?: boolean }).in_trash) return null
+      return toThing(page as { id: string; properties: Record<string, unknown> })
+    } catch (e) {
+      if (e instanceof SilvaStoreError && e.status === 404) return null
+      throw e
+    }
   }
 
   async createThing(input: NewThingInput): Promise<Thing> {

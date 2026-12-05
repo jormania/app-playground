@@ -116,7 +116,7 @@ export function TodaysWalk({ things, seen, renderThing, vectorsById }: TodaysWal
     return (
       <section className={styles.doneWrap}>
         <p className={styles.doneText}>
-          This walk is done for now. The forest is below, and there's more whenever you're ready.
+          This walk is done for now. The rest of the forest is there whenever you're ready.
         </p>
       </section>
     )
