@@ -36,3 +36,7 @@ export const RhythmIcon = (p) => (
 export const RhythmHistoryIcon = (p) => (
   <svg {...base} {...p}><circle cx="12" cy="12" r="7.5" /><path d="M9 12.2l2 2 4-4.4" /></svg>
 )
+// Recently unravelled (trash) — a bin with a small return arrow: what's gone, and can come back.
+export const TrashIcon = (p) => (
+  <svg {...base} {...p}><path d="M4.5 6.5h15" /><path d="M9 6.5V4.5h6v2" /><path d="M6.5 6.5l1 13h9l1-13" /><path d="M10 14.5l2-2 2 2" /><path d="M12 12.5v4" /></svg>
+)

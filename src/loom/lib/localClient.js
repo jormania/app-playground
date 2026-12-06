@@ -6,6 +6,22 @@ import { demoThreads } from './fixtures.js'
 
 const STORE_KEY = 'loom_threads'
 const SEED_KEY = 'loom_seeded'
+// The demo store's own trash, mirroring Notion's: an unravelled thread waits
+// here for TRASH_DAYS and can be restored until then.
+const TRASH_KEY = 'loom_trash'
+export const TRASH_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function readTrash(now = Date.now()) {
+  let list = []
+  try { list = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') } catch { /* ignore */ }
+  if (!Array.isArray(list)) return []
+  return list.filter(t => t && now - Date.parse(t.trashedAt) < TRASH_DAYS * DAY_MS)
+}
+
+function writeTrash(list) {
+  try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)) } catch { /* quota */ }
+}
 
 function read() {
   try {
@@ -58,8 +74,28 @@ export function createLocalClient() {
 
     async removeThread(id) {
       const threads = read() || []
+      const gone = threads.find(t => t.id === id)
       write(threads.filter(t => t.id !== id))
+      if (gone) writeTrash([{ ...gone, trashedAt: new Date().toISOString() }, ...readTrash()])
       return { ok: true }
+    },
+
+    // Newest first; anything older than TRASH_DAYS is purged on read.
+    async listTrashed() {
+      const list = readTrash()
+      writeTrash(list)
+      return [...list].sort((a, b) => Date.parse(b.trashedAt) - Date.parse(a.trashedAt))
+    },
+
+    async restoreThread(id) {
+      const trash = readTrash()
+      const item = trash.find(t => t.id === id)
+      if (!item) throw new Error('That thread is no longer in the trash.')
+      const thread = { ...item }
+      delete thread.trashedAt
+      writeTrash(trash.filter(t => t.id !== id))
+      write([...(read() || []), thread])
+      return thread
     },
 
     // Replace the whole board (used by "clear the loom" and by tests).

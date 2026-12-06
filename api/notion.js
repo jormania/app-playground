@@ -17,7 +17,11 @@ const NOTION_VERSION = '2022-06-28'
 // need it pass `version` explicitly; everything else stays pinned to the classic
 // version so existing query/create/update behaviour never shifts underfoot.
 const NOTION_FILES_VERSION = '2025-09-03'
-const ALLOWED_VERSIONS = new Set([NOTION_VERSION, NOTION_FILES_VERSION])
+// Listing the trash (search with `filter.in_trash`, added July 2026) is documented
+// against the current version only. Loom's "recently unravelled" list asks for it
+// explicitly; nothing else does.
+const NOTION_TRASH_VERSION = '2026-03-11'
+const ALLOWED_VERSIONS = new Set([NOTION_VERSION, NOTION_FILES_VERSION, NOTION_TRASH_VERSION])
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PATCH'])
 
 export default async function handler(req, res) {

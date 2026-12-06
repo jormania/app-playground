@@ -109,11 +109,13 @@ describe('the relayed request', () => {
     expect(init.body).toBe('{"page_size":5}')
   })
 
-  it('honours only the two known versions', async () => {
+  it('honours only the three known versions', async () => {
     await call({ body: { path: 'file_uploads', version: '2025-09-03' } })
     await call({ body: { path: 'search', version: '1999-01-01' } })
+    await call({ body: { path: 'search', version: '2026-03-11' } })
     expect(fetchMock.mock.calls[0][1].headers['Notion-Version']).toBe('2025-09-03')
     expect(fetchMock.mock.calls[1][1].headers['Notion-Version']).toBe('2022-06-28')
+    expect(fetchMock.mock.calls[2][1].headers['Notion-Version']).toBe('2026-03-11')
   })
 
   it('uppercases the method, sends no body on GET, and PATCHes with one', async () => {

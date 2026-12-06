@@ -100,7 +100,15 @@ All of these sit on the same one thread array; none needs a Notion schema change
   Empty columns keep a real drop target (the list grows to fill its column). The
   day-mover / skein chips stay for keyboard and precision.
 - **Undo on unravel (re-ravel)** — a swipe-left delete leaves a 5-second toast that
-  re-weaves the thread back (App.jsx `removeWithUndo` / `reravel`).
+  re-weaves the thread back (App.jsx `removeWithUndo` / `reravel`). It waits for the
+  delete to land, then restores **the same row** from the trash (same Notion page,
+  same id) rather than spinning a copy, so an undone delete leaves nothing stale
+  behind in Recently unravelled.
+- **Recently unravelled (the trash)** —
+  [`components/TrashModal.jsx`](src/loom/components/TrashModal.jsx), opened from the
+  toolbar's bin icon. Lists every thread deleted in the last 30 days — from Loom
+  **or from Notion itself** — newest first, each with a one-tap **Re-spin**
+  (plain voice: Restore). Details under "Restoring from the trash" below.
 - **Rhythms (daily routines — multiple)** —
   [`lib/rhythm.js`](src/loom/lib/rhythm.js) +
   [`lib/model.js`](src/loom/lib/model.js) (`rhythmThreadsForWeek`, `splitRhythmThreads`,
@@ -236,6 +244,40 @@ Which client is active is decided in [`lib/store.js`](src/loom/lib/store.js):
   `Order`; a weave patches only `Done` — `patchProps` prunes the payload so a lone
   field write never clobbers the title.
 
+### Restoring from the trash
+
+Notion keeps a deleted row in its trash for 30 days; Loom reads that trash and can
+put rows back. No schema change, no new serverless function.
+
+- **Listing** — `notionClient.listTrashed()`. A normal database query never returns
+  trashed rows, so this uses Search with `filter.in_trash` (added to the API in
+  July 2026), sorted by `last_edited_time` descending, paginated (capped at 10
+  pages of 100). Search sees the whole workspace's trash, so results are narrowed
+  to pages whose `parent.database_id` is Loom's database.
+- **API version** — that filter is documented against Notion-Version `2026-03-11`
+  only, so this one call asks the proxy for it (`TRASH_VERSION`; the proxy's
+  allow-list in `api/notion.js` gained it). If Notion refuses it with a 400, the
+  call is retried on the classic version. Either way **every result must itself be
+  marked trashed** (`in_trash` or `archived`): a version that ignored the filter
+  would otherwise return live rows as "deleted".
+- **Restoring** — `notionClient.restoreThread(id)` patches `archived: false`, the
+  same field the delete sets. It works for rows trashed in Loom or in Notion. The
+  row keeps its Name, Skein, Day and Done.
+- **Where it lands** — at the bottom of both its skein and its day
+  (`orderForRestore` in model.js). While it was gone the others may have been
+  reordered into the rank it left, so a restored row never takes back the top
+  spot by accident. That is one extra `Order` write after the restore.
+- **Search lag** — Search is indexed and can trail a delete or restore by a moment.
+  A thread already back on the board is never offered again (the modal filters by
+  the live ids); a row deleted seconds ago may not show yet, which is what the
+  undo toast is for.
+- **What it can't do** — the API can't permanently delete, so emptying the trash
+  stays in Notion. After 30 days Notion drops a row and it disappears from the
+  list on its own.
+- **Demo store** — `localClient` keeps its own trash under `loom_trash` with a
+  `trashedAt` stamp, purging anything older than 30 days on read, so the feature
+  behaves the same without a token.
+
 ### Notion paperwork (per the "Building an App" playbook)
 
 - **Live database** — the owner's "Loom" DB under Notion's **App Databases** page
@@ -326,5 +368,6 @@ picker, and the **Vocabulary** toggle (see "Two voices").
   `public/cabinet.webmanifest`.
 - `loom-react.html` added to `vite.config.js`'s build inputs.
 - Pure logic covered by `model.test.js`, `notion.test.js`, `notionClient.test.js`,
-  `rhythm.test.js`.
+  `rhythm.test.js`; the trash by `notionClient.test.js`, `localClient.test.js`,
+  `useLoom.test.jsx` and `components/TrashModal.test.jsx`.
 

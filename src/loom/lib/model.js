@@ -106,6 +106,19 @@ export function orderForNew(group) {
   return max + ORDER_STEP
 }
 
+// The rank for a thread restored from the trash: the cool end of BOTH groups it
+// lands back in — its skein (List view) and its day (Week view). While it was
+// gone the others may have been reordered into the rank it left behind, so it
+// comes back at the bottom rather than colliding with a thread that now holds
+// its old spot. `threads` is the live board; the restored thread isn't in it.
+export function orderForRestore(threads, restored) {
+  const skein = restored?.skein || null
+  const day = restored?.day || null
+  const group = (threads || []).filter(t =>
+    t.id !== restored?.id && ((t.skein || null) === skein || (day && t.day === day)))
+  return orderForNew(group)
+}
+
 // The rank to give `movedId` when dropped at zero-based `targetIndex` within its
 // group's on-screen (order-sorted) list. Neighbours are taken from the list with
 // the moved thread removed, so indices map directly to gaps.

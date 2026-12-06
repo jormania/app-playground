@@ -16,6 +16,7 @@ import SettingsModal from './components/SettingsModal.jsx'
 import RewarpRitual from './components/RewarpRitual.jsx'
 import DraftsModal from './components/DraftsModal.jsx'
 import RhythmHistoryModal from './components/RhythmHistoryModal.jsx'
+import TrashModal from './components/TrashModal.jsx'
 import styles from './App.module.css'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -38,6 +39,7 @@ export default function App() {
   const [rewarpOpen, setRewarpOpen] = useState(false)
   const [draftsOpen, setDraftsOpen] = useState(false)
   const [rhythmHistoryOpen, setRhythmHistoryOpen] = useState(false)
+  const [trashOpen, setTrashOpen] = useState(false)
   // rhythms: Array<{ skeinName, days }> — any number of rhythm skeins
   const [rhythms, setRhythms] = useState(loadRhythms)
   const [focusedSkein, setFocusedSkein] = useState(null) // "Edit in rhythm" target
@@ -71,18 +73,30 @@ export default function App() {
   )
 
   // Undo (re-ravel): a deleted thread is held for 5s and can be re-woven back.
+  // Re-ravel restores the SAME row from the trash (once the delete has landed),
+  // so an undone delete never leaves a stale copy behind in Recently unravelled.
+  // A thread whose create was still in flight has no trashed row; it is spun anew.
   const removeWithUndo = useCallback((id) => {
     const thread = loom.threads.find(x => x.id === id)
-    loom.removeThread(id)
+    const removal = loom.removeThread(id)
     if (!thread) return
-    setUndo({ title: thread.title, skein: thread.skein, day: thread.day, order: thread.order, done: thread.done })
+    setUndo({ thread, removal })
     if (undoTimer.current) clearTimeout(undoTimer.current)
     undoTimer.current = setTimeout(() => setUndo(null), 5000)
   }, [loom])
   const reravel = useCallback(() => {
-    setUndo(cur => { if (cur) loom.addThread(cur); return null })
+    const cur = undo
+    setUndo(null)
     if (undoTimer.current) clearTimeout(undoTimer.current)
-  }, [loom])
+    if (!cur) return
+    const { thread, removal } = cur
+    Promise.resolve(removal).then(landed => {
+      if (landed) loom.restoreThread(thread, thread.order)
+      else if (String(thread.id).startsWith('tmp-')) {
+        loom.addThread({ title: thread.title, skein: thread.skein, day: thread.day, order: thread.order, done: thread.done })
+      }
+    })
+  }, [loom, undo])
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current) }, [])
 
   const castDraft = useCallback((draft, weekStartDate) => {
@@ -187,6 +201,7 @@ export default function App() {
             onDrafts={() => setDraftsOpen(true)}
             hasRhythms={rhythms.length > 0}
             onRhythmHistory={() => setRhythmHistoryOpen(true)}
+            onTrash={() => setTrashOpen(true)}
           />
         )}
 
@@ -273,6 +288,15 @@ export default function App() {
         onClose={() => setRhythmHistoryOpen(false)}
         threads={loom.threads}
         rhythms={rhythms}
+      />
+
+      <TrashModal
+        open={trashOpen}
+        onClose={() => setTrashOpen(false)}
+        mode={loom.mode}
+        threads={loom.threads}
+        listTrashed={loom.listTrashed}
+        restoreThread={loom.restoreThread}
       />
     </div>
   )

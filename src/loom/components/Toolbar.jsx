@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { useUiStyle } from '../lib/uiStyleContext.jsx'
-import { UnwovenIcon, RhythmIcon, RhythmHistoryIcon, FoldIcon, RewarpIcon, DraftsIcon } from './icons.jsx'
+import { UnwovenIcon, RhythmIcon, RhythmHistoryIcon, FoldIcon, RewarpIcon, DraftsIcon, TrashIcon } from './icons.jsx'
 import styles from './Toolbar.module.css'
 
 const FLASH_MS = 1800
@@ -17,7 +17,7 @@ const FLASH_MS = 1800
 // then by each thread's own rank within its skein, so the block reads
 // top-to-bottom by real cross-skein priority. Off keeps plain cast order.
 // Non-rhythm threads are unaffected. See WeekView for the sort implementation.
-export default function Toolbar({ filters, setFilter, carryCount, onRewarp, onDrafts, hasRhythms, onRhythmHistory }) {
+export default function Toolbar({ filters, setFilter, carryCount, onRewarp, onDrafts, hasRhythms, onRhythmHistory, onTrash }) {
   const { t } = useLexicon()
   const { style } = useUiStyle()
 
@@ -86,6 +86,11 @@ export default function Toolbar({ filters, setFilter, carryCount, onRewarp, onDr
           {hasRhythms && (
             <button type="button" className={styles.iconBtn} aria-label={t('rhythmHistory')} title={t('rhythmHistory')} onClick={onRhythmHistory}>
               <RhythmHistoryIcon />
+            </button>
+          )}
+          {onTrash && (
+            <button type="button" className={styles.iconBtn} aria-label={t('trash')} title={t('trash')} onClick={onTrash}>
+              <TrashIcon />
             </button>
           )}
         </div>

@@ -94,16 +94,56 @@ export function useLoom() {
       if (t.id === id) { removed = t; return false }
       return true
     }))
-    if (isTemp(id)) return
-    ;(async () => {
+    if (isTemp(id)) return Promise.resolve(false)
+    // The promise is returned so the undo toast can wait for the delete to land
+    // before restoring the same row (see App.jsx reravel).
+    return (async () => {
       try {
         await clientRef.current.removeThread(id)
+        return true
       } catch (err) {
-        if (!mountedRef.current || !removed) return
+        if (!mountedRef.current || !removed) return false
         setThreads(cur => [...cur, removed]) // restore
         flash(err?.message || 'Couldn’t unravel that one.')
+        return false
       }
     })()
+  }, [flash])
+
+  // The trash, read on demand (the Trash modal asks when it opens). A client
+  // without one answers with an empty list rather than failing.
+  const listTrashed = useCallback(async () => {
+    const client = clientRef.current
+    if (!client || typeof client.listTrashed !== 'function') return []
+    return client.listTrashed()
+  }, [])
+
+  // Bring a thread back from the trash. It reappears at once (pending) and keeps
+  // its own id; `order` — the caller's fresh rank for it — is written after the
+  // restore lands. Resolves true on success; on failure the row is withdrawn,
+  // a toast says why, and it resolves false so the trash list can keep it.
+  const restoreThread = useCallback(async (thread, order) => {
+    const back = { ...thread, ...(typeof order === 'number' ? { order } : {}), pending: true }
+    delete back.trashedAt
+    setThreads(cur => [...cur.filter(t => t.id !== thread.id), back])
+    try {
+      const saved = await clientRef.current.restoreThread(thread.id)
+      let final = { ...saved }
+      if (typeof order === 'number' && order !== saved.order) {
+        await clientRef.current.updateThread(thread.id, { order })
+        final = { ...final, order }
+      }
+      if (mountedRef.current) {
+        setThreads(cur => cur.map(t => (t.id === thread.id ? { ...final, pending: false } : t)))
+      }
+      return true
+    } catch (err) {
+      if (mountedRef.current) {
+        setThreads(cur => cur.filter(t => t.id !== thread.id))
+        flash(err?.message || 'Couldn’t bring that one back.')
+      }
+      return false
+    }
   }, [flash])
 
   const toggleWoven = useCallback((id, done) => patchThread(id, { done }), [patchThread])
@@ -117,6 +157,8 @@ export function useLoom() {
     patchThread,
     removeThread,
     toggleWoven,
+    listTrashed,
+    restoreThread,
     reload: load,
     dismissError: () => setError(''),
   }

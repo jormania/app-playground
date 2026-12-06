@@ -132,3 +132,32 @@ describe('a throwing localStorage', () => {
     await expect(c.replaceAll([])).resolves.toEqual([])
   })
 })
+
+describe('the demo trash', () => {
+  const seed = (threads) => { store[STORE_KEY] = JSON.stringify(threads) }
+
+  it('keeps an unravelled thread and restores it with its own id', async () => {
+    seed([{ id: 'x', title: 'Walk', skein: null, day: null, order: 0, done: false }])
+    const c = createLocalClient()
+    await c.removeThread('x')
+    const trash = await c.listTrashed()
+    expect(trash.map(t => t.id)).toEqual(['x'])
+    expect(typeof trash[0].trashedAt).toBe('string')
+    const back = await c.restoreThread('x')
+    expect(back).toEqual({ id: 'x', title: 'Walk', skein: null, day: null, order: 0, done: false })
+    expect((await c.listThreads()).map(t => t.id)).toEqual(['x'])
+    expect(await c.listTrashed()).toEqual([])
+  })
+
+  it('lists newest first and forgets anything older than 30 days', async () => {
+    const now = Date.now()
+    store.loom_trash = JSON.stringify([
+      { id: 'old', title: 'old', trashedAt: new Date(now - 31 * 864e5).toISOString() },
+      { id: 'a', title: 'a', trashedAt: new Date(now - 2 * 864e5).toISOString() },
+      { id: 'b', title: 'b', trashedAt: new Date(now - 864e5).toISOString() },
+    ])
+    const c = createLocalClient()
+    expect((await c.listTrashed()).map(t => t.id)).toEqual(['b', 'a'])
+    await expect(c.restoreThread('old')).rejects.toThrow()
+  })
+})

@@ -154,6 +154,32 @@ const TERMS = {
   rhythmDayNone: { loom: 'not cast', plain: 'not added' },
   rhythmDayOff: { loom: 'not a rhythm day', plain: 'not scheduled' },
 
+  // ── Recently unravelled (the trash) ──
+  trash: { loom: 'Recently unravelled', plain: 'Recently deleted' },
+  trashLede: {
+    loom: 'Threads unravelled in the last 30 days — here or in Notion. Re-spin any of them back onto the loom.',
+    plain: 'Tasks deleted in the last 30 days — here or in Notion. Restore any of them.',
+  },
+  trashLedeDemo: {
+    loom: 'Threads unravelled on this device in the last 30 days. Re-spin any of them back onto the loom.',
+    plain: 'Tasks deleted on this device in the last 30 days. Restore any of them.',
+  },
+  trashEmpty: {
+    loom: 'Nothing unravelled lately — every thread is still on the loom.',
+    plain: 'Nothing deleted in the last 30 days.',
+  },
+  trashLoading: { loom: 'Searching the loose ends…', plain: 'Loading…' },
+  trashFoot: {
+    loom: 'A thread is lost for good 30 days after it was unravelled. Emptying the trash early happens in Notion.',
+    plain: 'Deleted tasks are gone for good after 30 days. To empty the trash sooner, use Notion.',
+  },
+  trashFootDemo: {
+    loom: 'A thread is lost for good 30 days after it was unravelled.',
+    plain: 'Deleted tasks are gone for good after 30 days.',
+  },
+  restore: { loom: 'Re-spin', plain: 'Restore' },
+  unravelledOn: { loom: 'unravelled', plain: 'deleted' },
+
   // ── Search / trace ──
   // Short so it never truncates in the compact toolbar.
   searchPlaceholder: { loom: 'Trace…', plain: 'Search' },

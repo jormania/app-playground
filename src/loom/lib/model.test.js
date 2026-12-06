@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   dyeAt, heatForIndex, isOverflow, heatColor, HEAT_CAP,
-  sortByOrder, rankBetween, orderForNew, orderForMove,
+  sortByOrder, rankBetween, orderForNew, orderForMove, orderForRestore,
   dateKey, addDays, startOfWeek, weekDays,
   groupBySkein, collectSkeins, groupByWeek, threadStats, LOOSE_SKEIN,
   weekdayIndex, carryThreads, threadsForDraftWeek, draftItemsFromWeek,
@@ -541,3 +541,19 @@ describe('draftItemsFromWeek with excludeSkein', () => {
   })
 })
 
+
+describe('orderForRestore', () => {
+  it('puts a restored thread below everything in its skein and on its day', () => {
+    const board = [
+      { id: 'a', skein: 'Focus', day: null, order: 500 },
+      { id: 'b', skein: 'Home', day: '2026-12-07', order: 4000 },
+      { id: 'c', skein: 'Other', day: '2026-12-08', order: 9000 },
+    ]
+    expect(orderForRestore(board, { id: 'x', skein: 'Focus', day: '2026-12-07', order: 0 })).toBe(5000)
+  })
+
+  it('treats loose threads as one group and an empty board as rank 0', () => {
+    expect(orderForRestore([{ id: 'a', skein: null, day: null, order: 7 }], { id: 'x', skein: null, day: null })).toBe(1007)
+    expect(orderForRestore([], { id: 'x', skein: 'Focus', day: null })).toBe(0)
+  })
+})

@@ -176,3 +176,44 @@ describe('the flashed error', () => {
     expect(result.current.error).toBe('')
   })
 })
+
+describe('the trash', () => {
+  const GONE = { id: 'g', title: 'Gone', skein: 'Focus', day: null, order: 100, done: false, trashedAt: '2026-12-06T10:00:00Z' }
+
+  it('lists through the client, or answers empty when the client has no trash', async () => {
+    const { result } = await ready({ listTrashed: vi.fn(async () => [GONE]) })
+    expect(await result.current.listTrashed()).toEqual([GONE])
+    const plain = await ready()
+    expect(await plain.result.current.listTrashed()).toEqual([])
+  })
+
+  it('restores the same row, then writes its fresh rank', async () => {
+    const { result } = await ready({
+      restoreThread: vi.fn(async () => ({ ...GONE, trashedAt: undefined })),
+    })
+    let ok
+    await act(async () => { ok = await result.current.restoreThread(GONE, 2000) })
+    expect(ok).toBe(true)
+    expect(client.restoreThread).toHaveBeenCalledWith('g')
+    expect(client.updateThread).toHaveBeenCalledWith('g', { order: 2000 })
+    const back = result.current.threads.find(t => t.id === 'g')
+    expect(back).toMatchObject({ id: 'g', order: 2000, pending: false })
+    expect(back).not.toHaveProperty('trashedAt', expect.anything())
+  })
+
+  it('withdraws the row and flashes when the restore fails', async () => {
+    const { result } = await ready({ restoreThread: vi.fn(failLater('gone for good')) })
+    let ok
+    await act(async () => { ok = await result.current.restoreThread(GONE, 2000) })
+    expect(ok).toBe(false)
+    expect(result.current.threads.map(t => t.id)).toEqual(['a'])
+    expect(result.current.error).toBe('gone for good')
+  })
+
+  it('removeThread resolves once the delete has landed', async () => {
+    const { result } = await ready()
+    let landed
+    await act(async () => { landed = await result.current.removeThread('a') })
+    expect(landed).toBe(true)
+  })
+})
