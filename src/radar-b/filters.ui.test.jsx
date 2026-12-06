@@ -62,9 +62,12 @@ describe('after the sheet closes', () => {
     render(<App />)
     await screen.findByRole('heading', { name: /Trio Nocturn/ })
     await userEvent.click(screen.getByRole('button', { name: 'Caută' }))
-    await userEvent.type(screen.getByPlaceholderText(/./), 'Cărturești')
+    // The tour is nine days out on any weekday: never in "Azi", always in "Mai
+    // încolo". The Cărturești launch used here sits "this week", which on a
+    // Sunday (the week's last day) is today, so the lens wasn't empty.
+    await userEvent.type(screen.getByPlaceholderText(/./), 'Botanică')
     const empty = document.querySelector('.emptyLenses')
     expect(empty).not.toBeNull()
-    expect(within(empty).getAllByRole('button').some((b) => /Săptămâna/.test(b.textContent))).toBe(true)
+    expect(within(empty).getAllByRole('button').some((b) => /Mai încolo/.test(b.textContent))).toBe(true)
   })
 })

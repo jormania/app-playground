@@ -1486,6 +1486,15 @@ copy never looks newer than it is. What the reader is told:
   refreshes immediately
 - failed or partial refresh: the existing alert, plus how old the screen is
 
+### Seen before (`dedupe.js` `markSeen`, 2026-12-06)
+
+Dedupe keeps two showings on different dates apart, so a new night of a play you
+went to used to show nothing about it. `markSeen` runs after dedupe: an event not
+in Wanderlist itself whose title and venue match a Findings row for another date
+ticked Attended gets `seenOn`, and the card shows **văzut 9 sep** / **seen 9 Sep**
+in the quiet voice. Same similarity as dedupe without the dates; a row kept but
+not attended says nothing. Marquee's "seen" chip is the same idea (MARQUEE.md §9.99).
+
 ### Known limits
 
 - `result.skipped` (unreadable rows) is counted but not shown.

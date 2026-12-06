@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { fold, tokens, titleSimilarity, venueSimilarity, dateOverlap, similarity, isSameEvent, dedupe, mergeCluster, dedupeSources } from './dedupe.js'
+import { fold, tokens, titleSimilarity, venueSimilarity, dateOverlap, similarity, isSameEvent, dedupe, mergeCluster, dedupeSources, markSeen } from './dedupe.js'
 import { normalizeEvent } from './model.js'
 
 const ev = (over) => normalizeEvent({ name: 'x', ...over })
@@ -300,5 +300,37 @@ describe('field provenance through a merge', () => {
     const merged = mergeCluster([confirmed, reported])
     expect(merged.hasTime).toBe(true)
     expect(merged.fieldOrigins.start).toMatchObject({ id: 'r', confidence: 'reported', sources: ['B365'] })
+  })
+})
+
+describe('markSeen', () => {
+  const radar = (over = {}) => normalizeEvent({ id: 'r1', origin: 'radar', name: 'Cineva are să vină', venue: 'ARCUB', start: '2026-12-07', ...over })
+  const findings = (over = {}) => normalizeEvent({ id: 'f1', origin: 'wanderlist', saved: true, name: 'Cineva are să vină', venue: 'ARCUB, Strada Gabroveni 50-53, București', start: '2026-09-09', attended: true, ...over })
+
+  test('another night of it you went to marks the new one seen, without merging the two', () => {
+    const pool = markSeen(dedupe([radar(), findings()]))
+    const event = pool.find((e) => e.radarId === 'r1')
+    expect(event.saved).toBe(false)
+    expect(event.seenOn).toBe('2026-09-09')
+  })
+
+  test('a row for another night you did not go to says nothing', () => {
+    const event = markSeen(dedupe([radar(), findings({ attended: false })])).find((e) => e.radarId === 'r1')
+    expect(event.seenOn).toBeUndefined()
+  })
+
+  test('a different show at the same venue is not seen', () => {
+    const event = markSeen(dedupe([radar(), findings({ name: 'Unchiul Vanea' })])).find((e) => e.radarId === 'r1')
+    expect(event.seenOn).toBeUndefined()
+  })
+
+  test('the same title at another venue is a touring show, not seen', () => {
+    const event = markSeen(dedupe([radar(), findings({ venue: 'Teatrul Odeon, Calea Victoriei 40, București' })])).find((e) => e.radarId === 'r1')
+    expect(event.seenOn).toBeUndefined()
+  })
+
+  test('takes the latest night when you went more than once', () => {
+    const pool = markSeen(dedupe([radar(), findings({ id: 'a', start: '2026-03-01' }), findings({ id: 'b', start: '2026-09-09' })]))
+    expect(pool.find((e) => e.radarId === 'r1').seenOn).toBe('2026-09-09')
   })
 })

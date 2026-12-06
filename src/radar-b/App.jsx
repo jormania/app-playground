@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shareNative } from '../shared/share.js'
 import { enterFullscreen } from '../shared/fullscreen'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
-import { dedupe } from './dedupe.js'
+import { dedupe, markSeen } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
 import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
 import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, countsInView, matchesFilters, passesIntake } from './search.js'
@@ -31,7 +31,7 @@ import {
  *  site. Pulled out to a plain function so `load()` can compute the SAME pool
  *  the diff runs against, without waiting for a render. */
 function poolFrom(data) {
-  return dedupe([...data.events, ...data.saved]).filter((e) => e.radarId)
+  return markSeen(dedupe([...data.events, ...data.saved])).filter((e) => e.radarId)
 }
 
 function RadarB({ prefs, setPrefs }) {

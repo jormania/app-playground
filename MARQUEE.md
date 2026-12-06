@@ -5052,3 +5052,21 @@ event-entry form.
   the rolling `/calendar/`; the adapter note says to use the latter. Narrowing
   the host match would break any row already saved with a season URL, so it is
   left as a note.
+
+## 9.99 "In Wanderlist" means this night (2026-12-06)
+
+ARCUB's *Cineva are să vină* on 7 December read **in Wanderlist**. The only
+Findings row was the 9 September night, ticked Attended. `annotateSaved` counted
+any row with the production's title and venue as "you have this", and on a
+one-night card the chip said so flatly.
+
+Now `saved` means a night of *this* run is in Wanderlist, or a row with no date
+at all (nothing says it is another night). A row on a date the run doesn't list
+is `elsewhere` and is said as what it is, in the quiet chip, not the green one:
+**seen 9 Sept** for the latest night you attended, else **kept for 12 Dec**. It
+is not highlighted as kept, "hide kept" doesn't hide it, and Keep stays open;
+the Keep sheet already names the other date. A night of this run that is already
+ticked Attended reads **in Wanderlist · marked attended**: a listed night is today
+or ahead, so the tick is early, usually a slip (Filarmonica's *Concert de iarnă*,
+6 December, was the case). `wanderlistLabel` in `findings.js` writes all of it;
+`Programme.jsx` shows it. Radar-B shows the same "seen" chip (RADAR_B.md).

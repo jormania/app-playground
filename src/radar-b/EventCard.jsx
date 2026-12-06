@@ -1,4 +1,4 @@
-import { formatWhen, daysLeft, CLOSING_SOON_DAYS, hasStarted } from './dates.js'
+import { formatWhen, daysLeft, CLOSING_SOON_DAYS, hasStarted, dayMonth, parseDay } from './dates.js'
 import { cardBadges, signalLabel, recommenders, freshness } from './signals.js'
 import { areaLabel } from './EventDetail.jsx'
 import { useT } from './i18n.js'
@@ -89,6 +89,9 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
       {event.summary && <p className="cardSummary">{event.summary}</p>}
       <div className="cardFoot">
         {event.saved && <span className="badge saved">{t('card.inWanderlist')}</span>}
+        {/* Another night of this, already been to (dedupe.js, markSeen): news
+            about you, not about this night, so the quiet voice. */}
+        {!event.saved && event.seenOn && <span className="badge seen">{t('card.seen', { date: dayMonth(parseDay(event.seenOn), t('__lang__')) })}</span>}
         {badges.map((s) => (
           <span key={s} className={`badge ${s}`}>{s === 'recommended' && recLabel ? recLabel : signalLabel(s, t)}</span>
         ))}

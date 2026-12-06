@@ -299,3 +299,28 @@ export function dedupe(events) {
   }
   return clusters.map(mergeCluster)
 }
+
+/**
+ * "You've seen this before": an event not in Wanderlist itself, whose title and
+ * venue match a Findings row for ANOTHER date that you marked Attended, gets
+ * `seenOn` — that night's day key, the latest if there are several. Same matching
+ * as `similarity`, minus the dates: a repeat run is exactly what dedupe keeps
+ * apart, and exactly what this is about. Says nothing when the row is not
+ * attended (a kept-but-not-gone row for another date is no news about this one).
+ * Marquee shows the same thing as "seen <date>" (2026-12-06).
+ */
+export function markSeen(pool) {
+  const seenRows = pool.filter((e) => e.origin === 'wanderlist' && !e.radarId && e.attended && e.start)
+  if (!seenRows.length) return pool
+  const undated = (e) => ({ ...e, start: null, end: null })
+  return pool.map((event) => {
+    if (event.saved || !event.radarId) return event
+    let seenOn = null
+    for (const row of seenRows) {
+      if (similarity(undated(event), undated(row)) < MATCH_THRESHOLD) continue
+      const day = dayKeyOf(row.start)
+      if (day && (!seenOn || day > seenOn)) seenOn = day
+    }
+    return seenOn ? { ...event, seenOn } : event
+  })
+}

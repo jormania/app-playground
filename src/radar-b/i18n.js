@@ -99,6 +99,7 @@ const RO = {
 
   // ── Card ─────────────────────────────────────────────────────────────────
   'card.inWanderlist': 'în wanderlist',
+  'card.seen': 'văzut {date}',
   'card.sources': '{n} surse',
   'card.lei': '{n} lei',
   'swipe.save': '+ Wanderlist',
@@ -370,6 +371,7 @@ const EN = {
   'signal.mainstream': 'mainstream',
 
   'card.inWanderlist': 'in wanderlist',
+  'card.seen': 'seen {date}',
   'card.sources': '{n} sources',
   'card.lei': '{n} lei',
   'swipe.save': '+ Wanderlist',

@@ -25,6 +25,8 @@ function PosterTile({ production, triage, changedKeys = new Map(), onKeep, onIgn
   // still get — and silently hid kept runs under `hideKept` with no way to see
   // why. Kept as a compact tick + dot rather than the list's full chip row:
   // this layout's job is recognition, not the whole record.
+  // Only a night of THIS run earns the tick; another showing (seen, or kept for
+  // another date) is not "in Wanderlist" here either (findings.js).
   const kept = production.saved
   const keptLabel = production.savedAll || savedDates.size === (production.dateCount ?? production.showings.length)
     ? 'All dates in Wanderlist'

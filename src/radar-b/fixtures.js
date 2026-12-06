@@ -28,7 +28,11 @@ function day(offset, time) {
 function dayThisWeek(preferredOffset, time) {
   const now = new Date()
   const daysLeftInWeek = daysBetween(startOfDay(now), endOfWeek(now))
-  return day(Math.min(preferredOffset, daysLeftInWeek), time)
+  const offset = Math.min(preferredOffset, daysLeftInWeek)
+  // On a Sunday the week ends today, so a timed event collapses onto today and
+  // its 11:00 has passed by the afternoon, dropping it out of every lens. Late
+  // enough that it is still ahead whenever the suite runs that day.
+  return day(offset, time && offset === 0 ? '23:30' : time)
 }
 
 const RAW = [

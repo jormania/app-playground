@@ -6,6 +6,7 @@ import {
   savedShowing,
   savedForProduction,
   annotateSaved,
+  wanderlistLabel,
   EMPTY_INDEX,
 } from './findings.js'
 import { toProductions } from './programme.js'
@@ -217,5 +218,59 @@ describe('annotateSaved', () => {
     const [production] = annotateSaved(run, EMPTY_INDEX)
     expect(production.showings).toHaveLength(3)
     expect(production.title).toBe('Marile speranțe')
+  })
+})
+
+describe('another showing is not "in Wanderlist"', () => {
+  // ARCUB's "Cineva are să vină" on 7 Dec read "in Wanderlist" because the only
+  // Findings row was the 9 Sep night, attended (2026-12-06).
+  const tomorrow = toProductions([showing({ date: '2026-12-07' })])
+
+  it('names a night you went to as seen, in the quiet voice, and does not count it as saved', () => {
+    const [p] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: '2026-09-09', attended: true })]))
+    expect(p.saved).toBe(false)
+    expect(p.elsewhere).toEqual({ kind: 'seen', date: '2026-09-09' })
+    expect(wanderlistLabel(p)).toEqual({ text: 'seen 9 Sept', tone: 'quiet' })
+  })
+
+  it('names another kept night as kept for that date', () => {
+    const [p] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: '2026-12-12' })]))
+    expect(p.saved).toBe(false)
+    expect(wanderlistLabel(p).text).toMatch(/^kept for 12 Dec/)
+  })
+
+  it('prefers the latest night you went to over a later kept one', () => {
+    const index = buildFindingsIndex([
+      finding({ id: 'a', plannedDate: '2026-03-01', attended: true }),
+      finding({ id: 'b', plannedDate: '2026-09-09', attended: true }),
+      finding({ id: 'c', plannedDate: '2026-12-20' }),
+    ])
+    const [p] = annotateSaved(tomorrow, index)
+    expect(p.elsewhere).toEqual({ kind: 'seen', date: '2026-09-09' })
+  })
+
+  it('still calls a row with no date at all "in Wanderlist": nothing says it is another night', () => {
+    const [p] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: null, dateExpiring: null })]))
+    expect(p.saved).toBe(true)
+    expect(wanderlistLabel(p)).toEqual({ text: 'in Wanderlist', tone: 'saved' })
+  })
+
+  it('this night kept but already ticked Attended says so', () => {
+    const [p] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: '2026-12-07', attended: true })]))
+    expect(p.saved).toBe(true)
+    expect(p.markedAttended).toBe(true)
+    expect(wanderlistLabel(p)).toEqual({ text: 'in Wanderlist · marked attended', tone: 'saved' })
+  })
+
+  it('this night kept beats another seen night', () => {
+    const index = buildFindingsIndex([
+      finding({ id: 'a', plannedDate: '2026-09-09', attended: true }),
+      finding({ id: 'b', plannedDate: '2026-12-07' }),
+    ])
+    expect(wanderlistLabel(annotateSaved(tomorrow, index)[0])).toEqual({ text: 'in Wanderlist', tone: 'saved' })
+  })
+
+  it('says nothing when Wanderlist has nothing', () => {
+    expect(wanderlistLabel(annotateSaved(tomorrow, EMPTY_INDEX)[0])).toBeNull()
   })
 })

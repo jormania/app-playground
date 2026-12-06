@@ -2,6 +2,7 @@ import { useSwipeAction } from '../shared/useSwipeAction'
 import PosterGrid from './PosterGrid.jsx'
 import { Poster } from './Poster.jsx'
 import { TRIAGE, domIdFor, primaryChangeKind, domIdForDay } from './programme.js'
+import { wanderlistLabel } from './findings.js'
 import { CHANGE, CHANGE_LABEL, CHANGE_CHIP_LABEL } from './changes.js'
 import { facetById } from './facets.js'
 import { formatDay, formatRun, formatPrice, formatSeatsLeft, formatSeatsOf, seatsAreScarce } from './format.js'
@@ -31,15 +32,9 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
   const savedDates = production.savedDates ?? new Set()
   const changeKind = primaryChangeKind(production, changedKeys)
 
-  // How much of the run is already in Wanderlist. Saying "1 of 3 dates" beats a
-  // flat "in Wanderlist" that implies the whole run was kept when one night was.
-  const savedLabel = !production.saved
-    ? null
-    : production.savedAll || production.showings.length === 1
-      ? 'in Wanderlist'
-      : savedDates.size > 0
-        ? `${savedDates.size} of ${production.dateCount ?? production.showings.length} dates kept`
-        : 'kept (another date)'
+  // What Wanderlist holds about this run (findings.js, `wanderlistLabel`): "in
+  // Wanderlist" only for a night of THIS run, another showing named as such.
+  const wl = wanderlistLabel(production)
 
   // Promoted out of Loom's ThreadRow (swipe right to weave, left to unravel)
   // via `src/shared/useSwipeAction` — same axis-lock and elastic-past-threshold
@@ -144,7 +139,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
               </span>
             )}
             {price && <span className="chip">{price}</span>}
-            {savedLabel && <span className="chip chip--saved">{savedLabel}</span>}
+            {wl && <span className={`chip ${wl.tone === 'saved' ? 'chip--saved' : 'chip--quiet'}`}>{wl.text}</span>}
           </div>
 
           {production.showings.length > 1 && (

@@ -432,6 +432,7 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
    "recommended", and giving it the accent made a saved recommended event carry
    two amber badges that meant unrelated things. It gets the poster's M colour. */
 .badge.saved { color: var(--color-info); border-color: color-mix(in srgb, var(--color-info) 45%, transparent); background: color-mix(in srgb, var(--color-info) 8%, transparent); }
+.badge.seen { color: var(--color-muted); border-color: var(--color-border); }
 
 .price {
   font-family: var(--font-mono);

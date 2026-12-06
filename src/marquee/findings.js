@@ -133,8 +133,14 @@ export function annotateSaved(productions, index) {
   return (productions ?? []).map((production) => {
     const rows = savedForProduction(index, production)
     const savedDates = new Set()
+    let markedAttended = false
     for (const showing of production.showings) {
-      if (savedShowing(index, showing)) savedDates.add(showing.date)
+      const row = savedShowing(index, showing)
+      if (!row) continue
+      savedDates.add(showing.date)
+      // A listed night is today or ahead, so Attended on it is ticked early —
+      // usually by mistake. Said on the card rather than silently trusted.
+      if (row.attended) markedAttended = true
     }
     // Counted in DATES, not showings, because that is the unit a keep works in:
     // a Findings row carries a Planned Date, so two sittings of one production
@@ -154,8 +160,60 @@ export function annotateSaved(productions, index) {
       // `savedForProduction` has already required the date, because nothing
       // else could tell which of four "Concert simfonic" nights a row meant.
       savedCount: rows.length,
-      saved: rows.length > 0,
+      // "Saved" means a night of THIS run is in Wanderlist, or a row with no
+      // date at all (nothing to say it is another night). A row on a date the
+      // run doesn't list is another showing — usually one you've been to — and
+      // used to read as a flat "in Wanderlist" on a one-night card: ARCUB's
+      // "Cineva are să vină" on 7 Dec, matched to the 9 Sep night attended
+      // (2026-12-06). That row is now `elsewhere`, said as what it is.
+      saved: savedDates.size > 0 || rows.some((row) => !row.date),
       savedAll: dates.size > 0 && savedDates.size === dates.size,
+      markedAttended,
+      elsewhere: elsewhereOf(rows.filter((row) => row.date && !dates.has(row.date))),
     }
   })
+}
+
+/** The other showing a production's Findings rows point to, when none of them is
+ *  one of its listed dates: the latest night you went to (`seen`), else the
+ *  latest you kept (`kept`). Null when there is none. */
+function elsewhereOf(rows) {
+  const latest = (list) => list.reduce((best, row) => (!best || row.date > best.date ? row : best), null)
+  const seen = latest(rows.filter((row) => row.attended))
+  if (seen) return { kind: 'seen', date: seen.date }
+  const kept = latest(rows)
+  return kept ? { kind: 'kept', date: kept.date } : null
+}
+
+const shortDate = (key) => {
+  const [y, m, d] = String(key).slice(0, 10).split('-').map(Number)
+  if (!y || !m || !d) return String(key)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+/**
+ * What a card says about Wanderlist, and in which voice. "in Wanderlist" only
+ * ever means a night of THIS run is kept; another showing is named as such and
+ * is not the saved (green) voice.
+ *
+ *   { text: 'in Wanderlist', tone: 'saved' }
+ *   { text: '2 of 3 dates kept', tone: 'saved' }
+ *   { text: 'in Wanderlist · marked attended', tone: 'saved' }  — ticked before the night
+ *   { text: 'seen 9 Sep', tone: 'quiet' }
+ *   { text: 'kept for 12 Dec', tone: 'quiet' }
+ *   null — nothing in Wanderlist about it
+ */
+export function wanderlistLabel(production) {
+  if (!production) return null
+  const savedDates = production.savedDates ?? new Set()
+  const total = production.dateCount ?? production.showings?.length ?? 0
+  if (production.saved) {
+    const base = production.savedAll || total <= 1 || savedDates.size === 0
+      ? 'in Wanderlist'
+      : `${savedDates.size} of ${total} dates kept`
+    return { text: production.markedAttended ? `${base} · marked attended` : base, tone: 'saved' }
+  }
+  const other = production.elsewhere
+  if (!other) return null
+  return { text: `${other.kind === 'seen' ? 'seen' : 'kept for'} ${shortDate(other.date)}`, tone: 'quiet' }
 }
