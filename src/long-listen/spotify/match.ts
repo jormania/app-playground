@@ -129,8 +129,17 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       RV number and key) is the whole set when the set is proposed; and a
  *       catalogue listed under one scheme ("RV 269, 315, 293, 297") is all of
  *       its numbers.
+ *  11 — a work no longer runs on into its album neighbour (December 2026: Boulez's
+ *       Dumbarton Oaks took the three movements of Berg's Chamber Concerto before
+ *       it, "Concerto in E-flat" read as "concerto"). A neighbour billed under
+ *       another credited composer ("Berg: …"), one without the nickname the work
+ *       carries, one under another title when the proposal's is a genre and a key,
+ *       or one whose numbering starts over (another work, or the same one played
+ *       again), ends the run.
+ *       A track billed under another composer is never the match. A run the
+ *       listener confirmed keeps its album and is re-read within it.
  */
-export const MATCHER_VERSION = 10
+export const MATCHER_VERSION = 11
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -543,7 +552,7 @@ export function matchTrack(track: SpotifyTrackLike, p: ProposedRecording): Match
   const leadOk = lead ? !missing.includes(lead) : false
 
   let level: MatchLevel = 'none'
-  if (!composer || !arrangementFits(p, track) || catalogueContradicts(p, track.name, track.album?.name) || keyContradicts(p, track.name) || releasedTooEarly(p, track)) level = 'none'
+  if (!composer || billedUnderAnother(p, track) || !arrangementFits(p, track) || catalogueContradicts(p, track.name, track.album?.name) || keyContradicts(p, track.name) || releasedTooEarly(p, track)) level = 'none'
   else if (work >= 0.99 && missing.length === 0) level = 'strong'
   else if (work >= 0.75 && leadOk) level = 'probable'
   return { level, work, composer, missing }
@@ -601,8 +610,18 @@ export function workTracks(albumTracks: SpotifyTrackLike[], matched: SpotifyTrac
   // Seasons played only Winter).
   const setPhrase = p && !keyOf(p.work) && !titleWords(p.work).every((t) => GENRE.has(t)) ? ` ${workTitleKey(matchTitle(p.work))} ` : ''
   const namesSet = (t: SpotifyTrackLike) => Boolean(setPhrase.trim()) && ` ${workTitleKey(matchTitle(t.name))} `.includes(setPhrase)
+  const here = ordered[at]
+  // Another work on the album, however much of the title it shares (version 11, the Dumbarton Oaks run).
+  const nickname = p ? nicknameOf(p.work) : undefined
+  const carriesNick = (t: SpotifyTrackLike) => Boolean(nickname) && fold(workPart(t.name)).includes(nickname!)
+  const genreOnly = Boolean(p) && titleWords(p!.work).every((t) => GENRE.has(t))
+  const another = (t: SpotifyTrackLike) =>
+    Boolean(p && billedUnderAnother(p, t) && !billedUnderAnother(p, here)) ||
+    (carriesNick(here) && !carriesNick(t)) ||
+    (genreOnly && headOf(t.name) !== headOf(here.name))
   const sameWork = (t: SpotifyTrackLike) => {
     if (namesSet(ordered[at]) && namesSet(t)) return !(p && catalogueContradicts(p, t.name))
+    if (another(t)) return false
     for (const h of catalogueNumbers(t.name)) {
       const mine = [...own].filter((o) => schemeOf(o) === schemeOf(h))
       if (mine.length && !mine.includes(h)) return false
@@ -612,12 +631,60 @@ export function workTracks(albumTracks: SpotifyTrackLike[], matched: SpotifyTrac
     return !(p && catalogueContradicts(p, t.name))
   }
   const joins = (t: SpotifyTrackLike) => fits(t) && sameWork(t)
+  // Numbering that starts over is the next work ("III." then "I."), or the same work played again (a
+  // second take, a live encore): one performance is one run. Not in a work in parts, nor in a set the
+  // proposal names, whose concertos each count from "I." again.
+  const startsOver = (before: SpotifyTrackLike, after: SpotifyTrackLike) => {
+    const a = movementOf(before.name)
+    const b = movementOf(after.name)
+    if (a === undefined || b === undefined || b > a) return false
+    if (namesSet(before) && namesSet(after)) return false
+    return !IN_PARTS.test(headOf(before.name)) && !IN_PARTS.test(headOf(after.name))
+  }
   let start = at
   let end = at
-  while (start > 0 && joins(ordered[start - 1])) start--
-  while (end < ordered.length - 1 && joins(ordered[end + 1])) end++
+  while (start > 0 && joins(ordered[start - 1]) && !startsOver(ordered[start - 1], ordered[start])) start--
+  while (end < ordered.length - 1 && joins(ordered[end + 1]) && !startsOver(ordered[end], ordered[end + 1])) end++
   return ordered.slice(start, end + 1)
 }
+
+/**
+ * The person a track is billed under ahead of its work, when that person is credited on the
+ * track and isn't the proposal's composer: "Berg: Chamber Concerto…" on Boulez's Berg/Stravinsky
+ * album → "Berg". Never a work's own title ("Má vlast: Vltava"), which no artist is called.
+ */
+export function billedUnderAnother(p: Pick<ProposedRecording, 'composer' | 'work'>, track: Pick<SpotifyTrackLike, 'name' | 'artists' | 'album'>): boolean {
+  const credits = credited(track.artists)
+  // The composer credited on the track itself: theirs, whoever else the title or album names.
+  if (personCredited(p.composer, credits)) return false
+  const arranger = arrangerOf(p.work)
+  const other = (name: string) => !personCredited(p.composer, ` ${name} `) && !(arranger && personCredited(arranger.name, ` ${name} `))
+  const m = /^([^:]{2,40}?)\s*:\s+\S/.exec(track.name)
+  if (m) {
+    const head = fold(m[1]).trim()
+    const words = tokens(head)
+    if (words.length && words.length <= 3 && !words.some((w) => /\d/.test(w)) && other(head) &&
+      (personCredited(head, credits) || track.artists.some((a) => nameKey(surname(a.name)) === nameKey(words[words.length - 1])))) return true
+  }
+  // A coupling billed by composer ("Berg: Chamber Concerto / Stravinsky: Dumbarton Oaks"): a track
+  // crediting one of the album's other composers, and not this one, is that composer's work.
+  const album = ` ${fold((track.album?.name ?? '').replace(/\s*:/g, ' zzbilledzz '))} `
+  return track.artists.some((a) => {
+    const last = fold(surname(a.name))
+    return last.length > 1 && album.includes(` ${last} zzbilledzz `) && other(last)
+  })
+}
+
+/** The nickname a title carries in quotes: 'Concerto in E-flat "Dumbarton Oaks"' → "dumbarton oaks". */
+function nicknameOf(title: string): string | undefined {
+  const all = [...title.matchAll(/["“”„«»]([^"“”„«»]{2,40})["“”„«»]/g)]
+  return all.length ? fold(all[all.length - 1][1]).trim() : undefined
+}
+
+/** A track's title before its movement, as words: what tells two works on one album apart. */
+const headOf = (name: string) => tokens(fold(workPart(name))).join(' ')
+// A work in parts or books numbers each part's movements afresh: "Part I: 1." then "Part II: 1.".
+const IN_PARTS = /\b(part|pt|teil|partie|parte|book|buch|livre|act|akt|acte|atto)\b/
 
 const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 }
 

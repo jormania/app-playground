@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, arrangementFits, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, arrangementFits, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -38,14 +38,20 @@ export function isConfirmed(r: Recording | undefined): r is Recording & { spotif
   return Boolean(r && r.verification === 'verified' && r.spotify)
 }
 
+/** Matches the listener confirmed before this matcher are re-read within their album, once. */
+const RUN_REREAD_FROM = 11
+
 /**
  * Should the matcher look (again)? Never looked; or decided by an older,
- * weaker matcher — unless the listener settled it themselves.
+ * weaker matcher. A match the listener settled themselves keeps its album,
+ * but its tracks are read again within it by a newer matcher (version 11:
+ * the run could hold another work's movements, and they had confirmed the
+ * album, not the run).
  */
 export function needsLook(r: Recording | undefined): boolean {
   if (!r) return false
   if (r.verification === 'unchecked') return true
-  if (r.spotify?.confirmedByListener) return false
+  if (r.spotify?.confirmedByListener) return (r.checkedWith ?? 1) < RUN_REREAD_FROM
   return (r.checkedWith ?? 1) < MATCHER_VERSION
 }
 
@@ -62,6 +68,7 @@ async function forgetSpotifyListening(repo: Repo, recordingId: string): Promise<
 export async function verifyRecording(repo: Repo, spotify: SpotifyClient, recordingId: string, proposed: ProposedRecording, now = new Date().toISOString()): Promise<VerifyOutcome> {
   const recording = await repo.recordings.require(recordingId)
   if (!needsLook(recording)) return { recording, album: recording.albumId ? await repo.albums.get(recording.albumId) : undefined }
+  if (recording.spotify?.confirmedByListener) return rereadRun(repo, spotify, recording, proposed, now)
 
   const rejected = new Set(recording.rejectedAlbumIds ?? [])
   // Every acceptable track the searches turn up, best first; searches stop once a strong one is in hand.
@@ -155,6 +162,44 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
   await repo.albums.put(albumRecord)
   await repo.recordings.put(updated)
   return { recording: updated, album: albumRecord }
+}
+
+/**
+ * A match the listener confirmed, read again within its album: the album stays theirs, the run is
+ * the newer matcher's — around the best of the tracks it held, so another work's movements that
+ * ran into it fall away. Listening already heard stays. Nothing better found, nothing changes.
+ */
+async function rereadRun(repo: Repo, spotify: SpotifyClient, recording: Recording, proposed: ProposedRecording, now: string): Promise<VerifyOutcome> {
+  const ref = recording.spotify!
+  const tracks = await spotify.albumTracks(ref.albumId)
+  const held = new Set(ref.trackIds)
+  const inRun = tracks.filter((t) => held.has(t.id) || Boolean(t.linked_from?.id && held.has(t.linked_from.id)))
+  const anchor = bestTrack(inRun, proposed)?.track ?? bestTrack(tracks, proposed)?.track
+  const settled = await settledMeanwhile(repo, recording)
+  if (settled) return settled
+  const album = await repo.albums.get(ref.albumId)
+  const run = anchor ? workTracks(tracks, anchor, proposed.work, proposed) : []
+  if (!run.length || run.map((t) => t.id).join() === ref.trackIds.join()) {
+    const kept: Recording = { ...recording, checkedWith: MATCHER_VERSION }
+    await repo.recordings.put(kept)
+    return { recording: kept, album }
+  }
+  const updated: Recording = {
+    ...recording,
+    checkedAt: now,
+    checkedWith: MATCHER_VERSION,
+    spotify: {
+      ...ref,
+      artistNames: [...new Set(run.flatMap((t) => t.artists.map((a) => a.name)))],
+      trackIds: run.map((t) => t.id),
+      trackUris: run.map((t) => t.uri),
+      trackNames: movementTitles(run.map((t) => t.name)),
+      durationMs: run.reduce((n, t) => n + (t.duration_ms ?? 0), 0) || undefined,
+      trackDurationsMs: run.every((t) => t.duration_ms) ? run.map((t) => t.duration_ms!) : undefined,
+    },
+  }
+  await repo.recordings.put(updated)
+  return { recording: updated, album }
 }
 
 /**
