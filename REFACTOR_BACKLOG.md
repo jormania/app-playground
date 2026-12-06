@@ -56,9 +56,42 @@ Anything under **`## Proposed`** is the agent's own idea and will not be worked
 until a human moves it up into the main list. That move is the whole approval
 ritual: cut the block, paste it above, change `proposed` to `open`.
 
-## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `open` — **bug**
+## R-062 — The suite goes red every Sunday: Radar-B's book launch lands in "Azi" · `modernise` · `open` — **bug**
+
+Found 2026-12-06 by the daily run, which it blocked (see P-007).
+
+**Impact:** `npm test` passes again on Sundays, so a Sunday run's gates (and the
+workflow's verification of any branch) stop failing for a reason nobody's change caused.
+Nothing in the app changes.
+
+**Fails when:** any Sunday in Bucharest, from `ac5f2ac0` on. `src/radar-b/filters.ui.test.jsx`
+› "a search with nothing in this lens points to the lenses that do have it" fails at
+line 67 (`expected null not to be null`), 3 runs of 3 on 2026-12-06, on a clean `origin/main`.
+`src/radar-b/fixtures.js` places demo-5 ("Lansare de carte la Cărturești Verona") at
+`dayThisWeek(3)`, which clamps to `daysLeftInWeek`. On a Sunday that is 0
+(`endOfWeek` ends on the same Sunday), so the event lands *today* and shows in the
+default lens. The search for "Cărturești" is no longer empty and `.emptyLenses` never renders.
+
+**Fix:** the test needs an event that is never in today's lens but is in "Săptămâna"
+or some other lens, whatever the weekday. Either pick the search term from an event
+that is never today, or keep demo-5 off today, for example a minimum offset of 1 that
+spills into next week's lens on a Sunday, and assert on whichever lens then holds it.
+Pin it by running the file under a faked Sunday (`vi.useFakeTimers({ now: <a Sunday>,
+toFake: ['Date'] })`, as the count test in the same file already does at noon). Check
+`detail.ui.test.jsx` too, since it searches the same fixture. Never weaken the
+assertion. The test proves the empty-lens pointer, and that should stay proven.
+
+## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `blocked` — **bug**; blocked 2026-12-06 only by R-062, so reopen it once that is done
 
 Approved 2026-12-05 and put at the top.
+
+**Blocked 2026-12-06, not by its own work.** The fix was written and proven that
+morning: `civilDayIndex` (Date.UTC on civil parts) in both branches of `getCycleDay`,
+plus five tests in `date.test.ts` covering both clock changes, the fallback and a
+`cycleDayToDateStr` round trip. Four of them fail on the old code and all pass on the new.
+Typecheck and eslint were green. But the full suite was red on R-062's Sunday-only
+Radar-B failure (reproduced on a clean `origin/main`), and red gates mean no PR. Redo it
+from this description on any weekday. It is about 20 lines.
 
 **Impact:** on the Monday after the clocks go forward, Daily Stoic opens on a fresh day
 instead of Sunday's reflection, and writing there no longer overwrites Sunday. Every
