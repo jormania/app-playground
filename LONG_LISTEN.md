@@ -2058,4 +2058,16 @@ mirror (above), built, audited, and fixed after the audit.
   looked up first. Also: every jump the page makes by itself (the running order, Where next, a new movement)
   now honours the device's reduced-motion setting (`app/motion.ts`); at 200% zoom the playing bar's next button
   wraps instead of running off the screen.
+- **A work no longer runs into its album neighbour (6 December 2026, matcher 11).** Boulez's DG coupling played
+  Berg's Chamber Concerto as the first half of *Dumbarton Oaks*: six movements, "c. 45′", "movement 4 of 6". The
+  curator's "Concerto in E-flat \"Dumbarton Oaks\"" leaves only "concerto" once its key and nickname are set aside,
+  and Berg's "Chamber Concerto" is a concerto too, with no key to contradict. `workTracks` now ends a run at a
+  neighbour billed under another credited composer ("Berg: …", or a track crediting a composer the album bills by
+  name and not this one), at one without the nickname the proposal gives, at another title when the proposal's is
+  only a genre and a key, and where the numbering starts over (another work, or the same one played again) —
+  except in a work in parts or a set the proposal names. `matchTrack` never takes a track billed under another
+  composer, so Berg's first movement can't be the match either. Every match is looked at once more; one the
+  listener confirmed keeps its album and has its run read again within it (`rereadRun`), its listening kept. A
+  place left in a run that changes is let go (it is keyed by the run's ids), and the programme's playlist follows
+  on the next save. Tests: `spotify/coupling.test.ts`, the coupling billed four ways.
 
