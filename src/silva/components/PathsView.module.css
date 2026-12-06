@@ -89,6 +89,12 @@
   border-left: 2px solid var(--color-border);
 }
 
+.connectionCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .connectionLabel {
   display: block;
   font-size: var(--text-xs);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APPS, CAT_TAGS, STACK_TAGS } from '../apps-registry.js'
+import { APPS, TAGS } from '../apps-registry.js'
 import {
   escapeHtml, filterApps, filterRowTags, filterStateToSearch, latestDeployedDate,
   parseDeployed, readFilterState, renderCard, visibleRowTags,
@@ -48,8 +48,10 @@ describe('filterApps', () => {
 })
 
 describe('tag row', () => {
-  it('drops stack tags and sorts', () => {
-    expect(filterRowTags([A, B], STACK_TAGS)).toEqual(['fitness', 'music'])
+  it('follows the taxonomy order and keeps only tags in use', () => {
+    expect(filterRowTags([B, A], { music: '', yoga: '', fitness: '', react: '' }))
+      .toEqual(['music', 'fitness', 'react'])
+    expect(filterRowTags(APPS, TAGS)).toEqual(Object.keys(TAGS))
   })
   it('keeps a hidden active tag visible while collapsed', () => {
     const all = ['a', 'b', 'c', 'd']
@@ -96,11 +98,11 @@ describe('renderCard', () => {
   })
 
   it('marks the latest app and the active tag', () => {
-    const html = renderCard(A, { isLatest: true, activeTag: 'fitness', catTags: CAT_TAGS })
+    const html = renderCard(A, { isLatest: true, activeTag: 'fitness', tagRules: { fitness: 'Body "work"' } })
     expect(html).toContain('class="card is-latest"')
     expect(html).toContain('meta-latest')
-    expect(html).toMatch(/class="card-tag is-cat is-active" data-tag="fitness" aria-pressed="true"/)
-    expect(html).toContain('data-tag="react" aria-pressed="false"')
+    expect(html).toContain('class="card-tag is-active" data-tag="fitness" aria-pressed="true" title="Body &quot;work&quot;"')
+    expect(html).toContain('class="card-tag" data-tag="react" aria-pressed="false">')
   })
 
   it('shows version, guide and legacy only when present', () => {
@@ -126,7 +128,7 @@ describe('renderCard', () => {
 
   it('renders every registry app with a unique heading id', () => {
     const ids = APPS.map((app, i) => {
-      const html = renderCard(app, { isLatest: i === 0, catTags: CAT_TAGS })
+      const html = renderCard(app, { isLatest: i === 0, tagRules: TAGS })
       expect(html).toContain(`href="/${app.file}"`)
       return html.match(/id="([^"]+)"/)[1]
     })

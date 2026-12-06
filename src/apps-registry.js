@@ -2,14 +2,12 @@
 // APP REGISTRY — single source of truth for index.html's card grid AND the
 // Cabinet dashboard (src/cabinet/). Add new apps here only.
 //
-// Category tags (get the rose highlight on index.html): gaming, fitness,
-// outdoor, mindfulness, kawaii.
-// Stack tags (react, vite, notion) describe implementation, not content —
-// they're already visible per-card as the "tech" meta-chip, and nearly every
-// app carries react+vite so they don't discriminate anything in the filter
-// bar. index.html's tag row omits them from its chips (and its "+N more"
-// count) for that reason; they're left in each app's `tags` array below so
-// search-by-tag and the per-card tag pills keep working unchanged.
+// Tags: a closed list, TAGS below, each with the rule that decides it. How to
+// tag an app, and how to change the list, is in CLAUDE.md, "App tags": read it
+// before touching either. In short: decide from the code, not the blurb; one to
+// four tags, in TAGS order, at least one of them a purpose tag (above `ai`);
+// each tag on two or more apps, 15 at most. src/apps-registry.tags.test.js
+// enforces the shape; whether a tag is *true* is on whoever assigns it.
 // Pre-design-system apps show a "Legacy" chip by default; set ds: true on an
 // app built on src/ds/ to drop it.
 // deployed: "Mon YYYY" (e.g. "Jun 2026") — drives both the date chip and the
@@ -31,8 +29,25 @@
 // "static" entries never have one.
 // See CABINET.md for the full checklist when adding a new app.
 // ─────────────────────────────────────────────────────
-export const CAT_TAGS = new Set(["gaming", "fitness", "outdoor", "mindfulness", "kawaii"]);
-export const STACK_TAGS = new Set(["react", "vite", "notion"]);
+// In display order. Purpose tags first; the last two, ai and notion, say how an
+// app works and never stand alone.
+export const TAGS = {
+  mindfulness: "A practice for a calmer or more attentive mind: meditation, wind-down, reflection, noticing.",
+  breathing: "Guided breathwork: paced breathing, a breath protocol, or a library of breath practices.",
+  fitness: "Physical training: a workout, yoga practice or interval session you do with your body.",
+  outdoor: "Made to be used outside, or to get you outside.",
+  music: "Listening to music or learning to play it.",
+  learning: "Teaches a skill or a body of knowledge you progress through.",
+  writing: "You write in it: a journal, reflections or notes you keep.",
+  productivity: "Getting things done: planning the week, timed focus, or keeping one daily commitment.",
+  money: "Tracks your income, spending or budgets.",
+  events: "Finds, watches or keeps things to go and see: concerts, shows, exhibitions, outings.",
+  puzzles: "A daily game you solve: a word, a scenario, a right answer.",
+  "video games": "A companion to video games: a catalogue, a backlog, a recipe book.",
+  curation: "Chooses something for you, from a larger pool, each day or week, with a reason.",
+  ai: "Claude does the app's main work, even with a fallback for when it is unreachable. An optional helper on your own key does not count.",
+  notion: "Reads or writes your own Notion workspace, required or optional.",
+};
 
 export const APPS = [
   {
@@ -42,7 +57,7 @@ export const APPS = [
     subtitle: "freelance income · what you keep, venue deals, P&L",
     deployed: "Nov 2026",
     tech: "React + Vite",
-    tags: ["finance", "freelance", "tax", "reports", "p&l", "notion", "react", "vite"],
+    tags: ["money", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/inflow.webmanifest",
@@ -69,7 +84,7 @@ export const APPS = [
     subtitle: "yoga companion · find your practice",
     deployed: "Nov 2026",
     tech: "React + Vite",
-    tags: ["fitness", "mindfulness", "yoga", "youtube", "react", "vite"],
+    tags: ["mindfulness", "breathing", "fitness", "curation"],
     ds: true,
     kind: "react-vite",
     manifest: "/mat-days.webmanifest",
@@ -95,7 +110,7 @@ export const APPS = [
     subtitle: "orchestral curator · weekly",
     deployed: "Oct 2026",
     tech: "React + Vite",
-    tags: ["music", "classical", "curation", "spotify", "notion", "react", "vite"],
+    tags: ["music", "curation", "ai", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/long-listen.webmanifest",
@@ -120,7 +135,7 @@ export const APPS = [
     subtitle: "piano tutor · yamaha over usb",
     deployed: "Sep 2026",
     tech: "React + Vite",
-    tags: ["music", "piano", "learning", "midi", "react", "vite"],
+    tags: ["music", "learning"],
     ds: true,
     kind: "react-vite",
     manifest: "/keypath.webmanifest",
@@ -144,7 +159,7 @@ export const APPS = [
     subtitle: "venue watcher · bucurești",
     deployed: "Aug 2026",
     tech: "React + Vite",
-    tags: ["culture", "events", "notion", "react", "vite"],
+    tags: ["events", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/marquee.webmanifest",
@@ -170,7 +185,7 @@ export const APPS = [
     subtitle: "radar cultural · bucurești",
     deployed: "Aug 2026",
     tech: "React + Vite",
-    tags: ["culture", "events", "notion", "ai", "react"],
+    tags: ["events", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/radar-b.webmanifest",
@@ -197,7 +212,7 @@ export const APPS = [
     subtitle: "commonplace book · serendipity",
     deployed: "Aug 2026",
     tech: "React + Vite + TS",
-    tags: ["writing", "notion", "ai", "react", "vite"],
+    tags: ["writing", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/silva.webmanifest",
@@ -224,7 +239,7 @@ export const APPS = [
     subtitle: "word game · daily challenge · stats",
     deployed: "Aug 2026",
     tech: "React + Vite",
-    tags: ["gaming", "puzzle", "words", "ai", "react", "vite"],
+    tags: ["puzzles"],
     ds: true,
     kind: "react-vite",
     manifest: "/lexi5.webmanifest",
@@ -251,7 +266,7 @@ export const APPS = [
     subtitle: "wardrobe · weather · outfits",
     deployed: "Aug 2026",
     tech: "React + Vite + Notion",
-    tags: ["wardrobe", "outfits", "weather", "notion", "ai", "react", "vite"],
+    tags: ["curation", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/fit-check.webmanifest",
@@ -276,7 +291,7 @@ export const APPS = [
     subtitle: "budgets · currencies · forecasts",
     deployed: "Jul 2026",
     tech: "React + Vite + Notion",
-    tags: ["finance", "budgeting", "analytics", "notion", "offline", "react", "vite"],
+    tags: ["money", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/where-it-went.webmanifest",
@@ -304,7 +319,7 @@ export const APPS = [
     subtitle: "adventure games · timeline · tags",
     deployed: "Jul 2026",
     tech: "React + Vite + Notion",
-    tags: ["gaming", "notion", "react", "vite"],
+    tags: ["video games", "notion"],
     ds: false,
     kind: "react-vite",
     manifest: "/click-deck.webmanifest",
@@ -333,7 +348,7 @@ export const APPS = [
     subtitle: "weekly threads · sort by hand",
     deployed: "Jul 2026",
     tech: "React + Vite + Notion",
-    tags: ["productivity", "planning", "notion", "react", "vite"],
+    tags: ["productivity", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/loom.webmanifest",
@@ -361,7 +376,7 @@ export const APPS = [
     subtitle: "stoic wisdom · daily reflection",
     deployed: "Jul 2026",
     tech: "React + Vite + TS",
-    tags: ["mindfulness", "writing", "react", "vite"],
+    tags: ["mindfulness", "writing", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/daily-stoic.webmanifest",
@@ -385,7 +400,7 @@ export const APPS = [
     subtitle: "city things to do · triage · attend",
     deployed: "Jul 2026",
     tech: "React + Vite + Notion",
-    tags: ["notion", "events", "culture", "planning", "react", "vite"],
+    tags: ["events", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/wanderlist.webmanifest",
@@ -412,7 +427,7 @@ export const APPS = [
     subtitle: "夜 · wind down · fall asleep",
     deployed: "Jul 2026",
     tech: "React + Vite",
-    tags: ["mindfulness", "sleep", "breathing", "react", "vite"],
+    tags: ["mindfulness", "breathing"],
     ds: true,
     kind: "react-vite",
     manifest: "/yoru.webmanifest",
@@ -438,7 +453,7 @@ export const APPS = [
     subtitle: "48 laws · one scenario · daily",
     deployed: "Jul 2026",
     tech: "React + Vite",
-    tags: ["quiz", "strategy", "reading", "react", "vite"],
+    tags: ["learning", "puzzles", "ai"],
     ds: true,
     kind: "react-vite",
     manifest: "/law-of-the-day.webmanifest",
@@ -462,7 +477,7 @@ export const APPS = [
     subtitle: "movement · focus · breath",
     deployed: "Jul 2026",
     tech: "React + Vite",
-    tags: ["mindfulness", "fitness", "meditation", "breathing", "focus", "react", "vite"],
+    tags: ["mindfulness", "breathing", "fitness", "productivity"],
     ds: true,
     kind: "react-vite",
     manifest: "/tempo.webmanifest",
@@ -485,7 +500,7 @@ export const APPS = [
     subtitle: "one behaviour · 42 days · witnessed",
     deployed: "Jun 2026",
     tech: "React + Vite + Notion",
-    tags: ["habits", "growth", "tracker"],
+    tags: ["productivity", "notion"],
     ds: true,
     kind: "react-vite",
     manifest: "/sol-odyssey.webmanifest",
@@ -510,7 +525,7 @@ export const APPS = [
     subtitle: "tarot cards · live sky & weather · ai divination",
     deployed: "Jun 2026",
     tech: "React + Vite",
-    tags: ["outdoor", "react", "vite"],
+    tags: ["outdoor", "ai"],
     kind: "react-vite",
     manifest: "/touch-grass.webmanifest",
     description: "The finished, definitive Touch Grass. Step outside, close the tab, come back — and a single strange find is waiting, conjured like a card from an unknown tarot deck. It all lives inside an illustrated tarot card that, with your permission, mirrors the real world where you are: its light, weather, moon, the lie of the land, and the rare moments of the year — with a quiet daily call to head out while the light lasts.",
@@ -534,7 +549,7 @@ export const APPS = [
     subtitle: "one delight a day · calendar & list",
     deployed: "Jun 2026",
     tech: "React + Vite + Notion",
-    tags: ["mindfulness", "writing", "react", "notion"],
+    tags: ["mindfulness", "writing", "notion"],
     kind: "react-vite",
     manifest: "/journal-of-delights.webmanifest",
     description: "A daily delight-logging app based on Ross Gay's The Book of Delights — one small thing, noticed closely and written into a short essayette. Not a gratitude log, no scoring or streaks: just attention. Entries live in a Notion database, and the app is a friendlier second doorway to it — read them as a list, a month calendar or a year heatmap, search by text, tags or people, and keep a quiet eye on the practice.",
@@ -560,7 +575,7 @@ export const APPS = [
     subtitle: "12 movements · keith haring pop-art",
     deployed: "Jun 2026",
     tech: "React + Vite",
-    tags: ["fitness", "svg", "react", "vite"],
+    tags: ["fitness", "learning"],
     kind: "react-vite",
     manifest: "/kettlebell-training.webmanifest",
     description: "Twelve foundational kettlebell movements drawn as bold, radiating Keith Haring figures — each lift shown as a 2–3 frame sequence so you see the motion, not a single frozen pose. Form cues are researched per movement, with difficulty pips and the muscles you'll feel the next morning.",
@@ -581,7 +596,7 @@ export const APPS = [
     version: "v7",
     deployed: "Jun 2026",
     tech: "Vanilla HTML",
-    tags: ["outdoor", "ambient"],
+    tags: ["outdoor", "ai"],
     kind: "static",
     description: "Step outside, close the tab, come back. Touch Grass saves your departure so the browser can sleep, then generates surreal AI discoveries on return — scaled to how long you were gone.",
     features: [
@@ -602,7 +617,7 @@ export const APPS = [
     version: "v1",
     deployed: "Jun 2026",
     tech: "Vanilla HTML",
-    tags: ["outdoor", "mindfulness"],
+    tags: ["mindfulness", "outdoor", "ai"],
     kind: "static",
     description: "A warm version of Touch Grass built around mindful presence. Step outside without a goal, walk as long as you need, and come back to what the walk quietly left behind — small moments of noticing, not surreal objects.",
     features: [
@@ -623,7 +638,7 @@ export const APPS = [
     version: "v1",
     deployed: "Jun 2026",
     tech: "Vanilla HTML",
-    tags: ["outdoor", "kawaii"],
+    tags: ["outdoor", "ai"],
     kind: "static",
     description: "Go outside anywhere — what finds you is always Japan: capsule toys and daifuku in the grass, manga pages mid-air, origami cranes that already know your face. Through it all, Mount Fuji watches from the sky, its snow and blossoms shifting with the seasons.",
     features: [
@@ -644,7 +659,7 @@ export const APPS = [
     version: "v4",
     deployed: "Jul 2026",
     tech: "Vanilla JS",
-    tags: ["gaming"],
+    tags: ["video games"],
     kind: "static",
     description: "A parchment recipe manager for Kingdom Come: Deliverance and Kingdom Come: Deliverance II alchemy. Contains the learnable recipes for both games, searchable by name and ingredient and filterable by category. Track what you've mastered, add custom brews.",
     features: [

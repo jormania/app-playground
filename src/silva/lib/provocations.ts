@@ -43,6 +43,22 @@ export type Provocation =
   | { kind: 'clearing-forming'; things: Thing[] }
   | { kind: 'tension'; a: Thing; b: Thing }
 
+/** The things a provocation puts on screen, so Today does not show the same
+ *  one again a section further down. */
+export function provocationThingIds(p: Provocation | null): string[] {
+  if (!p) return []
+  switch (p.kind) {
+    case 'shuffle':
+    case 'long-unvisited':
+      return [p.thing.id]
+    case 'random-clearing':
+    case 'clearing-forming':
+      return p.things.map((t) => t.id)
+    default:
+      return [p.a.id, p.b.id]
+  }
+}
+
 // Genuinely not looked at in this long. Silva now *does* track viewing history
 // (lib/seen.ts), so this is the real thing rather than the approximation it
 // used to be: this filtered on `daysSince(thing.kept)`, which could not tell a

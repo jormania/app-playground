@@ -97,6 +97,61 @@ claims the whole origin, its splash shows on every launch, and one neutral icon 
 that harmless. Favicons, logos and `apps-registry.js` card icons stay per app. Enforced
 by `scripts/pwa-scope.test.js`.
 
+## App tags
+
+The front page filters on `tags` in [`src/apps-registry.js`](src/apps-registry.js),
+and the Cabinet searches them. They are a **closed list**, `TAGS` in that file,
+and each tag carries its own rule there. That rule text is the single source:
+read it, don't paraphrase it from memory. `src/apps-registry.tags.test.js`
+enforces the shape.
+
+**Tagging an app** (a new one, or one whose purpose changed):
+
+1. **Decide from the code and the app's doc, not its blurb.** Descriptions
+   oversell. Radar-B's said "ai", but the app calls no model.
+2. **Apply one test per tag:** would someone who taps this tag be glad to find
+   this app? A tag fits what the app is *for*, or a *substantial* part of what
+   it offers, such as a tab, a mode, a series or a library. A setting, a single
+   button or an optional extra doesn't count. Mat Days gets `breathing` for its
+   BREATH series and breathwork videos. Click Deck's random picker doesn't make
+   it `curation`.
+3. **Take one to four tags.** At least one must be a purpose tag, i.e. anything
+   above `ai` in `TAGS`. `ai` and `notion` say how an app works and never stand
+   alone.
+4. **List them in `TAGS` order.** The test checks the order, so every card
+   reads the same way.
+5. **`ai` means Claude does the app's main work** (The Long Listen's programmes,
+   Law of the Day's scenario, Touch Grass's finds), even if a fallback runs when
+   Claude is unreachable. An optional helper on a key you bring doesn't count.
+   **`notion` means the app reads or writes your own Notion workspace**, whether
+   required or optional.
+6. **Variants are tagged on their own content.** Touch Grass · Thrive is
+   `mindfulness` and the other Touch Grass apps aren't. Legacy and static apps
+   follow the same rules.
+
+**Never a tag:** the stack (React, Vite, TypeScript) or platform traits
+(offline, PWA, installable), which the card's tech line and the app's
+features already cover. The same goes for a word only one app could ever
+carry, such as yoga, piano or tarot: put it in the title, subtitle or
+description, which search covers anyway.
+
+**Changing the list:**
+
+- Add a tag only when at least two apps fit it and no existing rule covers
+  them. Write its rule. Then **check every app against it**, not just the one
+  that prompted it. Missing that step is how `curation` ended up on one app
+  while three fit.
+- The list stays at **15 or fewer**. To add a 16th, merge or retire one first.
+- Rewording a rule means re-checking every app it touches.
+- A tag that drops to one app is retired, or its rule is widened honestly.
+- Retired tags need no redirect: an old `?tag=` link shows every app and drops
+  the parameter.
+- Change README's tag column with the registry.
+
+These rules cover **only the registry's app tags**. Tags inside apps, such as
+Wanderlist/Findings, Journal of Delights, Click Deck or Fit Check, are those
+apps' own data and follow their own docs.
+
 ## Apps
 
 Read an app's doc before working in it. Card data for every app (name, icon, blurb,

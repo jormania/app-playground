@@ -97,8 +97,21 @@ describe('PathsView', () => {
       <PathsView {...base} things={[thing('a'), thing('b')]} paths={[path]} {...handlers} />,
     )
     expect(screen.getByText('Both are about waiting.')).toBeTruthy()
-    expect(screen.getByText('Accepted')).toBeTruthy()
-    expect(screen.getByText(/made 2026-04-04/)).toBeTruthy()
+    // The Notion option is "Accepted"; on screen it says what that means.
+    expect(screen.getByText("Silva's suggestion")).toBeTruthy()
+    expect(document.body.textContent).toMatch(/Made 4 Apr( 2026)?/)
+  })
+
+  it('shows each end as its own card, which opens the thing', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    render(
+      <PathsView {...base} things={[thing('a'), thing('b')]} paths={[path]} {...handlers} onOpen={onOpen} />,
+    )
+    const opens = screen.getAllByRole('button', { name: /^Open:/ })
+    expect(opens).toHaveLength(2)
+    await user.click(opens[1])
+    expect(onOpen).toHaveBeenCalledWith('b')
   })
 
   // Deleting a thing in Notion shouldn't make the path list crash or lie.

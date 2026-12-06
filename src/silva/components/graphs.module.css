@@ -226,3 +226,10 @@
   stroke: var(--color-accent);
   stroke-width: 1.5;
 }
+
+.caption {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+}

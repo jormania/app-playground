@@ -118,6 +118,35 @@ function trimDanglingJoiner(prose: string): string {
 }
 
 /**
+ * A share sheet's own label for the link, split off the end of the text.
+ *
+ * Sharing a highlighted passage from a phone's browser can send the quote
+ * followed by a line reading "Including link: https://…". That line is the
+ * share sheet describing itself, not part of the passage, and when the page
+ * address also arrived in its own field it was kept in the body for good —
+ * printed under the quote on every card. Only this exact label, only at the
+ * very end, and only before a single URL; anything else is left as written.
+ */
+const INCLUDING_LINK = /\s*Including link:\s*(https?:\/\/\S+)\s*$/i
+
+function splitIncludingLink(text: string): { prose: string; url: string } | null {
+  const match = INCLUDING_LINK.exec(text)
+  if (!match) return null
+  const prose = text.slice(0, match.index).trim()
+  return prose ? { prose, url: trimSentencePunctuation(match[1]) } : null
+}
+
+/**
+ * A kept body with that label line taken off its end, or null when it has
+ * none (or when nothing but the label would remain). The repair for
+ * passages shared before the intake dropped it (App.tsx, on load).
+ */
+export function withoutIncludingLink(body: string): string | null {
+  const split = splitIncludingLink(body.trim())
+  return split ? split.prose : null
+}
+
+/**
  * Reads a share out of a query string, or returns null when there isn't one.
  *
  * Share sheets are inconsistent about which field carries what — several
@@ -134,8 +163,13 @@ export function parseSharedIntake(search: string): SharedIntake | null {
     return null
   }
 
-  const text = (params.get(TEXT) || '').trim()
-  const url = (params.get(URL_PARAM) || '').trim()
+  const rawText = (params.get(TEXT) || '').trim()
+  const labelled = splitIncludingLink(rawText)
+  const text = labelled ? labelled.prose : rawText
+  // The labelled link is the page only when the share sent no address of
+  // its own; when it did, that one is the article and this is often just
+  // the site's front page.
+  const url = (params.get(URL_PARAM) || '').trim() || labelled?.url || ''
   const title = (params.get(TITLE) || '').trim()
 
   if (!text && !url && !title) return null
@@ -183,6 +217,43 @@ export function parseSharedIntake(search: string): SharedIntake | null {
   if (!body && locator) return { body: locator, locator: '' }
 
   return { body, locator }
+}
+
+/**
+ * Images shared into Silva, waiting where the service worker put them.
+ *
+ * A share carrying files has to be a POST (Web Share Target), and Silva has
+ * no server function to receive one — the serverless budget is full, and
+ * this is not worth a function. So `public/silva-sw.js` answers the POST on
+ * the device itself: it files each image in its own cache under
+ * `/silva-share-inbox/<inbox>-<n>` and redirects here with
+ * `?shared-images=<count>&inbox=<inbox>` (plus any text, title and url the
+ * share also carried, which the ordinary parser above reads as before).
+ */
+export interface SharedImages {
+  inbox: string
+  count: number
+}
+
+export const SHARE_INBOX_PATH = '/silva-share-inbox/'
+const MAX_SHARED_IMAGES = 10
+
+export function parseSharedImages(search: string): SharedImages | null {
+  let params: URLSearchParams
+  try {
+    params = new URLSearchParams(search)
+  } catch {
+    return null
+  }
+  const inbox = params.get('inbox') || ''
+  const count = Number(params.get('shared-images'))
+  if (!/^[0-9a-z]{1,32}$/i.test(inbox) || !Number.isInteger(count) || count < 1) return null
+  return { inbox, count: Math.min(count, MAX_SHARED_IMAGES) }
+}
+
+/** Where the service worker filed shared image `n` of an inbox. */
+export function sharedImageKey(inbox: string, n: number): string {
+  return `${SHARE_INBOX_PATH}${inbox}-${n}`
 }
 
 /**

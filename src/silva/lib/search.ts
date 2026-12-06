@@ -68,7 +68,7 @@ export function queryTerms(query: string): string[] {
  *  ("something on nesslabs"), and a kept link *loses* its URL from the body
  *  the moment the article's title lands there (lib/linkFacts.ts). Without
  *  this the piece became unfindable by the only handle its reader had. */
-export function lexicalMatch(query: string, thing: Thing, sourceTitle = '', sourceAuthor = ''): boolean {
+export function lexicalMatch(query: string, thing: Thing, sourceTitle = '', sourceAuthor = '', extra = ''): boolean {
   const terms = queryTerms(query)
   if (terms.length === 0) return false
 
@@ -80,6 +80,10 @@ export function lexicalMatch(query: string, thing: Thing, sourceTitle = '', sour
     thing.link || '',
     sourceTitle,
     sourceAuthor,
+    // What the caller knows beyond the row itself: tags, and the cached
+    // page title and description of a link — so "ways of seeing" finds a
+    // link whose only words in Silva are a shortener URL.
+    extra,
   ].join(' ').toLowerCase()
 
   return terms.every((term) => haystack.includes(term))
@@ -98,6 +102,7 @@ export function combineResults(
   queryVector: Float32Array | null,
   vectorsById: Map<string, Float32Array>,
   sourceById: Map<string, { title: string; author: string }> = new Map(),
+  extraTextOf: (thing: Thing) => string = () => '',
 ): SearchResult[] {
   const q = query.trim()
   if (!q) return []
@@ -106,7 +111,7 @@ export function combineResults(
 
   for (const thing of things) {
     const source = thing.sourceId ? sourceById.get(thing.sourceId) : undefined
-    if (lexicalMatch(q, thing, source?.title, source?.author)) {
+    if (lexicalMatch(q, thing, source?.title, source?.author, extraTextOf(thing))) {
       results.set(thing.id, { thing, matchType: 'lexical', score: 1 })
     }
   }

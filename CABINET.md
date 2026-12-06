@@ -328,6 +328,10 @@ add it while still iterating. When it is:
    - `kind: "react-vite"` — this is what the Cabinet filters on
    - `manifest: "/your-app.webmanifest"` — must match the `<link rel="manifest">`
      the app's own HTML entry actually serves
+   - `tags` — one to four from the closed list `TAGS` in the same file, chosen
+     by the rules in [CLAUDE.md, "App tags"](CLAUDE.md#app-tags), and added to
+     README's tag column. Never invent a new tag here: a new one follows that
+     section's "Changing the list", including checking every other app against it
 2. Make sure that app has a real webmanifest + scoped service worker. If it
    doesn't yet (see `LEGACY.md` for apps that predate this), copy the pattern in
    `public/law-of-the-day.webmanifest` + `public/law-of-the-day-sw.js` +
@@ -343,7 +347,8 @@ add it while still iterating. When it is:
    app's own `main.jsx`/`main.tsx` — see "Install detection, take two" below
    for why, and any existing `main.jsx` for the one-line pattern.
 5. `npm test` — the registry test (`src/apps-registry.test.js`) checks every
-   `react-vite` entry has a manifest path.
+   `react-vite` entry has a manifest path, and `src/apps-registry.tags.test.js`
+   checks the tags' shape (closed list, one to four, order, a purpose tag).
 
 That's it — the Cabinet's grid and index.html's card grid both update
 automatically from the one registry entry.

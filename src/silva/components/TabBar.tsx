@@ -25,6 +25,25 @@ export interface TabBarProps {
  * rendered size, and `currentColor` lets one rule tint the whole set.
  */
 const ICONS: Record<string, React.ReactNode> = {
+  // Today: the sun on the horizon line — where the day's walk starts.
+  home: (
+    <>
+      <path d="M3.5 17.5h17" />
+      <path d="M7.5 17.5a4.5 4.5 0 0 1 9 0" />
+      <path d="M12 6.5v2.5" />
+      <path d="M5.6 10.1l1.6 1.6" />
+      <path d="M18.4 10.1l-1.6 1.6" />
+    </>
+  ),
+  // The Map: a folded sheet with a dashed route across it — Clearings,
+  // Paths and Roots are three ways of reading the collection's shape.
+  map: (
+    <>
+      <path d="M3.5 6.5 9 4.5l6 2 5.5-2v13L15 19.5l-6-2-5.5 2v-13Z" />
+      <path d="M9 4.5v13" />
+      <path d="M15 6.5v13" />
+    </>
+  ),
   // A seedling breaking the litter — something newly arrived, not yet kept.
   nursery: (
     <>
@@ -114,7 +133,7 @@ function TabIcon({ name }: { name: string }) {
 /**
  * The phone-sized navigation: a fixed bottom bar, following Fit Check's
  * `.fc-nav` (translucent over a backdrop blur, safe-area inset, ≥44px targets)
- * but laid out on a grid of equal columns so six views can never overflow into
+ * but laid out on a grid of equal columns so the views can never overflow into
  * a sideways scroll.
  *
  * This replaces the segmented control below 720px rather than sitting beside

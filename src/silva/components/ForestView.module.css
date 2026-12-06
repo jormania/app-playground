@@ -1,25 +1,162 @@
-.empty {
-  color: var(--color-muted);
-  font-size: var(--text-base);
-  padding: var(--space-xl) var(--space-md);
-  text-align: center;
-}
+/* The search box, kind chips, selects, status line, empty states and the
+   cards/list layouts are shared with Forage: finding.module.css. */
 
 .forest {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  gap: var(--space-md);
+}
+
+/* Plates keep their original reading measure; the library layouts use the
+   width they are given. */
+.plates {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2xl);
-  padding: var(--space-lg) var(--space-md);
   max-width: 640px;
+  width: 100%;
   margin: 0 auto;
 }
 
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
 
-/* The mount point for the next page of plates (useProgressiveList). Has to
-   occupy a little height: a zero-height element can sit exactly on a
-   scroll boundary and never register as intersecting, which would strand
-   the scroll at the end of the first page. */
+.controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.sortLabel { display: block; flex: 1 1 0; min-width: 0; max-width: 220px; }
+.sortLabel select { width: 100%; }
+
+/* Sized to its three words, not stretched across a row of its own. */
+.layout {
+  width: auto;
+  flex: none;
+  margin-left: auto;
+}
+
+.moreToggle {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.moreToggle[aria-expanded='true'] {
+  background: var(--color-surface-2);
+}
+
+.moreToggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.drawer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.facet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+/* Three toggles share one row on a phone (short names, slimmer padding);
+   four sit as two even rows of two rather than three and a straggler. */
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.toggles > button {
+  padding: 0 10px;
+  justify-content: center;
+}
+
+.toggles[data-count='3'] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.toggles[data-count='3'] > button {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.toggles[data-count='4'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Months, when the order is by date: the collection's seasons. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.sectionHead {
+  margin: 0;
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-muted);
+}
+
+/* The mount point for the next page (useProgressiveList). Has to occupy a
+   little height: a zero-height element can sit exactly on a scroll boundary
+   and never register as intersecting. */
 .sentinel {
   height: 1px;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button, Field, TextAreaField, ConfirmModal } from '../../ds'
 import type { Thing, ThingKind } from '../lib/notion'
 import type { Source } from '../lib/sources'
@@ -69,6 +69,24 @@ export interface SpecimenPlateProps {
   /** The neighbourhood panel, when there is one. Rendered under the actions so
    *  the passage is still the first and largest thing on the plate. */
   children?: React.ReactNode
+  /** Leaves the link card out — the detail view sets the page above the
+   *  plate in a larger form (LinkHero), and printing it twice is noise. */
+  hideLinkCard?: boolean
+  /** Set at the head of the plate, above the passage — the detail view puts
+   *  a link's page image here, so the link and what you wrote about it are
+   *  one specimen rather than two boxes. */
+  lead?: React.ReactNode
+  /** Set straight after your note, before the plate's dates — the detail
+   *  view puts what the page says about itself and the way to open it here. */
+  afterNote?: React.ReactNode
+  /** Leaves out the kind label, for a surface that already names it. */
+  hideKind?: boolean
+  /** A photograph failed to load. For a live thing that is almost always a
+   *  signed Notion URL past its hour (App.tsx re-reads the row). */
+  onImageExpired?: (id: string) => void
+  /** Edit's "Add a photo": sends the chosen picture to be attached at once.
+   *  Absent, the edit form offers no photo control. */
+  onAttachPhoto?: (id: string, file: File) => void
 }
 
 /**
@@ -93,6 +111,12 @@ export function SpecimenPlate({
   onSeen,
   allSources = [],
   children,
+  hideLinkCard = false,
+  lead,
+  afterNote,
+  hideKind = false,
+  onImageExpired,
+  onAttachPhoto,
 }: SpecimenPlateProps) {
   // Unique per plate: the Forest mounts a window of these at once, and a
   // datalist id repeated across them would be duplicate ids in one document.
@@ -107,6 +131,7 @@ export function SpecimenPlate({
   )
 
   const [editing, setEditing] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // Which view — photo or transcribed text — this thing last showed. Only
@@ -257,6 +282,31 @@ export function SpecimenPlate({
             rows={3}
           />
           <Field label="Link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
+          {/* No `capture` on the input: the phone then offers the camera
+              and the gallery both, so a screenshot or an old photo can go
+              beside a passage as easily as a new one. Attached at once, not
+              on Save — a photo is not a draft field, and Cancel then reads
+              as "keep the words as they were", which is what it does. */}
+          {onAttachPhoto && (
+            <div className={styles.photoRow}>
+              <Button size="sm" variant="outline" onClick={() => photoInputRef.current?.click()}>
+                {thing.image ? 'Replace the photo' : 'Add a photo'}
+              </Button>
+              <span className={styles.photoHint}>Saved straight away. Camera or gallery.</span>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                className={styles.fileInput}
+                aria-label={thing.image ? 'Replace the photo' : 'Add a photo'}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) onAttachPhoto(thing.id, file)
+                }}
+              />
+            </div>
+          )}
           <div className={styles.actions}>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
             <Button size="sm" disabled={!body.trim()} onClick={save}>Save</Button>
@@ -268,7 +318,8 @@ export function SpecimenPlate({
 
   return (
     <article className={styles.plate} ref={plateRef as React.Ref<HTMLElement>}>
-      {thing.kind && <p className={styles.kind}>{thing.kind}</p>}
+      {thing.kind && !hideKind && <p className={styles.kind}>{thing.kind}</p>}
+      {lead}
       {thing.image && thing.body && (
         <div className={styles.viewToggle} role="group" aria-label="Show photograph or transcribed text">
           <button
@@ -296,10 +347,11 @@ export function SpecimenPlate({
         </div>
       )}
       {thing.image && (!thing.body || viewMode === 'image') && (
-        <PlateImage image={thing.image} alt={thing.handle || 'A photographed page'} />
+        <PlateImage image={thing.image} alt={thing.handle || 'A photographed page'} onError={() => onImageExpired?.(thing.id)} />
       )}
       {thing.body && !bodyIsJustTheLink && (!thing.image || viewMode === 'text') && <p className={styles.body}>{thing.body}</p>}
       {thing.note && <p className={styles.note}>{thing.note}</p>}
+      {afterNote}
       <ThingLabel thing={thing} sourceTitle={source?.title} />
       {/* Named as clearings for anyone meeting a bare "What outlasts" on a
        *  plate with no idea what it refers to — the word appears nowhere
@@ -311,7 +363,7 @@ export function SpecimenPlate({
           ))}
         </p>
       )}
-      {readLink && <LinkCard url={readLink} body={bodyIsJustTheLink ? '' : thing.body} />}
+      {readLink && !hideLinkCard && <LinkCard url={readLink} body={bodyIsJustTheLink ? '' : thing.body} />}
       <div className={styles.plateActions}>
         <Button size="sm" variant="ghost" onClick={startEditing}>Edit</Button>
         <Button size="sm" variant="ghost" onClick={copyBody}>{copied ? 'Copied' : 'Copy'}</Button>
@@ -443,10 +495,26 @@ export function SpecimenPlate({
  *  card's own image (see LinkCard below) — a border and rounded corners,
  *  never a drop shadow: SILVA.md's "depth read through an inset line" rule
  *  applies as much to a photograph as to a plate. */
-function PlateImage({ image, alt }: { image: string; alt: string }) {
+function PlateImage({ image, alt, onError }: { image: string; alt: string; onError?: () => void }) {
   const src = usePhotoUrl(image)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   if (!src) return null
-  return <img className={styles.image} src={src} alt={alt} loading="lazy" />
+  // A failed photograph says so in words instead of a broken-image glyph,
+  // and asks once for a fresh URL — keyed on the src, so a refreshed one
+  // gets its own chance to load.
+  if (failedSrc === src) return <p className={styles.imageMissing}>The photograph could not be loaded just now.</p>
+  return (
+    <img
+      className={styles.image}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => {
+        setFailedSrc(src)
+        onError?.()
+      }}
+    />
+  )
 }
 
 /** A link, shown the way a label would print it: host and path, without the
@@ -472,6 +540,7 @@ function displayUrl(url: string): string {
  */
 function LinkCard({ url, body = '' }: { url: string; body?: string }) {
   const preview = useLinkPreview(url)
+  const [imageFailed, setImageFailed] = useState(false)
 
   // The plate already prints the body at reading size, and a link kept from
   // a share sheet *is* its own headline — the card underneath then repeated
@@ -496,7 +565,9 @@ function LinkCard({ url, body = '' }: { url: string; body?: string }) {
 
   return (
     <a className={styles.linkCard} href={url} target="_blank" rel="noopener noreferrer">
-      {preview.image && <img className={styles.linkCardImage} src={preview.image} alt="" loading="lazy" />}
+      {preview.image && !imageFailed && (
+        <img className={styles.linkCardImage} src={preview.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+      )}
       <span className={styles.linkCardBody}>
         {!echoesBody && <span className={styles.linkCardTitle}>{title || displayUrl(url)}</span>}
         {preview.description && <span className={styles.linkCardDesc}>{preview.description}</span>}

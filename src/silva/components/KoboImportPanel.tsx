@@ -257,7 +257,11 @@ export function KoboImportPanel({ store, existingKoboBookmarkIds, onImported, on
           onClick={() => fileInputRef.current?.click()}
         >
           <p>Drop your <code>KoboReader.sqlite</code> here, or click to choose it.</p>
-          <p className={styles.hint}>Nothing is uploaded — it's read entirely in this browser.</p>
+          <p className={styles.hint}>
+            Connect the Kobo to a computer by USB: the file is in its hidden <code>.kobo</code> folder (show hidden
+            files to see it). Your highlights come in as Nursery things, grouped by book, and ones already imported are
+            skipped. Nothing is uploaded — it's read entirely in this browser.
+          </p>
           <input
             ref={fileInputRef}
             type="file"

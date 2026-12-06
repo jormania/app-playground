@@ -11,30 +11,40 @@ a few are self-contained static HTML pages. Either way they run entirely in your
 
 | App | Tags | Entry file |
 | --- | --- | --- |
-| [WhereItWent](https://coneofcold.vercel.app/where-it-went-react.html) | finance · analytics · notion · react · vite | `where-it-went-react.html` |
-| [Click Deck](https://coneofcold.vercel.app/click-deck-react.html) | gaming · backlog · tracker · react · vite | `click-deck-react.html` |
-| [Loom](https://coneofcold.vercel.app/loom-react.html) | habits · planner · notion · react · vite | `loom-react.html` |
-| [Wanderlist](https://coneofcold.vercel.app/wanderlist-react.html) | travel · map · notion · react · vite | `wanderlist-react.html` |
-| [Yoru](https://coneofcold.vercel.app/yoru-react.html) | sleep · ambient · react · vite | `yoru-react.html` |
-| [Daily Stoic](https://coneofcold.vercel.app/daily-stoic-react.html) | mindfulness · writing · react · vite | `daily-stoic-react.html` |
-| [Law of the Day](https://coneofcold.vercel.app/law-of-the-day-react.html) | quiz · strategy · reading · react · vite | `law-of-the-day-react.html` |
-| [Tempo](https://coneofcold.vercel.app/tempo-react.html) | mindfulness · fitness · breathing · react · vite | `tempo-react.html` |
-| [Sol Odyssey](https://coneofcold.vercel.app/sol-odysseys-react.html) | habits · growth · tracker · notion | `sol-odysseys-react.html` |
-| [Touch Grass](https://coneofcold.vercel.app/touch-grass-react.html) | outdoor · react · vite | `touch-grass-react.html` |
-| [Journal of Delights](https://coneofcold.vercel.app/journal-of-delights-react.html) | mindfulness · writing · react · notion | `journal-of-delights-react.html` |
-| [Kettlebell Training](https://coneofcold.vercel.app/kettlebell-training-react.html) | fitness · svg · react · vite | `kettlebell-training-react.html` |
-| [Touch Grass · Original (v7, legacy)](https://coneofcold.vercel.app/touch-grass.html) | outdoor · ambient | `touch-grass.html` |
-| [Touch Grass · Thrive (legacy)](https://coneofcold.vercel.app/touch-grass-vio.html) | outdoor · mindfulness | `touch-grass-vio.html` |
-| [Touch Grass · Nora (legacy)](https://coneofcold.vercel.app/touch-grass-nora.html) | outdoor · kawaii | `touch-grass-nora.html` |
-| [Codex Alchymicus — KCD2](https://coneofcold.vercel.app/kcd2-codex-v3.html) | gaming | `kcd2-codex-v3.html` |
+| [InFlow](https://coneofcold.vercel.app/inflow-react.html) | money · notion | `inflow-react.html` |
+| [Mat Days](https://coneofcold.vercel.app/mat-days-react.html) | mindfulness · breathing · fitness · curation | `mat-days-react.html` |
+| [The Long Listen](https://coneofcold.vercel.app/long-listen-react.html) | music · curation · ai · notion | `long-listen-react.html` |
+| [KeyPath](https://coneofcold.vercel.app/keypath-react.html) | music · learning | `keypath-react.html` |
+| [Marquee](https://coneofcold.vercel.app/marquee-react.html) | events · notion | `marquee-react.html` |
+| [Radar-B](https://coneofcold.vercel.app/radar-b-react.html) | events · notion | `radar-b-react.html` |
+| [Silva](https://coneofcold.vercel.app/silva-react.html) | writing · notion | `silva-react.html` |
+| [Lexi5](https://coneofcold.vercel.app/lexi5-react.html) | puzzles | `lexi5-react.html` |
+| [Fit Check](https://coneofcold.vercel.app/fit-check-react.html) | curation · notion | `fit-check-react.html` |
+| [WhereItWent](https://coneofcold.vercel.app/where-it-went-react.html) | money · notion | `where-it-went-react.html` |
+| [Click Deck (legacy)](https://coneofcold.vercel.app/click-deck-react.html) | video games · notion | `click-deck-react.html` |
+| [Loom](https://coneofcold.vercel.app/loom-react.html) | productivity · notion | `loom-react.html` |
+| [Daily Stoic](https://coneofcold.vercel.app/daily-stoic-react.html) | mindfulness · writing · notion | `daily-stoic-react.html` |
+| [Wanderlist](https://coneofcold.vercel.app/wanderlist-react.html) | events · notion | `wanderlist-react.html` |
+| [Yoru](https://coneofcold.vercel.app/yoru-react.html) | mindfulness · breathing | `yoru-react.html` |
+| [Law of the Day](https://coneofcold.vercel.app/law-of-the-day-react.html) | learning · puzzles · ai | `law-of-the-day-react.html` |
+| [Tempo](https://coneofcold.vercel.app/tempo-react.html) | mindfulness · breathing · fitness · productivity | `tempo-react.html` |
+| [Sol Odyssey](https://coneofcold.vercel.app/sol-odysseys-react.html) | productivity · notion | `sol-odysseys-react.html` |
+| [Touch Grass (legacy)](https://coneofcold.vercel.app/touch-grass-react.html) | outdoor · ai | `touch-grass-react.html` |
+| [Journal of Delights (legacy)](https://coneofcold.vercel.app/journal-of-delights-react.html) | mindfulness · writing · notion | `journal-of-delights-react.html` |
+| [Kettlebell Training (legacy)](https://coneofcold.vercel.app/kettlebell-training-react.html) | fitness · learning | `kettlebell-training-react.html` |
+| [Touch Grass · Original (legacy)](https://coneofcold.vercel.app/touch-grass.html) | outdoor · ai | `touch-grass.html` |
+| [Touch Grass · Thrive (legacy)](https://coneofcold.vercel.app/touch-grass-vio.html) | mindfulness · outdoor · ai | `touch-grass-vio.html` |
+| [Touch Grass · Nora (legacy)](https://coneofcold.vercel.app/touch-grass-nora.html) | outdoor · ai | `touch-grass-nora.html` |
+| [Codex Alchymicus (legacy)](https://coneofcold.vercel.app/kcd-codex.html) | video games | `kcd-codex.html` |
 
 The "legacy" rows are older, design-locked apps kept live but not actively developed —
-see [`LEGACY.md`](LEGACY.md). All ten are registered in one place:
+see [`LEGACY.md`](LEGACY.md). Every app is registered in one place,
 [`src/apps-registry.js`](src/apps-registry.js), which feeds both `index.html`'s card
-grid and **[The Cabinet](CABINET.md)** — a dashboard at
+grid and **[The Cabinet](CABINET.md)**, a dashboard at
 [coneofcold.vercel.app/cabinet.html](https://coneofcold.vercel.app/cabinet.html)
-that lists all ten apps — trying to hand off to each of the six React+Vite apps'
-installed PWA, and a plain "Open" link for the four legacy static apps.
+that hands off to each React+Vite app's installed PWA and gives the static apps a
+plain "Open" link. Tags come from a closed list with written rules: see
+[CLAUDE.md, "App tags"](CLAUDE.md#app-tags).
 
 ---
 

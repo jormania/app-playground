@@ -50,12 +50,72 @@ export interface LinkPreview {
   /** Publication year only — a full ISO timestamp is precision no specimen
    *  label wants. Optional for the same reason as `author`. */
   publishedYear?: string | null
+  /** The site's own icon (api/_lib/linkPreview.js `pageFavicon`). Optional:
+   *  previews cached before it existed have none, and the card falls back to
+   *  a lettered mark. */
+  favicon?: string | null
+  /** Where the URL actually led, after redirects — a `share.google` link's
+   *  real site. Optional for the same reason. */
+  finalUrl?: string | null
   url: string
 }
+
+type PreviewListener = (url: string, preview: LinkPreview) => void
+const listeners = new Set<PreviewListener>()
+
+/** Called whenever a preview is fetched fresh, so a view holding a map of
+ *  many previews (the library's site facet) can fold the new one in without
+ *  every card reporting back up. Returns the unsubscribe. */
+export function onLinkPreview(listener: PreviewListener): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/**
+ * Whatever is already cached for these URLs — never a network request, and
+ * past-TTL entries included (a month-old preview is still the right site
+ * name for a facet). For whole-collection views: the site filter, search
+ * over page descriptions, "missing preview". The cards themselves still go
+ * through `getLinkPreview`, which fetches what is missing.
+ */
+export async function peekLinkPreviews(urls: Iterable<string>): Promise<Map<string, LinkPreview>> {
+  const out = new Map<string, LinkPreview>()
+  await Promise.all([...new Set(urls)].map(async (url) => {
+    try {
+      const cached = await get<CachedPreview>(cacheKey(url))
+      if (cached?.preview) out.set(url, cached.preview)
+    } catch {
+      // Nothing cached is the same as nothing known.
+    }
+  }))
+  return out
+}
+
+/**
+ * Which shape of preview the server returned when this entry was stored.
+ *
+ * Version 2 is the server that follows redirects itself and reports where
+ * they ended (`finalUrl`) and the site's `favicon`. Entries written before
+ * it carry neither, so a `share.google` link went on naming share.google as
+ * its site for up to `TTL_MS` after the server learned better. An entry
+ * from an older version is treated as expired: fetched again once, then
+ * cached as usual. Version 3 decodes numeric and double-encoded HTML
+ * entities, which version 2 left on screen as "&#8220;". Version 4 changes
+ * nothing on the server: version 3 asked the same URL as version 2, so the
+ * browser answered from its own day-long HTTP cache of the old reply and
+ * filed it as version 3. The version now rides in the request (`&v=`),
+ * so each bump asks the relay afresh.
+ */
+export const PREVIEW_CACHE_VERSION = 4
 
 interface CachedPreview {
   preview: LinkPreview
   fetchedAt: number
+  v?: number
+}
+
+function isFresh(cached: CachedPreview | undefined): cached is CachedPreview {
+  return Boolean(cached && cached.v === PREVIEW_CACHE_VERSION && Date.now() - cached.fetchedAt < TTL_MS)
 }
 
 const cacheKey = (url: string) => `${PREFIX}${url}`
@@ -75,7 +135,7 @@ export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
 
   try {
     const cached = await get<CachedPreview>(cacheKey(url))
-    if (cached && Date.now() - cached.fetchedAt < TTL_MS) return cached.preview
+    if (isFresh(cached)) return cached.preview
   } catch {
     // Falls through to a live fetch.
   }
@@ -91,15 +151,24 @@ export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
 async function fetchPreview(url: string): Promise<LinkPreview | null> {
   try {
     const preview = await previewQueue(async () => {
-      const res = await fetch(`/api/notion-photo-proxy?mode=link-preview&url=${encodeURIComponent(url)}`)
+      // `v` is ignored by the relay; it only keeps the browser's HTTP cache
+      // from answering a new version with an old version's reply.
+      const res = await fetch(`/api/notion-photo-proxy?mode=link-preview&url=${encodeURIComponent(url)}&v=${PREVIEW_CACHE_VERSION}`)
       // Thrown rather than returned so the queue can recognise a 429 or a
       // transient 5xx and try again — returning null here is what made a
       // rate-limited preview fail permanently.
       if (!res.ok) throw { status: res.status }
       return (await res.json()) as LinkPreview
     })
+    for (const listener of listeners) {
+      try {
+        listener(url, preview)
+      } catch {
+        // A listener's failure is its own.
+      }
+    }
     try {
-      await set(cacheKey(url), { preview, fetchedAt: Date.now() } satisfies CachedPreview)
+      await set(cacheKey(url), { preview, fetchedAt: Date.now(), v: PREVIEW_CACHE_VERSION } satisfies CachedPreview)
     } catch {
       // A full or unavailable IndexedDB just means this link re-fetches
       // next time — the preview itself is still shown this time.
@@ -109,6 +178,27 @@ async function fetchPreview(url: string): Promise<LinkPreview | null> {
     // Offline, blocked, or out of retries. A link with no preview is just a
     // link, exactly as it was before this existed.
     return null
+  }
+}
+
+/**
+ * Files a preview already in hand under another URL — the real address a
+ * shortened link was just rewritten to — so the card does not ask the relay
+ * about the same page twice, and tells the listeners as a fresh fetch would.
+ */
+export async function primeLinkPreview(url: string, preview: LinkPreview): Promise<void> {
+  if (!mayFetchPreview(url)) return
+  for (const listener of listeners) {
+    try {
+      listener(url, preview)
+    } catch {
+      // A listener's failure is its own.
+    }
+  }
+  try {
+    await set(cacheKey(url), { preview, fetchedAt: Date.now(), v: PREVIEW_CACHE_VERSION } satisfies CachedPreview)
+  } catch {
+    // Fetched normally next time.
   }
 }
 

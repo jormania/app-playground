@@ -17,11 +17,11 @@ export function escapeHtml(value) {
 
 // ── Tags ─────────────────────────────────────────────────────────────────────
 
-/** The filter row's tags: every tag in use, minus the stack tags, sorted.
- *  Stack tags (react/vite/notion) are already the card's "tech" line and barely
- *  narrow anything; they stay searchable and clickable from a card's own tags. */
-export function filterRowTags(apps, stackTags) {
-  return [...new Set(apps.flatMap((a) => a.tags || []))].filter((t) => !stackTags.has(t)).sort()
+/** The filter row's tags: the registry's closed list (TAGS), in its own order,
+ *  keeping only those some app actually carries. */
+export function filterRowTags(apps, tags) {
+  const used = new Set(apps.flatMap((a) => a.tags || []))
+  return Object.keys(tags).filter((t) => used.has(t))
 }
 
 /** Which tags the row shows: the first `count` while collapsed, plus the active
@@ -108,7 +108,7 @@ function slug(file) {
  * from appMarks.js. `isLatest` is the caller's APPS[0] check — the registry
  * keeps new apps at the top, so there is no flag to maintain.
  */
-export function renderCard(app, { activeTag = '', isLatest = false, catTags = new Set() } = {}) {
+export function renderCard(app, { activeTag = '', isLatest = false, tagRules = {} } = {}) {
   const id = `app-${slug(app.file)}`
   const { h, s } = appHue(app.iconBg)
   const href = `/${app.file}`
@@ -122,8 +122,9 @@ export function renderCard(app, { activeTag = '', isLatest = false, catTags = ne
   ].filter(Boolean).join('')
 
   const tags = (app.tags || []).map((t) => {
-    const cls = ['card-tag', catTags.has(t) ? 'is-cat' : '', t === activeTag ? 'is-active' : ''].filter(Boolean).join(' ')
-    return `<button type="button" class="${cls}" data-tag="${escapeHtml(t)}" aria-pressed="${t === activeTag}">${escapeHtml(t)}</button>`
+    const cls = t === activeTag ? 'card-tag is-active' : 'card-tag'
+    const rule = Object.hasOwn(tagRules, t) ? ` title="${escapeHtml(tagRules[t])}"` : ''
+    return `<button type="button" class="${cls}" data-tag="${escapeHtml(t)}" aria-pressed="${t === activeTag}"${rule}>${escapeHtml(t)}</button>`
   }).join('')
 
   const features = (app.features || []).length

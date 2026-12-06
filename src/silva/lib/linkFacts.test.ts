@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { linkTitlePatch, linkLocatorPatch, linkFactsPatch, linkSourceTitle } from './linkFacts'
+import {
+  linkTitlePatch, linkLocatorPatch, linkFactsPatch, linkSourceTitle, linkAddressPatch, shortLinksToResolve,
+} from './linkFacts'
 import type { Thing } from './notion'
 import type { LinkPreview } from './linkPreviewCache'
 
@@ -177,5 +179,59 @@ describe('linkSourceTitle', () => {
     expect(linkSourceTitle(thing(), null)).toBeNull()
     expect(linkSourceTitle(thing({ link: null }), preview())).toBeNull()
     expect(linkSourceTitle(thing(), preview({ siteName: '  ' }))).toBeNull()
+  })
+})
+
+const SHORT = 'https://share.google/rjnv6TNnVdcoRgV1b'
+const REAL = 'https://www.cbr.com/european-anime-movies/'
+
+describe('linkAddressPatch', () => {
+  const short = (over: Partial<Thing> = {}) => thing({ link: SHORT, body: 'My thoughts on it.', ...over })
+
+  it('stores the page a shortener led to', () => {
+    expect(linkAddressPatch(short(), preview({ url: SHORT, finalUrl: REAL }))).toEqual({ link: REAL })
+  })
+
+  it('leaves an ordinary link alone, even when the page redirected', () => {
+    expect(linkAddressPatch(thing(), preview({ finalUrl: 'https://nesslabs.com/jomo/' }))).toBeNull()
+  })
+
+  it('needs a destination that is a real, different web page', () => {
+    expect(linkAddressPatch(short(), preview({ finalUrl: null }))).toBeNull()
+    expect(linkAddressPatch(short(), preview({ finalUrl: SHORT }))).toBeNull()
+    expect(linkAddressPatch(short(), preview({ finalUrl: 'ftp://cbr.com/x' }))).toBeNull()
+    expect(linkAddressPatch(short(), preview({ finalUrl: 'https://bit.ly/abc' }))).toBeNull()
+    expect(linkAddressPatch(short(), null)).toBeNull()
+  })
+
+  it('refuses a destination the privacy rule would not let the relay fetch', () => {
+    expect(linkAddressPatch(short(), preview({ finalUrl: 'https://intranet/page' }))).toBeNull()
+    expect(linkAddressPatch(short(), preview({ finalUrl: 'https://example.com/r?token=abc' }))).toBeNull()
+  })
+
+  it("refuses Google's own page for a share link it would not forward", () => {
+    const interstitial = 'https://www.google.com/share.google?q=rjnv6TNnVdcoRgV1b'
+    expect(linkAddressPatch(short(), preview({ finalUrl: interstitial }))).toBeNull()
+  })
+
+  it('rides along in the keep-time patch, beside the title', () => {
+    expect(linkFactsPatch(short({ body: SHORT }), preview({ title: 'Best European anime', finalUrl: REAL }))).toEqual({
+      body: 'Best European anime',
+      link: REAL,
+    })
+  })
+})
+
+describe('shortLinksToResolve', () => {
+  it('picks live, non-draft things still stored as a shortener', () => {
+    const things = [
+      thing({ id: 'a', link: SHORT }),
+      thing({ id: 'b' }),
+      thing({ id: 'c', link: SHORT, state: 'Released' }),
+      thing({ id: 'draft-1', link: SHORT }),
+      thing({ id: 'e', link: null, kind: 'Fragment' }),
+      thing({ id: 'f', link: 'https://t.co/xyz', state: 'Understory' }),
+    ]
+    expect(shortLinksToResolve(things, (id) => id.startsWith('draft-')).map((t) => t.id)).toEqual(['a', 'f'])
   })
 })

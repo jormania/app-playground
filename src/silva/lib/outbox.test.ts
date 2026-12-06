@@ -98,3 +98,27 @@ describe('the queue', () => {
     }
   })
 })
+
+describe('landedCopy', () => {
+  const capture = { id: 'silva-draft-1', body: 'Overheard on the tram', locator: '', sourceInput: '', sourceId: null, link: null, kind: null, encountered: '2026-12-01', queuedAt: 1 }
+  const row = (over: Record<string, unknown> = {}) => ({ id: 'notion-1', body: 'Overheard on the tram', link: null, encountered: '2026-12-01', state: 'Understory', ...over })
+  const local = (id: string) => id.startsWith('silva-draft-')
+
+  it('finds the row an interrupted drain already created', async () => {
+    const { landedCopy } = await import('./outbox')
+    expect(landedCopy(capture, [row()], local)?.id).toBe('notion-1')
+  })
+
+  it('ignores the draft itself and other local-only rows', async () => {
+    const { landedCopy } = await import('./outbox')
+    expect(landedCopy(capture, [row({ id: 'silva-draft-1' }), row({ id: 'silva-draft-2' })], local)).toBeNull()
+  })
+
+  it('does not match on different words, link, day or a row already decided', async () => {
+    const { landedCopy } = await import('./outbox')
+    expect(landedCopy(capture, [row({ body: 'Overheard on a tram' })], local)).toBeNull()
+    expect(landedCopy(capture, [row({ link: 'https://x.dev' })], local)).toBeNull()
+    expect(landedCopy(capture, [row({ encountered: '2026-12-02' })], local)).toBeNull()
+    expect(landedCopy(capture, [row({ state: 'Kept' })], local)).toBeNull()
+  })
+})

@@ -24,13 +24,21 @@
 // its own guards: an SSRF hostname check, a request timeout, and a bounded
 // read so a huge or slow page can't tie up the function.
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
-import { isPrivateHost, emptyPreview, parsePreview } from './_lib/linkPreview.js'
+import { lookup as dnsLookup } from 'node:dns/promises'
+import { assertPublicHost, isPrivateHost, emptyPreview, parsePreview } from './_lib/linkPreview.js'
 
 const ALLOWED_HOSTS = [/^prod-files-secure\.s3\.[a-z0-9-]+\.amazonaws\.com$/, /(^|\.)notion-static\.com$/]
 const MAX_BYTES = 8 * 1024 * 1024 // matches the client-side resize cap (photo.js) plus headroom
 
 const MAX_HTML_BYTES = 300 * 1024 // a page's <head> is always well inside this
 const FETCH_TIMEOUT_MS = 6000
+// Enough for http→https plus a canonical-host hop plus a shortener
+// (share.google, t.co) — and few enough that a loop gives up quickly.
+const MAX_REDIRECTS = 5
+// Cached by the browser for a day: the client keeps its own month-long copy
+// in IndexedDB (src/silva/lib/linkPreviewCache.ts), so this only spares a
+// repeat fetch inside one session. `private` — never a shared cache.
+const PREVIEW_CACHE_CONTROL = 'private, max-age=86400'
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -107,39 +115,68 @@ async function handleLinkPreview(req, res) {
     res.status(400).json({ message: 'Only http(s) links can be previewed.' })
     return
   }
-  if (isPrivateHost(parsed.hostname)) {
-    res.status(400).json({ message: 'That host cannot be previewed.' })
-    return
-  }
-
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  res.setHeader?.('Cache-Control', PREVIEW_CACHE_CONTROL)
 
   try {
-    const upstream = await fetch(parsed, {
-      signal: controller.signal,
-      redirect: 'follow',
-      headers: {
-        // Some sites serve a stripped page (or block outright) with no UA.
-        'User-Agent': 'Mozilla/5.0 (compatible; SilvaLinkPreview/1.0; +https://coneofcold.vercel.app)',
-        Accept: 'text/html,application/xhtml+xml',
-      },
-    })
+    // Refused before any request leaves: a private name or literal is a
+    // 400, which is how the client knows not to retry it.
+    if (isPrivateHost(parsed.hostname)) {
+      res.status(400).json({ message: 'That host cannot be previewed.' })
+      return
+    }
+
+    let current = parsed
+    let upstream = null
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      // Every hop, the first included, is resolved and checked — a public
+      // page that 302s to 169.254.169.254 is the hole `redirect: 'follow'`
+      // left open. A failed check ends in an empty preview, like any other
+      // page with nothing to show.
+      await assertPublicHost(current.hostname, dnsLookup)
+      upstream = await fetch(current, {
+        signal: controller.signal,
+        redirect: 'manual',
+        headers: {
+          // Some sites serve a stripped page (or block outright) with no UA.
+          'User-Agent': 'Mozilla/5.0 (compatible; SilvaLinkPreview/1.0; +https://coneofcold.vercel.app)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+      })
+      const location = upstream.status >= 300 && upstream.status < 400 ? upstream.headers.get('location') : null
+      if (!location) break
+      await upstream.body?.cancel().catch(() => {})
+      const next = new URL(location, current)
+      if (next.protocol !== 'https:' && next.protocol !== 'http:') throw new Error('bad redirect scheme')
+      if (next.username || next.password) throw new Error('credential in redirect')
+      current = next
+      upstream = null
+    }
+    if (!upstream) throw new Error('too many redirects')
+
     if (!upstream.ok) {
       res.status(200).json(emptyPreview(parsed))
       return
     }
     const contentType = upstream.headers.get('content-type') || ''
     if (!contentType.includes('text/html') && !contentType.includes('xhtml')) {
+      await upstream.body?.cancel().catch(() => {})
       res.status(200).json(emptyPreview(parsed))
       return
     }
 
     const html = await readBounded(upstream, MAX_HTML_BYTES)
-    res.status(200).json(parsePreview(html, parsed))
+    // Parsed against the page that actually answered, so relative images and
+    // icons resolve correctly after a redirect — and a shortener's preview
+    // names the real site. `url` stays the one that was asked about, which
+    // is the key the client caches under.
+    const preview = parsePreview(html, current)
+    res.status(200).json({ ...preview, url: parsed.href, finalUrl: current.href })
   } catch {
-    // A slow, unreachable, or blocking host is exactly as unremarkable as a
-    // link with no preview — Silva just shows the plain link either way.
+    // A slow, unreachable, blocking or refused host is exactly as
+    // unremarkable as a link with no preview — Silva just shows the plain
+    // link either way.
     res.status(200).json(emptyPreview(parsed))
   } finally {
     clearTimeout(timer)
@@ -163,6 +200,7 @@ async function readBounded(response, maxBytes) {
       received += value.byteLength
       text += decoder.decode(value, { stream: true })
     }
+    text += decoder.decode()
   } finally {
     await reader.cancel().catch(() => {})
   }

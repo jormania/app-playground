@@ -116,7 +116,7 @@ export function TodaysWalk({ things, seen, renderThing, vectorsById }: TodaysWal
     return (
       <section className={styles.doneWrap}>
         <p className={styles.doneText}>
-          This walk is done for now. The forest is below, and there's more whenever you're ready.
+          This walk is done for now. The rest of the forest is there whenever you're ready.
         </p>
       </section>
     )
@@ -131,6 +131,10 @@ export function TodaysWalk({ things, seen, renderThing, vectorsById }: TodaysWal
         <span className={styles.eyebrow}>The walk</span>
         <span className={styles.position}>{index + 1} of {walkNow.length}</span>
       </div>
+      <p className={styles.note}>
+        A few kept things you haven't looked at in a while, the same ones all day and new ones tomorrow.
+        Onward to the next; end it whenever you like.
+      </p>
 
       {renderThing(current)}
 

@@ -52,7 +52,29 @@ export interface Thing {
    * older demo snapshot); `seasonStart` falls back to `encountered` then.
    */
   arrived: string | null
+  /**
+   * Lightweight retrieval labels — practical, cross-cutting, yours ("to
+   * cook", "Romanian", "for Nora"). Deliberately not loci: a locus is an
+   * intellectual clearing named after the fact; a tag is a handle for
+   * finding. Read from an optional `Tags` multi-select; `[]` when the
+   * database has no such property, which is every database created before
+   * it was proposed (SILVA.md, "Tags and favourites").
+   */
+  tags?: string[]
+  /** Marked by you as one to keep close. Optional `Favourite` checkbox;
+   *  false when the property does not exist. Never set by the app. */
+  favourite?: boolean
 }
+
+/** The optional Things properties, which a database may or may not have.
+ *  Silva reads them when present and only ever writes one the live
+ *  database actually has (App.tsx asks `SilvaStore.thingCapabilities`). */
+export interface ThingCapabilities {
+  tags: boolean
+  favourite?: boolean
+}
+
+export const NO_OPTIONAL_PROPERTIES: ThingCapabilities = { tags: false, favourite: false }
 
 interface NotionRichTextRun {
   plain_text?: string
@@ -125,11 +147,46 @@ export function toThing(page: NotionPage): Thing {
     link: (get('Link')?.url as string | null) || null,
     koboBookmarkId: plainText(get('Kobo Bookmark ID')?.rich_text) || null,
     arrived: (page?.created_time || '').slice(0, 10) || null,
+    tags: multiSelectNames(get('Tags')?.multi_select),
+    favourite: get('Favourite')?.checkbox === true,
   }
 }
 
+function multiSelectNames(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.map((o) => (o as { name?: string })?.name?.trim() || '').filter(Boolean)
+    : []
+}
+
+/** Notion forbids commas in a multi-select option and caps a name at 100
+ *  characters; a tag is a short handle, so it is tidied rather than refused. */
+export function cleanTag(tag: string): string {
+  return String(tag || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100)
+}
+
+/** A tag list as stored: cleaned, empties dropped, duplicates (ignoring
+ *  case) folded into their first spelling. */
+export function cleanTags(tags: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of tags) {
+    const tag = cleanTag(raw)
+    const key = tag.toLowerCase()
+    if (!tag || seen.has(key)) continue
+    seen.add(key)
+    out.push(tag)
+  }
+  return out
+}
+
 /** Full Notion property payload for a thing. Used both for a create (full
- *  object) and, pruned by `patchProps`, for an update. */
+ *  object) and, pruned by `patchProps`, for an update.
+ *
+ *  `Tags` and `Favourite` are left out: they are optional properties a
+ *  database may not have, and naming one Notion does not know fails the
+ *  whole write. Nothing sets them at capture anyway — they only ever reach
+ *  Notion through `patchProps`, from an explicit edit, and only when the
+ *  database has them. */
 export function toNotionThingProps(thing: Partial<Thing>) {
   const t = thing
   return {
@@ -163,6 +220,12 @@ const FIELD_TO_PROP: Record<string, string> = {
   koboBookmarkId: 'Kobo Bookmark ID',
 }
 
+/** The optional properties, written only when present on a patch. */
+const OPTIONAL_FIELD_TO_PROP: Record<string, string> = {
+  tags: 'Tags',
+  favourite: 'Favourite',
+}
+
 /** Prunes `toNotionThingProps` down to only the fields present on `patch` —
  *  so a caller that only sets `state`/`kept` never re-sends (and so never
  *  clobbers) `Body` or any other untouched field. */
@@ -174,5 +237,23 @@ export function patchProps(patch: Partial<Thing>): Record<string, unknown> {
       out[prop] = full[prop as keyof typeof full]
     }
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'tags')) {
+    out[OPTIONAL_FIELD_TO_PROP.tags] = { multi_select: cleanTags(patch.tags ?? []).map((name) => ({ name })) }
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'favourite')) {
+    out[OPTIONAL_FIELD_TO_PROP.favourite] = { checkbox: Boolean(patch.favourite) }
+  }
   return out
+}
+
+/** Which optional properties a Things database schema carries — read from
+ *  the `properties` of a `GET databases/{id}` response, checking the type as
+ *  well as the name, so a `Tags` created as plain text is not mistaken for
+ *  the multi-select Silva writes. */
+export function capabilitiesFromSchema(properties: unknown): ThingCapabilities {
+  const props = (properties && typeof properties === 'object' ? properties : {}) as Record<string, { type?: string }>
+  return {
+    tags: props.Tags?.type === 'multi_select',
+    favourite: props.Favourite?.type === 'checkbox',
+  }
 }

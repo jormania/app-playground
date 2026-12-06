@@ -190,6 +190,9 @@ export function UndergroundGraph({ things, loci, paths, vectorsById }: Undergrou
         })}
       </svg>
 
+      {/* The dots are controls, and nothing about a dot says so. */}
+      {!selectedThing && <p className={styles.caption}>Each dot is a kept thing, gathered by its clearing. Tap one to read it and light up the paths it is on.</p>}
+
       {selectedThing && (
         <div className={styles.panel}>
           {selectedThing.kind && <p className={styles.panelKind}>{selectedThing.kind}</p>}

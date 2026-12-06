@@ -414,7 +414,7 @@ function LocusDetail({
       <ConfirmModal
         isOpen={confirmingDissolve}
         title="Dissolve this clearing"
-        message={`"${locus.name}" will be dissolved. Nothing is lost — the things in it stay exactly where they are, just with no locus.`}
+        message={`"${locus.name}" will be dissolved. Nothing is lost — the things in it stay exactly where they are, just in no clearing.`}
         confirmText="Dissolve"
         variant="danger"
         onCancel={() => setConfirmingDissolve(false)}

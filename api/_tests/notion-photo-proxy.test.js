@@ -12,6 +12,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import handler from '../notion-photo-proxy.js'
 
+// Every hop of a preview is resolved and checked (api/_lib/linkPreview.js's
+// assertPublicHost), so DNS is stubbed: public by default, overridable per test.
+const dnsMock = vi.hoisted(() => ({ lookup: null }))
+vi.mock('node:dns/promises', () => ({
+  lookup: (...args) => dnsMock.lookup(...args),
+}))
+
 function makeRes() {
   const res = { statusCode: null, body: null, headers: {} }
   res.status = (code) => { res.statusCode = code; return res }
@@ -45,6 +52,7 @@ beforeEach(() => {
     headers: { 'content-type': 'image/jpeg' },
   }))
   vi.stubGlobal('fetch', fetchMock)
+  dnsMock.lookup = vi.fn(async () => [{ address: '93.184.215.14', family: 4 }])
 })
 afterEach(() => { vi.unstubAllGlobals() })
 
@@ -157,6 +165,7 @@ describe('mode=link-preview', () => {
     siteName: 'example.com',
     author: null,
     publishedYear: null,
+    favicon: null,
     url: PAGE,
   }
 
@@ -181,6 +190,14 @@ describe('mode=link-preview', () => {
     'http://169.254.169.254/latest/meta-data/',
     'http://printer.local/',
     'http://[::1]/',
+    'http://2130706433/',
+    'http://0x7f.0.0.1/',
+    'http://[::ffff:127.0.0.1]/',
+    'http://[::ffff:169.254.169.254]/',
+    'http://100.64.0.1/',
+    'http://0.0.0.0/',
+    'http://intranet/',
+    'http://metadata.google.internal/',
   ])('refuses the private host in %s with 400 and never fetches it', async (url) => {
     const res = await preview(url)
     expect(res.statusCode).toBe(400)
@@ -194,12 +211,12 @@ describe('mode=link-preview', () => {
     expect(res.body.title).toBe('Plain')
   })
 
-  it('fetches with a browser-ish UA, an HTML Accept, redirects followed and an abort signal', async () => {
+  it('fetches with a browser-ish UA, an HTML Accept, redirects handled by hand and an abort signal', async () => {
     fetchMock.mockImplementation(async () => html('<title>T</title>'))
     await preview(PAGE)
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toBe(PAGE)
-    expect(init.redirect).toBe('follow')
+    expect(init.redirect).toBe('manual')
     expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(init.headers['User-Agent']).toMatch(/SilvaLinkPreview/)
     expect(init.headers.Accept).toMatch(/text\/html/)
@@ -286,5 +303,83 @@ describe('mode=link-preview', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  describe('redirects and DNS', () => {
+    const redirect = (location, status = 302) => new Response(null, { status, headers: { location } })
+
+    it('refuses a public name that resolves to a private address, without fetching', async () => {
+      dnsMock.lookup = vi.fn(async () => [{ address: '127.0.0.1', family: 4 }])
+      const res = await preview(PAGE)
+      expect(res.statusCode).toBe(200)
+      expect(res.body.title).toBeNull()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('refuses when any one of several answers is private', async () => {
+      dnsMock.lookup = vi.fn(async () => [
+        { address: '93.184.215.14', family: 4 },
+        { address: 'fd00::1', family: 6 },
+      ])
+      await preview(PAGE)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('treats a DNS failure as an empty preview', async () => {
+      dnsMock.lookup = vi.fn(async () => { throw new Error('ENOTFOUND') })
+      const res = await preview(PAGE)
+      expect(res.statusCode).toBe(200)
+      expect(res.body.title).toBeNull()
+    })
+
+    it('follows a redirect to a public page and parses that page', async () => {
+      fetchMock
+        .mockImplementationOnce(async () => redirect('https://www.example.org/real'))
+        .mockImplementationOnce(async () => html('<title>Real</title><link rel="icon" href="/i.png">'))
+      const res = await preview('https://share.example.com/x')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(String(fetchMock.mock.calls[1][0])).toBe('https://www.example.org/real')
+      expect(res.body.title).toBe('Real')
+      expect(res.body.url).toBe('https://share.example.com/x')
+      expect(res.body.finalUrl).toBe('https://www.example.org/real')
+      expect(res.body.favicon).toBe('https://www.example.org/i.png')
+    })
+
+    it.each([
+      'http://127.0.0.1/admin',
+      'http://169.254.169.254/latest/meta-data/',
+      'http://[::1]/',
+      'http://[::ffff:10.0.0.1]/',
+      'http://localhost:3000/',
+      'file:///etc/passwd',
+      'https://user:pass@example.org/',
+    ])('never follows a redirect to %s', async (location) => {
+      fetchMock.mockImplementationOnce(async () => redirect(location))
+      const res = await preview(PAGE)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(res.statusCode).toBe(200)
+      expect(res.body.title).toBeNull()
+    })
+
+    it('re-resolves every hop, so a redirect to a name pointing inside is refused', async () => {
+      dnsMock.lookup = vi.fn(async (host) => [{ address: host === 'evil.example' ? '10.1.2.3' : '93.184.215.14', family: 4 }])
+      fetchMock.mockImplementationOnce(async () => redirect('https://evil.example/'))
+      const res = await preview(PAGE)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(res.body.title).toBeNull()
+    })
+
+    it('gives up after five redirects', async () => {
+      fetchMock.mockImplementation(async () => redirect('https://example.com/loop'))
+      const res = await preview(PAGE)
+      expect(fetchMock).toHaveBeenCalledTimes(6)
+      expect(res.body.title).toBeNull()
+    })
+
+    it('marks the answer privately cacheable', async () => {
+      fetchMock.mockImplementation(async () => html('<title>T</title>'))
+      const res = await preview(PAGE)
+      expect(res.headers['Cache-Control']).toBe('private, max-age=86400')
+    })
   })
 })

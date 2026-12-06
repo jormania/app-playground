@@ -28,6 +28,8 @@
 import type { Thing } from './notion'
 import type { LinkPreview } from './linkPreviewCache'
 import { isBareUrl } from './kindInference'
+import { hostOf, isShortener } from './library'
+import { mayFetchPreview } from './linkPrivacy'
 
 /** Past this, it isn't a headline. */
 const MAX_TITLE_LENGTH = 200
@@ -121,8 +123,58 @@ export function linkLocatorPatch(thing: Thing, preview: LinkPreview | null): Par
  * Everything a kept link takes from its own page, in one patch — or null
  * when the page had nothing to offer that this thing didn't already have.
  */
+/**
+ * The page a shortener points at, in place of the shortener itself.
+ *
+ * `share.google/…`, `t.co/…` and their kind are a forwarding address, not a
+ * place: they hide the site from you and from the "more from this site"
+ * facet, and they are one more server between the link and the page — when
+ * the shortener retires (goo.gl did), every link through it dies with it,
+ * page intact or not. The preview relay already follows the redirect and
+ * reports where it ended (`finalUrl`), so the real address is stored instead.
+ *
+ * Only ever this one swap: the link must be on a known shortener, the
+ * destination must be an ordinary web page that is not another shortener
+ * and that the privacy rule would let the relay fetch (lib/linkPrivacy.ts),
+ * and it must actually differ. Anything less leaves the link as it was —
+ * Google's own interstitial for an unresolvable share.google link is on
+ * google.com, not a shortener, so that case is refused separately below.
+ */
+export function linkAddressPatch(thing: Thing, preview: LinkPreview | null): Partial<Thing> | null {
+  if (!preview || !thing.link) return null
+  if (!isShortener(hostOf(thing.link))) return null
+
+  const finalUrl = String(preview.finalUrl || '').trim()
+  if (!finalUrl || finalUrl === thing.link) return null
+  if (!/^https?:\/\//i.test(finalUrl)) return null
+  if (!mayFetchPreview(finalUrl)) return null
+
+  const host = hostOf(finalUrl)
+  if (!host || isShortener(host)) return null
+  // share.google answers a link it cannot (or will not) forward with a page
+  // of its own at google.com/share.google?q=… — a dead end, not the page.
+  if (/(^|\.)google\.[a-z.]+$/.test(host) && /share\.google/i.test(finalUrl)) return null
+
+  return { link: finalUrl }
+}
+
+/**
+ * The things whose stored link is still a shortener and that are worth
+ * resolving: in the collection (not Released), and already in Notion (a
+ * draft id has no row to write to yet).
+ */
+export function shortLinksToResolve(things: Thing[], isDraft: (id: string) => boolean): Thing[] {
+  return things.filter(
+    (t) => t.state !== 'Released' && Boolean(t.link) && !isDraft(t.id) && isShortener(hostOf(t.link)),
+  )
+}
+
 export function linkFactsPatch(thing: Thing, preview: LinkPreview | null): Partial<Thing> | null {
-  const patch = { ...linkTitlePatch(thing, preview), ...linkLocatorPatch(thing, preview) }
+  const patch = {
+    ...linkTitlePatch(thing, preview),
+    ...linkLocatorPatch(thing, preview),
+    ...linkAddressPatch(thing, preview),
+  }
   return Object.keys(patch).length > 0 ? patch : null
 }
 

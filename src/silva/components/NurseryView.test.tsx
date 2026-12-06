@@ -42,6 +42,11 @@ function arrival(id: string, encounteredDaysAgo: number, over: Partial<Thing> = 
   }
 }
 
+/** The opacity the season gives a row's capture. */
+function fadeOf(row: HTMLElement): string {
+  return (row.querySelector('[style*="opacity"]') as HTMLElement | null)?.style.opacity ?? ''
+}
+
 describe('NurseryView', () => {
   it('names what lives here and the act that fills it when empty', () => {
     render(<NurseryView things={[]} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} />)
@@ -183,8 +188,10 @@ describe('NurseryView', () => {
   it('shows the season as opacity, never as visible text', () => {
     render(<NurseryView things={[arrival('a', 45)]} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} seasonDays={90} />)
     const row = screen.getByRole('listitem')
-    // Halfway through a 90-day season: 0.4 + 0.5 * 0.6 = 0.7
-    expect(Number(row.style.opacity)).toBeCloseTo(0.7, 1)
+    // Halfway through a 90-day season: 0.4 + 0.5 * 0.6 = 0.7 — on the
+    // capture itself, not on the row, whose buttons must never look disabled.
+    expect(Number(fadeOf(row))).toBeCloseTo(0.7, 1)
+    expect(row.style.opacity).toBe('')
 
     // No rendered text anywhere in the row states the count — the season is
     // carried by opacity plus the accessible name of a graphic bar.
@@ -198,9 +205,9 @@ describe('NurseryView', () => {
     const { rerender } = render(
       <NurseryView things={[arrival('a', 1)]} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} seasonDays={90} />,
     )
-    const fresh = Number(screen.getByRole('listitem').style.opacity)
+    const fresh = Number(fadeOf(screen.getByRole('listitem')))
     rerender(<NurseryView things={[arrival('a', 85)]} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} seasonDays={90} />)
-    expect(Number(screen.getByRole('listitem').style.opacity)).toBeLessThan(fresh)
+    expect(Number(fadeOf(screen.getByRole('listitem')))).toBeLessThan(fresh)
   })
 
   // …but the fact itself is still available to anyone who can't perceive an
@@ -439,5 +446,14 @@ describe('NurseryView — a capture still on this device', () => {
       />,
     )
     expect(screen.queryByText('on this device only')).toBeNull()
+  })
+})
+
+describe('NurseryView explains its buttons', () => {
+  it('says what Keep, Release and Delete do, and how long the season is', () => {
+    render(<NurseryView things={[arrival('a', 3)]} seasonDays={90} onKeep={vi.fn()} onRelease={vi.fn()} onDelete={vi.fn()} />)
+    const intro = screen.getByText(/Captures wait here for 90 days/)
+    expect(intro.textContent).toMatch(/Release lets it go, and you can undo it/)
+    expect(intro.textContent).toMatch(/Delete removes it entirely/)
   })
 })
