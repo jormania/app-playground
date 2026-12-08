@@ -269,8 +269,11 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 /* text floats over the lower half of the art; anchored to the bottom so the
-   primary button lands at the same height on every face */
+   primary button lands at the same height on every face. Its type scales with
+   the card (every size on the face is in em), so a bigger card means bigger
+   words, not more empty sky */
 .tg-card-content {
+  font-size: 16px;
   position: relative;
   z-index: 1;
   margin-top: auto;
@@ -323,7 +326,7 @@ button { -webkit-tap-highlight-color: transparent; }
    =================================================================== */
 .tg-card-content h1 {
   font-family: var(--tg-serif);
-  font-size: 1.5rem;
+  font-size: 1.5em;
   font-weight: 600;
   line-height: 1.18;
   color: var(--tg-cream-ink);
@@ -341,7 +344,7 @@ button { -webkit-tap-highlight-color: transparent; }
   padding: 10px 24px;
   margin-top: 4px;
   font-family: var(--tg-mono);
-  font-size: 0.86rem;
+  font-size: 0.86em;
   font-weight: 600;
   font-variant: small-caps;
   letter-spacing: 0.07em;
@@ -361,7 +364,7 @@ button { -webkit-tap-highlight-color: transparent; }
   min-height: 44px;
   padding: 8px 10px;
   font-family: var(--tg-mono);
-  font-size: 0.78rem;
+  font-size: 0.78em;
   font-variant: small-caps;
   letter-spacing: 0.05em;
   color: var(--tg-cream-soft);
@@ -374,22 +377,22 @@ button { -webkit-tap-highlight-color: transparent; }
 .tg-footnote {
   font-family: var(--tg-serif);
   font-style: italic;
-  font-size: 0.8rem;
+  font-size: 0.8em;
   line-height: 1.45;
   opacity: 0.82;
   margin: 2px 0 14px;
 }
 
 /* ---- Threshold ---- */
-.tg-invite { font-size: 1.62rem; }
+.tg-invite { font-size: 1.62em; }
 .tg-tagline {
   font-family: var(--tg-serif);
-  font-size: 1rem;
+  font-size: 1em;
   line-height: 1.5;
   margin-bottom: 14px;
 }
 .tg-moment {
-  font-size: 0.76rem;
+  font-size: 0.76em;
   font-variant: small-caps;
   letter-spacing: 0.04em;
   line-height: 1.6;
@@ -403,7 +406,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .tg-tf {
   margin-bottom: 14px;
   font-family: var(--tg-mono);
-  font-size: 0.74rem;
+  font-size: 0.8em;
   letter-spacing: 0.03em;
   line-height: 1.55;
   font-variant: small-caps;
@@ -414,24 +417,24 @@ button { -webkit-tap-highlight-color: transparent; }
 .tg-tf-head {
   font-family: var(--tg-serif);
   font-style: italic;
-  font-size: 0.86rem;
+  font-size: 1.15em;
   letter-spacing: 0.01em;
   color: var(--tg-gold);
   margin-bottom: 4px;
   font-variant: normal;
 }
-.tg-tf-eyebrow { font-size: 0.8rem; line-height: 1.35; }
+.tg-tf-eyebrow { font-size: 1.075em; line-height: 1.35; }
 .tg-tf-row { display: flex; align-items: center; gap: 7px; }
 .tg-tf-row > span { min-width: 0; }
 .tg-nowrap { white-space: nowrap; }
 /* small-caps blows digits up larger than the words; trim them back */
 .tg-time { font-size: 0.86em; font-variant: normal; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
-.tg-tf-glyph { width: 16px; height: 16px; flex: 0 0 auto; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
-.tg-tf-arcs { display: flex; justify-content: space-between; align-items: flex-start; }
+.tg-tf-glyph { width: 1.3em; height: 1.3em; flex: 0 0 auto; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
+.tg-tf-arcs { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .tg-tf-arc-col { display: flex; flex-direction: column; align-items: center; }
-.tg-tf-arc-title { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--tg-gold); margin-bottom: 1px; }
-.tg-tf-arcsvg { display: block; width: 102px; height: 54px; color: #f1ecdc; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
-.tg-tf-arc-cap { font-size: 0.6rem; letter-spacing: 0.02em; line-height: 1.5; text-align: center; white-space: nowrap; margin-top: 1px; }
+.tg-tf-arc-title { font-size: 0.8em; letter-spacing: 0.1em; color: var(--tg-gold); margin-bottom: 1px; }
+.tg-tf-arcsvg { display: block; width: 8em; height: 4.2em; color: #f1ecdc; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.tg-tf-arc-cap { font-size: 0.82em; letter-spacing: 0; line-height: 1.5; text-align: center; white-space: nowrap; margin-top: 1px; }
 
 /* ---- the sweep under a heading while words are in flight ---- */
 .tg-loading {
@@ -460,14 +463,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .tg-elapsed { display: flex; flex-direction: column; margin-bottom: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
 .tg-elapsed-label,
 .tg-elapsed-since {
-  font-size: 0.74rem;
+  font-size: 0.74em;
   font-variant: small-caps;
   letter-spacing: 0.06em;
   opacity: 0.85;
 }
 .tg-elapsed-figure {
   font-family: var(--tg-serif);
-  font-size: 2.05rem;
+  font-size: 2.05em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--tg-cream-ink);
@@ -476,36 +479,36 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .tg-golden-whisper {
   font-variant: small-caps; letter-spacing: 0.04em;
-  font-size: 0.8rem; color: #e7c24a; margin-bottom: 14px;
+  font-size: 0.8em; color: #e7c24a; margin-bottom: 14px;
 }
 .tg-wander { margin-bottom: 18px; }
 .tg-wander-head {
-  font-size: 0.68rem; letter-spacing: 0.16em; font-variant: small-caps;
+  font-size: 0.68em; letter-spacing: 0.16em; font-variant: small-caps;
   color: var(--tg-gold); margin-bottom: 5px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 .tg-wander-text {
   font-family: var(--tg-serif);
-  font-style: italic; font-size: 1rem; line-height: 1.5; color: var(--tg-cream-soft);
+  font-style: italic; font-size: 1em; line-height: 1.5; color: var(--tg-cream-soft);
   animation: tgFade 1.4s ease both;
 }
 
 /* ---- Discovery (and a re-read relic) ---- */
 .tg-find-eyebrow {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  font-size: 0.76rem;
+  font-size: 0.76em;
   font-variant: small-caps;
   letter-spacing: 0.07em;
   margin-bottom: 8px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
-.tg-sigil { width: 14px; height: 14px; flex: 0 0 auto; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5)); }
+.tg-sigil { width: 1.15em; height: 1.15em; flex: 0 0 auto; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5)); }
 .tg-find-tier { font-weight: 600; }
 .tg-find-dot { opacity: 0.6; }
-.tg-card-content h1.tg-find-name { font-size: 1.55rem; margin-bottom: 10px; }
+.tg-card-content h1.tg-find-name { font-size: 1.55em; margin-bottom: 10px; }
 .tg-find-desc {
   font-family: var(--tg-serif);
-  font-size: 1.02rem;
+  font-size: 1.02em;
   line-height: 1.55;
   margin-bottom: 16px;
   color: #f2ecda;
@@ -513,17 +516,17 @@ button { -webkit-tap-highlight-color: transparent; }
 /* the reveal: sigil, name, then the words, each settling in turn */
 .tg-reveal { animation: tgRise 0.9s var(--tg-ease) both; animation-delay: var(--tg-delay, 0ms); }
 
-.tg-relic-read .tg-find-desc { font-size: 1.04rem; }
+.tg-relic-read .tg-find-desc { font-size: 1.04em; }
 .tg-relic-when {
   font-family: var(--tg-serif);
   font-style: italic;
-  font-size: 0.82rem;
+  font-size: 0.82em;
   line-height: 1.5;
   opacity: 0.85;
   margin-bottom: 6px;
 }
 .tg-relic-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px 6px; }
-.tg-relic-count { font-size: 0.72rem; font-variant: small-caps; letter-spacing: 0.06em; opacity: 0.8; }
+.tg-relic-count { font-size: 0.72em; font-variant: small-caps; letter-spacing: 0.06em; opacity: 0.8; }
 
 /* the whole card, for a long read over the art (a re-read relic) */
 .tg-card-content.tg-full {
@@ -538,6 +541,30 @@ button { -webkit-tap-highlight-color: transparent; }
   background: linear-gradient(to bottom, rgba(8, 12, 18, 0.35) 0%, rgba(8, 12, 18, 0.72) 45%, rgba(8, 12, 18, 0.8) 100%);
 }
 .tg-card-content.tg-full > * { flex: 0 0 auto; }
+
+/* the card is the container its type is measured against */
+.tg-card { container-type: inline-size; }
+@supports (width: 1cqi) {
+  .tg-card-content { font-size: clamp(16px, 5.7cqi, 20px); }
+}
+
+/* The Threshold spreads over everything below the sun or moon (whose halo ends
+   about 27% down the card): the sky reading sits up under it, the invitation
+   and the button stay at the foot. Whatever space is left is shared, a third
+   above the reading and two thirds before the invitation, so neither end of the
+   card is left bare. Too much for the space, and it scrolls as before. */
+.tg-card-content:has(> .tg-threshold) {
+  flex: 0 1 auto;
+  /* starts below the sun or moon (29% down, less the banner under it) … */
+  min-height: calc(71% - 38px);
+  max-height: 80%; /* … and rises beside it only when the words need the room */
+  display: flex;
+  flex-direction: column;
+}
+.tg-threshold { display: flex; flex-direction: column; flex: 1 0 auto; }
+.tg-threshold::before { content: ''; flex: 1 1 0; }
+.tg-threshold-gap { flex: 2 1 0; }
+.tg-threshold > * { flex-shrink: 0; }
 
 @keyframes tgFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tgRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -944,12 +971,16 @@ button { -webkit-tap-highlight-color: transparent; }
 /* shorter screens: the words step down a size so they stay clear of the sky */
 @media (max-height: 720px) {
   .tg-card-content { padding-bottom: 22px; }
-  .tg-card-content h1, .tg-card-content h1.tg-find-name { font-size: 1.32rem; }
-  .tg-invite { font-size: 1.4rem; }
-  .tg-tagline, .tg-find-desc { font-size: 0.94rem; }
-  .tg-elapsed-figure { font-size: 1.75rem; }
-  .tg-wander-text { font-size: 0.92rem; }
-  .tg-tf { margin-bottom: 10px; }
+  .tg-card-content h1, .tg-card-content h1.tg-find-name { font-size: 1.32em; }
+  .tg-invite { font-size: 1.4em; }
+  .tg-tagline, .tg-find-desc { font-size: 0.94em; }
+  .tg-elapsed-figure { font-size: 1.75em; }
+  .tg-wander-text { font-size: 0.92em; }
+  .tg-tf { margin-bottom: 10px; font-size: 0.74em; }
+  .tg-tf-arcsvg { height: 3.2em; }
+  /* here the reading's heading can rise beside the sun or moon: keep it to the
+     left of the disc and its glow, which start ~57% across the card */
+  .tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 56%; }
 }
 
 /* short portrait screens: the creed gives its line to the card */
@@ -957,6 +988,9 @@ button { -webkit-tap-highlight-color: transparent; }
   .tg-masthead-sub { display: none; }
   .tg-masthead-title { font-size: 1.35rem; }
   .tg-app { gap: 8px; }
+  .tg-card-content { font-size: 15px; padding-top: 10px; }
+  .tg-tf { font-size: 0.72em; margin-bottom: 8px; }
+  .tg-tf-arcsvg { height: 2.8em; }
   :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100vh - 90px) * 0.6))); }
   @supports (height: 100dvh) {
     :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100dvh - 90px) * 0.6))); }
@@ -966,7 +1000,7 @@ button { -webkit-tap-highlight-color: transparent; }
 /* a phone on its side: the name and the Locus to the left, the card to the
    right at a readable size, and the page scrolls to reach the card's foot */
 @media (orientation: landscape) and (max-height: 540px) {
-  :root { --tg-card-w: 300px; }
+  :root { --tg-card-w: 340px; }
   .tg-app {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -989,10 +1023,13 @@ button { -webkit-tap-highlight-color: transparent; }
   .tg-card::before { inset: 6px; }
   .tg-card::after { inset: 11px; }
   .tg-card-content { padding: 14px 16px 22px; }
-  .tg-invite { font-size: 1.4rem; }
+  .tg-invite { font-size: 1.4em; }
 }
 
 /* only the heading lines sit beside the sun or moon, which rides the card's
    upper right: keep those to the left of it. The readings below run the full
    width, so they don't break into short, poem-like lines */
 .tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 68%; }
+@media (max-height: 720px) {
+  .tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 56%; }
+}

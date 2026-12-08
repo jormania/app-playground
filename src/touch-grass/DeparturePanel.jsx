@@ -203,8 +203,10 @@ export default function DeparturePanel({ onDepart, apiKey, fill = 'almanac' }) {
   const moments = world.moments || []
 
   return (
-    <div>
+    <div className="tg-threshold">
       <ThresholdFill mode={fill} reading={reading} />
+      <span className="tg-threshold-gap" aria-hidden="true" />
+      <div className="tg-call">
       <h1 className="tg-invite">{invite}</h1>
       {loading ? <LoadingLine /> : <p className="tg-tagline">{tagline}</p>}
       {moments.length > 0 && (
@@ -216,6 +218,7 @@ export default function DeparturePanel({ onDepart, apiKey, fill = 'almanac' }) {
         </p>
       )}
       <button type="button" className="tg-primary" onClick={onDepart}>Head outside</button>
+      </div>
     </div>
   )
 }

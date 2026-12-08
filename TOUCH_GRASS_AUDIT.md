@@ -307,6 +307,15 @@ Changes worth knowing:
   and 360px, and its height budget counts one Locus line.
 - The Tonight readings and the almanac line run the full card width; only their
   heading stays clear of the sun or moon.
+- Type on the card face scales with the card (`5.7cqi` of its inner width,
+  16–20px; every face size is in `em`), so a bigger card means bigger words.
+- The Threshold spreads over everything below the sun or moon: the sky reading
+  sits up under the disc, the invitation and button stay at the foot, and any
+  slack is shared a third above the reading and two thirds before the
+  invitation. The text area never starts higher than ~29% down the card unless
+  the words need the room; on short screens the heading's width cap (56%) keeps
+  it left of the disc. Checked across seven sizes × day/night × three readings:
+  no text touches the disc or its glow, nothing scrolls.
 
 Validation: `npm test` (632 files, 8,284 tests), `npm run typecheck`,
 `npx eslint src/touch-grass`, and `vite build` all pass. Playwright, against
