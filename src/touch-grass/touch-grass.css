@@ -496,6 +496,7 @@ button { -webkit-tap-highlight-color: transparent; }
 /* ---- Discovery (and a re-read relic) ---- */
 .tg-find-eyebrow {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  width: fit-content; max-width: 100%;
   font-size: 0.76em;
   font-variant: small-caps;
   letter-spacing: 0.07em;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { usePrefersReducedMotion } from './motion.js'
 import { getZodiac, CONSTELLATIONS } from './zodiac.js'
 import { useWorld } from './world.jsx'
+import { moonShadowPath } from './moonShape.js'
 
 const W = 300, H = 500, GROUND = 500
 
@@ -55,12 +56,15 @@ const GOLDEN_SKY = [[0, '#6a5a8e'], [34, '#b06a78'], [64, '#e8915a'], [100, '#f6
 const BLUE_SKY = [[0, '#141a3e'], [40, '#23386e'], [72, '#3a5c8e'], [88, '#86686e'], [100, '#caa06a']]
 const GRASS_WARM = '#e6a64e' // grass leans toward this in golden light
 
-function hexToRgb(h) {
-  const n = parseInt(h.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+function toRgb(c) {
+  if (c[0] === '#') {
+    const n = parseInt(c.slice(1), 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  return c.match(/\d+/g).slice(0, 3).map(Number)
 }
 function lerpColor(a, b, t) {
-  const ca = hexToRgb(a), cb = hexToRgb(b)
+  const ca = toRgb(a), cb = toRgb(b)
   const m = ca.map((v, i) => Math.round(v + (cb[i] - v) * t))
   return `rgb(${m[0]}, ${m[1]}, ${m[2]})`
 }
@@ -129,40 +133,81 @@ function Sun({ cx, cy, r, dawn, golden = 0 }) {
     color = lerpColor(color, '#ec7a2e', golden * 0.55)
     deep = lerpColor(deep, '#c2541c', golden * 0.55)
   }
+  const lit = lerpColor(color, '#fff3c4', 0.55)
   const rays = useMemo(() => sunRays(r), [r])
   return (
     <g>
-      {rays.map((ray, i) => (
-        <path key={i} d={ray.d} fill={i % 2 === 0 ? color : deep}
-          transform={`translate(${cx} ${cy}) rotate(${ray.deg})`} />
-      ))}
-      <circle cx={cx} cy={cy} r={r} fill={color} stroke={deep} strokeWidth={r * 0.04} />
+      <defs>
+        <radialGradient id="tg-corona">
+          <stop offset="0.36" stopColor={lit} stopOpacity="0.55" />
+          <stop offset="0.6" stopColor={color} stopOpacity="0.16" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-sundisc" cx="0.4" cy="0.36" r="0.72">
+          <stop offset="0" stopColor={lit} />
+          <stop offset="0.55" stopColor={color} />
+          <stop offset="1" stopColor={deep} />
+        </radialGradient>
+        {/* along each ray (drawn on +x, then rotated): full colour at the root,
+            a paler, half-clear tip */}
+        <linearGradient id="tg-ray" gradientUnits="userSpaceOnUse" x1={r} y1="0" x2={r + 27} y2="0">
+          <stop offset="0" stopColor={color} />
+          <stop offset="0.7" stopColor={lerpColor(color, '#fff3c4', 0.3)} />
+          <stop offset="1" stopColor={lit} stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <circle cx={cx} cy={cy} r={r * 2.3} fill="url(#tg-corona)" />
+      <g transform={`translate(${cx} ${cy})`}>
+        <g>
+          {/* one turn every four minutes: alive, never busy */}
+          <animateTransform attributeName="transform" type="rotate" values="0;360" dur="240s" repeatCount="indefinite" />
+          {rays.map((ray, i) => (
+            <path key={i} d={ray.d} fill={i % 2 === 0 ? 'url(#tg-ray)' : deep} opacity={i % 2 === 0 ? 1 : 0.9}
+              transform={`rotate(${ray.deg})`} />
+          ))}
+        </g>
+      </g>
+      <circle cx={cx} cy={cy} r={r} fill="url(#tg-sundisc)" stroke={deep} strokeWidth={r * 0.035} />
+      <circle cx={cx} cy={cy} r={r * 0.9} fill="none" stroke={lit} strokeOpacity="0.4" strokeWidth={r * 0.025} />
       <Face cx={cx} cy={cy} r={r} cheek="#e0664a" lip="#d8543a" iris="#2f7a86" />
     </g>
   )
 }
 
-// the unlit portion of the disc for a given phase (0 new … 0.5 full … 1 new).
-// A translucent overlay on the full faced disc — never a thin crescent — so the
-// artwork stays the strong central element; full moon yields a zero-area path.
-function moonShadowPath(cx, cy, r, phase) {
-  const cos = Math.cos(2 * Math.PI * phase)
-  const rx = Math.abs(cos) * r
-  const waxing = phase < 0.5
-  const sweepOuter = waxing ? 0 : 1
-  const innerSweep = ((cos > 0) === waxing) ? 1 : 0
-  return `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy + r} `
-    + `A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} ${cx} ${cy - r} Z`
-}
+// faint craters near the rim, placed clear of the eyes, cheeks and mouth
+const CRATERS = [[-0.62, -0.56, 0.09], [0.74, -0.42, 0.07], [0.22, 0.8, 0.075], [-0.8, 0.1, 0.06], [0.6, 0.62, 0.05]]
 
-function Moon({ cx, cy, r, phase = 0.5 }) {
+function Moon({ cx, cy, r, phase = 0.5, fraction }) {
+  const lit = fraction ?? (1 - Math.cos(2 * Math.PI * phase)) / 2
+  const haloOp = 0.35 + 0.65 * lit
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r + 12} fill="rgba(243,234,212,0.07)" />
-      <circle cx={cx} cy={cy} r={r + 6} fill="rgba(243,234,212,0.06)" />
-      <circle cx={cx} cy={cy} r={r} fill={PARCHMENT} stroke="rgba(28,74,71,0.18)" strokeWidth="1" />
+      <defs>
+        <radialGradient id="tg-moonhalo">
+          <stop offset="0.6" stopColor="#f6efd9" stopOpacity="0.2" />
+          <stop offset="0.78" stopColor="#dfe6f4" stopOpacity="0.07" />
+          <stop offset="1" stopColor="#dfe6f4" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-moondisc" cx="0.4" cy="0.36" r="0.74">
+          <stop offset="0" stopColor="#fffbf1" />
+          <stop offset="0.6" stopColor={PARCHMENT} />
+          <stop offset="1" stopColor="#dccda6" />
+        </radialGradient>
+        <clipPath id="tg-moonclip"><circle cx={cx} cy={cy} r={r} /></clipPath>
+        <filter id="tg-terminator" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation={(r * 0.06).toFixed(2)} />
+        </filter>
+      </defs>
+      <circle cx={cx} cy={cy} r={r * 1.75} fill="url(#tg-moonhalo)" opacity={haloOp.toFixed(2)} />
+      <circle cx={cx} cy={cy} r={r} fill="url(#tg-moondisc)" />
+      <g fill="#cdbb8e" opacity="0.32">
+        {CRATERS.map(([dx, dy, cr], i) => <circle key={i} cx={cx + dx * r} cy={cy + dy * r} r={cr * r} />)}
+      </g>
       <Face cx={cx} cy={cy} r={r} cheek="#ecc24f" lip="#e08a46" iris="#2f8a9a" />
-      <path d={moonShadowPath(cx, cy, r, phase)} fill="rgba(20,28,50,0.5)" />
+      <g clipPath="url(#tg-moonclip)">
+        <path d={moonShadowPath(cx, cy, r, phase)} fill="#16203a" opacity="0.58" filter="url(#tg-terminator)" />
+      </g>
+      <circle cx={cx} cy={cy} r={r - 0.4} fill="none" stroke="#fffaf0" strokeOpacity="0.45" strokeWidth="0.8" />
     </g>
   )
 }
@@ -179,16 +224,23 @@ function sparkPath(r) {
     + `Q ${-w} ${w} ${-L} 0 Q ${-w} ${-w} 0 ${-L} Z`
 }
 
-// a constellation star: warm glow + cream sparkle + bright core, gently twinkling.
-// Shares the moon/sun palette so it reads as part of the celestial family.
-function ConStar({ x, y, r, op, dur }) {
+// a constellation star: warm glow + cream sparkle + bright core. The glow
+// breathes on an uneven beat (a slow swell, a quick dip) the way a real star
+// scintillates, rather than a metronome sine; each star keeps its own tempo.
+function ConStar({ x, y, r, op, dur, lead }) {
+  const v = (k) => (op * k).toFixed(2)
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={r * 2.4} fill="url(#tg-star)" opacity={op}>
-        <animate attributeName="opacity" values={`${(op * 0.5).toFixed(2)};${op};${(op * 0.5).toFixed(2)}`}
-          dur={`${dur}s`} repeatCount="indefinite" />
+      <circle r={r * 2.5} fill="url(#tg-star)" opacity={op}>
+        <animate attributeName="opacity" values={`${v(0.45)};${v(1)};${v(0.7)};${v(0.95)};${v(0.45)}`}
+          keyTimes="0;0.34;0.5;0.72;1" dur={`${dur}s`} repeatCount="indefinite" />
+        <animate attributeName="r" values={`${r * 2.2};${r * 2.9};${r * 2.2}`} dur={`${dur}s`} repeatCount="indefinite" />
       </circle>
-      <path d={sparkPath(r)} fill="#f6efda" opacity={op} />
+      {lead && <path d={`M ${-r * 5} 0 L ${r * 5} 0 M 0 ${-r * 5} L 0 ${r * 5}`} stroke="#f6efda" strokeWidth="0.35" opacity={(op * 0.4).toFixed(2)} />}
+      <path d={sparkPath(r)} fill="#f6efda" opacity={op}>
+        <animate attributeName="opacity" values={`${v(0.85)};${v(1)};${v(0.8)};${v(0.85)}`}
+          keyTimes="0;0.4;0.7;1" dur={`${(dur * 0.7).toFixed(1)}s`} repeatCount="indefinite" />
+      </path>
       <circle r={r * 0.5} fill="#fffdf3" opacity={op} />
     </g>
   )
@@ -210,44 +262,51 @@ function Sky({ bright, clarity = 1, dayKey, date, signs, moonFraction = 0 }) {
   const moonWash = Math.max(0, Math.min(1, moonFraction))
   const scOp = base * clarity * (1 - moonWash * 0.75) // never fully to 0 — even a full moon leaves the brightest handful
 
-  // background scatter — reseeded per calendar day; small, faint, slowly drifting.
-  // Sorted brightest-first so moonWash below can shed the faintest end of the
-  // list first, same as a real moonlit sky loses its dimmest stars first.
+  // background scatter — reseeded per calendar day. Mostly tiny points of
+  // light, a few four-point sparkles; each has its own brightness, its own
+  // colour (warm, white or faintly blue) and an uneven twinkle. They barely
+  // drift: stars hold still, it's the air that shimmers. Sorted brightest-first
+  // so moonlight below sheds the faintest end first, as a real moonlit sky does.
   const scatter = useMemo(() => {
     const rand = rng(dayKey)
+    const tints = ['#fff6e2', '#eef3ff', '#fffdf4', '#ffe6c8']
     const out = []
     let tries = 0
-    while (out.length < 10 && tries < 100) {
+    while (out.length < 18 && tries < 200) {
       tries++
-      const x = 12 + rand() * 276
-      const y = 12 + rand() * 150
-      if (Math.hypot(x - 226, y - 82) < 64) continue           // clear of the moon
-      if (x > gx - 8 && x < gx + gw + 8 && y > gy - 8 && y < gy + gh + 8 && rand() < 0.7) continue // thin near constellation
-      const dx = (rand() - 0.5) * 30, dy = (rand() - 0.5) * 22
-      const dx2 = (rand() - 0.5) * 30, dy2 = (rand() - 0.5) * 22
-      const driftDur = 16 + rand() * 18
+      const x = 10 + rand() * 280
+      const y = 10 + rand() * 165
+      if (Math.hypot(x - 226, y - 82) < 68) continue           // clear of the moon
+      if (x > gx - 8 && x < gx + gw + 8 && y > gy - 8 && y < gy + gh + 8 && rand() < 0.75) continue // thin near constellation
+      const mag = rand()
+      const dur = 2.8 + rand() * 4.6
+      const lo = 0.25 + rand() * 0.25, mid = 0.55 + rand() * 0.3
       out.push({
-        x, y,
-        s: 0.45 + rand() * 0.55,
-        dur: (2.6 + rand() * 3.6).toFixed(2),
-        drift: `0,0; ${dx.toFixed(1)},${dy.toFixed(1)}; ${dx2.toFixed(1)},${dy2.toFixed(1)}; 0,0`,
-        driftDur: driftDur.toFixed(1),
-        begin: (-rand() * driftDur).toFixed(1),
+        x, y, mag,
+        spark: mag > 0.62 && rand() < 0.7,
+        tint: tints[Math.floor(rand() * tints.length)],
+        dur: dur.toFixed(2),
+        begin: (-rand() * dur).toFixed(2),
+        // a quick brightening, a held glow, a dip: irregular, so no two pulse alike
+        shape: [lo, 1, mid, 0.9, lo],
+        keys: `0;${(0.18 + rand() * 0.2).toFixed(2)};${(0.45 + rand() * 0.1).toFixed(2)};${(0.62 + rand() * 0.15).toFixed(2)};1`,
+        drift: `0,0; ${((rand() - 0.5) * 4).toFixed(1)},${((rand() - 0.5) * 3).toFixed(1)}; 0,0`,
+        driftDur: (30 + rand() * 30).toFixed(0),
       })
     }
-    return out.sort((a, b) => b.s - a.s)
+    return out.sort((a, b) => b.mag - a.mag)
   }, [dayKey, gx, gy, gw, gh])
 
   // fewer of the (day-seeded, brightest-first) scatter stars actually render as
-  // moonlight rises — never fewer than 3, so the sky never reads as empty
-  const visibleCount = Math.max(3, Math.round(scatter.length * (1 - moonWash * 0.6)))
+  // moonlight rises — never fewer than 4, so the sky never reads as empty
+  const visibleCount = Math.max(4, Math.round(scatter.length * (1 - moonWash * 0.6)))
   const shown = scatter.slice(0, visibleCount)
 
   return (
     <g>
       {signs && (
         <>
-          <g stroke={PARCHMENT} strokeWidth="0.45" opacity={conOp * 0.22}>
+          <g stroke={PARCHMENT} strokeWidth="0.55" strokeLinecap="round" opacity={conOp * 0.26}>
             {con.lines.map(([a, b], i) => (
               <line key={i} x1={pts[a].x} y1={pts[a].y} x2={pts[b].x} y2={pts[b].y} />
             ))}
@@ -256,23 +315,30 @@ function Sky({ bright, clarity = 1, dayKey, date, signs, moonFraction = 0 }) {
             {pts.map((p, i) => (
               <ConStar key={i} x={p.x} y={p.y}
                 r={1.5 + ((i * 29) % 4) * 0.4 + (i === 0 ? 0.6 : 0)}
-                op={conOp}
+                op={conOp} lead={i === 0}
                 dur={(3.6 + ((i * 53) % 5) * 0.7).toFixed(1)} />
             ))}
           </g>
         </>
       )}
-      <g fill={PARCHMENT}>
+      <g>
         {shown.map((st, i) => {
-          const faint = scOp * 0.55
+          const top = scOp * (0.38 + 0.62 * st.mag)
+          const vals = st.shape.map(k => (top * k).toFixed(3)).join(';')
           return (
-            <g key={i}>
-              <animateTransform attributeName="transform" type="translate" values={st.drift}
-                dur={`${st.driftDur}s`} begin={`${st.begin}s`} repeatCount="indefinite" />
-              <path d={starPath(st.s)} transform={`translate(${st.x} ${st.y})`} opacity={faint}>
-                <animate attributeName="opacity" values={`${faint * 0.3};${faint};${faint * 0.3}`}
-                  dur={`${st.dur}s`} repeatCount="indefinite" />
-              </path>
+            <g key={i} transform={`translate(${st.x.toFixed(1)} ${st.y.toFixed(1)})`}>
+              <g>
+                <animateTransform attributeName="transform" type="translate" values={st.drift}
+                  dur={`${st.driftDur}s`} repeatCount="indefinite" />
+                {st.mag > 0.8 && <circle r="3.4" fill="url(#tg-star)" opacity={(top * 0.55).toFixed(2)} />}
+                {st.spark
+                  ? <path d={starPath(0.32 + st.mag * 0.42)} fill={st.tint} opacity={top.toFixed(3)}>
+                      <animate attributeName="opacity" values={vals} keyTimes={st.keys} dur={`${st.dur}s`} begin={`${st.begin}s`} repeatCount="indefinite" />
+                    </path>
+                  : <circle r={(0.6 + st.mag * 0.7).toFixed(2)} fill={st.tint} opacity={top.toFixed(3)}>
+                      <animate attributeName="opacity" values={vals} keyTimes={st.keys} dur={`${st.dur}s`} begin={`${st.begin}s`} repeatCount="indefinite" />
+                    </circle>}
+              </g>
             </g>
           )
         })}
@@ -281,29 +347,46 @@ function Sky({ bright, clarity = 1, dayKey, date, signs, moonFraction = 0 }) {
   )
 }
 
-/* city lights twinkling low on the horizon */
+/* city lights low on the horizon; a few of them flicker, slowly */
 const CITY = Array.from({ length: 22 }, (_, i) => ({
   x: 10 + (i / 21) * 280,
   y: GROUND - 26 - ((i * 13) % 16),
   r: 0.8 + ((i * 7) % 3) * 0.35,
+  op: 0.45 + ((i * 17) % 5) * 0.1,
+  flicker: i % 4 === 1 ? (4 + (i % 5) * 1.3).toFixed(1) : null,
 }))
 
 function CityLights({ color }) {
   return (
     <g fill={color}>
       {CITY.map((c, i) => (
-        <circle key={i} cx={c.x} cy={c.y} r={c.r} opacity={0.45 + ((i * 17) % 5) * 0.1} />
+        <g key={i}>
+          <circle cx={c.x} cy={c.y} r={c.r * 2.6} opacity={(c.op * 0.16).toFixed(2)} />
+          <circle cx={c.x} cy={c.y} r={c.r} opacity={c.op}>
+            {c.flicker && <animate attributeName="opacity" values={`${c.op};${c.op * 0.45};${c.op};${c.op}`}
+              keyTimes="0;0.12;0.3;1" dur={`${c.flicker}s`} repeatCount="indefinite" />}
+          </circle>
+        </g>
       ))}
     </g>
   )
 }
 
-/* ---- Grass ---- */
+/* ---- Grass: a darker back row and a front row whose tips catch the light.
+   The front row sways in three loose groups, each on its own beat, a little
+   more on a windy day. ---- */
 const BLADES = Array.from({ length: 90 }, (_, i) => {
   const x = (i / 89) * W
   const h = 22 + ((i * 37) % 42)
   const lean = ((i * 53) % 22) - 11
   const base = 5 + ((i * 29) % 5)
+  return { x, h, lean, base }
+})
+const BACK_BLADES = Array.from({ length: 70 }, (_, i) => {
+  const x = (i / 69) * W + 2.2
+  const h = 16 + ((i * 41) % 30)
+  const lean = ((i * 31) % 18) - 9
+  const base = 6 + ((i * 17) % 4)
   return { x, h, lean, base }
 })
 
@@ -313,12 +396,33 @@ function bladePath({ x, h, lean, base }) {
     + `Q ${tipX + base * 0.4} ${GROUND - h * 0.55} ${x + base / 2} ${GROUND} Z`
 }
 
-function Grass({ color }) {
-  const d = useMemo(() => BLADES.map(bladePath).join(' '), [])
+function Grass({ color, wind = 0 }) {
+  const back = useMemo(() => BACK_BLADES.map(bladePath).join(' '), [])
+  const front = useMemo(() => [0, 1, 2].map(k => BLADES.filter((_, i) => i % 3 === k).map(bladePath).join(' ')), [])
+  const tip = lerpColor(color, '#f6f0c4', 0.24)
+  const root = lerpColor(color, '#10261f', 0.32)
+  const backCol = lerpColor(color, '#12291f', 0.36)
+  const sway = (1.1 + Math.min(2.6, wind / 9)).toFixed(2)
   return (
     <g>
-      <rect x={0} y={GROUND - 14} width={W} height={14} fill={color} />
-      <path d={d} fill={color} opacity="0.95" />
+      <defs>
+        <linearGradient id="tg-blade" gradientUnits="userSpaceOnUse" x1="0" y1={GROUND - 64} x2="0" y2={GROUND}>
+          <stop offset="0" stopColor={tip} />
+          <stop offset="0.45" stopColor={color} />
+          <stop offset="1" stopColor={root} />
+        </linearGradient>
+      </defs>
+      <path d={back} fill={backCol} />
+      <rect x={0} y={GROUND - 12} width={W} height={12} fill={root} />
+      {front.map((d, k) => (
+        <g key={k} transform={`translate(0 ${GROUND})`}>
+          <g>
+            <animateTransform attributeName="transform" type="skewX" values={`0;${sway};0;${-sway * 0.6};0`}
+              dur={`${(6.2 + k * 1.7).toFixed(1)}s`} begin={`${(-k * 2.1).toFixed(1)}s`} repeatCount="indefinite" />
+            <path d={d} transform={`translate(0 ${-GROUND})`} fill="url(#tg-blade)" />
+          </g>
+        </g>
+      ))}
     </g>
   )
 }
@@ -427,13 +531,20 @@ function Flowers({ season, dayKey }) {
 function Bushes({ season, dayKey }) {
   const bushes = useMemo(() => buildBushes(dayKey), [dayKey])
   const color = BUSH_COLOR[season]
+  const light = lerpColor(color, '#d8e6a4', 0.28)
+  const shade = lerpColor(color, '#0f2219', 0.3)
   return (
-    <g opacity="0.9">
+    <g opacity="0.92">
       {bushes.map((b, i) => {
         const lumps = [[-b.w * 0.32, 0, b.h * 0.7], [0, b.h * 0.22, b.h * 0.95],
           [b.w * 0.32, 0, b.h * 0.7], [-b.w * 0.12, b.h * 0.05, b.h * 0.62], [b.w * 0.14, b.h * 0.05, b.h * 0.6]]
-        return <g key={i}>{lumps.map(([dx, dy, r], k) =>
-          <circle key={k} cx={b.x + dx} cy={GROUND - dy} r={r} fill={color} />)}</g>
+        return (
+          <g key={i}>
+            {lumps.map(([dx, dy, r], k) => <circle key={k} cx={b.x + dx} cy={GROUND - dy} r={r} fill={shade} />)}
+            {lumps.map(([dx, dy, r], k) => <circle key={`m${k}`} cx={b.x + dx - r * 0.08} cy={GROUND - dy - r * 0.1} r={r * 0.88} fill={color} />)}
+            {lumps.slice(0, 3).map(([dx, dy, r], k) => <circle key={`l${k}`} cx={b.x + dx - r * 0.28} cy={GROUND - dy - r * 0.4} r={r * 0.42} fill={light} opacity="0.5" />)}
+          </g>
+        )
       })}
     </g>
   )
@@ -514,7 +625,24 @@ function Rain({ intensity, wind }) {
 // drifting clouds — count by cloud cover, colour by time/cover. Each cloud has
 // its own size, speed, height, opacity and a gentle vertical bob, so the field
 // flows naturally instead of marching in lockstep.
-function Clouds({ frac, wind, fill }) {
+// one soft, scalloped cloud, about as wide and tall as the old cluster of circles
+const CLOUD_D = 'M -27 9 C -33 9 -33 0 -25 -1 C -26 -9 -15 -12 -9 -7 C -7 -17 7 -19 11 -9 '
+  + 'C 16 -14 25 -11 24 -3 C 31 -3 32 9 25 9 Z'
+
+// a cloud takes three tones from the hour: its underside, its body, and the
+// light on its crown (sunlit by day, warm at the turns, moonlit at night)
+function cloudPalette(timeOfDay, frac, golden) {
+  if (timeOfDay === 'night') return { shade: '#232a37', base: '#343c4b', top: '#55607a' }
+  if (timeOfDay === 'dusk') return { shade: '#3a3150', base: '#5c4868', top: '#c98a7e' }
+  if (timeOfDay === 'dawn') return { shade: '#8a6e8c', base: '#d6a6a4', top: '#fbe0c8' }
+  const pal = frac > 0.7
+    ? { shade: '#9aa2ae', base: '#bfc5ce', top: '#dde1e6' }
+    : { shade: '#cbd6e2', base: '#f0f4f7', top: '#ffffff' }
+  if (golden > 0.05) return { shade: lerpColor(pal.shade, '#c58a7a', golden * 0.6), base: lerpColor(pal.base, '#f4c9a0', golden * 0.6), top: lerpColor(pal.top, '#ffe8c4', golden * 0.6) }
+  return pal
+}
+
+function Clouds({ frac, wind, pal }) {
   const n = Math.min(7, Math.round(frac * 6) + 1)
   const base = Math.max(38, 96 - wind * 1.4) // windier → faster overall
   const clouds = useMemo(() => Array.from({ length: n }, (_, i) => {
@@ -534,7 +662,7 @@ function Clouds({ frac, wind, fill }) {
     }
   }), [n, base])
   return (
-    <g fill={fill}>
+    <g>
       {clouds.map((c, i) => (
         <g key={i} opacity={c.op}>
           <animateTransform attributeName="transform" type="translate" additive="sum"
@@ -542,11 +670,10 @@ function Clouds({ frac, wind, fill }) {
           <animateTransform attributeName="transform" type="translate" additive="sum"
             values={`0 0; 0 ${c.bob}; 0 0; 0 ${-c.bob}; 0 0`} dur={`${c.bobDur}s`} repeatCount="indefinite" />
           <g transform={`scale(${c.scale})`}>
-            <ellipse cx="0" cy="2" rx="26" ry="12" />
-            <circle cx="-15" cy="0" r="11" />
-            <circle cx="-2" cy="-7" r="13" />
-            <circle cx="12" cy="-4" r="11" />
-            <circle cx="21" cy="1" r="9" />
+            {/* the shaded underside, the body, and the light on its crown */}
+            <path d={CLOUD_D} fill={pal.shade} />
+            <path d={CLOUD_D} fill={pal.base} transform="translate(-0.6 -2.4) scale(0.95)" />
+            <path d={CLOUD_D} fill={pal.top} opacity="0.75" transform="translate(-3 -5.6) scale(0.7)" />
           </g>
         </g>
       ))}
@@ -579,10 +706,18 @@ const METEORS = [
 ]
 function Meteors() {
   return (
-    <g stroke="#f6efda" strokeWidth="1.2" strokeLinecap="round">
+    <g>
+      <defs>
+        {/* bright at the head, burning out along the trail */}
+        <linearGradient id="tg-meteor" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stopColor="#fffbea" />
+          <stop offset="1" stopColor="#f6efda" stopOpacity="0" />
+        </linearGradient>
+      </defs>
       {METEORS.map((m, i) => (
         <g key={i} opacity="0">
-          <line x1="0" y1="0" x2={-m.len} y2={-m.len * 0.42} />
+          <path d={`M 0 -0.7 L ${-m.len * 1.4} ${-m.len * 0.59} L 0 0.7 Z`} fill="url(#tg-meteor)" />
+          <circle r="0.9" fill="#fffdf3" />
           <animateTransform attributeName="transform" type="translate"
             values={`${m.x} ${m.y}; ${m.x} ${m.y}; ${m.x + 96} ${m.y + 40}; ${m.x + 96} ${m.y + 40}`}
             keyTimes="0;0.86;0.95;1" dur={`${m.cycle}s`} begin={`${m.begin}s`} repeatCount="indefinite" />
@@ -606,18 +741,21 @@ function Lightning() {
   )
 }
 
+// a firefly glows the way they do: dark for a while, a quick swell of light,
+// a slower fade
 function Firefly({ x, y, dur, i }) {
   const d = 7 + (i % 3) * 4
   const drift = `0,0; ${d},${-d}; ${-d * 0.6},${d * 0.5}; ${d * 0.5},${d}; 0,0`
+  const keys = '0;0.42;0.56;0.8;1'
   return (
     <g>
       <animateTransform attributeName="transform" type="translate" values={drift}
         dur={`${dur * 3.2}s`} repeatCount="indefinite" />
-      <circle cx={x} cy={y} r="3.6" fill="#eef0a0" opacity="0.16">
-        <animate attributeName="opacity" values="0.04;0.28;0.04" dur={`${dur}s`} repeatCount="indefinite" />
+      <circle cx={x} cy={y} r="5" fill="url(#tg-firefly)" opacity="0.2">
+        <animate attributeName="opacity" values="0.05;0.05;0.85;0.3;0.05" keyTimes={keys} dur={`${dur}s`} begin={`${-i * 0.9}s`} repeatCount="indefinite" />
       </circle>
-      <circle cx={x} cy={y} r="1.2" fill="#f6f2b0">
-        <animate attributeName="opacity" values="0.3;1;0.3" dur={`${dur}s`} repeatCount="indefinite" />
+      <circle cx={x} cy={y} r="1.1" fill="#f8f4b8" opacity="0.4">
+        <animate attributeName="opacity" values="0.2;0.2;1;0.5;0.2" keyTimes={keys} dur={`${dur}s`} begin={`${-i * 0.9}s`} repeatCount="indefinite" />
       </circle>
     </g>
   )
@@ -635,15 +773,23 @@ const BUTTERFLIES = [
 
 function Butterfly({ flight, dur, begin, s, up, lo }) {
   return (
-    <g opacity="0.92">
+    <g opacity="0.94">
       <animateTransform attributeName="transform" type="translate" values={flight}
         dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" />
       <g transform={`scale(${s})`}>
-        <ellipse cx="-3" cy="-2" rx="3.4" ry="4.4" fill={up} transform="rotate(-18 -3 -2)" />
-        <ellipse cx="3" cy="-2" rx="3.4" ry="4.4" fill={up} transform="rotate(18 3 -2)" />
-        <ellipse cx="-2.6" cy="3" rx="2.4" ry="3" fill={lo} transform="rotate(-26 -2.6 3)" />
-        <ellipse cx="2.6" cy="3" rx="2.4" ry="3" fill={lo} transform="rotate(26 2.6 3)" />
+        {/* the wings beat: they fold toward the body and open again */}
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1 1; 0.32 1; 1 1"
+            dur={`${(0.38 + s * 0.12).toFixed(2)}s`} repeatCount="indefinite" />
+          <ellipse cx="-3" cy="-2" rx="3.4" ry="4.4" fill={up} transform="rotate(-18 -3 -2)" />
+          <ellipse cx="3" cy="-2" rx="3.4" ry="4.4" fill={up} transform="rotate(18 3 -2)" />
+          <ellipse cx="-2.6" cy="3" rx="2.4" ry="3" fill={lo} transform="rotate(-26 -2.6 3)" />
+          <ellipse cx="2.6" cy="3" rx="2.4" ry="3" fill={lo} transform="rotate(26 2.6 3)" />
+          <circle cx="-3.4" cy="-3" r="0.9" fill="#fff6e0" opacity="0.7" />
+          <circle cx="3.4" cy="-3" r="0.9" fill="#fff6e0" opacity="0.7" />
+        </g>
         <line x1="0" y1="-5" x2="0" y2="5" stroke="#16302e" strokeWidth="0.9" strokeLinecap="round" />
+        <path d="M 0 -5 Q -1.5 -7.5 -2.6 -8 M 0 -5 Q 1.5 -7.5 2.6 -8" fill="none" stroke="#16302e" strokeWidth="0.5" strokeLinecap="round" />
       </g>
     </g>
   )
@@ -734,9 +880,6 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
   const starsHidden = foggy || thunder || precip === 'rain' || precip === 'snow'
   const clarity = Math.max(0, Math.min(1, 1 - cloudFrac * 1.1))
   const celestialOpacity = (foggy || thunder) ? 0.22 : 1 - Math.min(0.78, cloudFrac * 0.82)
-  const cloudFill = (timeOfDay === 'night' || timeOfDay === 'dusk')
-    ? '#39414f'
-    : (cloudFrac > 0.7 ? '#c9cdd4' : '#eef0f2')
   const showBugs = !precip && !foggy && !thunder
   const meteorNight = dim && !skyObscured && (moments || []).some(m => m.meteor)
   const freeze = reduceMotion || !motionOn
@@ -748,6 +891,15 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
   const goldenOp = golden * tintScale
   const blueOp = blue * tintScale
   const grassColor = golden > 0.01 ? lerpColor(GRASS[season], GRASS_WARM, golden * 0.4) : GRASS[season]
+  const cloudPal = cloudPalette(timeOfDay, cloudFrac, golden)
+  // the light around the sun or moon: warm by day, rosy at the turns, a pale
+  // moonlit wash at night that grows with the phase
+  const moonLit = moon ? moon.fraction : 0.5
+  const bloom = {
+    day: ['#fff7d6', 0.42], dawn: ['#ffd8a0', 0.4], dusk: ['#f3d7c2', 0.16 + 0.2 * moonLit], night: ['#d9e2f4', 0.1 + 0.22 * moonLit],
+  }[timeOfDay]
+  // after dark the meadow sits in the dark too, so it doesn't glow green
+  const groundDark = { night: 0.5, dusk: 0.3, dawn: 0.14, day: 0 }[timeOfDay] * (1 - golden * 0.5)
 
   // freeze the whole SVG timeline for OS reduce-motion or the in-app Motion toggle
   useEffect(() => {
@@ -770,8 +922,23 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
           {BLUE_SKY.map(([off, col]) => <stop key={off} offset={`${off}%`} stopColor={col} />)}
         </linearGradient>
         <radialGradient id="tg-star" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f5dc9a" stopOpacity="0.75" />
+          <stop offset="0%" stopColor="#f8e4ae" stopOpacity="0.8" />
+          <stop offset="40%" stopColor="#f5dc9a" stopOpacity="0.28" />
           <stop offset="100%" stopColor="#f3d98a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tg-bloom" gradientUnits="userSpaceOnUse" cx="226" cy="82" r="175">
+          <stop offset="0" stopColor={bloom[0]} stopOpacity={bloom[1].toFixed(2)} />
+          <stop offset="0.45" stopColor={bloom[0]} stopOpacity={(bloom[1] * 0.3).toFixed(2)} />
+          <stop offset="1" stopColor={bloom[0]} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="tg-ground-dark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0b1626" stopOpacity="0" />
+          <stop offset="0.45" stopColor="#0b1626" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#0b1626" stopOpacity="0.8" />
+        </linearGradient>
+        <radialGradient id="tg-firefly">
+          <stop offset="0" stopColor="#f4f3a6" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#e8eb8c" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tg-glow" cx="50%" cy="100%" r="75%">
           <stop offset="0%" stopColor={glow || '#ffffff'} stopOpacity="0.55" />
@@ -784,18 +951,20 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
       {goldenOp > 0.01 && <rect x="0" y="0" width={W} height={H} fill="url(#tg-golden)" opacity={goldenOp.toFixed(3)} />}
       {blueOp > 0.01 && <rect x="0" y="0" width={W} height={H} fill="url(#tg-blue)" opacity={blueOp.toFixed(3)} />}
       {glow && <rect x="0" y={H * 0.45} width={W} height={H * 0.55} fill="url(#tg-glow)" />}
+      <rect x="0" y="0" width={W} height={H * 0.62} fill="url(#tg-bloom)" opacity={celestialOpacity.toFixed(2)} />
       {dim && !starsHidden && <Sky bright={timeOfDay === 'night'} clarity={clarity} dayKey={dayKey} date={now} signs={showSigns} moonFraction={moon ? moon.fraction : 0} />}
       <g opacity={celestialOpacity}>
         {showSun && <Sun cx={226} cy={82} r={41} dawn={timeOfDay === 'dawn'} golden={golden} />}
-        {showMoon && <Moon cx={226} cy={82} r={43} phase={moon ? moon.phase : 0.5} />}
+        {showMoon && <Moon cx={226} cy={82} r={43} phase={moon ? moon.phase : 0.5} fraction={moon ? moon.fraction : undefined} />}
       </g>
       {meteorNight && <Meteors />}
-      {cloudFrac > 0.05 && <Clouds frac={cloudFrac} wind={wind} fill={cloudFill} />}
+      {cloudFrac > 0.05 && <Clouds frac={cloudFrac} wind={wind} pal={cloudPal} />}
       {dim && !skyObscured && <CityLights color={glow} />}
       <Bushes season={season} dayKey={dayKey} />
-      <Grass color={grassColor} />
+      <Grass color={grassColor} wind={wind} />
       <Weeds season={season} dayKey={dayKey} />
       <Flowers season={season} dayKey={dayKey} />
+      {groundDark > 0.01 && <rect x="0" y={GROUND - 96} width={W} height={96} fill="url(#tg-ground-dark)" opacity={groundDark.toFixed(2)} />}
       {showBugs && <Bugs dim={dim} season={season} />}
       {!precip && <SeasonAccents season={season} />}
       {precip === 'rain' && <Rain intensity={intensity} wind={wind} />}

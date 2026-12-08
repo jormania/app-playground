@@ -330,3 +330,38 @@ Not verified here: real iOS/Android notification delivery, geolocation timeouts
 indoors, AudioContext recovery after a lock, and Safari's storage eviction.
 `navigator.storage.persist()` is only ever called from the Keeper button, because
 Firefox shows a prompt for it.
+
+## 9. Visual pass on the card art (2026-12-08)
+
+Same positions and sizes for every element (sun and moon at 226,82 r41/r43,
+the constellation box, grass heights); only how each is drawn changed. Still
+hand-drawn SVG in `CardScene.jsx`: no drawing library would keep this flat
+folk-tarot look, and each would add weight.
+
+- **Sun.** A soft corona, a disc lit from the upper left, rays that pale toward
+  their tips, and a very slow turn of the rays (one revolution every four
+  minutes; frozen with Motion off).
+- **Moon.** A halo that brightens with the phase, limb-darkened disc, a few faint
+  craters kept clear of the face, and the phase shadow in deep earthshine blue
+  with a softened terminator. **Bug fixed:** the shadow was drawn inverted (a
+  waxing crescent looked gibbous, a full moon came out fully shaded). The
+  geometry moved to `moonShape.js`, with tests.
+- **Stars.** Uneven twinkle (quick rise, held glow, dip) with a tempo per star,
+  three colour temperatures, mostly tiny points with a few sparkles, near-still
+  instead of drifting up to 30px. The sign's stars breathe in size and light;
+  its lead star carries a faint cross-glint. A pale bloom of light sits around
+  the sun or moon.
+- **Clouds.** One scalloped outline in three tones (underside, body, lit crown),
+  coloured by the hour: sunlit, warm at dawn and dusk, moonlit at night.
+- **Ground.** Two rows of grass, tips catching the light, the front row swaying
+  in three loose groups (more on a windy day); two-tone bushes; after dark the
+  meadow is dimmed so it no longer glows green.
+- **Life.** Fireflies glow as fireflies do (dark, a quick swell, a slow fade);
+  butterflies beat their wings; meteors burn out along a tapering trail; a few
+  city lights flicker.
+
+Checked: 12-scene before/after gallery; moon phase measured at eight phases
+(lit side and share match the real phase); no text touches the disc or its
+glow on the Threshold (42 combinations) or the Wandering and Discovery faces
+(28, with a realistic longest find); no console errors.
+
