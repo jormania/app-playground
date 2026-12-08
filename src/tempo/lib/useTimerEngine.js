@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useState } from 'react'
+import { createSessionClock } from './sessionClock'
 
 const initialState = {
   status: 'idle', // 'idle' | 'running' | 'paused' | 'done'
@@ -12,12 +13,11 @@ const initialState = {
 // survived the app closing), begin PAUSED at that segment/time — anchoring the
 // clock so the derived remaining matches, and letting the user tap Resume rather
 // than auto-running through however long the app was shut.
-function makeInitialState(segments, resumeFrom) {
+function makeInitialState(segments, resumeFrom, now) {
   if (resumeFrom && segments[resumeFrom.currentIndex]) {
     const seg = segments[resumeFrom.currentIndex]
     const remaining = Math.min(seg.seconds, Math.max(0, resumeFrom.secondsRemaining))
     const elapsed = (seg.seconds - remaining) * 1000
-    const now = performance.now()
     return {
       status: 'paused',
       currentIndex: resumeFrom.currentIndex,
@@ -118,16 +118,19 @@ function reducer(state, action, segments) {
 }
 
 export function useTimerEngine(segments, resumeFrom = null) {
+  // One sleep-aware clock per engine (see sessionClock.js). Every timestamp the
+  // reducer sees, and every read below, comes from it.
+  const [clock] = useState(() => createSessionClock())
   const [state, dispatch] = useReducer(
     (s, a) => reducer(s, a, segments),
     resumeFrom,
-    (rf) => makeInitialState(segments, rf),
+    (rf) => makeInitialState(segments, rf, clock()),
   )
 
   useEffect(() => {
     if (state.status !== 'running') return undefined
 
-    const tick = () => dispatch({ type: 'TICK', now: performance.now() })
+    const tick = () => dispatch({ type: 'TICK', now: clock() })
     const id = setInterval(tick, 250)
 
     const onVisibility = () => {
@@ -139,16 +142,16 @@ export function useTimerEngine(segments, resumeFrom = null) {
       clearInterval(id)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [state.status])
+  }, [state.status, clock])
 
-  const start = useCallback(() => dispatch({ type: 'START', now: performance.now() }), [])
-  const pause = useCallback(() => dispatch({ type: 'PAUSE', now: performance.now() }), [])
-  const resume = useCallback(() => dispatch({ type: 'RESUME', now: performance.now() }), [])
-  const skip = useCallback(() => dispatch({ type: 'SKIP', now: performance.now() }), [])
+  const start = useCallback(() => dispatch({ type: 'START', now: clock() }), [clock])
+  const pause = useCallback(() => dispatch({ type: 'PAUSE', now: clock() }), [clock])
+  const resume = useCallback(() => dispatch({ type: 'RESUME', now: clock() }), [clock])
+  const skip = useCallback(() => dispatch({ type: 'SKIP', now: clock() }), [clock])
   const reset = useCallback(() => dispatch({ type: 'RESET' }), [])
 
   const currentSegment = segments[state.currentIndex] ?? null
-  const now = performance.now()
+  const now = clock()
   let secondsRemaining
   if (state.status === 'running' || state.status === 'paused') {
     secondsRemaining = secondsRemainingFor(currentSegment, state, now)

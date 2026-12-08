@@ -1,36 +1,34 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button, NumberStepper } from '../../ds'
 import { loadModeConfig, saveModeConfig } from '../lib/storage'
+import { cleanPresetConfig, isDefaultConfig } from '../lib/modes'
 import { DurationPill } from './DurationPill'
 import { sumSeconds } from '../lib/duration'
 import styles from './Setup.module.css'
 
 // One setup screen for every numeric preset (Rounds, Cycles, Sit–Walk, 4-7-8,
 // Box). It renders the mode's declared `fields` as NumberSteppers, remembers the
-// last-used config per mode, and hands the built segments to the Player. The
-// mode registry owns everything mode-specific; this component owns none of it.
+// config per mode, and hands the built segments to the Player. The mode
+// registry owns everything mode-specific; this component owns none of it.
 export function PresetSetup({ mode, onStart, onBack }) {
-  const [config, setConfig] = useState(() => loadModeConfig(mode.id, mode.defaults))
+  const [config, setConfig] = useState(() => cleanPresetConfig(mode, loadModeConfig(mode.id, null)))
 
-  // Live total — rebuilt from the same `build()` the mode will actually run,
-  // so what's shown here always matches what Begin hands to the Player.
+  // Saved as it changes, not only on Begin, so Back never throws edits away.
+  useEffect(() => {
+    saveModeConfig(mode.id, config)
+  }, [mode.id, config])
+
+  // Live total and plan, from the same `build()` Begin will run, so what's
+  // shown here always matches what the Player gets.
   const totalDurationSeconds = useMemo(() => sumSeconds(mode.build(config)), [mode, config])
 
   function set(key, value) {
-    setConfig((prev) => ({ ...prev, [key]: value }))
+    setConfig((prev) => cleanPresetConfig(mode, { ...prev, [key]: value }))
   }
 
   function handleSubmit(e) {
     e.preventDefault()
-    // Clamp to each field's declared bounds before saving/building.
-    const clean = {}
-    for (const f of mode.fields) {
-      const raw = Number(config[f.key])
-      const v = Number.isFinite(raw) ? raw : mode.defaults[f.key]
-      clean[f.key] = Math.min(f.max, Math.max(f.min, v))
-    }
-    saveModeConfig(mode.id, clean)
-    onStart(mode.build(clean))
+    onStart(mode.build(config))
   }
 
   return (
@@ -43,19 +41,34 @@ export function PresetSetup({ mode, onStart, onBack }) {
 
         <p className={styles.lede}>{mode.blurb}</p>
 
-        <div className={styles.form}>
-          <div className={styles.row}>
-            {mode.fields.map((f) => (
-              <NumberStepper
-                key={f.key}
-                label={f.label}
-                min={f.min}
-                max={f.max}
-                value={config[f.key]}
-                onChange={(v) => set(f.key, v)}
-              />
-            ))}
-          </div>
+        <div className={styles.fieldGrid}>
+          {mode.fields.map((f) => (
+            <NumberStepper
+              key={f.key}
+              label={f.label}
+              min={f.min}
+              max={f.max}
+              value={config[f.key]}
+              onChange={(v) => set(f.key, v)}
+            />
+          ))}
+        </div>
+
+        <div className={styles.plan}>
+          <p className={styles.planText} aria-live="polite">
+            {mode.describe(config)}
+          </p>
+          {!isDefaultConfig(mode, config) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={styles.reset}
+              onClick={() => setConfig(cleanPresetConfig(mode, mode.defaults))}
+            >
+              Reset to defaults
+            </Button>
+          )}
         </div>
 
         <div className={styles.actions}>

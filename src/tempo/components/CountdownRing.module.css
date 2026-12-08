@@ -10,7 +10,7 @@
    pushing the controls below the fold. min(…, 42vh) keeps the whole Player
    screen (ring + progress text + buttons) fitting without a scroll. */
 .svg {
-  width: clamp(200px, min(66vw, 50vh), 400px);
+  width: clamp(180px, min(66vw, 46vh), 400px);
   height: auto;
   transform: rotate(-90deg);
 }
@@ -60,4 +60,16 @@
   justify-content: center;
   gap: var(--space-2xs);
   text-align: center;
+}
+
+.svg,
+.content > * {
+  transition: opacity 0.3s ease;
+}
+
+/* The arc and the time fade; the first line of the centre (the Player's
+   "Paused") stays at full strength, since it is the message. */
+.dimmed .svg,
+.dimmed .content > :not(:first-child) {
+  opacity: 0.45;
 }

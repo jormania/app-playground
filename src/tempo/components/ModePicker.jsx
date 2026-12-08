@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Card, IconButton } from '../../ds'
-import { MODES, DEFAULT_ORDER, reconcileOrder } from '../lib/modes'
+import { Button, Card, IconButton } from '../../ds'
+import { MODES, DEFAULT_ORDER, reconcileOrder, cleanPresetConfig } from '../lib/modes'
+import { sanitizeCustomRows } from '../lib/validate'
+import { formatDuration, sumSeconds } from '../lib/duration'
 import { loadModeConfig, loadOrder, saveOrder, loadLastOpened, recordOpened } from '../lib/storage'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { useTheme } from '../lib/themeContext'
@@ -34,8 +36,17 @@ export function ModePicker({ onSelect }) {
     })
   }
 
+  // What Begin will run, with its total length first. Presets never opened
+  // show their defaults, since that is exactly what their setup screen starts
+  // from; Custom with no steps shows nothing.
   function summaryFor(mode) {
-    return mode.summarize(loadModeConfig(mode.id, null))
+    if (mode.isCustom) {
+      const steps = sanitizeCustomRows(loadModeConfig(mode.id, null), () => 'x')
+      if (!steps.length) return null
+      return `${formatDuration(sumSeconds(steps))} · ${mode.summarize(steps)}`
+    }
+    const config = cleanPresetConfig(mode, loadModeConfig(mode.id, null))
+    return `${formatDuration(sumSeconds(mode.build(config)))} · ${mode.summarize(config)}`
   }
 
   return (
@@ -86,6 +97,15 @@ export function ModePicker({ onSelect }) {
         <p className={styles.subtitle}>Gentle timers for movement, focus, and breath.</p>
       </div>
 
+      {editing && (
+        <div className={styles.reorderBar}>
+          <p className={styles.reorderHint}>Use the arrows to put your usual practice first.</p>
+          <Button size="sm" onClick={() => setEditing(false)}>
+            Done
+          </Button>
+        </div>
+      )}
+
       <div className={styles.grid}>
         {order.map((id, index) => {
           const mode = MODES[id]
@@ -96,24 +116,26 @@ export function ModePicker({ onSelect }) {
           const opened = lastOpened[id]
           const content = (
             <>
-              <span className={styles.iconWrap} data-mode={mode.id}>
-                <Icon />
-                {Icon2 && (
-                  <>
-                    <span className={styles.iconArrow} aria-hidden>→</span>
-                    <Icon2 />
-                  </>
+              <span className={styles.cardHead}>
+                <span className={styles.iconWrap} data-mode={mode.id} aria-hidden>
+                  <Icon />
+                  {Icon2 && (
+                    <>
+                      <span className={styles.iconArrow}>→</span>
+                      <Icon2 />
+                    </>
+                  )}
+                </span>
+                <span className={styles.cardTitle}>{mode.name}</span>
+                {opened?.last && !editing && (
+                  <span className={styles.lastOpened}>
+                    <span className={styles.srOnly}>last opened </span>
+                    {formatRelativeTime(opened.last)}
+                  </span>
                 )}
               </span>
-              <h2 className={styles.cardTitle}>{mode.name}</h2>
-              <p className={styles.cardBlurb}>{mode.tagline}</p>
-              {summary && <p className={styles.lastUsed}>{summary}</p>}
-              {opened?.last && (
-                <p className={styles.lastOpened}>
-                  opened {opened.count > 1 ? `${opened.count}× · ` : ''}
-                  {formatRelativeTime(opened.last)}
-                </p>
-              )}
+              <span className={styles.cardBlurb}>{mode.tagline}</span>
+              {summary && <span className={styles.lastUsed}>{summary}</span>}
             </>
           )
 
@@ -122,12 +144,17 @@ export function ModePicker({ onSelect }) {
               <div key={id} className={styles.cardStatic}>
                 {content}
                 <div className={styles.reorder}>
-                  <IconButton size="sm" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>
+                  <IconButton
+                    size="sm"
+                    aria-label={`Move ${mode.name} up`}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
                     <IconArrowUp />
                   </IconButton>
                   <IconButton
                     size="sm"
-                    aria-label="Move down"
+                    aria-label={`Move ${mode.name} down`}
                     disabled={index === order.length - 1}
                     onClick={() => move(index, 1)}
                   >
@@ -139,7 +166,7 @@ export function ModePicker({ onSelect }) {
           }
 
           return (
-            <Card key={id} onClick={() => handleSelect(id)}>
+            <Card key={id} className={styles.card} onClick={() => handleSelect(id)}>
               {content}
             </Card>
           )

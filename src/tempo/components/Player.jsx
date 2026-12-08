@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Button } from '../../ds'
 import { useTimerEngine } from '../lib/useTimerEngine'
 import { useWakeLock } from '../lib/useWakeLock'
-import { cueSet, playChime, playTick } from '../lib/sound'
+import { cueSet, playChime, playTick, unlockAudio } from '../lib/sound'
 import { vibrateTransition, vibrateComplete, vibrateTick } from '../lib/haptics'
 import { useMediaSession } from '../lib/mediaSession'
 import { saveActiveSession, clearActiveSession } from '../lib/storage'
@@ -11,15 +11,9 @@ import { usePreferences } from '../lib/preferencesContext'
 import { SettingsModal } from './SettingsModal'
 import { CountdownRing } from './CountdownRing'
 import { DurationPill } from './DurationPill'
-import { sumSeconds } from '../lib/duration'
+import { sumSeconds, formatClock, formatLength } from '../lib/duration'
 import { IconSettings, IconPause, IconPlay, IconSkipForward, IconExitDoor, IconConfirm } from './icons'
 import styles from './Player.module.css'
-
-function formatTime(totalSeconds) {
-  const m = Math.floor(totalSeconds / 60)
-  const s = totalSeconds % 60
-  return `${m}:${String(s).padStart(2, '0')}`
-}
 
 const EXIT_CONFIRM_MS = 2000
 
@@ -28,6 +22,8 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [exitArmed, setExitArmed] = useState(false)
   const exitTimerRef = useRef(null)
+  // A session brought back from a snapshot opens paused; say why, until it runs.
+  const [resumedNote, setResumedNote] = useState(Boolean(resumeFrom))
 
   // The list the engine actually plays: a resumed session replays exactly what
   // was saved; a fresh one optionally gets a "Get ready" count-in prepended.
@@ -86,22 +82,25 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   // and (on supported phones) a light vibrate — same trigger, reinforced
   // three ways, since sound alone can get lost over wind or traffic.
   const tickWindow = preferences.tickWindow
+  // Never on a step's first second: a step no longer than the window would
+  // otherwise tick in the same instant as the transition cue that started it.
   const tickEligible = mode.cue === 'ding'
-  const endingSoon = tickEligible && status === 'running' && secondsRemaining > 0 && secondsRemaining <= tickWindow
+  const segmentSeconds = currentSegment?.seconds ?? 0
+  const endingSoon =
+    tickEligible &&
+    status === 'running' &&
+    secondsRemaining > 0 &&
+    secondsRemaining <= tickWindow &&
+    secondsRemaining < segmentSeconds
   const prevSecondsRef = useRef(secondsRemaining)
   useLayoutEffect(() => {
-    const inTickWindow =
-      tickEligible &&
-      status === 'running' &&
-      secondsRemaining <= tickWindow &&
-      secondsRemaining >= 1 &&
-      secondsRemaining !== prevSecondsRef.current
+    const inTickWindow = endingSoon && secondsRemaining !== prevSecondsRef.current
     if (inTickWindow) {
       if (soundOn) playTick(preferences.volume)
       if (preferences.haptics) vibrateTick()
     }
     prevSecondsRef.current = secondsRemaining
-  }, [secondsRemaining, status, tickEligible, soundOn, preferences.volume, preferences.haptics, tickWindow])
+  }, [secondsRemaining, endingSoon, soundOn, preferences.volume, preferences.haptics])
 
   // ── Interval chime — every few minutes while running, but only on the two
   // long-session modes: Sit–Walk (a distinct doubled bell) and Custom (a short
@@ -131,6 +130,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
       segments: playSegments,
       currentIndex: snap.currentIndex,
       secondsRemaining: snap.secondsRemaining,
+      savedAt: Date.now(),
     })
   }, [mode.id, playSegments])
 
@@ -153,9 +153,19 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   }, [persist])
 
   const handleRestart = useCallback(() => {
+    unlockAudio()
     reset()
     start()
   }, [reset, start])
+
+  const handleResume = useCallback(() => {
+    unlockAudio()
+    resume()
+  }, [resume])
+
+  useEffect(() => {
+    if (status === 'running') setResumedNote(false)
+  }, [status])
 
   // ── Exit needs a deliberate second tap mid-session — a stray touch while
   // moving shouldn't end a practice. First tap arms it (button reads "Tap
@@ -185,28 +195,51 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   )
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
+  // Off for any key aimed inside a dialog (Settings owns its controls and its
+  // Escape), when a modifier is held (Ctrl/⌘+S is the browser's), and for
+  // Space/Enter on a focused button, which the browser already activates —
+  // handling it here too would act twice. The dialog test is on the event's
+  // target, not on `settingsOpen`: Escape closes the dialog from a document
+  // listener, React re-renders before this window listener runs, and by then
+  // `settingsOpen` already reads false.
   useEffect(() => {
     function onKey(e) {
+      if (settingsOpen || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return
+      const onControl = e.target instanceof Element && e.target.closest('button, a, input, select, textarea')
       if (e.key === ' ' || e.code === 'Space') {
+        if (onControl) return
         e.preventDefault()
+        if (e.repeat) return
         if (status === 'running') pause()
-        else if (status === 'paused') resume()
+        else if (status === 'paused') handleResume()
       } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 's') {
         if (status === 'running' || status === 'paused') skip()
       } else if (e.key === 'Escape') {
-        handleExitRequest()
-      } else if (e.key === 'Enter' && status === 'done') {
+        // Nothing left to lose once it's done, so no second press.
+        if (status === 'done') onExit()
+        else handleExitRequest()
+      } else if (e.key === 'Enter' && status === 'done' && !onControl) {
         handleRestart()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [status, pause, resume, skip, handleExitRequest, handleRestart])
+  }, [settingsOpen, status, pause, handleResume, skip, handleExitRequest, handleRestart, onExit])
 
   const fractionRemaining = currentSegment ? secondsRemaining / currentSegment.seconds : 0
+  const paused = status === 'paused'
+
+  // What's after this step, and how much of the whole session is left (this
+  // step's remainder plus every planned step after it).
+  const nextSegment = playSegments[currentIndex + 1] ?? null
+  const sessionRemaining = useMemo(
+    () => playSegments.slice(currentIndex + 1).reduce((sum, seg) => sum + seg.seconds, 0),
+    [playSegments, currentIndex],
+  )
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-state={status}>
       <Button
         type="button"
         variant="ghost"
@@ -219,7 +252,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
       </Button>
 
       {status === 'done' ? (
-        <>
+        <div className={styles.done}>
           <h1 className={styles.doneTitle}>Done — nicely paced.</h1>
           <p className={styles.doneNote}>That’s {mode.name.toLowerCase()} complete. Come back whenever it suits you.</p>
           <DurationPill seconds={totalDurationSeconds} />
@@ -231,16 +264,42 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
               Again
             </Button>
           </div>
-        </>
+        </div>
       ) : (
         <>
-          <CountdownRing fractionRemaining={fractionRemaining} kind={currentSegment?.kind} pulsing={endingSoon}>
-            <p className={styles.segmentLabel}>{currentSegment?.label}</p>
-            <p className={styles.countdown}>{formatTime(secondsRemaining)}</p>
-          </CountdownRing>
-          <p className={styles.progress}>
-            Step {currentIndex + 1} of {totalSegments}
-          </p>
+          <div className={styles.stage}>
+            <CountdownRing
+              fractionRemaining={fractionRemaining}
+              kind={currentSegment?.kind}
+              pulsing={endingSoon}
+              dimmed={paused}
+            >
+              <p className={styles.stateLabel} aria-hidden={!paused}>
+                {paused ? 'Paused' : '\u00a0'}
+              </p>
+              <p className={styles.segmentLabel}>{currentSegment?.label}</p>
+              <p className={styles.countdown}>{formatClock(secondsRemaining)}</p>
+            </CountdownRing>
+            {/* Announces each new step by name; the clock itself stays silent. */}
+            <p className={styles.srOnly} aria-live="polite">
+              {currentSegment?.label}
+            </p>
+            <div className={styles.meta}>
+              {resumedNote && <p className={styles.resumedNote}>Picked up where you left off.</p>}
+              <p className={styles.next}>
+                {nextSegment ? (
+                  <>
+                    Next: <strong>{nextSegment.label}</strong> · {formatLength(nextSegment.seconds)}
+                  </>
+                ) : (
+                  'Last step'
+                )}
+              </p>
+              <p className={styles.progress}>
+                Step {currentIndex + 1} of {totalSegments} · {formatClock(secondsRemaining + sessionRemaining)} left
+              </p>
+            </div>
+          </div>
           <div className={styles.controls}>
             {status === 'running' ? (
               <Button variant="secondary" className={styles.primaryControl} onClick={pause}>
@@ -254,7 +313,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                 <span className={styles.controlLabel}>Pause</span>
               </Button>
             ) : (
-              <Button variant="secondary" className={styles.primaryControl} onClick={resume}>
+              <Button variant="secondary" className={styles.primaryControl} onClick={handleResume}>
                 <IconPlay width={30} height={30} className={styles.controlIcon} />
                 <span className={styles.controlLabel}>Resume</span>
               </Button>

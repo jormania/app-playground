@@ -4,7 +4,8 @@
   align-items: center;
   gap: var(--space-lg);
   min-height: 100vh;
-  padding: var(--space-lg) var(--space-md) var(--space-2xl);
+  padding: max(var(--space-lg), env(safe-area-inset-top)) max(var(--space-md), env(safe-area-inset-right))
+    max(var(--space-2xl), env(safe-area-inset-bottom)) max(var(--space-md), env(safe-area-inset-left));
 }
 
 .topbar {
@@ -24,7 +25,7 @@
 .heading {
   text-align: center;
   max-width: 32rem;
-  margin-top: var(--space-md);
+  margin-top: var(--space-xs);
 }
 
 .brand {
@@ -54,9 +55,27 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--space-md);
+  gap: var(--space-sm);
   width: 100%;
   max-width: 48rem;
+}
+
+/* Tempo's composition of the DS Card: a little tighter than the DS default,
+   so six practices fit a phone screen with less scrolling. The chrome
+   (border, shadow, focus ring, hover) stays the DS Card's own. */
+.card {
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+  width: 100%;
+}
+
+/* Icon(s), name, and (right-aligned) when it was last opened, on one line. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-bottom: var(--space-3xs);
 }
 
 /* Static card look used only while reordering (a real button can't nest the
@@ -65,8 +84,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-xs);
-  padding: var(--space-lg);
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -77,6 +96,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
   color: var(--color-accent);
 }
 
@@ -103,33 +123,62 @@
 
 .cardTitle {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
   color: var(--color-ink);
-  margin: 0;
+  min-width: 0;
 }
 
 .cardBlurb {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--color-muted);
-  margin: 0;
 }
 
+/* What Begin will run, total first. */
 .lastUsed {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-link);
-  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Same shape as .lastUsed, one line below — a quieter, distinct color so the
-   two don't blend: .lastUsed is "what this card is set to", this is "when
-   you last opened it". Matches Cabinet's .lastOpened treatment. */
+/* "3d ago", pushed to the end of the title line: quieter than the summary,
+   so "what this card is set to" and "when you last opened it" don't blend. */
 .lastOpened {
+  margin-left: auto;
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-faint);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.reorderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 48rem;
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+}
+
+.reorderHint {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
   margin: 0;
 }
 

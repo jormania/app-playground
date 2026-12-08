@@ -137,4 +137,38 @@ describe('useTimerEngine', () => {
     expect(result.current.status).toBe('idle')
     expect(result.current.currentIndex).toBe(0)
   })
+
+  it('counts time the device slept, when performance.now() stood still', () => {
+    const clock = fakeClock(1000)
+    let wall = 1_700_000_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => wall)
+    const { result } = renderHook(() => useTimerEngine(segments))
+    act(() => result.current.start())
+    act(() => {
+      clock.advance(2000)
+      wall += 2000
+      vi.advanceTimersByTime(250)
+    })
+    expect(result.current.secondsRemaining).toBe(8)
+    // Asleep for 5s: the wall clock moves, the monotonic clock barely does.
+    act(() => {
+      clock.advance(10)
+      wall += 5010
+      vi.advanceTimersByTime(250)
+    })
+    expect(result.current.secondsRemaining).toBe(3)
+  })
+
+  it('a sleep while paused stays paused time', () => {
+    const clock = fakeClock(1000)
+    let wall = 1_700_000_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => wall)
+    const { result } = renderHook(() => useTimerEngine(segments))
+    act(() => result.current.start())
+    act(() => result.current.pause())
+    clock.advance(10)
+    wall += 60_000
+    act(() => result.current.resume())
+    expect(result.current.secondsRemaining).toBe(10)
+  })
 })

@@ -1,7 +1,18 @@
+.intro {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+  margin: 0;
+}
+
 .rows {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .row {
@@ -13,10 +24,11 @@
   border-radius: var(--radius-md);
 }
 
-.fieldsLine {
+/* Name field, with ↑ ↓ ✕ aligned to the input (not its label). */
+.nameLine {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-2xs);
 }
 
 .labelField {
@@ -24,16 +36,42 @@
   min-width: 0;
 }
 
-.controlsLine {
+.rowActions {
+  display: flex;
+  flex-shrink: 0;
+  padding-bottom: 4px;
+}
+
+/* Length stepper with its sec/min switch beside the input. */
+.lengthLine {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.unit {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.undo {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
 }
 
-.rowActions {
-  display: flex;
-  gap: var(--space-2xs);
+.undoText {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .empty {
@@ -42,4 +80,5 @@
   color: var(--color-muted);
   text-align: center;
   padding: var(--space-lg) 0;
+  margin: 0;
 }

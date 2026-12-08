@@ -42,7 +42,9 @@ function tintFor(kind, fractionRemaining) {
 // strongest visual anchor on the screen you spend the most time looking at.
 // Tempo-local (not DS): it's specific to "a fraction of a countdown", single
 // caller. Promote it into src/ds/ if a second app ever wants a generic ring.
-export function CountdownRing({ fractionRemaining, kind, pulsing = false, children }) {
+// `dimmed` (a paused session) fades the arc and the centre, so a glance from
+// across the room tells a stopped clock from a running one.
+export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed = false, children }) {
   const clamped = Math.min(1, Math.max(0, fractionRemaining))
   // Negative, not (1 - clamped): a positive offset here reveals the arc
   // starting at 12 o'clock and eats it away from the *far* end backwards,
@@ -52,8 +54,8 @@ export function CountdownRing({ fractionRemaining, kind, pulsing = false, childr
   const tint = tintFor(kind, clamped)
 
   return (
-    <div className={styles.wrap}>
-      <svg viewBox="0 0 100 100" className={styles.svg}>
+    <div className={`${styles.wrap} ${dimmed ? styles.dimmed : ''}`}>
+      <svg viewBox="0 0 100 100" className={styles.svg} aria-hidden>
         <circle cx="50" cy="50" r={RADIUS} strokeWidth={STROKE_WIDTH} className={styles.track} fill="none" />
         <circle
           cx="50"

@@ -7,13 +7,51 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-lg);
-  padding: var(--space-lg);
+  padding: max(var(--space-lg), env(safe-area-inset-top)) max(var(--space-lg), env(safe-area-inset-right))
+    max(var(--space-lg), env(safe-area-inset-bottom)) max(var(--space-lg), env(safe-area-inset-left));
 }
 
 .gear {
   position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
+  top: max(var(--space-md), env(safe-area-inset-top));
+  right: max(var(--space-md), env(safe-area-inset-right));
+}
+
+/* Ring plus the two quiet lines under it. A unit, so landscape can put it
+   beside the controls. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3xs);
+  text-align: center;
+}
+
+/* Reserves its line even when empty, so pausing doesn't shift the clock. */
+.stateLabel {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .segmentLabel {
@@ -38,12 +76,31 @@
   margin: 0;
 }
 
-.progress {
+.next {
   font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-lg);
   color: var(--color-ink);
   margin: 0;
+}
+
+.next strong {
+  font-weight: var(--weight-bold);
+}
+
+/* Secondary to the clock and to "Next", so it no longer competes with either. */
+.progress {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.resumedNote {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-link);
+  margin: 0 0 var(--space-2xs);
 }
 
 /* Big tap-anywhere boxes, not slim buttons — built for a thumb that's moving,
@@ -98,27 +155,31 @@
   line-height: 1;
 }
 
-/* Phone-in-landscape: the ring alone shrinks via CountdownRing's own vh
-   clamp, but padding/gaps/box height also need to give ground or the
-   Pause/Skip/Exit boxes still end up below the fold. */
-@media (max-height: 480px) {
+/* Short screens (a phone on its side): ring and text on the left, the
+   controls on the right, so nothing ends up below the fold. The controls keep
+   their icons and stay large; there is room for both side by side. */
+@media (orientation: landscape) and (max-height: 540px) {
   .page {
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-lg);
+    flex-direction: row;
+    gap: var(--space-xl);
+    padding-top: max(var(--space-sm), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
+  }
+
+  .stage {
+    gap: var(--space-2xs);
+  }
+
+  .controls {
+    max-width: 22rem;
   }
 
   .primaryControl {
-    height: 64px !important;
+    height: 112px !important;
   }
 
   .secondaryControl {
-    height: 56px !important;
-  }
-
-  /* No headroom for icon + label stacked in a 56–64px box here — the label
-     alone still reads fine, so the icon drops rather than getting crushed. */
-  .controlIcon {
-    display: none;
+    height: 88px !important;
   }
 
   .segmentLabel {
@@ -126,12 +187,24 @@
   }
 
   .countdown {
-    font-size: clamp(2rem, 6vw, 3rem);
+    font-size: clamp(2rem, 7vh, 3rem);
   }
 
-  .progress {
-    font-size: var(--text-lg);
+  .next {
+    font-size: var(--text-base);
   }
+
+  .done {
+    gap: var(--space-sm);
+  }
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+  width: 100%;
 }
 
 .doneTitle {
@@ -149,61 +222,4 @@
   margin: 0;
   text-align: center;
   max-width: 20rem;
-}
-
-.settingsGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.settingsRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  color: var(--color-ink);
-}
-
-.settingsLabel {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-  margin: 0 0 var(--space-2xs);
-}
-
-.settingsHint {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-faint);
-  margin: var(--space-2xs) 0 0 var(--space-lg);
-}
-
-/* Same hint style, but flush left — for a hint under a label + control
-   (no checkbox to align the indent with), e.g. the heads-up tick row. */
-.settingsHintFlush {
-  margin-left: 0;
-}
-
-/* Dims a row whose control is disabled (e.g. muted by Silent mode) — the
-   underlying preference is untouched, just not in effect right now. */
-.settingsRowDisabled {
-  opacity: 0.5;
-}
-
-.subControl {
-  margin-top: var(--space-xs);
-  padding-left: var(--space-lg);
-}
-
-.previewButton {
-  margin-top: var(--space-2xs);
-}
-
-.guideLink {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--color-link);
 }
