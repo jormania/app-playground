@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { classify } from './place.js'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { classify, resolveBiome } from './place.js'
 
 describe('classify (coarse biome)', () => {
   it('calls anything very high alpine, even over a town', () => {
@@ -35,5 +35,39 @@ describe('classify (coarse biome)', () => {
 
   it('does not over-label a lowland town as city', () => {
     expect(classify({ town: 'Market Town' }, 'place', 'town', 50)).toBe('plain')
+  })
+})
+
+describe('resolveBiome when the lookups fail', () => {
+  let store
+  beforeEach(() => {
+    store = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('says nothing and caches nothing when both sources are down', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
+    expect(await resolveBiome({ lat: 44.43, lon: 26.1 })).toBeNull()
+    expect(store.size).toBe(0)
+  })
+
+  it('uses but does not keep a guess from elevation alone', async () => {
+    vi.stubGlobal('fetch', vi.fn((url) => url.includes('elevation')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve({ elevation: [80] }) })
+      : Promise.resolve({ ok: false })))
+    expect(await resolveBiome({ lat: 44.43, lon: 26.1 })).toBe('plain')
+    expect(store.size).toBe(0)
+  })
+
+  it('keeps an answer once the place lookup has spoken', async () => {
+    vi.stubGlobal('fetch', vi.fn((url) => url.includes('elevation')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve({ elevation: [80] }) })
+      : Promise.resolve({ ok: true, json: () => Promise.resolve({ address: { city: 'Bucharest' } }) })))
+    expect(await resolveBiome({ lat: 44.43, lon: 26.1 })).toBe('city')
+    expect(JSON.parse(store.get('tg-react-place')).biome).toBe('city')
   })
 })

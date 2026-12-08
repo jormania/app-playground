@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo } from 'react'
 import { getTimeOfDay, getSeason, getMoonPhase, getLight } from './context.js'
 import { fetchWeather } from './weather.js'
 import { getActiveMoments, getMomentByKey } from './moments.js'
@@ -141,21 +141,36 @@ export function WorldProvider({ children }) {
     return () => clearInterval(id)
   }, [])
 
-  // ask for location (only when enabled); cache it; stay silent if denied
+  // ask for location (only when enabled); cache it. Failure never blocks the app
+  // (the sky falls back to the season or the last cached place), but it is
+  // recorded so the Keeper can say what is actually happening.
+  const [locStatus, setLocStatus] = useState(() => (loadLocationPref() ? 'locating' : 'off'))
+  const [locAttempt, setLocAttempt] = useState(0)
   useEffect(() => {
-    if (!locationEnabled || !('geolocation' in navigator)) return
+    if (!locationEnabled) { setLocStatus('off'); return }
+    if (!('geolocation' in navigator)) { setLocStatus('unsupported'); return }
+    let cancelled = false
+    setLocStatus('locating')
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (cancelled) return
         const c = { lat: pos.coords.latitude, lon: pos.coords.longitude }
-        setCoords(c)
+        // keep the same object when the fix hasn't really moved, so the weather
+        // and place lookups aren't repeated for a few metres of drift
+        setCoords(prev => (prev && Math.abs(prev.lat - c.lat) < 0.005 && Math.abs(prev.lon - c.lon) < 0.005 ? prev : c))
+        setLocStatus('ok')
         try {
           localStorage.setItem(LOCATION_KEY, JSON.stringify({ ...c, ts: Date.now() }))
         } catch (_) {}
       },
-      () => {},
+      (err) => {
+        if (cancelled) return
+        setLocStatus(err && err.code === 1 ? 'denied' : 'unavailable')
+      },
       { enableHighAccuracy: false, maximumAge: 86_400_000, timeout: 10_000 }
     )
-  }, [locationEnabled])
+    return () => { cancelled = true }
+  }, [locationEnabled, locAttempt])
 
   // location off → fall back to the season tables / clear sky
   const effectiveCoords = locationEnabled ? coords : null
@@ -193,7 +208,12 @@ export function WorldProvider({ children }) {
   }
 
   const moon = forcedMoon || moonForMoment(forcedMoment) || getMoonPhase(now)
-  const moments = forcedMoment ? [forcedMoment] : getActiveMoments(now, moon.phase)
+  // the clock ticks every minute, but today's moments change at most a few times
+  // a day: keep the same array until the set itself changes, so nothing keyed on
+  // it (the Threshold's oracle call, the notification mirror) re-runs each minute
+  const momentList = forcedMoment ? [forcedMoment] : getActiveMoments(now, moon.phase)
+  const momentSig = momentList.map(m => m.key).join('|')
+  const moments = useMemo(() => momentList, [momentSig]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = {
     now,
@@ -207,6 +227,9 @@ export function WorldProvider({ children }) {
     moments,
     locationEnabled,
     toggleLocation,
+    locationStatus: locStatus,
+    hasCachedCoords: !!coords,
+    retryLocation: () => setLocAttempt(n => n + 1),
   }
 
   return <WorldCtx.Provider value={value}>{children}</WorldCtx.Provider>

@@ -1,8 +1,8 @@
-import { useState, useEffect, useLayoutEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import LoadingLine from './LoadingLine.jsx'
 import { useWorld } from './world.jsx'
 import ThresholdFill from './ThresholdFill.jsx'
-import { describeSetting, describeMoments } from './engine.js'
+import { describeSetting, describeMoments, settingKey, timeoutSignal } from './engine.js'
 import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../shared/anthropic'
 
 const FALLBACKS = [
@@ -99,6 +99,7 @@ export async function fetchThreshold(apiKey, ctx, mode) {
       : mode === 'almanac' ? ` Reading: foreground ${rand(ALMANAC_SENSES)}.` : '')
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: timeoutSignal(),
     headers: {
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',
@@ -131,7 +132,7 @@ Everything MUST fit the real time of day stated below. At night never invoke the
   // hard cap the Tonight fragment: one sentence, at most five words after "Tonight,"
   if (reading && mode === 'tonight') reading = clampTonight(reading)
   return {
-    invite: cleanInvite(parsed.invite) || randomInvite(),
+    invite: cleanInvite(parsed.invite) || randomInvite(ctx.timeOfDay),
     tagline: tagline || randomFallback(),
     reading: reading || (mode === 'tonight' ? randomTonight() : null),
   }
@@ -178,6 +179,12 @@ export default function DeparturePanel({ onDepart, apiKey, fill = 'almanac' }) {
     setLoading(true)
   }, [world.timeOfDay])
 
+  // ask the oracle once per setting, not once per clock tick (see settingKey)
+  const ctx = { timeOfDay: world.timeOfDay, season: world.season, weather: world.weather, moon: world.moon, coords: world.coords, biome: world.biome, moments: world.moments }
+  const key = settingKey(ctx)
+  const ctxRef = useRef(ctx)
+  ctxRef.current = ctx
+
   useEffect(() => {
     if (!apiKey) {
       setTagline(randomFallback())
@@ -185,31 +192,30 @@ export default function DeparturePanel({ onDepart, apiKey, fill = 'almanac' }) {
       setLoading(false)
       return
     }
-    const ctx = { timeOfDay: world.timeOfDay, season: world.season, weather: world.weather, moon: world.moon, coords: world.coords, biome: world.biome, moments: world.moments }
-    fetchThreshold(apiKey, ctx, fill)
-      .then(({ invite, tagline, reading }) => { setInvite(invite); setTagline(tagline); setReading(reading) })
-      .catch(() => { setTagline(randomFallback()); if (fill === 'tonight') setReading(randomTonight()) })
-      .finally(() => setLoading(false))
-  }, [apiKey, fill, world.timeOfDay, world.season, world.weather, world.moon, world.coords, world.biome, world.moments])
+    let cancelled = false
+    fetchThreshold(apiKey, ctxRef.current, fill)
+      .then(({ invite, tagline, reading }) => { if (!cancelled) { setInvite(invite); setTagline(tagline); setReading(reading) } })
+      .catch(() => { if (!cancelled) { setTagline(randomFallback()); if (fill === 'tonight') setReading(randomTonight()) } })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [apiKey, fill, key])
 
   const moments = world.moments || []
 
   return (
     <div>
       <ThresholdFill mode={fill} reading={reading} />
-      <h1>{invite}</h1>
-      {loading ? <LoadingLine /> : <p>{tagline}</p>}
+      <h1 className="tg-invite">{invite}</h1>
+      {loading ? <LoadingLine /> : <p className="tg-tagline">{tagline}</p>}
       {moments.length > 0 && (
-        <div className="tg-threshold-info">
-          <div className="tg-moment">
-            Today's moment ·{' '}
-            {moments.map((m, i) => (
-              <span key={m.key}>{i > 0 ? ' · ' : ''}<span style={{ color: momentColor(m.key) }}>{m.name}</span></span>
-            ))}
-          </div>
-        </div>
+        <p className="tg-moment">
+          <span className="tg-moment-label">today’s moment</span>{' '}
+          {moments.map((m, i) => (
+            <span key={m.key}>{i > 0 ? ' · ' : ''}<span style={{ color: momentColor(m.key) }}>{m.name}</span></span>
+          ))}
+        </p>
       )}
-      <button onClick={onDepart}>Head outside</button>
+      <button type="button" className="tg-primary" onClick={onDepart}>Head outside</button>
     </div>
   )
 }

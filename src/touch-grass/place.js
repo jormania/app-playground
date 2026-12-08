@@ -62,11 +62,11 @@ async function fetchPlace(lat, lon) {
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=14&addressdetails=1`,
       { headers: { Accept: 'application/json' } }
     )
-    if (!r.ok) return {}
+    if (!r.ok) return null
     const d = await r.json()
     return { address: d.address || {}, category: d.category, type: d.type }
   } catch (_) {
-    return {}
+    return null
   }
 }
 
@@ -79,7 +79,13 @@ export async function resolveBiome(coords) {
     fetchElevation(coords.lat, coords.lon),
     fetchPlace(coords.lat, coords.lon),
   ])
-  const biome = classify(place.address, place.category, place.type, elevation)
-  if (biome) saveCached(coords, biome)
+  // With neither source answering (offline, rate-limited) there is nothing to
+  // classify: `classify` would fall through to "plain", and caching that would
+  // pin a guess to this place for good. Say nothing, and try again next time.
+  if (!place && elevation == null) return null
+  const p = place || {}
+  const biome = classify(p.address, p.category, p.type, elevation)
+  // a guess from elevation alone (the place lookup failed) is used but not kept
+  if (biome && place) saveCached(coords, biome)
   return biome
 }

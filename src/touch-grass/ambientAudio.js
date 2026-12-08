@@ -761,7 +761,9 @@ export function createAmbience() {
     return {
       applyLive,
       stop,
-      resume() { if (ctx.state === 'suspended') ctx.resume().catch(() => {}) },
+      // 'suspended' after an autoplay block, 'interrupted' on iOS after a call or a
+      // lock: anything but running (and not closed) is worth a resume
+      resume() { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) },
       activeKey: builtKey,
     }
   }
@@ -871,7 +873,7 @@ export function createAmbience() {
     },
     resume() {
       graph?.resume()
-      if (uiCtx && uiCtx.state === 'suspended') uiCtx.resume().catch(() => {})
+      if (uiCtx && uiCtx.state !== 'running' && uiCtx.state !== 'closed') uiCtx.resume().catch(() => {})
     },
     dispose() {
       disposed = true

@@ -68,7 +68,6 @@ export function useDailyCall(enabled, coords, history, moments) {
 
     let cancelled = false
     let interval = 0
-    let removeGesture = null
     const sent = {} // call key -> 'YYYY-MM-DD' it last went out (loaded from IndexedDB)
 
     const midnight = (now) => { const m = new Date(now); m.setHours(24, 0, 0, 0); return m.getTime() }
@@ -138,17 +137,11 @@ export function useDailyCall(enabled, coords, history, moments) {
       interval = setInterval(evaluate, EVAL_EVERY)
     }
 
-    if (Notification.permission === 'granted') {
-      begin()
-    } else if (Notification.permission === 'default') {
-      const onGesture = () => {
-        removeGesture = null
-        window.removeEventListener('pointerdown', onGesture)
-        Notification.requestPermission().then(() => begin()).catch(() => {})
-      }
-      window.addEventListener('pointerdown', onGesture, { once: true })
-      removeGesture = () => window.removeEventListener('pointerdown', onGesture)
-    }
+    // Start regardless of permission: `evaluate` checks it on every pass, so a
+    // permission granted later (from the Keeper's switch, or when the first walk
+    // asks for its reminder) takes effect without a reload. Permission is never
+    // requested from here — an arbitrary first tap is no moment to ask.
+    begin()
 
     // returning to the app: the SW may have fired meanwhile — re-read the guards
     const onVisible = () => {
@@ -160,7 +153,6 @@ export function useDailyCall(enabled, coords, history, moments) {
     return () => {
       cancelled = true
       clearInterval(interval)
-      if (removeGesture) removeGesture()
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [enabled, coords])

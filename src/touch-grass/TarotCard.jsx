@@ -35,10 +35,22 @@ function ReliquaryIcon() {
   )
 }
 
-// fill: false (default text panel, bottom-anchored) | true (the whole card,
-// top to bottom — used by the Reliquary and the Chorus mixer, both of which
-// need the full card for their scrollable list/sliders, title-less, banner-named)
-export default function TarotCard({ title, showSigns = true, motionOn = true, fill = false, onSettings, onReliquary, children }) {
+// face: 'front' (default) — the painted card: the scene, a reading scrim, and the
+//        panel floating over the lower art (fill = the whole card, for a long read)
+//       'back' — the card turned over: parchment and ink, for the things you
+//        manage (the Keeper, the Chorus, the Reliquary's ledger). No scene, the
+//        name sits at the top as the screen's heading, and the panel owns the rest.
+export default function TarotCard({ title, face = 'front', showSigns = true, motionOn = true, fill = false, onSettings, onReliquary, children }) {
+  if (face === 'back') {
+    return (
+      <div className="tg-card is-back">
+        <div className="tg-card-inner">
+          <h1 className="tg-card-banner tg-back-title">{title}</h1>
+          <div className="tg-card-back" key={title}>{children}</div>
+        </div>
+      </div>
+    )
+  }
   const contentClass = fill ? 'tg-card-content tg-full' : 'tg-card-content'
   return (
     <div className="tg-card">
@@ -47,15 +59,15 @@ export default function TarotCard({ title, showSigns = true, motionOn = true, fi
           <CardScene showSigns={showSigns} motionOn={motionOn} />
         </div>
         <div className="tg-readscrim" />
-        <div className={contentClass}>{children}</div>
+        <div className={contentClass} key={title}>{children}</div>
         <div className="tg-card-banner">{title}</div>
         {onReliquary && (
-          <button className="tg-card-lens" onClick={onReliquary} title="The Reliquary" aria-label="Walk history">
+          <button type="button" className="tg-card-corner tg-card-lens" onClick={onReliquary} title="The Reliquary — your finds" aria-label="The Reliquary — your finds">
             <ReliquaryIcon />
           </button>
         )}
         {onSettings && (
-          <button className="tg-card-key" onClick={onSettings} title="The Keeper" aria-label="Settings">
+          <button type="button" className="tg-card-corner tg-card-key" onClick={onSettings} title="The Keeper — settings" aria-label="The Keeper — settings">
             <KeyIcon />
           </button>
         )}

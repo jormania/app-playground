@@ -1,4 +1,4 @@
-import { Fragment, useRef, useEffect } from 'react'
+import { Fragment } from 'react'
 import { useWorld } from './world.jsx'
 import { daysToFullMoon, getNextSunAnchor } from './context.js'
 import { getZodiac, daysToNextSign } from './zodiac.js'
@@ -6,16 +6,15 @@ import { weatherWord } from './weather.js'
 import ForecastGlyph from './WeatherGlyph.jsx'
 import Sparkle from './Sparkle.jsx'
 
-// A very faint "you are here" ticker along the bottom of the stage (outside the
-// card): the place, the next turn of the day, the moon and the weather — one
-// line, centred when it fits. Each reading wears a small coloured glyph (a little
-// picture) with a soft dark halo, and the text is bright cream with a dark
-// outline, so the whole strip reads over any ground — bright midday or dim night.
+// A faint "you are here" line under the card: the place, the weather, the next
+// turn of the day, the moon and the sign. Each reading wears a small coloured
+// glyph with a soft dark halo, and the text is bright cream with a dark outline,
+// so the line reads over any ground.
 //
-// When it's wider than the screen it becomes a true ticker: you can drag it with
-// a finger, and on its own it drifts at a steady pace, bouncing off each end and
-// reversing — never wrapping. It honours reduced-motion (no auto-drift, still
-// draggable). The separator can be previewed live with ?sep=hairline|gap|dot|slash|sparkle.
+// It used to be a single line that drifted sideways when it overflowed, so on a
+// phone the weather could sit off-screen until it scrolled past. It now wraps,
+// centred, onto a second line instead: everything is visible at once and nothing
+// moves. The separator can still be previewed with ?sep=hairline|gap|dot|slash|sparkle.
 
 // shared palette for the little pictures
 const C = {
@@ -114,7 +113,9 @@ const ANCHOR_LABEL = { sunrise: 'sunrise', noon: 'noon', sunset: 'sunset', midni
 
 // the separator between readings — switchable for previewing (?sep=)
 function readSep() {
-  try { return new URLSearchParams(window.location.search).get('sep') || 'hairline' } catch (_) { return 'hairline' }
+  // default 'gap': the line wraps, and a rule or dot would be stranded at the end
+  // of the first line; the glyphs already set each reading apart
+  try { return new URLSearchParams(window.location.search).get('sep') || 'gap' } catch (_) { return 'gap' }
 }
 function Separator({ mode }) {
   if (mode === 'gap') return <span className="tg-locus-gap" />
@@ -135,7 +136,6 @@ const Glyph = ({ children }) => <svg viewBox="0 0 24 24">{children}</svg>
 
 export default function Locus() {
   const { biome, moon, weather, coords, now } = useWorld()
-  const boxRef = useRef(null)
 
   // ---- the readings ----
   const anchor = getNextSunAnchor(new Date(now), coords)
@@ -172,69 +172,15 @@ export default function Locus() {
   if (moonText) segs.push({ key: 'moon', glyph: <Glyph>{MOON}</Glyph>, text: moonText })
   if (signText) segs.push({ key: 'sign', glyph: <Glyph>{ZODIAC}</Glyph>, text: signText })
 
-  // ---- the ticker: drag with a finger; auto-drift at a steady pace; bounce ----
-  useEffect(() => {
-    const el = boxRef.current
-    if (!el) return
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const SPEED = 24 // px per second — a calm, readable drift
-    let dir = -1     // start at the right edge and drift left to reveal the rest
-    let max = 0
-    let paused = false
-    let inited = false
-    let last = null
-    let raf = 0
-
-    // reading scrollWidth forces layout, so do it sparingly (on resize and a few
-    // times a second) rather than every animation frame
-    const measure = () => {
-      max = el.scrollWidth - el.clientWidth
-      if (!inited && max > 1) { el.scrollLeft = max; inited = true } // start at the right edge
-    }
-    const onResize = () => { inited = false; measure() }
-    const pause = () => { paused = true }
-    const resume = () => { paused = false; last = null }
-
-    measure()
-    window.addEventListener('resize', onResize)
-    // dragging (touch or mouse) pauses the auto-drift; release resumes it
-    el.addEventListener('pointerdown', pause)
-    window.addEventListener('pointerup', resume)
-    el.addEventListener('pointercancel', resume)
-
-    let lastMeasure = 0
-    const tick = (t) => {
-      if (last == null) last = t
-      const dt = (t - last) / 1000
-      last = t
-      if (t - lastMeasure > 400) { measure(); lastMeasure = t } // re-measure ~2.5×/s, not every frame
-      if (!reduce && !paused && max > 1) {
-        let next = el.scrollLeft + dir * SPEED * dt
-        if (next <= 0) { next = 0; dir = 1 }
-        else if (next >= max) { next = max; dir = -1 }
-        el.scrollLeft = next
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', onResize)
-      el.removeEventListener('pointerdown', pause)
-      window.removeEventListener('pointerup', resume)
-      el.removeEventListener('pointercancel', resume)
-    }
-  }, [])
-
+  if (!segs.length) return null
   return (
-    <div className="tg-locus" ref={boxRef} aria-hidden="true">
+    <ul className="tg-locus" aria-label="Outside now">
       {segs.map((s, i) => (
         <Fragment key={s.key}>
-          {i > 0 && <Separator mode={sep} />}
-          <span className="tg-locus-item">{s.glyph}<span>{s.text}</span></span>
+          {i > 0 && sep !== 'gap' && <li className="tg-locus-sepitem" aria-hidden="true"><Separator mode={sep} /></li>}
+          <li className="tg-locus-item"><span aria-hidden="true" className="tg-locus-glyph">{s.glyph}</span><span>{s.text}</span></li>
         </Fragment>
       ))}
-    </div>
+    </ul>
   )
 }

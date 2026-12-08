@@ -37,11 +37,13 @@ function formatElapsed(ms) {
   return `${sec}s`
 }
 
+// the elapsed time warms as the walk grows, in the rarity colours whose odds it
+// is improving: teal past 30 minutes, amber past an hour, violet past four
 function elapsedColor(ms) {
   const minutes = ms / 60000
-  if (minutes >= 240) return '#c060e0'
-  if (minutes >= 60)  return '#c49830'
-  if (minutes >= 30)  return '#3ab0c0'
+  if (minutes >= 240) return '#d17ef0'
+  if (minutes >= 60)  return '#e0b04a'
+  if (minutes >= 30)  return '#5cc4d2'
   return null
 }
 
@@ -54,7 +56,7 @@ export default function OutPanel({ departedAt, onReturn }) {
     return () => clearInterval(id)
   }, [])
 
-  const elapsed = now - departedAt
+  const elapsed = Math.max(0, now - departedAt)
   const color = elapsedColor(elapsed)
 
   // a honey-coloured whisper when the evening golden hour is nearly here
@@ -64,22 +66,26 @@ export default function OutPanel({ departedAt, onReturn }) {
 
   // a slowly rotating rite — a new one every ~40s, seeded by the departure
   const wanderIdx = (Math.floor(departedAt / 1000) + Math.floor(elapsed / 40000)) % WANDER.length
+  const setOut = new Date(departedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 
   return (
     <div>
-      <h1>You're outside.</h1>
-      <div className="tg-walkmeta">
-        <div className="tg-walkmeta-main">Wandering for <span style={color ? { color } : undefined}>{formatElapsed(elapsed)}</span></div>
-        <div>Set out at {new Date(departedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
-      </div>
+      <h1 className="tg-out-head">You’re outside.</h1>
+      <p className="tg-elapsed">
+        <span className="tg-elapsed-label">wandering for</span>
+        {/* the figure ticks every second; it is not announced (the label is enough) */}
+        <span className="tg-elapsed-figure" style={color ? { color } : undefined} aria-hidden="true">{formatElapsed(elapsed)}</span>
+        <span className="tg-visually-hidden">{Math.floor(elapsed / 60000)} minutes</span>
+        <span className="tg-elapsed-since">set out at <span className="tg-time">{setOut}</span></span>
+      </p>
       {goldenSoon && (
-        <div className="tg-golden-whisper">the light turns to honey in {formatCountdown(untilGolden)}</div>
+        <p className="tg-golden-whisper">the light turns to honey in {formatCountdown(untilGolden)}</p>
       )}
       <div className="tg-wander">
-        <div className="tg-wander-head">while you wander</div>
-        <div className="tg-wander-text" key={wanderIdx}>{WANDER[wanderIdx]}</div>
+        <p className="tg-wander-head">while you wander</p>
+        <p className="tg-wander-text" key={wanderIdx}>{WANDER[wanderIdx]}</p>
       </div>
-      <button onClick={onReturn}>Step back</button>
+      <button type="button" className="tg-primary" onClick={onReturn}>Step back</button>
     </div>
   )
 }

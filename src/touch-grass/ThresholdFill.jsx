@@ -11,7 +11,7 @@ const ok = (x) => x instanceof Date && Number.isFinite(x.getTime())
 const fmt = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
 function NeedPlace() {
-  return <div className="tg-tf"><div className="tg-tf-line">turn on Place to read the sky here</div></div>
+  return <div className="tg-tf"><div className="tg-tf-line">turn on location in the Keeper to read the sky here</div></div>
 }
 
 // ---- little glyphs ----

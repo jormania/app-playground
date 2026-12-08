@@ -6,11 +6,16 @@ import SettingsPanel from './SettingsPanel.jsx'
 import MixerPanel from './MixerPanel.jsx'
 import GeneratingPanel from './GeneratingPanel.jsx'
 import ReliquaryPanel from './ReliquaryPanel.jsx'
+import { RelicPanel } from './ResultPanel.jsx'
 import TarotCard from './TarotCard.jsx'
 import Stage from './Stage.jsx'
 import Locus from './Locus.jsx'
 import { useAmbientSound } from './useAmbientSound.js'
-import { DEFAULT_MIX, MIX_VERSION } from './mix.js'
+import { DEFAULT_MIX, MIX_VERSION, MAX_CUSTOM_MIXES, describeMix } from './mix.js'
+import { buildBackup, backupFileName, parseBackup, mergeHistory, mergeMixes } from './backup.js'
+import { useNotificationPermission } from './useNotificationPermission.js'
+import { usePrefersReducedMotion } from './motion.js'
+import { useBackToClose } from '../shared/useBackToClose'
 import { useDailyCall } from './useDailyCall.js'
 import { showWalkNotice, clearWalkNotice } from './walkNotice.js'
 import { useWorld } from './world.jsx'
@@ -32,13 +37,16 @@ const VOICES_STORAGE = 'tg-react-voices'
 const SIGNS_STORAGE = 'tg-react-signs'
 const MOTION_STORAGE = 'tg-react-motion'
 const CALL_STORAGE = 'tg-react-call'
+const REMINDER_STORAGE = 'tg-react-walknotice'
 const HISTORY_STORAGE = 'tg-react-history'
 const VIEW_STORAGE = 'tg-react-view'
 const THRESHOLD_STORAGE = 'tg-react-threshold'
 const MIX_STORAGE = 'tg-react-mix'
 const MIXES_STORAGE = 'tg-react-mixes'
 const THRESHOLD_MODES = ['almanac', 'tonight', 'arc']
-const HISTORY_CAP = 300
+// Raised from 300 (2026-12): a find is ~300 bytes, so a thousand is ~300 KB, far
+// inside localStorage's budget. The format is unchanged.
+const HISTORY_CAP = 1000
 
 function loadState() {
   try {
@@ -80,6 +88,10 @@ function loadVoices() {
 
 function loadCall() {
   return localStorage.getItem(CALL_STORAGE) !== '0' // default on
+}
+
+function loadReminder() {
+  return localStorage.getItem(REMINDER_STORAGE) !== '0' // default on
 }
 
 function loadThreshold() {
@@ -143,9 +155,12 @@ export default function App() {
   const [soundOn, setSoundOn] = useState(loadSound)
   const [stereoOn, setStereoOn] = useState(loadStereo)
   const [voicesOn, setVoicesOn] = useState(loadVoices)
-  const [signsOn, setSignsOn] = useState(loadSigns)
+  // the zodiac "Signs" overlay keeps its stored preference; its Keeper switch has
+  // been hidden since before this pass (kept for later), so it is read-only here
+  const [signsOn] = useState(loadSigns)
   const [motionOn, setMotionOn] = useState(loadMotion)
   const [callOn, setCallOn] = useState(loadCall)
+  const [reminderOn, setReminderOn] = useState(loadReminder)
   const [thresholdMode, setThresholdMode] = useState(loadThreshold)
   const [mix, setMix] = useState(loadMix)
   const [customMixes, setCustomMixes] = useState(loadCustomMixes)
@@ -155,6 +170,39 @@ export default function App() {
   const [showReliquary, setShowReliquary] = useState(() => loadView().reliquary)
   const [showDeparture, setShowDeparture] = useState(() => loadView().departure)
   const [departureKey, setDepartureKey] = useState(0)
+  const [relicIndex, setRelicIndex] = useState(null) // a kept find being re-read
+  const [mixBasis, setMixBasis] = useState(null)     // the scene/blend last chosen this session
+  const [persisted, setPersisted] = useState(null)   // navigator.storage.persisted(), if known
+  const [notifPerm, requestNotif] = useNotificationPermission()
+  const osReduce = usePrefersReducedMotion()
+  const still = !motionOn || osReduce
+  const returning = useRef(false) // one return per walk, however many taps or notifications
+
+  // Back (gesture, button) and Escape close the layer on top instead of leaving
+  // the app: the Chorus, then the Keeper; a re-read find, then the Reliquary.
+  const closeSettings = () => { setShowSettings(false); setDepartureKey(k => k + 1) }
+  const closeReliquary = () => { setShowReliquary(false); setRelicIndex(null); setDepartureKey(k => k + 1) }
+  useBackToClose(showSettings, closeSettings)
+  useBackToClose(showMixer, () => setShowMixer(false))
+  useBackToClose(showReliquary, closeReliquary)
+  useBackToClose(relicIndex != null, () => setRelicIndex(null))
+  const escRef = useRef(() => {})
+  escRef.current = () => {
+    if (showMixer) setShowMixer(false)
+    else if (showSettings) closeSettings()
+    else if (relicIndex != null) setRelicIndex(null)
+    else if (showReliquary) closeReliquary()
+  }
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') escRef.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // whether the browser has promised not to evict this site's storage
+  useEffect(() => {
+    try { navigator.storage?.persisted?.().then(p => setPersisted(!!p)).catch(() => {}) } catch (_) {}
+  }, [])
 
   const { reveal: playReveal, depart: playDepart } = useAmbientSound(soundOn, mix, stereoOn, voicesOn)
   const world = useWorld()
@@ -234,14 +282,17 @@ export default function App() {
   }, [])
 
   function startWalk() {
+    returning.current = false
     setShowDeparture(false)
     setState(prev => ({ ...prev, status: 'out', departedAt: Date.now(), pendingTier: null }))
     playDepart()
-    showWalkNotice()
+    if (reminderOn) showWalkNotice()
     buzz(18) // a single soft tick as you set out
   }
 
   async function returnFromWalk() {
+    if (returning.current) return
+    returning.current = true
     const durationMinutes = (Date.now() - state.departedAt) / 60000
     const tier = rollTier(durationMinutes)
     setState(prev => ({ ...prev, status: 'generating', pendingTier: tier }))
@@ -262,11 +313,14 @@ export default function App() {
     buzz([0, 14, 70, 22]) // a gentle double-tick as the card turns over
   }
 
+  // saving keeps the Keeper open (it says "Saved" in place); closing it refreshes
+  // the Threshold, which reads the new key
   function saveApiKey(key) {
-    localStorage.setItem(API_KEY_STORAGE, key)
+    try {
+      if (key) localStorage.setItem(API_KEY_STORAGE, key)
+      else localStorage.removeItem(API_KEY_STORAGE)
+    } catch (_) {}
     setApiKey(key)
-    setDepartureKey(k => k + 1)
-    setShowSettings(false)
   }
 
   function toggleSound() {
@@ -293,14 +347,6 @@ export default function App() {
     })
   }
 
-  function toggleSigns() {
-    setSignsOn(prev => {
-      const next = !prev
-      localStorage.setItem(SIGNS_STORAGE, next ? '1' : '0')
-      return next
-    })
-  }
-
   function toggleMotion() {
     setMotionOn(prev => {
       const next = !prev
@@ -309,16 +355,17 @@ export default function App() {
     })
   }
 
-  function toggleCall() {
-    const next = !callOn
+  // Calls to go out. Turning them on is a real tap, so if the browser hasn't been
+  // asked yet, ask now. (They are never asked for on an arbitrary first tap.)
+  function setCall(next) {
     localStorage.setItem(CALL_STORAGE, next ? '1' : '0')
     setCallOn(next)
-    // turning notifications on (a real tap, so a valid gesture): if the browser
-    // hasn't been asked yet, prompt now. If already denied, it can't be re-asked
-    // here — the Keeper shows the "blocked" hint instead.
-    if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      try { Notification.requestPermission() } catch (_) {}
-    }
+    if (next && notifPerm === 'default') requestNotif()
+  }
+
+  function setReminder(next) {
+    localStorage.setItem(REMINDER_STORAGE, next ? '1' : '0')
+    setReminderOn(next)
   }
 
   function chooseThreshold(mode) {
@@ -328,35 +375,94 @@ export default function App() {
   }
 
   function updateMix(patch) { setMix(prev => ({ ...prev, ...patch })) }
-  function resetMix() { setMix({ ...DEFAULT_MIX }) }
+  // back to the out-of-box Forest scene, keeping your own volume
+  function resetMix() { setMix(prev => ({ ...DEFAULT_MIX, volume: prev.volume ?? DEFAULT_MIX.volume })) }
 
   // "+ save this mix" in the Chorus — names are capped at two words so a chip
   // never grows wide (mirrors Yoru's own saved-mixes UI)
   function saveCustomMix(name) {
     const trimmed = (name || '').trim().split(/\s+/).slice(0, 2).join(' ').slice(0, 18)
-    if (!trimmed) return
+    if (!trimmed || customMixes.length >= MAX_CUSTOM_MIXES) return null
     const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: trimmed, mix: { ...mix } }
     setCustomMixes(prev => [...prev, entry])
+    return trimmed
   }
   function deleteCustomMix(id) {
     setCustomMixes(prev => prev.filter(m => m.id !== id))
   }
 
-  function clearAllHistory() { setHistory([]) }
-  function clearLastHistory() { setHistory(prev => prev.slice(1)) }
+  // removing a find also takes it off the Discovery screen if it is still showing
+  function forget(removed) {
+    if (removed.some(w => state.lastWalk && w && w.ts === state.lastWalk.ts)) {
+      setState(prev => ({ ...prev, lastWalk: null }))
+    }
+  }
+  function clearAllHistory() { forget(history); setHistory([]); setRelicIndex(null) }
+  function clearLastHistory() { forget(history.slice(0, 1)); setHistory(prev => prev.slice(1)); setRelicIndex(null) }
+
+  // ---- backup (Keeper → Your collection) ----
+  function exportBackup() {
+    const data = buildBackup({ history, customMixes, mix })
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = backupFileName()
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  // → { ok, text } for the Keeper to show
+  function importBackup(text) {
+    const parsed = parseBackup(text)
+    if (!parsed.ok) return { ok: false, text: parsed.error }
+    const h = mergeHistory(history, parsed.history, HISTORY_CAP)
+    const m = mergeMixes(customMixes, parsed.mixes, MAX_CUSTOM_MIXES)
+    setHistory(h.history)
+    if (m.added) setCustomMixes(m.list)
+    const parts = [`Added ${h.added} ${h.added === 1 ? 'find' : 'finds'}`]
+    if (h.skipped) parts.push(`${h.skipped} already here`)
+    if (m.added) parts.push(`${m.added} saved ${m.added === 1 ? 'mix' : 'mixes'}`)
+    return { ok: true, text: parts.join(', ') + '.' }
+  }
+  function askToPersist() {
+    try {
+      navigator.storage?.persist?.().then(p => setPersisted(!!p)).catch(() => {})
+    } catch (_) {}
+  }
 
   const { status, departedAt, lastWalk } = state
+  const mixLabel = describeMix(mix, customMixes, mixBasis)
 
-  let panel, title
+  let panel, title, face = 'front', fill = false
   if (showMixer) {
     title = 'The Chorus'
-    panel = <MixerPanel mix={mix} onChange={updateMix} onReset={resetMix} onClose={() => setShowMixer(false)} customMixes={customMixes} onSaveMix={saveCustomMix} onDeleteMix={deleteCustomMix} stereoOn={stereoOn} onToggleStereo={toggleStereo} voicesOn={voicesOn} onToggleVoices={toggleVoices} />
+    face = 'back'
+    panel = <MixerPanel mix={mix} onChange={updateMix} onReset={resetMix} onClose={() => setShowMixer(false)} mixLabel={mixLabel} onBasis={setMixBasis} customMixes={customMixes} onSaveMix={saveCustomMix} onDeleteMix={deleteCustomMix} soundOn={soundOn} onToggleSound={toggleSound} stereoOn={stereoOn} onToggleStereo={toggleStereo} voicesOn={voicesOn} onToggleVoices={toggleVoices} />
   } else if (showSettings) {
     title = 'The Keeper'
-    panel = <SettingsPanel currentKey={apiKey} onSave={saveApiKey} soundOn={soundOn} onToggleSound={toggleSound} signsOn={signsOn} onToggleSigns={toggleSigns} motionOn={motionOn} onToggleMotion={toggleMotion} callOn={callOn} onToggleCall={toggleCall} thresholdMode={thresholdMode} onThreshold={chooseThreshold} onOpenMixer={() => setShowMixer(true)} onClose={() => { setShowSettings(false); setDepartureKey(k => k + 1) }} />
+    face = 'back'
+    panel = (
+      <SettingsPanel
+        soundOn={soundOn} onToggleSound={toggleSound} mixLabel={mixLabel} onOpenMixer={() => setShowMixer(true)}
+        thresholdMode={thresholdMode} onThreshold={chooseThreshold}
+        motionOn={motionOn} onToggleMotion={toggleMotion} osReduce={osReduce}
+        callOn={callOn} onToggleCall={setCall} reminderOn={reminderOn} onToggleReminder={setReminder}
+        notifPerm={notifPerm} onRequestNotif={requestNotif}
+        currentKey={apiKey} onSaveKey={saveApiKey}
+        historyCount={history.length} onExport={exportBackup} onImport={importBackup} persisted={persisted} onPersist={askToPersist}
+        onClose={closeSettings}
+      />
+    )
+  } else if (showReliquary && relicIndex != null && history[relicIndex]) {
+    title = 'The Reliquary'
+    fill = true
+    panel = <RelicPanel walk={history[relicIndex]} index={relicIndex} total={history.length} onPrev={() => setRelicIndex(i => Math.max(0, i - 1))} onNext={() => setRelicIndex(i => Math.min(history.length - 1, i + 1))} onClose={() => setRelicIndex(null)} />
   } else if (showReliquary) {
     title = 'The Reliquary'
-    panel = <ReliquaryPanel history={history} onClearLast={clearLastHistory} onClearAll={clearAllHistory} onClose={() => { setShowReliquary(false); setDepartureKey(k => k + 1) }} />
+    face = 'back'
+    panel = <ReliquaryPanel history={history} onOpen={setRelicIndex} onClearLast={clearLastHistory} onClearAll={clearAllHistory} onClose={closeReliquary} />
   } else if (status === 'generating') {
     title = 'The Omen'
     panel = <GeneratingPanel tier={state.pendingTier} />
@@ -371,15 +477,16 @@ export default function App() {
     panel = <DeparturePanel key={departureKey} onDepart={startWalk} apiKey={apiKey} fill={thresholdMode} />
   }
 
+  const layerOpen = showSettings || showReliquary || showMixer
+
   // the masthead text inverts against the daily stage: cream on the dark midday
   // surface, dark ink on the pale dawn/dusk/night surfaces — readable either way
   const darkStage = world.timeOfDay === 'day'
 
   return (
-    <>
+    <div className={still ? 'tg-app tg-still' : 'tg-app'}>
       <Stage />
-      <Locus />
-      <a className="tg-guide-link" href="/touch-grass-react-guide.html" target="_blank" rel="noopener" aria-label="The Guide" title="The Guide">
+      <a className="tg-guide-link" href="/touch-grass-react-guide.html" target="_blank" rel="noopener" aria-label="The Guide (opens in a new tab)" title="The Guide">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <g fill="none" stroke="#e7c24a" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
             <path d="M12 6.8 C9.5 5.6 6 5.6 3.5 6 V17.6 C6 17.1 9.5 17.3 12 18.9 C14.5 17.3 18 17.1 20.5 17.6 V6 C18 5.6 14.5 5.6 12 6.8 Z" />
@@ -387,20 +494,22 @@ export default function App() {
           </g>
         </svg>
       </a>
-      <div className="tg-shell">
-        <header className={darkStage ? 'tg-masthead on-dark' : 'tg-masthead'}>
-          <div className="tg-masthead-title">Touch Grass</div>
-          <div className="tg-masthead-sub">A small rite for going outside</div>
-        </header>
+      <header className={darkStage ? 'tg-masthead on-dark' : 'tg-masthead'}>
+        <p className="tg-masthead-title">Touch Grass</p>
+        <p className="tg-masthead-sub">A small rite for going outside</p>
+      </header>
+      <main className="tg-shell">
         <TarotCard
           title={title}
+          face={face}
           showSigns={signsOn}
-          motionOn={motionOn}
-          fill={showMixer || showReliquary}
-          onSettings={(showSettings || showReliquary || showMixer) ? null : () => setShowSettings(true)}
-          onReliquary={(showSettings || showReliquary || showMixer) ? null : () => setShowReliquary(true)}
+          motionOn={!still}
+          fill={fill}
+          onSettings={layerOpen ? null : () => setShowSettings(true)}
+          onReliquary={layerOpen ? null : () => setShowReliquary(true)}
         >{panel}</TarotCard>
-      </div>
-    </>
+      </main>
+      <Locus />
+    </div>
   )
 }
