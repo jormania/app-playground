@@ -1,8 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Field, NumberStepper, SegmentedControl } from '../../ds'
-import { loadModeConfig, saveModeConfig } from '../lib/storage'
-import { sanitizeCustomRows } from '../lib/validate'
+import { useEffect, useRef, useState } from 'react'
+import { Button, ConfirmModal, Field, NumberStepper, SegmentedControl } from '../../ds'
+import {
+  MAX_NAME,
+  MAX_REPEAT,
+  activeRoutineOf,
+  blankStep,
+  loadActiveRoutine,
+  loadRoutines,
+  newRoutine,
+  persistRoutines,
+  playableSteps,
+  routinesLink,
+} from '../lib/routines'
+import { buildCustomSegments } from '../lib/segments'
+import { shareLink, SHARE_MESSAGES } from '../lib/shareLink'
 import { DurationPill } from './DurationPill'
+import { ModeCues } from './ModeCues'
 import { sumSeconds } from '../lib/duration'
 import styles from './Setup.module.css'
 import rowStyles from './CustomSetup.module.css'
@@ -27,15 +40,6 @@ const MAX_MINUTES = 180
 
 const UNDO_MS = 6000
 
-function newId() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
-  return `row-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
-function blankRow() {
-  return { id: newId(), label: '', seconds: 30, kind: 'active' }
-}
-
 function displayValue(row) {
   return row.unit === 'min' ? Math.max(1, Math.round(row.seconds / 60)) : row.seconds
 }
@@ -53,26 +57,100 @@ function stepName(row, index) {
   return row.label.trim() || `Step ${index + 1}`
 }
 
+function routineName(r) {
+  return r.name.trim() || 'Untitled'
+}
+
+function freshName(routines) {
+  const names = new Set(routines.map((r) => r.name))
+  let n = routines.length + 1
+  while (names.has(`Routine ${n}`)) n += 1
+  return `Routine ${n}`
+}
+
+function initialState() {
+  const routines = loadRoutines()
+  if (routines.length === 0) {
+    const first = newRoutine('My routine')
+    return { routines: [first], activeId: first.id }
+  }
+  return { routines, activeId: (loadActiveRoutine() ?? routines[0]).id }
+}
+
 export function CustomSetup({ onStart, onBack }) {
-  const [rows, setRows] = useState(() => {
-    const saved = sanitizeCustomRows(loadModeConfig('custom', null), newId)
-    return saved.length ? saved : [blankRow()]
-  })
+  const [{ routines, activeId }, setState] = useState(initialState)
+  const routine = activeRoutineOf(routines, activeId)
+  const rows = routine.steps
   // The last removed step, for a few seconds, so a mis-tap on ✕ costs nothing.
   const [removed, setRemoved] = useState(null)
   const undoTimerRef = useRef(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [shareNote, setShareNote] = useState(null)
 
-  // Saved as it changes, not only on Begin, so Back never throws a sequence away.
+  // Saved as it changes, not only on Begin, so Back never throws a routine away.
   useEffect(() => {
-    saveModeConfig('custom', rows)
-  }, [rows])
+    persistRoutines(routines, activeId)
+  }, [routines, activeId])
 
   useEffect(() => () => clearTimeout(undoTimerRef.current), [])
 
-  const totalDurationSeconds = useMemo(() => sumSeconds(rows), [rows])
+  const segments = buildCustomSegments({ steps: playableSteps(routine), repeat: routine.repeat })
+  const totalDurationSeconds = sumSeconds(segments)
+
+  function updateRoutine(patch) {
+    setState((prev) => ({
+      ...prev,
+      routines: prev.routines.map((r) => (r.id === prev.activeId ? { ...r, ...patch } : r)),
+    }))
+  }
+
+  function setRows(update) {
+    setState((prev) => ({
+      ...prev,
+      routines: prev.routines.map((r) => (r.id === prev.activeId ? { ...r, steps: update(r.steps) } : r)),
+    }))
+  }
+
+  function clearTransient() {
+    clearTimeout(undoTimerRef.current)
+    setRemoved(null)
+    setShareNote(null)
+  }
+
+  function openRoutine(id) {
+    clearTransient()
+    setState((prev) => ({ ...prev, activeId: id }))
+  }
+
+  function addRoutine() {
+    clearTransient()
+    setState((prev) => {
+      const r = newRoutine(freshName(prev.routines))
+      return { routines: [...prev.routines, r], activeId: r.id }
+    })
+  }
+
+  function deleteRoutine() {
+    setConfirmDelete(false)
+    clearTransient()
+    setState((prev) => {
+      const index = prev.routines.findIndex((r) => r.id === prev.activeId)
+      const rest = prev.routines.filter((r) => r.id !== prev.activeId)
+      if (rest.length === 0) {
+        const fresh = newRoutine('My routine')
+        return { routines: [fresh], activeId: fresh.id }
+      }
+      return { routines: rest, activeId: rest[Math.max(0, index - 1)].id }
+    })
+  }
+
+  async function share() {
+    const result = await shareLink(routinesLink([routine]), `Tempo · ${routineName(routine)}`)
+    setShareNote(SHARE_MESSAGES[result])
+  }
 
   function updateRow(id, patch) {
-    setRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+    setRows((steps) => steps.map((row) => (row.id === id ? { ...row, ...patch } : row)))
   }
 
   function setLength(row, value) {
@@ -80,27 +158,27 @@ export function CustomSetup({ onStart, onBack }) {
   }
 
   function setUnit(row, unit) {
-    setRows((prev) => prev.map((r) => (r.id === row.id ? withUnit(r, unit) : r)))
+    setRows((steps) => steps.map((r) => (r.id === row.id ? withUnit(r, unit) : r)))
   }
 
   function addRow() {
     setRemoved(null)
-    setRows((prev) => [...prev, blankRow()])
+    setRows((steps) => [...steps, blankStep()])
   }
 
   function removeRow(index) {
     const row = rows[index]
-    setRows((prev) => prev.filter((r) => r.id !== row.id))
-    setRemoved({ row, index, name: stepName(row, index) })
+    setRows((steps) => steps.filter((r) => r.id !== row.id))
+    setRemoved({ row, index, name: stepName(row, index), routineId: routine.id })
     clearTimeout(undoTimerRef.current)
     undoTimerRef.current = setTimeout(() => setRemoved(null), UNDO_MS)
   }
 
   function undoRemove() {
-    if (!removed) return
+    if (!removed || removed.routineId !== routine.id) return
     clearTimeout(undoTimerRef.current)
-    setRows((prev) => {
-      const next = [...prev]
+    setRows((steps) => {
+      const next = [...steps]
       next.splice(Math.min(removed.index, next.length), 0, removed.row)
       return next
     })
@@ -108,10 +186,10 @@ export function CustomSetup({ onStart, onBack }) {
   }
 
   function moveRow(index, direction) {
-    setRows((prev) => {
+    setRows((steps) => {
       const target = index + direction
-      if (target < 0 || target >= prev.length) return prev
-      const next = [...prev]
+      if (target < 0 || target >= steps.length) return steps
+      const next = [...steps]
       ;[next[index], next[target]] = [next[target], next[index]]
       return next
     })
@@ -120,13 +198,7 @@ export function CustomSetup({ onStart, onBack }) {
   function handleSubmit(e) {
     e.preventDefault()
     if (rows.length === 0) return
-    const cleaned = rows.map((row, index) => ({
-      id: row.id,
-      label: stepName(row, index),
-      seconds: Math.max(1, Number(row.seconds) || 0),
-      kind: row.kind,
-    }))
-    onStart(cleaned)
+    onStart(segments)
   }
 
   return (
@@ -136,6 +208,30 @@ export function CustomSetup({ onStart, onBack }) {
           <h1 className={styles.title}>Custom</h1>
           <DurationPill seconds={totalDurationSeconds} className={styles.headerDuration} />
         </div>
+
+        <div className={rowStyles.routines} role="group" aria-label="Your routines">
+          {routines.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={rowStyles.chip}
+              aria-pressed={r.id === routine.id}
+              onClick={() => openRoutine(r.id)}
+            >
+              {routineName(r)}
+            </button>
+          ))}
+          <button type="button" className={`${rowStyles.chip} ${rowStyles.chipNew}`} onClick={addRoutine}>
+            + New
+          </button>
+        </div>
+
+        <Field
+          label="Routine name"
+          value={routine.name}
+          maxLength={MAX_NAME}
+          onChange={(e) => updateRoutine({ name: e.target.value })}
+        />
 
         <p className={rowStyles.intro}>
           Your own steps, in order. The type only sets the ring’s colour; every step is timed the same way.
@@ -222,7 +318,7 @@ export function CustomSetup({ onStart, onBack }) {
           </ol>
         )}
 
-        {removed && (
+        {removed && removed.routineId === routine.id && (
           <div className={rowStyles.undo} role="status">
             <span className={rowStyles.undoText}>Removed “{removed.name}”.</span>
             <Button type="button" variant="ghost" size="sm" onClick={undoRemove}>
@@ -235,6 +331,35 @@ export function CustomSetup({ onStart, onBack }) {
           + Add step
         </Button>
 
+        <NumberStepper
+          label="Play the whole routine"
+          min={1}
+          max={MAX_REPEAT}
+          value={routine.repeat}
+          onChange={(v) => updateRoutine({ repeat: v })}
+        />
+        <p className={rowStyles.hint}>
+          {routine.repeat > 1
+            ? `${routine.repeat} times through, back to back.`
+            : 'Once through. Raise it to repeat the steps as rounds.'}
+        </p>
+
+        <ModeCues modeId="custom" />
+
+        <div className={rowStyles.routineActions}>
+          <Button type="button" variant="ghost" size="sm" onClick={share} disabled={rows.length === 0}>
+            Share as a link
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
+            Delete routine
+          </Button>
+        </div>
+        {shareNote && (
+          <p className={rowStyles.hint} role="status">
+            {shareNote}
+          </p>
+        )}
+
         <div className={styles.actions}>
           <Button type="button" variant="secondary" className={styles.back} onClick={onBack}>
             Back
@@ -244,6 +369,16 @@ export function CustomSetup({ onStart, onBack }) {
           </Button>
         </div>
       </form>
+
+      <ConfirmModal
+        isOpen={confirmDelete}
+        title="Delete this routine?"
+        message={`“${routineName(routine)}” and its ${rows.length === 1 ? 'step' : `${rows.length} steps`} will be removed from this device.`}
+        confirmText="Delete"
+        variant="danger"
+        onConfirm={deleteRoutine}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

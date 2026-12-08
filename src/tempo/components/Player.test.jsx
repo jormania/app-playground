@@ -45,7 +45,7 @@ describe('Player', () => {
     act(() => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     })
-    expect(screen.queryByText('Tap again')).toBeNull()
+    expect(screen.queryByText('Sure?')).toBeNull()
   })
 
   it('Space pauses, and the paused state is labelled', () => {
@@ -66,5 +66,33 @@ describe('Player', () => {
     expect(screen.getByText('Picked up where you left off.')).toBeTruthy()
     expect(screen.getByText('Last step')).toBeTruthy()
     expect(screen.getByText('Paused')).toBeTruthy()
+  })
+
+  it('shows the practice’s own progress words when the step has them', () => {
+    render(
+      <ThemeProvider>
+        <PreferencesProvider>
+          <Player mode={MODES.rounds} segments={MODES.rounds.build({ work: 20, rest: 10, rounds: 8, sets: 1, setRest: 60, warmup: 0 })} onExit={() => {}} />
+        </PreferencesProvider>
+      </ThemeProvider>,
+    )
+    expect(screen.getByText(/Round 1 of 8 ·/)).toBeTruthy()
+  })
+
+  it('+15s lengthens a short step, and Back restarts it', () => {
+    renderPlayer()
+    fireEvent.click(screen.getByRole('button', { name: 'Add 15 seconds to this step' }))
+    expect(screen.getByText('35')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+    expect(screen.getByText('20')).toBeTruthy()
+    expect(screen.getAllByText('Move').length).toBeGreaterThan(0)
+  })
+
+  it('a longer count-in is prepended, labelled Starting', () => {
+    localStorage.setItem('tempo:preferences', JSON.stringify({ countIn: 5, sound: false }))
+    renderPlayer()
+    expect(screen.getAllByText('Get ready').length).toBeGreaterThan(0)
+    expect(screen.getByText('5')).toBeTruthy()
+    expect(screen.getByText(/Starting ·/)).toBeTruthy()
   })
 })

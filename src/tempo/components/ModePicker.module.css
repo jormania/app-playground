@@ -69,6 +69,59 @@
   width: 100%;
 }
 
+/* A card with its ▶ quick start, which sits over the card's right edge as a
+   sibling (a button can't nest in the Card's button). */
+.cardWrap {
+  position: relative;
+  display: flex;
+}
+
+.cardWrap .card {
+  padding-right: calc(var(--space-md) + 48px);
+}
+
+.quick {
+  position: absolute;
+  right: var(--space-md);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  color: #fff;
+  background: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quick svg {
+  margin-left: 2px; /* optical centring of the triangle */
+}
+
+.quick:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.quick:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 3px;
+}
+
+.quick[data-mode='rounds'] { background: #cb6a46; }
+.quick[data-mode='cycles'] { background: #5a61c7; }
+.quick[data-mode='custom'] { background: #8a774f; }
+.quick[data-mode='sitwalk'] { background: #3a8268; }
+.quick[data-mode='breath478'] { background: #3a79ab; }
+.quick[data-mode='box'] { background: #2a8279; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quick:active { transform: translateY(-50%); }
+}
+
 /* Icon(s), name, and (right-aligned) when it was last opened, on one line. */
 .cardHead {
   display: flex;

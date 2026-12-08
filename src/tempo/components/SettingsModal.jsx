@@ -1,7 +1,12 @@
+import { useState } from 'react'
 import { Modal, SegmentedControl, SettingsToggle, Button } from '../../ds'
 import { useTheme } from '../lib/themeContext'
-import { cueSet, playChime, playTick, unlockAudio } from '../lib/sound'
-import { soundIsOn } from '../lib/preferences'
+import { cueSet, unlockAudio } from '../lib/sound'
+import { CHIME_MODES, COUNT_IN_OPTIONS, TICK_MODES, soundIsOn } from '../lib/preferences'
+import { canSpeak, say, unlockSpeech } from '../lib/speech'
+import { loadRoutines, routinesLink } from '../lib/routines'
+import { shareLink, SHARE_MESSAGES } from '../lib/shareLink'
+import { ModeCues } from './ModeCues'
 import styles from './Settings.module.css'
 
 const THEME_OPTIONS = [
@@ -15,24 +20,21 @@ const VOLUME_OPTIONS = [
   { value: 'loud', label: 'Loud' },
 ]
 
-const CHIME_OPTIONS = [
-  { value: '3', label: '3 min' },
-  { value: '5', label: '5 min' },
-  { value: '10', label: '10 min' },
+const VOICE_LABELS = [
+  { value: 'off', label: 'Off' },
+  { value: 'steps', label: 'Steps' },
+  { value: 'count', label: 'Steps + count' },
 ]
 
-const TICK_WINDOW_OPTIONS = [
-  { value: '3', label: '3s' },
-  { value: '5', label: '5s' },
-  { value: '8', label: '8s' },
-]
+const COUNT_IN_LABELS = COUNT_IN_OPTIONS.map((v) => ({ value: String(v), label: v === 0 ? 'Off' : `${v}s` }))
 
-// Read once: neither API appears or disappears while the page is open.
+// Read once: none of these APIs appears or disappears while the page is open.
 const CAN_VIBRATE = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 const CAN_WAKE_LOCK = typeof navigator !== 'undefined' && 'wakeLock' in navigator
+const CAN_SPEAK = canSpeak()
 const UNSUPPORTED = 'Not supported in this browser.'
 
-function Preview({ disabled, onPlay }) {
+function Preview({ disabled, onPlay, label = '▶ Preview' }) {
   return (
     <Button
       type="button"
@@ -45,19 +47,34 @@ function Preview({ disabled, onPlay }) {
         onPlay()
       }}
     >
-      ▶ Preview
+      {label}
     </Button>
   )
 }
 
-export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 'ding', chimeMode = null }) {
+// `modeId` is set when Settings is opened from inside a session: the cues that
+// belong to that practice (heads-up, interval chime) then show under "This
+// practice". From the home screen they live on each practice's setup screen.
+export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 'ding', modeId = null, modeTitle }) {
   const { resolved, setTheme } = useTheme()
+  const [backupNote, setBackupNote] = useState(null)
 
   // One Sound switch. Two stored flags sit behind it (`sound`, and the older
   // master mute `silent`), and they always gated exactly the same sounds, so
   // the switch shows what is in effect and writes both. Nothing stored is
   // reinterpreted: a saved `silent: true` simply reads as Sound off.
   const soundOn = soundIsOn(preferences)
+  const voiceOn = CAN_SPEAK && preferences.voice !== 'off'
+
+  async function backup() {
+    const routines = loadRoutines()
+    if (!routines.length) {
+      setBackupNote('No Custom routines saved yet.')
+      return
+    }
+    const result = await shareLink(routinesLink(routines), 'Tempo routines')
+    setBackupNote(SHARE_MESSAGES[result])
+  }
 
   return (
     <Modal open={open} onClose={onClose} title="Settings">
@@ -84,57 +101,50 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
             />
             <Preview disabled={!soundOn} onPlay={() => cueSet(cueKind, preferences.volume).transition()} />
           </div>
-          <div className={soundOn ? '' : styles.dimmed}>
-            <SettingsToggle
-              label="Interval chime"
-              hint="Sit–Walk and Custom only: a distinct sound every few minutes, to mark time passing."
-              checked={preferences.intervalChime}
-              disabled={!soundOn}
-              onChange={(e) => onChange({ intervalChime: e.target.checked })}
+          <div className={soundOn && CAN_SPEAK ? '' : styles.dimmed}>
+            <p className={styles.label}>Spoken cues</p>
+            <SegmentedControl
+              size="sm"
+              label="Spoken cues"
+              disabled={!soundOn || !CAN_SPEAK}
+              options={VOICE_LABELS}
+              value={preferences.voice}
+              onChange={(v) => onChange({ voice: v })}
             />
-            {preferences.intervalChime && (
-              <div className={styles.sub}>
-                <SegmentedControl
-                  size="sm"
-                  label="Chime every"
-                  disabled={!soundOn}
-                  options={CHIME_OPTIONS}
-                  value={String(preferences.chimeInterval)}
-                  onChange={(v) => onChange({ chimeInterval: Number(v) })}
-                />
-                {chimeMode && (
-                  <Preview disabled={!soundOn} onPlay={() => playChime(preferences.volume, chimeMode)} />
-                )}
-              </div>
-            )}
+            <Preview
+              disabled={!soundOn || !voiceOn}
+              onPlay={() => {
+                unlockSpeech()
+                say(preferences.voice === 'count' ? 'Rest, 20 seconds. … 3, 2, 1' : 'Rest, 20 seconds', preferences.volume)
+              }}
+            />
+            <p className={styles.hint}>
+              {CAN_SPEAK
+                ? 'Says each step as it starts (“Rest, 20 seconds”), so you needn’t look. “Steps + count” also counts the last three seconds aloud and calls the halfway point of long steps.'
+                : UNSUPPORTED}
+            </p>
           </div>
         </section>
+
+        {modeId && (TICK_MODES.has(modeId) || CHIME_MODES.has(modeId)) && (
+          <ModeCuesSection modeId={modeId} modeTitle={modeTitle} />
+        )}
 
         <section className={styles.group} aria-labelledby="tempo-set-timing">
           <h3 id="tempo-set-timing" className={styles.groupTitle}>
             Timing
           </h3>
           <div>
-            <p className={styles.label}>Heads-up before a step ends</p>
+            <p className={styles.label}>Count-in</p>
             <SegmentedControl
               size="sm"
-              label="Heads-up before a step ends"
-              options={TICK_WINDOW_OPTIONS}
-              value={String(preferences.tickWindow)}
-              onChange={(v) => onChange({ tickWindow: Number(v) })}
+              label="Count-in"
+              options={COUNT_IN_LABELS}
+              value={String(preferences.countIn)}
+              onChange={(v) => onChange({ countIn: Number(v), prepare: Number(v) > 0 })}
             />
-            {cueKind === 'ding' && <Preview disabled={!soundOn} onPlay={() => playTick(preferences.volume)} />}
-            <p className={styles.hint}>
-              A quiet tick, a glow on the ring and a light pulse. Rounds, Cycles and Custom only; the breathing and
-              sitting practices keep their bells uninterrupted.
-            </p>
+            <p className={styles.hint}>Time to get into place before the first step. Applies from the next start.</p>
           </div>
-          <SettingsToggle
-            label="Count-in"
-            hint="3 · 2 · 1 before the first step."
-            checked={preferences.prepare}
-            onChange={(e) => onChange({ prepare: e.target.checked })}
-          />
         </section>
 
         <section className={styles.group} aria-labelledby="tempo-set-device">
@@ -159,14 +169,34 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
 
         <section className={styles.group} aria-labelledby="tempo-set-look">
           <h3 id="tempo-set-look" className={styles.groupTitle}>
-            Appearance
+            Appearance and backup
           </h3>
           <SegmentedControl size="sm" label="Theme" options={THEME_OPTIONS} value={resolved} onChange={setTheme} />
+          <div>
+            <Button type="button" variant="ghost" size="sm" className={styles.preview} onClick={backup}>
+              Back up Custom routines as a link
+            </Button>
+            <p className={styles.hint} aria-live="polite">
+              {backupNote ??
+                'Everything stays on this device, and some browsers clear it after weeks unused. Keep the link somewhere safe (a note, an email to yourself); opening it brings the routines back, here or on a new phone.'}
+            </p>
+          </div>
           <a className={styles.guideLink} href="/tempo-guide.html" target="_blank" rel="noopener">
             Open the guide →
           </a>
         </section>
       </div>
     </Modal>
+  )
+}
+
+function ModeCuesSection({ modeId, modeTitle }) {
+  return (
+    <section className={styles.group} aria-labelledby="tempo-set-practice">
+      <h3 id="tempo-set-practice" className={styles.groupTitle}>
+        {modeTitle ? `This practice · ${modeTitle}` : 'This practice'}
+      </h3>
+      <ModeCues modeId={modeId} />
+    </section>
   )
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ConfirmModal } from '../ds'
 import { ModePicker } from './components/ModePicker'
 import { PresetSetup } from './components/PresetSetup'
 import { CustomSetup } from './components/CustomSetup'
@@ -7,7 +8,21 @@ import { MODES } from './lib/modes'
 import { loadActiveSession, clearActiveSession } from './lib/storage'
 import { usableSession } from './lib/validate'
 import { unlockAudio } from './lib/sound'
+import { unlockSpeech } from './lib/speech'
 import styles from './App.module.css'
+import { IMPORT_PREFIX, decodeRoutines, loadRoutines, mergeImported, persistRoutines } from './lib/routines'
+
+// Routines arriving in the link's hash (#import=…): a backup being restored or
+// a routine someone shared. Read once at load; the hash is cleared either way
+// so a reload doesn't ask again.
+function readImport() {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith(IMPORT_PREFIX)) return null
+  return { routines: decodeRoutines(window.location.hash.slice(IMPORT_PREFIX.length)) }
+}
+
+function clearHash() {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+}
 
 export default function App() {
   // If a practice was left running when the app closed, pick it back up —
@@ -26,7 +41,22 @@ export default function App() {
   // A key that changes each session, so the Player (and its engine) remounts clean.
   const [sessionKey, setSessionKey] = useState(0)
 
+  const [incoming, setIncoming] = useState(readImport)
+
+  useEffect(() => {
+    if (incoming) clearHash()
+  }, [incoming])
+
   const mode = modeId ? MODES[modeId] : null
+
+  function acceptImport() {
+    const existing = loadRoutines()
+    const merged = mergeImported(existing, incoming.routines)
+    persistRoutines(merged, merged[existing.length].id)
+    setIncoming(null)
+    setModeId('custom')
+    setView('setup')
+  }
 
   function handleSelectMode(id) {
     setModeId(id)
@@ -36,9 +66,15 @@ export default function App() {
   function handleStart(builtSegments) {
     // Still inside the Begin tap: the one moment iOS lets audio start.
     unlockAudio()
+    unlockSpeech()
     setSegments(builtSegments)
     setSessionKey((k) => k + 1)
     setView('player')
+  }
+
+  function handleQuickStart(id, builtSegments) {
+    setModeId(id)
+    handleStart(builtSegments)
   }
 
   function handleExit() {
@@ -52,7 +88,7 @@ export default function App() {
 
   let screen
   if (view === 'home') {
-    screen = <ModePicker onSelect={handleSelectMode} />
+    screen = <ModePicker onSelect={handleSelectMode} onQuickStart={handleQuickStart} />
   } else if (view === 'setup') {
     const onBack = () => setView('home')
     screen = mode.isCustom ? (
@@ -75,6 +111,20 @@ export default function App() {
   return (
     <div className={`${styles.shell} ${styles[grad] ?? styles.home}`} data-grad={grad}>
       {screen}
+      {incoming && view !== 'player' && (
+        <ConfirmModal
+          isOpen
+          title={incoming.routines ? 'Add routines from this link?' : 'This link can’t be read'}
+          message={
+            incoming.routines
+              ? `${incoming.routines.map((r) => `“${r.name}”`).join(', ')} will be added to Custom, beside the routines you already have. Nothing is replaced.`
+              : 'It may have been cut short when it was copied. Nothing was changed.'
+          }
+          confirmText={incoming.routines ? 'Add' : 'OK'}
+          onConfirm={incoming.routines ? acceptImport : () => setIncoming(null)}
+          onCancel={() => setIncoming(null)}
+        />
+      )}
     </div>
   )
 }

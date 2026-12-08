@@ -47,7 +47,8 @@ function tintFor(kind, fractionRemaining) {
 // caller. Promote it into src/ds/ if a second app ever wants a generic ring.
 // `dimmed` (a paused session) fades the arc and the centre, so a glance from
 // across the room tells a stopped clock from a running one.
-export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed = false, children }) {
+// `backdrop` (the breathing guide) is drawn on the face, under the text.
+export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed = false, backdrop = null, children }) {
   const clamped = Math.min(1, Math.max(0, fractionRemaining))
   // Negative, not (1 - clamped): a positive offset here reveals the arc
   // starting at 12 o'clock and eats it away from the *far* end backwards,
@@ -82,6 +83,7 @@ export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed
         />
         {clamped > 0 && <circle cx={beadX} cy={beadY} r={2.4} className={styles.bead} />}
       </svg>
+      {backdrop}
       <div className={styles.content}>{children}</div>
     </div>
   )

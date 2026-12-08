@@ -171,4 +171,57 @@ describe('useTimerEngine', () => {
     act(() => result.current.resume())
     expect(result.current.secondsRemaining).toBe(10)
   })
+
+  it('back near a step start goes to the previous step', () => {
+    const clock = fakeClock(1000)
+    const { result } = renderHook(() => useTimerEngine(segments))
+    act(() => result.current.start())
+    act(() => result.current.skip())
+    clock.advance(1000)
+    act(() => result.current.back())
+    expect(result.current.currentIndex).toBe(0)
+    expect(result.current.secondsRemaining).toBe(10)
+  })
+
+  it('back later in a step restarts it, and keeps a paused session paused', () => {
+    const clock = fakeClock(1000)
+    const { result } = renderHook(() => useTimerEngine(segments))
+    act(() => result.current.start())
+    act(() => {
+      clock.advance(6000)
+      vi.advanceTimersByTime(250)
+    })
+    act(() => result.current.pause())
+    act(() => result.current.back())
+    expect(result.current.status).toBe('paused')
+    expect(result.current.currentIndex).toBe(0)
+    expect(result.current.secondsRemaining).toBe(10)
+  })
+
+  it('added time lengthens only the current step', () => {
+    const clock = fakeClock(1000)
+    const { result } = renderHook(() => useTimerEngine(segments))
+    act(() => result.current.start())
+    act(() => {
+      clock.advance(8000)
+      vi.advanceTimersByTime(250)
+    })
+    act(() => result.current.addTime(15000))
+    expect(result.current.secondsRemaining).toBe(17)
+    expect(result.current.segmentSeconds).toBe(25)
+    act(() => {
+      clock.advance(18000) // through the lengthened step, 1s into the next
+      vi.advanceTimersByTime(250)
+    })
+    expect(result.current.currentIndex).toBe(1)
+    expect(result.current.secondsRemaining).toBe(4)
+    expect(result.current.segmentSeconds).toBe(5)
+  })
+
+  it('a snapshot holding added time resumes with it', () => {
+    fakeClock(1000)
+    const { result } = renderHook(() => useTimerEngine(segments, { currentIndex: 1, secondsRemaining: 12 }))
+    expect(result.current.secondsRemaining).toBe(12)
+    expect(result.current.segmentSeconds).toBe(12)
+  })
 })

@@ -82,3 +82,62 @@
   padding: var(--space-lg) 0;
   margin: 0;
 }
+
+/* Routine chips: one per saved routine, scrolling sideways when there are many. */
+.routines {
+  display: flex;
+  gap: var(--space-2xs);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+  border-color: var(--color-ink);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-link));
+  outline-offset: 2px;
+}
+
+.chipNew {
+  background: transparent;
+  border-style: dashed;
+  color: var(--color-muted);
+}
+
+.hint {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+  margin: calc(-1 * var(--space-xs)) 0 0;
+}
+
+.routineActions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0 calc(-1 * var(--space-sm));
+}

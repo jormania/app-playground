@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, NumberStepper } from '../../ds'
+import { Button, NumberStepper, SegmentedControl } from '../../ds'
 import { loadModeConfig, saveModeConfig } from '../lib/storage'
 import { cleanPresetConfig, isDefaultConfig } from '../lib/modes'
 import { DurationPill } from './DurationPill'
+import { ModeCues } from './ModeCues'
 import { sumSeconds } from '../lib/duration'
 import styles from './Setup.module.css'
 
@@ -42,17 +43,36 @@ export function PresetSetup({ mode, onStart, onBack }) {
         <p className={styles.lede}>{mode.blurb}</p>
 
         <div className={styles.fieldGrid}>
-          {mode.fields.map((f) => (
-            <NumberStepper
-              key={f.key}
-              label={f.label}
-              min={f.min}
-              max={f.max}
-              value={config[f.key]}
-              onChange={(v) => set(f.key, v)}
-            />
-          ))}
+          {mode.fields
+            .filter((f) => !f.options && (!f.showIf || f.showIf(config)))
+            .map((f) => (
+              <NumberStepper
+                key={f.key}
+                label={f.label}
+                min={f.min}
+                max={f.max}
+                value={config[f.key]}
+                onChange={(v) => set(f.key, v)}
+              />
+            ))}
         </div>
+
+        {mode.fields
+          .filter((f) => f.options)
+          .map((f) => (
+            <div key={f.key} className={styles.choice}>
+              <p className={styles.choiceLabel}>{f.label}</p>
+              <SegmentedControl
+                size="sm"
+                label={f.label}
+                options={f.options.map((o) => ({ value: String(o.value), label: o.label }))}
+                value={String(config[f.key])}
+                onChange={(v) => set(f.key, Number(v))}
+              />
+            </div>
+          ))}
+
+        <ModeCues modeId={mode.id} />
 
         <div className={styles.plan}>
           <p className={styles.planText} aria-live="polite">

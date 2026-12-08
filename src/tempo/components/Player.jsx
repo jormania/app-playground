@@ -3,19 +3,35 @@ import { Button } from '../../ds'
 import { useTimerEngine } from '../lib/useTimerEngine'
 import { useWakeLock } from '../lib/useWakeLock'
 import { cueSet, playChime, playTick, unlockAudio } from '../lib/sound'
+import { say, spokenLength, stopSpeech, unlockSpeech } from '../lib/speech'
 import { vibrateTransition, vibrateComplete, vibrateTick } from '../lib/haptics'
 import { useMediaSession } from '../lib/mediaSession'
 import { saveActiveSession, clearActiveSession } from '../lib/storage'
-import { soundIsOn } from '../lib/preferences'
+import { cuesFor, soundIsOn } from '../lib/preferences'
 import { usePreferences } from '../lib/preferencesContext'
 import { SettingsModal } from './SettingsModal'
 import { CountdownRing } from './CountdownRing'
+import { BreathGuide } from './BreathGuide'
 import { DurationPill } from './DurationPill'
 import { sumSeconds, formatClock, formatLength } from '../lib/duration'
-import { IconSettings, IconPause, IconPlay, IconSkipForward, IconExitDoor, IconConfirm } from './icons'
+import {
+  IconSettings,
+  IconPause,
+  IconPlay,
+  IconSkipForward,
+  IconSkipBack,
+  IconExitDoor,
+  IconConfirm,
+} from './icons'
 import styles from './Player.module.css'
 
 const EXIT_CONFIRM_MS = 2000
+
+// "+15s" on short steps (a rest you need a breath more of), "+1 min" on long
+// ones (a focus block running over), where 15 seconds would take four taps.
+function extraFor(plannedSeconds) {
+  return plannedSeconds < 120 ? { ms: 15000, label: '+15s', spoken: '15 seconds' } : { ms: 60000, label: '+1 min', spoken: '1 minute' }
+}
 
 export function Player({ mode, segments, resumeFrom = null, onExit }) {
   const { preferences, updatePreferences } = usePreferences()
@@ -30,13 +46,26 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   // Fixed at mount so toggling count-in mid-session can't reshuffle indices.
   const [playSegments] = useState(() => {
     if (resumeFrom) return resumeFrom.segments
-    return preferences.prepare
-      ? [{ id: 'countin', label: 'Get ready', seconds: 3, kind: 'prepare' }, ...segments]
+    return preferences.countIn > 0
+      ? [{ id: 'countin', label: 'Get ready', seconds: preferences.countIn, kind: 'prepare', progress: 'Starting' }, ...segments]
       : segments
   })
 
-  const { status, currentSegment, currentIndex, totalSegments, secondsRemaining, start, pause, resume, skip, reset } =
-    useTimerEngine(playSegments, resumeFrom)
+  const {
+    status,
+    currentSegment,
+    currentIndex,
+    totalSegments,
+    secondsRemaining,
+    segmentSeconds,
+    start,
+    pause,
+    resume,
+    skip,
+    back,
+    addTime,
+    reset,
+  } = useTimerEngine(playSegments, resumeFrom)
 
   const totalDurationSeconds = useMemo(() => sumSeconds(playSegments), [playSegments])
 
@@ -52,7 +81,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     artist: mode.name,
     album: 'Tempo',
     status,
-    actions: { play: resume, pause, nexttrack: skip },
+    actions: { play: resume, pause, nexttrack: skip, previoustrack: back },
   })
 
   // Auto-start a fresh session; a resumed one begins paused, awaiting Resume.
@@ -61,59 +90,108 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // ── Cues (sound + haptics) on transitions and completion ──────────────────
+  // ── Cues (sound, voice, haptics) on transitions and completion ────────────
   const soundOn = soundIsOn(preferences)
+  const voice = soundOn ? preferences.voice : 'off'
+  const isDing = mode.cue === 'ding'
+
+  // What the voice says as a step starts: its name, and for the timed
+  // practices its length ("Rest, 20 seconds"). The breathing and sitting
+  // practices keep to the name, so the voice stays as quiet as their bells.
+  const announce = useCallback(
+    (index) => {
+      const seg = playSegments[index]
+      if (!seg) return
+      if (seg.id === 'countin') {
+        say('Get ready', preferences.volume)
+        return
+      }
+      const last = index === playSegments.length - 1 && playSegments.length > 2 ? 'Last one. ' : ''
+      say(isDing ? `${last}${seg.label}, ${spokenLength(seg.seconds)}` : `${last}${seg.label}`, preferences.volume)
+    },
+    [playSegments, isDing, preferences.volume],
+  )
+
   const prevRef = useRef({ index: currentIndex, status })
   useLayoutEffect(() => {
-    const wasStatus = prevRef.current.status
-    if (status === 'done' && wasStatus !== 'done') {
+    const was = prevRef.current
+    if (status === 'done' && was.status !== 'done') {
       if (soundOn) cue.complete()
+      if (voice !== 'off') say('Done', preferences.volume)
       if (preferences.haptics) vibrateComplete()
-    } else if (status === 'running' && currentIndex !== prevRef.current.index) {
+    } else if (status === 'running' && currentIndex !== was.index) {
       if (soundOn) cue.transition()
+      if (voice !== 'off') announce(currentIndex)
       if (preferences.haptics) vibrateTransition()
+    } else if (status === 'running' && was.status === 'idle' && voice !== 'off') {
+      // The very first step of a fresh session has no transition to ride on.
+      announce(currentIndex)
+    } else if (status === 'paused' && was.status === 'running') {
+      stopSpeech()
     }
     prevRef.current = { index: currentIndex, status }
-  }, [currentIndex, status, soundOn, preferences.haptics, cue])
+  }, [currentIndex, status, soundOn, voice, preferences.haptics, preferences.volume, cue, announce])
+
+  useEffect(() => () => stopSpeech(), [])
 
   // ── Anticipatory tick — last few seconds of a segment (length set in
   // Settings), ding-family only, so there's a "heads up" before the
   // transition instead of it arriving cold. Paired with the ring's pulse
   // and (on supported phones) a light vibrate — same trigger, reinforced
   // three ways, since sound alone can get lost over wind or traffic.
-  const tickWindow = preferences.tickWindow
+  const modeCues = cuesFor(preferences, mode.id)
+  const tickWindow = isDing ? modeCues.tick : 0
   // Never on a step's first second: a step no longer than the window would
   // otherwise tick in the same instant as the transition cue that started it.
-  const tickEligible = mode.cue === 'ding'
-  const segmentSeconds = currentSegment?.seconds ?? 0
+  const running = status === 'running'
   const endingSoon =
-    tickEligible &&
-    status === 'running' &&
-    secondsRemaining > 0 &&
-    secondsRemaining <= tickWindow &&
-    secondsRemaining < segmentSeconds
+    running && secondsRemaining > 0 && secondsRemaining <= tickWindow && secondsRemaining < segmentSeconds
+  // "Steps + count" says 3, 2, 1 in place of the last three ticks, on timed
+  // steps long enough for it not to crowd the announcement.
+  const counting =
+    voice === 'count' && isDing && running && (currentSegment?.seconds ?? 0) >= 5 && secondsRemaining <= 3 && secondsRemaining > 0
   const prevSecondsRef = useRef(secondsRemaining)
   useLayoutEffect(() => {
-    const inTickWindow = endingSoon && secondsRemaining !== prevSecondsRef.current
-    if (inTickWindow) {
+    const prev = prevSecondsRef.current
+    prevSecondsRef.current = secondsRemaining
+    if (!running || secondsRemaining === prev) return
+    if (counting) {
+      say(String(secondsRemaining), preferences.volume)
+      if (preferences.haptics && endingSoon) vibrateTick()
+      return
+    }
+    if (endingSoon) {
       if (soundOn) playTick(preferences.volume)
       if (preferences.haptics) vibrateTick()
     }
-    prevSecondsRef.current = secondsRemaining
-  }, [secondsRemaining, endingSoon, soundOn, preferences.volume, preferences.haptics])
+    // "Halfway" on long timed steps: a minute or more, counted on the plan.
+    const planned = currentSegment?.seconds ?? 0
+    const half = Math.floor(planned / 2)
+    if (voice === 'count' && isDing && planned >= 60 && prev > half && secondsRemaining <= half && secondsRemaining > 3) {
+      say('Halfway', preferences.volume)
+    }
+  }, [secondsRemaining, running, counting, endingSoon, soundOn, voice, isDing, currentSegment, preferences.volume, preferences.haptics])
 
-  // ── Interval chime — every few minutes while running, but only on the two
-  // long-session modes: Sit–Walk (a distinct doubled bell) and Custom (a short
-  // soft alarm). The other four modes never chime, so it can't clutter a short
-  // Rounds set or double up with the mindfulness step bells.
-  const chimeMode = mode.id === 'sitwalk' || mode.id === 'custom'
+  // ── Interval chime — every few minutes of the session itself (paused time
+  // and the count-in don't count, so it marks practice, not the wall clock).
+  // Set per practice, on Sit–Walk and Custom only. Skipped when it would land
+  // on the same second as a step's own cue.
+  const chimeMinutes = modeCues.chime
+  const elapsedBefore = useMemo(
+    () => playSegments.slice(0, currentIndex).reduce((sum, seg) => sum + (seg.id === 'countin' ? 0 : seg.seconds), 0),
+    [playSegments, currentIndex],
+  )
+  const sessionElapsed =
+    currentSegment?.id === 'countin' ? 0 : elapsedBefore + Math.max(0, segmentSeconds - secondsRemaining)
+  const chimeRef = useRef({ bucket: null, index: currentIndex })
   useEffect(() => {
-    if (!preferences.intervalChime || status !== 'running' || !chimeMode) return undefined
-    const id = setInterval(() => {
-      if (soundOn) playChime(preferences.volume, mode.id)
-    }, preferences.chimeInterval * 60 * 1000)
-    return () => clearInterval(id)
-  }, [preferences.intervalChime, preferences.chimeInterval, preferences.volume, soundOn, status, chimeMode, mode.id])
+    const was = chimeRef.current
+    const bucket = chimeMinutes > 0 ? Math.floor(sessionElapsed / (chimeMinutes * 60)) : null
+    chimeRef.current = { bucket, index: currentIndex }
+    if (!running || bucket === null || was.bucket === null || bucket <= was.bucket) return
+    if (was.index !== currentIndex) return
+    if (soundOn) playChime(preferences.volume, mode.id)
+  }, [sessionElapsed, chimeMinutes, running, currentIndex, soundOn, preferences.volume, mode.id])
 
   // ── Persist the in-progress session so it survives the app closing ────────
   const latestRef = useRef({ currentIndex, secondsRemaining, status })
@@ -154,14 +232,22 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
 
   const handleRestart = useCallback(() => {
     unlockAudio()
+    unlockSpeech()
     reset()
     start()
   }, [reset, start])
 
   const handleResume = useCallback(() => {
     unlockAudio()
+    unlockSpeech()
     resume()
   }, [resume])
+
+  const extra = extraFor(currentSegment?.seconds ?? 0)
+  const handleAddTime = useCallback(() => {
+    addTime(extra.ms)
+    if (voice !== 'off' && status === 'running') say(`Plus ${extra.spoken}`, preferences.volume)
+  }, [addTime, extra.ms, extra.spoken, voice, status, preferences.volume])
 
   useEffect(() => {
     if (status === 'running') setResumedNote(false)
@@ -215,6 +301,10 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
         else if (status === 'paused') handleResume()
       } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 's') {
         if (status === 'running' || status === 'paused') skip()
+      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'b') {
+        if (status === 'running' || status === 'paused') back()
+      } else if (e.key === '+' || e.key === '=') {
+        if ((status === 'running' || status === 'paused') && mode.guide !== 'breath') handleAddTime()
       } else if (e.key === 'Escape') {
         // Nothing left to lose once it's done, so no second press.
         if (status === 'done') onExit()
@@ -225,9 +315,10 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [settingsOpen, status, pause, handleResume, skip, handleExitRequest, handleRestart, onExit])
+  }, [settingsOpen, status, pause, handleResume, skip, back, handleAddTime, handleExitRequest, handleRestart, onExit, mode.guide])
 
-  const fractionRemaining = currentSegment ? secondsRemaining / currentSegment.seconds : 0
+  const fractionRemaining = segmentSeconds > 0 ? secondsRemaining / segmentSeconds : 0
+  const previousKind = playSegments[currentIndex - 1]?.kind
   const paused = status === 'paused'
   // Under a minute the clock drops its "0:" and shows bare seconds, so the
   // digits can be far larger: the number that matters mid-set, readable from
@@ -255,6 +346,21 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
         <IconSettings width={20} height={20} />
       </Button>
 
+      {/* Not on the paced breathing practices: a longer inhale would break the
+          very rhythm they exist to keep. */}
+      {status !== 'done' && mode.guide !== 'breath' && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={styles.addTime}
+          aria-label={`Add ${extra.spoken} to this step`}
+          onClick={handleAddTime}
+        >
+          {extra.label}
+        </Button>
+      )}
+
       {status === 'done' ? (
         <div className={styles.done}>
           <h1 className={styles.doneTitle}>Done — nicely paced.</h1>
@@ -277,6 +383,17 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
               kind={currentSegment?.kind}
               pulsing={endingSoon}
               dimmed={paused}
+              backdrop={
+                mode.guide === 'breath' ? (
+                  <BreathGuide
+                    kind={currentSegment?.kind}
+                    previousKind={previousKind}
+                    // Aim at where the breath will be at the next whole second;
+                    // the disc's one-second glide then arrives on time.
+                    elapsedFraction={segmentSeconds > 0 ? (segmentSeconds - secondsRemaining + 1) / segmentSeconds : 0}
+                  />
+                ) : null
+              }
             >
               <p className={styles.stateLabel} aria-hidden={!paused}>
                 {paused ? 'Paused' : '\u00a0'}
@@ -306,7 +423,8 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                 )}
               </p>
               <p className={styles.progress}>
-                Step {currentIndex + 1} of {totalSegments} · {formatClock(secondsRemaining + sessionRemaining)} left
+                {currentSegment?.progress ?? `Step ${currentIndex + 1} of ${totalSegments}`} ·{' '}
+                {formatClock(secondsRemaining + sessionRemaining)} left
               </p>
             </div>
           </div>
@@ -328,6 +446,10 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                 <span className={styles.controlLabel}>Resume</span>
               </Button>
             )}
+            <Button variant="secondary" className={styles.secondaryControl} onClick={back}>
+              <IconSkipBack width={26} height={26} className={styles.controlIcon} />
+              <span className={styles.controlLabel}>Back</span>
+            </Button>
             <Button variant="secondary" className={styles.secondaryControl} onClick={skip}>
               <IconSkipForward width={26} height={26} className={styles.controlIcon} />
               <span className={styles.controlLabel}>Skip</span>
@@ -342,7 +464,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
               ) : (
                 <IconExitDoor width={26} height={26} className={styles.controlIcon} />
               )}
-              <span className={styles.controlLabel}>{exitArmed ? 'Tap again' : 'Exit'}</span>
+              <span className={styles.controlLabel}>{exitArmed ? 'Sure?' : 'Exit'}</span>
             </Button>
           </div>
         </>
@@ -354,7 +476,8 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
         preferences={preferences}
         onChange={updatePreferences}
         cueKind={mode.cue}
-        chimeMode={chimeMode ? mode.id : null}
+        modeId={mode.id}
+        modeTitle={mode.name}
       />
     </div>
   )

@@ -1,0 +1,31 @@
+/* Fills the ring's face; the disc scales inside it. Sits under the ring's
+   text (which is later in the DOM and positioned above). */
+.guide {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--tint, #3e82b8) 42%, transparent),
+    color-mix(in srgb, var(--tint, #3e82b8) 18%, transparent) 70%
+  );
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tint, #3e82b8) 50%, transparent);
+  /* The scale is recomputed every second; a one-second linear glide between
+     those points makes the motion continuous. */
+  transition: transform 1s linear;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    transition: none;
+  }
+}

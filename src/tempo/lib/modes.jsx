@@ -55,22 +55,29 @@ export const MODES = {
     cue: 'ding',
     Icon: IconMove,
     Icon2: IconPause,
-    defaults: { work: 20, rest: 10, rounds: 8, warmup: 0 },
+    defaults: { work: 20, rest: 10, rounds: 8, sets: 1, setRest: 60, warmup: 0 },
     fields: [
       { key: 'work', label: 'Move (sec)', min: 1, max: 600 },
       { key: 'rest', label: 'Rest (sec)', min: 1, max: 600 },
       { key: 'rounds', label: 'Rounds', min: 1, max: 50 },
+      { key: 'sets', label: 'Sets', min: 1, max: 10 },
+      { key: 'setRest', label: 'Between sets (sec)', min: 0, max: 600, showIf: (c) => c.sets > 1 },
       { key: 'warmup', label: 'Warm-up (sec)', min: 0, max: 600 },
     ],
     build: (c) => buildRoundsSegments(c),
-    summarize: (c) => `${formatLength(c.work)} move · ${formatLength(c.rest)} rest · ${plural(c.rounds, 'round')}`,
+    summarize: (c) =>
+      `${formatLength(c.work)} move · ${formatLength(c.rest)} rest · ${c.sets > 1 ? `${c.sets}×` : ''}${plural(c.rounds, 'round')}`,
     describe: (c) => {
       const warm = c.warmup > 0 ? `A ${formatLength(c.warmup)} warm-up, then ` : ''
-      const body =
+      let body =
         c.rounds === 1
-          ? `one ${formatLength(c.work)} round of movement.`
-          : `${c.rounds} rounds of ${formatLength(c.work)} moving, with ${formatLength(c.rest)} rest between.`
-      const text = warm + body
+          ? `one ${formatLength(c.work)} round of movement`
+          : `${c.rounds} rounds of ${formatLength(c.work)} moving, with ${formatLength(c.rest)} rest between`
+      if (c.sets > 1) {
+        const between = c.setRest > 0 ? `${formatLength(c.setRest)} between sets` : 'the usual rest between sets'
+        body = `${c.sets} sets of ${body}; ${between}`
+      }
+      const text = `${warm}${body}.`
       return text.charAt(0).toUpperCase() + text.slice(1)
     },
   },
@@ -146,11 +153,26 @@ export const MODES = {
     grad: 'breath478',
     cue: 'bell',
     Icon: IconBreath,
-    defaults: { cycles: 4 },
-    fields: [{ key: 'cycles', label: 'Breaths', min: 1, max: 20 }],
-    build: (c) => build478Segments({ cycles: c.cycles }),
-    summarize: (c) => plural(c.cycles, 'breath'),
-    describe: (c) => `${c.cycles === 1 ? 'One breath' : `${c.cycles} breaths`}: in for 4, hold for 7, out for 8.`,
+    guide: 'breath',
+    defaults: { cycles: 4, pace: 1 },
+    fields: [
+      { key: 'cycles', label: 'Breaths', min: 1, max: 20 },
+      {
+        key: 'pace',
+        label: 'Pace of the count',
+        options: [
+          { value: 0.75, label: 'Quick' },
+          { value: 1, label: 'Steady' },
+          { value: 1.25, label: 'Slow' },
+        ],
+      },
+    ],
+    build: (c) => build478Segments({ cycles: c.cycles, pace: c.pace }),
+    summarize: (c) => `${plural(c.cycles, 'breath')}${c.pace === 1 ? '' : c.pace < 1 ? ' · quick' : ' · slow'}`,
+    describe: (c) => {
+      const pace = c.pace === 1 ? '' : ` Each count is ${c.pace}s, so one breath takes ${Math.round(19 * c.pace * 10) / 10}s.`
+      return `${c.cycles === 1 ? 'One breath' : `${c.cycles} breaths`}: in for 4, hold for 7, out for 8.${pace}`
+    },
   },
 
   box: {
@@ -162,6 +184,7 @@ export const MODES = {
     grad: 'box',
     cue: 'bell',
     Icon: IconBox,
+    guide: 'breath',
     defaults: { side: 4, cycles: 8 },
     fields: [
       { key: 'side', label: 'Each count (sec)', min: 3, max: 10 },
@@ -214,6 +237,10 @@ export function cleanPresetConfig(mode, config) {
   const clean = {}
   for (const f of mode.fields) {
     const raw = Number(config?.[f.key])
+    if (f.options) {
+      clean[f.key] = f.options.some((o) => o.value === raw) ? raw : mode.defaults[f.key]
+      continue
+    }
     const v = Number.isFinite(raw) ? Math.round(raw) : mode.defaults[f.key]
     clean[f.key] = Math.min(f.max, Math.max(f.min, v))
   }

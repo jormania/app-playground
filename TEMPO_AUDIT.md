@@ -225,9 +225,8 @@ Player work touches the same code.
 - The service worker and manifest: both conform to the repo rules and needed nothing.
 
 ### Open: needs a decision or a device
-- **T5 interval chime resets on pause.** A fix means deriving chime moments from session
-  time instead of a free-running interval. Small, but it changes when chimes land for
-  everyone, so it's left for the owner.
+- **T5 interval chime resets on pause.** Resolved in the features pass below: the chime is
+  now counted in session time.
 - **T7 locked-screen reliability.** Test on the S24 and an iPhone: start Sit–Walk with
   1-minute blocks, lock the phone, and check the walk bell lands on time. If it drifts,
   the remedy is scheduling the next transition cue on the Web Audio clock.
@@ -272,3 +271,70 @@ room mid-workout. At 360 px the digits were about 44 px tall inside a 238 px rin
 - A soft glow on the arc, a white bead at its moving end, and in the heads-up
   window a small scale beat on each second. Reduced motion turns off the beat,
   the pulse and the arc/bead transitions.
+
+## Features pass (2026-12-08)
+
+Built at the owner's request after the audit: five additions and six changes.
+
+### Additions
+- **Spoken cues** (`lib/speech.js`, Settings → Sound): Off / Steps / Steps + count. Uses the
+  browser's speech synthesis with an English voice picked explicitly (a Romanian-locale phone
+  would otherwise read "Rest" in Romanian). Ding practices say name and length, bell practices
+  the name only; "Last one." before the final step; "Done" at the end. *Steps + count* says
+  3, 2, 1 in place of the heads-up ticks (steps ≥ 5 s) and "Halfway" on steps ≥ 60 s. Speech is
+  unlocked inside the Begin / Resume / Again taps (iOS) and stopped on pause and exit.
+- **Named routines + repeat** (`lib/routines.js`, `CustomSetup`): `tempo:routines` holds
+  `[{ id, name, steps, repeat }]`, `tempo:activeRoutine` which is open. On first load the
+  single sequence in `config:custom` becomes "My routine"; `config:custom` is still written
+  with the open routine's steps, so nothing that reads it changes. Delete asks first; deleting
+  the last routine leaves a fresh empty one.
+- **Breathing guide** (`BreathGuide`): a disc behind the digits for 4-7-8 and Box, driven by
+  the engine's elapsed fraction (sine-eased, one-second CSS glide aimed at the next second),
+  so it can't drift from the bells. Holds keep the size of the phase before them.
+- **Backup / share as a link**: routines encoded as base64url JSON in the URL hash
+  (`#import=`), which never reaches the server. Import asks before adding, never replaces,
+  renames clashes "(2)", and clears the hash. An unreadable link says so and changes nothing.
+- **▶ quick start** on each home card (`lib/quickStart.js`): the same segments the setup
+  screen's Begin would build; the summaries use the same function, so they agree.
+
+### Changes
+- **Per-practice cues.** The heads-up (Rounds, Cycles, Custom: Off/3/5/8 s) and the interval
+  chime (Sit–Walk, Custom: Off/3/5/10 min) moved from global Settings to each practice's setup
+  screen, and to a "This practice" group in Settings when opened mid-session. Stored as
+  `preferences.cues[modeId]`; seeded from the old global `tickWindow` / `intervalChime` +
+  `chimeInterval` on first read, which stay in storage untouched.
+- **Count-in length**: Off / 3 / 5 / 10 s (`preferences.countIn`, seeded from `prepare`;
+  `prepare` is kept in step).
+- **Progress in the practice's words**: segments carry a `progress` string — "Round 5 of 8",
+  "Set 2 of 3 · Round 4 of 8", "Block 3 of 4", "Sit 2 of 3", "Breath 3 of 4",
+  "Round 2 of 3 · Step 4 of 6" for a repeated routine, "Starting" during the count-in.
+- **Back and +time.** Back restarts the step, or in its first 3 s returns to the previous one
+  (the media-player convention; lock-screen "previous" does the same). The time pill adds
+  **+15 s** on steps under 2 minutes and **+1 min** on longer ones. 10 s was the first idea;
+  15 s is the better unit for a rest (one more breath and a sip of water fits; 10 s rarely
+  does), and on a 25-minute focus block anything under a minute would need several taps. The
+  engine keeps `extraMs` in its state, so the ring, the snapshot and resume all include it.
+  Not offered in 4-7-8 and Box, where a longer phase would break the pattern.
+- **4-7-8 pace**: Quick (0.75 s a count) / Steady (1 s) / Slow (1.25 s), keeping the ratio.
+- **Rounds with sets**: `sets` (1–10) and a longer `setRest` between them; a `setRest` of 0
+  falls back to the ordinary rest.
+- **Interval chime counts session time** (T5): derived from elapsed practice time, so pausing
+  no longer restarts it, the count-in doesn't count, and it is skipped when it would land on a
+  step's own cue.
+
+## Pending device checks — include these whenever Tempo is checked
+
+Owner's standing request (2026-12-08): any future "check Tempo" covers these, in addition to
+whatever was asked.
+
+1. **Music interruption.** Does starting a session pause or duck music from another app
+   (Spotify, YouTube Music) on the S24 and on an iPhone? Suspects: the silent audio loop the
+   shared media-session code plays to keep the lock-screen controls alive, and the Web Audio
+   unlock on Begin. Not yet investigated, by the owner's choice.
+2. **Spoken cues on the phones**: the voice picked on a Romanian-locale S24; whether speech
+   still fires with the screen locked (it may not, on iOS especially).
+3. **T7 locked-screen bell timing** (above): Sit–Walk with 1-minute blocks, phone locked.
+4. **T1 / T2**: iPhone sound on the very first session after a fresh install; timing after the
+   screen sleeps.
+5. **Backup link round trip**: share from one phone, open on another, check the import prompt.
+

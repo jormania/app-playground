@@ -5,6 +5,7 @@ import {
   buildSitWalkSegments,
   build478Segments,
   buildBoxSegments,
+  buildCustomSegments,
 } from './segments'
 
 describe('buildRoundsSegments', () => {
@@ -124,5 +125,22 @@ describe('buildBoxSegments', () => {
   it('honours a custom side length', () => {
     const segments = buildBoxSegments({ side: 6, cycles: 1 })
     expect(segments.every((s) => s.seconds === 6)).toBe(true)
+  })
+})
+
+describe('buildCustomSegments', () => {
+  const steps = [
+    { id: 'a', label: 'Stretch', seconds: 30, kind: 'active' },
+    { id: 'b', label: 'Rest', seconds: 10, kind: 'rest' },
+  ]
+  it('plays the steps once by default', () => {
+    const segs = buildCustomSegments({ steps })
+    expect(segs.map((s) => s.progress)).toEqual(['Step 1 of 2', 'Step 2 of 2'])
+  })
+  it('repeats the whole routine with unique ids and round labels', () => {
+    const segs = buildCustomSegments({ steps, repeat: 3 })
+    expect(segs).toHaveLength(6)
+    expect(new Set(segs.map((s) => s.id)).size).toBe(6)
+    expect(segs[3].progress).toBe('Round 2 of 3 · Step 2 of 2')
   })
 })

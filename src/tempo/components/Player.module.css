@@ -17,6 +17,21 @@
   right: max(var(--space-md), env(safe-area-inset-right));
 }
 
+/* More time on this step: opposite the gear, out of the controls' way, since
+   it's an occasional tap, not a rhythm one. */
+.addTime {
+  position: absolute !important;
+  top: max(var(--space-md), env(safe-area-inset-top));
+  left: max(var(--space-md), env(safe-area-inset-left));
+  min-height: 44px;
+  min-width: 64px;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--color-border) !important;
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold) !important;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Ring plus the two quiet lines under it. A unit, so landscape can put it
    beside the controls. */
 .stage {
@@ -166,7 +181,7 @@
    generous margin for error, not just a small label to aim for. */
 .controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-sm);
   width: 100%;
   max-width: 30rem;
@@ -270,4 +285,9 @@
   margin: 0;
   text-align: center;
   max-width: 20rem;
+}
+
+/* The done screen has two controls, not three. */
+.done .controls {
+  grid-template-columns: 1fr 1fr;
 }

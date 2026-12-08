@@ -42,7 +42,7 @@ describe('Custom summary', () => {
 describe('cleanPresetConfig', () => {
   it('fills fields an older save lacks and clamps the rest', () => {
     const clean = cleanPresetConfig(MODES.rounds, { work: 9999, rest: 'x', rounds: 3 })
-    expect(clean).toEqual({ work: 600, rest: 10, rounds: 3, warmup: 0 })
+    expect(clean).toEqual({ work: 600, rest: 10, rounds: 3, sets: 1, setRest: 60, warmup: 0 })
   })
 
   it('knows the defaults when it sees them', () => {
@@ -66,5 +66,37 @@ describe('duration formatting', () => {
     expect(formatLength(20)).toBe('20s')
     expect(formatLength(150)).toBe('2 min 30s')
     expect(formatLength(600)).toBe('10 min')
+  })
+})
+
+describe('new preset options', () => {
+  it('4-7-8 pace keeps the ratio and rejects unknown paces', () => {
+    const segs = MODES.breath478.build({ cycles: 1, pace: 0.75 })
+    expect(segs.map((x) => x.seconds)).toEqual([3, 5.25, 6])
+    expect(cleanPresetConfig(MODES.breath478, { cycles: 2, pace: 3 }).pace).toBe(1)
+    expect(MODES.breath478.describe({ cycles: 4, pace: 1.25 })).toMatch(/one breath takes 23.8s/)
+  })
+
+  it('Rounds sets: a set break between sets, none after the last', () => {
+    const segs = MODES.rounds.build({ work: 20, rest: 10, rounds: 2, sets: 2, setRest: 60, warmup: 0 })
+    expect(segs.map((x) => `${x.label}:${x.seconds}`)).toEqual([
+      'Move:20',
+      'Rest:10',
+      'Move:20',
+      'Set break:60',
+      'Move:20',
+      'Rest:10',
+      'Move:20',
+    ])
+    expect(segs[4].progress).toBe('Set 2 of 2 · Round 1 of 2')
+    expect(MODES.rounds.describe({ work: 20, rest: 10, rounds: 8, sets: 3, setRest: 60, warmup: 0 })).toBe(
+      '3 sets of 8 rounds of 20s moving, with 10s rest between; 1 min between sets.',
+    )
+  })
+
+  it('every builder labels progress in its own words', () => {
+    expect(MODES.cycles.build(MODES.cycles.defaults)[2].progress).toBe('Block 2 of 8')
+    expect(MODES.sitwalk.build(MODES.sitwalk.defaults)[1].progress).toBe('Walk 1 of 1')
+    expect(MODES.box.build(MODES.box.defaults)[4].progress).toBe('Round 2 of 8')
   })
 })
