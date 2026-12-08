@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { useWorld } from './world.jsx'
 import { daysToFullMoon, getNextSunAnchor } from './context.js'
 import { getZodiac, daysToNextSign } from './zodiac.js'
@@ -11,10 +11,16 @@ import Sparkle from './Sparkle.jsx'
 // glyph with a soft dark halo, and the text is bright cream with a dark outline,
 // so the line reads over any ground.
 //
-// It used to be a single line that drifted sideways when it overflowed, so on a
-// phone the weather could sit off-screen until it scrolled past. It now wraps,
-// centred, onto a second line instead: everything is visible at once and nothing
-// moves. The separator can still be previewed with ?sep=hairline|gap|dot|slash|sparkle.
+// It is one line that ticks sideways, so the card above it can take the height
+// three wrapped rows used to cost. When everything fits, it stands still and
+// centred. Under reduced motion, or with the app's Motion switch off, it never
+// moves: the line scrolls by finger instead. A tap pauses or resumes it.
+// The separator can be previewed with ?sep=hairline|gap|dot|slash|sparkle.
+
+// ticker speed, in px per second; durations are rounded to whole steps so the
+// minute-by-minute change in "sunset in 1h 39m" doesn't make the line jump
+const TICK_PX_S = 34
+const DUR_STEP_S = 4
 
 // shared palette for the little pictures
 const C = {
@@ -113,9 +119,9 @@ const ANCHOR_LABEL = { sunrise: 'sunrise', noon: 'noon', sunset: 'sunset', midni
 
 // the separator between readings — switchable for previewing (?sep=)
 function readSep() {
-  // default 'gap': the line wraps, and a rule or dot would be stranded at the end
-  // of the first line; the glyphs already set each reading apart
-  try { return new URLSearchParams(window.location.search).get('sep') || 'gap' } catch (_) { return 'gap' }
+  // default 'sparkle': on a loop the line has no ends, so something has to mark
+  // where one reading stops and the next begins
+  try { return new URLSearchParams(window.location.search).get('sep') || 'sparkle' } catch (_) { return 'sparkle' }
 }
 function Separator({ mode }) {
   if (mode === 'gap') return <span className="tg-locus-gap" />
@@ -134,7 +140,7 @@ function untilWords(ms) {
 
 const Glyph = ({ children }) => <svg viewBox="0 0 24 24">{children}</svg>
 
-export default function Locus() {
+export default function Locus({ still = false }) {
   const { biome, moon, weather, coords, now } = useWorld()
 
   // ---- the readings ----
@@ -172,15 +178,55 @@ export default function Locus() {
   if (moonText) segs.push({ key: 'moon', glyph: <Glyph>{MOON}</Glyph>, text: moonText })
   if (signText) segs.push({ key: 'sign', glyph: <Glyph>{ZODIAC}</Glyph>, text: signText })
 
+  const viewRef = useRef(null)
+  const copyRef = useRef(null)
+  const [tick, setTick] = useState(null) // { dur } when the line overflows
+  const [paused, setPaused] = useState(false)
+  const sig = segs.map(s => s.text).join('|')
+
+  useLayoutEffect(() => {
+    const view = viewRef.current, copy = copyRef.current
+    if (!view || !copy) return undefined
+    const measure = () => {
+      // the copy carries its trailing separator; without it, it is a little narrower
+      const w = copy.scrollWidth
+      if (w > view.clientWidth + 1) {
+        const dur = Math.max(DUR_STEP_S, Math.round(w / TICK_PX_S / DUR_STEP_S) * DUR_STEP_S)
+        setTick(t => (t && t.dur === dur ? t : { dur }))
+      } else setTick(null)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(view)
+    return () => ro.disconnect()
+  }, [sig])
+
   if (!segs.length) return null
+
+  const items = (copy) => segs.map((s, i) => (
+    <Fragment key={s.key}>
+      {i > 0 && sep !== 'gap' && <li className="tg-locus-sepitem" aria-hidden="true"><Separator mode={sep} /></li>}
+      <li className="tg-locus-item"><span aria-hidden="true" className="tg-locus-glyph">{s.glyph}</span><span>{s.text}</span></li>
+      {copy && i === segs.length - 1 && <li className="tg-locus-sepitem tg-locus-tail" aria-hidden="true"><Separator mode={sep === 'gap' ? 'sparkle' : sep} /></li>}
+    </Fragment>
+  ))
+
+  const moving = !!tick && !still
+  const cls = ['tg-locus', tick ? 'is-long' : '', moving ? 'is-ticking' : '', moving && paused ? 'is-paused' : ''].filter(Boolean).join(' ')
   return (
-    <ul className="tg-locus" aria-label="Outside now">
-      {segs.map((s, i) => (
-        <Fragment key={s.key}>
-          {i > 0 && sep !== 'gap' && <li className="tg-locus-sepitem" aria-hidden="true"><Separator mode={sep} /></li>}
-          <li className="tg-locus-item"><span aria-hidden="true" className="tg-locus-glyph">{s.glyph}</span><span>{s.text}</span></li>
-        </Fragment>
-      ))}
-    </ul>
+    <div
+      className={cls}
+      ref={viewRef}
+      style={tick ? { '--tg-tick-dur': `${tick.dur}s` } : undefined}
+      // a tap pauses or resumes; hover and keyboard focus pause it in CSS
+      onClick={moving ? () => setPaused(p => !p) : undefined}
+      tabIndex={moving ? 0 : undefined}
+    >
+      <div className="tg-locus-track">
+        <ul className="tg-locus-copy" ref={copyRef} aria-label="Outside now">{items(moving)}</ul>
+        {moving && <ul className="tg-locus-copy" aria-hidden="true">{items(true)}</ul>}
+      </div>
+    </div>
   )
 }

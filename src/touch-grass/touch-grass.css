@@ -25,13 +25,14 @@
   --tg-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
   /* The card fits the viewport, not the other way round: as wide as the screen
-     allows (and no wider than 360px), but never so tall that the masthead and the
-     Locus line can't sit above and below it. 176px is that chrome plus gaps.
+     allows (less the page's side padding, and no wider than 440px), but never so
+     tall that the masthead and the one-line Locus can't sit above and below it.
+     130px is that chrome plus gaps.
      Below 272px wide it stops shrinking and the page scrolls instead. */
-  --tg-card-w: min(86vw, 360px, max(272px, calc((100vh - 176px) * 0.6)));
+  --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100vh - 130px) * 0.6)));
 }
 @supports (height: 100dvh) {
-  :root { --tg-card-w: min(86vw, 360px, max(272px, calc((100dvh - 176px) * 0.6))); }
+  :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100dvh - 130px) * 0.6))); }
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -153,30 +154,55 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 @media (hover: hover) { .tg-guide-link:hover { opacity: 1; transform: scale(1.08); } }
 
-/* ---- The Locus: where you are, under the card. Wraps, centred; never moves ---- */
+/* ---- The Locus: where you are, under the card. One line: centred when it
+   fits, ticking sideways when it doesn't; still under reduced motion ---- */
 .tg-locus {
   flex: 0 0 auto;
-  list-style: none;
-  max-width: min(100%, 520px);
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 3px;
   font-family: var(--tg-mono);
   font-size: 0.84rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   font-variant: small-caps;
   text-transform: lowercase;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--tg-cream-ink);
   text-shadow:
     -1px -1px 0 rgba(8, 11, 16, 0.55), 1px -1px 0 rgba(8, 11, 16, 0.55),
     -1px 1px 0 rgba(8, 11, 16, 0.55), 1px 1px 0 rgba(8, 11, 16, 0.55),
     0 1px 4px rgba(0, 0, 0, 0.7);
+  -webkit-user-select: none;
+  user-select: none;
 }
+.tg-locus.is-long {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
+/* still, but too long: the finger scrolls it */
+.tg-locus.is-long:not(.is-ticking) { overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
+.tg-locus.is-long:not(.is-ticking)::-webkit-scrollbar { display: none; }
+.tg-locus.is-ticking { cursor: pointer; }
+.tg-locus-track { display: flex; width: max-content; flex-shrink: 0; }
+.tg-locus-copy {
+  list-style: none;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: 14px;
+  padding-right: 14px; /* the gap before the loop comes round again */
+}
+.tg-locus:not(.is-ticking) .tg-locus-copy { padding-right: 0; }
+.tg-locus.is-ticking .tg-locus-track { animation: tg-tick var(--tg-tick-dur, 40s) linear infinite; }
+.tg-locus.is-paused .tg-locus-track { animation-play-state: paused; }
+@media (hover: hover) { .tg-locus.is-ticking:hover .tg-locus-track { animation-play-state: paused; } }
+.tg-locus.is-ticking:focus-visible .tg-locus-track { animation-play-state: paused; }
+.tg-locus.is-ticking:focus-visible { outline-offset: 0; }
+@keyframes tg-tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .tg-locus-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .tg-locus-sepitem { display: inline-flex; align-items: center; }
 .tg-locus-glyph { display: inline-flex; }
@@ -452,7 +478,7 @@ button { -webkit-tap-highlight-color: transparent; }
   font-variant: small-caps; letter-spacing: 0.04em;
   font-size: 0.8rem; color: #e7c24a; margin-bottom: 14px;
 }
-.tg-wander { margin-bottom: 18px; max-width: 32ch; }
+.tg-wander { margin-bottom: 18px; }
 .tg-wander-head {
   font-size: 0.68rem; letter-spacing: 0.16em; font-variant: small-caps;
   color: var(--tg-gold); margin-bottom: 5px;
@@ -931,9 +957,9 @@ button { -webkit-tap-highlight-color: transparent; }
   .tg-masthead-sub { display: none; }
   .tg-masthead-title { font-size: 1.35rem; }
   .tg-app { gap: 8px; }
-  :root { --tg-card-w: min(86vw, 360px, max(272px, calc((100vh - 128px) * 0.6))); }
+  :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100vh - 90px) * 0.6))); }
   @supports (height: 100dvh) {
-    :root { --tg-card-w: min(86vw, 360px, max(272px, calc((100dvh - 128px) * 0.6))); }
+    :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100dvh - 90px) * 0.6))); }
   }
 }
 
@@ -955,7 +981,7 @@ button { -webkit-tap-highlight-color: transparent; }
   }
   .tg-masthead { grid-area: mast; align-self: end; padding: 0; text-align: right; }
   .tg-shell { grid-area: card; }
-  .tg-locus { grid-area: locus; justify-content: flex-end; align-self: start; max-width: none; }
+  .tg-locus { grid-area: locus; align-self: start; }
 }
 
 @media (max-width: 340px) {
@@ -966,6 +992,7 @@ button { -webkit-tap-highlight-color: transparent; }
   .tg-invite { font-size: 1.4rem; }
 }
 
-/* the month line and the Tonight readings sit beside the sun or moon, which
-   rides the card's upper right: keep them to the left of it */
-.tg-tf-living, .tg-tf-tonight { max-width: 68%; }
+/* only the heading lines sit beside the sun or moon, which rides the card's
+   upper right: keep those to the left of it. The readings below run the full
+   width, so they don't break into short, poem-like lines */
+.tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 68%; }

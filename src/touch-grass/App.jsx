@@ -509,7 +509,7 @@ export default function App() {
           onReliquary={layerOpen ? null : () => setShowReliquary(true)}
         >{panel}</TarotCard>
       </main>
-      <Locus />
+      <Locus still={still} />
     </div>
   )
 }

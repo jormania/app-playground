@@ -199,9 +199,12 @@ in the serif; the moment line stays; "Head outside" becomes the one filled
 button. The oracle is asked again only when the *setting* changes (hour band,
 season, weather condition, moon phase name, biome, moment) — fixes T1.
 
-**Locus.** Wraps to at most two centred lines instead of drifting, so nothing
-waits behind a scroll; no animation loop runs. Readable by screen readers as a
-short list.
+**Locus.** One line under the card. Centred and still when it fits; when it
+doesn't, it ticks sideways on a CSS loop (no animation frame loop), pauses on a
+tap, hover or keyboard focus, and stands still under reduced motion or with the
+Motion switch off, where a finger scrolls it. Screen readers get one short list;
+the looping copy is hidden from them. *Revised at the owner's ask, 2026-12-08:
+the earlier wrap took three rows on a phone, and those rows went to the card.*
 
 **Wandering.** Elapsed time becomes the figure (larger serif numerals, tabular),
 "set out at" beneath it, the rite as before, "Step back" filled. The golden-hour
@@ -298,8 +301,12 @@ Changes worth knowing:
   the Keeper's Motion setting. The key in the mix is unchanged.
 - "Start again from Forest" keeps your volume (it used to reset it to 8).
 - Saving the API key no longer closes the Keeper.
-- The Locus line wraps instead of drifting; `?sep=` still previews separators,
-  and the default is now spacing alone.
+- The Locus is a one-line ticker (it briefly wrapped instead; that cost the card
+  three rows). `?sep=` still previews separators; the default is the sparkle.
+- The card is wider: up to 440px and to the page's side padding, instead of 86vw
+  and 360px, and its height budget counts one Locus line.
+- The Tonight readings and the almanac line run the full card width; only their
+  heading stays clear of the sun or moon.
 
 Validation: `npm test` (632 files, 8,284 tests), `npm run typecheck`,
 `npx eslint src/touch-grass`, and `vite build` all pass. Playwright, against
