@@ -6,6 +6,9 @@ import {
   PRESET_APPLY_KEYS,
   LAYER_KEYS,
   activePreset,
+  PRESET_BLURBS,
+  describeMix,
+  matchCustomMix,
 } from './mix.js'
 import { taper, resolveMix } from './ambientAudio.js'
 
@@ -122,5 +125,22 @@ describe('resolveMix', () => {
     expect(() => resolveMix(null)).not.toThrow()
     expect(resolveMix(null).master).toBe(0)
     expect(resolveMix({ nonsense: 99 }).rain).toBe(0)
+  })
+})
+
+describe('what the Chorus says is playing', () => {
+  it('every soundscape has a one-line description', () => {
+    for (const key of PRESET_ORDER) expect(PRESET_BLURBS[key]).toMatch(/\.$/)
+  })
+  it('names a preset, a saved blend, or an adjusted scene', () => {
+    expect(describeMix(DEFAULT_MIX)).toBe('Forest')
+    const tweaked = { ...DEFAULT_MIX, rain: 3 }
+    expect(describeMix(tweaked, [], 'Forest')).toBe('Forest, adjusted')
+    expect(describeMix(tweaked)).toBe('Your own blend')
+    expect(describeMix(tweaked, [{ id: 'x', name: 'Wet Wood', mix: { ...tweaked, volume: 2 } }])).toBe('Wet Wood')
+  })
+  it('a saved blend matches on character, not volume', () => {
+    const m = { ...SCENE_PRESETS.rain, waves: 2, volume: 9 }
+    expect(matchCustomMix({ ...m, volume: 1 }, [{ id: 'r', name: 'R', mix: m }])).toBeTruthy()
   })
 })

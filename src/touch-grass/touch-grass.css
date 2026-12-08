@@ -1,28 +1,98 @@
+/* Touch Grass — the card and everything around it.
+   Legacy app: owns its styling and never imports src/ds/ (see LEGACY.md).
+
+   Two surfaces share one card:
+   - the FACE: the painted scene with cream ink floating over a reading scrim —
+     the rite (Threshold, Wandering, Omen, Discovery, a re-read find);
+   - the BACK: parchment and dark ink — what you manage (Keeper, Chorus, the
+     Reliquary's ledger).
+   Words are set in the serif, marks (labels, times, buttons) in the mono. */
+
+:root {
+  --tg-ink: #241812;
+  --tg-ink-soft: rgba(36, 24, 18, 0.72);
+  --tg-ink-faint: rgba(36, 24, 18, 0.18);
+  --tg-cream: #f3ead4;
+  --tg-cream-ink: #f7f0de;
+  --tg-cream-soft: #e6dfcc;
+  --tg-gold: #ecc356;
+  --tg-gold-ink: #7a560f;           /* gold that still reads on parchment */
+  --tg-parchment: #efe3c5;
+  --tg-warn-ink: #8f2f17;
+  /* bundled (fonts.css); Georgia only while it loads, or if it can't */
+  --tg-serif: 'Alegreya Variable', Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif;
+  --tg-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, 'Roboto Mono', monospace;
+  --tg-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* The card fits the viewport, not the other way round: as wide as the screen
+     allows (less the page's side padding, and no wider than 440px), but never so
+     tall that the masthead and the one-line Locus can't sit above and below it.
+     130px is that chrome plus gaps.
+     Below 272px wide it stops shrinking and the page scrolls instead. */
+  --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100vh - 130px) * 0.6)));
+}
+@supports (height: 100dvh) {
+  :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100dvh - 130px) * 0.6))); }
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* The OS preference, and the app's own Motion switch (.tg-still on the root),
+   both still every animation and transition. CardScene also pauses its SVG. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }
+.tg-still *, .tg-still *::before, .tg-still *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
 
-html, body, #root { height: 100%; }
+html, body, #root { min-height: 100%; }
 
 body {
   background: radial-gradient(circle at 50% 32%, #2a2018 0%, #161109 78%);
   color: #e4e8f0;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-family: var(--tg-mono);
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
-#root {
+button, input, select { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+.tg-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+
+/* Focus is always visible for keyboards, never for taps */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--tg-gold); outline-offset: 3px; border-radius: 4px; }
+.is-back :focus-visible { outline-color: var(--tg-ink); }
+
+/* ---- the page: masthead · card · Locus, top to bottom ---- */
+.tg-app {
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 18px;
+  gap: 12px;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
 }
 
 /* the surface the card rests on — gradient inverted against the card interior */
@@ -33,163 +103,142 @@ body {
   transition: background 3s ease;
 }
 
-/* The card is the visual weight, so IT is centred; the masthead floats just
-   above it as a header (out of flow), which keeps the card's mass on the screen's
-   true centre and lifts the title out of the empty top — instead of centring the
-   whole group, which dropped the heavy card below centre and looked bottom-heavy. */
 .tg-shell {
-  position: relative;
-  top: 14px; /* nudge the whole group down a touch so the masthead clears the top */
+  flex: 1 0 auto;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
-/* persistent masthead above the card — the app's name and its creed. Colour
-   inverts with the daily stage so it stays legible whatever surface the day rolls */
+/* the app's name and its creed. Colour inverts with the daily stage so it stays
+   legible whatever surface the day rolls */
 .tg-masthead {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  right: 0;
-  margin-bottom: 18px;
+  flex: 0 0 auto;
   text-align: center;
   line-height: 1.2;
-  color: #2a2118; /* dark ink for the pale dawn/dusk/night surfaces */
+  padding: 0 40px; /* clear of the Guide link in the corner */
+  color: #2a2118;
   transition: color 1.5s ease;
 }
-.tg-masthead.on-dark { color: #f3ead4; } /* cream for the dark midday surface */
+.tg-masthead.on-dark { color: var(--tg-cream); }
 .tg-masthead-title {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 1.7rem;
+  font-family: var(--tg-serif);
+  font-size: 1.6rem;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 .tg-masthead-sub {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 0.94rem;
+  font-family: var(--tg-serif);
+  font-size: 0.92rem;
   font-style: italic;
   letter-spacing: 0.04em;
-  opacity: 0.72;
-  margin-top: 3px;
+  opacity: 0.75;
+  margin-top: 2px;
 }
 
-/* A faint "you are here" ticker along the bottom of the stage. One line, centred
-   when it fits and never wrapping; when it's wider than the screen it scrolls
-   (drag with a finger, and it drifts on its own — see Locus.jsx). Bright cream
-   with a dark outline so the text and glyphs read over any ground. z-index keeps
-   it above the card's drop shadow (they never overlap, so the card is never hidden). */
-.tg-locus {
-  position: fixed;
-  /* centred horizontally; when it fits it sits centred, when it overflows it
-     fills the width (capped) and scrolls within */
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 13px;
-  /* above the card's drop shadow (which is painted later in the DOM and would
-     otherwise dim the ticker); they never overlap spatially, so the card body
-     is never covered */
-  z-index: 1;
-  width: max-content;
-  max-width: calc(100vw - 30px);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  touch-action: pan-x;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.92rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  font-variant: small-caps;
-  text-transform: lowercase;
-  /* one always-legible treatment instead of inverting: bright cream with a dark
-     outline, so it reads over any ground — bright midday or dim dusk/night */
-  color: #f7f0de;
-  opacity: 0.95;
-  text-shadow:
-    -1px -1px 0 rgba(8, 11, 16, 0.55), 1px -1px 0 rgba(8, 11, 16, 0.55),
-    -1px 1px 0 rgba(8, 11, 16, 0.55), 1px 1px 0 rgba(8, 11, 16, 0.55),
-    0 1px 4px rgba(0, 0, 0, 0.7);
-}
-.tg-locus::-webkit-scrollbar { display: none; }
-.tg-locus-item { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; }
-/* the readings wear little coloured pictures — a stronger dark halo keeps them
-   crisp over any ground, pale or dark */
-.tg-locus svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
-}
-
-/* "The Guide" — a hollow open-book icon hugging the top-right corner, mirroring
-   the ticker's inset and dark-outline halo (and the Reliquary's outline style).
-   Opens the guide in the system browser, separate from the app. */
+/* "The Guide" — the open book in the top-right corner; a 44px target around an
+   18px glyph */
 .tg-guide-link {
   position: fixed;
-  top: 13px;
-  right: 13px;
+  top: max(4px, env(safe-area-inset-top));
+  right: max(4px, env(safe-area-inset-right));
   z-index: 6;
-  padding: 4px;
-  line-height: 0;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
   opacity: 0.95;
   transition: opacity 0.18s, transform 0.18s;
 }
 .tg-guide-link svg {
-  width: 18px;
-  height: 18px;
-  display: block;
+  width: 19px; height: 19px; display: block;
   filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
-.tg-guide-link:hover { opacity: 1; transform: scale(1.08); }
-/* ---- separator styles (preview live with ?sep=) ---- */
-/* hairline (default): a thin cream vertical rule with a dark edge so it shows on any ground */
-.tg-locus-rule { width: 1.5px; height: 16px; background: #f7f0de; opacity: 0.7; flex: 0 0 auto; box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.8); }
-/* a faded middot or slash */
-.tg-locus-mark { opacity: 0.5; flex: 0 0 auto; }
-/* extra breathing space, beyond the base gap */
-.tg-locus-gap { width: 7px; flex: 0 0 auto; }
-/* the sparkle separator — a small warm star between readings */
-.tg-locus .tg-locus-sep { width: 7px; height: 7px; color: #cdb079; opacity: 0.85; flex: 0 0 auto; }
+@media (hover: hover) { .tg-guide-link:hover { opacity: 1; transform: scale(1.08); } }
+
+/* ---- The Locus: where you are, under the card. One line: centred when it
+   fits, ticking sideways when it doesn't; still under reduced motion ---- */
+.tg-locus {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  font-family: var(--tg-mono);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  line-height: 1.6;
+  color: var(--tg-cream-ink);
+  text-shadow:
+    -1px -1px 0 rgba(8, 11, 16, 0.55), 1px -1px 0 rgba(8, 11, 16, 0.55),
+    -1px 1px 0 rgba(8, 11, 16, 0.55), 1px 1px 0 rgba(8, 11, 16, 0.55),
+    0 1px 4px rgba(0, 0, 0, 0.7);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tg-locus.is-long {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
+/* still, but too long: the finger scrolls it */
+.tg-locus.is-long:not(.is-ticking) { overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
+.tg-locus.is-long:not(.is-ticking)::-webkit-scrollbar { display: none; }
+.tg-locus.is-ticking { cursor: pointer; }
+.tg-locus-track { display: flex; width: max-content; flex-shrink: 0; }
+.tg-locus-copy {
+  list-style: none;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: 14px;
+  padding-right: 14px; /* the gap before the loop comes round again */
+}
+.tg-locus:not(.is-ticking) .tg-locus-copy { padding-right: 0; }
+.tg-locus.is-ticking .tg-locus-track { animation: tg-tick var(--tg-tick-dur, 40s) linear infinite; }
+.tg-locus.is-paused .tg-locus-track { animation-play-state: paused; }
+@media (hover: hover) { .tg-locus.is-ticking:hover .tg-locus-track { animation-play-state: paused; } }
+.tg-locus.is-ticking:focus-visible .tg-locus-track { animation-play-state: paused; }
+.tg-locus.is-ticking:focus-visible { outline-offset: 0; }
+@keyframes tg-tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.tg-locus-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tg-locus-sepitem { display: inline-flex; align-items: center; }
+.tg-locus-glyph { display: inline-flex; }
+.tg-locus svg {
+  width: 15px; height: 15px; flex-shrink: 0;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+/* separator styles (preview live with ?sep=) */
+.tg-locus-rule { display: block; width: 1.5px; height: 14px; background: var(--tg-cream-ink); opacity: 0.7; box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.8); }
+.tg-locus-mark { opacity: 0.5; }
+.tg-locus-gap { display: block; width: 7px; }
+.tg-locus .tg-locus-sep { width: 7px; height: 7px; color: #cdb079; opacity: 0.85; }
 
 /* ---- The tarot card ---- */
 .tg-card {
   position: relative;
   flex-shrink: 0;
-  width: min(84vw, 344px);
+  width: var(--tg-card-w);
   aspect-ratio: 3 / 5;
-  max-height: 86vh;
-  background: #f3ead4;
+  background: var(--tg-cream);
   border-radius: 20px;
   padding: 22px;
-  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.72), 0 6px 16px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(255,255,255,0.18) inset;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.72), 0 6px 16px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(255, 255, 255, 0.18) inset;
 }
 
-/* double keyline on the cream frame: a thicker outer line and a thinner inner
-   one, both the same dark ink */
-.tg-card::before {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  border: 2.5px solid #241812;
-  border-radius: 13px;
-  pointer-events: none;
-  z-index: 2;
-}
+/* double keyline on the cream frame: a thicker outer line and a thinner inner */
+.tg-card::before,
 .tg-card::after {
   content: '';
   position: absolute;
-  inset: 14px;
-  border: 1.8px solid #241812;
-  border-radius: 9px;
+  border: 2.5px solid var(--tg-ink);
   pointer-events: none;
   z-index: 2;
 }
+.tg-card::before { inset: 8px; border-radius: 13px; }
+.tg-card::after { inset: 14px; border-width: 1.8px; border-radius: 9px; }
 
 .tg-card-inner {
   position: relative;
@@ -202,38 +251,34 @@ body {
 }
 
 /* full-bleed artwork behind everything */
-.tg-card-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
+.tg-card-scene { position: absolute; inset: 0; z-index: 0; }
 .tg-card-scene svg { display: block; width: 100%; height: 100%; }
 
-/* reading scrim: a soft, broad luminance dip over the lower card so cream text
-   stays legible over any sky — bright day or dark night — in full sunlight,
-   without per-letter shadows. One knob; tune the alphas to taste. */
+/* reading scrim: a soft luminance dip over the lower card so cream text stays
+   legible over any sky, bright day or dark night */
 .tg-readscrim {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background: linear-gradient(to bottom,
-    rgba(8, 12, 18, 0) 30%,
-    rgba(8, 12, 18, 0.42) 58%,
-    rgba(8, 12, 18, 0.66) 84%,
-    rgba(8, 12, 18, 0.74) 100%);
+    rgba(8, 12, 18, 0) 28%,
+    rgba(8, 12, 18, 0.46) 56%,
+    rgba(8, 12, 18, 0.7) 82%,
+    rgba(8, 12, 18, 0.78) 100%);
 }
 
-/* text floats over the lower half of the art */
-/* text block is anchored to the bottom, so the primary button lands at the
-   same height on every panel; longer copy simply grows upward */
+/* text floats over the lower half of the art; anchored to the bottom so the
+   primary button lands at the same height on every face */
 .tg-card-content {
   position: relative;
   z-index: 1;
   margin-top: auto;
   max-height: 80%;
   overflow: auto;
-  padding: 20px 24px 30px;
+  overscroll-behavior: contain;
+  padding: 18px 22px 26px;
+  animation: tgRise 0.5s var(--tg-ease) both;
 }
 
 .tg-card-banner {
@@ -241,529 +286,713 @@ body {
   z-index: 1;
   flex: 0 0 auto;
   text-align: center;
-  padding: 18px 8px 9px;
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  padding: 14px 40px 10px; /* clear of the two corner glyphs */
+  font-family: var(--tg-serif);
   text-transform: uppercase;
-  letter-spacing: 0.22em;
-  font-size: 0.84rem;
+  white-space: nowrap;
+  letter-spacing: 0.2em;
+  font-size: clamp(0.7rem, 3.3vw, 0.82rem);
   font-weight: 700;
   color: #fbf6e6;
 }
 
-/* settings key — inside the card, resting on the grass near the corner */
-.tg-card-key {
+/* the Keeper (key) and the Reliquary (card) in the bottom corners of the grass:
+   18px glyphs in 44px targets */
+.tg-card-corner {
   position: absolute;
-  bottom: 4px;
-  right: 5px;
+  bottom: 0;
   z-index: 4;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
   background: none;
   border: none;
-  padding: 9px;
   cursor: pointer;
-  line-height: 0;
   opacity: 0.95;
   transition: opacity 0.18s, transform 0.18s;
 }
-.tg-card-key:hover { opacity: 1; transform: rotate(-10deg) scale(1.06); }
-.tg-card-key svg { width: 16px; height: 16px; display: block; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
+.tg-card-corner svg { width: 18px; height: 18px; display: block; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.6)); }
+.tg-card-key { right: 0; }
+.tg-card-lens { left: 0; }
+@media (hover: hover) {
+  .tg-card-key:hover { opacity: 1; transform: rotate(-10deg) scale(1.06); }
+  .tg-card-lens:hover { opacity: 1; transform: rotate(8deg) scale(1.06); }
+}
 
-
-/* ---- Content typography (cream ink over artwork) ---- */
+/* ===================================================================
+   THE FACE — type and controls over the painted card
+   =================================================================== */
 .tg-card-content h1 {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 1.45rem;
+  font-family: var(--tg-serif);
+  font-size: 1.5rem;
   font-weight: 600;
-  line-height: 1.2;
-  color: #f7f0de;
+  line-height: 1.18;
+  color: var(--tg-cream-ink);
+  margin-bottom: 10px;
+  text-wrap: balance;
+}
+.tg-card-content p { color: #efe8d4; }
+
+/* the one filled action on each face */
+.tg-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 24px;
+  margin-top: 4px;
+  font-family: var(--tg-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant: small-caps;
+  letter-spacing: 0.07em;
+  color: var(--tg-ink);
+  background: var(--tg-cream);
+  border: 1.5px solid var(--tg-cream);
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s, transform 0.15s;
+}
+@media (hover: hover) { .tg-primary:hover { background: #fff8e6; } }
+.tg-primary:active { transform: translateY(1px); }
+
+/* a quiet text-only action on the face */
+.tg-ghost {
+  min-height: 44px;
+  padding: 8px 10px;
+  font-family: var(--tg-mono);
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: var(--tg-cream-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.tg-ghost:disabled { opacity: 0.35; cursor: default; }
+
+.tg-footnote {
+  font-family: var(--tg-serif);
+  font-style: italic;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  opacity: 0.82;
+  margin: 2px 0 14px;
+}
+
+/* ---- Threshold ---- */
+.tg-invite { font-size: 1.62rem; }
+.tg-tagline {
+  font-family: var(--tg-serif);
+  font-size: 1rem;
+  line-height: 1.5;
   margin-bottom: 14px;
 }
-.tg-card-content h2 {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 1.08rem;
-  font-weight: 600;
-  color: #f3ead4;
-  margin: 4px 0 8px;
-}
-.tg-card-content p {
-  font-size: 0.84rem;
-  font-weight: 500;
-  line-height: 1.7;
-  color: #efe8d4;
-  margin-bottom: 16px;
-}
-
-.tg-card-content button {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
+.tg-moment {
+  font-size: 0.76rem;
   font-variant: small-caps;
-  letter-spacing: 0.06em;
-  color: #f3ead4;
-  background: rgba(20, 28, 30, 0.32);
-  border: 1.5px solid rgba(243, 234, 212, 0.75);
-  padding: 8px 22px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  margin-right: 10px;
-  margin-bottom: 8px;
-  backdrop-filter: blur(2px);
-}
-/* only on real hover devices, so a tap on mobile doesn't leave a sticky highlight */
-@media (hover: hover) {
-  .tg-card-content button:hover {
-    background: #f3ead4;
-    color: #1c4a47;
-  }
-}
-
-.tg-card-content label {
-  display: block;
-  font-size: 0.78rem;
-  color: #d8e0d2;
-  letter-spacing: 0.05em;
-  font-variant: small-caps;
-  margin-bottom: 6px;
-}
-.tg-card-content input[type="password"] {
-  width: 100%;
-  background: rgba(10, 16, 18, 0.4);
-  border: 1.5px solid rgba(243, 234, 212, 0.4);
-  border-radius: 6px;
-  padding: 10px 12px;
-  font-family: inherit;
-  font-size: 0.84rem;
-  color: #f3ead4;
-  outline: none;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
   margin-bottom: 16px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
-.tg-card-content input[type="password"]:focus { border-color: rgba(243, 234, 212, 0.85); }
+.tg-moment-label { opacity: 0.8; }
 
-/* The Threshold reading — a faint, small element above the invitation. Light by
-   design: it must never pull focus from the invitation and tagline below it. */
+/* The Threshold reading — faint, above the invitation; it must never pull focus
+   from the invitation and tagline below it */
 .tg-tf {
-  margin-bottom: 16px;
-  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 14px;
+  font-family: var(--tg-mono);
   font-size: 0.74rem;
   letter-spacing: 0.03em;
   line-height: 1.55;
   font-variant: small-caps;
   color: #f1ecdc;
-  opacity: 0.86;
-  /* a dark halo so it reads over the bright upper sky (above the reading scrim) */
+  opacity: 0.9;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 .tg-tf-head {
-  font-size: 0.66rem; letter-spacing: 0.01em; color: #ecc356;
+  font-family: var(--tg-serif);
+  font-style: italic;
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+  color: var(--tg-gold);
   margin-bottom: 4px;
-  /* the reading "name" (Tonight's line, the Living World month) reads as a normal
-     sentence; the content/list below each keeps its small-caps treatment */
   font-variant: normal;
 }
-.tg-tf-eyebrow { font-size: 0.62rem; letter-spacing: 0.03em; line-height: 1.35; } /* the longer "Month, Nickname" line */
+.tg-tf-eyebrow { font-size: 0.8rem; line-height: 1.35; }
 .tg-tf-row { display: flex; align-items: center; gap: 7px; }
-.tg-tf-row > span { min-width: 0; } /* let the phrase wrap; the time clause stays whole */
+.tg-tf-row > span { min-width: 0; }
 .tg-nowrap { white-space: nowrap; }
-/* timestamps: small-caps blows digits up larger than the words, so trim them back
-   to sit level with the text (matching the Out panel's restrained meta) */
-.tg-time { font-size: 0.82em; font-variant: normal; letter-spacing: 0.02em; }
-
-/* the find's rarity sigil — sits before the rarity word as its divider */
-.tg-auspice-sigil { width: 12px; height: 12px; margin: 0 7px; vertical-align: -1px; }
+/* small-caps blows digits up larger than the words; trim them back */
+.tg-time { font-size: 0.86em; font-variant: normal; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .tg-tf-glyph { width: 16px; height: 16px; flex: 0 0 auto; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
-
-/* sun & moon arcs — tucked to the left and right edges, a gap between */
 .tg-tf-arcs { display: flex; justify-content: space-between; align-items: flex-start; }
 .tg-tf-arc-col { display: flex; flex-direction: column; align-items: center; }
-.tg-tf-arc-title { font-size: 0.58rem; letter-spacing: 0.1em; color: #ecc356; margin-bottom: 1px; }
+.tg-tf-arc-title { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--tg-gold); margin-bottom: 1px; }
 .tg-tf-arcsvg { display: block; width: 102px; height: 54px; color: #f1ecdc; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
-.tg-tf-arc-cap { font-size: 0.58rem; letter-spacing: 0.02em; line-height: 1.5; text-align: center; white-space: nowrap; margin-top: 1px; }
+.tg-tf-arc-cap { font-size: 0.6rem; letter-spacing: 0.02em; line-height: 1.5; text-align: center; white-space: nowrap; margin-top: 1px; }
 
-/* a small labelled dropdown in the Keeper (the Threshold reading chooser) */
-.tg-select-row { display: flex; align-items: center; justify-content: flex-start; gap: 9px; margin-bottom: 14px; }
-.tg-select-row label { margin: 0; font-size: 0.78rem; color: #d8e0d2; letter-spacing: 0.05em; font-variant: small-caps; }
-.tg-select {
-  flex: 0 1 auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.76rem;
-  font-variant: small-caps; /* match the small-caps labels around it */
-  letter-spacing: 0.05em;
-  color: #f3ead4;
-  background: rgba(10, 16, 18, 0.5);
-  border: 1.5px solid rgba(243, 234, 212, 0.4);
-  border-radius: 6px;
-  padding: 6px 8px;
-  cursor: pointer;
+/* ---- the sweep under a heading while words are in flight ---- */
+.tg-loading {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(243, 234, 212, 0.18);
+  margin: 10px 0 16px;
 }
-.tg-select:focus { outline: none; border-color: rgba(243, 234, 212, 0.85); }
+.tg-loading-sweep {
+  position: absolute;
+  top: 0; left: 0;
+  width: 22%; height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--tg-cream), transparent);
+  box-shadow: 0 0 6px rgba(243, 234, 212, 0.5);
+  animation: tgSweep 1.3s ease-in-out infinite;
+}
+.tg-still .tg-loading-sweep { left: 39%; }
+@keyframes tgSweep { from { transform: translateX(-120%); } to { transform: translateX(520%); } }
 
-/* API key label hugging its input on one line (like the Display-the row) */
-.tg-key-row { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
-.tg-key-row label { margin: 0; white-space: nowrap; }
-.tg-key-row input[type="password"] { flex: 1; min-width: 0; margin-bottom: 0; }
+/* ---- Wandering ---- */
+.tg-out-head { margin-bottom: 8px; }
+.tg-elapsed { display: flex; flex-direction: column; margin-bottom: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.tg-elapsed-label,
+.tg-elapsed-since {
+  font-size: 0.74rem;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.tg-elapsed-figure {
+  font-family: var(--tg-serif);
+  font-size: 2.05rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tg-cream-ink);
+  transition: color 2s ease;
+  margin: 1px 0 3px;
+}
+.tg-golden-whisper {
+  font-variant: small-caps; letter-spacing: 0.04em;
+  font-size: 0.8rem; color: #e7c24a; margin-bottom: 14px;
+}
+.tg-wander { margin-bottom: 18px; }
+.tg-wander-head {
+  font-size: 0.68rem; letter-spacing: 0.16em; font-variant: small-caps;
+  color: var(--tg-gold); margin-bottom: 5px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.tg-wander-text {
+  font-family: var(--tg-serif);
+  font-style: italic; font-size: 1rem; line-height: 1.5; color: var(--tg-cream-soft);
+  animation: tgFade 1.4s ease both;
+}
 
-/* compact layout for the Keeper (settings) so it fits one screen */
-.tg-settings h1 { margin-bottom: 8px; }
-.tg-settings p { margin-bottom: 10px; font-size: 0.8rem; line-height: 1.5; }
-.tg-settings .tg-hint { font-size: 0.76rem; opacity: 0.85; margin-bottom: 12px; }
-/* the key hint doubles as the seven-tap diagnostics trigger — no text-select
-   bubble or double-tap-zoom stall should interrupt a quick run of taps */
-.tg-settings form .tg-hint { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-.tg-settings label { margin-bottom: 5px; }
-.tg-settings input[type="password"] { margin-bottom: 6px; }
+/* ---- Discovery (and a re-read relic) ---- */
+.tg-find-eyebrow {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  font-size: 0.76rem;
+  font-variant: small-caps;
+  letter-spacing: 0.07em;
+  margin-bottom: 8px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.tg-sigil { width: 14px; height: 14px; flex: 0 0 auto; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5)); }
+.tg-find-tier { font-weight: 600; }
+.tg-find-dot { opacity: 0.6; }
+.tg-card-content h1.tg-find-name { font-size: 1.55rem; margin-bottom: 10px; }
+.tg-find-desc {
+  font-family: var(--tg-serif);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  margin-bottom: 16px;
+  color: #f2ecda;
+}
+/* the reveal: sigil, name, then the words, each settling in turn */
+.tg-reveal { animation: tgRise 0.9s var(--tg-ease) both; animation-delay: var(--tg-delay, 0ms); }
 
-/* notification diagnostics — reachable only via seven taps on the key hint,
-   so it stays visually inert (dim, terse, no border) unless summoned */
-.tg-diag {
-  margin-top: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
+.tg-relic-read .tg-find-desc { font-size: 1.04rem; }
+.tg-relic-when {
+  font-family: var(--tg-serif);
+  font-style: italic;
+  font-size: 0.82rem;
   line-height: 1.5;
-  opacity: 0.6;
+  opacity: 0.85;
+  margin-bottom: 6px;
 }
-.tg-diag p { margin: 0; }
-.tg-settings .tg-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.tg-settings .tg-row button {
-  margin: 0;
-  padding: 7px 14px;
-  font-size: 0.78rem;
-}
-/* the toggles sit two per row, equal width and neatly aligned */
-.tg-settings .tg-toggles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-/* let them shrink so the longest ("Motion on") stays on one line */
-.tg-settings .tg-toggles button {
-  padding: 7px 6px;
-  font-size: 0.76rem;
-  white-space: nowrap;
-}
+.tg-relic-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px 6px; }
+.tg-relic-count { font-size: 0.72rem; font-variant: small-caps; letter-spacing: 0.06em; opacity: 0.8; }
 
-/* toggle state shows clearly: lit (filled) = on, dim (outlined) = off */
-.tg-toggle[aria-pressed="true"] {
-  background: rgba(243, 234, 212, 0.92);
-  color: #1c4a47;
-  border-color: #f3ead4;
-}
-.tg-toggle[aria-pressed="false"] {
-  background: rgba(16, 22, 24, 0.32);
-  color: #cdd3c6;
-  border-color: rgba(243, 234, 212, 0.32);
-}
-
-/* ---- The Chorus (the ambient mixer) ---- */
-.tg-mixer { display: flex; flex-direction: column; height: 100%; }
-/* a fixed row of quick toggles pinned above the scrolling slider list */
-.tg-mixer-toggles {
-  flex: 0 0 auto;
+/* the whole card, for a long read over the art (a re-read relic) */
+.tg-card-content.tg-full {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 9px;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 26px;
+  background: linear-gradient(to bottom, rgba(8, 12, 18, 0.35) 0%, rgba(8, 12, 18, 0.72) 45%, rgba(8, 12, 18, 0.8) 100%);
 }
-.tg-mixer-toggles .tg-toggle {
-  margin: 0;
-  padding: 5px 13px;
-  font-size: 0.72rem;
-  white-space: nowrap;
+.tg-card-content.tg-full > * { flex: 0 0 auto; }
+
+@keyframes tgFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tgRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ===================================================================
+   THE BACK — parchment and ink, for what you manage
+   =================================================================== */
+.tg-card.is-back .tg-card-inner {
+  border-color: var(--tg-ink-faint);
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 250, 235, 0.85) 0%, rgba(255, 250, 235, 0) 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(150, 110, 60, 0.18) 0%, rgba(150, 110, 60, 0) 55%),
+    var(--tg-parchment);
+  color: var(--tg-ink);
 }
-.tg-mixer-list {
+.tg-card.is-back .tg-card-banner {
+  color: var(--tg-ink);
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid var(--tg-ink-faint);
+  margin: 0 14px;
+}
+/* a small ornament on the title's rule: the back still belongs to the deck */
+.tg-card.is-back .tg-card-banner::after {
+  content: '✦';
+  position: absolute;
+  left: 50%;
+  bottom: -0.62em;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  color: var(--tg-gold-ink);
+  background: var(--tg-parchment);
+}
+.tg-card-back {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: tgTurn 0.42s var(--tg-ease) both;
+}
+@keyframes tgTurn { from { opacity: 0; transform: scaleX(0.97); } to { opacity: 1; transform: none; } }
+
+.tg-back-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tg-back-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin: 4px 0 10px;
-  padding-right: 4px;
+  overscroll-behavior: contain;
+  padding: 16px 16px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(36, 24, 18, 0.3) transparent;
 }
-.tg-mixer-group {
-  display: block;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  font-variant: small-caps;
-  color: #ecc356;
-  opacity: 0.85;
+.tg-back-foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--tg-ink-faint);
+  background: linear-gradient(to bottom, rgba(239, 227, 197, 0.6), var(--tg-parchment));
+}
+.tg-back-foot-note { font-family: var(--tg-serif); font-size: 0.84rem; text-align: center; margin: 4px 0 6px; }
+.tg-back-foot-note a { color: var(--tg-ink); }
+
+.tg-sec { padding-bottom: 14px; margin-bottom: 12px; border-bottom: 1px dashed var(--tg-ink-faint); }
+.tg-sec:last-of-type { border-bottom: none; }
+.tg-sec-title {
+  font-family: var(--tg-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tg-gold-ink);
+  margin-bottom: 8px;
+}
+.tg-sub-title {
+  font-family: var(--tg-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.92rem;
   margin: 12px 0 6px;
 }
-.tg-mixer-group:first-child { margin-top: 2px; }
-.tg-mixer-row { margin-bottom: 11px; }
-.tg-mixer-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  color: #e6dfcc;
-  letter-spacing: 0.03em;
-  font-variant: small-caps;
-  margin-bottom: 5px;
+
+/* a setting: name, control, and a line saying what it is doing */
+.tg-set { margin-bottom: 12px; border: 0; }
+.tg-set:last-child { margin-bottom: 0; }
+.tg-set-label {
+  font-family: var(--tg-serif);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--tg-ink);
 }
-.tg-mixer-value { font-variant: normal; color: #cdb079; font-size: 0.72rem; }
-.tg-mixer-hint {
-  display: block;
-  font-size: 0.64rem;
-  color: #cdd3c6;
-  opacity: 0.62;
-  letter-spacing: 0.01em;
+.tg-set-label-static { margin-bottom: 2px; }
+.tg-set-note {
+  font-family: var(--tg-serif);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--tg-ink-soft);
   margin-top: 3px;
 }
-.tg-mixer-slider {
+.tg-set-note.is-warn { color: var(--tg-warn-ink); }
+.tg-mono { font-family: var(--tg-mono); font-size: 0.88em; }
+
+.tg-switch-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.tg-set.is-disabled .tg-switch-row { cursor: default; }
+.tg-set.is-disabled .tg-set-label { opacity: 0.6; }
+.tg-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px; height: 26px;
+  border-radius: 13px;
+  border: 1.5px solid var(--tg-ink);
+  background: transparent;
+  transition: background 0.18s;
+}
+.tg-switch-knob {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  background: var(--tg-ink);
+  transition: transform 0.2s var(--tg-ease), background 0.18s;
+}
+.tg-switch-row[aria-checked="true"] .tg-switch { background: var(--tg-ink); }
+.tg-switch-row[aria-checked="true"] .tg-switch-knob { transform: translateX(20px); background: var(--tg-gold); }
+.tg-set.is-disabled .tg-switch { opacity: 0.4; border-style: dashed; }
+/* on, but the browser is refusing it: a hollow, dashed track */
+.tg-set.is-warn .tg-switch-row[aria-checked="true"] .tg-switch { background: transparent; border-style: dashed; border-color: var(--tg-warn-ink); }
+.tg-set.is-warn .tg-switch-row[aria-checked="true"] .tg-switch-knob { background: var(--tg-warn-ink); }
+
+/* a row that opens something (the Chorus from the Keeper) */
+.tg-link-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  text-align: left;
+  background: rgba(255, 250, 235, 0.55);
+  border: 1px solid var(--tg-ink-faint);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.tg-link-row > span:first-child { display: flex; flex-direction: column; }
+.tg-link-sub { font-family: var(--tg-serif); font-style: italic; font-size: 0.86rem; color: var(--tg-ink-soft); }
+.tg-chev { font-size: 1.3rem; line-height: 1; color: var(--tg-ink-soft); }
+@media (hover: hover) { .tg-link-row:hover { background: rgba(255, 250, 235, 0.85); } }
+
+/* the Threshold reading choice: three described options */
+.tg-choices { padding: 0; }
+.tg-choices legend { margin-bottom: 6px; }
+.tg-choice {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--tg-ink-faint);
+  border-radius: 10px;
+  cursor: pointer;
+  background: rgba(255, 250, 235, 0.35);
+}
+.tg-choice.is-on { border-color: var(--tg-ink); background: rgba(255, 250, 235, 0.8); }
+.tg-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.tg-choice-mark {
+  flex: 0 0 auto;
+  width: 16px; height: 16px; margin-top: 3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--tg-ink);
+}
+.tg-choice.is-on .tg-choice-mark { background: radial-gradient(circle, var(--tg-ink) 0 4px, transparent 4.5px); }
+.tg-choice:has(input:focus-visible) { outline: 2px solid var(--tg-ink); outline-offset: 2px; }
+.tg-choice-text { display: flex; flex-direction: column; }
+.tg-choice-name { font-family: var(--tg-serif); font-weight: 600; font-size: 0.96rem; }
+.tg-choice-desc { font-family: var(--tg-serif); font-size: 0.82rem; line-height: 1.4; color: var(--tg-ink-soft); }
+
+/* buttons on the back */
+.tg-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tg-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-family: var(--tg-mono);
+  font-size: 0.8rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: var(--tg-ink);
+  background: rgba(255, 250, 235, 0.55);
+  border: 1.3px solid var(--tg-ink);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tg-btn:disabled { opacity: 0.4; cursor: default; }
+.tg-btn-primary { background: var(--tg-ink); color: var(--tg-cream); min-width: 96px; }
+.tg-btn-danger { background: var(--tg-warn-ink); border-color: var(--tg-warn-ink); color: #fff3ea; }
+@media (hover: hover) {
+  .tg-btn:not(:disabled):hover { background: rgba(255, 250, 235, 0.95); }
+  .tg-btn-primary:not(:disabled):hover { background: #3a281d; }
+  .tg-btn-danger:not(:disabled):hover { background: #a63a1f; }
+}
+.tg-confirm-q { font-family: var(--tg-serif); font-size: 0.88rem; flex-basis: 100%; }
+.tg-link {
+  min-height: 40px;
+  padding: 6px 0;
+  font-family: var(--tg-serif);
+  font-size: 0.88rem;
+  color: var(--tg-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tg-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-family: var(--tg-mono);
+  font-size: 16px; /* below 16px, iOS zooms the page on focus */
+  color: var(--tg-ink);
+  background: rgba(255, 252, 244, 0.9);
+  border: 1.3px solid rgba(36, 24, 18, 0.45);
+  border-radius: 8px;
+}
+.tg-input:focus { border-color: var(--tg-ink); }
+.tg-key-form { margin-top: 8px; }
+.tg-key-state { font-family: var(--tg-serif); font-size: 0.92rem; margin-bottom: 4px; }
+.tg-key-state.is-set { color: #2e5a2a; }
+
+/* notification diagnostics — reachable only via seven taps on the Oracle note */
+.tg-diag { margin-top: 10px; font-family: var(--tg-mono); font-size: 0.68rem; line-height: 1.5; opacity: 0.7; }
+
+/* ---- The Chorus ---- */
+.tg-now { display: flex; flex-direction: column; margin: 4px 0 6px; }
+.tg-now-label { font-size: 0.7rem; font-variant: small-caps; letter-spacing: 0.08em; color: var(--tg-ink-soft); }
+.tg-now-name { font-family: var(--tg-serif); font-size: 1.3rem; font-weight: 600; }
+
+.tg-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tg-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  padding: 9px 10px;
+  text-align: left;
+  background: rgba(255, 250, 235, 0.45);
+  border: 1px solid var(--tg-ink-faint);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.tg-scene.is-on { background: var(--tg-ink); color: var(--tg-cream); border-color: var(--tg-ink); }
+.tg-scene-name { font-family: var(--tg-serif); font-weight: 600; font-size: 0.98rem; }
+.tg-scene-desc { font-family: var(--tg-serif); font-size: 0.76rem; line-height: 1.35; opacity: 0.8; }
+@media (hover: hover) { .tg-scene:not(.is-on):hover { background: rgba(255, 250, 235, 0.85); } }
+
+.tg-mixes { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.tg-mixitem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--tg-ink-faint);
+  border-radius: 10px;
+  background: rgba(255, 250, 235, 0.45);
+}
+.tg-mixitem:has(.tg-confirm-q) { padding: 8px 10px; }
+.tg-mixitem.is-on { border-color: var(--tg-ink); background: rgba(255, 250, 235, 0.9); }
+.tg-mixitem-play {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+  font-family: var(--tg-serif);
+  font-size: 0.96rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.tg-mixitem.is-on .tg-mixitem-play { font-weight: 600; }
+.tg-mixitem-x {
+  width: 44px; height: 44px;
+  font-size: 1.1rem;
+  color: var(--tg-ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tg-disclosure {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.tg-disclosure .tg-sec-title { margin: 0; }
+.tg-disclosure-sub { font-family: var(--tg-serif); font-style: italic; font-size: 0.84rem; color: var(--tg-ink-soft); }
+.tg-finetune { animation: tgFade 0.35s ease both; }
+
+/* sliders: a gold-ink fill to the thumb, on a faint ink track */
+.tg-slider-row { margin: 8px 0 12px; }
+.tg-slider-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--tg-serif);
+  font-size: 0.92rem;
+  margin-bottom: 6px;
+}
+.tg-slider-value { font-family: var(--tg-mono); font-size: 0.8rem; color: var(--tg-ink-soft); font-variant-numeric: tabular-nums; }
+.tg-slider-hint { display: block; font-family: var(--tg-serif); font-style: italic; font-size: 0.76rem; color: var(--tg-ink-soft); margin-top: 4px; }
+.tg-slider {
   -webkit-appearance: none;
   appearance: none;
   display: block;
   width: 100%;
-  height: 4px;
-  border-radius: 2px;
+  height: 22px; /* the hit area; the track is drawn below */
+  background: transparent;
   cursor: pointer;
-  outline: none;
-  /* touch-action: pan-y alone wasn't reliable here — the native "drag to set
-     value" gesture on a full-width slider still won some vertical scrolls.
-     touch-action: none hands the whole gesture to axisLockSlider.js instead,
-     which arbitrates drag-vs-scroll itself and forwards a decided scroll to
-     the list manually (native touch panning is off, so nothing else would). */
+  /* touch-action: none hands the gesture to axisLockSlider.js, which decides
+     drag-vs-scroll itself and forwards a decided scroll to the list */
   touch-action: none;
 }
-.tg-mixer-slider::-webkit-slider-thumb {
+.tg-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--tg-gold-ink) var(--tg-fill, 50%), rgba(36, 24, 18, 0.18) var(--tg-fill, 50%));
+}
+.tg-slider::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(36, 24, 18, 0.18); }
+.tg-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--tg-gold-ink); }
+.tg-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 15px;
-  height: 15px;
+  width: 20px; height: 20px;
+  margin-top: -8px;
   border-radius: 50%;
-  background: #f3ead4;
-  border: 1.5px solid #241812;
-  cursor: pointer;
-  margin-top: -0.5px;
+  background: var(--tg-parchment);
+  border: 2px solid var(--tg-ink);
 }
-.tg-mixer-slider::-moz-range-track { height: 4px; border-radius: 2px; background: none; }
-.tg-mixer-slider::-moz-range-thumb {
-  width: 15px;
-  height: 15px;
+.tg-slider::-moz-range-thumb {
+  width: 18px; height: 18px;
   border-radius: 50%;
-  background: #f3ead4;
-  border: 1.5px solid #241812;
-  cursor: pointer;
+  background: var(--tg-parchment);
+  border: 2px solid var(--tg-ink);
 }
-.tg-mixer .tg-row { flex: 0 0 auto; margin-bottom: 0; }
-.tg-mixer .tg-row button { margin: 0; padding: 7px 14px; font-size: 0.78rem; }
 
-/* Soundscape presets + your own saved blends, as a wrap of pill chips
-   (mirrors Yoru's saved-mixes chips, in this app's gold/cream/ink language) */
-.tg-mixer-chips {
+/* ---- The Reliquary's ledger ---- */
+.tg-ledger-sum {
+  font-family: var(--tg-serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--tg-ink-soft);
+  text-align: center;
+  margin: 2px 0 10px;
+}
+.tg-ledger { list-style: none; }
+.tg-ledger li + li { border-top: 1px solid var(--tg-ink-faint); }
+.tg-ledger-row {
+  width: 100%;
+  min-height: 52px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 7px;
-}
-.tg-chip {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
-  color: #e6dfcc;
-  background: rgba(20, 28, 30, 0.32);
-  border: 1.3px solid rgba(243, 234, 212, 0.35);
-  padding: 5px 12px;
-  border-radius: 20px;
-  cursor: pointer;
-  margin: 0;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-@media (hover: hover) {
-  .tg-chip:hover { border-color: rgba(243, 234, 212, 0.75); }
-}
-.tg-chip-active {
-  background: #ecc356;
-  color: #241812;
-  border-color: #ecc356;
-}
-.tg-chip-dashed { border-style: dashed; opacity: 0.85; }
-.tg-chip-pair {
-  display: inline-flex;
-  align-items: stretch;
-  border: 1.3px solid rgba(243, 234, 212, 0.35);
-  border-radius: 20px;
-  overflow: hidden;
-}
-.tg-chip-pair .tg-chip { border: none; border-radius: 0; }
-.tg-chip-x {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  line-height: 1;
-  color: #cdd3c6;
-  background: rgba(20, 28, 30, 0.32);
-  border: none;
-  padding: 5px 10px 5px 4px;
-  cursor: pointer;
-  margin: 0;
-}
-.tg-chip-x:hover { color: #e07a5f; }
-.tg-mixer-save-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.tg-mixer-save-row input {
-  flex: 1;
-  min-width: 0;
-  background: rgba(10, 16, 18, 0.4);
-  border: 1.3px solid rgba(243, 234, 212, 0.4);
-  border-radius: 6px;
-  padding: 6px 9px;
-  font-family: inherit;
-  font-size: 0.76rem;
-  color: #f3ead4;
-  outline: none;
-}
-.tg-mixer-save-row input:focus { border-color: rgba(243, 234, 212, 0.85); }
-.tg-mixer-save-row button { margin: 0; padding: 6px 11px; font-size: 0.7rem; }
-
-/* Out-panel meta — three quiet, secondary lines (elapsed · departure · next
-   turn of the day). Deliberately light and faded so it reads at a glance
-   without pulling focus, with clear space before the button. */
-.tg-walkmeta {
-  margin-top: 2px;
-  margin-bottom: 16px;
-  font-size: 0.76rem;
-  font-weight: 400;
-  color: #f1ecdc; /* matches the Tonight reading (the baseline) */
-  opacity: 0.86;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-  letter-spacing: 0.04em;
-  line-height: 1.95;
-}
-.tg-walkmeta > div { font-variant: small-caps; }
-.tg-walkmeta-main { font-variant: normal; }
-
-/* a slowly rotating "rite" for the walk — fills the panel, sends you outward */
-.tg-wander { margin-bottom: 24px; max-width: 32ch; }
-.tg-wander-head {
-  font-size: 0.68rem; letter-spacing: 0.16em; font-variant: small-caps;
-  color: #ecc356; opacity: 0.86; margin-bottom: 7px; /* matches the Tonight header gold */
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-}
-.tg-wander-text {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-style: italic; font-size: 0.98rem; line-height: 1.5; color: #e6dfcc;
-  animation: tgWanderFade 1.4s ease both;
-}
-@keyframes tgWanderFade { from { opacity: 0; } to { opacity: 1; } }
-
-/* ---- Threshold info: today's moment + a brief current-sky line ----
-   matches the Out-panel meta: small, light, faded, small-caps (colours linger,
-   just muted by the same opacity) ---- */
-.tg-threshold-info {
-  margin-bottom: 18px;
-  font-size: 0.76rem;
-  font-weight: 400;
-  opacity: 0.86;
-  letter-spacing: 0.04em;
-  color: #f1ecdc; /* matches the Tonight reading baseline */
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-}
-.tg-moment { font-variant: small-caps; line-height: 1.7; margin-bottom: 7px; }
-.tg-moment span span { font-weight: 400; }
-
-/* a honey-coloured whisper on the Out panel as the golden hour nears */
-.tg-golden-whisper {
-  font-variant: small-caps; letter-spacing: 0.04em;
-  font-size: 0.78rem; color: #e7c24a; opacity: 0.9; margin-bottom: 16px;
-}
-
-
-/* The Reliquary and the Chorus both take the whole card, top to bottom, and
-   both are title-less — the card's own banner below already names them. flex:1
-   (not a % height) so it exactly fills whatever the banner leaves below it,
-   growing over the sky art the other, shorter panels leave uncovered. A
-   markedly less transparent backing than plain content gets, since it now
-   also sits over the brightest part of the art (a clear midday sun, a full
-   moon) and must stay legible there too. */
-.tg-card-content.tg-full {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: 0;
-  height: auto;
-  max-height: none;
-  overflow: hidden;
-  padding: 18px 24px 12px;
-  background: linear-gradient(to bottom, rgba(8, 12, 18, 0.6) 0%, rgba(8, 12, 18, 0.76) 100%);
-}
-
-/* ---- The Reliquary (walk history) ---- */
-.tg-reliquary { display: flex; flex-direction: column; height: 100%; }
-.tg-reliquary > .tg-hint { flex: 0 0 auto; margin-top: 2px; }
-.tg-relics {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 6px 0 10px;
-  display: flex; flex-direction: column; gap: 8px;
-  padding-right: 4px;
-}
-/* it's a button now (tap to re-read) — strip the inherited button chrome but
-   keep the quiet left-rule look. Scoped to .tg-relics so it outweighs the
-   global .tg-card-content button rule. */
-.tg-relics .tg-relic {
-  border: none; border-left: 2px solid rgba(243, 234, 212, 0.28);
-  padding: 0 0 0 9px; border-radius: 0; margin: 0;
-  display: block; width: 100%; text-align: left; background: none;
-  font: inherit; color: inherit; cursor: pointer; backdrop-filter: none;
-  transition: border-color 0.2s ease;
-}
-.tg-relics .tg-relic:hover, .tg-relics .tg-relic[aria-expanded="true"] {
-  border-left-color: rgba(243, 234, 212, 0.6); background: none;
-}
-.tg-relic-detail { animation: tgWanderFade 0.5s ease both; margin: 5px 0 2px; }
-.tg-relic-desc {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 0.78rem; line-height: 1.5; color: #e6dfcc; margin: 0 0 4px;
-}
-.tg-relic-foot {
-  font-size: 0.64rem; font-variant: small-caps; letter-spacing: 0.03em;
-  color: #e3dcc7; opacity: 0.85;
-}
-.tg-relic-sky { opacity: 0.8; }
-.tg-relic-meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  font-size: 0.64rem; color: #e3dcc7; font-variant: small-caps;
-  letter-spacing: 0.03em; margin-bottom: 2px;
-}
-.tg-relic-sep {
-  width: 6px; height: 6px; flex-shrink: 0;
-  color: #cdb079; opacity: 0.75;
-}
-.tg-relic-name {
-  display: flex; align-items: flex-start; gap: 7px;
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  font-size: 0.86rem; color: #f3ead4; line-height: 1.2;
-}
-.tg-relic-mark {
-  width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px;
-}
-.tg-relic-actions { flex: 0 0 auto; display: flex; flex-wrap: nowrap; gap: 6px; }
-.tg-confirm {
-  font-size: 0.8rem; color: #ece6d6; display: flex; align-items: center; gap: 8px;
-}
-.tg-reliquary .tg-row button { margin: 0; padding: 6px 10px; font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap; }
-.tg-confirm button { margin: 0; padding: 4px 12px; font-size: 0.76rem; }
-
-/* the kept cards — opens the Reliquary, tucked into the bottom-left grass */
-.tg-card-lens {
-  position: absolute;
-  bottom: 4px;
-  left: 5px;
-  z-index: 4;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 4px;
+  text-align: left;
   background: none;
   border: none;
-  padding: 9px;
   cursor: pointer;
-  line-height: 0;
-  opacity: 0.95;
-  transition: opacity 0.18s, transform 0.18s;
 }
-.tg-card-lens svg { width: 16px; height: 16px; display: block; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
-@media (hover: hover) {
-  .tg-card-lens:hover { opacity: 1; transform: rotate(8deg) scale(1.06); }
+@media (hover: hover) { .tg-ledger-row:hover { background: rgba(255, 250, 235, 0.6); } }
+.tg-ledger-sigil { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 3px; }
+.tg-ledger-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tg-ledger-name { font-family: var(--tg-serif); font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.tg-ledger-meta { font-size: 0.72rem; font-variant: small-caps; letter-spacing: 0.04em; color: var(--tg-ink-soft); font-variant-numeric: tabular-nums; }
+.tg-manage { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--tg-ink-faint); }
+.tg-empty { padding: 30px 6px; text-align: center; }
+.tg-empty-lead { font-family: var(--tg-serif); font-size: 1.2rem; font-weight: 600; margin-bottom: 6px; }
+
+/* ===================================================================
+   Small and sideways screens
+   =================================================================== */
+
+/* shorter screens: the words step down a size so they stay clear of the sky */
+@media (max-height: 720px) {
+  .tg-card-content { padding-bottom: 22px; }
+  .tg-card-content h1, .tg-card-content h1.tg-find-name { font-size: 1.32rem; }
+  .tg-invite { font-size: 1.4rem; }
+  .tg-tagline, .tg-find-desc { font-size: 0.94rem; }
+  .tg-elapsed-figure { font-size: 1.75rem; }
+  .tg-wander-text { font-size: 0.92rem; }
+  .tg-tf { margin-bottom: 10px; }
 }
+
+/* short portrait screens: the creed gives its line to the card */
+@media (max-height: 640px) and (orientation: portrait) {
+  .tg-masthead-sub { display: none; }
+  .tg-masthead-title { font-size: 1.35rem; }
+  .tg-app { gap: 8px; }
+  :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100vh - 90px) * 0.6))); }
+  @supports (height: 100dvh) {
+    :root { --tg-card-w: min(calc(100vw - 28px), 440px, max(272px, calc((100dvh - 90px) * 0.6))); }
+  }
+}
+
+/* a phone on its side: the name and the Locus to the left, the card to the
+   right at a readable size, and the page scrolls to reach the card's foot */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --tg-card-w: 300px; }
+  .tg-app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "mast card" "locus card";
+    align-items: start;
+    column-gap: 28px;
+    row-gap: 14px;
+    max-width: 820px;
+    margin: 0 auto;
+    padding-right: max(56px, env(safe-area-inset-right)); /* clear of the Guide link */
+  }
+  .tg-masthead { grid-area: mast; align-self: end; padding: 0; text-align: right; }
+  .tg-shell { grid-area: card; }
+  .tg-locus { grid-area: locus; align-self: start; }
+}
+
+@media (max-width: 340px) {
+  .tg-card { padding: 18px; }
+  .tg-card::before { inset: 6px; }
+  .tg-card::after { inset: 11px; }
+  .tg-card-content { padding: 14px 16px 22px; }
+  .tg-invite { font-size: 1.4rem; }
+}
+
+/* only the heading lines sit beside the sun or moon, which rides the card's
+   upper right: keep those to the left of it. The readings below run the full
+   width, so they don't break into short, poem-like lines */
+.tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 68%; }

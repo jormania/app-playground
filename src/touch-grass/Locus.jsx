@@ -1,4 +1,4 @@
-import { Fragment, useRef, useEffect } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { useWorld } from './world.jsx'
 import { daysToFullMoon, getNextSunAnchor } from './context.js'
 import { getZodiac, daysToNextSign } from './zodiac.js'
@@ -6,16 +6,21 @@ import { weatherWord } from './weather.js'
 import ForecastGlyph from './WeatherGlyph.jsx'
 import Sparkle from './Sparkle.jsx'
 
-// A very faint "you are here" ticker along the bottom of the stage (outside the
-// card): the place, the next turn of the day, the moon and the weather — one
-// line, centred when it fits. Each reading wears a small coloured glyph (a little
-// picture) with a soft dark halo, and the text is bright cream with a dark
-// outline, so the whole strip reads over any ground — bright midday or dim night.
+// A faint "you are here" line under the card: the place, the weather, the next
+// turn of the day, the moon and the sign. Each reading wears a small coloured
+// glyph with a soft dark halo, and the text is bright cream with a dark outline,
+// so the line reads over any ground.
 //
-// When it's wider than the screen it becomes a true ticker: you can drag it with
-// a finger, and on its own it drifts at a steady pace, bouncing off each end and
-// reversing — never wrapping. It honours reduced-motion (no auto-drift, still
-// draggable). The separator can be previewed live with ?sep=hairline|gap|dot|slash|sparkle.
+// It is one line that ticks sideways, so the card above it can take the height
+// three wrapped rows used to cost. When everything fits, it stands still and
+// centred. Under reduced motion, or with the app's Motion switch off, it never
+// moves: the line scrolls by finger instead. A tap pauses or resumes it.
+// The separator can be previewed with ?sep=hairline|gap|dot|slash|sparkle.
+
+// ticker speed, in px per second; durations are rounded to whole steps so the
+// minute-by-minute change in "sunset in 1h 39m" doesn't make the line jump
+const TICK_PX_S = 34
+const DUR_STEP_S = 4
 
 // shared palette for the little pictures
 const C = {
@@ -114,7 +119,9 @@ const ANCHOR_LABEL = { sunrise: 'sunrise', noon: 'noon', sunset: 'sunset', midni
 
 // the separator between readings — switchable for previewing (?sep=)
 function readSep() {
-  try { return new URLSearchParams(window.location.search).get('sep') || 'hairline' } catch (_) { return 'hairline' }
+  // default 'sparkle': on a loop the line has no ends, so something has to mark
+  // where one reading stops and the next begins
+  try { return new URLSearchParams(window.location.search).get('sep') || 'sparkle' } catch (_) { return 'sparkle' }
 }
 function Separator({ mode }) {
   if (mode === 'gap') return <span className="tg-locus-gap" />
@@ -133,9 +140,8 @@ function untilWords(ms) {
 
 const Glyph = ({ children }) => <svg viewBox="0 0 24 24">{children}</svg>
 
-export default function Locus() {
+export default function Locus({ still = false }) {
   const { biome, moon, weather, coords, now } = useWorld()
-  const boxRef = useRef(null)
 
   // ---- the readings ----
   const anchor = getNextSunAnchor(new Date(now), coords)
@@ -172,69 +178,55 @@ export default function Locus() {
   if (moonText) segs.push({ key: 'moon', glyph: <Glyph>{MOON}</Glyph>, text: moonText })
   if (signText) segs.push({ key: 'sign', glyph: <Glyph>{ZODIAC}</Glyph>, text: signText })
 
-  // ---- the ticker: drag with a finger; auto-drift at a steady pace; bounce ----
-  useEffect(() => {
-    const el = boxRef.current
-    if (!el) return
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const SPEED = 24 // px per second — a calm, readable drift
-    let dir = -1     // start at the right edge and drift left to reveal the rest
-    let max = 0
-    let paused = false
-    let inited = false
-    let last = null
-    let raf = 0
+  const viewRef = useRef(null)
+  const copyRef = useRef(null)
+  const [tick, setTick] = useState(null) // { dur } when the line overflows
+  const [paused, setPaused] = useState(false)
+  const sig = segs.map(s => s.text).join('|')
 
-    // reading scrollWidth forces layout, so do it sparingly (on resize and a few
-    // times a second) rather than every animation frame
+  useLayoutEffect(() => {
+    const view = viewRef.current, copy = copyRef.current
+    if (!view || !copy) return undefined
     const measure = () => {
-      max = el.scrollWidth - el.clientWidth
-      if (!inited && max > 1) { el.scrollLeft = max; inited = true } // start at the right edge
+      // the copy carries its trailing separator; without it, it is a little narrower
+      const w = copy.scrollWidth
+      if (w > view.clientWidth + 1) {
+        const dur = Math.max(DUR_STEP_S, Math.round(w / TICK_PX_S / DUR_STEP_S) * DUR_STEP_S)
+        setTick(t => (t && t.dur === dur ? t : { dur }))
+      } else setTick(null)
     }
-    const onResize = () => { inited = false; measure() }
-    const pause = () => { paused = true }
-    const resume = () => { paused = false; last = null }
-
     measure()
-    window.addEventListener('resize', onResize)
-    // dragging (touch or mouse) pauses the auto-drift; release resumes it
-    el.addEventListener('pointerdown', pause)
-    window.addEventListener('pointerup', resume)
-    el.addEventListener('pointercancel', resume)
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(view)
+    return () => ro.disconnect()
+  }, [sig])
 
-    let lastMeasure = 0
-    const tick = (t) => {
-      if (last == null) last = t
-      const dt = (t - last) / 1000
-      last = t
-      if (t - lastMeasure > 400) { measure(); lastMeasure = t } // re-measure ~2.5×/s, not every frame
-      if (!reduce && !paused && max > 1) {
-        let next = el.scrollLeft + dir * SPEED * dt
-        if (next <= 0) { next = 0; dir = 1 }
-        else if (next >= max) { next = max; dir = -1 }
-        el.scrollLeft = next
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
+  if (!segs.length) return null
 
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', onResize)
-      el.removeEventListener('pointerdown', pause)
-      window.removeEventListener('pointerup', resume)
-      el.removeEventListener('pointercancel', resume)
-    }
-  }, [])
+  const items = (copy) => segs.map((s, i) => (
+    <Fragment key={s.key}>
+      {i > 0 && sep !== 'gap' && <li className="tg-locus-sepitem" aria-hidden="true"><Separator mode={sep} /></li>}
+      <li className="tg-locus-item"><span aria-hidden="true" className="tg-locus-glyph">{s.glyph}</span><span>{s.text}</span></li>
+      {copy && i === segs.length - 1 && <li className="tg-locus-sepitem tg-locus-tail" aria-hidden="true"><Separator mode={sep === 'gap' ? 'sparkle' : sep} /></li>}
+    </Fragment>
+  ))
 
+  const moving = !!tick && !still
+  const cls = ['tg-locus', tick ? 'is-long' : '', moving ? 'is-ticking' : '', moving && paused ? 'is-paused' : ''].filter(Boolean).join(' ')
   return (
-    <div className="tg-locus" ref={boxRef} aria-hidden="true">
-      {segs.map((s, i) => (
-        <Fragment key={s.key}>
-          {i > 0 && <Separator mode={sep} />}
-          <span className="tg-locus-item">{s.glyph}<span>{s.text}</span></span>
-        </Fragment>
-      ))}
+    <div
+      className={cls}
+      ref={viewRef}
+      style={tick ? { '--tg-tick-dur': `${tick.dur}s` } : undefined}
+      // a tap pauses or resumes; hover and keyboard focus pause it in CSS
+      onClick={moving ? () => setPaused(p => !p) : undefined}
+      tabIndex={moving ? 0 : undefined}
+    >
+      <div className="tg-locus-track">
+        <ul className="tg-locus-copy" ref={copyRef} aria-label="Outside now">{items(moving)}</ul>
+        {moving && <ul className="tg-locus-copy" aria-hidden="true">{items(true)}</ul>}
+      </div>
     </div>
   )
 }

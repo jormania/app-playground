@@ -1,124 +1,91 @@
 import { useState } from 'react'
-import Sparkle, { starPath } from './Sparkle.jsx'
-import { getTimeOfDay } from './context.js'
-
-const TIER_LABEL = {
-  common:    { text: 'Common',    color: null },
-  uncommon:  { text: 'Uncommon',  color: '#3ab0c0' },
-  rare:      { text: 'Rare',      color: '#c49830' },
-  legendary: { text: 'Legendary', color: '#c060e0' },
-}
+import { TierSigil, tierMeta, formatWalk } from './tiers.jsx'
+import { collectionSummary } from './backup.js'
 
 function fmtDay(ts) {
-  return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const d = new Date(ts)
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleDateString([], sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 }
-
-function fmtDur(min) {
-  if (min < 1) return 'under a minute'
+function fmtHours(min) {
+  if (min < 60) return `${Math.round(min)} minutes`
   const h = Math.floor(min / 60), m = Math.round(min % 60)
-  return h > 0 ? `${h}h ${m}m` : `${m}m`
+  return m ? `${h}h ${m}m` : `${h} hours`
 }
 
-// rarity rises with the points: a seed, then 4-, 6- and 8-pointed stars
-const TIER_GLYPH = {
-  uncommon:  starPath(4, 6.6, 2.0),
-  rare:      starPath(6, 6.9, 2.7),
-  legendary: starPath(8, 7.0, 2.7),
-}
-
-function TierIcon({ tier }) {
-  const meta = TIER_LABEL[tier] || TIER_LABEL.common
-  const color = meta.color || '#c7cdba'
-  const glyph = TIER_GLYPH[tier]
-  return (
-    <svg className="tg-relic-mark" viewBox="0 0 16 16" aria-hidden="true">
-      {glyph ? <path d={glyph} fill={color} /> : <circle cx="8" cy="8" r="2.3" fill={color} />}
-    </svg>
-  )
-}
-
-// a slender sparkle that sets date · time · duration apart
-function Sep() {
-  return <Sparkle className="tg-relic-sep" />
-}
-
-export default function ReliquaryPanel({ history, onClearLast, onClearAll, onClose }) {
+// The Reliquary's ledger: every kept find, newest first, on the card's back.
+// Tapping one turns the card over to read it (RelicPanel, in App).
+export default function ReliquaryPanel({ history, onOpen, onClearLast, onClearAll, onClose }) {
+  const [manage, setManage] = useState(false)
   const [confirm, setConfirm] = useState(null)
-  const [open, setOpen] = useState(null) // which relic is expanded (by key)
-  const count = history.length
+  const { count, minutes, first } = collectionSummary(history)
 
   return (
-    <div className="tg-reliquary">
-      {/* no title here — the card banner below already reads "THE RELIQUARY" */}
-      {count === 0 && <p className="tg-hint">Nothing kept yet — your finds will gather here.</p>}
-
-      {count > 0 && (
-        <div className="tg-relics">
-          {history.map((w, i) => {
-            const key = `${w.ts}-${i}`
-            const isOpen = open === key
-            const tier = TIER_LABEL[w.tier] || TIER_LABEL.common
-            // where & when it was found: the biome, and simply day or night
-            const tod = (w.sky && w.sky.tod) || getTimeOfDay(new Date(w.ts))
-            const dayNight = tod === 'night' ? 'nighttime' : 'daytime'
-            const foundLine = (w.sky && w.sky.biome)
-              ? `found in the ${w.sky.biome} during ${dayNight}`
-              : `found during ${dayNight}`
-            return (
-              <button
-                type="button"
-                className="tg-relic"
-                key={key}
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : key)}
-              >
-                <div className="tg-relic-meta">
-                  <span>{fmtDay(w.ts)}</span>
-                  <Sep />
-                  <span>{fmtTime(w.ts)}</span>
-                  <Sep />
-                  <span>{fmtDur(w.durationMinutes)}</span>
-                </div>
-                <div className="tg-relic-name">
-                  <TierIcon tier={w.tier} />
-                  <span>{w.discovery.name}</span>
-                </div>
-                {isOpen && (
-                  <div className="tg-relic-detail">
-                    <p className="tg-relic-desc">{w.discovery.description}</p>
-                    <div className="tg-relic-foot">
-                      <span style={tier.color ? { color: tier.color } : undefined}>{tier.text}</span>
-                      <span className="tg-relic-sky"> · {foundLine}</span>
-                    </div>
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      <div className="tg-row tg-relic-actions">
-        {confirm === 'all' ? (
-          <span className="tg-confirm">Clear all?
-            <button type="button" onClick={() => { onClearAll(); setConfirm(null) }}>yes</button>
-            <button type="button" onClick={() => setConfirm(null)}>no</button>
-          </span>
-        ) : confirm === 'last' ? (
-          <span className="tg-confirm">Clear the last?
-            <button type="button" onClick={() => { onClearLast(); setConfirm(null) }}>yes</button>
-            <button type="button" onClick={() => setConfirm(null)}>no</button>
-          </span>
+    <div className="tg-back-panel">
+      <div className="tg-back-scroll">
+        {count === 0 ? (
+          <div className="tg-empty">
+            <p className="tg-empty-lead">Nothing kept yet.</p>
+            <p className="tg-set-note">Every walk leaves one find behind. They gather here, newest first, for as long as this browser keeps them.</p>
+          </div>
         ) : (
           <>
-            {count > 0 && <button type="button" onClick={() => setConfirm('last')}>Clear last</button>}
-            {count > 0 && <button type="button" onClick={() => setConfirm('all')}>Clear all</button>}
-            <button type="button" onClick={onClose}>Close</button>
+            <p className="tg-ledger-sum">
+              {count} {count === 1 ? 'find' : 'finds'} · {fmtHours(minutes)} outside{first ? ` · since ${fmtDay(first)}` : ''}
+            </p>
+            <ol className="tg-ledger">
+              {history.map((w, i) => (
+                <li key={`${w.ts}-${i}`}>
+                  <button type="button" className="tg-ledger-row" onClick={() => onOpen(i)}>
+                    <TierSigil tier={w.tier} on="back" className="tg-ledger-sigil" />
+                    <span className="tg-ledger-text">
+                      <span className="tg-ledger-name">{w.discovery.name}</span>
+                      <span className="tg-ledger-meta">
+                        {fmtDay(w.ts)} · {fmtTime(w.ts)} · {formatWalk(w.durationMinutes)}
+                        <span className="tg-visually-hidden"> · {tierMeta(w.tier).label}</span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+
+            <div className="tg-manage">
+              <button type="button" className="tg-link" aria-expanded={manage} onClick={() => { setManage(m => !m); setConfirm(null) }}>
+                {manage ? 'Done managing' : 'Manage the collection'}
+              </button>
+              {manage && (
+                <div className="tg-btn-row">
+                  {confirm === 'last' ? (
+                    <>
+                      <span className="tg-confirm-q">Remove “{history[0].discovery.name}”?</span>
+                      <button type="button" className="tg-btn tg-btn-danger" onClick={() => { onClearLast(); setConfirm(null) }}>Remove</button>
+                      <button type="button" className="tg-btn" onClick={() => setConfirm(null)}>Keep</button>
+                    </>
+                  ) : confirm === 'all' ? (
+                    <>
+                      <span className="tg-confirm-q">Remove all {count} finds? This can’t be undone without a backup.</span>
+                      <button type="button" className="tg-btn tg-btn-danger" onClick={() => { onClearAll(); setConfirm(null); setManage(false) }}>Remove all</button>
+                      <button type="button" className="tg-btn" onClick={() => setConfirm(null)}>Keep them</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="tg-btn" onClick={() => setConfirm('last')}>Remove the newest</button>
+                      <button type="button" className="tg-btn" onClick={() => setConfirm('all')}>Remove all…</button>
+                    </>
+                  )}
+                </div>
+              )}
+              {manage && <p className="tg-set-note">Backups are made in the Keeper, under “Your collection”.</p>}
+            </div>
           </>
         )}
+      </div>
+      <div className="tg-back-foot">
+        <button type="button" className="tg-btn tg-btn-primary" onClick={onClose}>Close</button>
       </div>
     </div>
   )

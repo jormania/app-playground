@@ -1,53 +1,81 @@
-import { starPath } from './Sparkle.jsx'
+import { TierSigil, tierMeta, formatWalk } from './tiers.jsx'
+import { getTimeOfDay } from './context.js'
 
-const TIER_LABEL = {
-  common:    { text: 'Common',    color: null },
-  uncommon:  { text: 'Uncommon',  color: '#3ab0c0' },
-  rare:      { text: 'Rare',      color: '#c49830' },
-  legendary: { text: 'Legendary', color: '#c060e0' },
-}
-
-// rarity rises with the star's points (a seed, then 4-, 6-, 8-pointed); the sigil
-// sits before the rarity word, doubling as its divider
-const TIER_STAR = { uncommon: [4, 6.6, 2.0], rare: [6, 6.9, 2.7], legendary: [8, 7.0, 2.7] }
-function TierSigil({ tier }) {
-  const color = (TIER_LABEL[tier] || TIER_LABEL.common).color || '#c7cdba'
-  const s = TIER_STAR[tier]
+// The find, as the card shows it: its rarity as a sigil and a quiet word, the
+// name as the heading, then the words at reading size. Used for the walk just
+// finished (ResultPanel) and for a kept find re-read from the Reliquary.
+function Find({ walk, eyebrow, children }) {
+  const { tier, discovery } = walk
+  const meta = tierMeta(tier)
   return (
-    <svg className="tg-auspice-sigil" viewBox="0 0 16 16" aria-hidden="true">
-      {s ? <path d={starPath(...s)} fill={color} /> : <circle cx="8" cy="8" r="2.3" fill={color} />}
-    </svg>
+    <div className="tg-find">
+      <p className="tg-find-eyebrow tg-reveal" style={{ '--tg-delay': '0ms' }}>
+        <TierSigil tier={tier} />
+        <span className="tg-find-tier" style={meta.color ? { color: meta.color } : undefined}>{meta.label}</span>
+        <span className="tg-find-dot" aria-hidden="true">·</span>
+        <span>{eyebrow}</span>
+      </p>
+      <h1 className="tg-find-name tg-reveal" style={{ '--tg-delay': '180ms' }}>{discovery.name}</h1>
+      <p className="tg-find-desc tg-reveal" style={{ '--tg-delay': '420ms' }}>{discovery.description}</p>
+      <div className="tg-reveal" style={{ '--tg-delay': '640ms' }}>{children}</div>
+    </div>
   )
 }
 
-function formatDuration(minutes) {
-  if (minutes < 1) return 'less than a minute'
-  const h = Math.floor(minutes / 60)
-  const m = Math.round(minutes % 60)
-  if (h > 0) return `${h}h ${m}m`
-  return `${m}m`
+export default function ResultPanel({ lastWalk, onGoBack }) {
+  const { durationMinutes, isStatic, apiAttempted } = lastWalk
+  return (
+    <div role="status" aria-live="polite">
+      <Find walk={lastWalk} eyebrow={`a ${formatWalk(durationMinutes)} walk`}>
+        {isStatic && apiAttempted && (
+          <p className="tg-footnote">The oracle was silent this time, so this find came from the old book.</p>
+        )}
+        <button type="button" className="tg-primary" onClick={onGoBack}>Step inside</button>
+      </Find>
+    </div>
+  )
 }
 
-export default function ResultPanel({ lastWalk, onGoBack }) {
-  const { durationMinutes, tier, discovery, isStatic, apiAttempted } = lastWalk
-  const { text: tierText, color: tierColor } = TIER_LABEL[tier] ?? TIER_LABEL.common
+function longDate(ts) {
+  return new Date(ts).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+function clock(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+}
 
+// sky.weather holds weatherWord()'s short words
+const WEATHER_PHRASE = {
+  clear: 'under a clear sky', 'a few clouds': 'under a few clouds', overcast: 'under grey cloud',
+  fog: 'in fog', rain: 'in the rain', snow: 'in snow', storms: 'in a storm',
+}
+
+// "kept under a waning gibbous moon, in rain, in the city, at dusk" — whatever of
+// the sky was recorded with the find (older finds carry less, or none)
+export function skyLine(walk) {
+  const sky = walk.sky || {}
+  const parts = []
+  const tod = sky.tod || getTimeOfDay(new Date(walk.ts))
+  if (tod) parts.push(tod === 'day' ? 'by day' : tod === 'night' ? 'at night' : `at ${tod}`)
+  if (sky.weather) parts.push(WEATHER_PHRASE[sky.weather] || `in ${sky.weather}`)
+  if (sky.biome) parts.push(sky.biome === 'city' ? 'in the city' : sky.biome === 'coast' ? 'by the sea' : sky.biome === 'mountain' ? 'in the mountains' : sky.biome === 'forest' ? 'among trees' : 'on open ground')
+  if (sky.moon && tod !== 'day') parts.push(`with a ${/moon$/.test(sky.moon) ? sky.moon : `${sky.moon} moon`} overhead`)
+  return parts.length ? `Found ${parts.join(', ')}.` : null
+}
+
+// A kept find, re-read from the Reliquary on the card's face.
+export function RelicPanel({ walk, index, total, onPrev, onNext, onClose }) {
+  const sky = skyLine(walk)
   return (
-    <div style={{ position: 'relative' }} role="status" aria-live="polite">
-      <h1>Your find.</h1>
-      <p>
-        {formatDuration(durationMinutes)}<TierSigil tier={tier} />{tierColor
-          ? <span style={{ color: tierColor }}>{tierText}</span>
-          : tierText}
-      </p>
-      <h2>{discovery.name}</h2>
-      <p>{discovery.description}</p>
-      <button onClick={onGoBack}>Step inside</button>
-      {isStatic && apiAttempted && (
-        <p style={{ position: 'absolute', bottom: 0, right: 0, fontSize: '11px', opacity: 0.4, margin: 0, whiteSpace: 'nowrap' }}>
-          ⚠ the oracle was silent
-        </p>
-      )}
+    <div className="tg-relic-read">
+      <Find walk={walk} eyebrow={formatWalk(walk.durationMinutes)}>
+        <p className="tg-relic-when">{longDate(walk.ts)}, {clock(walk.ts)}{sky ? <><br />{sky}</> : null}</p>
+        <div className="tg-relic-nav">
+          <button type="button" className="tg-ghost" onClick={onNext} disabled={index >= total - 1} aria-label="Older find">‹ Older</button>
+          <span className="tg-relic-count" aria-live="polite">{index + 1} of {total}</span>
+          <button type="button" className="tg-ghost" onClick={onPrev} disabled={index <= 0} aria-label="Newer find">Newer ›</button>
+        </div>
+        <button type="button" className="tg-primary" onClick={onClose}>Back to the Reliquary</button>
+      </Find>
     </div>
   )
 }

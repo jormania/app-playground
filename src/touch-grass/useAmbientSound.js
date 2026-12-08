@@ -19,11 +19,19 @@ export function useAmbientSound(enabled, mix, stereo = true, voicesOn = true) {
       if (e.target.closest && e.target.closest('button')) eng.tap()
     }
     const onKey = () => eng.resume()
+    // coming back from the background or a locked screen: try to pick the bed up
+    // again straight away. Browsers that insist on a gesture refuse quietly, and
+    // the next tap resumes it as before.
+    const onVisible = () => { if (document.visibilityState === 'visible') eng.resume() }
     window.addEventListener('pointerdown', onPointer)
     window.addEventListener('keydown', onKey)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', onVisible)
     return () => {
       window.removeEventListener('pointerdown', onPointer)
       window.removeEventListener('keydown', onKey)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', onVisible)
       eng.dispose()
       ref.current = null
     }

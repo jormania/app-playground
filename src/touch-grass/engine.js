@@ -197,6 +197,32 @@ export function describeSetting(ctx = {}) {
   return parts.join(', ') + '.'
 }
 
+// Oracle requests give up after this long. On a thin outdoor connection a
+// stalled request would otherwise hold "Divining your find…" for minutes; giving
+// up sends the walker to the old book (with a note) instead.
+export const ORACLE_TIMEOUT_MS = 20_000
+
+export function timeoutSignal(ms = ORACLE_TIMEOUT_MS) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms)
+  const c = new AbortController()
+  setTimeout(() => c.abort(), ms)
+  return c.signal
+}
+
+// What the Threshold's oracle line depends on, as one string: the hour band,
+// season, weather condition, moon phase, biome, today's moments and the place
+// to ~10 km. The world clock ticks every minute and rebuilds its objects each
+// time; asking again only when THIS changes keeps the invitation from rewriting
+// itself (and spending a request) every minute.
+export function settingKey(ctx = {}) {
+  const moon = ctx.moon && typeof ctx.moon.phase === 'number' ? moonPhaseName(ctx.moon.phase) : ''
+  const place = ctx.coords ? `${ctx.coords.lat.toFixed(1)},${ctx.coords.lon.toFixed(1)}` : ''
+  return [
+    ctx.timeOfDay || '', ctx.season || '', (ctx.weather && ctx.weather.condition) || '', moon,
+    ctx.biome || '', (ctx.moments || []).map(m => m.key).join('+'), place,
+  ].join('|')
+}
+
 async function fetchDiscovery(tier, durationMinutes, apiKey, ctx = {}) {
   const anchor = ANCHORS[Math.floor(Math.random() * ANCHORS.length)]
   const form = FORMS[Math.floor(Math.random() * FORMS.length)]
@@ -204,6 +230,7 @@ async function fetchDiscovery(tier, durationMinutes, apiKey, ctx = {}) {
   const avoid = recent.length ? ` Do not repeat or echo any of these recent finds, in subject, object, or wording: ${recent.join('; ')}.` : ''
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: timeoutSignal(),
     headers: {
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',

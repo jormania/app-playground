@@ -72,3 +72,32 @@ export function activePreset(mix) {
   if (!mix) return null
   return PRESET_ORDER.find((key) => PRESET_APPLY_KEYS.every((k) => (mix[k] ?? 0) === SCENE_PRESETS[key][k])) || null
 }
+
+// One line per soundscape, shown under its name in the Chorus so a scene can be
+// chosen by what it is rather than by trying each.
+export const PRESET_BLURBS = {
+  rain: 'Steady rain, a little wind, thunder far off.',
+  waves: 'Slow surf on a sea breeze.',
+  stream: 'A bright brook and birdsong.',
+  wind: 'Open ground, gusts and a lone chime.',
+  forest: 'Leaves overhead, a hidden brook, many birds.',
+  snow: 'A muffled winter hush, almost still.',
+}
+
+export const MAX_CUSTOM_MIXES = 4
+
+// the saved blend the mix currently matches on every character key, or null
+export function matchCustomMix(mix, customMixes) {
+  if (!mix || !Array.isArray(customMixes)) return null
+  return customMixes.find((m) => m && m.mix && PRESET_APPLY_KEYS.every((k) => (mix[k] ?? 0) === (m.mix[k] ?? 0))) || null
+}
+
+// What the Chorus says is playing. `basis` is the name of the scene or blend
+// last chosen this session, so a hand-tuned mix can read "Forest, adjusted".
+export function describeMix(mix, customMixes = [], basis = null) {
+  const preset = activePreset(mix)
+  if (preset) return PRESET_LABELS[preset]
+  const custom = matchCustomMix(mix, customMixes)
+  if (custom) return custom.name
+  return basis ? `${basis}, adjusted` : 'Your own blend'
+}

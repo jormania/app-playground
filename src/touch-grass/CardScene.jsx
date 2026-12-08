@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { usePrefersReducedMotion } from './motion.js'
 import { getZodiac, CONSTELLATIONS } from './zodiac.js'
 import { useWorld } from './world.jsx'
 
@@ -700,19 +701,6 @@ function SeasonAccents({ season }) {
   )
 }
 
-function usePrefersReducedMotion() {
-  const [reduce, setReduce] = useState(
-    () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-  useEffect(() => {
-    if (!window.matchMedia) return
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReduce(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return reduce
-}
 
 export default function CardScene({ showSigns = true, motionOn = true }) {
   const { timeOfDay, season, now, weather, moon, moments, light } = useWorld()
