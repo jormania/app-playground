@@ -252,3 +252,23 @@ Player work touches the same code.
   without arming Exit; Back from Custom keeps the edits; Undo restores a removed step.
 - Not tested, and can't be here: real audio output, vibration, wake lock, Media
   Session on a lock screen, and device sleep. See "Open" above.
+
+## Follow-up: the ring, read from a distance (2026-12-08)
+
+Asked for: a more striking ring and clock that stays readable from across the
+room mid-workout. At 360 px the digits were about 44 px tall inside a 238 px ring.
+
+- The ring takes ~88% of a phone's width (capped so the controls always fit:
+  checked at 360×640, 360×740, 412×915, 740×360 and 1280×800, no scrolling).
+- The ring is a CSS size container; label and digits are sized in `cqi`, so they
+  scale with it. Digits are Inter 800, tabular, sized by length: about 125 px for a
+  bare "16" at 360 px, still large for "24:59" and "1:05:00".
+- Under a minute the clock shows bare seconds ("16", not "0:16"). The session-time
+  line keeps m:ss.
+- Colour carries the step from a distance: a tinted face fills the circle, the
+  track is the same tint, faint, and the digits are a deep shade of it (lightened
+  in dark mode). Contrast stays high: the digit colour is the tint mixed ~50% with
+  near-black.
+- A soft glow on the arc, a white bead at its moving end, and in the heads-up
+  window a small scale beat on each second. Reduced motion turns off the beat,
+  the pulse and the arc/bead transitions.

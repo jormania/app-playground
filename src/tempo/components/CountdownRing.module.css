@@ -1,54 +1,78 @@
+/* The ring is a size container: the Player's label and digits are sized in
+   cqi (a percentage of the ring's width), so the numbers grow with the ring on
+   every screen instead of sitting small inside a big circle. */
 .wrap {
+  --tint: var(--color-accent);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  container-type: inline-size;
+  /* As large as a phone's width allows, but never so tall that the controls
+     below it are pushed off the screen (they need about 400px of height). */
+  width: clamp(200px, min(88vw, calc(100dvh - 400px)), 460px);
+  aspect-ratio: 1;
 }
 
-/* Bounded by height as well as width — on a short viewport (phone in
-   landscape) a width-only clamp lets the ring grow taller than the screen,
-   pushing the controls below the fold. min(…, 42vh) keeps the whole Player
-   screen (ring + progress text + buttons) fitting without a scroll. */
 .svg {
-  width: clamp(180px, min(66vw, 46vh), 400px);
-  height: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   transform: rotate(-90deg);
 }
 
+/* A wash of the step's colour behind the digits. */
+.face {
+  fill: var(--tint);
+  fill-opacity: 0.13;
+  transition: fill 0.6s ease;
+}
+
+:global(html[data-theme='dark']) .face {
+  fill-opacity: 0.2;
+}
+
+/* The empty part of the ring, in the same colour, faint. */
 .track {
-  stroke: var(--color-border);
+  stroke: var(--tint);
+  stroke-opacity: 0.2;
+  transition: stroke 0.6s ease;
 }
 
 .progress {
+  stroke: var(--tint);
   stroke-linecap: round;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--tint) 55%, transparent));
   transition:
     stroke-dashoffset 0.25s linear,
     stroke 0.6s ease;
 }
 
-/* Last few seconds of a ding-family segment — a gentle glow pulse, paired
-   with the anticipatory tick sound, so the "heads up" lands two ways. */
+.bead {
+  fill: #fff;
+  stroke: var(--tint);
+  stroke-width: 1.2;
+  transition:
+    cx 0.25s linear,
+    cy 0.25s linear;
+}
+
+/* Last few seconds of a ding-family segment: the glow breathes, paired with
+   the anticipatory tick sound, so the "heads up" lands two ways. */
 @keyframes ringPulse {
-  0%, 100% {
-    filter: drop-shadow(0 0 0 transparent);
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--tint) 55%, transparent));
   }
   50% {
-    filter: drop-shadow(0 0 6px var(--pulse-color, currentColor));
+    filter: drop-shadow(0 0 7px var(--tint));
   }
 }
 
-.pulsing {
+.pulsing .progress {
   animation: ringPulse 1s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .progress {
-    transition: none;
-  }
-
-  .pulsing {
-    animation: none;
-  }
 }
 
 .content {
@@ -58,7 +82,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2xs);
   text-align: center;
 }
 
@@ -72,4 +95,22 @@
 .dimmed .svg,
 .dimmed .content > :not(:first-child) {
   opacity: 0.45;
+}
+
+/* A phone on its side: the ring shares the width with the controls. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .wrap {
+    width: clamp(160px, min(44vw, calc(100dvh - 110px)), 420px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress,
+  .bead {
+    transition: none;
+  }
+
+  .pulsing .progress {
+    animation: none;
+  }
 }

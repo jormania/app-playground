@@ -229,6 +229,10 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
 
   const fractionRemaining = currentSegment ? secondsRemaining / currentSegment.seconds : 0
   const paused = status === 'paused'
+  // Under a minute the clock drops its "0:" and shows bare seconds, so the
+  // digits can be far larger: the number that matters mid-set, readable from
+  // across the room.
+  const clockText = secondsRemaining < 60 ? String(secondsRemaining) : formatClock(secondsRemaining)
 
   // What's after this step, and how much of the whole session is left (this
   // step's remainder plus every planned step after it).
@@ -278,7 +282,13 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                 {paused ? 'Paused' : '\u00a0'}
               </p>
               <p className={styles.segmentLabel}>{currentSegment?.label}</p>
-              <p className={styles.countdown}>{formatClock(secondsRemaining)}</p>
+              <p
+                key={endingSoon ? secondsRemaining : 'steady'}
+                className={`${styles.countdown} ${endingSoon ? styles.beat : ''}`}
+                data-len={clockText.length}
+              >
+                {clockText}
+              </p>
             </CountdownRing>
             {/* Announces each new step by name; the clock itself stays silent. */}
             <p className={styles.srOnly} aria-live="polite">
