@@ -2081,6 +2081,19 @@ mirror (above), built, audited, and fixed after the audit.
   work playing (§28). After a work, the next is chosen on the programme: back up, then on.
 - **A rule, and a line that measures (9 December 2026, the owner's choice).** The accent rule over *Now playing* is
   now the back link's rule in a mirror (`.nowRule`): the line comes in from the left to a diamond at the right. The
-  movement's progress line is no longer accent-coloured: it is drawn in the text's ink, 3px, with a knob at the
-  place reached (`.moveTrack`, `.moveFill::after`), ringed in the page's colour (the surface's in the pinned
-  player). The knob only shows the place; it doesn't seek.
+  movement's progress line is no longer accent-coloured: it is drawn in the text's ink, 3px (`.moveTrack`). It
+  carried a knob at the place reached for a day; see "One dot", below.
+- **The soloist is the recording; credits follow what plays (9 December 2026, matcher 12).** The curator proposed
+  Sarah Chang's *Symphonie espagnole* with Dutoit and Montréal, a pairing on no record (hers is with the
+  Concertgebouw); Spotify had Joshua Bell's with Dutoit and Montréal, it was held as close, confirmed, and then
+  shown and written about as Chang's. Now: in `matchTrack` a work with a named soloist leads with the soloist, and
+  a track without every named soloist is never close (`searchQueries` searches by the soloist first). Once a
+  recording is confirmed, the programme and the listening view name its performers as Spotify credits them
+  (`asCredited`, `playedBy`): a performer Spotify credits another in place of is replaced in that role when it is
+  the only one of its kind left, else Spotify's names stand without a role; one it credits no one for stays. One
+  line says it ("The curator proposed Sarah Chang; Spotify credits Joshua Bell."). The movement notes are written
+  for those performers (`companion` keeps the credit it wrote for, and writes again when it changes; notes kept
+  before were written for the curator's). The programme's own prose is left as written.
+- **One dot (9 December 2026, the owner's word).** The back link's rule and the mirrored one over *Now playing* lose
+  their diamonds, and the progress line its knob: the only dot on the listening view is the one by "Playing on".
+  The progress line stays in ink.
