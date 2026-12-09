@@ -365,3 +365,21 @@ Checked: 12-scene before/after gallery; moon phase measured at eight phases
 glow on the Threshold (42 combinations) or the Wandering and Discovery faces
 (28, with a realistic longest find); no console errors.
 
+
+## 10. Second visual pass and date audit (2026-12-09)
+
+**Visual, judged against the card's own spirit (sizes and style unchanged).**
+- Stars: 26 seeded positions instead of fewer; bright moonlight hides up to 65% of them, so a full moon still reads as a washed sky. Twinkle stays irregular, never in sync.
+- Clouds: three silhouettes (heap, bank, puff) with random mirroring, three-tone shading by hour. Drift slowed (90–170 s a pass, faster with wind) and the bob cut to 1–2.6 px; the earlier 4–11 px bob read as jitter on a phone.
+- Sun behind cloud: the disc stays opaque and a soft veil sits over it, instead of letting blue sky show through a half-transparent disc (it read as olive).
+- Moon halo breathes slowly (11 s).
+- Points of interest, kept rare: a lone shooting star on clear non-shower nights (every 48–78 s, first within 10–30 s), and three birds crossing on fair days (every 62–92 s, first within 8–25 s). Both freeze with Motion off.
+- Bug found and fixed: the birds' opacity `keyTimes` did not end at 1, so browsers dropped the animation and the birds never showed. Every SMIL animation in nine scenes is now validated.
+
+**Special days, computed instead of looked up (`astro.js`).**
+- Equinoxes, solstices and the Sun's entry into each sign fall on the local day the Sun reaches the longitude (Meeus ch. 25). Fixed dates were wrong in more than a third of sign changes and contradicted each other (solstice on the 21st, Capricorn on the 22nd).
+- Perihelion and aphelion from Meeus ch. 38; the fixed 4 Jan / 4 Jul was wrong in 5 of 6 cases for 2026–2028.
+- New and full moon only on the day of the exact instant (the ±0.025 phase window spilled onto the day before).
+- The ticker's sign and full-moon counts use the same instants, in calendar days.
+- Draconids copy no longer says "low in the north".
+- Not added: eclipses (a feature, offered to the owner).

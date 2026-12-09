@@ -198,7 +198,10 @@ function Moon({ cx, cy, r, phase = 0.5, fraction }) {
           <feGaussianBlur stdDeviation={(r * 0.06).toFixed(2)} />
         </filter>
       </defs>
-      <circle cx={cx} cy={cy} r={r * 1.75} fill="url(#tg-moonhalo)" opacity={haloOp.toFixed(2)} />
+      <circle cx={cx} cy={cy} r={r * 1.75} fill="url(#tg-moonhalo)" opacity={haloOp.toFixed(2)}>
+        <animate attributeName="opacity" values={`${(haloOp * 0.8).toFixed(2)};${haloOp.toFixed(2)};${(haloOp * 0.8).toFixed(2)}`}
+          dur="11s" repeatCount="indefinite" />
+      </circle>
       <circle cx={cx} cy={cy} r={r} fill="url(#tg-moondisc)" />
       <g fill="#cdbb8e" opacity="0.32">
         {CRATERS.map(([dx, dy, cr], i) => <circle key={i} cx={cx + dx * r} cy={cy + dy * r} r={cr * r} />)}
@@ -272,7 +275,7 @@ function Sky({ bright, clarity = 1, dayKey, date, signs, moonFraction = 0 }) {
     const tints = ['#fff6e2', '#eef3ff', '#fffdf4', '#ffe6c8']
     const out = []
     let tries = 0
-    while (out.length < 18 && tries < 200) {
+    while (out.length < 26 && tries < 260) {
       tries++
       const x = 10 + rand() * 280
       const y = 10 + rand() * 165
@@ -299,7 +302,7 @@ function Sky({ bright, clarity = 1, dayKey, date, signs, moonFraction = 0 }) {
 
   // fewer of the (day-seeded, brightest-first) scatter stars actually render as
   // moonlight rises — never fewer than 4, so the sky never reads as empty
-  const visibleCount = Math.max(4, Math.round(scatter.length * (1 - moonWash * 0.6)))
+  const visibleCount = Math.max(6, Math.round(scatter.length * (1 - moonWash * 0.65)))
   const shown = scatter.slice(0, visibleCount)
 
   return (
@@ -625,9 +628,16 @@ function Rain({ intensity, wind }) {
 // drifting clouds — count by cloud cover, colour by time/cover. Each cloud has
 // its own size, speed, height, opacity and a gentle vertical bob, so the field
 // flows naturally instead of marching in lockstep.
-// one soft, scalloped cloud, about as wide and tall as the old cluster of circles
-const CLOUD_D = 'M -27 9 C -33 9 -33 0 -25 -1 C -26 -9 -15 -12 -9 -7 C -7 -17 7 -19 11 -9 '
-  + 'C 16 -14 25 -11 24 -3 C 31 -3 32 9 25 9 Z'
+// three soft, scalloped outlines, about as wide and tall as the old cluster of
+// circles: a tall heap, a long low bank, a small puff
+const CLOUD_SHAPES = [
+  'M -27 9 C -33 9 -33 0 -25 -1 C -26 -9 -15 -12 -9 -7 C -7 -17 7 -19 11 -9 '
+    + 'C 16 -14 25 -11 24 -3 C 31 -3 32 9 25 9 Z',
+  'M -34 8 C -40 8 -39 0 -32 0 C -31 -6 -22 -8 -17 -4 C -14 -11 -3 -12 1 -6 '
+    + 'C 5 -11 15 -10 17 -4 C 22 -8 31 -6 31 0 C 38 0 38 8 32 8 Z',
+  'M -18 8 C -24 8 -24 0 -17 -1 C -17 -9 -6 -12 -1 -6 C 3 -12 14 -10 14 -2 '
+    + 'C 20 -2 21 8 15 8 Z',
+]
 
 // a cloud takes three tones from the hour: its underside, its body, and the
 // light on its crown (sunlit by day, warm at the turns, moonlit at night)
@@ -644,7 +654,9 @@ function cloudPalette(timeOfDay, frac, golden) {
 
 function Clouds({ frac, wind, pal }) {
   const n = Math.min(7, Math.round(frac * 6) + 1)
-  const base = Math.max(38, 96 - wind * 1.4) // windier → faster overall
+  // a crossing takes two to four minutes, quicker on a windy day: clouds
+  // drift, they don't race
+  const base = Math.max(90, 170 - wind * 2.4)
   const clouds = useMemo(() => Array.from({ length: n }, (_, i) => {
     const r1 = ((i * 73 + 13) % 100) / 100
     const r2 = ((i * 137 + 41) % 100) / 100
@@ -656,9 +668,12 @@ function Clouds({ frac, wind, pal }) {
       // bigger clouds drift slower; ±45% random spread so no two match
       dur: (base * (0.65 + r3 * 0.9) / scale).toFixed(1),
       begin: (-(r1 + r3) * base).toFixed(1),
-      op: (0.55 + r2 * 0.32).toFixed(2),
-      bob: (4 + r3 * 7).toFixed(1),
-      bobDur: (8 + r1 * 9).toFixed(1),
+      op: (0.7 + r2 * 0.25).toFixed(2),
+      shape: CLOUD_SHAPES[(i * 7 + Math.round(r3 * 3)) % CLOUD_SHAPES.length],
+      flip: r2 > 0.5 ? -1 : 1,
+      // the faintest rise and fall as it goes, a few px over a minute
+      bob: (1 + r3 * 1.6).toFixed(1),
+      bobDur: (40 + r1 * 30).toFixed(1),
     }
   }), [n, base])
   return (
@@ -669,11 +684,11 @@ function Clouds({ frac, wind, pal }) {
             values={`-84 ${c.y}; ${W + 84} ${c.y}`} dur={`${c.dur}s`} begin={`${c.begin}s`} repeatCount="indefinite" />
           <animateTransform attributeName="transform" type="translate" additive="sum"
             values={`0 0; 0 ${c.bob}; 0 0; 0 ${-c.bob}; 0 0`} dur={`${c.bobDur}s`} repeatCount="indefinite" />
-          <g transform={`scale(${c.scale})`}>
+          <g transform={`scale(${(c.scale * c.flip).toFixed(2)} ${c.scale})`}>
             {/* the shaded underside, the body, and the light on its crown */}
-            <path d={CLOUD_D} fill={pal.shade} />
-            <path d={CLOUD_D} fill={pal.base} transform="translate(-0.6 -2.4) scale(0.95)" />
-            <path d={CLOUD_D} fill={pal.top} opacity="0.75" transform="translate(-3 -5.6) scale(0.7)" />
+            <path d={c.shape} fill={pal.shade} />
+            <path d={c.shape} fill={pal.base} transform="translate(-0.6 -2.4) scale(0.95)" />
+            <path d={c.shape} fill={pal.top} opacity="0.75" transform={`translate(${-3 * c.flip} -5.6) scale(0.7)`} />
           </g>
         </g>
       ))}
@@ -707,13 +722,6 @@ const METEORS = [
 function Meteors() {
   return (
     <g>
-      <defs>
-        {/* bright at the head, burning out along the trail */}
-        <linearGradient id="tg-meteor" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#fffbea" />
-          <stop offset="1" stopColor="#f6efda" stopOpacity="0" />
-        </linearGradient>
-      </defs>
       {METEORS.map((m, i) => (
         <g key={i} opacity="0">
           <path d={`M 0 -0.7 L ${-m.len * 1.4} ${-m.len * 0.59} L 0 0.7 Z`} fill="url(#tg-meteor)" />
@@ -724,6 +732,57 @@ function Meteors() {
           <animate attributeName="opacity" values="0;0;0.95;0;0"
             keyTimes="0;0.86;0.905;0.95;1" dur={`${m.cycle}s`} begin={`${m.begin}s`} repeatCount="indefinite" />
         </g>
+      ))}
+    </g>
+  )
+}
+
+// On any clear night, now and then, a single shooting star: somewhere across
+// the upper sky, about once a minute, gone in under a second. Day-seeded, so
+// its path and rhythm change from night to night.
+function RareMeteor({ dayKey }) {
+  const m = useMemo(() => {
+    const rand = rng((dayKey ^ 0x51ed27) >>> 0)
+    const cycle = 48 + rand() * 30
+    // the first one comes 10–30 s after the card opens, then about once a cycle
+    return { x: 30 + rand() * 120, y: 20 + rand() * 60, len: 12 + rand() * 6, cycle, begin: 10 + rand() * 20 - cycle * 0.95 }
+  }, [dayKey])
+  return (
+    <g opacity="0">
+      <path d={`M 0 -0.6 L ${-m.len * 1.4} ${-m.len * 0.59} L 0 0.6 Z`} fill="url(#tg-meteor)" />
+      <circle r="0.8" fill="#fffdf3" />
+      <animateTransform attributeName="transform" type="translate"
+        values={`${m.x} ${m.y}; ${m.x} ${m.y}; ${m.x + 84} ${m.y + 35}; ${m.x + 84} ${m.y + 35}`}
+        keyTimes="0;0.95;0.985;1" dur={`${m.cycle.toFixed(1)}s`} begin={`${m.begin.toFixed(1)}s`} repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0;0;0.85;0;0"
+        keyTimes="0;0.95;0.965;0.985;1" dur={`${m.cycle.toFixed(1)}s`} begin={`${m.begin.toFixed(1)}s`} repeatCount="indefinite" />
+    </g>
+  )
+}
+
+// By day, once in a while, a few birds cross the sky in a loose line, wings
+// beating, then the sky is empty again for most of a minute.
+const BIRDS = [{ dx: 0, dy: 0, s: 1.25, f: 0.42 }, { dx: 16, dy: -6, s: 1.02, f: 0.36 }, { dx: 30, dy: 4, s: 1.12, f: 0.47 }]
+function Birds({ dayKey, color }) {
+  const run = useMemo(() => {
+    const rand = rng((dayKey ^ 0x6b43a9) >>> 0)
+    const cycle = 62 + rand() * 30
+    // the first flight sets off 8–25 s after the card opens
+    return { y: 104 + rand() * 18, rise: -6 - rand() * 10, cycle, begin: 8 + rand() * 17 - cycle * 0.55 }
+  }, [dayKey])
+  const wing = (s) => `M ${-5 * s} ${-1.5 * s} Q ${-2.4 * s} ${-3 * s} 0 0 Q ${2.4 * s} ${-3 * s} ${5 * s} ${-1.5 * s}`
+  const fold = (s) => `M ${-5 * s} ${1.2 * s} Q ${-2.4 * s} ${0.6 * s} 0 0 Q ${2.4 * s} ${0.6 * s} ${5 * s} ${1.2 * s}`
+  return (
+    <g opacity="0">
+      <animateTransform attributeName="transform" type="translate"
+        values={`${W + 30} ${run.y}; ${W + 30} ${run.y}; -40 ${run.y + run.rise}; -40 ${run.y + run.rise}`}
+        keyTimes="0;0.55;0.97;1" dur={`${run.cycle.toFixed(1)}s`} begin={`${run.begin.toFixed(1)}s`} repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0;0;0.8;0.8;0" keyTimes="0;0.55;0.6;0.93;1"
+        dur={`${run.cycle.toFixed(1)}s`} begin={`${run.begin.toFixed(1)}s`} repeatCount="indefinite" />
+      {BIRDS.map((b, i) => (
+        <path key={i} d={wing(b.s)} transform={`translate(${b.dx} ${b.dy})`} fill="none" stroke={color} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+          <animate attributeName="d" values={`${wing(b.s)};${fold(b.s)};${wing(b.s)}`} dur={`${b.f}s`} repeatCount="indefinite" />
+        </path>
       ))}
     </g>
   )
@@ -879,7 +938,11 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
   // truly opaque sky (fog, storm, falling rain/snow) that blots it out entirely
   const starsHidden = foggy || thunder || precip === 'rain' || precip === 'snow'
   const clarity = Math.max(0, Math.min(1, 1 - cloudFrac * 1.1))
-  const celestialOpacity = (foggy || thunder) ? 0.22 : 1 - Math.min(0.78, cloudFrac * 0.82)
+  // Behind cloud the sun or moon stays whole and is veiled; turning the disc
+  // itself see-through let the blue sky show through and muddied the sun olive.
+  const celestialOpacity = (foggy || thunder) ? 0.4 : 1 - Math.min(0.2, cloudFrac * 0.22)
+  const veil = (foggy || thunder) ? 0.55 : Math.max(0, Math.min(0.6, (cloudFrac - 0.15) * 0.75))
+  const veilColor = dim ? '#2b3344' : (cloudFrac > 0.7 || foggy || thunder ? '#c9ced6' : '#e9eef4')
   const showBugs = !precip && !foggy && !thunder
   const meteorNight = dim && !skyObscured && (moments || []).some(m => m.meteor)
   const freeze = reduceMotion || !motionOn
@@ -936,6 +999,15 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
           <stop offset="0.45" stopColor="#0b1626" stopOpacity="0.55" />
           <stop offset="1" stopColor="#0b1626" stopOpacity="0.8" />
         </linearGradient>
+        {/* bright at the head, burning out along the trail */}
+        <linearGradient id="tg-meteor" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stopColor="#fffbea" />
+          <stop offset="1" stopColor="#f6efda" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="tg-veil">
+          <stop offset="0.6" stopColor={veilColor} stopOpacity="1" />
+          <stop offset="1" stopColor={veilColor} stopOpacity="0" />
+        </radialGradient>
         <radialGradient id="tg-firefly">
           <stop offset="0" stopColor="#f4f3a6" stopOpacity="0.9" />
           <stop offset="1" stopColor="#e8eb8c" stopOpacity="0" />
@@ -956,8 +1028,11 @@ export default function CardScene({ showSigns = true, motionOn = true }) {
       <g opacity={celestialOpacity}>
         {showSun && <Sun cx={226} cy={82} r={41} dawn={timeOfDay === 'dawn'} golden={golden} />}
         {showMoon && <Moon cx={226} cy={82} r={43} phase={moon ? moon.phase : 0.5} fraction={moon ? moon.fraction : undefined} />}
+        {veil > 0.02 && <circle cx={226} cy={82} r={showSun ? 60 : 50} fill="url(#tg-veil)" opacity={veil.toFixed(2)} />}
       </g>
       {meteorNight && <Meteors />}
+      {dim && !skyObscured && !meteorNight && <RareMeteor dayKey={dayKey} />}
+      {!dim && !precip && !foggy && !thunder && cloudFrac < 0.7 && <Birds dayKey={dayKey} color={timeOfDay === 'dawn' ? '#3c2a3e' : '#2c3a4a'} />}
       {cloudFrac > 0.05 && <Clouds frac={cloudFrac} wind={wind} pal={cloudPal} />}
       {dim && !skyObscured && <CityLights color={glow} />}
       <Bushes season={season} dayKey={dayKey} />

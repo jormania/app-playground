@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { useWorld } from './world.jsx'
-import { daysToFullMoon, getNextSunAnchor } from './context.js'
+import { getNextSunAnchor } from './context.js'
+import { nextMoonPhase, calendarDaysUntil, startOfDay, SIGN_ORDER } from './astro.js'
 import { getZodiac, daysToNextSign } from './zodiac.js'
 import { weatherWord } from './weather.js'
 import ForecastGlyph from './WeatherGlyph.jsx'
@@ -148,7 +149,8 @@ export default function Locus({ still = false }) {
   const remaining = anchor.at.getTime() - now.getTime()
   const sunText = remaining > 0 ? `${ANCHOR_LABEL[anchor.key]} in ${untilWords(remaining)}` : null
 
-  const toFull = moon ? Math.round(daysToFullMoon(moon.phase)) : null
+  // calendar days to the exact full moon, so "full moon tonight" lands on the day of it
+  const toFull = moon ? calendarDaysUntil(nextMoonPhase(0.5, startOfDay(new Date(now))), new Date(now)) : null
   const moonText = toFull == null ? null
     : toFull <= 0 ? 'full moon tonight'
     : `${toFull}d to full moon`
@@ -158,8 +160,10 @@ export default function Locus({ still = false }) {
   const signDate = new Date(now)
   const sign = getZodiac(signDate)
   const signDays = daysToNextSign(signDate)
-  const nextSign = signDays != null ? getZodiac(new Date(signDate.getTime() + signDays * 86400000)) : null
-  const signText = signDays != null ? `${sign} · ${signDays}d to ${nextSign}` : null
+  const nextSign = SIGN_ORDER[(SIGN_ORDER.indexOf(sign) + 1) % 12]
+  const signText = signDays == null ? null
+    : signDays <= 0 ? `${sign} · ${nextSign} today`
+    : `${sign} · ${signDays}d to ${nextSign}`
 
   const cond = weather && weather.condition
   const windy = weather && (weather.wind || 0) >= 28 && !['rain', 'snow', 'thunder'].includes(cond)

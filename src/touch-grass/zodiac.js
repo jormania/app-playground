@@ -30,30 +30,18 @@ export const CONSTELLATIONS = {
   pisces:      { points: [[0.78, 0.06], [0.70, 0.16], [0.84, 0.20], [0.72, 0.28], [0.60, 0.36], [0.50, 0.48], [0.40, 0.58], [0.30, 0.68], [0.22, 0.80], [0.10, 0.66], [0.18, 0.58]], lines: [[0, 2], [1, 2], [2, 3], [3, 1], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 8]] },
 }
 
-const SIGNS = [
-  [1, 20, 'aquarius'], [2, 19, 'pisces'], [3, 21, 'aries'], [4, 20, 'taurus'],
-  [5, 21, 'gemini'], [6, 21, 'cancer'], [7, 23, 'leo'], [8, 23, 'virgo'],
-  [9, 23, 'libra'], [10, 23, 'scorpio'], [11, 22, 'sagittarius'], [12, 22, 'capricorn'],
-]
+// The Sun's sign is computed from its true longitude (astro.js), not from a
+// fixed table: the change of sign drifts across two calendar days year to year.
+import { signAt, nextSunLongitude, calendarDaysUntil } from './astro.js'
 
 export function getZodiac(date) {
-  const m = date.getMonth() + 1, d = date.getDate()
-  for (let i = SIGNS.length - 1; i >= 0; i--) {
-    const [sm, sd, name] = SIGNS[i]
-    if (m > sm || (m === sm && d >= sd)) return name
-  }
-  return 'capricorn' // Jan 1–19
+  return signAt(date)
 }
 
-// whole days until the Sun crosses into the next sign (i.e. the current sign ends)
+// whole calendar days until the Sun crosses into the next sign (0 = today)
 export function daysToNextSign(date) {
-  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  let best = null
-  for (const yr of [today.getFullYear(), today.getFullYear() + 1]) {
-    for (const [m, d] of SIGNS) {
-      const bd = new Date(yr, m - 1, d)
-      if (bd.getTime() > today.getTime() && (best === null || bd < best)) best = bd
-    }
-  }
-  return best ? Math.round((best.getTime() - today.getTime()) / 86400000) : null
+  // longitude of the next sign boundary
+  const idx = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].indexOf(signAt(date))
+  const instant = nextSunLongitude(((idx + 1) % 12) * 30, date)
+  return calendarDaysUntil(instant, date)
 }
