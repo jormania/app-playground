@@ -287,8 +287,6 @@ export function ProgrammeView({ b }: { b: Bundle }) {
               <ItemView
                 item={item}
                 number={shownItems.findIndex((i) => i.id === item.id) + 1}
-                prev={shownItems[shownItems.findIndex((i) => i.id === item.id) - 1]}
-                next={shownItems[shownItems.findIndex((i) => i.id === item.id) + 1]}
                 b={b}
                 comparison={b.comparisons.find((c) => c.id === `cmp:${p.id}:${item.id}`)}
               />
@@ -476,7 +474,6 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
   const endsSoon = isCurrent && weekly && states.some((st) => st === 'not-started' || st === 'listening')
     ? (today === week.endsOn ? 'The week ends tonight' : addDays(today, 1) === week.endsOn ? 'The week ends tomorrow' : null)
     : null
-  const toWhereNext = () => document.getElementById(WHERE_NEXT)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
   return (
     <nav className={s.runningOrder} aria-label="This week’s music">
       <p className={s.panelHead}>
@@ -518,26 +515,19 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
           )
         })}
       </ol>
-      {/* The ways on — a sitting, more of the theme, how it went — are at the foot of a long page: one tap down. */}
-      {isCurrent && weekly && (
-        <p className={s.roFoot}>
-          {endsSoon && <>{endsSoon} — what isn’t heard stays in the Journal. </>}
-          <button type="button" className={`${s.textButton} ${s.inlineButton}`} onClick={toWhereNext}>Where next ↓</button>
-        </p>
-      )}
+      {/* The week's last days, said once. The ways on are at the foot of the page, reached as a programme is: by reading down to them. */}
+      {isCurrent && weekly && endsSoon && <p className={s.roFoot}>{endsSoon} — what isn’t heard stays in the Journal.</p>}
     </nav>
   )
 }
 
-/** The anchor of "Where next", for the running order's way down to it. */
-const WHERE_NEXT = 'where-next'
 
 function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-function ItemView({ item, number, b, comparison, prev, next }: { item: ProgrammeItem; number: number; b: Bundle; comparison?: Comparison; prev?: ProgrammeItem; next?: ProgrammeItem }) {
+function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number: number; b: Bundle; comparison?: Comparison }) {
   const { journey, bump, say, spotify, curatorReady } = useServices()
   const pid = b.programme.id
   const state = listeningState(b.events, itemRecordingIds(b, item))
@@ -659,8 +649,7 @@ function ItemView({ item, number, b, comparison, prev, next }: { item: Programme
           <span className={s.workHeadWho}><span className={s.itemNo}>{number}</span><ComposerLink name={item.proposed.composer} /></span>
           {duration && <span className={s.workDuration}>{duration}</span>}
         </p>
-        {/* Focusable from code only: "Next work" lands a keyboard here, not back at the top of the page. */}
-        <h3 className={s.work} tabIndex={-1}>{curly(item.proposed.work)}</h3>
+        <h3 className={s.work}>{curly(item.proposed.work)}</h3>
         {whatWhen && <p className={s.workMeta}>{whatWhen}</p>}
         {/* Past what the week usually holds for you: to hear if the week allows, not owed. */}
         {b.ifTime.has(item.id) && <p className={s.workIfTime}>If there’s time — past what a week usually holds for you</p>}
@@ -723,13 +712,6 @@ function ItemView({ item, number, b, comparison, prev, next }: { item: Programme
           on how it landed, the fold stays open, as the box it replaced did. */}
       <div className={`${s.workPart} ${s.workClose}`}>
         <p className={s.workPartHead}>Yours</p>
-        {/* Read to the end of the notes, the way in is here rather than back up at the recording (the
-            December 2026 mockups): only while there is listening to begin or go back to. */}
-        {listenAlong && (state === 'not-started' || state === 'listening') && (
-          <p className={s.beginLine}>
-            <a className={s.beginLink} href={href({ name: 'listen', programmeId: pid, itemId: item.id })}>{state === 'listening' ? 'Back to listening' : 'Begin listening'}<span aria-hidden="true">→</span></a>
-          </p>
-        )}
         <ListeningRow work={item.proposed.work} state={state} open={feedbackPending} onPick={(to) => { void mark(to) }}>
           <div className={s.switchRow}>
             <div>
@@ -767,38 +749,10 @@ function ItemView({ item, number, b, comparison, prev, next }: { item: Programme
 
       {comparison && !standIn && <ComparisonView c={comparison} b={b} />}
 
-      {/* The way on from a work (roadmap 1): the one before and the one after, by name, as short jumps along
-          the one page; after the last, the way down to Where next. Works hidden as skipped are passed over. */}
-      <nav className={s.wayOn} aria-label={`Between works, from ${item.proposed.work}`}>
-        {prev ? (
-          <button type="button" className={`${s.wayOnStep} ${s.wayOnPrev}`} onClick={() => jumpToWork(prev.id)}>
-            <span className={s.wayOnLabel}><span aria-hidden="true">← </span>Previous work</span>
-            <span className={s.wayOnTitle}>{curly(prev.proposed.work)}</span>
-          </button>
-        ) : <span />}
-        {next ? (
-          <button type="button" className={`${s.wayOnStep} ${s.wayOnNext}`} onClick={() => jumpToWork(next.id)}>
-            <span className={s.wayOnLabel}>Next work<span aria-hidden="true"> →</span></span>
-            <span className={s.wayOnTitle}>{curly(next.proposed.work)}</span>
-          </button>
-        ) : (
-          <button type="button" className={`${s.wayOnStep} ${s.wayOnNext}`} onClick={() => document.getElementById(WHERE_NEXT)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })}>
-            <span className={s.wayOnLabel}>Where next<span aria-hidden="true"> ↓</span></span>
-            <span className={s.wayOnTitle}>the reading, and the ways on</span>
-          </button>
-        )}
-      </nav>
     </div>
   )
 }
 
-/** To a work along the page, by scrolling (the URL hash belongs to the router), its title then taking the keyboard's place. */
-function jumpToWork(itemId: string) {
-  const el = document.getElementById(workAnchor(itemId))
-  if (!el) return
-  el.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
-  el.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
-}
 
 /**
  * Where a sitting stands: in the week of its programme, on its own terms or
@@ -1214,7 +1168,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
   // The programme ends where the music does: every way on is one folded line
   // saying what it offers, opened only when wanted. None of them is required.
   return (
-    <section id={WHERE_NEXT} aria-label="Where next" className={`${s.whereNext} ${s.whereNextAnchor}`}>
+    <section aria-label="Where next" className={s.whereNext}>
       <h2 className={s.sectionHead}>Where next</h2>
       <p className={s.sectionGuide}>The end of this week’s programme. If you’ve run out of music, or want to go somewhere else, here are the ways on. None of them is required.</p>
       {!curatorReady && <NeedsKey to="ask the curator for any of these" />}

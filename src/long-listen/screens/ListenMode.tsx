@@ -44,12 +44,10 @@ import { inLanguage } from '../domain/types'
  * the music, not a progress bar.
  *
  * One work at a time, and it stops when the work does: nothing plays on by
- * itself. "I've heard it" asks how it landed in place, then offers the next
- * work, for when the listener is ready.
+ * itself. "Heard" asks how it landed in place. The way on is the programme's:
+ * back up to it, as a printed programme is turned back to (8 December 2026).
  */
 const FOCUS_KEY = 'long-listen:listen-focus'
-/** Set by "Play next" on the work before: the listening view it opens starts its work. */
-const AUTOPLAY_KEY = 'long-listen:autoplay'
 
 export function ListenModeScreen({ programmeId, itemId }: { programmeId: string; itemId: string }) {
   const { repo, spotify, journey, bump, settings } = useServices()
@@ -79,7 +77,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     // Already heard (by either recording, the stand-in included): the screen opens on how it landed, never on "I've heard it" again.
     const state = listeningState(events, idsOf(item))
     const heardBefore = state === 'heard'
-    const next = nextWork(items, item, (i) => Boolean(playable(i)), idsOf, events)
     // The work come back: when it was last heard before this programme, where, and what was said then.
     const dateOf = (at: string) => isoDateIn(new Date(at), settings.timeZone)
     const earlier = earlierHearing({
@@ -88,7 +85,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     const earlierCredit = earlier?.kind === 'recording' && !earlier.sameRecording ? await recordingCredit(repo, earlier.recordingId) : undefined
     return {
       programme, item, recording: here?.recording, credit: here?.proposed ?? item.proposed, standIn: here?.standIn ?? false, state, heardBefore,
-      next, nextPlayable: Boolean(next && playable(next)), feedback, notes: notes?.movements ?? [],
+      feedback, notes: notes?.movements ?? [],
       // In another language than the curator writes in now: not shown, so the row offers it written afresh.
       explanation: inLanguage(explanation, (await repo.preferences()).language) ? explanation : undefined, answers, work, earlier, earlierCredit,
       // Spotify's close match waiting for the listener's word (on the programme page), when nothing confirmed plays.
@@ -229,26 +226,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackKey, loaded])
 
-  // Arrived from "Play next" on the work before: start this one, once. The wish is read and
-  // cleared on arrival, whatever happens next, so it can never start a later visit by itself.
-  const [wantsPlay] = useState(() => {
-    try {
-      const wanted = sessionStorage.getItem(AUTOPLAY_KEY) === itemId
-      sessionStorage.removeItem(AUTOPLAY_KEY)
-      return wanted
-    } catch { return false }
-  })
-  const autoplayed = useRef(false)
-  useEffect(() => {
-    if (!data || !sp0 || autoplayed.current || !spotify.connected || !wantsPlay) return
-    autoplayed.current = true
-    const begun = () => void journey.markListening({ recordingId: data.recording?.id ?? data.item.recordingId, workId: data.item.workId }, 'play-started', data.programme.id, 'app').then(bump, () => {})
-    // Already sounding — the week's playlist went straight on into it: starting it again would go back to its top.
-    if (playbackOf(player.np, sp0.trackIds)?.playing) { begun(); return }
-    void playback.play(0).then((ok) => { if (ok) begun() })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, sp0])
-
   // A programme written before "listen for" was tied to movements: the curator ties it now, once,
   // for the whole programme (journey.tagListenFor), and the page reads the tags when they come.
   const tagging = useRef(false)
@@ -277,7 +254,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
   if (error) return <Problem error={error} onRetry={retry} notFound={{ text: 'There’s no such work to listen to — perhaps an old link.', link: { href: href({ name: 'week' }), label: 'This week' } }} />
   if (!data) return <Waiting>Opening the listening view…</Waiting>
-  const { programme, item, recording, next, credit, standIn, notes } = data
+  const { programme, item, recording, credit, standIn, notes } = data
   const sp = isConfirmed(recording) ? recording.spotify : undefined
   // What is marked, and reacted to, is the recording that plays — a stand-in's own, where it stands in.
   const played = { recordingId: recording?.id ?? item.recordingId, workId: item.workId }
@@ -338,7 +315,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     try {
       await journey.markListening(played, to.kind, programme.id)
       bump()
-      // Heard: how it landed is asked in place, and the next work offered.
+      // Heard: how it landed is asked in place.
       if (to.value === 'heard') setHeardOpen(true)
       else setHeardOpen(false)
     } catch (e) {
@@ -581,19 +558,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         <MoreContextRow explanation={data.explanation} readKey={`context:${programme.id}:${item.id}`} writing={explaining} canAsk={curatorReady} onAsk={() => void explain()} />
       </div>
 
-      {/* Heard: go straight on — no trip back up the programme. */}
-      {(heardOpen || data.heardBefore) && (
-        <div className={`${s.actions} ${s.mtLg}`}>
-          {/* The next work, ready: one tap opens it and — with Spotify connected — starts it. Nothing plays by itself. */}
-          {next
-            ? <a className={s.primaryButton} href={href({ name: 'listen', programmeId, itemId: next.id })} onClick={() => { if (spotify.connected && data.nextPlayable) { try { sessionStorage.setItem(AUTOPLAY_KEY, next.id) } catch { /* private mode */ } } }}>
-                {spotify.connected && data.nextPlayable ? 'Play next' : 'Next'}: {curly(next.proposed.work)} →
-              </a>
-            : <span className={s.quiet}>That was the last work {programme.sitting ? 'this evening' : programme.extends ? 'of this programme' : 'this week'}.</span>}
-          {/* The same way back as at the top of the screen, its rule now above it. */}
-          <BackLink to={programmeBackHref(programme.id)} label={programme.title} at="foot" />
-        </div>
-      )}
       {/* The Play row out of sight while this work is on: the player pinned to the foot. */}
       {sp && playback.at && barOut && (
         <MiniPlayer playback={playback} movement={titled[playback.at.index]} index={playback.at.index} count={sp.trackIds.length} progress={live} onPlayed={started} />
@@ -638,17 +602,6 @@ async function recordingCredit(repo: Repo, recordingId: string): Promise<string 
     conductor: name(rec.conductorId), orchestra: name(rec.orchestraId), ensemble: name(rec.ensembleId),
     soloists: rec.soloistIds.map((id) => ({ name: name(id) ?? '' })).filter((x) => x.name),
   }) || undefined
-}
-
-/**
- * The next work after this one that wasn't skipped: the next that can be
- * played (its recording, or a stand-in, confirmed on Spotify) if there is one,
- * else simply the next in programme order — without Spotify, or before it has
- * confirmed anything, the week is not over at its first work.
- */
-function nextWork(items: ProgrammeItem[], current: ProgrammeItem, canPlay: (i: ProgrammeItem) => boolean, idsOf: (i: ProgrammeItem) => string[], events: Parameters<typeof listeningState>[0]): ProgrammeItem | undefined {
-  const after = items.slice(items.findIndex((i) => i.id === current.id) + 1).filter((i) => listeningState(events, idsOf(i)) !== 'skipped')
-  return after.find(canPlay) ?? after[0]
 }
 
 /** The movement sounding, as the work numbers it: by the track's numeral where every track has one, else by position. */
