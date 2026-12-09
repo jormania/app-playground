@@ -10,7 +10,7 @@
   border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-ink);
-  width: 34px; height: 34px;
+  width: 44px; height: 44px;
   border-radius: var(--radius-pill);
   font-size: var(--text-lg);
   cursor: pointer;
@@ -32,35 +32,6 @@
 }
 .weekLabel:hover { color: var(--color-ink); }
 .current { color: var(--color-accent); border-color: var(--loom-gold-line); }
-
-/* Week nav takes the same interface style as the rest of the chrome. Row keeps
-   the plain centered arrows + pill label; pill floats the group; tabs flattens it. */
-.nav_pill {
-  align-self: center;
-  gap: var(--space-2xs);
-  padding: 4px 6px;
-  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-lg);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-}
-.nav_pill .navBtn { border-color: transparent; background: color-mix(in srgb, var(--color-surface-2) 55%, transparent); }
-.nav_pill .weekLabel { min-width: 150px; }
-
-.nav_tabs {
-  align-self: center;
-  gap: 4px;
-  padding: 3px 6px;
-  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  backdrop-filter: blur(12px) saturate(1.2);
-}
-.nav_tabs .navBtn { border-color: transparent; background: none; }
-.nav_tabs .weekLabel { min-width: 150px; }
 
 /* Repeating-draft offer — a gentle, opt-in banner when a fresh week has a
    repeating draft not yet cast. */
@@ -92,6 +63,7 @@
   border: none;
   border-radius: var(--radius-pill);
   padding: 5px 12px;
+  min-height: 36px;
   cursor: pointer;
 }
 .repeatCast:hover { background: var(--color-accent-strong-hover); }
@@ -101,7 +73,8 @@
   color: var(--color-faint);
   cursor: pointer;
   font-size: var(--text-sm);
-  padding: 4px 6px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: var(--radius-sm);
 }
 .repeatSkip:hover { color: var(--color-danger); }
@@ -151,27 +124,26 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
-/* The warp: seven day columns. Horizontal scroll-snap on narrow screens (a real
-   week planner), a 7-track grid once there's room. */
+/* The warp: seven day columns, sized so each screen shows a sensible span
+   (LOOM_AUDIT.md §6): one day and a peek on a phone (the day strip above jumps
+   between them), three on a portrait tablet, four on a small laptop, and the
+   whole week at once from 1200 px. Wherever it doesn't fit, the board scrolls
+   inside itself and snaps to a day edge. */
 .warp {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 78%;
+  grid-auto-columns: 88%;
   gap: var(--space-sm);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
   padding-bottom: var(--space-xs);
   -webkit-overflow-scrolling: touch;
-}
-.warp > .day { scroll-snap-align: start; }
-
-/* The board scrolls itself when the week doesn't fit, so give it a slim, themed
-   bar — the native one is a heavy grey slab across the cloth. Both themes pick
-   it up through the accent token. */
-.warp {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
 }
+.warp > .day { scroll-snap-align: start; }
+
 .warp::-webkit-scrollbar { height: 8px; }
 .warp::-webkit-scrollbar-track { background: transparent; }
 .warp::-webkit-scrollbar-thumb {
@@ -180,12 +152,10 @@
 }
 .warp::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-accent) 60%, transparent); }
 
-/* Duplicate scrollbar, mirrored above the columns — same themed thumb as the
-   Warp's own. Hidden on narrow screens: the day columns there are one-at-a-
-   time with scroll-snap, swiped rather than dragged, so a second scrollbar
-   would just eat vertical space for no benefit. Desktop-only, matching the
-   breakpoint where the Warp becomes a wide 7-track row worth jumping around
-   in from the top. */
+/* Duplicate scrollbar, mirrored above the columns, for the widths where the
+   week scrolls sideways AND a tall day pushes the native bar below the fold
+   (900–1199 px). Off on phones (the day strip does the job) and from 1200 px,
+   where all seven days fit and there is nothing to scroll. */
 .topScroll {
   display: none;
   overflow-x: auto;
@@ -202,20 +172,66 @@
 }
 .topScroll::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-accent) 60%, transparent); }
 
+/* The day strip: M T W T F S S with each day's open count and a mark for
+   today. Tap to jump; the strip follows the board as it is swiped. Sticky so
+   it stays in reach on a long day. Phones and tablets only. */
+.dayStrip {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.stripDay {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.stripDay[aria-current="true"] { background: var(--color-surface-2); color: var(--color-ink); border-color: var(--color-border-2); }
+.stripToday { color: var(--color-accent); }
+.stripToday::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent); }
+.stripCount { font-family: var(--font-sans); font-size: 11px; color: var(--color-faint); letter-spacing: 0; min-height: 1em; }
+
+@media (min-width: 600px) {
+  .warp { grid-auto-columns: calc((100% - 2 * var(--space-sm)) / 3); }
+}
 @media (min-width: 900px) {
   .topScroll { display: block; }
+  .dayStrip { display: none; }
+  .warp { grid-auto-columns: calc((100% - 3 * var(--space-sm)) / 4); }
+}
+@media (min-width: 1200px) {
+  .topScroll { display: none; }
   .warp {
     grid-auto-flow: row;
-    /* A bare `1fr` floors each track at its content's min-width, which let seven
-       day columns blow the PAGE out sideways (~1600px at a 1000px viewport).
-       minmax() gives the tracks a readable floor and lets them share the row;
-       overflow-x:auto keeps any remainder inside the board, so the header,
-       toolbar and distaff never scroll off. */
-    grid-template-columns: repeat(7, minmax(255px, 1fr));
+    /* minmax(0, 1fr): seven equal tracks that never push the page sideways. */
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-auto-columns: auto;
-    overflow-x: auto;
-    scroll-snap-type: none; /* snapping is for the narrow one-day-at-a-time view */
+    overflow-x: visible;
+    scroll-snap-type: none;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .warp { scroll-behavior: smooth; }
 }
 
 .day {
@@ -278,6 +294,12 @@
   color: var(--color-accent);
 }
 .distaffSub { font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); color: var(--color-faint); }
+.laterLink {
+  display: block; margin: var(--space-xs) 0 0; padding: var(--space-xs) 0; min-height: 44px;
+  background: none; border: 0; cursor: pointer; text-align: left;
+  font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); color: var(--color-muted);
+}
+.laterLink:hover, .laterLink:focus-visible { color: var(--color-ink); text-decoration: underline; }
 
 /* Long-press context menu ("Edit in rhythm") — fixed-position popover anchored
    to the pointer coordinates. Slim, scrim-less; a tap outside dismisses via the

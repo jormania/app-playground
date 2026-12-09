@@ -8,6 +8,7 @@ import styles from './QuickAdd.module.css'
 export default function QuickAdd({ placeholder, onAdd, compact = false }) {
   const { t } = useLexicon()
   const [value, setValue] = useState('')
+  const [focused, setFocused] = useState(false)
   const ph = placeholder ?? t('spinLoose')
 
   function submit(e) {
@@ -26,12 +27,17 @@ export default function QuickAdd({ placeholder, onAdd, compact = false }) {
         value={value}
         placeholder={ph}
         onChange={e => setValue(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         enterKeyHint="done"
         aria-label={ph}
       />
       {value.trim() && (
         <button type="submit" className={styles.go} aria-label={t('Spin')}>{t('Spin')}</button>
       )}
+      {/* The capture shorthand (lib/capture.js), shown where it's used: only
+          while the field is focused and still empty, so it never crowds a list. */}
+      {focused && !value && <span className={styles.hint}>{t('captureHint')}</span>}
     </form>
   )
 }

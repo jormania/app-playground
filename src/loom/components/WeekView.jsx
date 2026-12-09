@@ -5,9 +5,8 @@ import QuickAdd from './QuickAdd.jsx'
 import DayMover from './DayMover.jsx'
 import { DragProvider } from '../lib/dragContext.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
-import { useUiStyle } from '../lib/uiStyleContext.jsx'
 import { RhythmIcon } from './icons.jsx'
-import { groupByWeek, orderForNew, orderForMove, dateKey, matchesQuery, splitRhythmThreads, rhythmTemplateHeatRanks } from '../lib/model.js'
+import { groupByWeek, orderForNew, moveRanks, dateKey, startOfWeek, matchesQuery, splitRhythmThreads, rhythmTemplateHeatRanks, rhythmTemplates } from '../lib/model.js'
 import { pendingRepeats, settleForWeek } from '../lib/drafts.js'
 import { pendingRhythms, settleRhythmForWeek } from '../lib/rhythm.js'
 import styles from './WeekView.module.css'
@@ -21,14 +20,17 @@ import styles from './WeekView.module.css'
 // cast, not the backlog.
 export default function WeekView({
   threads, days, actions, filters, weekLabel, onPrevWeek, onNextWeek, onThisWeek, isThisWeek,
-  rhythms, rhythmSkeinNames, onEditInRhythm,
+  rhythms, rhythmSkeinNames, onEditInRhythm, onGoToDay, castTick: outerCastTick = 0,
 }) {
   const { t } = useLexicon()
-  const { style } = useUiStyle()
-  const { columns, backlog } = groupByWeek(threads, days)
+  const { columns, backlog, later } = groupByWeek(threads, days)
   const todayKey = dateKey(new Date())
   const weekStartDate = days[0].date
   const weekStartKey = days[0].key
+  const thisMondayKey = dateKey(startOfWeek(new Date()))
+  // Casting offers are for this week and weeks ahead only (LOOM_AUDIT.md P1-6):
+  // a past week is history, and casting onto it only adds debt to Re-warp.
+  const canCast = weekStartKey >= thisMondayKey
   const [castTick, setCastTick] = useState(0)
   const [longPress, setLongPress] = useState(null)
   const lpTimer = useRef(null)
@@ -38,6 +40,7 @@ export default function WeekView({
   const topScrollRef = useRef(null)
   const isSyncingRef = useRef(false) // breaks the scroll<->scroll feedback loop between the two bars
   const [warpScrollWidth, setWarpScrollWidth] = useState(0)
+  const [shownDay, setShownDay] = useState(0) // the day strip's current column (phones/tablets)
 
   // Snap the horizontally-scrolling Warp to today's column on open — both on
   // first mount and whenever the current week comes back into view (prev/next
@@ -101,8 +104,38 @@ export default function WeekView({
     }
   }, [days])
 
+  // The day strip follows the board: whichever column's left edge is nearest
+  // the board's own left edge is the day "shown".
+  useEffect(() => {
+    const warp = warpRef.current
+    if (!warp) return undefined
+    const onScroll = () => {
+      const cols = [...warp.children]
+      if (!cols.length) return
+      const left = warp.getBoundingClientRect().left
+      let best = 0
+      let bestDist = Infinity
+      cols.forEach((c, i) => {
+        const d = Math.abs(c.getBoundingClientRect().left - left)
+        if (d < bestDist) { best = i; bestDist = d }
+      })
+      setShownDay(best)
+    }
+    onScroll()
+    warp.addEventListener('scroll', onScroll, { passive: true })
+    return () => warp.removeEventListener('scroll', onScroll)
+  }, [days])
+
+  const jumpToDay = useCallback((i) => {
+    const warp = warpRef.current
+    const col = warp?.children[i]
+    if (!warp || !col) return
+    warp.scrollLeft += col.getBoundingClientRect().left - warp.getBoundingClientRect().left
+    setShownDay(i)
+  }, [])
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const repeats = useMemo(() => pendingRepeats(weekStartKey), [weekStartKey, castTick])
+  const repeats = useMemo(() => pendingRepeats(weekStartKey), [weekStartKey, castTick, outerCastTick])
 
   // Rhythm banner: returns unsettled rhythms for this week, or [] if all settled.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,17 +143,13 @@ export default function WeekView({
   const hasPendingRhythm = pendingRhythmsList.length > 0
 
   // Total canonical thread count across all pending rhythms (for banner text).
+  // Counted with the same template definition the cast uses (rhythmTemplates).
   const rhythmCount = useMemo(() => {
     if (!hasPendingRhythm || !rhythmSkeinNames.size) return 0
-    const seen = new Set()
-    for (const th of threads) {
-      if (rhythmSkeinNames.has(th.skein) && !th.done) {
-        const key = `${th.skein}:::${th.title}`
-        if (!seen.has(key)) seen.add(key)
-      }
-    }
-    return seen.size
-  }, [threads, rhythmSkeinNames, hasPendingRhythm])
+    let n = 0
+    for (const name of rhythmSkeinNames) n += rhythmTemplates(threads, name, thisMondayKey).length
+    return n
+  }, [threads, rhythmSkeinNames, hasPendingRhythm, thisMondayKey])
 
   // Fixed heat rank per (skein, title) rhythm thread, matching the Skeins
   // view's own template order — every day-instance of the same thread paints
@@ -132,7 +161,7 @@ export default function WeekView({
 
   function addToDay(dayKey, title) {
     const group = threads.filter(th => th.day === dayKey)
-    actions.addThread({ title, skein: null, day: dayKey, order: orderForNew(group) })
+    actions.capture({ title, skein: null, day: dayKey, order: orderForNew(group) })
   }
 
   // Long-press handlers for rhythm threads — long-press (400ms) opens the
@@ -144,19 +173,34 @@ export default function WeekView({
     lpTimer.current = setTimeout(() => setLongPress({ x, y }), 400)
   }, [setLongPress])
   const cancelLongPress = useCallback(() => clearTimeout(lpTimer.current), [])
+  // The menu takes focus when it opens and closes on Escape or a tap outside.
+  const lpMenuRef = useRef(null)
+  useEffect(() => {
+    if (!longPress) return undefined
+    lpMenuRef.current?.querySelector('[role="menuitem"]')?.focus()
+    const onKey = e => { if (e.key === 'Escape') setLongPress(null) }
+    const onDown = e => { if (!lpMenuRef.current?.contains(e.target)) setLongPress(null) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [longPress])
   const commitEditInRhythm = useCallback(() => {
     setLongPress(null)
     if (onEditInRhythm && lpSkein.current) onEditInRhythm(lpSkein.current)
   }, [onEditInRhythm, setLongPress])
 
   function addToBacklog(title) {
-    const group = threads.filter(th => !th.day || !days.some(d => d.key === th.day))
-    actions.addThread({ title, skein: null, day: null, order: orderForNew(group) })
+    const group = threads.filter(th => !th.day)
+    actions.capture({ title, skein: null, day: null, order: orderForNew(group) })
   }
 
   function handleDrop({ thread, toMeta, toIndex }) {
     const targetTasks = toMeta.tasks || []
-    const order = orderForMove(targetTasks, thread.id, toIndex ?? targetTasks.length)
+    const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
+    renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetDay = toMeta.kind === 'day' ? toMeta.key : null
     const patch = { order }
     if ((thread.day || null) !== (targetDay || null)) patch.day = targetDay
@@ -173,33 +217,13 @@ export default function WeekView({
     return <DayMover thread={thread} days={days} onMove={day => actions.patchThread(thread.id, { day })} />
   }
 
-  // Per-group display subset, honouring search + focus toggles.
-  // "Rhythm order" sort: within the rhythm block, group by skein — in the
-  // SAME order the skeins themselves sit in the Skeins view (filters.skeinOrder,
-  // drag-reordered there), not alphabetically — then by each thread's own order
-  // within that skein (which already matches its fixed heat rank). A skein not
-  // yet in skeinOrder (brand new, never touched in Skeins) sorts after every
-  // known skein, alphabetically among itself. On means "top-to-bottom by real
-  // priority across every rhythm skein on this day"; off keeps plain cast order.
-  function view(tasks, isRhythmBlock = false) {
+  // Per-group display subset, honouring search and the woven toggles.
+  function view(tasks) {
     const all = tasks.filter(th => matchesQuery(th, filters.query))
     const open = all.filter(th => !th.done)
     const woven = all.filter(th => th.done)
-    let main = !filters.showWoven ? open : filters.collapseWoven ? open : all
+    const main = !filters.showWoven ? open : filters.collapseWoven ? open : all
     const fold = !filters.showWoven ? [] : filters.collapseWoven ? woven : []
-    if (isRhythmBlock && filters.rhythmSort) {
-      const skeinOrder = filters.skeinOrder || []
-      const skeinRank = skein => {
-        const i = skeinOrder.indexOf(skein)
-        return i === -1 ? Infinity : i
-      }
-      main = [...main].sort((a, b) => {
-        const ra = skeinRank(a.skein), rb = skeinRank(b.skein)
-        if (ra !== rb) return ra - rb
-        if (a.skein !== b.skein) return (a.skein || '').localeCompare(b.skein || '')
-        return (a.order ?? 0) - (b.order ?? 0)
-      })
-    }
     return { main, fold }
   }
 
@@ -228,7 +252,7 @@ export default function WeekView({
   return (
     <DragProvider onDrop={handleDrop}>
       <div className={styles.view}>
-        <div className={`${styles.weekNav} ${styles[`nav_${style}`]}`}>
+        <div className={styles.weekNav}>
           <button type="button" className={styles.navBtn} onClick={onPrevWeek} aria-label="Previous warp">‹</button>
           <button
             type="button"
@@ -240,7 +264,7 @@ export default function WeekView({
         </div>
 
         {/* Rhythm cast offer */}
-        {hasPendingRhythm && rhythmCount > 0 && (
+        {canCast && hasPendingRhythm && rhythmCount > 0 && (
           <div className={styles.rhythmOffer}>
             <span className={styles.rhythmOfferIcon}><RhythmIcon /></span>
             <span className={styles.rhythmOfferText}>
@@ -254,7 +278,7 @@ export default function WeekView({
           </div>
         )}
 
-        {repeats.length > 0 && (
+        {canCast && repeats.length > 0 && (
           <div className={styles.repeats}>
             {repeats.map(d => (
               <div key={d.id} className={styles.repeat}>
@@ -272,6 +296,26 @@ export default function WeekView({
             position — so switching days doesn't require scrolling past a tall
             column first. Desktop-only (see .topScroll's media query); mobile's
             scroll-snap swipe already handles day-to-day navigation. */}
+        <nav className={styles.dayStrip} aria-label="Days of this week">
+          {columns.map((col, i) => {
+            const open = col.tasks.filter(th => !th.done).length
+            const isToday = col.key === todayKey
+            return (
+              <button
+                key={col.key}
+                type="button"
+                className={`${styles.stripDay} ${isToday ? styles.stripToday : ''}`}
+                aria-current={shownDay === i ? 'true' : undefined}
+                aria-label={`${col.label} ${col.dayNum}${isToday ? ', today' : ''}: ${open} open`}
+                onClick={() => jumpToDay(i)}
+              >
+                <span aria-hidden="true">{col.label.slice(0, 2)}</span>
+                <span className={styles.stripCount} aria-hidden="true">{open || ''}</span>
+              </button>
+            )
+          })}
+        </nav>
+
         <div className={styles.topScroll} ref={topScrollRef} aria-hidden="true">
           <div style={{ width: warpScrollWidth, height: 1 }} />
         </div>
@@ -286,7 +330,7 @@ export default function WeekView({
             // fold bucket before the split ever saw them, so the rhythm-only
             // view() call downstream started from an empty array.
             const { rhythm: rawRhythm, rest: rawRest } = splitRhythmThreads(col.tasks, rhythmSkeinNames)
-            const { main: rhythmMain, fold: rhythmFold } = view(rawRhythm, true)
+            const { main: rhythmMain, fold: rhythmFold } = view(rawRhythm)
             const { main: rest, fold } = view(rawRest)
             const hasRhythm = rhythmMain.length > 0 || rhythmFold.length > 0
 
@@ -317,8 +361,8 @@ export default function WeekView({
                     <ThreadList
                       tasks={rhythmMain}
                       containerId={`day-rhythm:${col.key}`}
-                      meta={{ kind: 'day', key: col.key, tasks: rhythmMain }}
-                      onReorder={(id, target) => actions.reorderWithin(col.tasks, id, target)}
+                      meta={{ kind: 'day', key: col.key, tasks: rhythmMain, full: rawRhythm }}
+                      onReorder={(id, target) => actions.reorderWithin(rhythmMain, id, target, rawRhythm)}
                       onToggle={actions.toggleWoven}
                       onDelete={actions.removeThread}
                       onEdit={(id, title) => actions.patchThread(id, { title })}
@@ -339,9 +383,10 @@ export default function WeekView({
                 {/* Non-rhythm threads. */}
                 <ThreadList
                   tasks={rest}
+                  heatGroup={rawRest}
                   containerId={`day:${col.key}`}
-                  meta={{ kind: 'day', key: col.key, tasks: rest }}
-                  onReorder={(id, target) => actions.reorderWithin(col.tasks, id, target)}
+                  meta={{ kind: 'day', key: col.key, tasks: rest, full: rawRest }}
+                  onReorder={(id, target) => actions.reorderWithin(rest, id, target, rawRest)}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
                   onEdit={(id, title) => actions.patchThread(id, { title })}
@@ -374,9 +419,10 @@ export default function WeekView({
               <>
                 <ThreadList
                   tasks={main}
+                  heatGroup={nonRhythmBacklog}
                   containerId="backlog"
-                  meta={{ kind: 'backlog', tasks: main }}
-                  onReorder={(id, target) => actions.reorderWithin(nonRhythmBacklog, id, target)}
+                  meta={{ kind: 'backlog', tasks: main, full: nonRhythmBacklog }}
+                  onReorder={(id, target) => actions.reorderWithin(main, id, target, nonRhythmBacklog)}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
                   onEdit={(id, title) => actions.patchThread(id, { title })}
@@ -394,15 +440,22 @@ export default function WeekView({
           <div className={styles.dayAdd}>
             <QuickAdd compact placeholder={t('addUnspun')} onAdd={addToBacklog} />
           </div>
+          {later.length > 0 && onGoToDay && (
+            <button type="button" className={styles.laterLink} onClick={() => onGoToDay(later[0].day)}>
+              Later: {later.length} {later.length === 1 ? t('thread') : t('threads')} on weeks ahead →
+            </button>
+          )}
         </section>
       </div>
 
       {/* Long-press context menu — "Edit in rhythm" */}
       {longPress && (
         <div
+          ref={lpMenuRef}
           className={styles.lpMenu}
-          style={{ top: longPress.y, left: longPress.x }}
+          style={{ top: Math.min(longPress.y, window.innerHeight - 64), left: Math.min(longPress.x, window.innerWidth - 220) }}
           role="menu"
+          aria-label="Rhythm"
         >
           <button type="button" className={styles.lpItem} role="menuitem" onClick={commitEditInRhythm}>
             <RhythmIcon />

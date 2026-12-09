@@ -34,17 +34,17 @@ just different groupings/readings of it — toggling never moves data between si
   hover reveal) to reorder skeins — a real pointer drag, the same technique as
   every other drag in Loom, not native HTML5 drag-and-drop (which never worked
   on touch).
-- **The Week** (Weekly view) — the same threads warped across the seven days of the
-  current week (Mon→Sun, with prev/next/"this week"), plus **the distaff** — a
-  backlog rail of unspun (day-less) threads to pull onto a day. Past 900px the
-  seven columns become a 7-track row wider than most viewports, so the Warp
-  scrolls itself horizontally — and its native scrollbar sits at the bottom of
-  whatever the tallest column renders to, easily below the fold on a busy day.
-  A second, mirrored scrollbar (`.topScroll` in WeekView) sits right above the
-  columns, kept in lockstep with the real one via native `scroll` listeners
-  (not React's `onScroll` — it silently never fired for this element) plus a
-  `ResizeObserver` tracking the Warp's `scrollWidth`. Desktop-only; mobile's
-  scroll-snap swipe already covers day-to-day navigation there.
+- **The Warp** (Weekly view) — the same threads across the seven days of a
+  week (Mon→Sun, with prev/next/"this week"), plus **the distaff** — the backlog
+  of day-less threads — and a **Later: N** link for open threads dated after the
+  shown week (`groupByWeek` returns `{columns, backlog, later}`; the distaff never
+  shows another week's dated threads). The layout is sized to the screen in
+  `WeekView.module.css`: one day at ~88% width on phones with a weekday strip
+  above (tap a letter to jump; it tracks the scroll), three days per view from
+  600 px, four from 900 px with a mirrored scrollbar above the columns
+  (`.topScroll`, kept in lockstep with native `scroll` listeners and a
+  `ResizeObserver`), and all seven side by side from 1200 px, where each row's
+  trailing controls become a hover overlay so titles keep their width.
 - **The Tapestry** (History view) — a descriptive read *across all weeks* (see
   below). It ignores the live search/focus filters by design.
 
@@ -52,132 +52,83 @@ just different groupings/readings of it — toggling never moves data between si
 
 All of these sit on the same one thread array; none needs a Notion schema change.
 
-- **Re-warp the week (carry-over ritual)** —
-  [`components/RewarpRitual.jsx`](src/loom/components/RewarpRitual.jsx). A guided,
-  one-at-a-time pass over the threads still hanging from *past* weeks
-  (`carryThreads` in model.js = unwoven and dated before this week's Monday). For
-  each: flick it forward onto a day of the new week (its own weekday pre-lit), drop
-  it to the distaff, weave it done, or leave it. Batch escapes handle "all → their
-  weekday" / "all → the distaff". The toolbar's Re-warp button carries a badge of
-  how many are waiting.
-- **Drafts (recurring weaves)** —
-  [`components/DraftsModal.jsx`](src/loom/components/DraftsModal.jsx) +
-  [`lib/drafts.js`](src/loom/lib/drafts.js). Save this week's open threads as a
-  named draft (each item pinned to a day-of-week or the distaff) and weave it onto
-  any week in one tap (`threadsForDraftWeek` maps day-of-week → real dates). A
-  draft flagged **repeat** is offered by the week view on each fresh week (an
-  opt-in banner; a cast log stops it nagging). Drafts are **device-local**
-  (localStorage) whether you're in demo or live — they're personal templates, not
-  board data, so casting one just creates ordinary threads in whatever store is
-  active. A single repeating thread is just a one-line draft — that's the app's
-  "weekly on day X" recurrence, deliberately kept short of a calendar-grade RRULE.
-  Draft snapshots automatically **exclude rhythm-skein threads** (see Rhythm below).
-- **The Tapestry** — [`components/Tapestry.jsx`](src/loom/components/Tapestry.jsx).
-  Two modes behind the range picker: **This week** — the no-server single-week
-  snapshot (`weekReview`: N woven, M still on the loom, hottest skein), a
-  purpose-built tile row rather than a one-bar slice of the history charts — and
-  the **4w/8w/12w history**, aggregated purely by `tapestryStats` (model.js): a
-  bar chart of threads woven by week (Recharts) plus a day-by-day heatmap
-  ("**The days you've woven**" — renamed from "the cloth you've woven", with a
-  one-line caption spelling out what the cells/dot mean), completion rate,
-  hottest skein, busiest weekday, and "still unwoven from past weeks".
-  Descriptive, **never scored or streaked** (Journal of Delights' ethos).
-- **Find & focus** — one search field (`matchesQuery` over title+skein) plus
-  toggles for *unwoven only* and *top of each group* (the hot few, `topOfGroup`),
-  cross-view. Woven threads can be **folded** per group
-  ([`components/WovenFold.jsx`](src/loom/components/WovenFold.jsx)) rather than just
-  hidden. Row-level sort is deliberately absent — manual position is the identity;
-  only skein-**group** order is sortable. The whole toolbar (search + these
-  toggles + Re-warp + Drafts) is **icon-only**
-  ([`components/icons.jsx`](src/loom/components/icons.jsx), small line SVGs in the
-  style of Journal of Delights' `icons.jsx`) so it holds a single row on every
-  screen and interface style — a tooltip (sourced from the lexicon) carries the
-  label a text chip used to show.
-- **Cross-column drag** —
-  [`lib/dragContext.jsx`](src/loom/lib/dragContext.jsx). A single shared drag
-  controller lets a thread be flung within its group **or onto another day / the
-  distaff / another skein**, resolving to a single `Day`/`Skein`+`Order` write.
-  Empty columns keep a real drop target (the list grows to fill its column). The
-  day-mover / skein chips stay for keyboard and precision.
-- **Undo on unravel (re-ravel)** — a swipe-left delete leaves a 5-second toast that
-  re-weaves the thread back (App.jsx `removeWithUndo` / `reravel`). It waits for the
-  delete to land, then restores **the same row** from the trash (same Notion page,
-  same id) rather than spinning a copy, so an undone delete leaves nothing stale
-  behind in Recently unravelled.
-- **Recently unravelled (the trash)** —
-  [`components/TrashModal.jsx`](src/loom/components/TrashModal.jsx), opened from the
-  toolbar's bin icon. Lists every thread deleted in the last 30 days — from Loom
-  **or from Notion itself** — newest first, each with a one-tap **Re-spin**
-  (plain voice: Restore). Details under "Restoring from the trash" below.
-- **Rhythms (daily routines — multiple)** —
-  [`lib/rhythm.js`](src/loom/lib/rhythm.js) +
-  [`lib/model.js`](src/loom/lib/model.js) (`rhythmThreadsForWeek`, `splitRhythmThreads`,
-  `rhythmTemplateGroups`, `currentOrFutureThreads`, `rhythmTemplateHeatRanks`,
-  `rhythmHeatRankFor`).
-  **Any number of skeins** may be flagged as rhythms (stored as a JSON array under
-  `loom_rhythm_skeins`, zero Notion schema changes; legacy single-entry key migrated on
-  first read). Each rhythm carries an optional `days` mask (`[0..6]`, 0 = Mon; `null` =
-  every day). On a fresh warp a gentle banner offers to cast all rhythms at once —
-  placing a copy of each thread on the allowed days, **duplicate-guarded**. Rhythm
-  threads render at the **top of each day column** in a tinted block (`rhythmBlock` CSS),
-  excluded from the distaff. Draft snapshots silently exclude **all** rhythm threads.
-  The **Rhythm order** toolbar toggle groups the rhythm block by skein, in the
-  same order the skeins sit in the Skeins view (drag-reordered there), then by
-  each thread's own order within its skein — i.e. real cross-skein priority
-  top-to-bottom, not alphabetical and not plain cast order (`filters.skeinOrder`
-  drives the grouping; see WeekView's `view()`). A **Reset warp banners** button in the Guild re-surfaces accidentally
-  dismissed rhythm/draft offers. Long-press a rhythm thread in the Warp → "Edit in
-  rhythm" jumps back to Skeins with the skein flashed.
+- **Plan** — [`components/PlanRitual.jsx`](src/loom/components/PlanRitual.jsx),
+  the toolbar's one labelled ritual button (badge = loose ends). Four optional
+  steps in one sheet: loose ends (→ Re-warp), rhythms (cast this week), drafts
+  (cast one, with the number of new threads it would add) and the distaff count.
+  It replaces four separate banners/buttons as the way in; the Warp's own rhythm
+  and draft banners still appear on this and later weeks, never on past ones.
+- **Re-warp (carry-over)** —
+  [`components/RewarpRitual.jsx`](src/loom/components/RewarpRitual.jsx). One at a
+  time over `carryThreads` (unwoven, dated before this Monday, **rhythm skeins
+  excluded** — a missed routine is not debt). For each: a day of this week (its
+  own weekday pre-lit), the distaff, weave, or leave. Batch: "all → their
+  weekday" (stacked in order per day) / "all → the distaff". It restarts at the
+  first thread each time it opens.
+- **Drafts** — [`components/DraftsModal.jsx`](src/loom/components/DraftsModal.jsx)
+  + [`lib/drafts.js`](src/loom/lib/drafts.js). Saves this week's open **dated**
+  threads (opt in to include the distaff), rhythm skeins excluded
+  (`draftItemsFromWeek`). Casting goes through `newThreadsForDraftWeek`, which
+  skips any item already on that day with the same title, so a second cast adds
+  nothing. Drafts can be renamed, opened to drop single items, and deleted with
+  Undo (`restoreDraft`). A **repeat** draft is offered on each fresh week (the
+  cast log stops it nagging). Stored in localStorage; synced between devices
+  only through the optional settings page (see "Config sync").
+- **The Tapestry** — [`components/Tapestry.jsx`](src/loom/components/Tapestry.jsx),
+  no chart library (Recharts was dropped). Range Week / 4w / 8w / 12w, remembered
+  in `loom:tapestry-range`. The day grid's cells are numbered; each week row is a
+  button that opens what was woven that week. Figures are a plain ledger: threads
+  woven of total, **routine threads counted apart** (`tapestryStats` takes
+  `routineSkeins`), busiest skein, fullest weekday, unwoven from past weeks
+  (routines excluded). The weekly bars stack routine and other work and print
+  their values. No rate, no red, no streaks.
+- **Find & focus** — the search field (`matchesQuery`, title + skein; Esc
+  clears), a **View** menu (show woven, fold woven —
+  [`WovenFold.jsx`](src/loom/components/WovenFold.jsx)) and a **More** menu
+  (Drafts, the past seven days, Recently unravelled), built on
+  [`components/Menu.jsx`](src/loom/components/Menu.jsx) (menuitem /
+  menuitemcheckbox, arrow keys, Escape). No row sort: position is the priority.
+  A skein's ⋯ menu renames it (onto an existing name = merge), moves it up or
+  down, and sets it as a rhythm. A rename patches the loaded threads (the last
+  13 weeks and everything undated) and saved drafts; finished threads older than
+  the load window keep the old name in Notion.
+- **Capture shorthand** — [`lib/capture.js`](src/loom/lib/capture.js):
+  `#Skein` (underscores for spaces, matched case-insensitively to an existing
+  skein) and `@mon…@sun`, `@today`, `@tomorrow`, `@next`, `@later`. Every
+  QuickAdd goes through `actions.capture`; the hint shows while the field is
+  focused and empty. The same parser takes `?add=…` and the share sheet
+  (`share_target` in `loom.webmanifest`, `sharedText`); the parameters are
+  stripped before the add so a reload can't repeat it.
+- **Cross-column drag** — [`lib/dragContext.jsx`](src/loom/lib/dragContext.jsx).
+  One drag controller for within-group, day-to-day, distaff and skein moves,
+  resolving to one `Day`/`Skein` + `Order` write (plus a re-spacing when ranks are
+  worn out, see the heatmap).
+- **Undo** — every unravel pushes a toast on a DS `useToastStack`, in one
+  persistent `aria-live` region; several stack. Undo restores **the same row**
+  (`unremove` in the demo, `restoreThread` live) — never a copy — waiting for the
+  delete to land first. A delete still queued offline is simply discarded.
+- **Recently unravelled** — [`components/TrashModal.jsx`](src/loom/components/TrashModal.jsx),
+  More → Recently unravelled. See "Restoring from the trash".
+- **Rhythms** — [`lib/rhythm.js`](src/loom/lib/rhythm.js) + model.js
+  (`rhythmTemplates`, `rhythmThreadsForWeek`, `splitRhythmThreads`,
+  `rhythmTemplateGroups`, `rhythmTemplateHeatRanks`, `rhythmHeatRankFor`,
+  `rhythmLast7Days`). Any number of skeins can be rhythms
+  (`loom_rhythm_skeins`, each with a `days` mask, `null` = every day), set from
+  the skein's ⋯ menu. **The template is the set of titles from day-less undone
+  seeds plus instances dated this week or later** (`rhythmTemplates(threads,
+  skein, fromKey)`); past instances are history and never feed a cast, a count or
+  an edit. Casting places each title on the allowed days, skipping a day that
+  already has it. Rhythm threads sit at the top of each day in a tinted block,
+  grouped by skein in Skeins-view order; their heat is fixed per (skein, title)
+  from the template order. A template row in Skeins shows ×N and acts on its
+  instances **from this week on**: a rename patches them, a removal asks first
+  (`ConfirmModal`) and offers one Undo for the batch. Long-press a rhythm thread
+  in the Warp → "Edit in rhythm". A daily (every-day) rhythm thread has no
+  day-mover. [`RhythmHistoryModal.jsx`](src/loom/components/RhythmHistoryModal.jsx)
+  shows the last seven days, descriptive dots only.
 
-  - **A rhythm thread's heat is fixed per (skein, title), matching its rank in the
-    Skeins view.** Turning "Deep work" red (hottest) in the Focus skein's own
-    consolidated template list makes it red in The Warp too — on every day it's
-    cast to, regardless of that day's own local thread order or how many other
-    threads share the block. `rhythmTemplateHeatRanks(threads, rhythmSkeinNames,
-    weekStartKey)` builds a `skein␀title → rank` map from the same consolidated
-    order the Skeins view itself shows (via `rhythmTemplateGroups`, scoped through
-    `currentOrFutureThreads`); `rhythmHeatRankFor` looks a thread's rank up from
-    it. WeekView builds the map once per render and passes it to the rhythm
-    block's `ThreadList` as `rhythmHeatRanks`; only the colour changes, never the
-    array position used for reordering (nudge / drag caret keep the plain index).
-    Non-rhythm threads are unaffected — they keep the single global per-day ramp.
-  - **A daily rhythm thread has no day-mover.** The day-letter chip + move popover
-    only make sense if there's somewhere else to move a thread *to* — a thread on
-    a `days: null` (every day) rhythm is already on every day, so it's suppressed
-    for those specifically. A partial-pattern rhythm (M–F, custom days) still gets
-    the mover, since moving it off-pattern is a real action.
-  - **The Skeins view shows one row per unique cast thread, not one row per cast
-    day.** A rhythm skein cast across a week used to repeat "Deep work" once for
-    every day it landed on — `rhythmTemplateGroups` consolidates same-titled
-    instances (any skein, any day, regardless of done-state — a template
-    deliberately doesn't distinguish "some instances are woven") into a single row
-    carrying a **×N** count chip. The row has no done-toggle knot (there's no
-    single done-state to show); renaming or deleting it (`actions.patchRhythmTemplate` /
-    `removeRhythmTemplate` in App.jsx) acts on every instance sharing that title at
-    once. Per-instance done-state stays exactly where it belongs — The Warp.
-  - **The past seven days** —
-    [`components/RhythmHistoryModal.jsx`](src/loom/components/RhythmHistoryModal.jsx) +
-    `rhythmLast7Days` (model.js). A dedicated, read-only overlay (opened from a
-    toolbar icon, shown only once a rhythm exists) listing every rhythm thread,
-    grouped by rhythm skein, each as a HabitNow-style strip of the last 7 days
-    (today inclusive, oldest first) — **not** the current calendar week and
-    **not** a full calendar. Each day cell is woven (dyed solid), still open (a
-    warning-tinted ring — the Tapestry's own "open"), not cast (a faint dashed
-    ring — a rhythm day nothing was ever placed on), or off-pattern (quiet, no
-    number — outside the rhythm's day mask). No percentages, no streak counts,
-    no calendar view — descriptive dots only, consistent with the Tapestry's
-    ethos.
-  - **The ×N count is scoped to this week onward, not an all-time total.**
-    `currentOrFutureThreads` filters out instances dated before the current
-    week's Monday before the templates are grouped, so an abandoned cast from
-    weeks ago doesn't pad the count forever — a thread that's genuinely stale
-    debt is the Re-warp ritual's problem, not a reason for this number to keep
-    climbing. A cast thread on a *future* week still counts (it's real, upcoming
-    work), and day-less threads always count. A "Counts cover this week onward"
-    hint under each rhythm skein's template list makes the scope visible instead
-    of leaving ×N looking like a lifetime total.
-
-  Design rationale: [`LOOM_RHYTHM_DESIGN.md`](LOOM_RHYTHM_DESIGN.md).
+  Original design rationale (historical, partly superseded):
+  [`LOOM_RHYTHM_DESIGN.md`](LOOM_RHYTHM_DESIGN.md).
 
 ## Two voices (the terminology toggle)
 
@@ -186,63 +137,76 @@ Every SCUMM-flavoured word on screen is an **alias**.
 the default **loom** voice (thread · skein · weave · the distaff · the warp · trace ·
 the Guild) and a **plain** voice (task · project · complete · the backlog · the week ·
 Search · Settings) — and [`lib/lexiconContext.jsx`](src/loom/lib/lexiconContext.jsx)
-exposes `t(key)`. New keys added in this session: `warp`/`Warp`/`warpLabel` (week),
-`searchPlaceholder` → "Trace…", `rhythmsBanner` (plural), `resetBanners` /
-`resetBannersHint` (Settings reset), `rhythmSort` (toolbar label). Re-warp empty text
-now reads: *"Nothing left hanging — the past threads are woven clean."* Nothing about
-behaviour changes with the voice; it's pure wording, chosen in Settings → Vocabulary
-and remembered in the `loom:lexicon` key (with a `storage`-event sync, same as the
-theme). The base SCUMM flavour is the "vanilla"
-default.
+exposes `t(key)`. Nothing about behaviour changes with the voice; it's chosen in
+Settings → Vocabulary and remembered in `loom:lexicon` (with a `storage`-event
+sync, same as the theme).
 
 ## The heatmap (Ivy-Lee, no priority tags)
 
 Within any group threads are sorted by a manual `order`; **position alone** sets
-the colour. The top thread burns ember-red and each below cools through copper,
-gold and sage to slate. The ramp spans the top `HEAT_CAP + 1` threads (Ivy Lee's
-"pick six"); anything past that falls to a cold, undyed grey — so an **overloaded
-day grows a visible grey tail** without any hard task limit ever being enforced.
-All of this is pure and unit-tested in [`src/loom/lib/model.js`](src/loom/lib/model.js)
-(`heatColor`, `dyeAt`, `heatForIndex`).
+the heat. `heatRanks(group)` ranks the group's **open** threads (woven threads
+take no slot, and search or hiding woven never recolours anything);
+`heatVar(rank)` maps a rank to `var(--loom-heat-1…6)` or `var(--loom-heat-tail)`.
+The six colours are defined per theme in [`loom.css`](src/loom/loom.css), each
+≥4.5:1 against its own background, and the edge also narrows from 6 px to 2 px
+with rank, the tail being a dashed hairline — so priority never rests on colour
+alone. Each row also carries a screen-reader "Rank N of M".
 
-Reordering only ever rewrites the moved thread's rank to the **midpoint of its new
-neighbours** (fractional ranks — `rankBetween` / `orderForMove`), so a drag is one
-cheap `Order` write, never a renumber of the whole group. Reorder by dragging the
-grip, or focus it and use ↑/↓.
+Reordering rewrites only the moved thread's rank to the **midpoint of its new
+neighbours** (`moveRanks` / `rankBetween`), one `Order` write. When the gap has
+worn below `MIN_GAP` or two neighbours share a rank, `moveRanks` re-spaces the
+group `ORDER_STEP` apart and returns the extra writes. Reorder by dragging the
+grip, or focus it and use ↑/↓ (keyboard moves use the visible list, so hidden or
+rhythm threads in the same day don't throw the target off).
 
 ## Tactile gestures (the "Clear"-app feel)
 
 Per thread row ([`components/ThreadRow.jsx`](src/loom/components/ThreadRow.jsx)):
 
-- **swipe right → weave** (mark done) · **swipe left → unravel** (delete)
-- tap the **knot** to weave/unweave · tap the **title** to edit inline
-- the row locks to the horizontal axis only once a swipe clearly dominates, so
-  vertical scrolling is never hijacked
-- reassign inline, no modal: a **day mover** (fling a thread along the warp to
-  another day) in the Weekly view, a **skein chip** (pick or type a skein) in the
-  List view
+- **swipe right → weave** · **swipe left → unravel**. On touch the threshold is
+  the larger of 72 px and 40% of the row, and the row shows an armed state, so a
+  sideways scroll between days doesn't trigger either.
+- tap the **knot** (44 px hit area) to weave/unweave · tap the **title** to edit
+- the row locks to the horizontal axis only once a swipe clearly dominates
+- reassign inline: a **day mover** in the Warp, a **skein chip** in Skeins
 
 ## Data: local-first, Notion-backed
 
-Loom is **local-first**. The thread array in React state is what the UI renders and
-mutates instantly (drags, swipes and typing never wait on the network); the active
-client is the backing store, written through in the background. A failed live write
-reverts the optimistic change and surfaces a short toast — nothing is silently lost.
-See [`lib/useLoom.js`](src/loom/lib/useLoom.js).
+The thread array in React state is what the UI renders; the active client is
+written through in the background ([`lib/useLoom.js`](src/loom/lib/useLoom.js)).
 
-Which client is active is decided in [`lib/store.js`](src/loom/lib/store.js):
-
-- **No token → the demo store** — a full offline board in `localStorage`, seeded
-  once from [`lib/fixtures.js`](src/loom/lib/fixtures.js) (which generates threads
-  onto the *current* week so both views are populated).
-- **Token set → live Notion** — the database id defaults to the built-in
-  `DEFAULT_DATABASE_ID` (the owner's live "Loom" database) when the user hasn't
-  set their own, so a token alone is enough. All calls go via the same stateless
-  same-origin proxy (`/api/notion`) every Notion app here uses (BYO token in the
-  `x-notion-token` header; classic Notion-Version 2022-06-28). See
-  [`lib/notionClient.js`](src/loom/lib/notionClient.js). A reorder patches **only**
-  `Order`; a weave patches only `Done` — `patchProps` prunes the payload so a lone
-  field write never clobbers the title.
+- **Demo** (no token) — [`lib/localClient.js`](src/loom/lib/localClient.js), a
+  full board in `localStorage` seeded from `fixtures.js`.
+- **Live** (token) — [`lib/notionClient.js`](src/loom/lib/notionClient.js) via the
+  shared same-origin proxy `/api/notion` (BYO token in `x-notion-token`,
+  Notion-Version 2022-06-28; `2026-03-11` for the trash search only). Every
+  request goes through the shared token bucket in
+  [`src/shared/requestQueue.ts`](src/shared/requestQueue.ts) (~3/s average,
+  retries 429/5xx honouring `Retry-After`, which the proxy forwards). Loading
+  asks only for the last `HISTORY_WEEKS` (13) of dated threads plus every
+  day-less one (`windowFilter`).
+- **Writes** — optimistic. A failure that means "not now" (offline, 429, 5xx,
+  timeout; see [`lib/errors.js`](src/loom/lib/errors.js)) keeps the change in an
+  **outbox** ([`lib/outbox.js`](src/loom/lib/outbox.js), `loom_outbox:<db>`) and
+  replays it when the network returns; a refusal (4xx) reverts **only the fields
+  that write touched**. A create is tracked until it lands: edits made meanwhile
+  are held and sent after it, a delete made meanwhile archives the new page on
+  arrival, and a replayed create first looks for its own row (`findCreated`) so a
+  lost response can't make a duplicate. The last good board is cached
+  (`loom_cache:<db>`) so a live launch offline still opens.
+- **Refresh** — on focus after 60 s away and on `online`. The merge keeps rows
+  that are temporary, pending, in flight or touched in the last `SETTLE_MS`
+  (30 s), so a refresh never undoes what you just did.
+- **Status** — the bottom bar says Demo / Notion / Saving… / Offline · N waiting
+  and opens Settings.
+- **Config sync (optional)** — [`lib/configSync.js`](src/loom/lib/configSync.js).
+  Rhythms, drafts, cast logs and skein order are device-local; pasting a Notion
+  page in Settings → "Settings page" keeps them in one code block on that page.
+  Pulled on load, pushed 1.5 s after a change; the newer `savedAt` wins. No
+  database property changes.
+- **Your data** — Settings exports JSON or CSV
+  ([`lib/portable.js`](src/loom/lib/portable.js)) and, once live, can move the
+  demo threads into Notion (skipping any already there).
 
 ### Restoring from the trash
 
@@ -281,7 +245,7 @@ put rows back. No schema change, no new serverless function.
 ### Notion paperwork (per the "Building an App" playbook)
 
 - **Live database** — the owner's "Loom" DB under Notion's **App Databases** page
-  (data-source id recorded as `DEFAULT_DATABASE_ID` in `store.js`; not a secret).
+  (database id recorded as `DEFAULT_DATABASE_ID` in `store.js`; not a secret — only the owner's integration can open it, so other users must paste their own).
 - **Starter Template** — an empty, de-personalized copy under **Starter
   Templates**, documented as "duplicate this to start" in the guide (Notion's
   own one-click Duplicate).
@@ -318,9 +282,10 @@ after `ds/tokens.css`, so every DS component (Modal, Field, Button) adopts the
 palette with no per-component special-casing. The theme lives in
 [`lib/theme.js`](src/loom/lib/theme.js) + [`lib/themeContext.jsx`](src/loom/lib/themeContext.jsx)
 (one `loom:theme` localStorage key shared with the guide, a `storage`-event sync,
-and a pre-paint FOUC script in `loom-react.html`); the header **◐** button
-cycles it and Settings → Appearance jumps straight to one. The ember→slate
-dyed-thread heat scale is constant across both themes — dye is dye.
+and a pre-paint FOUC script in `loom-react.html`); Settings → Appearance picks
+one (the guide page has its own ◐ toggle on the same key). The ember→slate heat
+ramp keeps its hues in both themes but is tuned per theme for contrast
+(`--loom-heat-*`).
 
 Every "selected/on" pill (a rhythm badge, a day-preset/day chip, a filter icon,
 a Tapestry range tab…) fills solid with `--color-on-accent` text over `--color-accent` — on
@@ -333,27 +298,18 @@ accent (no change), Parchment's is a deeper ochre (`#6b4a10`, ~7.2:1). Every
 solid-fill "on" state in the app uses it now, including the DS primary Button
 in Settings (scoped via an inline CSS-custom-property override, no DS change).
 
-Settings ("The Guild") is reachable from the header **⚙** gear and the bottom bar;
-it holds the Notion connection, the Appearance picker, the **Interface style**
-picker, and the **Vocabulary** toggle (see "Two voices").
+Settings ("The Guild") opens from the bottom bar's ⚙ and its status chip. It
+holds the Notion connection, the optional settings page, Appearance, Vocabulary
+and Your data. Every Loom dialog goes through
+[`components/Modal.jsx`](src/loom/components/Modal.jsx) (the DS Modal plus
+`useBackToClose`, so Android's back gesture closes it).
 
-- **Type:** Cinzel for the ceremonial Guild lettering (the wordmark, section
-  titles, the verbs); Alegreya for thread text (a literary, hand-woven feel);
-  Inter for small UI/meta so numbers and inputs stay crisp.
-- **Interface style — one coordinated pair, top and bottom.** A single choice
-  ([`lib/uiStyle.js`](src/loom/lib/uiStyle.js), `loom:uistyle`, device-remembered,
-  back-compat with the old `loom:barstyle`) drives BOTH the top toolbar
-  ([`components/Toolbar.jsx`](src/loom/components/Toolbar.jsx)), the week nav, and
-  the bottom bar ([`components/VerbBar.jsx`](src/loom/components/VerbBar.jsx)) so
-  they always match:
-  - **slim row** (default) — frosted, edge-to-edge; filters gather into a sunken
-    segmented pill echoing the bottom's view switch.
-  - **floating pill** — detached, blurred, shadowed clusters: a search pill, a
-    filters pill, an actions pill, a week-nav pill, and the bottom pill.
-  - **icon tabs** — one flat translucent strip of glyph+label items top and
-    bottom.
-  All are backdrop-blurred and translucent; the demo/Notion state rides along as a
-  small dot; the old status "sentence line" was dropped when the bar was slimmed.
+- **Type:** Cinzel for the ceremonial lettering (the wordmark, section titles,
+  the views); Alegreya for thread text; Inter for small UI and numbers.
+- **One interface style.** The floating-pill and icon-tab variants and their
+  picker were retired; the toolbar is search + View + Plan + More, the bottom
+  bar is the view switch + status + ⚙. On phones the header is compact and the
+  tagline hidden.
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel
   · the Guild (all aliased to plain planner words by the Vocabulary toggle).
 
@@ -368,6 +324,11 @@ picker, and the **Vocabulary** toggle (see "Two voices").
   `public/cabinet.webmanifest`.
 - `loom-react.html` added to `vite.config.js`'s build inputs.
 - Pure logic covered by `model.test.js`, `notion.test.js`, `notionClient.test.js`,
-  `rhythm.test.js`; the trash by `notionClient.test.js`, `localClient.test.js`,
-  `useLoom.test.jsx` and `components/TrashModal.test.jsx`.
+  `rhythm.test.js`, `drafts.test.js`, `capture.test.js`, `outbox.test.js`,
+  `errors.test.js`, `configSync.test.js`, `portable.test.js`; the write layer by
+  `useLoom.test.jsx`; undo and template edits by `App.test.jsx`; the trash by
+  `notionClient.test.js`, `localClient.test.js`, `useLoom.test.jsx` and
+  `components/TrashModal.test.jsx`. `docs.test.js` fails when the guide or this
+  file names a control that no longer exists.
+- The 2026-12 audit and what it changed: [`LOOM_AUDIT.md`](LOOM_AUDIT.md).
 

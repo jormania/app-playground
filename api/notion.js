@@ -73,6 +73,10 @@ export default async function handler(req, res) {
     })
     const text = await notionRes.text()
     res.status(notionRes.status)
+    // Pass Notion's Retry-After through, so a client pacing its own writes
+    // (src/shared/requestQueue.ts) waits exactly as long as Notion asked.
+    const retryAfter = notionRes.headers?.get?.('retry-after')
+    if (retryAfter) res.setHeader('Retry-After', retryAfter)
     res.setHeader('Content-Type', 'application/json')
     res.send(text || '{}')
   } catch (err) {

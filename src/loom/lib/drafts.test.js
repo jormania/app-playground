@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', localStorageStub)
 
 import {
   loadDrafts, addDraft, updateDraft, removeDraft,
-  isSettledForWeek, settleForWeek, pendingRepeats, resetDraftBanners,
+  isSettledForWeek, settleForWeek, pendingRepeats,
 } from './drafts.js'
 
 beforeEach(() => {
@@ -127,14 +127,5 @@ describe('what the week view is offered', () => {
   it('never offers a non-repeating draft', () => {
     addDraft({ name: 'one-off' })
     expect(pendingRepeats('2026-09-21')).toEqual([])
-  })
-
-  it('brings every offer back when the banners are reset', () => {
-    const repeating = addDraft({ name: 'weekly', repeat: true })
-    settleForWeek(repeating.id, '2026-09-21')
-    resetDraftBanners()
-    expect(pendingRepeats('2026-09-21').map(d => d.id)).toEqual([repeating.id])
-    // Resetting the banners must not delete the drafts themselves.
-    expect(loadDrafts()).toHaveLength(1)
   })
 })

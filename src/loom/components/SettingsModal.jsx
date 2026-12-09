@@ -1,22 +1,20 @@
-import { useState } from 'react'
-import { Modal } from '../../ds/components/Modal'
+import { useMemo, useState } from 'react'
+import { Modal } from './Modal.jsx'
 import { Field } from '../../ds/components/Field'
 import { Button } from '../../ds/components/Button'
 import {
   getToken, getDatabaseId, setToken, setDatabaseId, clearToken, hasCustomDatabase, testConnection,
 } from '../lib/store.js'
-import { resetRhythmBanners } from '../lib/rhythm.js'
-import { resetDraftBanners } from '../lib/drafts.js'
+import { getConfigPage, setConfigPage } from '../lib/configSync.js'
+import { toJson, toCsv, download, readDemoThreads, demoThreadsToMove } from '../lib/portable.js'
+import { dateKey } from '../lib/model.js'
 import { useTheme } from '../lib/themeContext.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
-import { useUiStyle } from '../lib/uiStyleContext.jsx'
 import { PRESETS } from '../lib/theme.js'
-import { UI_STYLES } from '../lib/uiStyle.js'
 import styles from './SettingsModal.module.css'
 
-// The Appearance picker — Loom's two SCUMM palettes as live swatches. The header
-// ◐ button cycles them; this jumps straight to one. Swatch hexes come from
-// PRESETS (a colour preview OF each palette — the one place raw hex is legit
+// The Appearance picker — Loom's two SCUMM palettes as live swatches. Swatch
+// hexes come from PRESETS (a colour preview OF each palette — the one place raw hex is legit
 // outside the theme blocks).
 function ThemePicker({ current, onPick }) {
   return (
@@ -76,14 +74,28 @@ function VoicePicker({ voice, onPick }) {
   )
 }
 
-export default function SettingsModal({ open, onClose, onSaved, mode }) {
+export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState }) {
   const theme = useTheme()
   const lex = useLexicon()
-  const ui = useUiStyle()
   const [token, setTok] = useState(getToken())
   const [db, setDb] = useState(hasCustomDatabase() ? getDatabaseId() : '')
   const [probe, setProbe] = useState({ state: 'idle', msg: '' })
   const [busy, setBusy] = useState(false)
+  const [page, setPage] = useState(getConfigPage())
+  const [moved, setMoved] = useState(null) // count moved from the demo store
+  const toMove = useMemo(
+    () => (open && mode === 'live' ? demoThreadsToMove(readDemoThreads(), threads) : []),
+    [open, mode, threads],
+  )
+  const stamp = dateKey(new Date())
+
+  function moveDemo() {
+    const list = toMove
+    if (!list.length || !addThread) return
+    if (!window.confirm(`Create ${list.length} ${list.length === 1 ? 'thread' : 'threads'} from the demo in your Notion database? Threads already there are skipped.`)) return
+    list.forEach(t => addThread(t))
+    setMoved(list.length)
+  }
 
   async function test() {
     setProbe({ state: 'testing', msg: '' })
@@ -99,6 +111,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode }) {
     setBusy(true)
     setToken(token)
     setDatabaseId(db)
+    setConfigPage(page)
     setBusy(false)
     onSaved()
     onClose()
@@ -142,7 +155,18 @@ export default function SettingsModal({ open, onClose, onSaved, mode }) {
           autoComplete="off"
           spellCheck={false}
           onChange={e => { setDb(e.target.value); setProbe({ state: 'idle', msg: '' }) }}
-          hint="Leave blank to use Loom's built-in default database."
+          hint="Paste the link to your copy of the Starter Template (see the guide). Left blank, Loom uses the built-in database, which only its owner's integration can open."
+        />
+        <Field
+          label="Settings page (optional)"
+          placeholder="a Notion page link, to sync rhythms and drafts"
+          value={page}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={e => setPage(e.target.value)}
+          hint={mode === 'live' && getConfigPage()
+            ? (configState === 'error' ? 'Couldn’t reach the settings page — check it is shared with your integration.' : 'Rhythms, drafts and skein order sync through this page.')
+            : 'Rhythms, drafts and skein order otherwise stay on this device. Share the page with your integration too.'}
         />
 
         {probe.state !== 'idle' && (
@@ -171,28 +195,32 @@ export default function SettingsModal({ open, onClose, onSaved, mode }) {
           </button>
         )}
 
+        {/* ── Your data ── */}
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Your data</h3>
+          <p className={styles.sectionHint}>
+            Download every {lex.t('thread')} on the board. JSON keeps everything, settings included; CSV has the
+            Starter Template’s columns, ready to import into Notion.
+          </p>
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={() => download(`loom-${stamp}.json`, toJson(threads), 'application/json')}>Export JSON</Button>
+            <Button variant="secondary" onClick={() => download(`loom-${stamp}.csv`, toCsv(threads), 'text/csv')}>Export CSV</Button>
+          </div>
+          {mode === 'live' && toMove.length > 0 && moved == null && (
+            <p className={styles.sectionHint}>
+              The demo on this device holds {toMove.length} {toMove.length === 1 ? lex.t('thread') : lex.t('threads')} your
+              Notion board doesn’t.{' '}
+              <button type="button" className={styles.inlineBtn} onClick={moveDemo}>Bring them to Notion</button>
+            </p>
+          )}
+          {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
+        </div>
+
         {/* ── Appearance ── */}
         <div className={styles.section}>
           <h3 className={styles.sectionTitle}>Appearance</h3>
-          <p className={styles.sectionHint}>Two moods — the header ◐ button cycles them, and the guide follows your choice.</p>
+          <p className={styles.sectionHint}>Two moods, Twilight and Parchment. The guide follows your choice.</p>
           <ThemePicker current={theme.themeId} onPick={theme.setTheme} />
-        </div>
-
-        {/* ── Interface style ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Interface style</h3>
-          <p className={styles.sectionHint}>The shape of the top toolbar and bottom bar together. Remembered on this device.</p>
-          <div className={styles.barGrid}>
-            {UI_STYLES.map(o => (
-              <button
-                key={o.id}
-                type="button"
-                className={`${styles.barOpt} ${ui.style === o.id ? styles.barOptOn : ''}`}
-                aria-pressed={ui.style === o.id}
-                onClick={() => ui.setStyle(o.id)}
-              >{o.name}{ui.style === o.id ? ' ✓' : ''}</button>
-            ))}
-          </div>
         </div>
 
         {/* ── Vocabulary ── */}
@@ -203,19 +231,6 @@ export default function SettingsModal({ open, onClose, onSaved, mode }) {
             app over — every feature works exactly the same, only the names change.
           </p>
           <VoicePicker voice={lex.voice} onPick={lex.setVoice} />
-        </div>
-
-        {/* ── Warp banners ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>{lex.t('resetBanners')}</h3>
-          <p className={styles.sectionHint}>{lex.t('resetBannersHint')}</p>
-          <button
-            type="button"
-            className={styles.resetBannersBtn}
-            onClick={() => { resetRhythmBanners(); resetDraftBanners() }}
-          >
-            Reset banners
-          </button>
         </div>
 
         <p className={styles.tribute}>For Bobbin, and for the Guild of Weavers. ✧</p>

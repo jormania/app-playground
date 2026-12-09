@@ -25,15 +25,15 @@ export default function WovenFold({ tasks, onToggle, onDelete, onEdit }) {
       {open && (
         <ul className={styles.list}>
           {tasks.map(thread => (
-            <div key={thread.id} className={styles.slot}>
+            <li key={thread.id} className={styles.slot}>
               <ThreadRow
                 thread={thread}
-                index={99}
+                index={null}
                 onToggle={done => onToggle(thread.id, done)}
                 onDelete={() => onDelete(thread.id)}
                 onEdit={title => onEdit(thread.id, title)}
               />
-            </div>
+            </li>
           ))}
         </ul>
       )}

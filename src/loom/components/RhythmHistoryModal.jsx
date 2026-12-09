@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Modal } from '../../ds/components/Modal'
+import { Modal } from './Modal.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { rhythmLast7Days } from '../lib/model.js'
 import { RhythmIcon } from './icons.jsx'

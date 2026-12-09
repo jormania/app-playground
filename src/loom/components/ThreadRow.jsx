@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { heatColor } from '../lib/model.js'
+import { heatVar, HEAT_CAP } from '../lib/model.js'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { tap } from '../lib/haptics.js'
 import styles from './ThreadRow.module.css'
@@ -18,16 +18,24 @@ import styles from './ThreadRow.module.css'
 const SWIPE_THRESHOLD = 72
 
 export default function ThreadRow({
-  thread, index, onToggle, onDelete, onEdit,
+  thread, index, rankCount, onToggle, onDelete, onEdit,
   onNudge, onDragStart, dragging, assign, hideWeave,
 }) {
   const { t } = useLexicon()
   const [dx, setDx] = useState(0)
+  const [armed, setArmed] = useState(false) // past the threshold: lifting now acts
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(thread.title)
   const gesture = useRef(null)
 
-  const heat = heatColor(index)
+  // `index` is the heat rank (null for a woven thread: no dye).
+  const rank = thread.done ? null : index
+  const heat = heatVar(rank)
+  const tail = rank != null && rank > HEAT_CAP
+  const heatW = rank != null && !tail ? `${6 - Math.min(rank, 4)}px` : undefined
+  const rankText = rank == null ? '' : tail
+    ? `Rank ${rank + 1}${rankCount ? ` of ${rankCount}` : ''}, past the top six.`
+    : `Rank ${rank + 1}${rankCount ? ` of ${rankCount}` : ''}.`
 
   function onBodyPointerDown(e) {
     if (editing) return
@@ -36,7 +44,11 @@ export default function ThreadRow({
     // and the knot / chips / ✂ are taps. Otherwise a leftward grip-drag would cross
     // the swipe-left threshold and unravel the thread mid-move.
     if (e.target.closest('[data-loom-controls]')) return
-    gesture.current = { startX: e.clientX, startY: e.clientY, axis: null, id: e.pointerId }
+    // On touch a swipe must cross 40% of the row, so a sideways flick meant for
+    // the board (changing day) can't weave or unravel a thread by accident.
+    const width = e.currentTarget.offsetWidth || 0
+    const threshold = e.pointerType === 'mouse' ? SWIPE_THRESHOLD : Math.max(SWIPE_THRESHOLD, width * 0.4)
+    gesture.current = { startX: e.clientX, startY: e.clientY, axis: null, id: e.pointerId, threshold }
   }
   function onBodyPointerMove(e) {
     const g = gesture.current
@@ -57,20 +69,23 @@ export default function ThreadRow({
     if (g.axis === 'x') {
       e.preventDefault()
       // A little resistance past the threshold so it feels elastic, not loose.
-      const clamped = Math.abs(mx) > SWIPE_THRESHOLD
-        ? Math.sign(mx) * (SWIPE_THRESHOLD + (Math.abs(mx) - SWIPE_THRESHOLD) * 0.35)
+      const th = g.threshold
+      const clamped = Math.abs(mx) > th
+        ? Math.sign(mx) * (th + (Math.abs(mx) - th) * 0.35)
         : mx
       setDx(clamped)
+      setArmed(Math.abs(mx) > th)
     }
   }
   function onBodyPointerUp(e) {
     const g = gesture.current
     gesture.current = null
-    if (!g || g.axis !== 'x') { setDx(0); return }
+    if (!g || g.axis !== 'x') { setDx(0); setArmed(false); return }
     const mx = e.clientX - g.startX
-    if (!hideWeave && mx > SWIPE_THRESHOLD) { tap(10); onToggle(!thread.done) }
-    else if (mx < -SWIPE_THRESHOLD) { tap([6, 30, 10]); onDelete() }
+    if (!hideWeave && mx > g.threshold) { tap(10); onToggle(!thread.done) }
+    else if (mx < -g.threshold) { tap([6, 30, 10]); onDelete() }
     setDx(0)
+    setArmed(false)
   }
 
   function commitEdit() {
@@ -83,11 +98,11 @@ export default function ThreadRow({
   const revealing = dx > 4 ? 'weave' : dx < -4 ? 'unravel' : null
 
   return (
-    <li
+    <div
       className={`${styles.row} ${thread.done ? styles.woven : ''} ${dragging ? styles.dragging : ''} ${thread.pending ? styles.pending : ''}`}
     >
       {/* Action hints revealed behind the sliding body */}
-      <div className={`${styles.behind} ${revealing ? styles[revealing] : ''}`} aria-hidden="true">
+      <div className={`${styles.behind} ${revealing ? styles[revealing] : ''} ${armed ? styles.armed : ''}`} aria-hidden="true">
         {!hideWeave && <span className={styles.behindWeave}>✧ {t('weave')}</span>}
         <span className={styles.behindUnravel}>{t('unravel')} ✂</span>
       </div>
@@ -98,9 +113,14 @@ export default function ThreadRow({
         onPointerDown={onBodyPointerDown}
         onPointerMove={onBodyPointerMove}
         onPointerUp={onBodyPointerUp}
-        onPointerCancel={() => { gesture.current = null; setDx(0) }}
+        onPointerCancel={() => { gesture.current = null; setDx(0); setArmed(false) }}
       >
-        <span className={styles.heat} style={{ background: heat, boxShadow: `0 0 10px ${heat}` }} aria-hidden="true" />
+        <span
+          className={`${styles.heat} ${tail ? styles.heatTail : ''} ${heat ? '' : styles.heatNone}`}
+          style={heat ? { '--heat': heat, '--heat-w': heatW } : undefined}
+          aria-hidden="true"
+        />
+        {rankText && <span className={styles.srOnly}>{rankText}</span>}
 
         {!hideWeave && (
           <button
@@ -160,6 +180,6 @@ export default function ThreadRow({
           )}
         </div>
       </div>
-    </li>
+    </div>
   )
 }

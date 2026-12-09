@@ -19,29 +19,12 @@
   text-align: center;
   padding: var(--space-lg) 0 var(--space-md);
 }
-.controls {
-  position: absolute;
-  top: var(--space-sm);
-  right: 0;
-  display: flex;
-  gap: var(--space-2xs);
+/* Phones: the wordmark keeps its gold, the tagline steps aside, and the header
+   gives the week ~70 px back (it used 142 of a 740 px screen). */
+@media (max-width: 599px) {
+  .header { padding: var(--space-sm) 0 var(--space-xs); }
+  .tagline { display: none; }
 }
-.iconBtn {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-  color: var(--color-muted);
-  font-size: var(--text-lg);
-  line-height: 1;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease);
-}
-.iconBtn:hover { color: var(--color-accent); border-color: var(--color-border-2); }
-.iconBtn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
 .rule {
   display: flex;
   align-items: center;
@@ -61,7 +44,7 @@
   margin: var(--space-xs) 0 0;
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  font-size: clamp(1.9rem, 7vw, 3rem);
   letter-spacing: 0.22em;
   text-indent: 0.22em; /* balance the trailing letter-spacing */
   color: var(--color-accent);
@@ -115,34 +98,52 @@
 }
 .retry:last-child { background: var(--color-surface-2); color: var(--color-ink); border: 1px solid var(--color-border-2); }
 
-/* ── Toast (failed background write) ────────────────────────────────────────*/
-.toast {
+/* ── Toasts: a stack above the verb bar (undo, background-write messages) ──*/
+.toasts {
   position: fixed;
   left: 50%;
-  bottom: 108px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 40;
-  max-width: min(92vw, 460px);
+  width: min(92vw, 460px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
   background: var(--color-surface);
   border: 1px solid var(--color-danger);
   color: var(--color-ink);
   font-size: var(--text-sm);
-  padding: 10px 16px;
-  border-radius: var(--radius-pill);
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+}
+.toast > span { flex: 1; min-width: 0; }
+.toastClose {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--color-muted);
+  font-size: 20px;
   cursor: pointer;
 }
 
-/* Re-ravel undo — sits just above the verb bar, its own accent edge. */
+/* Re-ravel undo — its own accent edge. */
 .undoToast {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
   border-color: var(--loom-gold-line);
-  cursor: default;
   font-family: var(--loom-thread);
 }
 .undoBtn {
+  flex: none;
+  min-height: 44px;
   border: none;
   background: var(--color-accent-strong);
   color: var(--color-on-accent);
@@ -150,7 +151,7 @@
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 5px 12px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
   cursor: pointer;
 }

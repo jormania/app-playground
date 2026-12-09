@@ -4,15 +4,18 @@
 import { parseNotionId } from './notion.js'
 import { createNotionClient } from './notionClient.js'
 import { createLocalClient } from './localClient.js'
+import { configChanged } from './configSync.js'
 
 const TOKEN_KEY = 'loom_token'
 const DB_KEY = 'loom_database'
 const VIEW_KEY = 'loom_view_prefs'
 
 // The app's built-in default database — the owner's live "Loom" database (see
-// the App Databases Notion page). Used out of the box once a token is set, so a
-// user only needs to paste a token; any user overrides it in Settings with their
-// own copy of the Starter Template. This is a data-source id, not a secret.
+// the App Databases Notion page). Used when a token is saved with the database
+// field blank, which only works for the owner's own integration; everyone else
+// pastes the link to their copy of the Starter Template. This is the classic
+// DATABASE id (the 2022-06-28 endpoints and the trash filter compare against
+// it), not the data-source id, and not a secret.
 export const DEFAULT_DATABASE_ID = '0798789cc792422b9cac6206bee0ff1d'
 
 export function getToken() {
@@ -55,7 +58,6 @@ export function isLive() {
 export const DEFAULT_VIEW_PREFS = {
   view: 'loom',
   showWoven: false,    // the "unwoven only" focus is simply this turned off
-  rhythmSort: false,   // sort rhythm block by skein order instead of heat
   collapseWoven: false, // fold woven threads under a per-group toggle
   skeinOrder: [],      // manual drag order of skeins by name
 }
@@ -67,7 +69,9 @@ export function loadViewPrefs() {
   return { ...DEFAULT_VIEW_PREFS }
 }
 export function saveViewPrefs(prefs) {
+  const before = loadViewPrefs().skeinOrder
   try { localStorage.setItem(VIEW_KEY, JSON.stringify({ ...DEFAULT_VIEW_PREFS, ...prefs })) } catch { /* quota */ }
+  if (JSON.stringify(before) !== JSON.stringify(prefs.skeinOrder || [])) configChanged()
 }
 
 // Settings → "Test connection": build a live client from the typed-but-unsaved

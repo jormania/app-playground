@@ -51,6 +51,17 @@
   --color-scrim: rgba(4, 12, 12, 0.66);
 
   --loom-gold-line: color-mix(in srgb, var(--color-accent) 55%, transparent);
+
+  /* The dye, Ivy-Lee heat ranks 1–6 (ember → slate) and the cold tail. Each is
+     ≥4.5:1 against --color-surface; the tail is deliberately the quietest mark
+     (a dashed hairline, ~2.4:1) so "seventh and below" reads as undyed. */
+  --loom-heat-1: #f06a4c;
+  --loom-heat-2: #ea9a3d;
+  --loom-heat-3: #d9b65c;
+  --loom-heat-4: #93c29b;
+  --loom-heat-5: #84b6bc;
+  --loom-heat-6: #97aab0;
+  --loom-heat-tail: var(--color-border-2);
   --loom-vignette:  radial-gradient(120% 90% at 50% -10%, #16403b 0%, #0b1f1f 55%, #071414 100%);
   --loom-warp-line: rgba(207, 176, 92, 0.030);
   --loom-weft-line: rgba(0, 0, 0, 0.055);
@@ -93,6 +104,17 @@
   --color-scrim: rgba(58, 44, 20, 0.42);
 
   --loom-gold-line: color-mix(in srgb, var(--color-accent) 50%, transparent);
+
+  /* Parchment's own dye: darker, so every rank clears ≥4.7:1 on the paper
+     (the old shared ramp sat at 2.1–2.8:1 here and its tail was the darkest
+     mark on the page). */
+  --loom-heat-1: #b3301b;
+  --loom-heat-2: #9c5410;
+  --loom-heat-3: #7c5d14;
+  --loom-heat-4: #3d6b44;
+  --loom-heat-5: #2c6069;
+  --loom-heat-6: #566a70;
+  --loom-heat-tail: var(--color-border-2);
   --loom-vignette:  radial-gradient(120% 90% at 50% -10%, #f0e4c4 0%, #e7d9b6 55%, #dcca9f 100%);
   --loom-warp-line: rgba(122, 92, 30, 0.05);
   --loom-weft-line: rgba(90, 60, 20, 0.05);

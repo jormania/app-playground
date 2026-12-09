@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', localStorageStub)
 import {
   loadRhythms, addRhythm, removeRhythm, setRhythmDays,
   isRhythm, getRhythmEntry, rhythmSkeinNames, clearAllRhythms,
-  isRhythmSettledForWeek, settleRhythmForWeek, pendingRhythms, resetRhythmBanners,
+  isRhythmSettledForWeek, settleRhythmForWeek, pendingRhythms,
 } from './rhythm.js'
 
 beforeEach(() => {
@@ -118,11 +118,6 @@ describe('rhythm cast log', () => {
     expect(isRhythmSettledForWeek('2026-07-21')).toBe(false)
   })
 
-  it('resetRhythmBanners clears the entire log', () => {
-    settleRhythmForWeek('2026-07-14')
-    resetRhythmBanners()
-    expect(isRhythmSettledForWeek('2026-07-14')).toBe(false)
-  })
 })
 
 describe('pendingRhythms', () => {

@@ -1,0 +1,78 @@
+.wrap { position: relative; flex: 0 0 auto; }
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.button:hover, .button[aria-expanded="true"] { color: var(--color-ink); border-color: var(--color-accent); }
+.button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.button svg { font-size: 1rem; }
+
+.badge, .itemBadge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.itemBadge { margin-left: auto; }
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 230px;
+  max-width: min(320px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+.start { left: 0; right: auto; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--loom-thread);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.item:hover, .item:focus-visible { background: var(--color-surface-2); outline: none; }
+.check { flex: 0 0 18px; color: var(--color-accent); text-align: center; }
+.itemText { display: flex; flex-direction: column; min-width: 0; }
+.hint { font-size: var(--text-xs); color: var(--color-muted); font-style: italic; }
+
+/* Narrow phones: the button shows its icon only (the label stays for screen
+   readers), so search keeps its room. */
+@media (max-width: 400px) {
+  .button { padding: 0 12px; }
+  .button .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

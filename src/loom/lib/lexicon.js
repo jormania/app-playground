@@ -134,12 +134,6 @@ const TERMS = {
     loom: 'Your rhythms are ready. Weave them onto this warp?',
     plain: 'Your routines are ready. Add them to this week?',
   },
-  rhythmSortLabel: { loom: 'Rhythm order', plain: 'Routine order' },
-  resetBanners: { loom: 'Reset warp banners', plain: 'Reset week banners' },
-  resetBannersHint: {
-    loom: 'Brings back the rhythm and draft offers for the current warp if you dismissed them by accident.',
-    plain: 'Brings back the routine and template offers for this week if you dismissed them by accident.',
-  },
 
   // ── Rhythm history (last 7 days) ──
   rhythmHistory: { loom: 'The past seven days', plain: 'Last 7 days' },
@@ -187,9 +181,14 @@ const TERMS = {
     loom: 'Trace threads and skeins',
     plain: 'Search tasks and projects',
   },
-  unwovenOnly: { loom: 'Unwoven only', plain: 'Unfinished only' },
-  rhythmSort: { loom: 'Rhythm order', plain: 'Routine order' },
   foldWoven: { loom: 'Fold woven', plain: 'Fold done' },
+  showWoven: { loom: 'Show woven threads', plain: 'Show done tasks' },
+  foldWovenHint: { loom: 'Tucked under one line per day or skein', plain: 'Tucked under one line per group' },
+  viewMenu: { loom: 'View', plain: 'View' },
+  moreMenu: { loom: 'More', plain: 'More' },
+  planWeek: { loom: 'Plan', plain: 'Plan' },
+  planTitle: { loom: 'Set the warp for the week', plain: 'Plan the week' },
+  planLede: { loom: 'Five minutes, top to bottom: settle last week’s loose ends, cast your rhythms, lay down a draft. Each step is optional.', plain: 'Five minutes, top to bottom: deal with last week’s leftovers, add your routines, apply a template. Each step is optional.' },
   onLoom: { loom: 'on the loom', plain: 'open' },
 
   // ── Empty / status sentences ──
@@ -200,6 +199,7 @@ const TERMS = {
   loadingLoom: { loom: 'Warping the loom…', plain: 'Loading…' },
   spinLoose: { loom: 'Spin a loose thread…', plain: 'Add a task…' },
   addThread: { loom: 'thread', plain: 'task' },
+  captureHint: { loom: '#skein files it · @fri, @tomorrow or @later places it', plain: '#project files it · @fri, @tomorrow or @later schedules it' },
   addUnspun: { loom: 'unspun thread', plain: 'backlog task' },
 
   // ── The Tapestry ──

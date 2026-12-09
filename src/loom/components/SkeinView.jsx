@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ThreadList from './ThreadList.jsx'
 import ThreadRow from './ThreadRow.jsx'
+import Menu from './Menu.jsx'
 import WovenFold from './WovenFold.jsx'
 import QuickAdd from './QuickAdd.jsx'
 import SkeinChip from './SkeinChip.jsx'
@@ -9,8 +10,8 @@ import { useLexicon } from '../lib/lexiconContext.jsx'
 import { tap } from '../lib/haptics.js'
 import { RhythmIcon } from './icons.jsx'
 import {
-  groupBySkein, collectSkeins, orderForNew, orderForMove, sortSkeinGroups, matchesQuery,
-  rhythmTemplateGroups, currentOrFutureThreads, startOfWeek, dateKey,
+  groupBySkein, collectSkeins, orderForNew, moveRanks, sortSkeinGroups, matchesQuery,
+  rhythmTemplateGroups, startOfWeek, dateKey,
 } from '../lib/model.js'
 import styles from './SkeinView.module.css'
 
@@ -30,14 +31,15 @@ export default function SkeinView({
   threads, actions, filters, onSkeinReorder,
   rhythms, rhythmSkeinNames,
   onToggleRhythm, onSetRhythmDays,
-  focusedSkein, onFocusedSkeinClear,
+  focusedSkein, onFocusedSkeinClear, onRenameSkein,
 }) {
   const { t } = useLexicon()
   const weekStartKey = dateKey(startOfWeek(new Date()))
   const skeinOrder = filters.skeinOrder || []
-  const groups = sortSkeinGroups(groupBySkein(threads), 'manual', skeinOrder)
+  const groups = sortSkeinGroups(groupBySkein(threads), skeinOrder)
   const skeins = collectSkeins(threads)
   const [newSkein, setNewSkein] = useState('')
+  const [renaming, setRenaming] = useState(null) // { from, value }
   const sectionRefs = useRef(new Map())
 
   // Pointer-driven skein-section reordering — same technique as ThreadList's
@@ -124,16 +126,37 @@ export default function SkeinView({
 
   function addTo(skein, title) {
     const group = threads.filter(th => (th.skein || null) === (skein || null))
-    actions.addThread({ title, skein: skein || null, day: null, order: orderForNew(group) })
+    actions.capture({ title, skein: skein || null, day: null, order: orderForNew(group) })
   }
 
   function handleDrop({ thread, toMeta, toIndex }) {
     const targetTasks = toMeta.tasks || []
-    const order = orderForMove(targetTasks, thread.id, toIndex ?? targetTasks.length)
+    const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
+    renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetSkein = toMeta.isLoose ? null : toMeta.skein
     const patch = { order }
     if ((thread.skein || null) !== (targetSkein || null)) patch.skein = targetSkein
     actions.patchThread(thread.id, patch)
+  }
+
+  // Skein menu: move one place up or down (the keyboard and small-screen route
+  // that dragging a 16 px handle never was), and rename. Renaming to a name
+  // that already exists merges the two skeins.
+  function moveSkein(name, delta) {
+    const names = nonLooseNames()
+    const i = names.indexOf(name)
+    const j = i + delta
+    if (i < 0 || j < 0 || j >= names.length) return
+    const next = [...names]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onSkeinReorder?.(next)
+  }
+  function commitRename() {
+    const cur = renaming
+    setRenaming(null)
+    const to = (cur?.value || '').trim()
+    if (!cur || !to || to === cur.from) return
+    onRenameSkein?.(cur.from, to)
   }
 
   // Get the rhythm entry for a specific skein, if it is a rhythm.
@@ -226,10 +249,25 @@ export default function SkeinView({
                       title="Drag to reorder"
                     >⠿</button>
                   )}
-                  <h2 className={`${styles.skeinTitle} ${group.isLoose ? styles.loose : ''}`}>
-                    {!group.isLoose && isRhythmSkein && <RhythmIcon className={styles.rhythmBadge} />}
-                    {group.isLoose ? t('loose') : group.skein}
-                  </h2>
+                  {renaming?.from === group.skein ? (
+                    <input
+                      className={styles.renameInput}
+                      value={renaming.value}
+                      autoFocus
+                      aria-label={`Rename ${group.skein}`}
+                      onChange={e => setRenaming({ from: group.skein, value: e.target.value })}
+                      onBlur={commitRename}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') commitRename()
+                        else if (e.key === 'Escape') setRenaming(null)
+                      }}
+                    />
+                  ) : (
+                    <h2 className={`${styles.skeinTitle} ${group.isLoose ? styles.loose : ''}`}>
+                      {!group.isLoose && isRhythmSkein && <RhythmIcon className={styles.rhythmBadge} />}
+                      {group.isLoose ? t('loose') : group.skein}
+                    </h2>
+                  )}
                   <span className={styles.count}>{group.tasks.length}</span>
                   {!group.isLoose && onToggleRhythm && (
                     <button
@@ -239,6 +277,19 @@ export default function SkeinView({
                       aria-pressed={isRhythmSkein}
                       onClick={() => onToggleRhythm(group.skein)}
                     ><RhythmIcon /></button>
+                  )}
+                  {!group.isLoose && (
+                    <Menu
+                      label={`${group.skein} options`}
+                      icon={<span aria-hidden="true">⋯</span>}
+                      buttonClassName={styles.skeinMenuBtn}
+                      items={[
+                        { key: 'rename', label: `Rename ${t('skein')}…`, hint: `A name another ${t('skein')} has merges them`, onSelect: () => setRenaming({ from: group.skein, value: group.skein }) },
+                        { key: 'up', label: 'Move up', onSelect: () => moveSkein(group.skein, -1) },
+                        { key: 'down', label: 'Move down', onSelect: () => moveSkein(group.skein, 1) },
+                        ...(onToggleRhythm ? [{ key: 'rhythm', label: isRhythmSkein ? t('unsetRhythm') : t('setAsRhythm'), onSelect: () => onToggleRhythm(group.skein) }] : []),
+                      ]}
+                    />
                   )}
                 </header>
 
@@ -282,15 +333,15 @@ export default function SkeinView({
                   // One consolidated row per unique cast thread — not one row
                   // per day it's been woven onto. No done-state shown (that's
                   // per-instance and belongs to The Warp); rename/delete act on
-                  // every instance sharing the title at once. The count is
-                  // scoped to this week onward (currentOrFutureThreads) so
+                  // every instance from this week on (never past weeks). The
+                  // scope is rhythmTemplates' — the same one the cast uses — so
                   // stale, never-cleaned-up past-week debt doesn't pad the
                   // number forever — a hint below the list makes that scope
                   // visible instead of leaving "×N" looking like an all-time total.
                   <>
                   <p className={styles.templateScopeHint}>Counts cover this week onward</p>
                   <ul className={styles.templateList}>
-                    {rhythmTemplateGroups(currentOrFutureThreads(main, weekStartKey)).map((tpl, i) => (
+                    {rhythmTemplateGroups(main.filter(th => (th.day ? th.day >= weekStartKey : !th.done))).map((tpl, i) => (
                       <li key={tpl.title} className={styles.templateSlot}>
                         <ThreadRow
                           thread={{ id: `tpl:${group.skein}:${tpl.title}`, title: tpl.title, done: false }}
@@ -313,9 +364,10 @@ export default function SkeinView({
                   <>
                     <ThreadList
                       tasks={main}
+                      heatGroup={group.tasks}
                       containerId={`skein:${group.skein}`}
-                      meta={{ kind: 'skein', skein: group.skein, isLoose: group.isLoose, tasks: main }}
-                      onReorder={(id, target) => actions.reorderWithin(group.tasks, id, target)}
+                      meta={{ kind: 'skein', skein: group.skein, isLoose: group.isLoose, tasks: main, full: group.tasks }}
+                      onReorder={(id, target) => actions.reorderWithin(main, id, target, group.tasks)}
                       onToggle={actions.toggleWoven}
                       onDelete={actions.removeThread}
                       onEdit={(id, title) => actions.patchThread(id, { title })}

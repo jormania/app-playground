@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import ThreadRow from './ThreadRow.jsx'
 import { useDrag } from '../lib/dragContext.jsx'
 import { tap } from '../lib/haptics.js'
-import { rhythmHeatRankFor } from '../lib/model.js'
+import { rhythmHeatRankFor, heatRanks } from '../lib/model.js'
 import styles from './ThreadList.module.css'
 
 // An ordered stack of threads with drag-to-reorder AND cross-column drag. The
@@ -18,8 +18,12 @@ import styles from './ThreadList.module.css'
 // day it's cast to. This only changes the colour ThreadRow paints, never the
 // array position used for reordering (nudge / drag caret keep using the plain
 // index).
-export default function ThreadList({ tasks, containerId, meta, onReorder, onToggle, onDelete, onEdit, renderAssign, rhythmHeatRanks }) {
+// `heatGroup` is the WHOLE group the list belongs to (unfiltered, woven
+// included); heat is each thread's place among that group's open threads, so
+// search and the woven toggles never recolour anything. Defaults to `tasks`.
+export default function ThreadList({ tasks, heatGroup, containerId, meta, onReorder, onToggle, onDelete, onEdit, renderAssign, rhythmHeatRanks }) {
   const drag = useDrag()
+  const ranks = useMemo(() => heatRanks(heatGroup || tasks), [heatGroup, tasks])
   const rowRefs = useRef(new Map())
   const listRef = useRef(null)
 
@@ -67,11 +71,12 @@ export default function ThreadList({ tasks, containerId, meta, onReorder, onTogg
   return (
     <ul className={`${styles.list} ${isTarget ? styles.target : ''}`} ref={listRef}>
       {tasks.map((thread, i) => (
-        <div key={thread.id} ref={el => setRowRef(thread.id, el)} className={styles.slot}>
+        <li key={thread.id} ref={el => setRowRef(thread.id, el)} className={styles.slot}>
           {isTarget && over.index === i && draggingId !== thread.id && <div className={styles.caret} aria-hidden="true" />}
           <ThreadRow
             thread={thread}
-            index={rhythmHeatRanks ? rhythmHeatRankFor(rhythmHeatRanks, thread) : i}
+            index={rhythmHeatRanks ? rhythmHeatRankFor(rhythmHeatRanks, thread) : (ranks.get(thread.id) ?? null)}
+            rankCount={rhythmHeatRanks ? undefined : ranks.size}
             dragging={draggingId === thread.id}
             onToggle={done => onToggle(thread.id, done)}
             onDelete={() => onDelete(thread.id)}
@@ -80,10 +85,10 @@ export default function ThreadList({ tasks, containerId, meta, onReorder, onTogg
             onDragStart={e => startDrag(e, thread)}
             assign={renderAssign ? renderAssign(thread) : null}
           />
-        </div>
+        </li>
       ))}
-      {isTarget && over.index === tasks.length && <div className={styles.caret} aria-hidden="true" />}
-      {isTarget && tasks.length === 0 && <div className={styles.emptyDrop} aria-hidden="true" />}
+      {isTarget && over.index === tasks.length && <li className={`${styles.slot} ${styles.caret}`} aria-hidden="true" />}
+      {isTarget && tasks.length === 0 && <li className={`${styles.slot} ${styles.emptyDrop}`} aria-hidden="true" />}
     </ul>
   )
 }

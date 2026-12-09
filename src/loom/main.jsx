@@ -11,7 +11,6 @@ import './loom.css'
 import { watchInstalled } from '../shared/installFlag'
 import { ThemeProvider } from './lib/themeContext'
 import { LexiconProvider } from './lib/lexiconContext'
-import { UiStyleProvider } from './lib/uiStyleContext'
 import App from './App.jsx'
 
 watchInstalled('loom-react.html')
@@ -28,9 +27,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <LexiconProvider>
-        <UiStyleProvider>
-          <App />
-        </UiStyleProvider>
+        <App />
       </LexiconProvider>
     </ThemeProvider>
   </StrictMode>,

@@ -1,47 +1,20 @@
 import { describe, it, expect } from 'vitest'
 import {
-  dyeAt, heatForIndex, isOverflow, heatColor, HEAT_CAP,
+  isOverflow, HEAT_CAP, heatRanks, heatVar,
   sortByOrder, rankBetween, orderForNew, orderForMove, orderForRestore,
   dateKey, addDays, startOfWeek, weekDays,
   groupBySkein, collectSkeins, groupByWeek, threadStats, LOOSE_SKEIN,
   weekdayIndex, carryThreads, threadsForDraftWeek, draftItemsFromWeek,
-  matchesQuery, topOfGroup, sortSkeinGroups, tapestryStats, weekReview,
-  rhythmThreadsForWeek, splitRhythmThreads, rhythmTemplateGroups,
+  matchesQuery, sortSkeinGroups, tapestryStats, weekReview,
+  rhythmThreadsForWeek, splitRhythmThreads, rhythmTemplateGroups, newThreadsForDraftWeek, rhythmTemplates,
   currentOrFutureThreads, rhythmTemplateHeatRanks, rhythmHeatRankFor,
-  rhythmLast7Days,
+  rhythmLast7Days, moveRanks,
 } from './model.js'
 
-describe('heatmap dye', () => {
-  it('burns hottest (ember) at the top and cools with position', () => {
-    expect(heatForIndex(0)).toBe(1)
-    expect(heatForIndex(HEAT_CAP)).toBe(0)
-    // Monotonic non-increasing.
-    let prev = Infinity
-    for (let i = 0; i <= HEAT_CAP; i++) {
-      const h = heatForIndex(i)
-      expect(h).toBeLessThanOrEqual(prev)
-      prev = h
-    }
-  })
-
-  it('dyeAt returns ember at t=1 and cool slate at t=0', () => {
-    expect(dyeAt(1)).toEqual([214, 69, 47])
-    expect(dyeAt(0)).toEqual([74, 109, 116])
-  })
-
-  it('interpolates between stops', () => {
-    const mid = dyeAt(0.86) // halfway between t=1 and t=0.72
-    // Each channel sits strictly between the ember and copper stops.
-    expect(mid[0]).toBeGreaterThan(214)  // toward copper's higher-ish? red 214→217
-    expect(mid[1]).toBeGreaterThan(69)
-    expect(mid[1]).toBeLessThan(138)
-  })
-
-  it('marks positions past the cap as cold overflow, undyed grey', () => {
+describe('heat overflow', () => {
+  it('marks positions past the cap as the cold tail', () => {
     expect(isOverflow(HEAT_CAP)).toBe(false)
     expect(isOverflow(HEAT_CAP + 1)).toBe(true)
-    expect(heatColor(HEAT_CAP + 1)).toBe('rgb(63, 77, 80)')
-    expect(heatColor(0)).toBe('rgb(214, 69, 47)')
   })
 })
 
@@ -149,11 +122,16 @@ describe('grouping over one array', () => {
     expect(backlog.map(t => t.id)).toEqual(['3'])
   })
 
-  it('groupByWeek sends an off-week dated thread to backlog', () => {
-    const days = weekDays(new Date(2026, 6, 17))
-    const off = [{ id: '9', title: 'z', skein: null, day: '2025-01-01', order: 0, done: false }]
-    const { backlog } = groupByWeek(off, days)
-    expect(backlog.map(t => t.id)).toEqual(['9'])
+  it('groupByWeek keeps other weeks’ dated threads out of the distaff (P0-6)', () => {
+    const days = weekDays(new Date(2026, 11, 9))
+    const { backlog, later } = groupByWeek([
+      { id: 'next', day: '2026-12-17', order: 0 },
+      { id: 'past', day: '2026-11-03', order: 0 },
+      { id: 'woven-next', day: '2026-12-18', order: 0, done: true },
+      { id: 'loose', day: null, order: 0 },
+    ], days)
+    expect(backlog.map(t => t.id)).toEqual(['loose'])
+    expect(later.map(t => t.id)).toEqual(['next'])
   })
 })
 
@@ -220,10 +198,19 @@ describe('drafts', () => {
       { id: '3', title: 'Distaff', skein: null, day: null, order: 20, done: false },
       { id: '4', title: 'Off-week — skip', skein: null, day: '2020-01-01', order: 30, done: false },
     ]
-    const items = draftItemsFromWeek(threads, days)
+    // The distaff is shared by every week: left out unless asked for (P0-8).
+    expect(draftItemsFromWeek(threads, days).map(i => i.title)).toEqual(['Keep'])
+    const items = draftItemsFromWeek(threads, days, { includeDistaff: true })
     expect(items.map(i => i.title)).toEqual(['Keep', 'Distaff'])
     expect(items[0].dayIndex).toBe(0)
     expect(items[1].dayIndex).toBeNull()
+  })
+
+  it('a draft cast skips threads the week already holds (P0-8)', () => {
+    const draft = { items: [{ title: 'Swim', dayIndex: 0 }, { title: 'Read', dayIndex: 1 }, { title: 'Read', dayIndex: 1 }, { title: 'Tidy', dayIndex: null }] }
+    const monday = new Date(2026, 11, 7)
+    const have = [{ id: 'x', title: 'Swim', day: '2026-12-07' }, { id: 'y', title: 'Tidy', day: null }]
+    expect(newThreadsForDraftWeek(draft, monday, have).map(t => `${t.title}@${t.day}`)).toEqual(['Read@2026-12-08'])
   })
 })
 
@@ -236,21 +223,15 @@ describe('search & focus', () => {
     expect(matchesQuery(t, 'garden')).toBe(false)
   })
 
-  it('topOfGroup keeps the hot few (cap + 1)', () => {
-    const tasks = Array.from({ length: 10 }, (_, i) => ({ id: String(i) }))
-    expect(topOfGroup(tasks)).toHaveLength(HEAT_CAP + 1)
-  })
-
-  it('sortSkeinGroups orders by name/size/heat with loose always last', () => {
+  it('sortSkeinGroups keeps the saved order, unknown skeins after, loose always last', () => {
     const groups = [
-      { skein: 'Beta', isLoose: false, tasks: [{ done: false }, { done: false }] },
-      { skein: LOOSE_SKEIN, isLoose: true, tasks: [{ done: false }] },
-      { skein: 'Alpha', isLoose: false, tasks: [{ done: true }] },
+      { skein: 'Beta', isLoose: false, tasks: [] },
+      { skein: LOOSE_SKEIN, isLoose: true, tasks: [] },
+      { skein: 'Alpha', isLoose: false, tasks: [] },
+      { skein: 'Gamma', isLoose: false, tasks: [] },
     ]
-    expect(sortSkeinGroups(groups, 'name').map(g => g.skein)).toEqual(['Alpha', 'Beta', LOOSE_SKEIN])
-    expect(sortSkeinGroups(groups, 'size').map(g => g.skein)).toEqual(['Beta', 'Alpha', LOOSE_SKEIN])
-    expect(sortSkeinGroups(groups, 'heat').map(g => g.skein)).toEqual(['Beta', 'Alpha', LOOSE_SKEIN])
-    expect(sortSkeinGroups(groups, 'manual').map(g => g.skein)).toEqual(['Beta', LOOSE_SKEIN, 'Alpha'])
+    expect(sortSkeinGroups(groups).map(g => g.skein)).toEqual(['Beta', 'Alpha', 'Gamma', LOOSE_SKEIN])
+    expect(sortSkeinGroups(groups, ['Alpha', 'Beta']).map(g => g.skein)).toEqual(['Alpha', 'Beta', 'Gamma', LOOSE_SKEIN])
   })
 })
 
@@ -555,5 +536,114 @@ describe('orderForRestore', () => {
   it('treats loose threads as one group and an empty board as rank 0', () => {
     expect(orderForRestore([{ id: 'a', skein: null, day: null, order: 7 }], { id: 'x', skein: null, day: null })).toBe(1007)
     expect(orderForRestore([], { id: 'x', skein: 'Focus', day: null })).toBe(0)
+  })
+})
+
+describe('LOOM_AUDIT.md regressions', () => {
+  it('M1: a nudge within the visible list lands one place up, not at the top', () => {
+    // The day's visible "rest" list is [A, B, C]; rhythm rows sit above it in the
+    // full column. The view now hands orderForMove the visible list.
+    const rest = [{ id: 'A', order: 2000 }, { id: 'B', order: 3000 }, { id: 'C', order: 4000 }]
+    const o = orderForMove(rest, 'C', 1)
+    const after = sortByOrder(rest.map(t => (t.id === 'C' ? { ...t, order: o } : t))).map(t => t.id)
+    expect(after).toEqual(['A', 'C', 'B'])
+  })
+
+  it('M3: a perfectly woven week still casts the routine next week', () => {
+    const days = weekDays(new Date(2026, 11, 14))
+    const threads = ['2026-12-07', '2026-12-08'].map((d, i) => ({ id: 'x' + i, title: 'Stretch', skein: 'Body', day: d, order: 0, done: true }))
+    const cast = rhythmThreadsForWeek(threads, [{ skeinName: 'Body', days: null }], days, { fromKey: '2026-12-07' })
+    expect(cast).toHaveLength(7)
+  })
+
+  it('rhythmTemplates ignores instances from before this week and woven seeds', () => {
+    const threads = [
+      { id: 'old', title: 'Gone', skein: 'Body', day: '2026-11-02', order: 0, done: false },
+      { id: 'seed', title: 'Retired', skein: 'Body', day: null, order: 0, done: true },
+      { id: 'now', title: 'Stretch', skein: 'Body', day: '2026-12-09', order: 0, done: true },
+    ]
+    expect(rhythmTemplates(threads, 'Body', '2026-12-07').map(t => t.title)).toEqual(['Stretch'])
+  })
+})
+
+describe('heat ranks (§4.1)', () => {
+  const group = [
+    { id: 'a', order: 0, done: true },
+    { id: 'b', order: 1000, done: false },
+    { id: 'c', order: 2000, done: false },
+  ]
+  it('ranks open threads only, in order; woven take no slot', () => {
+    const r = heatRanks(group)
+    expect(r.get('a')).toBeUndefined()
+    expect(r.get('b')).toBe(0)
+    expect(r.get('c')).toBe(1)
+  })
+  it('paints per-theme custom properties, a tail past the cap, nothing when woven', () => {
+    expect(heatVar(0)).toBe('var(--loom-heat-1)')
+    expect(heatVar(HEAT_CAP)).toBe('var(--loom-heat-6)')
+    expect(heatVar(HEAT_CAP + 1)).toBe('var(--loom-heat-tail)')
+    expect(heatVar(null)).toBeNull()
+  })
+})
+
+describe('tapestryStats: routines and weeks', () => {
+  it('splits routines from other work and lists each week’s woven threads', () => {
+    const now = new Date(2026, 11, 9)
+    const threads = [
+      { id: 'r', title: 'Stretch', skein: 'Body', day: '2026-12-07', done: true },
+      { id: 'w', title: 'Ship', skein: 'Work', day: '2026-12-08', done: true },
+      { id: 'o', title: 'Draft', skein: 'Work', day: '2026-12-01', done: false },
+      { id: 'ro', title: 'Stretch', skein: 'Body', day: '2026-12-01', done: false },
+    ]
+    const s = tapestryStats(threads, { weeks: 2, now, routineSkeins: new Set(['Body']) })
+    expect(s.routine).toEqual({ total: 2, woven: 1 })
+    expect(s.work).toEqual({ total: 2, woven: 1 })
+    expect(s.unwovenPast).toBe(1)
+    const thisWeek = s.rows[1]
+    expect(thisWeek).toMatchObject({ woven: 2, total: 2, routineWoven: 1 })
+    expect(thisWeek.wovenThreads.map(t => t.id)).toEqual(['r', 'w'])
+  })
+})
+
+describe('moveRanks (M4: worn-out gaps and tied ranks)', () => {
+  it('is a single write while the gap is healthy', () => {
+    const g = [{ id: 'a', order: 0 }, { id: 'b', order: 1000 }, { id: 'c', order: 2000 }]
+    expect(moveRanks(g, 'c', 1)).toEqual({ order: 500, renumber: [] })
+  })
+
+  it('re-spaces the group when two neighbours share a rank', () => {
+    const g = [{ id: 'a', order: 5 }, { id: 'b', order: 5 }, { id: 'c', order: 9 }]
+    const { order, renumber } = moveRanks(g, 'c', 1)
+    const ranks = new Map(g.map(t => [t.id, t.order]))
+    renumber.forEach(r => ranks.set(r.id, r.order))
+    ranks.set('c', order)
+    const after = [...ranks.entries()].sort((x, y) => x[1] - y[1]).map(([id]) => id)
+    expect(after).toEqual(['a', 'c', 'b'])
+  })
+
+  it('re-spaces once halving has worn the gap below MIN_GAP', () => {
+    const g = [{ id: 'a', order: 1 }, { id: 'b', order: 1 + 1e-9 }, { id: 'x', order: 50 }]
+    const { order, renumber } = moveRanks(g, 'x', 1)
+    expect(renumber.length).toBeGreaterThan(0)
+    const b = renumber.find(r => r.id === 'b')
+    expect(order).toBeGreaterThan(renumber.find(r => r.id === 'a')?.order ?? 0)
+    expect(order).toBeLessThan(b.order)
+  })
+})
+
+describe('moveRanks with hidden threads (final review)', () => {
+  it('re-spaces the whole group, so a hidden woven thread keeps its place', () => {
+    const full = [
+      { id: 'A', order: 0 }, { id: 'B', order: 1000 }, { id: 'C', order: 2000, done: true },
+      { id: 'D', order: 3000 }, { id: 'E', order: 3000 },
+    ]
+    const shown = full.filter(t => !t.done)
+    const { order, renumber } = moveRanks(shown, 'A', 2, full) // between D and E as shown (A itself excluded)
+    const ranks = new Map(full.map(t => [t.id, t.order]))
+    renumber.forEach(r => ranks.set(r.id, r.order))
+    ranks.set('A', order)
+    const after = [...ranks.entries()].sort((x, y) => x[1] - y[1]).map(([id]) => id)
+    expect(after).toEqual(['B', 'C', 'D', 'A', 'E'])
+    expect(new Set(ranks.values()).size).toBe(5)
   })
 })

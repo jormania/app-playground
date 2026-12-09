@@ -135,6 +135,13 @@ describe('what comes back', () => {
     expect(res.body).toBe('{"object":"error","code":"rate_limited"}')
   })
 
+  it('passes Notion\'s Retry-After through, and adds none when Notion sent none', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 429, headers: { 'retry-after': '3' } }))
+    expect((await call({ body: { path: 'search' } })).headers['Retry-After']).toBe('3')
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 200 }))
+    expect((await call({ body: { path: 'search' } })).headers['Retry-After']).toBeUndefined()
+  })
+
   it('turns an empty upstream body into {}', async () => {
     fetchMock.mockImplementation(async () => new Response('', { status: 200 }))
     expect((await call({ body: { path: 'search' } })).body).toBe('{}')

@@ -17,12 +17,15 @@
   transition: border-color var(--duration) var(--ease), color var(--duration) var(--ease);
 }
 .chip:hover { border-color: var(--color-accent); color: var(--color-ink); }
+/* The chip stays small; its hit area is 44 px tall. */
+.chip { position: relative; }
+.chip::after { content: ''; position: absolute; inset: -11px -4px; }
 .skein { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The warp: the week's days as a row of dots to fling a thread onto. */
 .warp { display: flex; gap: 3px; }
 .warpDot {
-  width: 30px; height: 34px;
+  width: 36px; height: 44px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-2);
   color: var(--color-muted);

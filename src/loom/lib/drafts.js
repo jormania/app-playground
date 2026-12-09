@@ -9,6 +9,8 @@
 // A cast log remembers which drafts were already cast or dismissed per week so the
 // offer never nags.
 
+import { configChanged } from './configSync.js'
+
 const DRAFTS_KEY = 'loom_drafts'
 const CAST_LOG_KEY = 'loom_cast_log'
 
@@ -28,6 +30,7 @@ export function loadDrafts() {
 
 function persist(drafts) {
   try { localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts)) } catch { /* quota */ }
+  configChanged()
   return drafts
 }
 
@@ -45,7 +48,17 @@ export function updateDraft(id, patch) {
 }
 
 export function removeDraft(id) {
-  persist(loadDrafts().filter(d => d.id !== id))
+  const drafts = loadDrafts()
+  const index = drafts.findIndex(d => d.id === id)
+  persist(drafts.filter(d => d.id !== id))
+  return index
+}
+
+// Undo of removeDraft: put the same draft back where it was.
+export function restoreDraft(draft, index = -1) {
+  const drafts = loadDrafts().filter(d => d.id !== draft.id)
+  const at = index >= 0 && index <= drafts.length ? index : drafts.length
+  persist([...drafts.slice(0, at), draft, ...drafts.slice(at)])
 }
 
 // ── Cast log: { [weekStartKey]: [draftId, …] } — cast OR dismissed for that week ─
@@ -68,15 +81,11 @@ export function settleForWeek(draftId, weekStartKey) {
   list.add(draftId)
   log[weekStartKey] = [...list]
   try { localStorage.setItem(CAST_LOG_KEY, JSON.stringify(log)) } catch { /* quota */ }
+  configChanged()
 }
 
 // Repeating drafts not yet cast or dismissed for the given week — what the week
 // view may gently offer to re-weave.
 export function pendingRepeats(weekStartKey) {
   return loadDrafts().filter(d => d.repeat && !isSettledForWeek(d.id, weekStartKey))
-}
-
-// Clear the draft cast log so repeating-draft offers re-appear for the current week.
-export function resetDraftBanners() {
-  try { localStorage.removeItem(CAST_LOG_KEY) } catch { /* ignore */ }
 }

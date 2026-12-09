@@ -15,7 +15,7 @@
   min-height: 14px;
 }
 
-.slot { position: relative; }
+.slot { position: relative; list-style: none; }
 
 /* While a cross-column drag hovers this list, warm its ground so the target
    column reads clearly under the finger. */

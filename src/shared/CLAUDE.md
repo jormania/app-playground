@@ -124,6 +124,13 @@ first app's tests prove the move was behaviour-preserving.
   read through a ref so a parent re-render never re-runs the focus. Promoted from
   Wanderlist's Modal and Lightbox; Journal of Delights' Modal and Lightbox use it too.
   Each app keeps its own markup and CSS.
+- [`requestQueue.ts`](requestQueue.ts) — `createRequestQueue()`: serialises Notion
+  calls through a token bucket (burst 12, ~1.6/s, inside the relay's 20-per-10 s and
+  Notion's ~3/s) and retries 429/5xx, honouring `Retry-After` (`retryAfterMs`, or
+  `notionProxy`'s `retryAfter` in seconds). Promoted from Silva (its
+  `lib/requestQueue.ts` re-exports it). **Journal of Delights keeps its own retry in
+  its Notion client**: it retries per call without pacing, and its outbox replay has
+  its own "not now / no" rules; folding it in is not a mechanical change.
 - [`text.ts`](text.ts) — `foldText` (lowercase, diacritics stripped, for search) and
   `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
   `sections.js` re-export them); Journal of Delights' search and entry view use them.

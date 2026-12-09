@@ -1,0 +1,73 @@
+.body { display: flex; flex-direction: column; gap: var(--space-md); }
+.week {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+.lede { margin: 0; font-family: var(--loom-thread); color: var(--color-muted); line-height: var(--leading-body); }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+.num {
+  flex: 0 0 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--loom-gold-line);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+}
+.text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+.detail { margin: 0; font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); }
+
+.act, .actSmall, .done {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.act:hover, .actSmall:hover, .done:hover { background: var(--color-accent-strong-hover); }
+.actSmall { min-height: 36px; padding: 0 12px; }
+.done { align-self: flex-end; }
+
+.drafts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.draft { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; }
+.draftName { flex: 1 1 auto; min-width: 0; font-family: var(--loom-thread); color: var(--color-ink); overflow-wrap: anywhere; }
+.repeat { color: var(--color-accent); }
+
+.link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-family: var(--loom-thread);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}

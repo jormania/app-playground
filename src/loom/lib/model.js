@@ -22,54 +22,32 @@
 // grey tail without any hard limit ever being enforced.
 export const HEAT_CAP = 5
 
-// Stops from hottest (t=1) to coolest (t=0), as [r,g,b] — dyed-thread colours
-// that sit inside Loom's twilight palette: ember → copper → gold → sage → slate.
-const HEAT_STOPS = [
-  { t: 1.0, c: [214, 69, 47] },   // ember red   #d6452f
-  { t: 0.72, c: [217, 138, 43] }, // copper      #d98a2b
-  { t: 0.48, c: [201, 164, 76] }, // gold        #c9a44c
-  { t: 0.24, c: [111, 158, 122] },// sage        #6f9e7a
-  { t: 0.0, c: [74, 109, 116] },  // cool slate  #4a6d74
-]
-// Undyed overflow — the cold tail past the cap.
-const OVERFLOW = [63, 77, 80] // #3f4d50
-
-function lerp(a, b, u) {
-  return Math.round(a + (b - a) * u)
-}
-
-// Interpolate the ramp at t ∈ [0,1], returning [r,g,b].
-export function dyeAt(t) {
-  const clamped = Math.max(0, Math.min(1, t))
-  // Stops are ordered high→low t; find the segment `clamped` falls in.
-  for (let i = 0; i < HEAT_STOPS.length - 1; i++) {
-    const hi = HEAT_STOPS[i]
-    const lo = HEAT_STOPS[i + 1]
-    if (clamped <= hi.t && clamped >= lo.t) {
-      const span = hi.t - lo.t
-      const u = span === 0 ? 0 : (clamped - lo.t) / span
-      return [lerp(lo.c[0], hi.c[0], u), lerp(lo.c[1], hi.c[1], u), lerp(lo.c[2], hi.c[2], u)]
-    }
-  }
-  return HEAT_STOPS[HEAT_STOPS.length - 1].c
-}
-
-// The heat value t for a thread at zero-based `index` within its group. Linear
-// from 1 (top) to 0 at HEAT_CAP; clamped past the cap.
-export function heatForIndex(index, cap = HEAT_CAP) {
-  if (cap <= 0) return 1
-  return Math.max(0, 1 - index / cap)
-}
+// The colours themselves are per-theme CSS custom properties (loom.css,
+// --loom-heat-1..6 and --loom-heat-tail); see heatVar below.
 
 // Is this position in the cold overflow tail (past the cap)?
 export function isOverflow(index, cap = HEAT_CAP) {
   return index > cap
 }
 
-// The CSS colour for a thread's heat edge at `index` within its group.
-export function heatColor(index, cap = HEAT_CAP) {
-  const rgb = isOverflow(index, cap) ? OVERFLOW : dyeAt(heatForIndex(index, cap))
-  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`
+// ── Heat ranks, as the views paint them (LOOM_AUDIT.md §4.1) ───────────────
+// A thread's heat is its place among the OPEN threads of its whole group, in
+// rank order. Not its index on screen: typing in search or hiding woven threads
+// used to recolour everything. Woven threads take no dye and no slot, so a
+// finished thread never pushes open work into the cold tail.
+export function heatRanks(group) {
+  const ranks = new Map()
+  sortByOrder((group || []).filter(t => !t.done)).forEach((t, i) => ranks.set(t.id, i))
+  return ranks
+}
+
+// The paint for a rank: one of six per-theme CSS custom properties (loom.css
+// tunes each ramp to ≥3:1 against its own cloth), the quiet tail past the cap,
+// or nothing for a woven thread (rank null).
+export function heatVar(rank, cap = HEAT_CAP) {
+  if (rank == null) return null
+  if (isOverflow(rank, cap)) return 'var(--loom-heat-tail)'
+  return `var(--loom-heat-${rank + 1})`
 }
 
 // ── Manual ordering (fractional ranks) ──────────────────────────────────────
@@ -127,6 +105,48 @@ export function orderForMove(group, movedId, targetIndex) {
   const before = sorted[targetIndex - 1]
   const after = sorted[targetIndex]
   return rankBetween(before?.order, after?.order)
+}
+
+// orderForMove, plus the repair it sometimes needs (LOOM_AUDIT.md M4). Halving
+// a gap ~50 times exhausts a float, and two threads can share a rank (a cast
+// writes each day's batch from the same base); either way the midpoint stops
+// landing between its neighbours and the drop silently does nothing. When the
+// gap is too small the group is re-spaced ORDER_STEP apart with the moved thread
+// in place, and `renumber` lists every OTHER thread whose rank changed — rare,
+// and a handful of writes when it happens.
+export const MIN_GAP = 1e-6
+//
+// `group` is the list as shown; `full`, when the view hides some of the group
+// (woven threads, search misses), is the whole of it. The drop point is then
+// translated into the full list, so a re-spacing covers every thread and a
+// hidden one never ends up tied with, or jumped by, its neighbours.
+export function moveRanks(group, movedId, targetIndex, full) {
+  if (full && full !== group) {
+    const shown = sortByOrder(group || []).filter(t => t.id !== movedId)
+    const all = sortByOrder(full).filter(t => t.id !== movedId)
+    const anchor = shown[targetIndex]
+    const last = shown[shown.length - 1]
+    let at = anchor ? all.findIndex(t => t.id === anchor.id) : (last ? all.findIndex(t => t.id === last.id) + 1 : all.length)
+    if (at < 0) at = all.length
+    group = full
+    targetIndex = at
+  }
+  const sorted = sortByOrder(group || []).filter(t => t.id !== movedId)
+  const i = Math.max(0, Math.min(targetIndex, sorted.length))
+  const before = sorted[i - 1]
+  const after = sorted[i]
+  const order = rankBetween(before?.order, after?.order)
+  const cramped = before && after && typeof before.order === 'number' && typeof after.order === 'number' &&
+    !(after.order - before.order > MIN_GAP && order > before.order && order < after.order)
+  if (!cramped) return { order, renumber: [] }
+  const renumber = []
+  let next = 0
+  sorted.forEach((t, k) => {
+    if (k === i) next += ORDER_STEP // the moved thread's slot
+    if (t.order !== next) renumber.push({ id: t.id, order: next })
+    next += ORDER_STEP
+  })
+  return { order: i * ORDER_STEP, renumber }
 }
 
 // ── Weeks & day keys ────────────────────────────────────────────────────────
@@ -201,18 +221,25 @@ export function collectSkeins(threads) {
 }
 
 // Weekly view: threads bucketed by day key for the given week's seven days,
-// plus a `backlog` bucket for day-less (or off-week) threads. Each bucket is
-// order-sorted. `days` is the output of weekDays().
+// plus the distaff (`backlog`): threads with NO day. A thread dated in another
+// week belongs to that week, never to this one's distaff — dragging it out of
+// the distaff used to strip its date (LOOM_AUDIT.md P0-6). Open threads dated
+// after this week are counted in `later` so the week can say they exist.
+// Each bucket is order-sorted. `days` is the output of weekDays().
 export function groupByWeek(threads, days) {
   const keys = new Set(days.map(d => d.key))
   const byDay = new Map(days.map(d => [d.key, []]))
   const backlog = []
+  const later = []
+  const lastKey = days.length ? days[days.length - 1].key : ''
   for (const t of threads) {
-    if (t.day && keys.has(t.day)) byDay.get(t.day).push(t)
-    else backlog.push(t)
+    if (!t.day) backlog.push(t)
+    else if (keys.has(t.day)) byDay.get(t.day).push(t)
+    else if (t.day > lastKey && !t.done) later.push(t)
   }
   const columns = days.map(d => ({ ...d, tasks: sortByOrder(byDay.get(d.key)) }))
-  return { columns, backlog: sortByOrder(backlog) }
+  later.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : (a.order ?? 0) - (b.order ?? 0)))
+  return { columns, backlog: sortByOrder(backlog), later }
 }
 
 // ── Counts for the status line ──────────────────────────────────────────────
@@ -259,18 +286,20 @@ export function threadsForDraftWeek(draft, weekStartDate) {
   }))
 }
 
-// Snapshot a week's open threads as draft items (day → day-of-week index, or null
-// for distaff). Woven threads and off-week dates are left out. If `excludeSkein`
-// is set, threads from those skeins are filtered out — used to keep all rhythm
-// threads out of draft snapshots (they're placed by the rhythm, not by drafts).
-// `excludeSkeins` is a Set (or array) of skein names.
-export function draftItemsFromWeek(threads, days, { excludeSkeins } = {}) {
+// Snapshot a week's open threads as draft items (day → day-of-week index).
+// Only threads dated on the week are taken: the distaff is shared by every week,
+// so sweeping it into a draft meant every cast duplicated the whole backlog
+// (LOOM_AUDIT.md P0-8). Pass `includeDistaff: true` to take it deliberately;
+// those items come back with dayIndex null. Woven threads and rhythm skeins
+// (`excludeSkeins`, a Set or array — placed by the rhythm, not by drafts) are
+// left out.
+export function draftItemsFromWeek(threads, days, { excludeSkeins, includeDistaff = false } = {}) {
   const skipSet = excludeSkeins instanceof Set ? excludeSkeins : new Set(excludeSkeins || [])
   const keyToIndex = new Map(days.map((d, i) => [d.key, i]))
   return sortByOrder(threads.filter(t => {
     if (t.done) return false
     if (skipSet.size > 0 && skipSet.has(t.skein)) return false
-    return t.day == null || keyToIndex.has(t.day)
+    return keyToIndex.has(t.day) || (includeDistaff && t.day == null)
   }))
     .map(t => ({
       title: t.title,
@@ -280,6 +309,19 @@ export function draftItemsFromWeek(threads, days, { excludeSkeins } = {}) {
     }))
 }
 
+// A draft's threads for a week, minus any already there (same title on the same
+// day, or in the distaff for a distaff item) — so casting twice, or casting a
+// week that already holds part of the draft, never makes twins.
+export function newThreadsForDraftWeek(draft, weekStartDate, threads) {
+  const have = new Set(threads.map(t => `${t.day || ''}\u0000${t.title}`))
+  return threadsForDraftWeek(draft, weekStartDate).filter(t => {
+    const key = `${t.day || ''}\u0000${t.title}`
+    if (have.has(key)) return false
+    have.add(key)
+    return true
+  })
+}
+
 // ── Rhythm (daily routine) ───────────────────────────────────────────────────
 // Multiple skeins can be flagged as rhythms. Each rhythm entry is { skeinName, days }
 // where `days` is a weekday-index mask (0=Mon…6=Sun, null = all seven days).
@@ -287,20 +329,34 @@ export function draftItemsFromWeek(threads, days, { excludeSkeins } = {}) {
 // threads to create. `splitRhythmThreads` partitions a day's task list into the
 // rhythm block (top) and the rest using a Set of rhythm skein names.
 
+// A rhythm skein's templates: one per title, in rank order. This is the ONE
+// definition, shared by the cast and the Skeins view (LOOM_AUDIT.md P1-2): a
+// title is a template while it has a day-less seed that isn't woven, or any
+// instance dated from `fromKey` (this week's Monday) onward, woven or not. So a
+// perfect week no longer deletes a routine — ticking every instance off is not
+// retiring it — while an instance abandoned weeks ago doesn't revive one that
+// was deleted from this week on.
+export function rhythmTemplates(threads, skeinName, fromKey) {
+  const scoped = threads.filter(t => t.skein === skeinName && (
+    t.day ? (!fromKey || t.day >= fromKey) : !t.done
+  ))
+  const seen = new Set()
+  const out = []
+  for (const t of sortByOrder(scoped)) {
+    if (!seen.has(t.title)) { seen.add(t.title); out.push(t) }
+  }
+  return out
+}
+
 // Build threads to create when casting all rhythms onto a week.
-// `rhythms` is Array<{ skeinName, days }>.
+// `rhythms` is Array<{ skeinName, days }>. `fromKey` is this week's Monday (the
+// real week, not the one being cast onto); it defaults to today's.
 // Returns Array<{ title, skein, day, order, done }> — dup-guarded per skein per day.
-export function rhythmThreadsForWeek(threads, rhythms, days) {
+export function rhythmThreadsForWeek(threads, rhythms, days, { fromKey = dateKey(startOfWeek(new Date())) } = {}) {
   if (!rhythms || rhythms.length === 0) return []
   const result = []
   for (const { skeinName, days: daysMask } of rhythms) {
-    // Canonical templates: unique titles from undone threads in this skein.
-    const canonical = sortByOrder(threads.filter(t => t.skein === skeinName && !t.done))
-    const seen = new Set()
-    const templates = []
-    for (const t of canonical) {
-      if (!seen.has(t.title)) { seen.add(t.title); templates.push(t) }
-    }
+    const templates = rhythmTemplates(threads, skeinName, fromKey)
     if (templates.length === 0) continue
 
     const activeDays = daysMask
@@ -393,7 +449,8 @@ function heatRankKey(skein, title) { return skein + HEAT_RANK_SEP + title }
 export function rhythmTemplateHeatRanks(threads, rhythmSkeinNames, weekStartKey) {
   const ranks = new Map()
   if (!rhythmSkeinNames || rhythmSkeinNames.size === 0) return ranks
-  const scoped = currentOrFutureThreads(threads, weekStartKey)
+  // Same scope as rhythmTemplates (and so the Skeins view's template rows).
+  const scoped = threads.filter(t => (t.day ? t.day >= weekStartKey : !t.done))
   for (const skeinName of rhythmSkeinNames) {
     const templates = rhythmTemplateGroups(scoped.filter(t => t.skein === skeinName))
     templates.forEach((tpl, i) => ranks.set(heatRankKey(skeinName, tpl.title), i))
@@ -456,39 +513,32 @@ export function matchesQuery(thread, query) {
   return `${thread.title || ''} ${thread.skein || ''}`.toLowerCase().includes(q)
 }
 
-// The "hot few" of an order-sorted group — the top HEAT_CAP+1 (Ivy Lee's six).
-export function topOfGroup(tasks, cap = HEAT_CAP) {
-  return tasks.slice(0, cap + 1)
-}
-
-// Skein-group ordering in List view (row order within a group is always manual).
-// 'manual' keeps first-appearance order or respects `skeinOrder` when provided
-// (a saved drag-order array). Loose threads stay last in every mode.
-export function sortSkeinGroups(groups, mode = 'manual', skeinOrder = []) {
-  const openCount = g => g.tasks.filter(t => !t.done).length
+// Skein-group ordering in the Skeins view (row order within a group is always
+// manual): first appearance, or the saved drag order in `skeinOrder`. Loose
+// threads stay last.
+export function sortSkeinGroups(groups, skeinOrder = []) {
   const arr = [...groups]
-  if (mode === 'name') arr.sort((a, b) => (a.isLoose - b.isLoose) || a.skein.localeCompare(b.skein))
-  else if (mode === 'size') arr.sort((a, b) => (a.isLoose - b.isLoose) || (b.tasks.length - a.tasks.length))
-  else if (mode === 'heat') arr.sort((a, b) => (a.isLoose - b.isLoose) || (openCount(b) - openCount(a)))
-  else if (mode === 'manual' && skeinOrder.length > 0) {
-    const pos = new Map(skeinOrder.map((name, i) => [name, i]))
-    arr.sort((a, b) => {
-      if (a.isLoose !== b.isLoose) return a.isLoose - b.isLoose
-      const ai = pos.has(a.skein) ? pos.get(a.skein) : Infinity
-      const bi = pos.has(b.skein) ? pos.get(b.skein) : Infinity
-      return ai - bi
-    })
-  }
+  const pos = new Map(skeinOrder.map((name, i) => [name, i]))
+  arr.sort((a, b) => {
+    if (a.isLoose !== b.isLoose) return a.isLoose - b.isLoose
+    const ai = pos.has(a.skein) ? pos.get(a.skein) : Infinity
+    const bi = pos.has(b.skein) ? pos.get(b.skein) : Infinity
+    return ai - bi
+  })
   return arr
 }
-
 
 // ── The Tapestry (descriptive history — never scored or streaked) ────────────
 // An N-week heatmap over Day+Done: for each day cell, how many threads sit there
 // and how many are woven. Plus completion rate, the hottest skein, the busiest
 // weekday, and what's still unwoven from past weeks — all read across every
 // thread regardless of the week the app is currently showing.
-export function tapestryStats(threads, { weeks = 8, now = new Date() } = {}) {
+// `routineSkeins` (a Set of rhythm skein names) splits the counts into routine
+// and other work: four daily rhythms make 28 threads a week and used to drown
+// everything else (LOOM_AUDIT.md §3.3). Each row also carries `woven` / `total`
+// / `routineWoven` for the weekly bars, and `wovenThreads` for the drill-down.
+export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSkeins } = {}) {
+  const isRoutine = t => !!(routineSkeins && routineSkeins.has && routineSkeins.has(t.skein))
   const thisMonday = startOfWeek(now)
   const firstMonday = addDays(thisMonday, -7 * (weeks - 1))
   const windowStartKey = dateKey(firstMonday)
@@ -503,11 +553,14 @@ export function tapestryStats(threads, { weeks = 8, now = new Date() } = {}) {
       cellByKey.set(cell.key, cell)
       return cell
     })
-    rows.push({ weekStartKey: dateKey(monday), monday, days: dayCells })
+    rows.push({ weekStartKey: dateKey(monday), monday, days: dayCells, woven: 0, total: 0, routineWoven: 0, wovenThreads: [] })
   }
+  const rowByKey = new Map(rows.map(r => [r.weekStartKey, r]))
 
   let total = 0
   let woven = 0
+  const routine = { total: 0, woven: 0 }
+  const work = { total: 0, woven: 0 }
   const bySkein = new Map()
   const byWeekday = new Array(7).fill(0)
   for (const t of threads) {
@@ -516,6 +569,17 @@ export function tapestryStats(threads, { weeks = 8, now = new Date() } = {}) {
     if (t.done) woven++
     const cell = cellByKey.get(t.day)
     if (cell) { cell.total++; if (t.done) cell.woven++ }
+    const bucket = isRoutine(t) ? routine : work
+    bucket.total++; if (t.done) bucket.woven++
+    const row = rowByKey.get(dateKey(startOfWeek(parseDayKey(t.day))))
+    if (row) {
+      row.total++
+      if (t.done) {
+        row.woven++
+        if (isRoutine(t)) row.routineWoven++
+        row.wovenThreads.push(t)
+      }
+    }
     const sk = t.skein || LOOSE_SKEIN
     const rec = bySkein.get(sk) || { skein: sk, total: 0, woven: 0 }
     rec.total++; if (t.done) rec.woven++
@@ -532,7 +596,8 @@ export function tapestryStats(threads, { weeks = 8, now = new Date() } = {}) {
   byWeekday.forEach((n, i) => { if (n > busyMax) { busyMax = n; busyIdx = i } })
 
   const thisMondayKey = dateKey(thisMonday)
-  const unwovenPast = threads.filter(t => t.day && !t.done && t.day < thisMondayKey).length
+  // Open threads from past weeks — routines excluded, as Re-warp excludes them.
+  const unwovenPast = threads.filter(t => t.day && !t.done && t.day < thisMondayKey && !isRoutine(t)).length
   const maxWoven = rows.reduce((m, r) => r.days.reduce((mm, c) => Math.max(mm, c.woven), m), 0)
 
   return {
@@ -545,7 +610,14 @@ export function tapestryStats(threads, { weeks = 8, now = new Date() } = {}) {
     busiestWeekday: busyMax > 0 ? { index: busyIdx, label: WEEKDAY_LABELS[busyIdx], count: busyMax } : null,
     unwovenPast,
     maxWoven,
+    routine,
+    work,
   }
+}
+
+function parseDayKey(key) {
+  const [y, m, d] = String(key).split('-').map(Number)
+  return new Date(y, m - 1, d)
 }
 
 // The lightweight end-of-week review — the no-server version of the Tapestry for

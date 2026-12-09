@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNotionClient, TRASH_VERSION } from './notionClient.js'
+import { createNotionClient, TRASH_VERSION, windowFilter } from './notionClient.js'
 
 // A fake proxy that records calls and echoes a minimal page shape back.
 function fakeFetch(calls) {
@@ -122,5 +122,71 @@ describe('the trash', () => {
     const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl: fakeFetch(calls) })
     await c.restoreThread('p1')
     expect(calls[0]).toMatchObject({ path: 'pages/p1', method: 'PATCH', body: { archived: false } })
+  })
+})
+
+describe('windowed load (LOOM_AUDIT.md P0-9)', () => {
+  it('asks for undated, recent or open threads only', async () => {
+    const calls = []
+    const now = () => new Date(2026, 11, 9) // Wed 9 Dec 2026
+    const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl: fakeFetch(calls), now })
+    await c.listThreads()
+    expect(calls[0].body.filter).toEqual(windowFilter(now()))
+    const or = calls[0].body.filter.or
+    expect(or).toContainEqual({ property: 'Day', date: { is_empty: true } })
+    expect(or).toContainEqual({ property: 'Done', checkbox: { equals: false } })
+    // 13 weeks back from Monday 7 Dec 2026
+    expect(or).toContainEqual({ property: 'Day', date: { on_or_after: '2026-09-07' } })
+  })
+
+  it('still follows pagination', async () => {
+    const calls = []
+    let n = 0
+    const fetchImpl = async (token, path, method, body) => {
+      calls.push(body)
+      n += 1
+      return n === 1
+        ? { results: [{ id: 'p1', properties: {} }], has_more: true, next_cursor: 'c2' }
+        : { results: [{ id: 'p2', properties: {} }], has_more: false }
+    }
+    const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl })
+    const list = await c.listThreads()
+    expect(list.map(t => t.id)).toEqual(['p1', 'p2'])
+    expect(calls[1].start_cursor).toBe('c2')
+    expect(calls[1].filter).toBeDefined()
+  })
+})
+
+describe('pacing', () => {
+  it('routes every call through the queue it is given', async () => {
+    const seen = []
+    const enqueue = task => { seen.push(task); return task() }
+    const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl: fakeFetch([]), enqueue })
+    await c.createThread({ title: 'a' })
+    await c.updateThread('p1', { done: true })
+    await c.removeThread('p1')
+    expect(seen).toHaveLength(3)
+  })
+})
+
+describe('findCreated', () => {
+  it('queries by exact title, day and creation time', async () => {
+    const calls = []
+    const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl: fakeFetch(calls) })
+    const hit = await c.findCreated({ title: 'Swim', day: '2026-12-09', since: '2026-12-09T08:00:00.000Z' })
+    expect(hit).toMatchObject({ id: 'p1' })
+    expect(calls[0].body.filter.and).toEqual([
+      { property: 'Name', title: { equals: 'Swim' } },
+      { property: 'Day', date: { equals: '2026-12-09' } },
+      { timestamp: 'created_time', created_time: { on_or_after: '2026-12-09T08:00:00.000Z' } },
+    ])
+  })
+
+  it('returns null when nothing matches; an undated thread asks for an empty Day', async () => {
+    const calls = []
+    const fetchImpl = async (t, path, m, body) => { calls.push(body); return { results: [] } }
+    const c = createNotionClient('tok', { databaseId: 'db1', fetchImpl })
+    expect(await c.findCreated({ title: 'x', day: null })).toBeNull()
+    expect(calls[0].filter.and[1]).toEqual({ property: 'Day', date: { is_empty: true } })
   })
 })

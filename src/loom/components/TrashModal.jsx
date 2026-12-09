@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Modal } from '../../ds/components/Modal'
+import { Modal } from './Modal.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { orderForRestore } from '../lib/model.js'
 import styles from './TrashModal.module.css'

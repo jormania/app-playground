@@ -1,3 +1,10 @@
+> **Historical design note (2026-12).** This is the original proposal. Where it
+> and the app disagree, [`LOOM.md`](LOOM.md) and the code win. Superseded in
+> particular: missed rhythm threads are **not** carried forward by Re-warp; the
+> "Rhythm order" toggle and "Reset warp banners" were removed; template edits
+> apply from the current week on, never to past weeks; rhythms are set from the
+> skein's ⋯ menu.
+
 # The Rhythm — Daily Routines for Loom
 
 > *A rhythm is a pattern the loom already knows — threads it places on the warp

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Modal } from '../../ds/components/Modal'
+import { Modal } from './Modal.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { orderForNew } from '../lib/model.js'
 import { tap } from '../lib/haptics.js'
@@ -15,6 +15,13 @@ export default function RewarpRitual({ open, carried, threads, days, actions, on
   // the list under the finger.
   const queue = useMemo(() => carried, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0)
+  // Each opening starts from the first thread (LOOM_AUDIT.md P1-5): the queue is
+  // re-frozen on open, so an index kept from last time pointed past it.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setI(0)
+  }
 
   const current = queue[i]
   const done = i >= queue.length
@@ -41,12 +48,18 @@ export default function RewarpRitual({ open, carried, threads, days, actions, on
     setI(queue.length)
   }
   function restToWeekday() {
+    // Ranks are taken one after another per day, so a batch placing three
+    // threads on Tuesday stacks them in order rather than giving all three the
+    // same rank.
+    const placed = new Map()
     for (let k = i; k < queue.length; k++) {
       const th = queue[k]
       const wd = weekdayFor(th.day)
       const day = days[wd].key
-      const group = threads.filter(x => x.day === day)
-      actions.patchThread(th.id, { day, order: orderForNew(group) })
+      const group = [...threads.filter(x => x.day === day && x.id !== th.id), ...(placed.get(day) || [])]
+      const order = orderForNew(group)
+      placed.set(day, [...(placed.get(day) || []), { id: th.id, order }])
+      actions.patchThread(th.id, { day, order })
     }
     setI(queue.length)
   }

@@ -5,6 +5,16 @@ const CACHE = 'loom-cache-v1';
 // Cache Storage is origin-wide and every app here shares one origin: activate only
 // ever deletes this worker's own older caches, never another app's.
 const CACHE_PREFIX = 'loom-cache-';
+// Every deploy brings new hashed filenames; without a cap the old ones would pile
+// up for ever. Keys come back in insertion order, so trimming from the front drops
+// the oldest copies first.
+const MAX_ENTRIES = 80;
+function trim(cache) {
+  return cache.keys().then(function (keys) {
+    var extra = keys.length - MAX_ENTRIES;
+    return Promise.all(keys.slice(0, Math.max(0, extra)).map(function (k) { return cache.delete(k); }));
+  });
+}
 
 self.addEventListener('install', function () {
   self.skipWaiting();
@@ -50,7 +60,7 @@ self.addEventListener('fetch', function (e) {
     caches.open(CACHE).then(function (cache) {
       return cache.match(req).then(function (cached) {
         var network = fetch(req).then(function (res) {
-          if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
+          if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone()).then(function () { return trim(cache); });
           return res;
         }).catch(function () { return cached; });
         return cached || network;

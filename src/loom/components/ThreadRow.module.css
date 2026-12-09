@@ -26,6 +26,10 @@
 .behind.weave .behindWeave { opacity: 1; }
 .behind.unravel { background: color-mix(in srgb, var(--color-danger) 18%, transparent); }
 .behind.unravel .behindUnravel { opacity: 1; }
+/* Past the threshold: lifting the finger now acts. Said in colour and weight. */
+.behind.armed.weave { background: color-mix(in srgb, var(--color-success) 38%, transparent); }
+.behind.armed.unravel { background: color-mix(in srgb, var(--color-danger) 38%, transparent); }
+.behind.armed span { font-weight: 700; }
 
 .body {
   position: relative;
@@ -44,13 +48,30 @@
   user-select: none;
 }
 
-/* The dyed thread edge — colour set inline from the heatmap. */
+/* The dyed thread edge. Colour AND width carry the rank, so heat never rests on
+   colour alone: rank 1 is a 6 px ember bar, stepping down to 2 px at rank 6;
+   the tail past the cap is a dashed hairline; a woven thread has none. */
 .heat {
   flex: 0 0 auto;
-  width: 5px;
+  width: var(--heat-w, 5px);
   align-self: stretch;
   margin: 4px 0;
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--heat);
+}
+.heatTail {
+  background: none;
+  width: 0;
+  margin-right: 4px;
+  border-right: 1px dashed var(--heat);
+  border-radius: 0;
+}
+.heatNone { background: none; }
+:root[data-theme="dark"] .heat:not(.heatTail):not(.heatNone) { box-shadow: 0 0 8px color-mix(in srgb, var(--heat) 55%, transparent); }
+
+.srOnly {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
 .knot {
@@ -68,6 +89,9 @@
   transition: border-color var(--duration) var(--ease), background var(--duration) var(--ease);
 }
 .knot:hover { border-color: var(--color-accent); }
+/* The ring stays 22 px; its hit area is 44 × 44 (WCAG 2.5.8 / iOS HIG). */
+.knot { position: relative; }
+.knot::after { content: ''; position: absolute; inset: -11px; }
 .knotDot {
   width: 9px; height: 9px;
   border-radius: var(--radius-pill);
@@ -128,7 +152,9 @@
   cursor: pointer;
   /* Tight horizontally: in a narrow day column every pixel here comes straight
      out of the thread's title. */
-  padding: 6px 4px;
+  padding: 0 4px;
+  min-width: 32px;
+  min-height: 44px;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   line-height: 1;
@@ -160,3 +186,32 @@
   box-shadow: var(--shadow-md);
 }
 .pending .body { opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .body, .knot, .knotDot, .unravel, .grip { transition: none; }
+}
+
+/* Wide screens with a pointer: the week shows all seven days, so a day column
+   is ~180 px and the row's controls would leave the title a letter or two.
+   There they float over the row's end on hover or keyboard focus instead of
+   taking a share of its width; the title gets the whole row. Touch screens and
+   narrower layouts keep them inline. */
+@media (hover: hover) and (min-width: 1200px) {
+  .trailing {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0 2px;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration) var(--ease);
+  }
+  .row:hover .trailing, .body:focus-within .trailing, .dragging .trailing { opacity: 1; pointer-events: auto; }
+  .unravel { opacity: 1; }
+  .title { padding-right: 6px; }
+}

@@ -13,6 +13,13 @@ function fakeClock() {
   }
 }
 
+describe('backoffMs reads notionProxy\'s seconds too', () => {
+  it('converts retryAfter seconds to ms, preferring an explicit retryAfterMs', () => {
+    expect(backoffMs({ status: 429, retryAfter: 2 }, 1)).toBe(2000)
+    expect(backoffMs({ status: 429, retryAfter: 2, retryAfterMs: 500 }, 1)).toBe(500)
+  })
+})
+
 describe('isRetryable', () => {
   it('retries the rate limiter and transient server failures', () => {
     expect(isRetryable({ status: 429 })).toBe(true)

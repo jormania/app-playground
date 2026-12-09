@@ -1,5 +1,6 @@
 .form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
   padding: 4px var(--space-xs) 4px var(--space-sm);
@@ -51,3 +52,11 @@
 
 .compact { padding-left: var(--space-xs); }
 .compact .input { font-size: 0.95rem; }
+
+.hint {
+  flex: 1 0 100%;
+  padding: 0 0 4px 1.4em;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}

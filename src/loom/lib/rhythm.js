@@ -8,6 +8,8 @@
 // Cast log: one settlement key per week covers all rhythms together (one banner, one
 // dismiss — consistent with the repeating-drafts pattern).
 
+import { configChanged } from './configSync.js'
+
 const RHYTHMS_KEY   = 'loom_rhythm_skeins'   // the new array key
 const LEGACY_KEY    = 'loom_rhythm_skein'     // single-entry compat
 const CAST_LOG_KEY  = 'loom_rhythm_cast_log'
@@ -45,6 +47,7 @@ export function loadRhythms() {
 
 function saveRhythms(list) {
   try { localStorage.setItem(RHYTHMS_KEY, JSON.stringify(list)) } catch { /* quota */ }
+  configChanged()
 }
 
 // Add or update a rhythm entry for a skein. Days = null means every day.
@@ -86,6 +89,7 @@ export function rhythmSkeinNames() {
 // Clear all rhythms.
 export function clearAllRhythms() {
   try { localStorage.removeItem(RHYTHMS_KEY) } catch { /* ignore */ }
+  configChanged()
 }
 
 // ── Cast log: has the rhythm been cast or dismissed for a given week? ─────────
@@ -106,11 +110,7 @@ export function settleRhythmForWeek(weekStartKey) {
   const log = loadCastLog()
   log[weekStartKey] = true
   try { localStorage.setItem(CAST_LOG_KEY, JSON.stringify(log)) } catch { /* quota */ }
-}
-
-// Clear the entire cast log so the rhythm offer re-appears for the current week.
-export function resetRhythmBanners() {
-  try { localStorage.removeItem(CAST_LOG_KEY) } catch { /* ignore */ }
+  configChanged()
 }
 
 // Returns the unsettled rhythms for the given week (array), or [] if all settled.
