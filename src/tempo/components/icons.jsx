@@ -52,6 +52,16 @@ export function IconSkipForward(props) {
   )
 }
 
+// Back — Skip's mirror image.
+export function IconSkipBack(props) {
+  return (
+    <svg {...base} {...props} fill="currentColor" stroke="none" aria-hidden>
+      <path d="M21 6l-8 6 8 6V6Z" />
+      <path d="M12 6l-8 6 8 6V6Z" />
+    </svg>
+  )
+}
+
 // Exit — a door frame with an arrow stepping out through it (the universal
 // exit-sign shape), not a raw "X" — reads as "leave", not "delete/error".
 // Stays a line mark (a compound shape like this doesn't read well solid at

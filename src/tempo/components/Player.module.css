@@ -7,43 +7,171 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-lg);
-  padding: var(--space-lg);
+  padding: max(var(--space-lg), env(safe-area-inset-top)) max(var(--space-lg), env(safe-area-inset-right))
+    max(var(--space-lg), env(safe-area-inset-bottom)) max(var(--space-lg), env(safe-area-inset-left));
 }
 
 .gear {
   position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
+  top: max(var(--space-md), env(safe-area-inset-top));
+  right: max(var(--space-md), env(safe-area-inset-right));
 }
 
-.segmentLabel {
+/* More time on this step: opposite the gear, out of the controls' way, since
+   it's an occasional tap, not a rhythm one. */
+.addTime {
+  position: absolute !important;
+  top: max(var(--space-md), env(safe-area-inset-top));
+  left: max(var(--space-md), env(safe-area-inset-left));
+  min-height: 44px;
+  min-width: 64px;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--color-border) !important;
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ring plus the two quiet lines under it. A unit, so landscape can put it
+   beside the controls. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3xs);
+  text-align: center;
+}
+
+/* Reserves its line even when empty, so pausing doesn't shift the clock. */
+.stateLabel {
   font-family: var(--font-sans);
-  font-size: var(--text-xl);
+  font-size: var(--text-xs);
+  font-size: clamp(0.75rem, 4.5cqi, 1rem);
   font-weight: var(--weight-bold);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   color: var(--color-ink);
   margin: 0;
-  max-width: 14rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Inside the ring, sized in cqi (percent of the ring's width; the ring is a
+   size container), so text scales with the circle. The vw values before
+   each are a fallback for browsers without container units. */
+.segmentLabel {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-size: clamp(1.125rem, 8cqi, 2.5rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  /* The tracking adds space after the last letter too; pull it back so the
+     word sits centred. */
+  margin: 0 -0.14em 0 0;
+  color: var(--color-ink);
+  line-height: 1.1;
+  max-width: 70cqi;
   overflow-wrap: break-word;
 }
 
+/* The number you read from across the room: heavy, tabular, and as large as
+   the ring's face allows for its length (set by data-len from the Player). */
 .countdown {
-  font-family: var(--font-mono);
-  font-size: clamp(2.75rem, 8vw, 4.5rem);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-size: 28cqi;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  /* A deep shade of the step's own colour (the ring sets --tint): darker and
+     higher-contrast than the body ink, and it changes with the step, so the
+     number itself says Move / Rest / Breathe. Lightened in dark mode. */
   color: var(--color-ink);
-  line-height: 1;
+  color: color-mix(in srgb, var(--tint) 52%, #0b1016);
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums lining-nums;
+  margin: 1.5cqi 0 0;
+}
+
+:global(html[data-theme='dark']) .countdown {
+  color: color-mix(in srgb, var(--tint) 45%, #ffffff);
+}
+
+.countdown[data-len='1'],
+.countdown[data-len='2'] {
+  font-size: 5.5rem;
+  font-size: 40cqi;
+}
+
+.countdown[data-len='5'] {
+  font-size: 3.25rem;
+  font-size: 23cqi;
+}
+
+.countdown[data-len='7'] {
+  font-size: 2.5rem;
+  font-size: 17cqi;
+}
+
+/* Each of the last few seconds lands with a small beat. */
+@keyframes beat {
+  0% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.beat {
+  animation: beat 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beat {
+    animation: none;
+  }
+}
+
+.next {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.next strong {
+  font-weight: var(--weight-bold);
+}
+
+/* Secondary to the clock and to "Next", so it no longer competes with either. */
+.progress {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
   font-variant-numeric: tabular-nums;
   margin: 0;
 }
 
-.progress {
+.resumedNote {
   font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--color-ink);
-  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-link);
+  margin: 0 0 var(--space-2xs);
 }
 
 /* Big tap-anywhere boxes, not slim buttons — built for a thumb that's moving,
@@ -53,7 +181,7 @@
    generous margin for error, not just a small label to aim for. */
 .controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-sm);
   width: 100%;
   max-width: 30rem;
@@ -98,40 +226,48 @@
   line-height: 1;
 }
 
-/* Phone-in-landscape: the ring alone shrinks via CountdownRing's own vh
-   clamp, but padding/gaps/box height also need to give ground or the
-   Pause/Skip/Exit boxes still end up below the fold. */
-@media (max-height: 480px) {
+/* Short screens (a phone on its side): ring and text on the left, the
+   controls on the right, so nothing ends up below the fold. The controls keep
+   their icons and stay large; there is room for both side by side. */
+@media (orientation: landscape) and (max-height: 540px) {
   .page {
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-lg);
+    flex-direction: row;
+    gap: var(--space-xl);
+    padding-top: max(var(--space-sm), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
+  }
+
+  .stage {
+    gap: var(--space-2xs);
+  }
+
+  .controls {
+    max-width: 22rem;
   }
 
   .primaryControl {
-    height: 64px !important;
+    height: 112px !important;
   }
 
   .secondaryControl {
-    height: 56px !important;
+    height: 88px !important;
   }
 
-  /* No headroom for icon + label stacked in a 56–64px box here — the label
-     alone still reads fine, so the icon drops rather than getting crushed. */
-  .controlIcon {
-    display: none;
+  .next {
+    font-size: var(--text-base);
   }
 
-  .segmentLabel {
-    font-size: var(--text-lg);
+  .done {
+    gap: var(--space-sm);
   }
+}
 
-  .countdown {
-    font-size: clamp(2rem, 6vw, 3rem);
-  }
-
-  .progress {
-    font-size: var(--text-lg);
-  }
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+  width: 100%;
 }
 
 .doneTitle {
@@ -151,59 +287,7 @@
   max-width: 20rem;
 }
 
-.settingsGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.settingsRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  color: var(--color-ink);
-}
-
-.settingsLabel {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-  margin: 0 0 var(--space-2xs);
-}
-
-.settingsHint {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-faint);
-  margin: var(--space-2xs) 0 0 var(--space-lg);
-}
-
-/* Same hint style, but flush left — for a hint under a label + control
-   (no checkbox to align the indent with), e.g. the heads-up tick row. */
-.settingsHintFlush {
-  margin-left: 0;
-}
-
-/* Dims a row whose control is disabled (e.g. muted by Silent mode) — the
-   underlying preference is untouched, just not in effect right now. */
-.settingsRowDisabled {
-  opacity: 0.5;
-}
-
-.subControl {
-  margin-top: var(--space-xs);
-  padding-left: var(--space-lg);
-}
-
-.previewButton {
-  margin-top: var(--space-2xs);
-}
-
-.guideLink {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--color-link);
+/* The done screen has two controls, not three. */
+.done .controls {
+  grid-template-columns: 1fr 1fr;
 }

@@ -1,0 +1,64 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.group + .group {
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.groupTitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  margin: 0 0 var(--space-2xs);
+}
+
+.hint {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* A setting that is kept but not in effect (Sound is off): the stored value
+   is untouched, it just reads as inactive. */
+.dimmed {
+  opacity: 0.5;
+}
+
+.sub {
+  margin-top: var(--space-2xs);
+}
+
+.preview {
+  margin-top: var(--space-2xs);
+  margin-left: calc(-1 * var(--space-sm));
+}
+
+.guideLink {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-link);
+  margin-top: var(--space-2xs);
+}

@@ -161,29 +161,28 @@ describe('marking what was heard', () => {
     const button = await screen.findByRole('radio', { name: 'Heard' }, { timeout: 4000 })
     fireEvent.click(button)
     fireEvent.click(button)
-    await screen.findByRole('link', { name: /^(Play next|Next):/ })
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Heard' }).getAttribute('aria-checked')).toBe('true'))
     expect((await repo.events.all()).filter((e) => e.kind === 'heard')).toHaveLength(1)
   }, 15000)
 
-  it('a work already heard opens on "Your listening · Heard" and the way on, and a second tap on Heard records nothing', async () => {
+  it('a work already heard opens on "Your listening · Heard", with no way on but the programme, and a second tap on Heard records nothing', async () => {
     const repo = new Repo(memoryStore())
     const p = await chosenWeek(repo, plain())
     const item = p.sections[0].items[0]
     window.location.hash = `#/listen/${p.id}/${item.id}`
     const first = render(<App repo={repo} curator={plain()} />)
     fireEvent.click(await screen.findByRole('radio', { name: 'Heard' }, { timeout: 4000 }))
-    await screen.findByRole('link', { name: /^(Play next|Next):/ })
-    // The way back under "Play next" is the same link as at the top of the screen.
-    const back = screen.getAllByRole('link', { name: `← ${p.title}` })
-    expect(back).toHaveLength(2)
-    expect(back[0].getAttribute('href')).toBe(back[1].getAttribute('href'))
-    expect(screen.queryByText('Back to the programme')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Heard' }).getAttribute('aria-checked')).toBe('true'))
+    // The way on is the programme's, as in a printed one: one link back, at the top, and nothing to the next work.
+    expect(screen.getAllByRole('link', { name: `← ${p.title}` })).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: /^(Play next|Next):/ })).toBeNull()
+    expect(screen.queryByText(/That was the last work/)).toBeNull()
     first.unmount()
 
     // Coming back to it later: the row says Heard, and tapping Heard again is a no-op.
     render(<App repo={repo} curator={plain()} />)
-    await screen.findByRole('link', { name: /^(Play next|Next):/ }, { timeout: 4000 })
-    const row = screen.getByRole('region', { name: /^Your listening/ })
+    const row = await screen.findByRole('region', { name: /^Your listening/ }, { timeout: 4000 })
+    await waitFor(() => expect(row.querySelector('summary')?.textContent).toBe('Your listeningHeard'))
     expect(row.querySelector('summary')?.textContent).toBe('Your listeningHeard')
     fireEvent.click(screen.getByRole('radio', { name: 'Heard' }))
     expect((await repo.events.all()).filter((e) => e.kind === 'heard')).toHaveLength(1)
@@ -413,7 +412,7 @@ describe('batch two: memory you can act on (23 October 2026)', () => {
 })
 
 describe('batch three: finding your place, and the hall (23 October 2026)', () => {
-  it('the running order marks the next work once something is heard, and leads down to Where next', async () => {
+  it('the running order marks the next work once something is heard, with no shortcut down to Where next', async () => {
     const repo = new Repo(memoryStore())
     const p = await chosenWeek(repo, plain())
     const [first] = p.sections.flatMap((x) => x.items)
@@ -425,7 +424,10 @@ describe('batch three: finding your place, and the hall (23 October 2026)', () =
     expect(rows[0].textContent).toContain('heard')
     expect(rows[1].textContent).toContain('next')
     expect(rows.slice(2).every((r) => !r.textContent?.includes('next'))).toBe(true)
-    expect(screen.getByRole('button', { name: 'Where next ↓' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Where next ↓' })).toBeNull()
+    // Between works the page is read down, as a printed programme is: no previous / next jumps, no way in at a work's foot.
+    expect(screen.queryByRole('navigation', { name: /^Between works/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^(Begin|Back to) listening/ })).toBeNull()
   }, 15000)
 
   it('Concerts lists what’s on in Bucharest with music already heard here', async () => {

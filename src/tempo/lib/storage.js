@@ -79,3 +79,22 @@ export function saveActiveSession(session) {
 export function clearActiveSession() {
   remove('active')
 }
+
+// ── Custom routines: [{ id, name, steps, repeat }] and which one is open ─────
+// `config:custom` (above) predates these and is still written with the open
+// routine's steps, so anything reading it keeps working.
+export function loadRoutinesRaw() {
+  return read('routines', null)
+}
+
+export function saveRoutines(routines) {
+  write('routines', routines)
+}
+
+export function loadActiveRoutineId() {
+  return read('activeRoutine', null)
+}
+
+export function saveActiveRoutineId(id) {
+  write('activeRoutine', id)
+}

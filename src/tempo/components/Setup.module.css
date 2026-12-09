@@ -2,7 +2,8 @@
   display: flex;
   justify-content: center;
   min-height: 100vh;
-  padding: var(--space-2xl) var(--space-md);
+  padding: max(var(--space-xl), env(safe-area-inset-top)) max(var(--space-md), env(safe-area-inset-right))
+    max(var(--space-xl), env(safe-area-inset-bottom)) max(var(--space-md), env(safe-area-inset-left));
 }
 
 .panel {
@@ -40,27 +41,50 @@
   margin: 0;
 }
 
-.form {
+/* Steppers two to a row on a phone (each is about 150px wide), so a five-field
+   preset like Cycles fits above the fold instead of running one per line. */
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  align-items: end;
+  gap: var(--space-md) var(--space-sm);
+}
+
+.choice {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-2xs);
 }
 
-/* flex-start, not the flex default (stretch) — two fields side by side
-   shouldn't be forced to match height just because one has a hint the
-   other doesn't; that's what produced the orphaned-looking hint text. */
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-lg);
-}
-
-.hint {
+.choiceLabel {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  color: var(--color-muted);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
   margin: 0;
+}
+
+/* The one-sentence plan under the numbers: what Begin will actually run. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+}
+
+.planText {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.reset {
+  margin-left: calc(-1 * var(--space-sm));
 }
 
 /* Bottom action stack, identical on every setup screen. Begin sits at the very

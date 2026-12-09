@@ -5,8 +5,29 @@ function getContext() {
   const Ctx = window.AudioContext || window.webkitAudioContext
   if (!Ctx) return null
   if (!audioCtx) audioCtx = new Ctx()
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {})
+  // Not just 'suspended': iOS parks a context in 'interrupted' after a call or
+  // Siri, and it stays silent until resumed.
+  if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {})
   return audioCtx
+}
+
+// Call from inside a tap handler (Begin, Resume, Again). WebKit only lets an
+// AudioContext start from a user gesture, and the first cue otherwise fires from
+// a timer tick, so without this an iPhone can stay silent for the whole
+// session. Chrome is more lenient (any earlier tap counts) but this costs it
+// nothing. The one-sample silent buffer is the long-standing iOS unlock idiom.
+export function unlockAudio() {
+  const ctx = getContext()
+  if (!ctx) return
+  try {
+    const buffer = ctx.createBuffer(1, 1, 22050)
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(ctx.destination)
+    source.start(0)
+  } catch {
+    /* unlocking is best-effort */
+  }
 }
 
 function tone({ frequency, duration, delay = 0, volume = 0.2, type = 'sine' }) {
