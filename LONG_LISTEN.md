@@ -2079,3 +2079,8 @@ mirror (above), built, audited, and fixed after the audit.
   next ↓*. What stays: one "← <programme>" at the top of each screen; *Listen along* under the Play; the running
   order and the pinned running head, a booklet's contents and its page head; the masthead's way back to the
   work playing (§28). After a work, the next is chosen on the programme: back up, then on.
+- **A rule, and a line that measures (9 December 2026, the owner's choice).** The accent rule over *Now playing* is
+  now the back link's rule in a mirror (`.nowRule`): the line comes in from the left to a diamond at the right. The
+  movement's progress line is no longer accent-coloured: it is drawn in the text's ink, 3px, with a knob at the
+  place reached (`.moveTrack`, `.moveFill::after`), ringed in the page's colour (the surface's in the pinned
+  player). The knob only shows the place; it doesn't seek.

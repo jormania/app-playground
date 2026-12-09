@@ -3356,7 +3356,9 @@
   margin-top: var(--space-xs);
 }
 
-/* Where in the movement it is: a hairline, and a clock. */
+/* Where in the movement it is: a line in the text's ink with a knob at the place reached, and a clock.
+   Ink, not the accent, and a knob (9 December 2026): the accent rules over and under the movement are
+   ornaments; this one measures, and must not be read as another of them. */
 .moveProgress {
   display: flex;
   align-items: center;
@@ -3368,17 +3370,40 @@
 .moveTrack {
   position: relative;
   flex: 1;
-  height: 2px;
-  background: var(--color-border);
-  border-radius: 1px;
-  overflow: hidden;
+  height: 3px;
+  margin: 0 5px;
+  background: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  border-radius: 2px;
 }
 
 .moveFill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--color-accent);
+  background: var(--color-ink);
+  border-radius: 2px;
   transition: width 1s linear;
+}
+
+/* The knob: where the music is, ringed in the page's colour so it sits clear of the line. */
+.moveFill::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 3px var(--color-bg);
+}
+
+.miniPlayer .moveFill::after {
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moveFill { transition: none; }
 }
 
 .moveClock {
@@ -4213,11 +4238,33 @@
 }
 .nowCard {
   margin-top: var(--space-lg);
-  padding: var(--space-sm) 0 var(--space-xs);
   /* No rule beneath: the movement list's first rule, or the listening rows', closes it. */
-  border-top: 1px solid var(--color-accent);
+  padding: 0 0 var(--space-xs);
   scroll-margin-top: var(--space-lg);
   scroll-margin-bottom: 96px;
+}
+/* The back link's rule (.backRule) mirrored, so it reads as an ornament, not a bar that fills. */
+.nowRule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-sm);
+}
+.nowRule::before {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-accent);
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to left, #000 30%, transparent);
+  mask-image: linear-gradient(to left, #000 30%, transparent);
+}
+.nowRule::after {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  background: var(--color-accent);
+  transform: rotate(45deg);
 }
 .nowCardHead {
   margin: 0;

@@ -404,6 +404,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {cardMovement && cardIndex !== null && (
         <section className={s.nowCard} aria-label="The movement sounding" data-now-card="">
+          {/* The back link's rule in a mirror: the line comes in from the left to a diamond at the right. */}
+          <div className={s.nowRule} aria-hidden="true" />
           <p className={s.nowCardHead}>
             {nowIndex !== null ? (playback.at?.playing ? 'Now playing' : 'Paused') : `Left at ${clock(playback.left?.progressMs ?? 0)}`}
           </p>
