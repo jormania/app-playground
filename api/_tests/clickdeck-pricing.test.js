@@ -14,7 +14,7 @@ vi.mock('../_lib/kv.js', () => ({
   kvGet: kv.get, kvSet: kv.set, kvConfigured: kv.configured,
 }))
 
-import handler from '../clickdeck-pricing.js'
+import handler, { dbFingerprint } from '../clickdeck-pricing.js'
 
 function makeRes() {
   const res = { statusCode: null, body: null }
@@ -112,13 +112,27 @@ describe('?status=1', () => {
     expect(codes[20]).toBe(429)
   })
 
-  it('returns the last run and whether KV is configured, without needing the cron secret', async () => {
-    kv.get.mockResolvedValue({ processed: 3 })
+  it('returns the last run, the last attempt and whether KV is configured, without needing the cron secret', async () => {
+    kv.get.mockImplementation(async (key) => key === 'clickdeck:pricing:last-run' ? { processed: 3 } : { status: 'failed', error: 'x' })
     const res = await call({ query: { status: '1' } })
     expect(res.statusCode).toBe(200)
-    expect(res.body).toEqual({ kvConfigured: true, lastRun: { processed: 3 } })
+    expect(res.body).toEqual({ kvConfigured: true, lastRun: { processed: 3 }, lastAttempt: { status: 'failed', error: 'x' }, dbFingerprint: null })
     expect(kv.get).toHaveBeenCalledWith('clickdeck:pricing:last-run')
+    expect(kv.get).toHaveBeenCalledWith('clickdeck:pricing:last-attempt')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('exposes only the last four hex digits of the cron database id', async () => {
+    vi.stubEnv('CLICKDECK_DB_ID', '1234ABCD-1234-1234-1234-12345678beef')
+    const res = await call({ query: { status: '1' } })
+    expect(res.body.dbFingerprint).toBe('beef')
+    expect(JSON.stringify(res.body)).not.toMatch(/1234abcd/i)
+  })
+
+  it('fingerprints only a well-formed id', () => {
+    expect(dbFingerprint('0123456789abcdef0123456789abcdef')).toBe('cdef')
+    expect(dbFingerprint('db1')).toBeNull()
+    expect(dbFingerprint(undefined)).toBeNull()
   })
 })
 
@@ -142,6 +156,31 @@ describe('config and auth gates', () => {
     expect((await call({ query: { test: '1' } })).statusCode).toBe(200)
   })
 
+  it('?test=1 is a dry run: it reports what it would write but sends no PATCH and records nothing', async () => {
+    notionPages = [[page('p1', 100)]]
+    steamByApp = { 100: steamOk(100, 599, 999, 40) }
+    const res = await call({ query: { test: '1' } })
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toMatchObject({ dryRun: true, processed: 1, checked: 1, priceChanges: 1, successfullyPatched: 1 })
+    expect(patches).toHaveLength(0)
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
+    expect(kv.set).not.toHaveBeenCalled()
+  })
+
+  it('?test=1 never PATCHes a journal either', async () => {
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/query') && JSON.parse(init.body).filter.property === 'Journal/Notes') {
+        return Response.json({ results: [{ id: 'j1', properties: { 'Journal/Notes': { rich_text: [{ plain_text: 'A story of murder and mystery.', text: { content: 'A story of murder and mystery.' }, annotations: {} }] } } }], has_more: false })
+      }
+      return route(url, init)
+    })
+    notionPages = [[page('p1', 100)]]
+    steamByApp = { 100: steamOk(100, 1000) }
+    const res = await call({ query: { test: '1' } })
+    expect(res.body.journalsDramatized).toBe(1)
+    expect(patches).toHaveLength(0)
+  })
+
   it('runs unauthenticated when no CRON_SECRET is configured', async () => {
     vi.stubEnv('CRON_SECRET', '')
     expect((await call()).statusCode).toBe(200)
@@ -155,7 +194,8 @@ describe('the sync', () => {
     const res = await call(auth)
     expect(res.statusCode).toBe(200)
     expect(res.body.message).toMatch(/No games with Steam App IDs/)
-    expect(kv.set).not.toHaveBeenCalled()
+    expect(kv.set).not.toHaveBeenCalledWith('clickdeck:pricing:last-run', expect.anything())
+    expect(kv.set).toHaveBeenLastCalledWith('clickdeck:pricing:last-attempt', expect.objectContaining({ status: 'ok' }))
   })
 
   it('follows Notion pagination past the first page', async () => {
@@ -217,7 +257,25 @@ describe('the sync', () => {
     const res = await call(auth)
     expect(res.statusCode).toBe(502)
     expect(res.body.message).toMatch(/Notion query failed \(500\)/)
-    expect(kv.set).not.toHaveBeenCalled()
+    expect(kv.set).not.toHaveBeenCalledWith('clickdeck:pricing:last-run', expect.anything())
+    expect(kv.set).toHaveBeenLastCalledWith('clickdeck:pricing:last-attempt', expect.objectContaining({ status: 'failed', error: expect.stringMatching(/Notion query failed/) }))
+  })
+
+  it('marks the attempt running first, then ok after a completed run', async () => {
+    notionPages = [[page('p1', 100)]]
+    steamByApp = { 100: steamOk(100, 1000) }
+    await call(auth)
+    const attempts = kv.set.mock.calls.filter(([k]) => k === 'clickdeck:pricing:last-attempt').map(([, v]) => v.status)
+    expect(attempts).toEqual(['running', 'ok'])
+  })
+
+  it('a KV outage does not fail an otherwise good run', async () => {
+    notionPages = [[page('p1', 100)]]
+    steamByApp = { 100: steamOk(100, 1000) }
+    kv.set.mockRejectedValue(new Error('kv down'))
+    const res = await call(auth)
+    expect(res.statusCode).toBe(200)
+    expect(res.body.successfullyPatched).toBe(1)
   })
 
   it('turns a network failure into a 502', async () => {

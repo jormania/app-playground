@@ -1,4 +1,5 @@
 import { PIVOT_TITLES } from './seed-data'
+import { changedGameFields, diffProperties } from './gameDiff'
 
 const LOCAL_STORAGE_KEY = 'click_deck_mock_db'
 
@@ -158,16 +159,44 @@ async function fetchNotion(path, method = 'POST', body = null) {
   const payload = { path, method }
   if (body) payload.body = body
 
-  const res = await fetch('/api/notion', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-notion-token': token
-    },
-    body: JSON.stringify(payload)
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.message || 'Notion API error')
+  let res
+  try {
+    res = await fetch('/api/notion', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-notion-token': token
+      },
+      body: JSON.stringify(payload)
+    })
+  } catch (cause) {
+    // Never reached the proxy at all — offline, DNS, a dropped connection.
+    // Tagged so the UI can say "network" rather than "check your token".
+    const err = new Error(cause?.message || 'Network request failed')
+    err.network = true
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) err.offline = true
+    throw err
+  }
+  // A platform error page (e.g. a 504 from the host) isn't JSON; reading it
+  // as JSON used to surface "Unexpected token <" as the sync failure reason.
+  let data = {}
+  try {
+    if (typeof res.text === 'function') {
+      const text = await res.text()
+      data = text ? JSON.parse(text) : {}
+    } else {
+      data = await res.json()
+    }
+  } catch { data = {} }
+  if (!res.ok) {
+    // Status and Notion's own `code` travel with the error so
+    // lib/notionErrors.js can tell a revoked token from an unshared database
+    // from a rate limit. The message itself never contains the token.
+    const err = new Error(data.message || `Notion request failed (${res.status})`)
+    err.status = res.status
+    if (data.code) err.code = data.code
+    throw err
+  }
   return data
 }
 
@@ -223,6 +252,7 @@ export const McpConnector = {
       let cursor = undefined
       while (hasMore) {
         const data = await fetchNotion(`databases/${dbId}/query`, 'POST', cursor ? { start_cursor: cursor } : {})
+        if (!Array.isArray(data.results)) throw new Error('Notion returned an unreadable response.')
         results = results.concat(data.results.map(mapPageToGame))
         hasMore = data.has_more
         cursor = data.next_cursor
@@ -314,20 +344,27 @@ export const McpConnector = {
     }
   },
 
-  updateGame: async (id, gameData) => {
+  // `previous`, when given, is the record the change was made against (what
+  // the editor opened with, or what a refresh read). Only properties that
+  // differ from it are sent, so fields this save didn't touch keep whatever
+  // Notion holds now. Without it the whole record is written, as before.
+  updateGame: async (id, gameData, previous = null) => {
     const token = getToken()
     const dbId = getDbId()
     if (token && dbId) {
-      const data = await fetchNotion(`pages/${id}`, 'PATCH', {
-        properties: mapGameToProperties(gameData)
-      })
+      let properties = mapGameToProperties(gameData)
+      if (previous) {
+        properties = diffProperties(mapGameToProperties(previous), properties)
+        if (Object.keys(properties).length === 0) return { ...previous, ...gameData }
+      }
+      const data = await fetchNotion(`pages/${id}`, 'PATCH', { properties })
       return mapPageToGame(data)
     } else {
       await new Promise(res => setTimeout(res, 300))
       const db = getLocalDb() || []
       const index = db.findIndex(g => g.id === id)
       if (index !== -1) {
-        db[index] = { ...db[index], ...gameData }
+        db[index] = { ...db[index], ...(previous ? changedGameFields(previous, gameData) : gameData) }
         saveLocalDb(db)
       }
       return db[index]

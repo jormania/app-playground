@@ -4,7 +4,7 @@ import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
 import { readReleaseStatus } from '../lib/releaseStatus'
 
-export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false }) {
+export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false }) {
   // Only offer the Release Status control once we know Notion actually has
   // the property — either the collection already has at least one game
   // carrying it (watchlistSchemaReady, computed in App.jsx), or this
@@ -34,6 +34,11 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
   const [isFetchingLength, setIsFetchingLength] = useState(false)
   const [isFetchingRating, setIsFetchingRating] = useState(false)
   const [validationError, setValidationError] = useState('')
+  // What the last FETCH STEAM actually matched, shown under the cover field
+  // so an uncertain or wrong match is visible in the form itself rather
+  // than only in a toast that disappears — the App ID it sets drives
+  // pricing, reviews and every store link, and wasn't shown anywhere.
+  const [steamMatchNote, setSteamMatchNote] = useState(null)
 
   useEffect(() => {
     if (game) {
@@ -44,18 +49,22 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
     }
   }, [game])
 
+  // Fields the Editor can change. The fetched ones (App ID, length, Steam
+  // review data, Completed At, Release Status) used to be missing here, so
+  // FETCH HLTB / FETCH RATING followed by Escape discarded the result with
+  // no prompt.
+  const EDITABLE_KEYS = ['title', 'year', 'developer', 'tags', 'status', 'rating', 'journal', 'coverUrl',
+    'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount']
+  const norm = (v) => (v == null || v === '' ? null : (typeof v === 'number' || /^\d+$/.test(String(v)) ? String(v) : JSON.stringify(v)))
   const isDirty = () => {
     if (!game) {
-      return formData.title !== '' || formData.developer !== '' || formData.tags.length > 0 || formData.journal !== '' || formData.coverUrl !== ''
+      return formData.title !== '' || formData.developer !== '' || formData.tags.length > 0 || formData.journal !== '' || formData.coverUrl !== '' || formData.appId != null
     }
-    return formData.title !== (game.title||'') ||
-           formData.year !== (game.year||0) ||
-           formData.developer !== (game.developer||'') ||
-           JSON.stringify(formData.tags) !== JSON.stringify(game.tags||[]) ||
-           formData.status !== (game.status||'Backlog') ||
-           formData.rating !== (game.rating||null) ||
-           formData.journal !== (game.journal||'') ||
-           formData.coverUrl !== (game.coverUrl||'')
+    return EDITABLE_KEYS.some(k => {
+      if (k === 'rating') return norm(formData.rating || null) !== norm(game.rating || null)
+      if (k === 'status') return (formData.status || 'Backlog') !== (game.status || 'Backlog')
+      return norm(formData[k]) !== norm(game[k])
+    })
   }
 
   const handleClose = () => {
@@ -94,6 +103,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
       }
     })
   }
+  const tagsFull = formData.tags.length >= 7
 
   // True only when the plain-text journal shown in the textarea is exactly what was
   // loaded from the original rich-text entry — i.e. the user hasn't touched it, so
@@ -121,10 +131,17 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
   const fetchCover = async () => {
     if (!formData.title) return;
     setIsFetchingCover(true)
+    setSteamMatchNote(null)
     try {
       const targetUrl = `/api/steam-search?term=${encodeURIComponent(formData.title)}`;
       const res = await fetch(targetUrl);
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      // A failed search used to fall through to "No cover found" — reading
+      // as "Steam has no such game" when Steam simply wasn't reached.
+      if (!res.ok) {
+        if (onToast) onToast(`⚠ Steam search failed (${json.message || `HTTP ${res.status}`}) — nothing was changed. Try again.`)
+        return
+      }
 
       // Steam's search is fuzzy-ranked, not exact — classics are frequently
       // re-listed with a "Remastered"/"Special Edition" suffix, so the
@@ -170,17 +187,19 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
         // match an unrelated Steam listing rather than the real game — this
         // is still applied as a best-effort guess, but flagged so it gets a
         // manual look instead of silently writing a possibly-wrong App ID.
+        setSteamMatchNote({ name: match.name, appId: match.id, confident, previousAppId: formData.appId ?? null })
         if (!confident && onToast) {
           onToast(`⚠ Uncertain Steam match for "${match.name}" — please verify the cover and App ID.`)
         }
       } else {
-        if (onToast) onToast('No cover found on Steam for that title.');
+        if (onToast) onToast(`No Steam listing matched "${formData.title}" — nothing was changed.`);
       }
     } catch (err) {
       console.error(err);
-      if (onToast) onToast('Error fetching cover from Steam.');
+      if (onToast) onToast('⚠ Could not reach Steam — nothing was changed. Try again.');
+    } finally {
+      setIsFetchingCover(false);
     }
-    setIsFetchingCover(false);
   };
 
   // HowLongToBeat has no official API (see api/_lib/clickdeckHltb.js's header
@@ -192,9 +211,9 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
     setIsFetchingLength(true)
     try {
       const res = await fetch(`/api/steam-search?mode=hltb&term=${encodeURIComponent(formData.title)}`)
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        if (onToast) onToast(`⚠ ${json.message || 'Could not reach HowLongToBeat.'}`)
+        if (onToast) onToast(`⚠ ${json.message || 'Could not reach HowLongToBeat.'} Enter the length by hand if you know it.`)
         return
       }
       const { match, confident } = findBestHltbMatch(json.items, formData.title)
@@ -202,15 +221,21 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
         setFormData(prev => ({ ...prev, lengthHours: match.hours }))
         if (!confident && onToast) {
           onToast(`⚠ Uncertain HLTB match for "${match.name}" — please verify the length.`)
+        } else if (onToast) {
+          onToast(`Length set from HowLongToBeat: "${match.name}", ${match.hours}h (saved when you SAVE_DATA).`)
         }
       } else if (onToast) {
-        onToast('No HowLongToBeat entry found for that title.')
+        onToast('No HowLongToBeat entry found for that title — nothing was changed.')
       }
     } catch (err) {
       console.error(err)
       if (onToast) onToast('Error fetching length from HowLongToBeat.')
+    } finally {
+      // Was after the try/catch: the early `return` on a non-OK response
+      // skipped it, leaving the button stuck on FETCHING... until the
+      // Editor was closed.
+      setIsFetchingLength(false)
     }
-    setIsFetchingLength(false)
   }
 
   // Manual re-fetch for a game that already has a Steam App ID — same shape
@@ -222,7 +247,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
     setIsFetchingRating(true)
     try {
       const res = await fetch(`/api/steam-search?appId=${formData.appId}`)
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         if (onToast) onToast(`⚠ ${json.message || 'Could not reach Steam for review data.'}`)
         return
@@ -236,30 +261,34 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
           reviewCheckedAt: new Date().toISOString()
         }))
       } else if (onToast) {
-        onToast('Steam shows no reviews for this title yet (still Coming Soon, or genuinely none).')
+        // The endpoint returns no summary both when Steam has no reviews and
+        // when the review lookup itself failed, so this can't claim which.
+        onToast('Steam returned no review data for this title (unreleased, no reviews yet, or the lookup failed) — nothing was changed.')
       }
     } catch (err) {
       console.error(err)
       if (onToast) onToast('Error fetching Steam rating.')
+    } finally {
+      // Same stuck-button fix as FETCH HLTB above.
+      setIsFetchingRating(false)
     }
-    setIsFetchingRating(false)
   }
 
   const showRating = ['Completed', 'Playing', 'Abandoned'].includes(formData.status)
 
   return (
     <div className="cd-modal-overlay">
-      <div className="cd-modal cd-panel">
+      <div className="cd-modal cd-panel" role="dialog" aria-modal="true" aria-labelledby="cd-editor-title">
         <div className="cd-modal-header">
-          <h2>{game ? 'EDIT_ENTRY' : 'NEW_ENTRY'}</h2>
+          <h2 id="cd-editor-title">{game ? 'EDIT_ENTRY' : 'NEW_ENTRY'}</h2>
           <button className="cd-btn-icon" onClick={handleClose} aria-label="Close">[X]</button>
         </div>
-        
+
         <div className="cd-form-group">
           <label>TITLE</label>
           <input name="title" value={formData.title} onChange={handleChange} autoFocus />
         </div>
-        
+
         <div className="cd-form-group">
           <label>COVER_URL (Optional)</label>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -268,8 +297,20 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
               {isFetchingCover ? 'FETCHING...' : 'FETCH STEAM'}
             </button>
           </div>
+          <p className="cd-tag-warning cd-field-note is-muted">
+            FETCH STEAM searches Steam by the title above and fills the cover, Steam App ID and (when available) Steam rating. Nothing is saved until SAVE_DATA.
+          </p>
+          {formData.appId ? (
+            <p className={`cd-tag-warning cd-field-note ${steamMatchNote && !steamMatchNote.confident ? '' : 'is-muted'}`}>
+              STEAM APP ID: {formData.appId}
+              {steamMatchNote && ` — matched "${steamMatchNote.name}"${steamMatchNote.confident ? '' : ' ⚠ UNCERTAIN, please verify'}`}
+              {steamMatchNote && steamMatchNote.previousAppId && steamMatchNote.previousAppId !== steamMatchNote.appId && ` (was ${steamMatchNote.previousAppId})`}
+            </p>
+          ) : (
+            <p className="cd-tag-warning cd-field-note is-muted">NO STEAM APP ID — no price tracking, reviews or store link until one is fetched.</p>
+          )}
         </div>
-        
+
         <div className="cd-form-row">
           <div className="cd-form-group">
             <label>RELEASE_YEAR</label>
@@ -390,20 +431,23 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
         )}
 
         <div className="cd-form-group">
-          <label>TAGS ({formData.tags.length}/7)</label>
+          <label>TAGS ({formData.tags.length}/7){tagsFull && <span className="cd-tag-full"> — FULL, remove one to swap</span>}</label>
           <div className="cd-tag-picker">
             {/* Canonical tags plus any already on this entry that predate the list,
                 so off-list tags stay visible and removable instead of vanishing. */}
             {[...ALL_TAGS, ...formData.tags.filter(t => !ALL_TAGS.includes(t))].map(tag => {
               const isActive = formData.tags.includes(tag)
               return (
-                <span 
-                  key={tag} 
+                <button
+                  type="button"
+                  key={tag}
                   className={`cd-picker-tag ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
+                  disabled={!isActive && tagsFull}
                   onClick={() => toggleTag(tag)}
                 >
                   {tag}
-                </span>
+                </button>
               )
             })}
           </div>
@@ -434,15 +478,21 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
 
         <div className="cd-modal-actions" style={{ justifyContent: game ? 'space-between' : 'flex-end', display: 'flex', flexWrap: 'wrap-reverse', gap: '1rem', width: '100%', alignItems: 'center' }}>
           {game && (
-            <button 
-              onClick={() => { if(window.confirm('Are you sure you want to completely delete this entry?')) onDelete(game.id) }} 
+            <button
+              onClick={() => {
+                const consequence = isLiveNotion
+                  ? 'It moves to Notion\'s trash, where it can be restored for 30 days.'
+                  : 'This demo entry is removed from this browser for good.'
+                if (window.confirm(`Delete "${game.title}"? ${consequence}`)) onDelete(game.id)
+              }}
               style={{ color: 'var(--cd-accent-amber)', borderColor: 'var(--cd-accent-amber)', whiteSpace: 'nowrap' }}>
               [ DELETE ENTRY ]
             </button>
           )}
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
             {validationError && <span style={{ color: 'var(--cd-accent-amber)', fontSize: '0.9rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>* {validationError}</span>}
-            <button onClick={onClose} style={{ whiteSpace: 'nowrap' }}>CANCEL</button>
+            {/* Same unsaved-changes check as [X] and Escape — CANCEL used to skip it. */}
+            <button onClick={handleClose} style={{ whiteSpace: 'nowrap' }}>CANCEL</button>
             <button className="primary" onClick={handleSave} style={{ whiteSpace: 'nowrap' }}>SAVE_DATA</button>
           </div>
         </div>
@@ -464,7 +514,21 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
           font-size: 0.85rem;
           color: var(--cd-accent-amber);
         }
+        .cd-field-note {
+          margin-top: 0.3rem;
+        }
+        .cd-field-note.is-muted {
+          color: var(--cd-text-muted);
+        }
+        .cd-tag-full {
+          color: var(--cd-text-muted);
+          font-size: 0.8rem;
+          letter-spacing: 0;
+        }
         .cd-picker-tag {
+          font-family: var(--cd-font-sans);
+          text-transform: none;
+          background: transparent;
           font-size: 0.8rem;
           padding: 0.2rem 0.4rem;
           border: 1px solid var(--cd-border-color);
@@ -473,6 +537,11 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, watc
         }
         .cd-picker-tag:hover {
           color: var(--cd-text-primary);
+        }
+        .cd-picker-tag:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+          box-shadow: none;
         }
         .cd-picker-tag.active {
           background: var(--cd-accent-cyan-dim);

@@ -4,7 +4,19 @@ import { isCompletedWithinDays, COMPLETION_WINDOWS } from '../lib/completionTrac
 import { isInLengthBucket } from '../lib/lengthBuckets'
 import { isInReviewBucket, REVIEW_BUCKETS } from '../lib/steamReviews'
 
-export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
+// HTML-escape for the [EXPORT HTML] report — titles, studios and Steam-derived
+// strings were interpolated raw, so a stray "<" broke the table and a title
+// carrying markup would have run when the file was opened.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+
+const FILTER_DEFAULTS = {
+  price: 'All', rating: 'All', era: 'All', tagCount: 'All', release: 'Released',
+  completed: 'Any', length: 'All', steam: 'All'
+}
+
+export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalCount, carriedFilters, onClearCarried }) {
 
   const [priceFilter, setPriceFilter] = useState('All')
   const [ratingFilter, setRatingFilter] = useState('All')
@@ -127,6 +139,38 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
     return result
   }, [matrixFilteredGames, activeDevs])
 
+  // Everything currently narrowing the gallery, in one line — nine filter
+  // rows, two clouds and two filters carried over from [T] is a lot to hold
+  // in your head, and the gallery itself never said which were active.
+  const activeQuery = [
+    carriedFilters?.statusFilter && carriedFilters.statusFilter !== 'All' ? `STATUS=${carriedFilters.statusFilter.toUpperCase()}` : null,
+    carriedFilters?.searchQuery ? `SEARCH="${carriedFilters.searchQuery}"` : null,
+    priceFilter !== FILTER_DEFAULTS.price ? `PRICE=${priceFilter}` : null,
+    ratingFilter !== FILTER_DEFAULTS.rating ? `RATING=${ratingFilter}★` : null,
+    eraFilter !== FILTER_DEFAULTS.era ? `ERA=${eraFilter}` : null,
+    tagCountFilter !== FILTER_DEFAULTS.tagCount ? `TAGS=${tagCountFilter}` : null,
+    releaseFilter !== FILTER_DEFAULTS.release ? `RELEASE=${releaseFilter}` : null,
+    completedFilter !== FILTER_DEFAULTS.completed ? `COMPLETED=${completedFilter}` : null,
+    lengthFilter !== FILTER_DEFAULTS.length ? `LENGTH=${lengthFilter}` : null,
+    steamFilter !== FILTER_DEFAULTS.steam ? `STEAM=${steamFilter}` : null,
+    activeTags.length > 0 ? `TAG=${activeTags.join('+')}` : null,
+    activeDevs.length > 0 ? `STUDIO=${activeDevs.join('+')}` : null
+  ].filter(Boolean)
+
+  const resetQuery = () => {
+    setPriceFilter(FILTER_DEFAULTS.price)
+    setRatingFilter(FILTER_DEFAULTS.rating)
+    setEraFilter(FILTER_DEFAULTS.era)
+    setTagCountFilter(FILTER_DEFAULTS.tagCount)
+    setReleaseFilter(FILTER_DEFAULTS.release)
+    setCompletedFilter(FILTER_DEFAULTS.completed)
+    setLengthFilter(FILTER_DEFAULTS.length)
+    setSteamFilter(FILTER_DEFAULTS.steam)
+    setActiveDevs([])
+    setActiveTags([])
+    if (onClearCarried) onClearCarried()
+  }
+
   const toggleTag = (tag) => {
     if (activeTags.includes(tag)) {
       setActiveTags(activeTags.filter(t => t !== tag))
@@ -159,7 +203,12 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
   // model, where "your data isn't locked in" should mean an actual portable export,
   // not just a human-readable report.
   const handleExportJson = () => {
+    // Every field the app reads from Notion, so the file can actually rebuild
+    // an entry: the Watchlist, review and sync fields were missing, and so
+    // was the journal's formatting (journalRich keeps Notion's annotations;
+    // `journal` stays as the plain-text reading of it).
     const data = deepFilteredGames.map(g => ({
+      id: g.id,
       title: g.title,
       year: g.year,
       developer: g.developer,
@@ -174,7 +223,16 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
       appId: g.appId,
       createdTime: g.createdTime,
       completedAt: g.completedAt,
-      lengthHours: g.lengthHours
+      lengthHours: g.lengthHours,
+      journalRich: g.journalRich,
+      releaseStatus: g.releaseStatus,
+      releasedAt: g.releasedAt,
+      releaseDate: g.releaseDate,
+      priceUpdatedAt: g.priceUpdatedAt,
+      steamReviewPercent: g.steamReviewPercent,
+      steamReviewDesc: g.steamReviewDesc,
+      steamReviewCount: g.steamReviewCount,
+      reviewCheckedAt: g.reviewCheckedAt
     }));
     downloadBlob(JSON.stringify(data, null, 2), 'application/json', 'click_deck_export.json');
   }
@@ -184,6 +242,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
       <!DOCTYPE html>
       <html>
       <head>
+        <meta charset="utf-8">
         <title>Click Deck Export</title>
         <style>
           body { font-family: monospace; background: #111; color: #00e5ff; padding: 20px; }
@@ -194,6 +253,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
       </head>
       <body>
         <h2>Click Deck - Filtered Export</h2>
+        <p>${escapeHtml(deepFilteredGames.length)} entries${activeQuery.length ? ' · ' + escapeHtml(activeQuery.join(' · ')) : ''} · exported ${escapeHtml(new Date().toLocaleString())}</p>
         <table>
           <thead>
             <tr>
@@ -210,14 +270,14 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
           <tbody>
             ${deepFilteredGames.map(g => `
               <tr>
-                <td>${g.title}</td>
-                <td>${g.year || 'N/A'}</td>
-                <td>${g.developer || 'N/A'}</td>
-                <td>${g.status}</td>
+                <td>${escapeHtml(g.title)}</td>
+                <td>${escapeHtml(g.year || 'N/A')}</td>
+                <td>${escapeHtml(g.developer || 'N/A')}</td>
+                <td>${escapeHtml(g.status)}</td>
                 <td>${g.rating ? g.rating + '★' : 'N/A'}</td>
                 <td>${g.price !== null && g.price !== undefined ? (g.price === 0 ? 'FREE' : '$'+g.price.toFixed(2)) : 'N/A'}</td>
                 <td>${g.lengthHours !== null && g.lengthHours !== undefined ? g.lengthHours + 'h' : 'N/A'}</td>
-                <td>${g.completedAt || 'N/A'}</td>
+                <td>${escapeHtml(g.completedAt || 'N/A')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -230,7 +290,17 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
 
   return (
     <div className="cd-analytics">
-      {/* Global filters have been extracted to App.jsx */}
+      {/* Status and search come from [T] and still apply here — the status
+          chips aren't on this screen, so say so rather than letting a
+          [COMPLETED] chosen on the Timeline quietly shrink every query. */}
+      {carriedFilters && (carriedFilters.statusFilter !== 'All' || carriedFilters.searchQuery) && (
+        <p className="cd-carried-filters">
+          ALSO FILTERED FROM [T]:
+          {carriedFilters.statusFilter !== 'All' && ` STATUS=${carriedFilters.statusFilter.toUpperCase()}`}
+          {carriedFilters.searchQuery && ` SEARCH="${carriedFilters.searchQuery}"`}
+          {' '}<button type="button" className="cd-btn-icon cd-reset-query" onClick={onClearCarried}>[CLEAR]</button>
+        </p>
+      )}
 
       <div className="cd-analytics-filters cd-panel">
         <div className="cd-filter-row">
@@ -291,14 +361,16 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
               const isActive = activeTags.includes(tag)
               const style = isActive ? {} : { opacity: count === 1 ? 0.7 : 1 }
               return (
-                <span 
-                  key={tag} 
+                <button
+                  type="button"
+                  key={tag}
                   className={`cd-cloud-tag ${isActive ? 'active' : ''}`}
                   style={style}
+                  aria-pressed={isActive}
                   onClick={() => toggleTag(tag)}
                 >
                   {tag} <span className="cd-tag-count">({count})</span>
-                </span>
+                </button>
               )
             })}
           </div>
@@ -311,14 +383,16 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
               const isActive = activeDevs.includes(dev)
               const style = isActive ? {} : { opacity: count === 1 ? 0.7 : 1 }
               return (
-                <span 
-                  key={dev} 
+                <button
+                  type="button"
+                  key={dev}
                   className={`cd-cloud-tag ${isActive ? 'active' : ''}`}
                   style={style}
+                  aria-pressed={isActive}
                   onClick={() => toggleDev(dev)}
                 >
                   {dev} <span className="cd-tag-count">({count})</span>
-                </span>
+                </button>
               )
             })}
           </div>
@@ -327,13 +401,25 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
       
       <div className="cd-analytics-results">
         <div className="cd-results-header">
-          <p className="cd-results-count">MATCHING ENTRIES: {deepFilteredGames.length}</p>
+          <div>
+            <p className="cd-results-count">
+              MATCHING ENTRIES: {deepFilteredGames.length}{typeof totalCount === 'number' ? ` OF ${totalCount}` : ''}
+            </p>
+            {activeQuery.length > 0 && (
+              <p className="cd-active-query">
+                QUERY: {activeQuery.join(' · ')}{' '}
+                <button type="button" className="cd-btn-icon cd-reset-query" onClick={resetQuery}>[RESET ALL]</button>
+              </p>
+            )}
+          </div>
           <div className="cd-export-buttons">
             <button className="cd-btn-icon" onClick={handleExportHtml}>[EXPORT HTML]</button>
             <button className="cd-btn-icon" onClick={handleExportJson}>[EXPORT JSON]</button>
           </div>
         </div>
-        {deepFilteredGames.length === 0 && <p className="cd-text-muted">NO DATA FOUND MATCHING CURRENT PARAMETERS.</p>}
+        {deepFilteredGames.length === 0 && (
+          <p className="cd-text-muted">NO DATA FOUND MATCHING CURRENT PARAMETERS.</p>
+        )}
         <div className="cd-gallery-grid">
           {deepFilteredGames.map(g => {
             // A real <a> (rather than a div+onClick window.open()) so the link is a
@@ -383,6 +469,15 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
       </div>
 
       <style>{`
+        .cd-carried-filters {
+          margin: 0;
+          font-family: var(--cd-font-terminal);
+          font-size: 0.8rem;
+          color: var(--cd-accent-amber);
+          border: 1px dashed var(--cd-accent-amber);
+          padding: 0.4rem 0.6rem;
+          overflow-wrap: anywhere;
+        }
         .cd-analytics {
           display: flex;
           flex-direction: column;
@@ -454,6 +549,8 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
         }
         .cd-cloud-tag {
           cursor: pointer;
+          text-transform: none;
+          line-height: 1.3;
           font-family: var(--cd-font-terminal);
           font-size: 0.9rem;
           transition: all 0.2s ease;
@@ -492,6 +589,17 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags }) {
           border-bottom: 1px solid var(--cd-border-color);
           padding-bottom: 0.5rem;
           margin-bottom: 1rem;
+        }
+        .cd-active-query {
+          margin: 0.3rem 0 0;
+          font-family: var(--cd-font-terminal);
+          font-size: 0.8rem;
+          color: var(--cd-accent-amber);
+          overflow-wrap: anywhere;
+        }
+        .cd-reset-query {
+          font-size: 0.75rem;
+          padding: 0.1rem 0.4rem;
         }
         .cd-export-buttons {
           display: flex;

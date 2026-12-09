@@ -8,7 +8,52 @@ import { isRecentlyReleasedWithinDays } from '../lib/releaseTracking'
 // than the two views looking like they're showing duplicated entries.
 const NEW_RIBBON_DAYS = 30
 
-export function TimelineView({ games, onEdit, onUpdateStatus }) {
+// "0 RECORDS FOUND" used to be the one answer to three different situations:
+// an empty collection, a search that matched nothing, and a status/tag
+// filter that excluded everything. Each now says which it is and offers the
+// way out, in the same terminal voice. Without a context (older callers,
+// tests) it falls back to the original two lines.
+function TimelineEmptyState({ context }) {
+  const filters = []
+  if (context?.searchQuery) filters.push(`SEARCH "${context.searchQuery}"`)
+  if (context?.statusFilter && context.statusFilter !== 'All') filters.push(`STATUS ${context.statusFilter.toUpperCase()}`)
+  if (context?.activeTags?.length > 0) filters.push(`TAGS ${context.activeTags.join(' + ')}`)
+
+  if (context && context.collectionCount === 0) {
+    return (
+      <div className="cd-empty-terminal cd-panel">
+        <p className="cd-empty-line">&gt; COLLECTION EMPTY.</p>
+        {context.comingSoonCount > 0 && (
+          <p className="cd-empty-line cd-empty-hint">
+            &gt; {context.comingSoonCount} UNRELEASED {context.comingSoonCount === 1 ? 'TITLE WAITS' : 'TITLES WAIT'} ON THE WATCHLIST.{' '}
+            <button type="button" className="cd-btn-icon" onClick={context.onOpenWatchlist}>[W] OPEN</button>
+          </p>
+        )}
+        <p className="cd-empty-line blink">&gt; PRESS [+] OR N TO LOG YOUR FIRST GAME_</p>
+        <button type="button" className="cd-btn-icon cd-empty-action" onClick={context.onAddGame}>[+] NEW ENTRY</button>
+      </div>
+    )
+  }
+
+  if (context && filters.length > 0) {
+    return (
+      <div className="cd-empty-terminal cd-panel">
+        <p className="cd-empty-line">&gt; QUERY EXECUTED... 0 OF {context.collectionCount} RECORDS MATCH.</p>
+        <p className="cd-empty-line cd-empty-hint">&gt; ACTIVE: {filters.join(' · ')}</p>
+        <button type="button" className="cd-btn-icon cd-empty-action" onClick={context.onClearFilters}>[CLEAR FILTERS]</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cd-empty-terminal cd-panel">
+      <p className="cd-empty-line">&gt; QUERY EXECUTED...</p>
+      <p className="cd-empty-line blink">&gt; 0 RECORDS FOUND. WAITING FOR INPUT_</p>
+    </div>
+  )
+}
+
+export function TimelineView({ games, onEdit, onUpdateStatus, emptyContext }) {
   const timelineRef = useRef(null)
 
   useEffect(() => {
@@ -34,12 +79,7 @@ export function TimelineView({ games, onEdit, onUpdateStatus }) {
   }, [games])
 
   if (games.length === 0) {
-    return (
-      <div className="cd-empty-terminal cd-panel">
-        <p className="cd-empty-line">&gt; QUERY EXECUTED...</p>
-        <p className="cd-empty-line blink">&gt; 0 RECORDS FOUND. WAITING FOR INPUT_</p>
-      </div>
-    )
+    return <TimelineEmptyState context={emptyContext} />
   }
 
   // Adjust scan duration based on the number of games so it doesn't zip too fast
@@ -153,25 +193,6 @@ export function TimelineView({ games, onEdit, onUpdateStatus }) {
           .cd-timeline-content {
             padding-left: 2.5rem;
           }
-        }
-        .cd-empty-terminal {
-          padding: 3rem;
-          text-align: center;
-          font-family: var(--cd-font-terminal);
-          color: var(--cd-accent-amber);
-          background: rgba(255, 179, 0, 0.05);
-          border-color: var(--cd-accent-amber);
-        }
-        .cd-empty-line {
-          margin: 0.5rem 0;
-          font-size: 1.2rem;
-        }
-        .blink {
-          animation: blink-cursor 1s step-end infinite;
-        }
-        @keyframes blink-cursor {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0; }
         }
       `}</style>
     </div>

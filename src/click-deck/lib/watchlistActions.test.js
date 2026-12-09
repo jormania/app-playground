@@ -186,9 +186,31 @@ describe('unignoreGame', () => {
       })
     }))
     const result = await unignoreGame(ignoredGame)
-    expect(result.tags).toEqual(['Adventure', 'Indie'])
+    // Curated inference, same as the flip: genres that exist in ALL_TAGS plus
+    // phrase matches from the description ("time-travel" -> Time Travel).
+    expect(result.tags).toEqual(['Adventure', 'Indie', 'Time Travel'])
     expect(result.journal).toBe('A time-travel adventure.')
     expect(result.developer).toBe('Wadjet Eye Games')
+  })
+
+  it('never writes a raw Steam genre outside the curated tag vocabulary (it would 400 the whole Notion PATCH)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        '123': {
+          success: true,
+          data: {
+            release_date: { coming_soon: false, date: '1 Jun, 2026' },
+            genres: [{ description: 'Action' }, { description: 'Early Access' }, { description: 'Adventure' }],
+            short_description: 'Shoot things.'
+          }
+        }
+      })
+    }))
+    const result = await unignoreGame({ id: 'g1', title: 'Ignored', appId: 123, releaseStatus: 'Ignored', tags: [], journal: '' })
+    expect(result.tags).toContain('Adventure')
+    expect(result.tags).not.toContain('Action')
+    expect(result.tags).not.toContain('Early Access')
   })
 
   it('never overwrites tags/journal/developer the game already has when un-ignoring', async () => {

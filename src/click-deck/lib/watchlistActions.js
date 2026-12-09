@@ -3,7 +3,7 @@
 // anything Notion-related (same token/write path as the rest of the app).
 import { McpConnector } from './mcp-connector'
 import { readReleaseStatus, isIgnored } from './releaseStatus'
-import { resolveReleaseFlip, buildWatchlistUpdateFields, parseYearFromReleaseDateString } from './watchlistResolver'
+import { resolveReleaseFlip, buildWatchlistUpdateFields, parseYearFromReleaseDateString, buildInferredTags, resolveRefreshPrice } from './watchlistResolver'
 import { DEFAULT_TIER_WEIGHT } from './studios-connector'
 
 // Curated-not-chronological ordering for New Candidates: a Tier 3 ("automatic
@@ -29,34 +29,60 @@ function compareCandidates(a, b, dir = 1) {
 // gets the same Notion write behaviour as any other edit), and returns a
 // summary for the calling toast/UI.
 export async function refreshComingSoonGames(games) {
-  const comingSoon = games.filter(g => readReleaseStatus(g) === 'Coming Soon' && g.appId)
-  if (comingSoon.length === 0) return { checked: 0, flipped: [], updated: [] }
+  const allComingSoon = games.filter(g => readReleaseStatus(g) === 'Coming Soon')
+  const comingSoon = allComingSoon.filter(g => g.appId)
+  const skippedNoAppId = allComingSoon.length - comingSoon.length
+  if (comingSoon.length === 0) return { checked: 0, flipped: [], updated: [], failed: [], skippedNoAppId }
 
   const appIds = comingSoon.map(g => g.appId)
   const res = await fetch(`/api/steam-search?appids=${appIds.join(',')}`)
   if (!res.ok) throw new Error('Could not reach Steam to refresh release dates.')
   const steamData = await res.json()
 
+  // Each game's write stands alone. One failed PATCH used to throw out of
+  // the loop, so games already written before it never reached local state
+  // (the UI showed stale data Notion no longer held) and the toast said the
+  // whole refresh failed.
   const flipped = []
   const updated = []
+  const failed = []
   for (const game of comingSoon) {
-    const resolved = resolveReleaseFlip(game, steamData[String(game.appId)])
+    const entry = steamData[String(game.appId)]
+    const resolved = resolveReleaseFlip(game, entry)
     if (!resolved) continue
     const fields = buildWatchlistUpdateFields(resolved)
+    // Price Updated At means "checked against Steam" (the nightly job stamps
+    // it the same way). The refresh used to stamp it while ignoring the price
+    // in the very response it had read; it now applies that price too, so
+    // the stamp is true. No usable entry, no stamp.
+    const priceFields = resolveRefreshPrice(entry)
+    if (priceFields) Object.assign(fields, priceFields)
+    else delete fields.priceUpdatedAt
     const nextGame = { ...game, ...fields }
-    await McpConnector.updateGame(game.id, nextGame)
+    try {
+      // `game` as the baseline: only what this refresh changed is written.
+      await McpConnector.updateGame(game.id, nextGame, game)
+    } catch (err) {
+      failed.push({ id: game.id, title: game.title, message: err.message })
+      continue
+    }
     // Notion page covers PATCH through a dedicated endpoint (they're not a
     // regular property), so updateGame above never touches them — without
     // this, a refreshed coverUrl would only ever live in the optimistic
-    // nextGame object and silently revert on the next full reload.
+    // nextGame object and silently revert on the next full reload. A cover
+    // failure keeps the properties update (it did land) with the old cover.
     if (fields.coverUrl && fields.coverUrl !== game.coverUrl) {
-      await McpConnector.updateGameCover(game.id, fields.coverUrl)
+      try {
+        await McpConnector.updateGameCover(game.id, fields.coverUrl)
+      } catch {
+        nextGame.coverUrl = game.coverUrl
+      }
     }
     updated.push(nextGame)
     if (resolved.flipped) flipped.push(nextGame)
   }
 
-  return { checked: comingSoon.length, flipped, updated }
+  return { checked: comingSoon.length, flipped, updated, failed, skippedNoAppId }
 }
 
 // "Find New Games" — searches followed studios via the discovery proxy. The
@@ -192,8 +218,14 @@ export async function unignoreGame(game) {
   // candidateToIgnoredGame), so restoring it straight to Released deserves
   // the same starting point a flip gives, not a permanently bare entry.
   if (!comingSoon) {
-    if ((!game.tags || game.tags.length === 0) && Array.isArray(data.genres)) {
-      fields.tags = data.genres.map(g => g.description).filter(Boolean).slice(0, 7)
+    // The same curated inference the flip uses (Click Deck's own ALL_TAGS
+    // vocabulary). This used to pass Steam's raw genre names straight
+    // through — "Action", "Simulation", "Early Access" — which aren't
+    // registered Tags options, and per CLICK_DECK.md an unregistered option
+    // 400s the whole atomic PATCH, failing the restore itself.
+    if (!game.tags || game.tags.length === 0) {
+      const inferred = buildInferredTags(data)
+      if (inferred.length > 0) fields.tags = inferred
     }
     if (!game.journal && data.short_description) {
       fields.journal = data.short_description
@@ -212,7 +244,7 @@ export async function unignoreGame(game) {
     }
   }
   const nextGame = { ...game, ...fields }
-  await McpConnector.updateGame(game.id, nextGame)
+  await McpConnector.updateGame(game.id, nextGame, game)
   // Same page-cover caveat as refreshComingSoonGames above — updateGame's
   // properties write never touches Notion's page-level cover.
   if (fields.coverUrl && fields.coverUrl !== game.coverUrl) {

@@ -224,6 +224,76 @@ describe('AnalyticsView', () => {
     })
   })
 
+  describe('query visibility', () => {
+    it('says when a status/search filter carried over from [T] is narrowing the results, and can clear it', () => {
+      const onClearCarried = vi.fn()
+      render(<AnalyticsView filteredGames={mockGames} activeTags={[]} setActiveTags={() => {}} totalCount={10}
+        carriedFilters={{ statusFilter: 'Completed', searchQuery: '' }} onClearCarried={onClearCarried} />)
+      expect(screen.getByText(/ALSO FILTERED FROM \[T\]/).textContent).toContain('STATUS=COMPLETED')
+      expect(screen.getByText(/MATCHING ENTRIES: 3 OF 10/)).toBeTruthy()
+      fireEvent.click(screen.getByText('[CLEAR]'))
+      expect(onClearCarried).toHaveBeenCalled()
+    })
+
+    it('lists the active query and resets every filter, tag and studio with one action', () => {
+      const setActiveTags = vi.fn()
+      render(<AnalyticsView filteredGames={mockGames} activeTags={['SCUMM']} setActiveTags={setActiveTags} />)
+      fireEvent.click(screen.getByText('90s'))
+      expect(screen.getByText(/QUERY:/).textContent).toMatch(/ERA=90s/)
+      expect(screen.getByText(/QUERY:/).textContent).toMatch(/TAG=SCUMM/)
+      fireEvent.click(screen.getByText('[RESET ALL]'))
+      expect(setActiveTags).toHaveBeenCalledWith([])
+      expect(screen.getAllByText('All').find(b => b.closest('.cd-filter-row')?.textContent.startsWith('ERA')).className).toContain('active')
+    })
+
+    it('makes the tag and studio clouds keyboard-reachable buttons', () => {
+      render(<AnalyticsView filteredGames={mockGames} activeTags={[]} setActiveTags={() => {}} />)
+      const chip = screen.getByText('Noir').closest('.cd-cloud-tag')
+      expect(chip.tagName).toBe('BUTTON')
+      expect(chip.getAttribute('aria-pressed')).toBe('false')
+    })
+  })
+
+  describe('export fidelity', () => {
+    function captureExport(label, games) {
+      const originalBlob = global.Blob
+      let capturedParts = null
+      global.Blob = class { constructor(parts) { capturedParts = parts } }
+      const originalCreate = global.URL.createObjectURL
+      const originalRevoke = global.URL.revokeObjectURL
+      global.URL.createObjectURL = vi.fn(() => 'blob:mock')
+      global.URL.revokeObjectURL = vi.fn()
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      render(<AnalyticsView filteredGames={games} activeTags={[]} setActiveTags={() => {}} />)
+      fireEvent.click(screen.getByText(label))
+      clickSpy.mockRestore()
+      global.Blob = originalBlob
+      global.URL.createObjectURL = originalCreate
+      global.URL.revokeObjectURL = originalRevoke
+      return capturedParts[0]
+    }
+
+    it('keeps the journal formatting and the Watchlist/review fields in the JSON backup', () => {
+      const journalRich = [{ plain_text: 'dread', annotations: { bold: true, color: 'red' } }]
+      const out = JSON.parse(captureExport('[EXPORT JSON]', [{
+        id: 'p1', title: 'Pentiment', year: 2022, status: 'Completed', tags: [], journal: 'dread', journalRich,
+        releaseStatus: 'Released', releasedAt: null, releaseDate: '15 Nov, 2022',
+        steamReviewPercent: 92, steamReviewDesc: 'Very Positive', steamReviewCount: 9000, reviewCheckedAt: '2026-12-01'
+      }]))
+      expect(out[0].id).toBe('p1')
+      expect(out[0].journalRich).toEqual(journalRich)
+      expect(out[0].releaseStatus).toBe('Released')
+      expect(out[0].steamReviewDesc).toBe('Very Positive')
+    })
+
+    it('escapes markup in the HTML report instead of injecting it', () => {
+      const html = captureExport('[EXPORT HTML]', [{ id: 'x', title: '<img src=x onerror=alert(1)>', year: 2020, status: 'Backlog', tags: [], developer: 'A & B' }])
+      expect(html).not.toContain('<img src=x')
+      expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+      expect(html).toContain('A &amp; B')
+    })
+  })
+
   describe('gallery cover links', () => {
     it('renders the gallery item as a real link to Steam when an appId is present', () => {
       const withAppId = [{ id: '1', title: 'Monkey Island', year: 1990, status: 'Completed', tags: [], appId: 730820 }]

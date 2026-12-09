@@ -222,14 +222,20 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
   const handleRefresh = async () => {
     setIsRefreshing(true)
     try {
-      const { checked, flipped, updated } = await refreshComingSoonGames(games)
+      const { checked, flipped, updated, failed = [], skippedNoAppId = 0 } = await refreshComingSoonGames(games)
       if (updated.length > 0) onApplyGameUpdates(updated)
+      const extras = [
+        failed.length > 0 ? `${failed.length} could not be saved to Notion (${failed.map(f => f.title).join(', ')})` : null,
+        skippedNoAppId > 0 ? `${skippedNoAppId} skipped — no Steam App ID` : null
+      ].filter(Boolean).join('; ')
       if (checked === 0) {
-        onToast('Nothing in Coming Soon to check.')
+        onToast(skippedNoAppId > 0 ? `⚠ Nothing checked — ${extras}.` : 'Nothing in Coming Soon to check.')
+      } else if (failed.length > 0) {
+        onToast(`⚠ Checked ${checked}: ${flipped.length} released, ${extras}. Try again later.`)
       } else if (flipped.length > 0) {
-        onToast(`🎉 ${flipped.length} just released! Checked ${checked} total.`)
+        onToast(`🎉 ${flipped.length} just released! Checked ${checked} total.${extras ? ` (${extras})` : ''}`)
       } else {
-        onToast(`Checked ${checked} — still coming soon.`)
+        onToast(`Checked ${checked} — still coming soon.${extras ? ` (${extras})` : ''}`)
       }
     } catch (err) {
       onToast(`Refresh failed: ${err.message}`)
@@ -254,7 +260,11 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
   const handleAddCandidate = async (candidate) => {
     setAddingAppId(candidate.appId)
     try {
-      await onAddGame(candidateToNewGame(candidate))
+      // onAddGame (App's handleSaveGame) reports its own failure toast and
+      // resolves false rather than throwing. Before this check, a failed add
+      // still dropped the candidate from the list as though it had landed.
+      const ok = await onAddGame(candidateToNewGame(candidate))
+      if (ok === false) return
       // The candidate already carries its cover, price, tags and (for
       // already-released titles) a description straight from the discovery
       // search, and the nightly pricing cron keeps price/cover current from
@@ -264,22 +274,31 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
       // function is frozen the moment it responds, and one of the scripts it
       // referenced isn't even deployed.)
       dropCandidate(candidate.appId)
+      onToast(candidate.comingSoon
+        ? `Added "${candidate.title}" — tracking it under COMING SOON.`
+        : `Added "${candidate.title}" to your Backlog — its tags and journal are inferred from Steam's page, worth a look.`)
     } catch (err) {
       onToast(`Add failed: ${err.message}`)
+    } finally {
+      setAddingAppId(null)
     }
-    setAddingAppId(null)
   }
 
   const handleIgnoreCandidate = async (candidate) => {
     setIgnoringAppId(candidate.appId)
     try {
-      await onAddGame(candidateToIgnoredGame(candidate))
+      // Same false-on-failure contract as handleAddCandidate. Without it, a
+      // failed write showed SAVE FAILED and was immediately overwritten by
+      // "Ignored ... it won't be suggested again" — which wasn't true.
+      const ok = await onAddGame(candidateToIgnoredGame(candidate))
+      if (ok === false) return
       dropCandidate(candidate.appId)
       onToast(`Ignored "${candidate.title}" — it won't be suggested again, but you can still add it later from the IGNORED list below.`)
     } catch (err) {
       onToast(`Ignore failed: ${err.message}`)
+    } finally {
+      setIgnoringAppId(null)
     }
-    setIgnoringAppId(null)
   }
 
   const handleUnignore = async (game) => {
@@ -467,7 +486,9 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
                       🔭 EXPECTED: {expected}{dateKind === 'overdue' && ' ⚠ (OVERDUE)'}
                     </p>
                     <p className={`cd-watchlist-checked ${isStale ? 'stale' : ''}`}>
-                      last checked: {formatAge(age)}{isStale ? ' — still unreleased' : ''}
+                      {game.appId
+                        ? <>last checked: {formatAge(age)}{isStale ? ' — still unreleased' : ''}</>
+                        : 'no Steam App ID — never checked automatically'}
                     </p>
                     <button type="button" className="cd-btn-icon" onClick={() => onEdit(game)}>[E]DIT</button>
                   </div>

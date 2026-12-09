@@ -18,7 +18,7 @@ export function parseYearFromReleaseDateString(dateStr) {
 // Mature is prioritized first (a reliable required_age-based signal, not a
 // keyword guess) so it never gets pushed out by the 7-tag cap; the rest
 // come from inferTagsFromSteamData's genre-passthrough + keyword matching.
-function buildInferredTags(data) {
+export function buildInferredTags(data) {
   const tags = []
   const mature = inferMatureTag(data)
   if (mature) tags.push(mature)
@@ -78,6 +78,24 @@ export function resolveReleaseFlip(game, appData, now = new Date()) {
     // all, see the comingSoon !== false check above).
     reviewSummary: appData.reviewSummary || null
   }
+}
+
+// Price fields from the same Steam appdetails entry the refresh already
+// fetches (it requests price_overview). Mirrors resolvePriceUpdate in
+// api/_lib/clickdeckPricing.js: cents become dollars, the discount becomes a
+// fraction, `is_free` means a confirmed 0, and no price at all writes
+// nothing — unknown is never stored as free. Returns null when the entry is
+// unusable, in which case nothing was checked and nothing may be stamped.
+export function resolveRefreshPrice(appData) {
+  if (!appData || typeof appData !== 'object' || Array.isArray(appData) || !appData.success) return null
+  const data = appData.data
+  if (!data || Array.isArray(data)) return null
+  if (data.price_overview) {
+    const po = data.price_overview
+    return { price: po.final / 100, initialPrice: po.initial / 100, discountPercent: (po.discount_percent || 0) / 100 }
+  }
+  if (data.is_free) return { price: 0, initialPrice: null, discountPercent: 0 }
+  return {}
 }
 
 // Turns a resolved flip into the partial game-object fields to merge in

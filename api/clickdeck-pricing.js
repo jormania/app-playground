@@ -17,6 +17,24 @@ export const maxDuration = 300
 // other endpoint this app exposes to the client — the main sync path below
 // is unchanged and still meant for Vercel Cron's server-to-server call).
 const LAST_RUN_KEY = 'clickdeck:pricing:last-run'
+// Every real (non-dry) run's start and end, kept apart from LAST_RUN_KEY so a
+// failed or killed run never replaces the last good summary. A run Vercel
+// kills at maxDuration never reaches its own finally, so it stays
+// `running` here; Settings reads a long-`running` attempt as "didn't finish".
+const LAST_ATTEMPT_KEY = 'clickdeck:pricing:last-attempt'
+
+// KV is best-effort throughout: a failed status write must never fail a run.
+async function kvSetSafe(key, value) {
+  try { await kvSet(key, value) } catch { /* best-effort */ }
+}
+
+// The last 4 hex digits of the database the cron runs against, so Settings
+// can say whether that is the database connected in the browser without the
+// server disclosing the id itself.
+export function dbFingerprint(id) {
+  const hex = String(id || '').replace(/-/g, '').toLowerCase()
+  return /^[0-9a-f]{32}$/.test(hex) ? hex.slice(-4) : null
+}
 
 export default async function handler(req, res) {
   if (req.query && req.query.status) {
@@ -28,14 +46,23 @@ export default async function handler(req, res) {
       res.status(429).json({ message: 'Too many requests — try again shortly.' })
       return
     }
-    const lastRun = await kvGet(LAST_RUN_KEY)
-    res.status(200).json({ kvConfigured: kvConfigured(), lastRun })
+    const [lastRun, lastAttempt] = await Promise.all([kvGet(LAST_RUN_KEY), kvGet(LAST_ATTEMPT_KEY)])
+    res.status(200).json({
+      kvConfigured: kvConfigured(),
+      lastRun,
+      lastAttempt: lastAttempt || null,
+      dbFingerprint: dbFingerprint(process.env.CLICKDECK_DB_ID)
+    })
     return
   }
 
   const token = process.env.CLICKDECK_NOTION_TOKEN
   const dbId = process.env.CLICKDECK_DB_ID
   const secret = process.env.CRON_SECRET
+  // ?test=1 is a DRY RUN: it needs no secret, so it must not be able to
+  // change anything. It reads Notion and Steam exactly as a real run does and
+  // reports what it WOULD write, but sends no PATCH and records nothing in
+  // KV. (It used to skip auth and then run the full live sync.)
   const isTest = Boolean(req.query && (req.query.test || req.query.testSend))
 
   if (!token || !dbId) {
@@ -52,6 +79,9 @@ export default async function handler(req, res) {
       return
     }
   }
+
+  const startedAt = new Date().toISOString()
+  if (!isTest) await kvSetSafe(LAST_ATTEMPT_KEY, { status: 'running', startedAt })
 
   try {
     // 1. Fetch all games from Notion that have a Steam App ID.
@@ -115,7 +145,8 @@ export default async function handler(req, res) {
     })).filter(g => g.appId > 0)
 
     if (gamesToUpdate.length === 0) {
-      res.status(200).json({ message: 'No games with Steam App IDs found to update.' })
+      if (!isTest) await kvSetSafe(LAST_ATTEMPT_KEY, { status: 'ok', startedAt, finishedAt: new Date().toISOString() })
+      res.status(200).json({ message: 'No games with Steam App IDs found to update.', ...(isTest ? { dryRun: true } : {}) })
       return
     }
 
@@ -210,6 +241,11 @@ export default async function handler(req, res) {
       if (result.releaseFlip?.coverUrl) {
         body.cover = { type: 'external', external: { url: result.releaseFlip.coverUrl } }
       }
+      if (isTest) {
+        patched++
+        if (result.flipped) flippedThisRun.push({ pageId: result.pageId, title: result.title, releaseDate: result.releaseFlip.releaseDateString })
+        continue
+      }
       const patchRes = await fetch(`https://api.notion.com/v1/pages/${result.pageId}`, {
         method: 'PATCH',
         headers: {
@@ -275,6 +311,7 @@ export default async function handler(req, res) {
 
         const { segments, highlighted } = dramatizeRichText(richTextArray)
         if (highlighted === 0) continue
+        if (isTest) { journalsDramatized++; continue }
 
         const patchRes = await fetch(`https://api.notion.com/v1/pages/${page.id}`, {
           method: 'PATCH',
@@ -307,13 +344,30 @@ export default async function handler(req, res) {
       successfullyPatched: patched,
       journalsDramatized
     }
+    if (isTest) {
+      // Same shape as a real summary, but the write counts are what WOULD
+      // have been written. Nothing is persisted.
+      res.status(200).json({ ...summary, dryRun: true })
+      return
+    }
     // Best-effort — a KV write failure shouldn't fail a run that otherwise
     // succeeded; Settings' "Last Sync" panel just shows the previous value
     // (or "never") until the next successful run.
-    await kvSet(LAST_RUN_KEY, summary)
+    await kvSetSafe(LAST_RUN_KEY, summary)
+    await kvSetSafe(LAST_ATTEMPT_KEY, { status: 'ok', startedAt, finishedAt: new Date().toISOString() })
     res.status(200).json(summary)
 
   } catch (err) {
+    if (!isTest) {
+      await kvSetSafe(LAST_ATTEMPT_KEY, {
+        status: 'failed',
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        // Short: ?status=1 is readable by any caller, and Notion's error body
+        // is not needed to tell that the run failed.
+        error: String(err.message || 'Unknown error').slice(0, 160)
+      })
+    }
     res.status(502).json({ message: err.message })
   }
 }

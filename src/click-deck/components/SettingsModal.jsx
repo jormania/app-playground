@@ -1,9 +1,91 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountBannerSnooze } from '../lib/priceTracking'
 import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
 import { StudiosConnector, tierAccentColor } from '../lib/studios-connector'
+import { parseNotionId } from '../../shared/notionId'
 
-export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowReleaseBannerNow }) {
+// The cron runs nightly; anything older than this means at least one run
+// didn't record a summary. A failed run (an error before the end) writes
+// nothing, so the panel would otherwise keep showing the last good night.
+const LAST_RUN_STALE_HOURS = 30
+// Vercel stops the job at 300 s; an attempt still `running` well after that
+// was killed before it could record its own outcome.
+const ATTEMPT_HUNG_MINUTES = 10
+
+// Last 4 hex digits of a Notion database id, the same fingerprint the
+// cron's ?status=1 returns for its own database.
+function dbIdFingerprint(id) {
+  const hex = String(id || '').replace(/-/g, '').toLowerCase()
+  return /^[0-9a-f]{32}$/.test(hex) ? hex.slice(-4) : null
+}
+
+// Accept what people actually paste: Notion's "Copy link" URL. A value that
+// already looks like an id is kept exactly as typed, so an existing stored
+// id is never rewritten into a different-looking (if equivalent) form.
+function normaliseDbIdInput(raw) {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return ''
+  if (/^[0-9a-f]{32}$/i.test(trimmed) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) return trimmed
+  return parseNotionId(trimmed) || trimmed
+}
+
+const noteStyle = { fontSize: '0.85rem', margin: '0 0 0.6rem', lineHeight: '1.4' }
+
+// Whether the nightly job's database is the one this browser is connected to.
+function CronScope({ serverFp, browserDbId, hasToken }) {
+  if (!hasToken || !browserDbId) {
+    return <p style={{ ...noteStyle, color: 'var(--cd-text-muted)' }}>This browser is in demo mode: the nightly job never touches demo data.</p>
+  }
+  const mine = dbIdFingerprint(browserDbId)
+  if (!serverFp || !mine) return null
+  if (serverFp === mine) {
+    return <p style={{ ...noteStyle, color: 'var(--cd-accent-cyan)' }}>✓ Same database as this browser (…{mine}).</p>
+  }
+  return (
+    <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
+      ⚠ The nightly job updates a different database (…{serverFp}) from the one connected here (…{mine}). Nothing below describes your collection.
+    </p>
+  )
+}
+
+// A failed or unfinished attempt newer than the last good summary. The
+// summary itself is only written by runs that finish.
+function AttemptNotice({ attempt, lastRun }) {
+  if (!attempt || !attempt.startedAt) return null
+  const started = new Date(attempt.startedAt).getTime()
+  if (lastRun?.ranAt && started <= new Date(lastRun.ranAt).getTime()) return null
+  const when = new Date(attempt.startedAt).toLocaleString()
+  const fallback = lastRun ? ' The summary below is from the last run that finished.' : ''
+  if (attempt.status === 'failed') {
+    return (
+      <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
+        ⚠ The run started {when} FAILED{attempt.error ? `: ${attempt.error}` : ''}.{fallback}
+      </p>
+    )
+  }
+  if (attempt.status === 'running') {
+    if ((Date.now() - started) / 60000 > ATTEMPT_HUNG_MINUTES) {
+      return (
+        <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
+          ⚠ The run started {when} never finished, most likely stopped at its time limit, so some games were probably not checked.{fallback}
+        </p>
+      )
+    }
+    return <p style={{ ...noteStyle, color: 'var(--cd-text-muted)' }}>&gt; A run is in progress (started {when}).</p>
+  }
+  return null
+}
+
+export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNow, onShowReleaseBannerNow }) {
+  // Theme and CRT preview live on <html> while you choose. Closing without
+  // SAVE_SETTINGS used to leave the preview on screen while localStorage
+  // still held the old choice — so the theme "changed" until the next reload.
+  // Every non-save exit goes through here and puts the saved look back.
+  const onClose = () => {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('cd_theme') || 'union')
+    document.documentElement.setAttribute('data-crt', localStorage.getItem('cd_crt_effect') === 'true' ? 'true' : 'false')
+    closeModal()
+  }
   const [token, setToken] = useState(localStorage.getItem('cd_notion_token') || '')
   const [dbId, setDbId] = useState(localStorage.getItem('cd_notion_db') || '')
   const [theme, setTheme] = useState(localStorage.getItem('cd_theme') || 'union')
@@ -18,6 +100,8 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
   const [lastRun, setLastRun] = useState(null)
   const [lastRunLoading, setLastRunLoading] = useState(false)
   const [lastRunError, setLastRunError] = useState('')
+  const [lastAttempt, setLastAttempt] = useState(null)
+  const [cronDbFingerprint, setCronDbFingerprint] = useState(null)
 
   // The nightly pricing cron's own last-run summary (price/release/review/
   // journal-dramatization counts) — persisted server-side in KV by
@@ -32,6 +116,8 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || 'Could not check sync status.')
       setLastRun(data.lastRun)
+      setLastAttempt(data.lastAttempt || null)
+      setCronDbFingerprint(data.dbFingerprint || null)
     } catch (err) {
       setLastRunError(err.message)
     }
@@ -151,8 +237,10 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
   }
 
   const handleSave = () => {
-    localStorage.setItem('cd_notion_token', token)
-    localStorage.setItem('cd_notion_db', dbId)
+    // Trimmed: a token pasted with a trailing space or newline was rejected
+    // by Notion as invalid, with nothing on screen to show why.
+    localStorage.setItem('cd_notion_token', token.trim())
+    localStorage.setItem('cd_notion_db', normaliseDbIdInput(dbId))
     localStorage.setItem('cd_theme', theme)
     localStorage.setItem('cd_crt_effect', crtEffect ? 'true' : 'false')
     localStorage.setItem('cd_random_weight', randomWeight)
@@ -160,7 +248,7 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
     setReleaseBannerPersistent(releaseBannerPersistentState)
     document.documentElement.setAttribute('data-theme', theme)
     if (onSaveToken) onSaveToken()
-    onClose()
+    closeModal()
   }
 
   // The safety net for "I dismissed the sale banner by accident and want it
@@ -179,32 +267,38 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
     setReleaseBannerStatus('Banner will show again now (if anything released recently).')
   }
 
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
-        onClose()
+        onCloseRef.current()
       }
     }
     window.addEventListener('keydown', handleEsc)
     return () => window.removeEventListener('keydown', handleEsc)
-  }, [onClose])
+  }, [])
 
   return (
     <div className="cd-modal-overlay">
-      <div className="cd-modal cd-panel" style={{ maxWidth: '500px' }}>
+      <div className="cd-modal cd-panel" style={{ maxWidth: '500px' }} role="dialog" aria-modal="true" aria-labelledby="cd-settings-title">
         <div className="cd-modal-header">
-          <h2>SYSTEM_SETTINGS</h2>
+          <h2 id="cd-settings-title">SYSTEM_SETTINGS</h2>
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
         </div>
         
         <div className="cd-form-group">
           <label>NOTION INTEGRATION TOKEN</label>
-          <input 
-            type="password" 
-            value={token} 
-            onChange={e => setToken(e.target.value)} 
-            placeholder="secret_..."
+          <input
+            type="password"
+            value={token}
+            onChange={e => setToken(e.target.value)}
+            placeholder="secret_... or ntn_..."
+            autoComplete="off"
           />
+          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+            Stored only in this browser and sent per request through the app's Notion relay, which keeps no copy. Your collection itself lives in your Notion workspace. Clear both fields and save to disconnect.
+          </p>
         </div>
 
         <div className="cd-form-group">
@@ -213,7 +307,7 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
             type="text"
             value={dbId}
             onChange={e => setDbId(e.target.value)}
-            placeholder="UUID of existing DB"
+            placeholder="Database ID or its Notion link"
           />
           <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
             No database yet? Duplicate the Click Deck Starter Template in Notion, share it with your integration, then paste its ID here — see the field guide for the full walkthrough.
@@ -332,7 +426,10 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
           </div>
           <p style={{ fontSize: '0.9rem', color: 'var(--cd-text-muted)', marginBottom: '0.8rem', lineHeight: '1.4' }}>
             What the nightly pricing cron actually did last time it ran — prices, Coming Soon → Released flips, Steam review checks, and journal auto-dramatization all in one run.
+            {' '}It runs against the one database configured on the server, not necessarily the one connected above — your own database is only updated by it if they are the same.
           </p>
+          <CronScope serverFp={cronDbFingerprint} browserDbId={localStorage.getItem('cd_notion_db')} hasToken={Boolean(localStorage.getItem('cd_notion_token'))} />
+          <AttemptNotice attempt={lastAttempt} lastRun={lastRun} />
           {lastRunError ? (
             <p style={{ color: 'var(--cd-accent-amber)', fontSize: '0.9rem' }}>⚠ {lastRunError}</p>
           ) : !lastRun ? (
@@ -342,13 +439,26 @@ export function SettingsModal({ onClose, onSaveToken, onShowBannerNow, onShowRel
               <p style={{ fontSize: '0.85rem', color: 'var(--cd-accent-cyan)', margin: '0 0 0.6rem' }}>
                 Ran {new Date(lastRun.ranAt).toLocaleString()}
               </p>
+              {(Date.now() - new Date(lastRun.ranAt).getTime()) / 3600000 > LAST_RUN_STALE_HOURS && (
+                <p style={{ fontSize: '0.85rem', color: 'var(--cd-accent-amber)', margin: '0 0 0.6rem' }}>
+                  ⚠ Older than expected for a nightly job — at least one run since then failed or never started. Prices and release dates may be stale.
+                </p>
+              )}
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.9rem' }}>
-                <li>Games checked: <b>{lastRun.checked}</b> of {lastRun.processed} with a Steam App ID</li>
+                <li>Games checked on Steam: <b>{lastRun.checked}</b> of {lastRun.processed} with a Steam App ID
+                  {lastRun.processed > lastRun.checked && (
+                    <span style={{ color: 'var(--cd-accent-amber)' }}> — {lastRun.processed - lastRun.checked} not checked (Steam lookup failed or returned nothing usable)</span>
+                  )}
+                </li>
                 <li>Price changes: <b>{lastRun.priceChanges}</b></li>
                 <li>Release flips (Coming Soon → Released): <b>{lastRun.releaseFlips}</b>{lastRun.flippedGames?.length > 0 ? ` — ${lastRun.flippedGames.map(g => g.releaseDate ? `${g.title} (${g.releaseDate})` : g.title).join(', ')}` : ''}</li>
                 <li>Steam ratings checked: <b>{lastRun.reviewsChecked}</b></li>
                 <li>Journal entries auto-dramatized: <b>{lastRun.journalsDramatized}</b></li>
-                <li>Successfully patched: <b>{lastRun.successfullyPatched}</b></li>
+                <li>Written to Notion: <b>{lastRun.successfullyPatched}</b> of {lastRun.checked}
+                  {lastRun.checked > lastRun.successfullyPatched && (
+                    <span style={{ color: 'var(--cd-accent-amber)' }}> — {lastRun.checked - lastRun.successfullyPatched} write{lastRun.checked - lastRun.successfullyPatched === 1 ? '' : 's'} failed; those games keep their old data until a later run succeeds</span>
+                  )}
+                </li>
               </ul>
             </>
           )}

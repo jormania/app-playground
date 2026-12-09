@@ -44,8 +44,8 @@ describe('SettingsModal', () => {
 
   it('persists the token, db id and theme to localStorage on save', () => {
     render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByPlaceholderText('secret_...'), { target: { value: 'secret_abc123' } })
-    fireEvent.change(screen.getByPlaceholderText('UUID of existing DB'), { target: { value: 'db-xyz' } })
+    fireEvent.change(screen.getByPlaceholderText('secret_... or ntn_...'), { target: { value: 'secret_abc123' } })
+    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), { target: { value: 'db-xyz' } })
     fireEvent.click(screen.getByText('SAVE_SETTINGS'))
 
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_token', 'secret_abc123')
@@ -53,6 +53,36 @@ describe('SettingsModal', () => {
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_theme', 'union')
     // 'taste' is the R2 default when nothing has been saved to Settings yet.
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_random_weight', 'taste')
+  })
+
+  it('accepts a pasted Notion database link and stores just its id; trims the token', () => {
+    render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+    fireEvent.change(screen.getByPlaceholderText('secret_... or ntn_...'), { target: { value: '  secret_abc  ' } })
+    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), {
+      target: { value: 'https://www.notion.so/me/Click-Deck-3a3d3e6d60db81b2a8d9ca78e8100ef8?v=1111111111111111111111111111111a' }
+    })
+    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
+    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_token', 'secret_abc')
+    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_db', '3a3d3e6d60db81b2a8d9ca78e8100ef8')
+  })
+
+  it('keeps an already-valid dashed id exactly as typed', () => {
+    render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), { target: { value: '3a3d3e6d-60db-81b2-a8d9-ca78e8100ef8' } })
+    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
+    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_db', '3a3d3e6d-60db-81b2-a8d9-ca78e8100ef8')
+  })
+
+  it('puts the saved theme back when closed without saving a previewed one', () => {
+    window.localStorage.getItem.mockImplementation((k) => (k === 'cd_theme' ? 'noir' : null))
+    const onClose = vi.fn()
+    render(<SettingsModal onClose={onClose} onSaveToken={() => {}} />)
+    fireEvent.change(screen.getByDisplayValue('Noir (Grayscale/Gold)'), { target: { value: 'cga' } })
+    expect(document.documentElement.getAttribute('data-theme')).toBe('cga')
+    fireEvent.click(screen.getByText('CANCEL'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('noir')
+    expect(onClose).toHaveBeenCalled()
+    window.localStorage.getItem.mockReset()
   })
 
   it('persists a changed random-pick weighting mode', () => {
@@ -113,8 +143,26 @@ describe('SettingsModal', () => {
       }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
 
-      await waitFor(() => expect(screen.getByText(/Games checked:/)).toBeTruthy())
+      await waitFor(() => expect(screen.getByText(/Games checked on Steam:/)).toBeTruthy())
       expect(screen.getByText(/Signet City \(15 Jul, 2026\)/)).toBeTruthy()
+    })
+
+    it('warns when the last recorded run is older than a nightly job should be, and spells out failures', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          kvConfigured: true,
+          lastRun: {
+            ranAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(), processed: 100, checked: 95,
+            priceChanges: 0, releaseFlips: 0, flippedGames: [], reviewsChecked: 0, successfullyPatched: 90, journalsDramatized: 0
+          }
+        })
+      }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/Older than expected/)).toBeTruthy())
+      expect(screen.getByText(/5 not checked/)).toBeTruthy()
+      expect(screen.getByText(/5 writes failed/)).toBeTruthy()
+      expect(screen.getByText(/configured on the server, not necessarily the one connected above/)).toBeTruthy()
     })
 
     it('shows "No sync recorded yet" when nothing has run before', async () => {
@@ -127,6 +175,61 @@ describe('SettingsModal', () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Origin not allowed.' }) }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
       await waitFor(() => expect(screen.getByText(/Origin not allowed/)).toBeTruthy())
+    })
+
+    const statusWith = (extra) => vi.fn().mockResolvedValue({ ok: true, json: async () => ({ kvConfigured: true, lastRun: null, ...extra }) })
+    const connectTo = (dbId) => {
+      window.localStorage.getItem.mockImplementation((k) => ({ cd_notion_token: 'ntn_x', cd_notion_db: dbId }[k] ?? null))
+    }
+    afterEach(() => window.localStorage.getItem.mockReset())
+
+    it('says demo data is never touched by the nightly job', async () => {
+      vi.stubGlobal('fetch', statusWith({ dbFingerprint: 'beef' }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/demo mode: the nightly job never touches demo data/)).toBeTruthy())
+    })
+
+    it('confirms when the nightly job runs on this browser\'s database', async () => {
+      connectTo('0123456789abcdef0123456789abbeef')
+      vi.stubGlobal('fetch', statusWith({ dbFingerprint: 'beef' }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/Same database as this browser \(…beef\)/)).toBeTruthy())
+    })
+
+    it('warns when the nightly job runs on a different database', async () => {
+      connectTo('01234567-89ab-cdef-0123-456789abcafe')
+      vi.stubGlobal('fetch', statusWith({ dbFingerprint: 'beef' }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/different database \(…beef\) from the one connected here \(…cafe\)/)).toBeTruthy())
+    })
+
+    it('flags a failed attempt newer than the last good run', async () => {
+      vi.stubGlobal('fetch', statusWith({
+        lastRun: { ranAt: '2026-12-01T02:04:00.000Z', processed: 1, checked: 1, priceChanges: 0, releaseFlips: 0, flippedGames: [], reviewsChecked: 0, successfullyPatched: 1, journalsDramatized: 0 },
+        lastAttempt: { status: 'failed', startedAt: '2026-12-02T02:00:00.000Z', error: 'Notion query failed (401)' }
+      }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/FAILED: Notion query failed \(401\)\. The summary below is from the last run that finished/)).toBeTruthy())
+    })
+
+    it('flags an attempt that never finished, but not one still in progress', async () => {
+      vi.stubGlobal('fetch', statusWith({ lastAttempt: { status: 'running', startedAt: new Date(Date.now() - 60 * 60000).toISOString() } }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/never finished, most likely stopped at its time limit/)).toBeTruthy())
+      cleanup()
+      vi.stubGlobal('fetch', statusWith({ lastAttempt: { status: 'running', startedAt: new Date(Date.now() - 60000).toISOString() } }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/A run is in progress/)).toBeTruthy())
+    })
+
+    it('says nothing about an attempt older than the last good run', async () => {
+      vi.stubGlobal('fetch', statusWith({
+        lastRun: { ranAt: '2026-12-02T02:04:00.000Z', processed: 1, checked: 1, priceChanges: 0, releaseFlips: 0, flippedGames: [], reviewsChecked: 0, successfullyPatched: 1, journalsDramatized: 0 },
+        lastAttempt: { status: 'failed', startedAt: '2026-12-01T02:00:00.000Z', error: 'old' }
+      }))
+      render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
+      await waitFor(() => expect(screen.getByText(/Games checked on Steam:/)).toBeTruthy())
+      expect(screen.queryByText(/FAILED/)).toBeNull()
     })
 
     it('REFRESH re-checks on demand', async () => {

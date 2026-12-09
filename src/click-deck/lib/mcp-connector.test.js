@@ -178,6 +178,46 @@ describe('McpConnector (Notion-backed, token + db configured)', () => {
       .rejects.toThrow('Unauthorized')
   })
 
+  it('attaches the HTTP status and Notion error code so the UI can tell failures apart', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      text: async () => JSON.stringify({ object: 'error', code: 'object_not_found', message: 'Could not find database' })
+    }))
+    const err = await McpConnector.getGames().catch(e => e)
+    expect(err.status).toBe(404)
+    expect(err.code).toBe('object_not_found')
+    expect(err.message).toBe('Could not find database')
+  })
+
+  it('does not surface "Unexpected token <" when the host returns an HTML error page', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 504,
+      text: async () => '<html><body>Gateway Timeout</body></html>'
+    }))
+    const err = await McpConnector.getGames().catch(e => e)
+    expect(err.status).toBe(504)
+    expect(err.message).toBe('Notion request failed (504)')
+  })
+
+  it('tags a request that never reached the proxy as a network failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    const err = await McpConnector.getGames().catch(e => e)
+    expect(err.network).toBe(true)
+  })
+
+  it('pages through has_more/next_cursor until Notion says there is no more', async () => {
+    const page = (id) => ({ id, created_time: '2026-01-01T00:00:00Z', properties: { Title: { title: [{ plain_text: id }] } } })
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page('a')], has_more: true, next_cursor: 'c1' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page('b')], has_more: false, next_cursor: null }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const games = await McpConnector.getGames()
+    expect(games.map(g => g.id)).toEqual(['a', 'b'])
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).body).toEqual({ start_cursor: 'c1' })
+  })
+
   it('propagates getGames failures instead of silently returning an empty collection', async () => {
     // A caller needs to be able to distinguish "sync failed" from "genuinely
     // empty" — swallowing this to [] made an expired token indistinguishable
@@ -395,5 +435,53 @@ describe('McpConnector (Notion-backed, token + db configured)', () => {
     expect(body.body.properties['Journal/Notes'].rich_text).toEqual([
       { text: { content: 'Edited plain text' } }
     ])
+  })
+
+  describe('updateGame with a baseline (writes only what changed)', () => {
+    const okPage = () => vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'page-1', properties: { Title: { title: [{ plain_text: 'X' }] } } })
+    })
+    const opened = {
+      id: 'page-1', title: 'Stale Tab', year: 2026, status: 'Backlog', tags: ['Noir'], developer: 'Studio',
+      journal: 'old note', price: 19.99, initialPrice: 19.99, discountPercent: 0, appId: 42,
+      releaseStatus: 'Coming Soon', releaseDate: 'Q4 2026', priceUpdatedAt: '2026-12-01T02:00:00.000Z'
+    }
+
+    it('sends only the edited property, so fields the nightly job changed since are not overwritten', async () => {
+      const fetchMock = okPage()
+      vi.stubGlobal('fetch', fetchMock)
+      await McpConnector.updateGame('page-1', { ...opened, journal: 'new note' }, opened)
+      const props = JSON.parse(fetchMock.mock.calls[0][1].body).body.properties
+      expect(Object.keys(props)).toEqual(['Journal/Notes'])
+      expect(props).not.toHaveProperty('Release Status')
+      expect(props).not.toHaveProperty('Current Price')
+    })
+
+    it('makes no request at all when nothing changed', async () => {
+      const fetchMock = okPage()
+      vi.stubGlobal('fetch', fetchMock)
+      const out = await McpConnector.updateGame('page-1', { ...opened }, opened)
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(out.title).toBe('Stale Tab')
+    })
+
+    it('keeps the rich-text journal untouched when only another field changed', async () => {
+      const fetchMock = okPage()
+      vi.stubGlobal('fetch', fetchMock)
+      const rich = { ...opened, journalRich: [{ plain_text: 'old note', href: null, annotations: { bold: true } }] }
+      await McpConnector.updateGame('page-1', { ...rich, status: 'Playing' }, rich)
+      const props = JSON.parse(fetchMock.mock.calls[0][1].body).body.properties
+      expect(Object.keys(props)).toEqual(['Status'])
+    })
+
+    it('still writes the whole record when no baseline is given', async () => {
+      const fetchMock = okPage()
+      vi.stubGlobal('fetch', fetchMock)
+      await McpConnector.updateGame('page-1', { ...opened, journal: 'new note' })
+      const props = JSON.parse(fetchMock.mock.calls[0][1].body).body.properties
+      expect(props).toHaveProperty('Release Status')
+      expect(props).toHaveProperty('Current Price')
+    })
   })
 })

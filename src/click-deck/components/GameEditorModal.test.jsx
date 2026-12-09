@@ -36,6 +36,75 @@ describe('GameEditorModal', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('CANCEL asks before discarding unsaved changes, same as [X] and Escape', () => {
+    const onClose = vi.fn()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const game = { id: 'g', title: 'Loom', year: 1990, developer: 'LucasArts', status: 'Backlog', tags: [], journal: '' }
+    render(<GameEditorModal game={game} onSave={() => {}} onClose={onClose} />)
+    fireEvent.change(screen.getByDisplayValue('Loom'), { target: { value: 'Loom (edited)' } })
+    fireEvent.click(screen.getByText('CANCEL'))
+    expect(confirmSpy).toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+
+  it('treats a fetched length as an unsaved change', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [{ id: 1, name: 'Loom', hours: 3.5 }] }) }))
+    const onClose = vi.fn()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
+    render(<GameEditorModal game={game} onSave={() => {}} onClose={onClose} onToast={() => {}} lengthHoursSchemaReady={true} />)
+    fireEvent.click(screen.getByText('FETCH HLTB'))
+    await waitFor(() => expect(document.querySelector('input[name="lengthHours"]').value).toBe('3.5'))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(confirmSpy).toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('re-enables FETCH HLTB after a failed lookup instead of sticking on FETCHING...', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'HLTB down' }) }))
+    const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
+    render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} onToast={() => {}} lengthHoursSchemaReady={true} />)
+    fireEvent.click(screen.getByText('FETCH HLTB'))
+    await waitFor(() => expect(screen.getByText('FETCH HLTB').disabled).toBe(false))
+    vi.unstubAllGlobals()
+  })
+
+  it('re-enables FETCH RATING after a failed lookup', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Steam down' }) }))
+    const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', appId: 32340, steamReviewPercent: null }
+    render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} onToast={() => {}} reviewSchemaReady={true} />)
+    fireEvent.click(screen.getByText('FETCH RATING'))
+    await waitFor(() => expect(screen.getByText('FETCH RATING').disabled).toBe(false))
+    vi.unstubAllGlobals()
+  })
+
+  it('reports a failed Steam search as a failure, not as "no match"', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({ message: 'Proxy could not reach Steam API' }) }))
+    const onToast = vi.fn()
+    render(<GameEditorModal game={{ id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '' }} onSave={() => {}} onClose={() => {}} onToast={onToast} />)
+    fireEvent.click(screen.getByText('FETCH STEAM'))
+    await waitFor(() => expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Steam search failed')))
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the Steam App ID the entry carries, so a wrong match is visible', () => {
+    render(<GameEditorModal game={{ id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', appId: 32340 }} onSave={() => {}} onClose={() => {}} />)
+    expect(screen.getByText(/STEAM APP ID: 32340/)).toBeTruthy()
+  })
+
+  it('makes tags keyboard-reachable buttons and disables unselected ones at the 7-tag cap', () => {
+    const tags = ['Comedy', 'Noir', 'Sci-Fi', 'Fantasy', 'Mystery', 'Classic', 'Atmospheric']
+    render(<GameEditorModal game={{ id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags, journal: '' }} onSave={() => {}} onClose={() => {}} />)
+    const selected = screen.getAllByRole('button', { pressed: true })
+    expect(selected.length).toBe(7)
+    const unselected = screen.getAllByRole('button', { pressed: false }).filter(b => b.classList.contains('cd-picker-tag'))
+    expect(unselected.every(b => b.disabled)).toBe(true)
+    expect(screen.getByText(/FULL, remove one to swap/)).toBeTruthy()
+  })
+
   it('shows validation error and does not save when title is missing', () => {
     const onSave = vi.fn()
     render(<GameEditorModal game={null} onSave={onSave} onClose={() => {}} />)
@@ -362,7 +431,7 @@ describe('GameEditorModal', () => {
 
     it('also populates the Steam Rating fields when FETCH STEAM resolves an App ID (populate-on-add)', async () => {
       const fetchMock = vi.fn()
-        .mockResolvedValueOnce({ json: async () => ({ items: [{ id: 355570, name: 'Grim Fandango Remastered' }] }) })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [{ id: 355570, name: 'Grim Fandango Remastered' }] }) })
         .mockResolvedValueOnce({
           ok: true,
           json: async () => ({ coverUrl: 'https://example.com/355570/header.jpg', reviewSummary: { percent: 96, count: 8000, desc: 'Overwhelmingly Positive' } })
@@ -386,6 +455,7 @@ describe('GameEditorModal', () => {
 
     it('saves both coverUrl and appId from the best-matching Steam search result', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
         json: async () => ({ items: [
           { id: 999, name: 'Unrelated Game' },
           { id: 355570, name: 'Grim Fandango Remastered' }
@@ -410,6 +480,7 @@ describe('GameEditorModal', () => {
 
     it('does not warn when the Steam match is confident', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
         json: async () => ({ items: [{ id: 355570, name: 'Grim Fandango Remastered' }] })
       })
       vi.stubGlobal('fetch', fetchMock)
@@ -429,6 +500,7 @@ describe('GameEditorModal', () => {
       // the fetch should still apply it as a best-effort guess, but the user
       // needs to know it wasn't verified.
       const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
         json: async () => ({ items: [{ id: 1, name: 'Norcopolis Chronicles: Deluxe Edition' }] })
       })
       vi.stubGlobal('fetch', fetchMock)

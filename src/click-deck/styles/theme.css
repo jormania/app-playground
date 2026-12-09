@@ -645,6 +645,40 @@ a.cd-random-cover-wrapper {
   }
 }
 
+/* Terminal empty/loading states. These lived in TimelineView's inline
+   <style>, which only renders when the timeline has games — so the empty
+   states (and App's QUERYING DATABASE... loading panel) never actually got
+   them and showed unstyled. */
+.cd-empty-terminal {
+  padding: 3rem;
+  text-align: center;
+  font-family: var(--cd-font-terminal);
+  color: var(--cd-accent-amber);
+  background: rgba(255, 179, 0, 0.05);
+  border-color: var(--cd-accent-amber);
+}
+.cd-empty-line {
+  margin: 0.5rem 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.cd-empty-hint {
+  font-size: 0.95rem;
+  color: var(--cd-text-muted);
+}
+.cd-empty-action {
+  margin-top: 1rem;
+  color: var(--cd-accent-amber);
+  border-color: var(--cd-accent-amber);
+}
+.blink {
+  animation: blink-cursor 1s step-end infinite;
+}
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
 /* Click Deck leans heavily on animation for its terminal/CRT identity
    (banner pulses, icon spin, drum roll, CRT flicker/static, the [R] roll) —
    none of it was gated on prefers-reduced-motion before. This single global

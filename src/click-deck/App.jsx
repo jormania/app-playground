@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { McpConnector } from './lib/mcp-connector'
+import { changedGameFields } from './lib/gameDiff'
+import { describeNotionError, classifyNotionError, isTransientNotionError } from './lib/notionErrors'
 import { steamReviewScore } from './lib/steamReviews'
 import { readReleaseStatus, isIgnored as isIgnoredStatus, isActiveCollectionGame } from './lib/releaseStatus'
 import { TimelineView } from './components/TimelineView'
@@ -48,6 +50,28 @@ const STATUS_FILTERS = ['All', 'Backlog', 'Playing', 'Completed', 'Abandoned']
 // handleSaveGame (the Editor, whose rating field just gets hidden — not
 // cleared — once the picked status moves out of a final-verdict state).
 const FINAL_VERDICT_STATUSES = new Set(['Completed', 'Abandoned'])
+
+const TOAST_DURATION = { info: 3500, warn: 6000, error: 8000 }
+// Most call sites (including the Editor and [W] via onToast) pass a plain
+// string, so tone is read from the wording they already use.
+function toastToneOf(msg) {
+  const s = String(msg || '')
+  if (/FAILED|failed|Couldn't|Could not|Error|error/.test(s)) return 'error'
+  if (s.startsWith('⚠')) return 'warn'
+  return 'info'
+}
+
+// Enter/Space on a role="button" element, matching a real <button>.
+function activateOnKey(e, fn) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    fn()
+  }
+}
+
+function hasLiveNotionConfig() {
+  return Boolean(localStorage.getItem('cd_notion_token') && localStorage.getItem('cd_notion_db'))
+}
 function resolveRatingOnStatusChange(prevStatus, nextStatus, requestedRating) {
   const wasFinalVerdict = FINAL_VERDICT_STATUSES.has(prevStatus)
   const isFinalVerdict = FINAL_VERDICT_STATUSES.has(nextStatus)
@@ -83,11 +107,27 @@ export function App() {
   const sortMenuRef = useRef(null)
   const sortTriggerRef = useRef(null)
 
-  const [toastMessage, setToastMessage] = useState(null)
-  const showToast = (msg) => {
-    setToastMessage(msg)
-    setTimeout(() => setToastMessage(null), 3000)
+  // Toasts stack (newest last, at most three) and each owns its own timer.
+  // The old single-slot version shared one message and fired an untracked
+  // 3s setTimeout per call, so an earlier toast's timer cleared a newer
+  // message early, and two toasts in one tick (price drop + release nudge
+  // in loadGames) meant the first was never seen at all. Failures and
+  // warnings stay up longer than routine confirmations, and any toast can
+  // be dismissed by clicking it.
+  const [toasts, setToasts] = useState([])
+  const toastIdRef = useRef(0)
+  const dismissToast = (id) => setToasts(prev => prev.filter(t => t.id !== id))
+  const showToast = (msg, opts = {}) => {
+    const tone = opts.tone || toastToneOf(msg)
+    const id = ++toastIdRef.current
+    const duration = opts.duration ?? TOAST_DURATION[tone]
+    setToasts(prev => [...prev.slice(-2), { id, msg, tone }])
+    setTimeout(() => dismissToast(id), duration)
   }
+
+  // Whether writes go to a real Notion database or to this browser's demo
+  // copy — shown in the header so the two are never mistaken for each other.
+  const [isLiveNotion, setIsLiveNotion] = useState(() => hasLiveNotionConfig())
 
   const [isBannerSnoozed, setIsBannerSnoozed] = useState(() => isDiscountBannerSnoozed())
   const [isBannerPersistent, setIsBannerPersistent] = useState(() => isDiscountBannerPersistent())
@@ -104,10 +144,19 @@ export function App() {
   }
 
   const [syncError, setSyncError] = useState(null)
+  const [lastLoadedAt, setLastLoadedAt] = useState(null)
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.isContentEditable) {
+        return
+      }
+      // `/` and `n` are single-key shortcuts for the main screen only: never
+      // with a modifier (Cmd/Ctrl+N belongs to the browser), and never while
+      // a modal is up — `n` used to open a second Editor on top of Settings
+      // or the Random roll when focus sat on one of their buttons.
+      const modalOpen = Boolean(document.querySelector('.cd-modal-overlay'))
+      if ((e.key === '/' || e.key.toLowerCase() === 'n') && (e.metaKey || e.ctrlKey || e.altKey || modalOpen)) {
         return
       }
       if (e.key === '/') {
@@ -191,20 +240,31 @@ export function App() {
     }
   }
 
+  // Every load gets a sequence number; only the newest one may write state.
+  // Settings' save, [RETRY] and the initial mount can all call this, and an
+  // older, slower response used to be able to land last and overwrite a
+  // newer one (or clear isLoading while the newer request was still out).
+  const loadSeqRef = useRef(0)
   const loadGames = async () => {
+    const seq = ++loadSeqRef.current
     setIsLoading(true)
     try {
       const data = await McpConnector.getGames()
+      if (seq !== loadSeqRef.current) return
       setGames(data)
       setSyncError(null)
+      setLastLoadedAt(new Date())
 
       // Compare against prices we've seen before (e.g. after last night's pricing
       // cron ran) and surface any drops — the cron itself has no way to reach an
       // open browser tab, so this is the client-side equivalent of a push.
+      // Folded into one toast with the release nudge below when both fire, so
+      // neither is lost under the other.
+      const notices = []
       const drops = detectPriceDrops(data)
       if (drops.length > 0) {
         const label = drops.length === 1 ? drops[0].title : `${drops.length} GAMES`
-        showToast(`PRICE DROP: ${label}`)
+        notices.push(`PRICE DROP: ${label}`)
       }
 
       // One-time nudge per game the first time we see it as recently
@@ -212,17 +272,21 @@ export function App() {
       // behind, right when it's most relevant to fill in.
       const freshlyReleased = takeUnnudgedRecentlyReleased(data)
       if (freshlyReleased.length > 0) {
-        const label = freshlyReleased.length === 1
+        notices.push(freshlyReleased.length === 1
           ? `🎉 ${freshlyReleased[0].title} just released — add tags & notes?`
-          : `🎉 ${freshlyReleased.length} games just released — check [W] to add tags & notes.`
-        showToast(label)
+          : `🎉 ${freshlyReleased.length} games just released — check [W] to add tags & notes.`)
       }
+      if (notices.length > 0) showToast(notices.join(' · '), { tone: 'info', duration: 6000 })
     } catch (err) {
+      if (seq !== loadSeqRef.current) return
       // Distinct from "0 records found" — a bad token or a rate-limit previously
-      // looked identical to a genuinely empty collection.
-      setSyncError(err.message || 'Failed to reach Notion.')
+      // looked identical to a genuinely empty collection. The error object is
+      // kept (not just its message) so the banner can say what kind of failure
+      // it was and offer the matching way out.
+      setSyncError(err || new Error('Failed to reach Notion.'))
+    } finally {
+      if (seq === loadSeqRef.current) setIsLoading(false)
     }
-    setIsLoading(false)
   }
 
   useEffect(() => {
@@ -251,10 +315,32 @@ export function App() {
   // entire (paginated) collection just to reflect one edit — slow, and a visible
   // flicker as every card re-rendered. They now update local state immediately
   // and roll back with a toast if the underlying write actually fails.
-  const handleSaveGame = async (gameData) => {
+  //
+  // Rollback is per game, not a snapshot of the whole array. Restoring the
+  // array as it stood when the write began also undid every other change made
+  // while that write was in flight — rate game A, then change game B's status,
+  // and A's failure silently reverted B in the UI though B's write succeeded.
+  // Each write also takes a per-game sequence number: a failed write only
+  // rolls back if no newer write to the same game has started since, because
+  // that newer write carries the newer values to Notion either way.
+  const writeSeqRef = useRef(new Map())
+  const beginWrite = (id) => {
+    const n = (writeSeqRef.current.get(id) || 0) + 1
+    writeSeqRef.current.set(id, n)
+    return n
+  }
+  const isLatestWrite = (id, n) => writeSeqRef.current.get(id) === n
+  const restoreGame = (original) => {
+    setGames(prev => prev.map(g => g.id === original.id ? original : g))
+  }
+
+  // Resolves true when the write landed, false when it failed (and has been
+  // rolled back and reported). [W]'s add/ignore rely on this: before, a
+  // failure was swallowed here and [W] went on to report success and drop
+  // the candidate.
+  const handleSaveGame = async (gameData, { announce = false } = {}) => {
     const isNew = !gameData.id
-    const previousGames = games
-    const oldGame = !isNew ? previousGames.find(g => g.id === gameData.id) : null
+    const oldGame = !isNew ? games.find(g => g.id === gameData.id) : null
     // The Editor's rating field is only hidden (not cleared) once the
     // picked status moves out of a final-verdict state — see
     // resolveRatingOnStatusChange's header comment. Without this, a save
@@ -262,36 +348,64 @@ export function App() {
     // still holds the old rating value would silently carry it forward.
     // No-ops for a brand-new add (no oldGame to have "left" a status from).
     gameData = { ...gameData, rating: resolveRatingOnStatusChange(oldGame?.status, gameData.status, gameData.rating) }
+    // What this save is a change *to*: the record the editor opened with, or
+    // the current one for saves that don't come from the editor. Only fields
+    // that differ from it are applied locally and written to Notion, so a
+    // price or release flip that arrived while the editor was open survives.
+    const baseline = isNew ? null : (editingGame && editingGame.id === gameData.id ? editingGame : oldGame)
+    const changes = isNew ? null : changedGameFields(baseline, gameData)
+    const seq = !isNew ? beginWrite(gameData.id) : 0
     if (!isNew) {
-      setGames(prev => prev.map(g => g.id === gameData.id ? { ...g, ...gameData } : g))
+      setGames(prev => prev.map(g => g.id === gameData.id ? { ...g, ...changes } : g))
     }
     setIsEditorOpen(false)
     setEditingGame(null)
-    try {
-      if (!isNew) {
-        await McpConnector.updateGame(gameData.id, gameData)
-        // Only rewrite the page cover when it actually changed — otherwise a
-        // routine edit (status, rating, tags) would needlessly re-PATCH the
-        // cover on every save.
-        if (gameData.coverUrl !== undefined && gameData.coverUrl !== oldGame?.coverUrl) {
-          await McpConnector.updateGameCover(gameData.id, gameData.coverUrl)
-        }
-      } else {
+    if (isNew) {
+      try {
         // addGame now sets the page cover in the creation payload itself, so
         // no separate updateGameCover round-trip is needed here. Guarantee the
         // cover is present in local state regardless of what Notion echoes back.
         const added = await McpConnector.addGame(gameData)
         setGames(prev => [...prev, { ...gameData, ...added, coverUrl: gameData.coverUrl || added.coverUrl || '' }])
+        if (announce) showToast(`SAVED: ${gameData.title}`)
+        return true
+      } catch (err) {
+        // Nothing was added locally, so there is nothing to roll back — the
+        // toast is the whole story. Not retried automatically: a create that
+        // timed out may still have landed, and a blind retry would duplicate it.
+        showToast(`SAVE FAILED: "${gameData.title}" was not added. ${describeNotionError(err)}`)
+        return false
       }
-    } catch (err) {
-      setGames(previousGames)
-      showToast(`SAVE FAILED: ${err.message || 'unknown error'}`)
     }
+    try {
+      await McpConnector.updateGame(gameData.id, gameData, baseline)
+    } catch (err) {
+      if (oldGame && isLatestWrite(gameData.id, seq)) restoreGame(oldGame)
+      showToast(`SAVE FAILED: changes to "${gameData.title}" were not saved. ${describeNotionError(err)}`)
+      return false
+    }
+    // Only rewrite the page cover when it actually changed — otherwise a
+    // routine edit (status, rating, tags) would needlessly re-PATCH the
+    // cover on every save. A separate request: if it alone fails, the
+    // properties above DID save, so only the cover is reverted — rolling
+    // back everything would show old values Notion no longer holds.
+    if (gameData.coverUrl !== undefined && gameData.coverUrl !== baseline?.coverUrl) {
+      try {
+        await McpConnector.updateGameCover(gameData.id, gameData.coverUrl)
+      } catch (err) {
+        if (isLatestWrite(gameData.id, seq)) {
+          setGames(prev => prev.map(g => g.id === gameData.id ? { ...g, coverUrl: oldGame?.coverUrl || '' } : g))
+        }
+        showToast(`⚠ "${gameData.title}" saved, but the cover image did not update. ${describeNotionError(err)}`)
+        return true
+      }
+    }
+    if (announce) showToast(`SAVED: ${gameData.title}`)
+    return true
   }
 
   const handleUpdateStatus = async (id, status, rating) => {
-    const previousGames = games
-    const prevGame = previousGames.find(g => g.id === id)
+    const prevGame = games.find(g => g.id === id)
     const wasCompleted = prevGame?.status === 'Completed'
     const isCompleted = status === 'Completed'
 
@@ -314,28 +428,41 @@ export function App() {
     // always pass the game's own current status.
     const nextRating = resolveRatingOnStatusChange(prevGame?.status, status, rating)
 
+    const seq = beginWrite(id)
     setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}) } : g))
     try {
       await McpConnector.updateGameStatus(id, status, nextRating, completedAt)
     } catch (err) {
-      setGames(previousGames)
-      showToast(`UPDATE FAILED: ${err.message || 'unknown error'}`)
+      if (prevGame && isLatestWrite(id, seq)) restoreGame(prevGame)
+      const what = prevGame && prevGame.status === status ? 'rating' : 'status'
+      showToast(`UPDATE FAILED: ${prevGame?.title || 'game'} — ${what} change undone. ${describeNotionError(err)}`)
     }
   }
 
   const handleDeleteGame = async (id) => {
-    const previousGames = games
+    const deleted = games.find(g => g.id === id)
+    beginWrite(id)
     setGames(prev => prev.filter(g => g.id !== id))
     setIsEditorOpen(false)
     setEditingGame(null)
     try {
       await McpConnector.deleteGame(id)
+      if (deleted) {
+        showToast(isLiveNotion
+          ? `DELETED: ${deleted.title} — recoverable from Notion's trash for 30 days.`
+          : `DELETED: ${deleted.title} (demo data in this browser).`)
+      }
     } catch (err) {
-      setGames(previousGames)
-      showToast(`DELETE FAILED: ${err.message || 'unknown error'}`)
+      // Put back only the deleted game, where it was — not the whole array.
+      if (deleted) {
+        setGames(prev => prev.some(g => g.id === id)
+          ? prev
+          : [...prev, deleted])
+      }
+      showToast(`DELETE FAILED: ${deleted?.title || 'entry'} is still in your collection. ${describeNotionError(err)}`)
     }
   }
-  
+
   // Merges a batch of already-written game updates (from [W]'s "Refresh
   // Release Dates") into local state by id — the writes themselves already
   // happened in watchlistActions.js via the normal McpConnector.updateGame
@@ -491,6 +618,19 @@ export function App() {
           <div className="cd-header-title">
             <img src="/click-deck-logo.svg" alt="" className="cd-logo-icon" />
             <h1>Click Deck</h1>
+            {isInitialized && (
+              // Live vs demo is otherwise invisible: the demo seeds ten real,
+              // plausible games, so nothing on screen says "none of this is in
+              // Notion" until someone looks for it there.
+              <span
+                className={`cd-mode-tag ${isLiveNotion ? 'is-live' : 'is-demo'}`}
+                title={isLiveNotion
+                  ? 'Reading and writing your Notion database. Your collection lives there, not in this browser.'
+                  : 'Local demo: entries are stored only in this browser and never sent to Notion. Connect a token and database in Settings to use your own collection.'}
+              >
+                {isLiveNotion ? '[NOTION]' : '[DEMO · LOCAL]'}
+              </span>
+            )}
           </div>
           <nav className="cd-nav">
             <button aria-label="Timeline view" className={view === 'timeline' ? 'primary' : ''} onClick={() => setView('timeline')}>[T]</button>
@@ -505,13 +645,20 @@ export function App() {
 
         {isInitialized && view !== 'stats' && view !== 'watchlist' && (
           <div className="cd-header-controls">
-            <input 
-              type="text" 
-              placeholder="SEARCH..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="cd-search-input-slim"
-            />
+            <div className="cd-search-wrap">
+              <input
+                type="text"
+                placeholder="SEARCH..."
+                aria-label="Search titles, studios, tags and journal text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape' && searchQuery) { e.stopPropagation(); setSearchQuery('') } }}
+                className="cd-search-input-slim"
+              />
+              {searchQuery && (
+                <button type="button" className="cd-search-clear" onClick={() => setSearchQuery('')} aria-label="Clear search">[X]</button>
+              )}
+            </div>
             {view === 'timeline' && (
               <div className="cd-custom-select-container">
                 <button
@@ -559,7 +706,7 @@ export function App() {
                 onClick={() => setStatusFilter(s)}
               >
                 {s === 'All' ? '[ALL]' : `[${s.toUpperCase()}]`}
-                {s !== 'All' && <span className="cd-status-count">({timelineEligibleGames.filter(g => g.status === s).length})</span>}
+                  <span className="cd-status-count">({s === 'All' ? timelineEligibleGames.length : timelineEligibleGames.filter(g => g.status === s).length})</span>
               </button>
             ))}
           </div>
@@ -573,6 +720,9 @@ export function App() {
                 {tag} [X]
               </button>
             ))}
+            {activeTags.length > 1 && (
+              <button className="cd-active-tag cd-clear-all" onClick={() => setActiveTags([])}>CLEAR ALL</button>
+            )}
           </div>
         )}
       </header>
@@ -581,9 +731,9 @@ export function App() {
         <div className="cd-discount-banner">
           <span className="cd-banner-icon">🔥</span>
           <span className="cd-banner-text" onClick={() => setIsDiscountOpen(true)}>
-            {discountedGames.length} {discountedGames.length === 1 ? 'GAME' : 'GAMES'} ON SALE!
+            {discountedGames.length} {discountedGames.length === 1 ? 'BACKLOG GAME' : 'BACKLOG GAMES'} ON SALE!
           </span>
-          <span className="cd-banner-cta" onClick={() => setIsDiscountOpen(true)}>[VIEW]</span>
+          <span className="cd-banner-cta" role="button" tabIndex={0} onClick={() => setIsDiscountOpen(true)} onKeyDown={(e) => activateOnKey(e, () => setIsDiscountOpen(true))}>[VIEW]</span>
           {/* Nothing to dismiss in persistent mode — hiding this avoids a button
               that would appear to do nothing (the banner just reappears). */}
           {!isBannerPersistent && (
@@ -605,7 +755,7 @@ export function App() {
           <span className="cd-banner-text cd-release-banner-text" onClick={() => setView('watchlist')}>
             {recentlyReleasedGames.length} {recentlyReleasedGames.length === 1 ? 'GAME' : 'GAMES'} JUST RELEASED!
           </span>
-          <span className="cd-banner-cta cd-release-banner-cta" onClick={() => setView('watchlist')}>[VIEW]</span>
+          <span className="cd-banner-cta cd-release-banner-cta" role="button" tabIndex={0} onClick={() => setView('watchlist')} onKeyDown={(e) => activateOnKey(e, () => setView('watchlist'))}>[VIEW]</span>
           {!isReleasePersistent && (
             <button
               type="button"
@@ -624,10 +774,22 @@ export function App() {
         // or a rate-limit previously looked identical to a genuinely empty
         // collection. Shown as a banner (not a full-view replacement) so any
         // already-loaded data stays visible and usable underneath.
-        <div className="cd-sync-error-banner cd-panel">
+        <div className="cd-sync-error-banner cd-panel" role="alert">
           <span className="cd-sync-error-icon">⚠</span>
-          <span className="cd-sync-error-text">SYNC FAILED: {syncError} — check your token/database in Settings.</span>
-          <button type="button" className="cd-btn-icon" onClick={loadGames}>[RETRY]</button>
+          <span className="cd-sync-error-text">
+            SYNC FAILED: {describeNotionError(syncError)}
+            {games.length > 0 && (
+              <span className="cd-sync-error-stale">
+                {' '}Showing your collection as last loaded{lastLoadedAt ? ` (${lastLoadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''} — it may be out of date.
+              </span>
+            )}
+          </span>
+          <span className="cd-sync-error-actions">
+            <button type="button" className="cd-btn-icon" onClick={loadGames} disabled={isLoading}>{isLoading ? '[RETRYING...]' : '[RETRY]'}</button>
+            {!isTransientNotionError(syncError) && ['auth', 'not_found', 'permission', 'no_token', 'validation'].includes(classifyNotionError(syncError)) && (
+              <button type="button" className="cd-btn-icon" onClick={() => setIsSettingsOpen(true)}>[SETTINGS]</button>
+            )}
+          </span>
         </div>
       )}
 
@@ -649,6 +811,17 @@ export function App() {
               <div className="cd-timeline-container">
                 <TimelineView
                   games={timelineGames}
+                  emptyContext={{
+                    activeCount: timelineEligibleGames.length,
+                    collectionCount: games.filter(isActiveCollectionGame).length,
+                    comingSoonCount: games.filter(g => readReleaseStatus(g) === 'Coming Soon').length,
+                    searchQuery,
+                    statusFilter,
+                    activeTags,
+                    onClearFilters: () => { setSearchQuery(''); setStatusFilter('All'); setActiveTags([]) },
+                    onAddGame: () => { setEditingGame(null); setIsEditorOpen(true) },
+                    onOpenWatchlist: () => setView('watchlist')
+                  }}
                   onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
                   onUpdateStatus={handleUpdateStatus}
                 />
@@ -657,6 +830,9 @@ export function App() {
             {view === 'analytics' && (
               <AnalyticsView
                 filteredGames={filteredGames}
+                totalCount={games.filter(g => !isIgnoredStatus(g)).length}
+                carriedFilters={{ statusFilter, searchQuery }}
+                onClearCarried={() => { setStatusFilter('All'); setSearchQuery('') }}
                 activeTags={activeTags}
                 setActiveTags={setActiveTags}
               />
@@ -685,8 +861,9 @@ export function App() {
       {isEditorOpen && (
         <GameEditorModal
           game={editingGame}
-          onSave={handleSaveGame}
+          onSave={(data) => handleSaveGame(data, { announce: true })}
           onDelete={handleDeleteGame}
+          isLiveNotion={isLiveNotion}
           onClose={() => { setIsEditorOpen(false); setEditingGame(null) }}
           onToast={showToast}
           watchlistSchemaReady={watchlistSchemaReady}
@@ -703,6 +880,7 @@ export function App() {
             // Credentials may have just been added/changed — re-evaluate whether
             // we're connected and pull fresh data so it takes effect without a reload.
             const initialized = McpConnector.isInitialized()
+            setIsLiveNotion(hasLiveNotionConfig())
             setIsInitialized(initialized)
             if (initialized) {
               loadGames()
@@ -734,7 +912,14 @@ export function App() {
         />
       )}
 
-      {toastMessage && <div className="cd-toast">[{toastMessage}]</div>}
+      {/* Always mounted so screen readers announce each new toast. */}
+      <div className="cd-toast-stack" role="status" aria-live="polite">
+        {toasts.map(t => (
+          <div key={t.id} className={`cd-toast cd-toast-${t.tone}`} onClick={() => dismissToast(t.id)} title="Click to dismiss">
+            [{t.msg}]
+          </div>
+        ))}
+      </div>
 
       {crtEffect && <div className="cd-crt-overlay" aria-hidden="true"></div>}
 
@@ -923,7 +1108,7 @@ export function App() {
             flex-direction: row;
             flex-wrap: nowrap;
           }
-          .cd-search-input-slim,
+          .cd-search-wrap,
           .cd-custom-select-container {
             flex: 1;
             width: 50%;
@@ -937,10 +1122,22 @@ export function App() {
             text-align: center;
           }
         }
-        .cd-toast {
+        .cd-toast-stack {
           position: fixed;
           bottom: 20px;
           right: 20px;
+          left: auto;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.5rem;
+          z-index: 9999;
+          pointer-events: none;
+          max-width: min(560px, calc(100vw - 40px));
+        }
+        .cd-toast {
+          pointer-events: auto;
+          cursor: pointer;
           background: var(--cd-bg-panel);
           border: 1px solid var(--cd-accent-cyan);
           color: var(--cd-accent-cyan);
@@ -949,6 +1146,64 @@ export function App() {
           z-index: 9999;
           box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
           animation: slideIn 0.3s ease-out forwards;
+          overflow-wrap: anywhere;
+        }
+        .cd-toast-warn {
+          border-color: var(--cd-accent-amber);
+          color: var(--cd-accent-amber);
+        }
+        .cd-toast-error {
+          border-color: #d9381e;
+          color: #ff6b4f;
+          box-shadow: 0 0 15px rgba(217, 56, 30, 0.25);
+        }
+        @media (max-width: 600px) {
+          .cd-toast-stack { left: 12px; right: 12px; bottom: 12px; max-width: none; align-items: stretch; }
+          .cd-toast { padding: 0.75rem 1rem; font-size: 0.85rem; }
+        }
+        .cd-mode-tag {
+          font-family: var(--cd-font-terminal);
+          font-size: 0.7rem;
+          letter-spacing: 1px;
+          margin-left: 0.4rem;
+          padding: 0.1rem 0.35rem;
+          border: 1px dashed var(--cd-border-color);
+          color: var(--cd-text-muted);
+          cursor: help;
+          align-self: center;
+        }
+        .cd-mode-tag.is-demo {
+          border-color: var(--cd-accent-amber);
+          color: var(--cd-accent-amber);
+        }
+        .cd-search-wrap {
+          position: relative;
+          flex: 1;
+          min-width: 0;
+          display: flex;
+        }
+        .cd-search-wrap .cd-search-input-slim {
+          width: 100%;
+          padding-right: 2.6rem;
+        }
+        .cd-search-clear {
+          position: absolute;
+          right: 0.25rem;
+          top: 50%;
+          transform: translateY(-50%);
+          background: transparent;
+          border: none;
+          color: var(--cd-text-muted);
+          font-size: 0.8rem;
+          padding: 0.3rem 0.4rem;
+        }
+        .cd-search-clear:hover { box-shadow: none; }
+        .cd-clear-all {
+          background: transparent;
+          border-style: dashed;
+        }
+        .cd-sync-error-stale {
+          color: var(--cd-text-muted);
         }
         @keyframes slideIn {
           from { transform: translateX(100%); opacity: 0; }
@@ -971,13 +1226,19 @@ export function App() {
           font-family: var(--cd-font-terminal);
           color: #d9381e;
           font-size: 0.9rem;
-          flex: 1;
+          flex: 1 1 16rem;
+          min-width: 0;
+        }
+        .cd-sync-error-banner { flex-wrap: wrap; }
+        .cd-sync-error-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        @media (max-width: 600px) {
+          .cd-sync-error-banner { align-items: flex-start; }
+          .cd-sync-error-actions { width: 100%; justify-content: flex-end; }
         }
 
         .cd-discount-banner {
           background: linear-gradient(90deg, rgba(76, 107, 34, 0.8), rgba(0, 0, 0, 0.6));
           border: 1px solid #a4d007;
-          border-radius: 4px;
           padding: 0.5rem 1rem;
           margin-bottom: 1.5rem;
           display: flex;
@@ -1055,7 +1316,6 @@ export function App() {
         .cd-release-banner {
           background: linear-gradient(90deg, rgba(0, 229, 255, 0.25), rgba(0, 0, 0, 0.6));
           border: 1px solid var(--cd-accent-cyan);
-          border-radius: 4px;
           padding: 0.5rem 1rem;
           margin-bottom: 1.5rem;
           display: flex;

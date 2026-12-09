@@ -241,6 +241,39 @@ describe('WatchlistView', () => {
       expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Ignored "Maybe Later"'))
     })
 
+    it('keeps a candidate listed, with no success message, when the add fails (onAddGame resolves false)', async () => {
+      const cached = { notYetReleased: [], alreadyReleased: [{ appId: 321, title: 'Will Fail', comingSoon: false, headerImage: 'x' }] }
+      sessionStorage.setItem('cd_watchlist_candidates', JSON.stringify(cached))
+      const onToast = vi.fn()
+      const onAddGame = vi.fn().mockResolvedValue(false)
+      render(<WatchlistView games={[]} onEdit={() => {}} onApplyGameUpdates={() => {}} onAddGame={onAddGame} onToast={onToast} />)
+      fireEvent.click(screen.getByText('+ ADD'))
+      await waitFor(() => expect(onAddGame).toHaveBeenCalled())
+      await waitFor(() => expect(screen.getByText('+ ADD')).toBeTruthy())
+      expect(screen.getByText('Will Fail')).toBeTruthy()
+      expect(onToast).not.toHaveBeenCalledWith(expect.stringContaining('Added'))
+    })
+
+    it('does not claim a candidate was ignored when the ignore write failed', async () => {
+      const cached = { notYetReleased: [{ appId: 654, title: 'Stubborn', comingSoon: true, headerImage: 'x' }], alreadyReleased: [] }
+      sessionStorage.setItem('cd_watchlist_candidates', JSON.stringify(cached))
+      const onToast = vi.fn()
+      render(<WatchlistView games={[]} onEdit={() => {}} onApplyGameUpdates={() => {}} onAddGame={vi.fn().mockResolvedValue(false)} onToast={onToast} />)
+      fireEvent.click(screen.getByText('− IGNORE'))
+      await waitFor(() => expect(screen.getByText('− IGNORE')).toBeTruthy())
+      expect(screen.getByText('Stubborn')).toBeTruthy()
+      expect(onToast).not.toHaveBeenCalledWith(expect.stringContaining('Ignored'))
+    })
+
+    it('confirms a successful add and says where the game went', async () => {
+      const cached = { notYetReleased: [{ appId: 777, title: 'Next Year', comingSoon: true, headerImage: 'x' }], alreadyReleased: [] }
+      sessionStorage.setItem('cd_watchlist_candidates', JSON.stringify(cached))
+      const onToast = vi.fn()
+      render(<WatchlistView games={[]} onEdit={() => {}} onApplyGameUpdates={() => {}} onAddGame={vi.fn().mockResolvedValue(true)} onToast={onToast} />)
+      fireEvent.click(screen.getByText('+ ADD'))
+      await waitFor(() => expect(onToast).toHaveBeenCalledWith(expect.stringContaining('COMING SOON')))
+    })
+
     it('does not offer an IGNORE button for a candidate already an exact duplicate', () => {
       const cached = {
         notYetReleased: [{ appId: 999, title: 'Already Mine', comingSoon: true, headerImage: 'x' }],
