@@ -1922,7 +1922,7 @@ fetched at runtime (e.g. from Notion) would fall back to the system sans.
 `dist/` loses the cyrillic, cyrillic-ext, greek, greek-ext and vietnamese woff2
 files. R-027 is complete.
 
-## R-028 — Eight of the eleven serverless functions have no test at all · `modernise` · `open`
+## R-028 — Eight of the eleven serverless functions have no test at all · `modernise` · `done 2026-12-09` — every handler now has a test
 
 **Impact:** none visible. But every one of these is a path whose first failure
 signal today is a user seeing an error, or — for the two cron targets — nobody
@@ -2050,6 +2050,22 @@ fallback, review summary), reviews fetched for released games only; a network er
 non-OK appdetails call skipped. Four hand-made breakages (origin gate, appid dedupe, 20-year
 filter, type filter) each turned a test red. Handler untouched. Still open: `steam-search`
 (non-hltb modes), the last one, `steam-search.js` next.
+
+**`api/steam-search.js` done 2026-12-09, which closes the item**: `api/_tests/steam-search.test.js`,
+25 tests beside the existing `steam-search-hltb.test.js`, real `_shared.js` guards and
+`_lib/clickdeckReviews.js`, with `fetch` routed by URL and the politeness delays (fake timers)
+stubbed. Gates: 405, origin 403, the 429 on the 21st call, 400 with no term/appId/appids.
+`?term=`: the encoded storesearch URL, the body relayed verbatim as JSON with the upstream
+status, an empty body as `{}`, a network failure as a 502. `?appId=`: the `basic,release_date`
+filters, header image plus review summary, no review call for a confirmed Coming Soon game but
+one when the state is unclear, the CDN cover fallback, a failed review call as a null summary,
+a 502. `?appids=`: one request per id with the widened filters, non-positive and non-numeric
+ids dropped, 400 when none survive, the merged map with `reviewSummary` on released entries
+only, a refused id skipped, the 200 ms wait between requests, a 502. Mode precedence
+(appids > appId > term) and `mode=hltb` never touching Steam. Seven hand-made breakages
+(origin gate, `encodeURIComponent`, the Coming Soon check, the id filter, the refused-id skip,
+the `{}` fallback, the delay) each turned a test red. Handler untouched. All nine handlers
+now have a test.
 
 ## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
 
@@ -3109,6 +3125,23 @@ is about keeping that gate on a supported compiler.
 <6.1.0` (checked 2026-12-03 with `npm view`), so bumping TypeScript would put
 the lint gate on an unsupported pair. Unblock by setting this back to `open`
 once a `typescript-eslint` release covers 7.x, and bump the two together.
+
+## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
+
+**Impact:** none visible. A red full suite stops the workflow's independent check, so a
+flake here can hold back a night's otherwise green auto-merge.
+
+**Fails when:** `npm test -- --run` over the whole repo, under load. Seen on 2026-12-09:
+`src/keypath/app/Shell.test.tsx:97` failed once in the full suite, then passed 3/3 alone and
+in a full rerun. The failure message was not kept, so the cause is unconfirmed. Two likely
+suspects: `waitFor`'s default 1 s timeout expiring while the four engagement-log writes
+(`profile_created`, `session_start`, `session_end`, `session_start`) are still landing, or
+the hide/show pair firing back to back so that `session_end` and the second `session_start`
+are written out of order. Reproduce first, e.g. a loop of full runs or
+`npm test -- --run src/keypath --sequence.shuffle`, and keep the message. Then fix the test,
+not the timeout (await the `session_end` write before showing again), unless the order
+really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
+otherwise. Sibling of R-057, the same file's other flake.
 ---
 
 ## Proposed
