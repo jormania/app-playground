@@ -48,16 +48,15 @@ export function parseLocalDateStr(dateStr: string): Date {
 // 366-quote list independently (see getQuoteForDay), so an unbounded input
 // here doesn't change what quote shows on a given day.
 export function getCycleDay(startDateStr: string, today: Date = new Date()): number {
-  if (!startDateStr) {
-    const currentYear = today.getFullYear();
-    const start = new Date(currentYear, 0, 1);
-    const diff = today.getTime() - start.getTime();
-    return Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
-  }
+  // Count civil days in UTC, as getDayOfYear does. Subtracting two *local*
+  // midnights in milliseconds and flooring loses a day whenever the span
+  // crosses the spring clock change (it is 23 hours short of whole days), so
+  // the Monday after it got Sunday's number and overwrote Sunday's entry.
+  if (!startDateStr) return getDayOfYear(today);
   const startD = parseLocalDateStr(startDateStr);
-  const todayD = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const diff = todayD.getTime() - startD.getTime();
-  const diffDays = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+  const startUtc = Date.UTC(startD.getFullYear(), startD.getMonth(), startD.getDate());
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const diffDays = Math.max(0, Math.round((todayUtc - startUtc) / (1000 * 60 * 60 * 24)));
   return diffDays + 1;
 }
 

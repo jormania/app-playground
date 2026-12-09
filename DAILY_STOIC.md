@@ -99,6 +99,9 @@ src/daily-stoic/
 
 ## Changelog
 
+### December 9, 2026 (The day count survives the clock change)
+- **`getCycleDay` counts civil days in UTC** ([`utils/date.ts`](src/daily-stoic/utils/date.ts)), as `getDayOfYear` already did. It used to subtract two local midnights in milliseconds and floor, so a span crossing the spring clock change (23 hours short of whole days) lost a day: for a cycle started in winter time, Sunday 2027-03-28 and Monday 2027-03-29 both came out as day 147, Monday opened on Sunday's reflection, and saving overwrote Sunday in localStorage and Notion. All summer the count then ran a day behind and the virtue weeks stopped starting on Monday. No install could have hit it yet (the app shipped in July, so no winter start date had lived through a spring change). The no-start-date fallback is now `getDayOfYear(today)`, which it always meant to be; it still restarts at 1 each 1 January. Pinned in `utils/date.test.ts` across both 2026-10-25 and 2027-03-28 (P-007).
+
 ### September 7, 2026 (Field Guide caught up)
 - Section II now describes the Lite screen as it actually stands — the week's anchor, Amor Fati folded inside the Reflection card, and the mood in its own card under "How did today leave you?" — plus the obstacle list ("+ Add another") and the challenge-type hint.
 - Section V explains what the **Virtue Week Breakdown** actually groups by (the cycle's week themes, never the virtue you pick), and carries a new panel — **What counts as a logged day** — spelling out that a favourite is not an entry, and why every counter reads one rule.
