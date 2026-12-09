@@ -157,7 +157,7 @@ export const workAnchor = (itemId: string) => `work-${itemId}`
 /**
  * Leaving the listening view for its own programme (at "#/p/<id>", or at "#/"
  * when that is This week): the card of the work last listened to, so a return
- * after "Play next", from a reload, or from a link elsewhere still lands on it.
+ * from a reload or from a link elsewhere still lands on it.
  */
 export function landingAnchor(from: string, to: string): string | undefined {
   const a = parseRoute(from)

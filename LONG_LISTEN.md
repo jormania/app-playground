@@ -2071,3 +2071,11 @@ mirror (above), built, audited, and fixed after the audit.
   place left in a run that changes is let go (it is keyed by the run's ids), and the programme's playlist follows
   on the next save. Tests: `spotify/coupling.test.ts`, the coupling billed four ways.
 
+- **The programme is the way on (8 December 2026, the owner's word).** The app is a printed programme, read by
+  scrolling; shortcuts that take the reader past it work against that. Gone: *Play next: … →* (or *Next: …*) and
+  the second "← <programme>" at the foot of the listening view, with the wish that started the next work on
+  arrival; *Previous work* / *Next work* / *Where next ↓* at the foot of each work on the programme (roadmap 1's
+  first half, reversed); *Begin listening →* / *Back to listening →* under *Yours*; the running order's *Where
+  next ↓*. What stays: one "← <programme>" at the top of each screen; *Listen along* under the Play; the running
+  order and the pinned running head, a booklet's contents and its page head; the masthead's way back to the
+  work playing (§28). After a work, the next is chosen on the programme: back up, then on.
