@@ -151,6 +151,8 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
   const counting =
     voice === 'count' && isDing && running && (currentSegment?.seconds ?? 0) >= 5 && secondsRemaining <= 3 && secondsRemaining > 0
   const prevSecondsRef = useRef(secondsRemaining)
+  // The step "Halfway" was last said for, so added time can't make it say it twice.
+  const halfwayRef = useRef(null)
   useLayoutEffect(() => {
     const prev = prevSecondsRef.current
     prevSecondsRef.current = secondsRemaining
@@ -167,10 +169,24 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     // "Halfway" on long timed steps: a minute or more, counted on the plan.
     const planned = currentSegment?.seconds ?? 0
     const half = Math.floor(planned / 2)
-    if (voice === 'count' && isDing && planned >= 60 && prev > half && secondsRemaining <= half && secondsRemaining > 3) {
+    if (
+      voice === 'count' &&
+      isDing &&
+      planned >= 60 &&
+      prev > half &&
+      secondsRemaining <= half &&
+      secondsRemaining > 3 &&
+      halfwayRef.current !== currentIndex
+    ) {
+      halfwayRef.current = currentIndex
       say('Halfway', preferences.volume)
     }
-  }, [secondsRemaining, running, counting, endingSoon, soundOn, voice, isDing, currentSegment, preferences.volume, preferences.haptics])
+  }, [secondsRemaining, running, counting, endingSoon, soundOn, voice, isDing, currentSegment, currentIndex, preferences.volume, preferences.haptics])
+
+  // A new step (or Back to this one) may call its halfway again.
+  useEffect(() => {
+    halfwayRef.current = null
+  }, [currentIndex, segmentSeconds])
 
   // ── Interval chime — every few minutes of the session itself (paused time
   // and the count-in don't count, so it marks practice, not the wall clock).

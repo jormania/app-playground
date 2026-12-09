@@ -26,7 +26,10 @@ function makeInitialState(segments, resumeFrom, now) {
     const remaining = Math.max(0, resumeFrom.secondsRemaining)
     // A snapshot can hold more than the step's planned length if time was
     // added to it; that excess comes back as added time.
-    const extraMs = Math.max(0, remaining - seg.seconds) * 1000
+    // The stored count is rounded up to a whole second, so a fractional step
+    // (4-7-8 at a Quick or Slow pace) reads up to a second over its length
+    // without any time having been added.
+    const extraMs = Math.max(0, remaining - Math.ceil(seg.seconds)) * 1000
     const elapsed = Math.max(0, seg.seconds - remaining) * 1000
     return {
       status: 'paused',

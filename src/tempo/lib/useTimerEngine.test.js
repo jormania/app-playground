@@ -224,4 +224,11 @@ describe('useTimerEngine', () => {
     expect(result.current.secondsRemaining).toBe(12)
     expect(result.current.segmentSeconds).toBe(12)
   })
+
+  it('a fractional step resumes without phantom added time', () => {
+    fakeClock(1000)
+    const paced = [{ id: 'h', label: 'Hold', seconds: 5.25, kind: 'hold' }]
+    const { result } = renderHook(() => useTimerEngine(paced, { currentIndex: 0, secondsRemaining: 6 }))
+    expect(result.current.segmentSeconds).toBe(5.25)
+  })
 })

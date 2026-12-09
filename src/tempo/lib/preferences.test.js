@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { normalizePreferences, cuesFor, cuePatch } from './preferences'
 import { spokenLength } from './speech'
 import { breathScale } from '../components/BreathGuide'
+import { formatLength } from './duration'
 
 describe('normalizePreferences', () => {
   it('reads an older save without losing its choices', () => {
@@ -61,5 +62,12 @@ describe('breathScale', () => {
     expect(breathScale('exhale', 'hold', 0.5)).toBeCloseTo(0.75)
     expect(breathScale('hold', 'inhale', 0.3)).toBe(1)
     expect(breathScale('hold', 'exhale', 0.3)).toBe(0.5)
+  })
+})
+
+describe('formatLength', () => {
+  it('keeps a paced 4-7-8 count to one decimal', () => {
+    expect(formatLength(5.25)).toBe('5.3s')
+    expect(formatLength(20)).toBe('20s')
   })
 })

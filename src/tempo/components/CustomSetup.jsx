@@ -195,6 +195,15 @@ export function CustomSetup({ onStart, onBack }) {
     })
   }
 
+  // Return on a phone keyboard, in a name field, means "done typing", not
+  // "start the session": close the keyboard instead of submitting.
+  function handleKeyDown(e) {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'text') {
+      e.preventDefault()
+      e.target.blur()
+    }
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
     if (rows.length === 0) return
@@ -203,7 +212,7 @@ export function CustomSetup({ onStart, onBack }) {
 
   return (
     <div className={styles.page}>
-      <form className={styles.panel} onSubmit={handleSubmit}>
+      <form className={styles.panel} onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
         <div className={styles.header}>
           <h1 className={styles.title}>Custom</h1>
           <DurationPill seconds={totalDurationSeconds} className={styles.headerDuration} />

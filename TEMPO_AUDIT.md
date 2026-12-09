@@ -338,3 +338,24 @@ whatever was asked.
    screen sleeps.
 5. **Backup link round trip**: share from one phone, open on another, check the import prompt.
 
+
+## Closing audit (2026-12-09)
+
+A full pass over the app after the features landed. Fixed:
+
+- **"Next: Hold · 5.25s".** 4-7-8 at a Quick or Slow pace has fractional steps; `formatLength`
+  now keeps one decimal.
+- **Phantom added time on resume.** A snapshot stores whole seconds rounded up, so a 5.25 s
+  step saved at its start read as 0.75 s of added time. Resume now compares against the
+  step's rounded-up length.
+- **"Halfway" said twice** when time was added after the halfway point; now once per step.
+- **Return in a Custom name field started the session.** On a phone keyboard that key means
+  "done typing"; it now closes the keyboard instead of submitting.
+- **Empty routine names** showed as "Untitled" on screen but came back as "Routine" after a
+  reload; both now read "Untitled".
+
+Checked and left as they are: Skip while paused resumes the session (long-standing, and it
+reads as intended); the two 404s in development are Vercel's analytics script, which exists
+only when deployed. Browser flows re-run at 360×740: Return in name fields, Quick-pace 4-7-8,
+pause → reload → resume, Settings from home vs. mid-session, Exit's second tap, Rounds with
+sets through to Done, share-link import and an unreadable link. No console errors from the app.

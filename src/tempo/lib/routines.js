@@ -33,7 +33,7 @@ function sanitizeRoutine(r) {
   const repeat = Number.isInteger(r.repeat) ? Math.min(MAX_REPEAT, Math.max(1, r.repeat)) : 1
   return {
     id: typeof r.id === 'string' && r.id ? r.id : newId(),
-    name: (typeof r.name === 'string' && r.name.trim() ? r.name : 'Routine').slice(0, MAX_NAME),
+    name: (typeof r.name === 'string' && r.name.trim() ? r.name : 'Untitled').slice(0, MAX_NAME),
     steps: sanitizeCustomRows(r.steps, newId),
     repeat,
   }

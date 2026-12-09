@@ -29,8 +29,9 @@ export function formatClock(totalSeconds) {
 
 // A length in words, for summaries and the setup sentence: "20s", "2 min",
 // "2 min 30s".
+// 4-7-8 at a Quick or Slow pace has fractional steps (5.25 s): one decimal.
 export function formatLength(seconds) {
-  if (seconds < 60) return `${seconds}s`
+  if (seconds < 60) return `${Math.round(seconds * 10) / 10}s`
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
   return s === 0 ? `${m} min` : `${m} min ${s}s`
