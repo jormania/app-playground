@@ -138,8 +138,12 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       again), ends the run.
  *       A track billed under another composer is never the match. A run the
  *       listener confirmed keeps its album and is re-read within it.
+ *  12 — in a concerto the soloist is the recording (December 2026: Joshua Bell's
+ *       Symphonie espagnole with Dutoit and Montréal was held as "close" to a
+ *       proposal of Sarah Chang's with the same two). A track without every named
+ *       soloist is not close, whoever else it credits; a soloist is searched first.
  */
-export const MATCHER_VERSION = 11
+export const MATCHER_VERSION = 12
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -548,8 +552,10 @@ export function matchTrack(track: SpotifyTrackLike, p: ProposedRecording): Match
   if (p.ensemble && !orchestraCredited(p.ensemble, credits)) missing.push(p.ensemble)
   for (const s of p.soloists) if (!personCredited(s.name, credits)) missing.push(s.name)
 
-  const lead = p.conductor ?? p.soloists[0]?.name ?? p.ensemble ?? p.orchestra
-  const leadOk = lead ? !missing.includes(lead) : false
+  // In a concerto the soloist is the recording: the same conductor and orchestra with another
+  // violinist is another recording, never a near one (version 12). Elsewhere the conductor leads.
+  const lead = p.soloists[0]?.name ?? p.conductor ?? p.ensemble ?? p.orchestra
+  const leadOk = lead ? !missing.includes(lead) && p.soloists.every((s) => !missing.includes(s.name)) : false
 
   let level: MatchLevel = 'none'
   if (!composer || billedUnderAnother(p, track) || !arrangementFits(p, track) || catalogueContradicts(p, track.name, track.album?.name) || keyContradicts(p, track.name) || releasedTooEarly(p, track)) level = 'none'
@@ -733,11 +739,14 @@ export function searchQueries(p: ProposedRecording): string[] {
   const composer = surname(p.composer)
   // An arrangement with its arranger ("Satie Gymnopédies Debussy"): without it, the piano originals fill the results.
   const arranger = arrangerOf(p.work)
-  const lead = p.conductor ? surname(p.conductor) : p.soloists[0] ? surname(p.soloists[0].name) : ''
+  // The soloist first where there is one: the conductor's search finds their other soloists' recordings too.
+  const lead = p.soloists[0] ? surname(p.soloists[0].name) : p.conductor ? surname(p.conductor) : ''
+  const conductor = p.soloists[0] && p.conductor ? surname(p.conductor) : ''
   const group = p.orchestra ?? p.ensemble
   const bandWords = group ? orchestraTokens(group).slice(0, 2).join(' ') : ''
   const qs = [
     [composer, work, lead].filter(Boolean).join(' '),
+    ...(conductor ? [[composer, work, lead, conductor].join(' ')] : []),
     [work, lead, bandWords].filter(Boolean).join(' '),
     [composer, work, bandWords].filter(Boolean).join(' '),
     // Spotify's search is literal: "quattro" doesn't find "4 pezzi". Asked only when the title counts in words.
@@ -775,4 +784,61 @@ export function movementTitle(trackName: string): string {
   if (at >= 0) return trackName.slice(at + width).trim()
   const colon = trackName.lastIndexOf(':')
   return colon >= 0 && colon < trackName.length - 1 ? trackName.slice(colon + 1).trim() : trackName.trim()
+}
+
+/** One of the curator's performers Spotify doesn't credit on what plays, and who it credits there instead, if it can tell. */
+export interface CreditedInstead { proposed: string; credited?: string }
+
+// A band, choir or ensemble, by the words such names carry; anyone else credited is a person.
+const BAND_WORDS = /\b(orchestr\w*|orkest\w*|orquesta|philharmon\w*|filarmonic\w*|symphon\w*|sinfoni\w*|ensemble|consort|camerata|academy|akademie|players|choir|chorus|chor|coro|choeur|quartet\w*|quatuor|quartett|trio|kammer\w*|chamber|band|baroque|soloists|virtuosi|musici)\b/
+
+/**
+ * Who plays a recording, as Spotify credits it: the curator's performers where Spotify credits them,
+ * and where it doesn't, the person or band it credits instead — named in that role when it is the
+ * only one left of its kind, else without a role. A performer Spotify credits no one in place of stays
+ * as the curator named them (Spotify often leaves an orchestra out), and is said in `instead` either way.
+ * A fact, so a recording the listener confirmed with other performers is never shown under the
+ * curator's names (December 2026: Joshua Bell's Lalo, shown and written about as Sarah Chang's).
+ */
+export function asCredited(p: ProposedRecording, artistNames: string[]): { credit: ProposedRecording; instead: CreditedInstead[] } {
+  if (!artistNames.length) return { credit: p, instead: [] }
+  const credits = credited(artistNames.map((name) => ({ name })))
+  const one = (name: string) => credited([{ name }])
+  const arranger = arrangerOf(p.work)?.name
+  const people = [p.composer, arranger, p.conductor, ...p.soloists.map((s) => s.name)].filter((x): x is string => Boolean(x))
+  const bands = [p.orchestra, p.ensemble].filter((x): x is string => Boolean(x))
+  // Credited, and not one of the curator's: the people and bands Spotify names that the proposal doesn't.
+  const extra = artistNames.filter((a) => !people.some((n) => personCredited(n, one(a))) && !bands.some((n) => orchestraCredited(n, one(a))))
+  const extraBands = extra.filter((a) => BAND_WORDS.test(band(fold(a))))
+  const extraPeople = extra.filter((a) => !extraBands.includes(a))
+  const instead: CreditedInstead[] = []
+  const credit: ProposedRecording = { ...p, soloists: p.soloists.map((s) => ({ ...s })) }
+
+  const missingSoloists = credit.soloists.filter((s) => !personCredited(s.name, credits))
+  const conductorMissing = Boolean(p.conductor && !personCredited(p.conductor, credits))
+  const missingPeople = missingSoloists.length + (conductorMissing ? 1 : 0)
+  if (missingPeople && extraPeople.length) {
+    if (missingPeople === 1 && extraPeople.length === 1) {
+      // One role unaccounted for, one person in its place: theirs.
+      if (missingSoloists[0]) { instead.push({ proposed: missingSoloists[0].name, credited: extraPeople[0] }); missingSoloists[0].name = extraPeople[0] }
+      else { instead.push({ proposed: p.conductor!, credited: extraPeople[0] }); credit.conductor = extraPeople[0] }
+    } else {
+      // Roles can't be told apart: the curator's go, and Spotify's names stand without a role.
+      for (const s of missingSoloists) instead.push({ proposed: s.name })
+      if (conductorMissing) { instead.push({ proposed: p.conductor! }); credit.conductor = undefined }
+      credit.soloists = [...credit.soloists.filter((s) => !missingSoloists.includes(s)), ...extraPeople.map((name) => ({ name }))]
+    }
+  } else {
+    for (const s of missingSoloists) instead.push({ proposed: s.name })
+    if (conductorMissing) instead.push({ proposed: p.conductor! })
+  }
+
+  for (const key of ['orchestra', 'ensemble'] as const) {
+    const name = p[key]
+    if (!name || orchestraCredited(name, credits)) continue
+    const other = extraBands.length === 1 && !(key === 'ensemble' && p.orchestra && !orchestraCredited(p.orchestra, credits)) ? extraBands[0] : undefined
+    instead.push({ proposed: name, credited: other })
+    if (other) credit[key] = other
+  }
+  return { credit, instead }
 }

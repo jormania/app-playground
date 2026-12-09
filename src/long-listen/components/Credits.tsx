@@ -125,3 +125,19 @@ function ProgrammeCredits({ r, className, empty }: { r: Performers; className?: 
     </p>
   )
 }
+
+const and = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+/**
+ * The curator's performers that Spotify doesn't credit on what plays, said once in plain words:
+ * "The curator proposed Sarah Chang; Spotify credits Joshua Bell." Nothing when every one is credited.
+ */
+export function insteadLine(instead: { proposed: string; credited?: string }[]): string | undefined {
+  const swapped = instead.filter((x) => x.credited)
+  const left = instead.filter((x) => !x.credited).map((x) => x.proposed)
+  const parts = [
+    swapped.length ? `The curator proposed ${and(swapped.map((x) => x.proposed))}; Spotify credits ${and(swapped.map((x) => x.credited!))}.` : '',
+    left.length ? `Spotify doesn’t credit ${and(left)} on it.` : '',
+  ].filter(Boolean)
+  return parts.length ? parts.join(' ') : undefined
+}

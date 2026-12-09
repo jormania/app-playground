@@ -169,6 +169,37 @@ describe('the listening companion', () => {
   })
 })
 
+describe('the listening companion, for the performers who play', () => {
+  it('writes for the performers Spotify credits, and writes again when they change', async () => {
+    const c = fakeCurator({
+      themes: () => themes(['A', 'B', 'C']),
+      programme: () => programme('Colour', FRENCH),
+      companion: (payload) => ({ works: payload.works.map((w: { key: string; tracks: string[] }) => ({ key: w.key, movements: w.tracks.map((t) => `note on ${t}`) })), promptVersion: 'companion@test' }),
+    })
+    const j = journey(c.client)
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    const [first] = p.sections.flatMap((s) => s.items)
+    const r = await repo.recordings.require(first.recordingId)
+    const spotify = { albumId: 'a', albumName: 'A', albumUri: 'u', trackIds: ['t1', 't2'], trackUris: ['spotify:track:t1', 'spotify:track:t2'], trackNames: ['I. De l’aube', 'II. Jeux de vagues'], confidence: 'probable' as const, confirmedByListener: 'x', matchedAt: 'x' }
+    // Confirmed by the listener, though Spotify credits another conductor with the same orchestra.
+    await repo.recordings.put({ ...r, verification: 'verified', spotify: { ...spotify, artistNames: ['Claude Debussy', 'The Cleveland Orchestra', 'Christoph von Dohnányi'] } })
+    expect(await j.companion(p.id)).toBe(1)
+    expect(c.calls.find((x) => x.op === 'companion')!.payload.works[0].recording).toContain('Dohnányi')
+    expect(c.calls.find((x) => x.op === 'companion')!.payload.works[0].recording).not.toContain('Boulez')
+    expect(await j.companion(p.id)).toBe(0) // written once for these performers
+
+    // Notes kept before the performers were stored were written for the curator's names: written again.
+    await repo.marks.put({ id: `companion:${first.recordingId}`, at: 'x', value: { movements: ['a', 'b'], tracks: spotify.trackNames.join('\u241e'), counted: true } })
+    expect(await j.companion(p.id)).toBe(1)
+    expect(c.count('companion')).toBe(2)
+
+    // The curator's own recording after all: written for Boulez.
+    await repo.recordings.put({ ...r, verification: 'verified', spotify: { ...spotify, confidence: 'strong', confirmedByListener: undefined, artistNames: ['Claude Debussy', 'The Cleveland Orchestra', 'Pierre Boulez'] } })
+    expect(await j.companion(p.id)).toBe(1)
+    expect(c.calls.filter((x) => x.op === 'companion')[2].payload.works[0].recording).toContain('Boulez')
+  })
+})
+
 describe('the listening companion, a note short', () => {
   it('asks once more for a work answered with fewer notes than tracks, and repairs notes kept short before', async () => {
     let n = 0

@@ -189,6 +189,23 @@ describe('marking what was heard', () => {
   }, 15000)
 })
 
+describe('a recording confirmed with other performers than proposed (December 2026)', () => {
+  it('the listening view names who plays, and says whom the curator proposed', async () => {
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    const item = p.sections[0].items[0]
+    const r = await repo.recordings.require(item.recordingId)
+    const stranger = 'Ottokar Wendelin'
+    // Every one of the curator's credited but the conductor, in whose place Spotify credits another.
+    const names = [item.proposed.composer, item.proposed.orchestra, item.proposed.ensemble, ...item.proposed.soloists.map((x) => x.name), stranger].filter((x): x is string => Boolean(x))
+    await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: names, trackIds: ['t1'], trackUris: ['spotify:track:t1'], trackNames: ['I'], confidence: 'probable', confirmedByListener: 'x', matchedAt: 'x' } })
+    window.location.hash = `#/listen/${p.id}/${item.id}`
+    render(<App repo={repo} curator={plain()} />)
+    expect(await screen.findByText(new RegExp(`The curator proposed ${item.proposed.conductor}; Spotify credits ${stranger}`), {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.getAllByText(stranger).length).toBeGreaterThan(0)
+  }, 15000)
+})
+
 describe('what was made beside this week’s programme', () => {
   it('a sitting for tonight is at the top of the programme, not only in the fold at its foot', async () => {
     const repo = new Repo(memoryStore())
