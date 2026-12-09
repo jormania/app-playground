@@ -39,6 +39,46 @@ const FIXED = [
   { key: 'ursids',      month: 12, day: 22, name: 'the Ursids', theme: 'a quiet shower around the longest night', meteor: true, window: 1 },
 ]
 
+// Eclipses, 2026–2030. Greatest-eclipse instants from NASA's eclipse decade
+// tables (Espenak, GSFC), given there in Terrestrial Time; ΔT (~70 s) is taken
+// off to get UTC, so the local day comes out right (2029 Dec 20 22:43 UTC is
+// already the 21st in Bucharest). Penumbral lunar eclipses are left out: the
+// moon barely dims and nobody would notice. Where each is seen is NASA's own
+// region text; the app does not claim any of them is visible where you are.
+// Extend this table past 2030 from the same source.
+const ECLIPSES = [
+  ['2026-02-17T12:13:05', 'solar-annular', 'a ring of fire over Antarctica, the sun worn thin as a wedding band'],
+  ['2026-03-03T11:34:52', 'lunar-total', 'the moon turned copper over the Pacific and the Americas, the earth\'s shadow laid across it'],
+  ['2026-08-12T17:47:05', 'solar-total', 'the sun put out over Greenland, Iceland and Spain, day snapped shut for a minute or two'],
+  ['2026-08-28T04:14:04', 'lunar-partial', 'the earth\'s shadow taking a bite from the setting moon, seen from Europe, Africa and the Americas'],
+  ['2027-02-06T16:00:47', 'solar-annular', 'a ring of fire over Chile, Argentina and the South Atlantic'],
+  ['2027-08-02T10:07:49', 'solar-total', 'the sun gone dark over Spain, North Africa and Egypt, a bite taken from it across Europe'],
+  ['2028-01-12T04:14:13', 'lunar-partial', 'the earth\'s shadow edging across the moon before dawn, seen from Europe, Africa and the Americas'],
+  ['2028-01-26T15:08:58', 'solar-annular', 'a ring of fire from South America to Spain and Portugal at sunset'],
+  ['2028-07-06T18:20:57', 'lunar-partial', 'the earth\'s shadow on the rising moon, seen from Europe, Africa, Asia and Australia'],
+  ['2028-07-22T02:56:39', 'solar-total', 'the sun put out over Australia and New Zealand'],
+  ['2028-12-31T16:53:15', 'lunar-total', 'the moon turned copper on the year\'s last evening, seen from Europe, Africa and Asia'],
+  ['2029-01-14T17:13:47', 'solar-partial', 'a bite taken from the sun over North America'],
+  ['2029-06-12T04:06:13', 'solar-partial', 'a bite taken from the midnight sun over the Arctic and Scandinavia'],
+  ['2029-06-26T03:23:22', 'lunar-total', 'the moon turned copper in the short summer night, seen from Europe, Africa and the Americas'],
+  ['2029-07-11T15:37:18', 'solar-partial', 'a bite taken from the sun over the far south of Chile and Argentina'],
+  ['2029-12-05T15:03:57', 'solar-partial', 'a bite taken from the sun over Patagonia and Antarctica'],
+  ['2029-12-20T22:43:12', 'lunar-total', 'the moon turned copper in the deep of winter, seen from Europe, Africa, Asia and the Americas'],
+  ['2030-06-01T06:29:13', 'solar-annular', 'a ring of fire from North Africa through Greece and Turkey, a bite taken from the sun across Europe'],
+  ['2030-06-15T18:34:34', 'lunar-partial', 'the earth\'s shadow on the rising moon, seen from Europe, Africa and Asia'],
+  ['2030-11-25T06:51:37', 'solar-total', 'the sun put out over southern Africa and Australia'],
+]
+const ECLIPSE_NAME = {
+  'solar-total': 'a total eclipse of the Sun',
+  'solar-annular': 'an annular eclipse of the Sun',
+  'solar-partial': 'a partial eclipse of the Sun',
+  'lunar-total': 'a total eclipse of the Moon',
+  'lunar-partial': 'a partial eclipse of the Moon',
+}
+const DELTA_T_MS = 70000
+const eclipseInstant = (iso) => new Date(Date.parse(iso + 'Z') - DELTA_T_MS)
+const eclipseMoment = (kind, theme) => ({ key: 'eclipse-' + kind, name: ECLIPSE_NAME[kind], theme, meteor: false })
+
 function withinWindow(date, month, day, window) {
   const y = date.getFullYear()
   const ev = new Date(y, month - 1, day)
@@ -85,6 +125,10 @@ export function getActiveMoments(date) {
     }
   }
 
+  for (const [iso, kind, theme] of ECLIPSES) {
+    if (sameLocalDay(eclipseInstant(iso), date)) out.push(eclipseMoment(kind, theme))
+  }
+
   if (sameLocalDay(nextMoonPhase(0, dayStart), date)) out.push({ ...NEW_MOON })
   if (sameLocalDay(nextMoonPhase(0.5, dayStart), date)) out.push({ ...FULL_MOON })
   return out
@@ -94,6 +138,10 @@ export function getActiveMoments(date) {
 export function getMomentByKey(key) {
   if (key === 'full-moon') return { ...FULL_MOON }
   if (key === 'new-moon') return { ...NEW_MOON }
+  if (key.startsWith('eclipse-')) {
+    const ev = ECLIPSES.find(e => 'eclipse-' + e[1] === key)
+    return ev ? eclipseMoment(ev[1], ev[2]) : null
+  }
   if (APSIDES[key]) return { key, ...APSIDES[key], meteor: false }
   const ev = SOLAR.find(e => e.key === key) || FIXED.find(e => e.key === key)
   return ev ? { key: ev.key, name: ev.name, theme: ev.theme, meteor: !!ev.meteor } : null

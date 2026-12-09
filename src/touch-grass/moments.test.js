@@ -30,6 +30,19 @@ describe('getActiveMoments', () => {
     expect(keys(new Date(2026, 11, 23))).not.toContain('full-moon')
     expect(keys(new Date(2026, 11, 25))).not.toContain('full-moon')
   })
+  test('eclipses on their local day', () => {
+    expect(keys(new Date(2026, 7, 12))).toContain('eclipse-solar-total')
+    expect(keys(new Date(2026, 7, 28))).toContain('eclipse-lunar-partial')
+    expect(keys(new Date(2028, 11, 31))).toContain('eclipse-lunar-total')
+    expect(keys(new Date(2030, 5, 1))).toContain('eclipse-solar-annular')
+  })
+  test('a late-evening UTC eclipse lands on the next Bucharest day', () => {
+    expect(keys(new Date(2029, 11, 21))).toContain('eclipse-lunar-total')
+    expect(keys(new Date(2029, 11, 20))).not.toContain('eclipse-lunar-total')
+  })
+  test('penumbral lunar eclipses are left out', () => {
+    expect(keys(new Date(2027, 1, 20)).some(k => k.startsWith('eclipse-'))).toBe(false)
+  })
   test('Perseids around Aug 12 (with window)', () => {
     expect(keys(new Date(2024, 7, 11))).toContain('perseids')
     expect(keys(new Date(2024, 7, 13))).toContain('perseids')
@@ -52,5 +65,6 @@ describe('getMomentByKey', () => {
   test('solar key', () => expect(getMomentByKey('winter-solstice').name).toBe('the Winter Solstice'))
   test('apsis key', () => expect(getMomentByKey('perihelion').name).toBe('Perihelion'))
   test('full-moon', () => expect(getMomentByKey('full-moon').key).toBe('full-moon'))
+  test('eclipse key', () => expect(getMomentByKey('eclipse-solar-total').name).toBe('a total eclipse of the Sun'))
   test('unknown returns null', () => expect(getMomentByKey('nope')).toBe(null))
 })

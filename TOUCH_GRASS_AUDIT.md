@@ -383,3 +383,5 @@ glow on the Threshold (42 combinations) or the Wandering and Discovery faces
 - The ticker's sign and full-moon counts use the same instants, in calendar days.
 - Draconids copy no longer says "low in the north".
 - Not added: eclipses (a feature, offered to the owner).
+
+**Eclipses (added 2026-12-09, at the owner's ask).** `moments.js` carries a table of the 20 solar and lunar eclipses of 2026–2030 from NASA's decade tables (Espenak, GSFC), greatest-eclipse instants converted from TT to UTC, each with NASA's visibility region in its theme. Penumbral lunar eclipses are left out. The app does not claim an eclipse is visible from the user's location. The table needs extending past 2030.

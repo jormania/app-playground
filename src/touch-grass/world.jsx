@@ -50,8 +50,8 @@ function loadForcedMoment() {
 // which contradicts it. Tie the two together so the preview reads consistently.
 function moonForMoment(moment) {
   if (!moment) return null
-  if (moment.key === 'full-moon') return { phase: 0.5, fraction: 1 }
-  if (moment.key === 'new-moon') return { phase: 0, fraction: 0 }
+  if (moment.key === 'full-moon' || moment.key.startsWith('eclipse-lunar')) return { phase: 0.5, fraction: 1 }
+  if (moment.key === 'new-moon' || moment.key.startsWith('eclipse-solar')) return { phase: 0, fraction: 0 }
   return null
 }
 
