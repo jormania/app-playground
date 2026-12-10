@@ -2154,3 +2154,12 @@ mirror (above), built, audited, and fixed after the audit.
   curator, Three evenings) and says under each way of asking what it does.
   Since the same day its rows are the design system's `ChoiceGroup`/`ChoiceChips`/`HintedAction` (src/ds/README.md,
   "Choices"); the app's other chip rows follow through REFACTOR_BACKLOG R-063.
+- **Where next, with starting points (10 December 2026, the owner's ask).** *More of this theme* starts from chips
+  taken from the programme (further into each of its composers, what came before, what came after, a contrast) and
+  asks for a shorter set or a whole one (`extension.size: 'full'`, `programme@2026-12-10.3`). *A different direction*
+  shows each offered direction's form, starts its three new from the week's moods, and now holds *Left open* (one
+  fold, not two). *How it landed* opens by itself once most of the week is heard and nothing has been said of it.
+  *A wish for next week* is written there (`components/WishForNextWeek.tsx`, the same preference as the Notebook's),
+  not behind a link. A sitting ends with *Another evening*: its card, with "another like this one" (taking the
+  evening's shape and length) and "the opposite of this one" among the starting points. Chip words live in
+  `components/chipWords.ts`.

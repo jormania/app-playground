@@ -791,6 +791,10 @@ describe('where next, within the week', () => {
     // Asking from the companion page continues the week's programme, not the companion.
     await j.extendProgramme(more.id)
     expect(c.calls.filter((x) => x.op === 'programme')[2].payload.extension.of).toBe('Colour')
+    expect(c.calls.filter((x) => x.op === 'programme')[2].payload.extension.size).toBeUndefined()
+    // A whole set is asked for as such; a shorter one says nothing, as before.
+    await j.extendProgramme(first.id, '', 'full')
+    expect(c.calls.filter((x) => x.op === 'programme')[3].payload.extension.size).toBe('full')
   })
 
   it('offers three new directions after a programme was chosen, without dropping it', async () => {

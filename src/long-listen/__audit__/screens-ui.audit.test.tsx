@@ -295,8 +295,45 @@ describe('three evenings to choose from (December 2026)', () => {
     await waitFor(() => expect(window.location.hash).not.toBe(`#/p/${p.id}`), { timeout: 8000 })
     const sent = calls.filter((c) => c.op === 'programme').at(-1)?.payload as { sitting: unknown }
     expect(sent.sitting).toMatchObject({ request: 'late and quiet', minutes: 120, shape: 'concert', chosen: { title: 'A night at the Ateneu' }, own: true })
-    expect(await screen.findByText(/A night at the Ateneu|about two hours/, {}, { timeout: 4000 })).toBeTruthy()
+    expect((await screen.findAllByText(/A night at the Ateneu|about two hours/, {}, { timeout: 4000 })).length).toBeGreaterThan(0)
     expect(localStorage.getItem('long-listen:kept:sitting-ideas')).toBeNull()
+  }, 20000)
+})
+
+describe('where next, with starting points (December 2026)', () => {
+  it('more of this theme starts from its composers and asks for a whole set; a wish is kept where the week ends', async () => {
+    const repo = new Repo(memoryStore())
+    const calls: { op: string; payload: any }[] = []
+    const demo = demoCurator()
+    const curator: CuratorClient = { call: (op, payload) => { calls.push({ op, payload }); return demo.call(op, payload) } }
+    const p = await chosenWeek(repo, curator)
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={curator} />)
+    fireEvent.click(await screen.findByText('A wish for next week', {}, { timeout: 4000 }))
+    fireEvent.change(screen.getByLabelText('Your wish for next week'), { target: { value: 'more Sibelius' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this wish' }))
+    await waitFor(async () => expect((await repo.preferences()).nextRequest).toBe('more Sibelius'))
+    fireEvent.click(screen.getByText('More of this theme'))
+    fireEvent.click(screen.getByRole('button', { name: 'a contrast' }))
+    expect((screen.getByLabelText('Anything in particular?') as HTMLInputElement).value).toBe('a contrast')
+    fireEvent.click(screen.getByRole('radio', { name: 'a whole set' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for more' }))
+    await waitFor(() => expect(calls.some((c) => c.op === 'programme' && c.payload.extension)).toBe(true), { timeout: 8000 })
+    expect(calls.find((c) => c.op === 'programme' && c.payload.extension)?.payload.extension).toMatchObject({ wish: 'a contrast', size: 'full' })
+  }, 20000)
+
+  it('an evening ends with another: like this one takes its shape and length', async () => {
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    const evening = await new Journey(repo, plain()).sitting('quiet', 45, true, { shape: 'one-work' })
+    window.location.hash = `#/p/${evening.id}`
+    render(<App repo={repo} curator={plain()} />)
+    fireEvent.click(await screen.findByText('Another evening', {}, { timeout: 4000 }))
+    fireEvent.click(screen.getByRole('button', { name: 'another like this one' }))
+    expect((screen.getByLabelText('What would you like tonight?') as HTMLInputElement).value).toContain(`another evening like “${evening.title}”`)
+    expect(screen.getByRole('radio', { name: 'one great work' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'about 45 minutes' }).getAttribute('aria-checked')).toBe('true')
+    expect(p.id).not.toBe(evening.id)
   }, 20000)
 })
 
