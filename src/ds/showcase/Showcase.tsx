@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Field, Modal, NumberStepper, Card, SegmentedControl, IconButton, StreakCounter, SettingsToggle, ToastStack, useToastStack } from '../index'
+import { Button, Field, Modal, NumberStepper, Card, SegmentedControl, ChoiceChips, ChoiceGroup, HintedAction, IconButton, StreakCounter, SettingsToggle, ToastStack, useToastStack } from '../index'
 import styles from './Showcase.module.css'
 
 const ArrowUp = () => (
@@ -162,6 +162,10 @@ export function Showcase() {
         </Row>
       </Section>
 
+      <Section title="ChoiceChips · ChoiceGroup · HintedAction" note="labelled rows of wrapping chips, and actions that say what they do">
+        <ChoiceDemo />
+      </Section>
+
       <Section title="StreakCounter" note="Reflection habit streak badge">
         <Row label="Count 0">
           <StreakCounter count={0} />
@@ -287,6 +291,29 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     <div className={styles.row}>
       <span className={styles.rowLabel}>{label}</span>
       <div className={styles.rowItems}>{children}</div>
+    </div>
+  )
+}
+
+/** The choice pattern in one place: a single choice with its hint, several toggles, and two hinted actions. */
+function ChoiceDemo() {
+  const [length, setLength] = useState('60')
+  const [starts, setStarts] = useState<string[]>(['quiet'])
+  return (
+    <div>
+      <ChoiceGroup heading="Start from">
+        <ChoiceChips mode="many" label="Start from" options={[{ value: 'quiet', label: 'late and quiet' }, { value: 'big', label: 'something big' }, { value: 'new', label: 'nothing I know' }]} value={starts} onChange={setStarts} />
+      </ChoiceGroup>
+      <ChoiceGroup heading="How long you have">
+        <ChoiceChips mode="one" label="How long you have" options={[{ value: '45', label: 'about 45 minutes', hint: 'Three works at most.' }, { value: '60', label: 'about an hour', hint: 'Two to four works.' }, { value: '120', label: 'about two hours', hint: 'Three to six works.' }]} value={length} onChange={setLength} />
+      </ChoiceGroup>
+      <ChoiceGroup heading="Disabled">
+        <ChoiceChips mode="one" label="Disabled" disabled options={[{ value: 'a', label: 'one' }, { value: 'b', label: 'two' }]} value="a" onChange={() => {}} />
+      </ChoiceGroup>
+      <ChoiceGroup heading="Ask">
+        <HintedAction hint="Three ideas first; nothing is made until you pick one."><Button>Suggest three</Button></HintedAction>
+        <HintedAction hint="Skips the ideas and makes one now."><Button variant="secondary" size="sm">Make one now</Button></HintedAction>
+      </ChoiceGroup>
     </div>
   )
 }

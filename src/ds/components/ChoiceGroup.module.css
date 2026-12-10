@@ -1,0 +1,32 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs, 8px);
+  margin: var(--space-sm, 12px) 0 0;
+}
+
+/* An app's own label tokens, when it has them; otherwise the system's small type. */
+.heading {
+  margin: 0;
+  font-family: var(--font-label, inherit);
+  font-size: var(--label-size, var(--text-xs, 0.75rem));
+  font-weight: var(--weight-bold, 600);
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  color: var(--color-accent, #3b6ef5);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-muted, #5a636e);
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs, 4px);
+}

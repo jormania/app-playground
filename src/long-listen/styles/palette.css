@@ -39,6 +39,8 @@
   --label-size-s: 0.75rem;
   --label-size-nav: 0.75rem;
   --label-track: 0.075em;
+  /* The design system's choice rows (ChoiceGroup) head themselves in the reading face, as the page's labels do. */
+  --font-label: var(--font-read);
 
   --measure: 36rem;
   --text-read: 1.1875rem;

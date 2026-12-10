@@ -4317,12 +4317,6 @@
   margin-left: -1.1em;
 }
 
-/* A sitting's card: its labelled rows sit closer than the page's groups do. */
-.cardForm > .sittingLabel {
-  margin: var(--space-xs) 0 0;
-  padding-bottom: 0;
-}
-
 /* The evening's clock, as a hall's programme prints it: the time a work begins, beside its number. */
 .roClock {
   font-variant-numeric: tabular-nums;
@@ -4358,15 +4352,4 @@
   text-align: center;
   max-width: 34em;
   margin: var(--space-md) auto;
-}
-
-/* A way to ask, in a sitting's card: the button, and under it a line saying what it does. */
-.sittingAction {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2xs);
-}
-.sittingAction > p {
-  margin: 0;
 }
