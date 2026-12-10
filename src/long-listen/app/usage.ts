@@ -46,7 +46,7 @@ type OpMonths = Record<string, Record<string, { requests: number; dollars: numbe
 
 /** The primary things the curator is asked for, each job under one of them. */
 export const CATEGORIES: { label: string; ops: string[] }[] = [
-  { label: 'Directions and programmes', ops: ['themes', 'programme', 'sketch'] },
+  { label: 'Directions and programmes', ops: ['themes', 'programme', 'sketch', 'evenings'] },
   { label: 'Notes on the music', ops: ['explain', 'compare', 'companion', 'tags', 'define', 'portrait', 'season'] },
   { label: 'Further reading', ops: ['resources'] },
   { label: 'Concerts', ops: ['concert', 'prepare'] },

@@ -1,19 +1,21 @@
 import type {
   Comparison, Concert, Explanation, Feedback, FeedbackTargetType, ListeningEvent, ListeningKind, Programme, ProgrammeItem,
-  ProgrammeOption, Reaction, Resource, Sitting, Theme, ThemeExploration, WantMore, WeekKey, WeekMood, WeekRecord,
+  EveningIdea, ProgrammeOption, Reaction, Resource, Sitting, SittingMinutes, SittingShape, Theme, ThemeExploration, WantMore, WeekKey, WeekMood, WeekRecord,
 } from '../domain/types'
 import { inLanguage } from '../domain/types'
 import { creditLine, fold, newId, sameWork } from '../domain/identity'
 import { bakedDefinition, termMark } from '../domain/glossary'
 import { forgetPlaceBefore } from '../app/place'
-import { AlreadyKept, ConcertRefused, goingKey, type Going } from '../domain/going'
+import { AlreadyKept, ConcertRefused, PREPARE_DAYS, goingKey, whenWords, type Going } from '../domain/going'
+import { stillWaiting } from '../domain/leftovers'
+import { setAsideProgrammes } from '../domain/library'
 import { sameEvening, type LiveEvent } from '../live/live'
 import { listeningState, latestFeedback } from '../domain/listening'
 import { DEFAULT_TIME_ZONE, isoDateIn, weekAfter, weekFromKey, weekOf, weeksBetween, type ListeningWeek } from '../domain/week'
 import { emptyShape, shapeBasis, shapeKey, shapeSaysSomething, shapedBrief, shapedSlots, staleSlots, type Sketch, type WeekShape } from '../domain/shaping'
 import { NotFound, type Repo } from '../store/repo'
 import type {
-  CompanionResponse, TagsResponse, DefineResponse, PrepareResponse, PortraitResponse, SketchResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse,
+  CompanionResponse, EveningsResponse, TagsResponse, DefineResponse, PrepareResponse, PortraitResponse, SketchResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse,
 } from './api'
 import { season as seasonOf, seasonNumberAt, type Season } from '../domain/season'
 import { seasonContext } from './season'
@@ -25,6 +27,7 @@ import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
 import { isConfirmed } from '../spotify/verify'
 import { alignNotes, noteSubject, type WrittenMovement } from './companionNotes'
 import { ownListeningOf } from './ownListening'
+import { hoursOf } from '../domain/sittings'
 
 /** A concert as the form holds it, before it's kept. */
 export interface ConcertDraft {
@@ -76,6 +79,21 @@ interface Rework {
  * two of the curator's ranked lists of five (spotify/standInPass.ts holds the same cap).
  */
 const MAX_STAND_INS = 10
+
+/** Whole days from one YYYY-MM-DD to another. */
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
+/** A sitting keeps its closing note; any other programme drops one the curator wrote anyway. */
+function forSitting(p: Programme, sitting?: Sitting): Programme {
+  if (sitting) return { ...p, sitting }
+  const { closingNote: _c, ...rest } = p
+  return rest
+}
+
+/** Without the fields left undefined, so a record says only what was asked. */
+function strip<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
+}
 
 export class Journey {
   readonly timeZone: string
@@ -525,12 +543,14 @@ export class Journey {
    * it becomes the week's programme and begins its thread. Either way it is
    * recorded where the rest of the listening is.
    */
-  sitting(request: string, hours: 1 | 2, own = false): Promise<Programme> {
+  sitting(request: string, length: 1 | 2 | SittingMinutes, own = false, more: { shape?: SittingShape; chosen?: { title: string; line: string } } = {}): Promise<Programme> {
     const lw = this.currentWeek()
+    // An hour or two, as sittings were first asked for; otherwise minutes (December 2026).
+    const minutes: SittingMinutes = length === 1 ? 60 : length === 2 ? 120 : length
     // Said either way, so a sitting made beside the theme is never mistaken for one from before the choice existed.
-    const sitting: Sitting = { request: request.trim(), hours, own }
+    const sitting: Sitting = strip({ request: request.trim(), hours: hoursOf(minutes), minutes, shape: more.shape && more.shape !== 'free' ? more.shape : undefined, chosen: more.chosen, own })
     // Keyed by what was asked: a double tap shares the call, another evening asked for meanwhile is its own.
-    return this.once(`sitting:${lw.key}:${hours}:${own ? 'own' : 'thread'}:${sitting.request}`, async () => {
+    return this.once(`sitting:${lw.key}:${minutes}:${own ? 'own' : 'thread'}:${sitting.shape ?? ''}:${sitting.chosen?.title ?? ''}:${sitting.request}`, async () => {
       // Outside the week's queue: it may be ensureWeek's call, which queues there itself.
       await this.weekWithoutDirections()
       return this.weekJob(lw.key, async () => {
@@ -541,12 +561,72 @@ export class Journey {
         // The evening's own direction, from the listener's words: the curator's title replaces it once written.
         // Not stored here: startProgramme stores it with the programme, so a failed call leaves no orphan "Tonight".
         const option: ProgrammeOption = {
-          id: newId('opt'), weekKey: lw.key, position: 1, mood: 'immersive', title: 'Tonight', pitch: sitting.request || 'An evening of music',
+          id: newId('opt'), weekKey: lw.key, position: 1, mood: 'immersive', title: sitting.chosen?.title ?? 'Tonight', pitch: sitting.chosen?.line ?? (sitting.request || 'An evening of music'),
           character: [], why: 'Asked for on the day.', angle: 'one evening, as asked', status: 'offered',
         }
         return this.startProgramme(week, option, sitting, now)
       })
     })
+  }
+
+  /**
+   * Three evenings pitched for tonight (Haiku), before one is written: a title, a line and a shape
+   * each, from the listener's words, the time they have and the shape asked for. Beside this week's
+   * theme, the thread is given so nothing it covered comes back; on its own, the theme isn't.
+   */
+  eveningIdeas(request: string, minutes: SittingMinutes, own: boolean, shape: SittingShape = 'free'): Promise<EveningIdea[]> {
+    const lw = this.currentWeek()
+    const words = request.trim()
+    return this.once(`evenings:${lw.key}:${minutes}:${own ? 'own' : 'thread'}:${shape}:${words}`, async () => {
+      const generation = this.repo.generation
+      const week = await this.repo.weeks.get(lw.key)
+      const root = !own && week?.programmeId ? await this.repo.programmes.get(week.programmeId) : undefined
+      const digest = root ? await threadDigest(this.repo, root.themeId, root.weekKey) : undefined
+      // A pitch is a line, not a programme: what decides an evening (taste, what they know, their notes), not the work-by-work history.
+      const { recentListening: _l, alreadyProgrammed: _p, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await buildContext(this.repo, lw, undefined, this.timeZone, this.today())
+      const res = await this.curator.call<EveningsResponse>('evenings', {
+        today: this.today(),
+        request: words,
+        minutes,
+        shape,
+        own: !root,
+        ...(digest ? { thread: digest } : {}),
+        context,
+      })
+      this.stillCurrent(generation)
+      return res.evenings
+    })
+  }
+
+  /**
+   * Starting points for tonight's sitting from the listener's own record (December 2026): the latest
+   * work still waiting from an earlier week, a composer they loved in the last fortnight, and a
+   * concert they're going to within the week. Each is a label for the chip and the words it adds.
+   * Read from their own marks and reactions only, as everything sent to the curator is.
+   */
+  async sittingStarts(): Promise<{ label: string; words: string }[]> {
+    const lw = this.currentWeek()
+    const today = this.today()
+    const [programmes, comparisons, weeks, explorations, feedback] = await Promise.all([
+      this.repo.programmes.all(), this.repo.comparisons.all(), this.repo.weeks.all(), this.repo.explorations.all(), this.repo.feedback.all(),
+    ])
+    const events = await ownListeningOf(this.repo)
+    const out: { label: string; words: string }[] = []
+    const waiting = stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), lw.key)[0]
+    if (waiting) out.push({ label: 'the work still waiting', words: `${waiting.composer}'s ${waiting.work}, still waiting from an earlier week` })
+    const since = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000).toISOString()
+    const loved = feedback.filter((f) => f.reaction === 'loved' && f.at >= since && (f.target.type === 'work' || f.target.type === 'recording')).sort((a, b) => b.at.localeCompare(a.at))
+    for (const f of loved) {
+      const workId = f.target.type === 'work' ? f.target.id : (await this.repo.recordings.get(f.target.id))?.workId
+      const work = workId ? await this.repo.works.get(workId) : undefined
+      const composer = work ? (await this.repo.artists.get(work.composerId))?.name : undefined
+      if (!composer) continue
+      out.push({ label: `more ${composer}`, words: `more ${composer}, after the one I loved` })
+      break
+    }
+    const soon = (await this.goings()).find((g) => !g.concertId && g.event.date >= today && daysBetween(today, g.event.date) <= PREPARE_DAYS)
+    if (soon) out.push({ label: `before the concert ${whenWords(soon.event.date, today, soon.event.time)}`, words: `something to hear before ${soon.event.title} ${whenWords(soon.event.date, today, soon.event.time)}` })
+    return out
   }
 
   /** A programme beside an existing one, on its thread: "More of this theme", or a sitting for tonight. */
@@ -566,7 +646,7 @@ export class Journey {
       today: this.today(),
       week: { key: lw.key, label: lw.label },
       option: own && ask.sitting
-        ? { title: 'Tonight', pitch: ask.sitting.request || 'An evening of music', angle: 'one evening, as asked', mood: 'immersive', character: [], why: 'Asked for on the day.' }
+        ? { title: ask.sitting.chosen?.title ?? 'Tonight', pitch: ask.sitting.chosen?.line ?? (ask.sitting.request || 'An evening of music'), angle: 'one evening, as asked', mood: 'immersive', character: [], why: 'Asked for on the day.' }
         : { title: option.title, pitch: option.pitch, angle: option.angle, mood: option.mood, character: option.character, why: option.why, form: option.form },
       ...(ask.extension ? { extension: { of: root.title, dek: root.dek, wish: ask.extension.wish } } : {}),
       ...(ask.sitting ? { sitting: ask.sitting } : {}),
@@ -595,7 +675,7 @@ export class Journey {
       model: res.model,
       now,
     })
-    const programme: Programme = ask.sitting ? { ...ingested.programme, sitting: ask.sitting } : ingested.programme
+    const programme = forSitting(ingested.programme, ask.sitting)
     await this.repo.comparisons.putMany(ingested.comparisons)
     await this.repo.addProgramme(programme)
     // An evening of its own stays out of the thread: in the week's timeline, not in what the thread covered.
@@ -721,7 +801,7 @@ export class Journey {
       now,
     })
     const { comparisons } = ingested
-    const programme: Programme = sitting ? { ...ingested.programme, sitting } : ingested.programme
+    const programme = forSitting(ingested.programme, sitting)
     // A thread begun by a sitting is named by the evening the curator wrote, not by "Tonight".
     if (sitting && !returningTheme) Object.assign(theme, { title: programme.title, summary: programme.dek || theme.summary })
     const exploration: ThemeExploration = { id: explorationId, themeId: theme.id, weekKey: week.weekKey, stage, angle: option.angle, programmeId: programme.id }

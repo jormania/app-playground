@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { weekAdjusted, validateThemes, enforceVariety, validateCompanion, validateConcert, needsSoloists, needsVoices, validateSeason, validateProgramme, validateTags, validateTaste, validateSketch, pitchedAsOneEvening, validateCompare } from './validate.js'
+import { weekAdjusted, validateThemes, enforceVariety, validateCompanion, validateConcert, needsSoloists, needsVoices, validateSeason, validateProgramme, validateTags, validateTaste, validateSketch, pitchedAsOneEvening, validateCompare, validateEvenings } from './validate.js'
 
 describe('weekAdjusted — this week, differently', () => {
   const prefs = { timePerWeek: 'generous', breadth: 3, familiarity: 3, pairs: false }
@@ -268,5 +268,23 @@ describe('a stand-in with its ranked alternatives', () => {
   it('asks for none when the pair is a comparison, not a stand-in', () => {
     const out = { framing: 'f', whyBoth: 'w', current: { character: 'c', listenFor: 'l' }, other: rec('Pierre Boulez', 'Chicago Symphony Orchestra'), alternatives: [rec('Giuseppe Sinopoli', 'Staatskapelle Dresden')] }
     expect(validateCompare(out, { current }).value.alternatives).toEqual([])
+  })
+})
+
+describe('three evenings pitched for tonight', () => {
+  const e = (title, shape = 'free') => ({ title, line: `A line for ${title}.`, shape })
+  it('keeps three with titles and lines, each in a shape from the list', () => {
+    const r = validateEvenings({ evenings: [e('One', 'concert'), e('Two', 'odd'), e('Three', 'two-ways')] })
+    expect(r.problems).toEqual([])
+    expect(r.value.evenings.map((x) => x.shape)).toEqual(['concert', 'free', 'two-ways'])
+  })
+  it('holds all three to the shape asked for', () => {
+    const r = validateEvenings({ evenings: [e('One', 'concert'), e('Two', 'free'), e('Three')] }, { shape: 'young-old' })
+    expect(r.value.evenings.every((x) => x.shape === 'young-old')).toBe(true)
+  })
+  it('asks again for a missing or repeated one', () => {
+    const r = validateEvenings({ evenings: [e('One'), e('one'), { title: '', line: 'x', shape: 'free' }] })
+    expect(r.value.evenings).toHaveLength(1)
+    expect(r.problems).toContain('Pitch exactly three evenings.')
   })
 })

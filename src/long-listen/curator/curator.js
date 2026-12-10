@@ -19,8 +19,9 @@ import { CuratorUnavailable, friendly } from '../curation/api'
 import { PROMPTS } from './prompts.js'
 import {
   validateThemes, validateProgramme, stripRepeats, enforceVariety, validateTaste, validateContinuity,
-  validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch,
+  validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch, validateEvenings,
 } from './validate.js'
+import { sittingMaxWorks } from '../domain/sittings'
 
 export const MODEL = MODEL_SONNET
 
@@ -39,7 +40,7 @@ export const MODEL = MODEL_SONNET
  * portrait are written once each and kept: Haiku. So are next week's sketches:
  * a title and a line per slot, redrafted on a tap, written properly on the day.
  */
-const MODEL_FOR = { taste: MODEL_HAIKU, continuity: MODEL_HAIKU, explain: MODEL_HAIKU, resources: MODEL_HAIKU, companion: MODEL_HAIKU, tags: MODEL_HAIKU, define: MODEL_HAIKU, portrait: MODEL_HAIKU, sketch: MODEL_HAIKU }
+const MODEL_FOR = { taste: MODEL_HAIKU, continuity: MODEL_HAIKU, explain: MODEL_HAIKU, resources: MODEL_HAIKU, companion: MODEL_HAIKU, tags: MODEL_HAIKU, define: MODEL_HAIKU, portrait: MODEL_HAIKU, sketch: MODEL_HAIKU, evenings: MODEL_HAIKU }
 export function modelFor(op) {
   return MODEL_FOR[op] ?? MODEL
 }
@@ -64,6 +65,7 @@ const LEADS = {
   define: (p) => `Define "${p.term}".`,
   prepare: (p) => `Prepare the listener for this concert on ${p.event?.date} at ${p.event?.venue}: "${p.event?.title}".`,
   portrait: (p) => `Write the portrait of ${p.composer}.`,
+  evenings: (p) => `Pitch three evenings for tonight, ${p.minutes} minutes${p.request ? `, for this request: "${p.request}"` : ''}.`,
   sketch: (p) => (p.nudge
     ? `Redraft the ${p.nudge.sketch?.mood} sketch for the week ${p.week?.label ?? p.week?.key} the way the listener asked: "${p.nudge.words}".`
     : `Sketch next week (${p.week?.label ?? p.week?.key}): ${(p.slots ?? []).join(', ')}.`),
@@ -217,12 +219,14 @@ export async function curateProgramme(send, payload) {
   const preferences = weekAdjusted(payload.preferences ?? {}, payload.thisWeek)
   // "More of this theme" and a sitting for tonight are sized by themselves, not by the week's length.
   const sized = payload.extension || payload.sitting ? { ...preferences, timePerWeek: undefined } : preferences
+  // "One work, two ways" is a pair by definition, whatever the standing preference says.
+  if (payload.sitting?.shape === 'two-ways') sized.pairs = true
   const form = payload.option?.form ?? 'theme'
   const r = await withRetry(send, 'programme', payload, (o) => validateProgramme(o, { covered, returning, preferences: sized, form }))
   // An extension is a companion to the week, not sized by it: the variety rules
   // still hold, the length cap is the widest week's.
-  // A sitting is one evening: an hour holds three or four works at most, two hours five or six.
-  const sittingMax = payload.sitting ? (payload.sitting.hours === 1 ? 4 : 6) : undefined
+  // A sitting is one evening: forty-five minutes holds three works at most, an hour four, two hours six, a whole evening eight.
+  const sittingMax = payload.sitting ? sittingMaxWorks(payload.sitting.minutes ?? (payload.sitting.hours === 1 ? 60 : 120)) : undefined
   let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form } : payload.extension ? { maxWorks: 16, form } : { form })
   let removedRepeats = 0
   if (r.repeats > 0) {
@@ -379,6 +383,13 @@ export async function sketchWeek(send, payload) {
   return { ...r.value, promptVersion: PROMPTS.sketch.version }
 }
 
+/** Three evenings pitched for tonight (Haiku): a title, a line and a shape each, before one is written. */
+export async function pitchEvenings(send, payload) {
+  const r = await withRetry(send, 'evenings', payload, (o) => validateEvenings(o, { shape: payload.shape }))
+  if (r.value.evenings.length !== 3) throw new CuratorUnavailable('failed', 'The curator couldn’t pitch three evenings just now. Try again.')
+  return { ...r.value, promptVersion: PROMPTS.evenings.version }
+}
+
 export const JOBS = {
   ping,
   themes: generateThemes,
@@ -396,6 +407,7 @@ export const JOBS = {
   prepare: prepareConcert,
   portrait: writePortrait,
   sketch: sketchWeek,
+  evenings: pitchEvenings,
 }
 
 /**

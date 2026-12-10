@@ -307,6 +307,7 @@ export function validateProgramme(out, { covered = [], returning = false, prefer
       historicalPlace: clean(out?.historicalPlace),
       howTheyRelate: clean(out?.howTheyRelate),
       continuityNote,
+      closingNote: clean(out?.closingNote),
       sections: kept,
       comparisons,
     },
@@ -665,4 +666,24 @@ export function validateSketch(out, { slots = [], avoid = [] } = {}) {
   const titles = sketches.map((s) => fold(s.title))
   if (new Set(titles).size !== titles.length) problems.push('Two sketches share a title.')
   return { value: { sketches: slots.map((m) => sketches.find((s) => s.mood === m)).filter(Boolean) }, problems }
+}
+
+const EVENING_SHAPES = ['concert', 'one-work', 'young-old', 'two-ways', 'free']
+
+/**
+ * Three evenings pitched for tonight: each with a title and a line, distinct titles, and a shape from
+ * the list. When the listener asked for a shape (other than free), all three keep it.
+ */
+export function validateEvenings(out, { shape } = {}) {
+  const problems = []
+  const asked = EVENING_SHAPES.includes(shape) && shape !== 'free' ? shape : undefined
+  const evenings = []
+  for (const e of Array.isArray(out?.evenings) ? out.evenings : []) {
+    const evening = { title: clean(e?.title), line: clean(e?.line), shape: asked ?? (EVENING_SHAPES.includes(e?.shape) ? e.shape : 'free') }
+    if (!evening.title || !evening.line) { problems.push('Each evening needs a title and a line.'); continue }
+    if (evenings.some((x) => fold(x.title) === fold(evening.title))) { problems.push('Two evenings share a title.'); continue }
+    evenings.push(evening)
+  }
+  if (evenings.length < 3) problems.push('Pitch exactly three evenings.')
+  return { value: { evenings: evenings.slice(0, 3) }, problems }
 }

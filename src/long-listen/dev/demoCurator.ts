@@ -1,5 +1,5 @@
 import type {
-  CompanionResponse, TagsResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratedItem, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse, DefineResponse, PortraitResponse, PrepareResponse, SketchResponse,
+  CompanionResponse, TagsResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratedItem, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse, DefineResponse, PortraitResponse, PrepareResponse, SketchResponse, EveningsResponse,
 } from '../curation/api'
 import { CuratorUnavailable } from '../curation/api'
 
@@ -196,6 +196,16 @@ export function demoCurator(): CuratorClient {
             ? [{ ...payload.nudge.sketch, line: `${payload.nudge.sketch.line} (moved: ${payload.nudge.words})` }]
             : (payload?.slots ?? []).map(pick)
           return { sketches, promptVersion: 'demo' } satisfies SketchResponse as T
+        }
+        case 'evenings': {
+          // Three evenings in the demo: canned, each in the shape asked for (or its own when free).
+          const asked = payload?.shape && payload.shape !== 'free' ? payload.shape : undefined
+          const evenings = [
+            { title: 'Light after dark', line: 'Debussy’s Nocturnes, then Ravel’s Mother Goose: two Frenchmen at their quietest.', shape: asked ?? 'free' },
+            { title: 'Brahms, young and old', line: 'The First Serenade beside the Fourth Symphony: thirty years of one composer.', shape: asked ?? 'young-old' },
+            { title: 'A night at the Ateneu', line: 'Weber’s Oberon overture, Sibelius’s Violin Concerto, then Dvořák’s Seventh.', shape: asked ?? 'concert' },
+          ]
+          return { evenings, promptVersion: 'demo' } satisfies EveningsResponse as T
         }
         case 'portrait':
           return {
