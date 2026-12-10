@@ -2189,7 +2189,7 @@ development work. Delete it last, or re-cut it from `main`.
   not on the list above: confirming it means reading three old trees, which is a
   separate afternoon rather than a line in a table.
 
-## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open`
+## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open` (Cabinet and Tempo done; Yoru next)
 
 **Impact:** none visible. Four private copies of the same six lines become three
 one-line wrappers each.
@@ -2247,8 +2247,18 @@ round trips under `cabinet:`, the opened-stats count, corrupt JSON, a throwing
 `setItem`/`getItem`) written first and green against the old copy, then
 `read`/`write` became one-line wrappers over `readJson`/`writeJson`; the same 8 stay
 green. The `'null'` difference does not bite here: no Cabinet key ever stores a
-literal `null` (`order` is only saved as an array). Still open: Tempo, Yoru and Law of
-the Day, one per run, **Tempo next**.
+literal `null` (`order` is only saved as an array). Still open: Yoru and Law of
+the Day, one per run, **Yoru next**.
+
+**Tempo done 2026-12-10**: `src/tempo/lib/storage.test.js` (9 tests: fallbacks,
+round trips under `tempo:`, the array-only `order`, active-session clear, routines,
+opened stats, corrupt JSON, throwing `setItem`/`removeItem`/`getItem`) written first
+and green against the old copy, then `read`/`write`/`remove` became one-line wrappers
+over the shared triple; the same 9 stay green. The `'null'` difference does not bite:
+every Tempo key that can hold a stored `null` (`order`, `active`, `routines`,
+`activeRoutine`) has a `null` fallback, and the keys with a non-null fallback
+(`config:*`, `preferences`, `lastOpened`) are never saved as `null`. The false
+"per-app convention" note went with the copy.
 
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 

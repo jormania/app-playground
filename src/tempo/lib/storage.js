@@ -1,29 +1,11 @@
+// Reads and writes go through src/shared/storage; the key prefix is Tempo's own.
+import { readJson, writeJson, removeJson } from '../../shared/storage'
+
 const PREFIX = 'tempo:'
 
-function read(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function write(key, value) {
-  try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
-  } catch {
-    // private browsing / quota exceeded — persistence is a nice-to-have, skip silently
-  }
-}
-
-function remove(key) {
-  try {
-    localStorage.removeItem(PREFIX + key)
-  } catch {
-    /* ignore */
-  }
-}
+const read = (key, fallback) => readJson(PREFIX + key, fallback)
+const write = (key, value) => { writeJson(PREFIX + key, value) }
+const remove = key => { removeJson(PREFIX + key) }
 
 // ── Per-mode last-used configuration ────────────────────────────────────────
 export function loadModeConfig(mode, fallback) {
