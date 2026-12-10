@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useServices } from '../app/services'
+import { keepFor } from '../app/kept'
 import { CharCount, MAX_ASK, messageOf } from './common'
 import { Dictated } from './Dictated'
 import s from '../styles/editorial.module.css'
@@ -22,6 +23,8 @@ export function WishForNextWeek() {
     try {
       await repo.savePreferences({ ...(await repo.preferences()), nextRequest: wish.trim() })
       setKept(wish.trim())
+      // The Notebook's own draft of the wish is let go, so it shows this one, not an older one typed there.
+      keepFor('notebook-wish', 'device', '')
       bump()
       say(wish.trim() ? 'The curator will read this when next week begins.' : 'Cleared.', 'success')
     } catch (e) {

@@ -333,3 +333,12 @@ describe('what Spotify played instead, on the programme page', () => {
     expect(standInLines(p, [])).toEqual([])
   })
 })
+
+describe('a sitting’s page in Notion', () => {
+  it('closes on its closing note, after the music', () => {
+    const p = { dek: '', introduction: 'Intro.', whyNow: '', historicalPlace: '', howTheyRelate: '', sections: [], closingNote: 'Go out humming.' } as unknown as Programme
+    const blocks = JSON.stringify(programmeBlocks(p, []))
+    expect(blocks).toContain('Go out humming.')
+    expect(blocks.indexOf('Intro.')).toBeLessThan(blocks.indexOf('Go out humming.'))
+  })
+})

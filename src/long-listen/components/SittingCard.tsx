@@ -40,7 +40,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   /** Say here that a key is needed; off where the screen already says it once. */
   keyHint?: boolean
 }) {
-  const { journey, bump, say, curatorReady } = useServices()
+  const { journey, bump, say, curatorReady, week } = useServices()
   const id = useId()
   // What was asked for stays until the evening is made: the app closed (or the phone put down) before tapping
   // "Make", or while the curator was still building it, leaves the request here, not lost with the page.
@@ -51,7 +51,13 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   const [ideasKept, setIdeasKept, clearIdeas] = useKept('sitting-ideas', 'device')
   const minutes: SittingMinutes = SITTING_LENGTHS.some((l) => String(l.minutes) === minutesKept) ? Number(minutesKept) as SittingMinutes : 60
   const shape: SittingShape = SITTING_SHAPES.some((x) => x.shape === shapeKept) ? shapeKept as SittingShape : 'free'
-  const ideas: EveningIdea[] = (() => { try { return ideasKept ? JSON.parse(ideasKept) as EveningIdea[] : [] } catch { return [] } })()
+  // Kept with the week they were pitched in: a new week sets them aside (the request itself stays, as typed).
+  const ideas: EveningIdea[] = (() => {
+    try {
+      const kept = ideasKept ? JSON.parse(ideasKept) as { week?: string; ideas?: EveningIdea[] } : null
+      return kept?.week === week.key && Array.isArray(kept.ideas) ? kept.ideas : []
+    } catch { return [] }
+  })()
   const setRequest = (v: string) => { setRequestKept(v.slice(0, MAX_ASK)); clearIdeas() }
   const setMinutes = (m: SittingMinutes) => { setMinutesKept(String(m)); clearIdeas() }
   const setShape = (x: SittingShape) => { setShapeKept(x); clearIdeas() }
@@ -69,7 +75,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
     setMaking('ideas')
     onMaking?.(true)
     try {
-      setIdeasKept(JSON.stringify(await journey.eveningIdeas(request, minutes, own, shape)))
+      setIdeasKept(JSON.stringify({ week: week.key, ideas: await journey.eveningIdeas(request, minutes, own, shape) }))
     } catch (e) {
       say(messageOf(e), 'danger')
     } finally {

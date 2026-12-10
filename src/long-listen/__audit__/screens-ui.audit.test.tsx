@@ -298,6 +298,17 @@ describe('three evenings to choose from (December 2026)', () => {
     expect((await screen.findAllByText(/A night at the Ateneu|about two hours/, {}, { timeout: 4000 })).length).toBeGreaterThan(0)
     expect(localStorage.getItem('long-listen:kept:sitting-ideas')).toBeNull()
   }, 20000)
+
+  it('sets aside three pitched in an earlier week', async () => {
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    localStorage.setItem('long-listen:kept:sitting-ideas', JSON.stringify(JSON.stringify({ week: '1999-W01', ideas: [{ title: 'Old', line: 'old', shape: 'free' }] })))
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={plain()} />)
+    await screen.findByText('A sitting for tonight', {}, { timeout: 4000 })
+    expect(screen.queryByText('Old')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Make this evening' })).toBeNull()
+  }, 20000)
 })
 
 describe('where next, with starting points (December 2026)', () => {
@@ -309,10 +320,13 @@ describe('where next, with starting points (December 2026)', () => {
     const p = await chosenWeek(repo, curator)
     window.location.hash = `#/p/${p.id}`
     render(<App repo={repo} curator={curator} />)
+    // A draft once typed in the Notebook is let go when the wish is kept here, so the Notebook shows this one.
+    localStorage.setItem('long-listen:kept:notebook-wish', JSON.stringify('an older wish'))
     fireEvent.click(await screen.findByText('A wish for next week', {}, { timeout: 4000 }))
     fireEvent.change(screen.getByLabelText('Your wish for next week'), { target: { value: 'more Sibelius' } })
     fireEvent.click(screen.getByRole('button', { name: 'Keep this wish' }))
     await waitFor(async () => expect((await repo.preferences()).nextRequest).toBe('more Sibelius'))
+    expect(JSON.parse(localStorage.getItem('long-listen:kept:notebook-wish') ?? '""')).toBe('')
     fireEvent.click(screen.getByText('More of this theme'))
     fireEvent.click(screen.getByRole('button', { name: 'a contrast' }))
     expect((screen.getByLabelText('Anything in particular?') as HTMLInputElement).value).toBe('a contrast')

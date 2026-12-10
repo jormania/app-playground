@@ -2163,3 +2163,7 @@ mirror (above), built, audited, and fixed after the audit.
   not behind a link. A sitting ends with *Another evening*: its card, with "another like this one" (taking the
   evening's shape and length) and "the opposite of this one" among the starting points. Chip words live in
   `components/chipWords.ts`.
+- **24-hour review (10 December 2026).** Saving the wish under Where next now clears the Notebook's unsent draft of
+  it, which could otherwise overwrite the saved wish later. Evening ideas pitched in an earlier week are no longer
+  shown (they're kept with their week key). A sitting's closing note now reaches the Notion mirror, after the
+  sections, in italics.
