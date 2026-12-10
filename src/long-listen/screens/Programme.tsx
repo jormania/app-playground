@@ -8,7 +8,9 @@ import type {
   Comparison, Explanation, Feedback, ListeningEvent, Programme, ProgrammeItem, ProgrammeOption, Recording, Resource, Theme, ThemeExploration, WeekRecord, Work,
 } from '../domain/types'
 import { latestFeedback, listeningState } from '../domain/listening'
+import { useKept } from '../app/kept'
 import { isoDateIn, sinceWords, weekFromKey } from '../domain/week'
+import { INTERVAL_MINUTES, clockWords, intervalBefore, parseClock, sittingLengthWords, startTimes } from '../domain/sittings'
 import { catalogueLine, whatAndWhen } from '../domain/workFacts'
 import { sectionTitle } from '../domain/sections'
 import { movementTitles, primeMinutes, roman, curly } from '../domain/programmeStyle'
@@ -208,6 +210,9 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   const length = lengthOf(b, shownItems)
   const needsSpotify = needsSpotifyNote(b, spotify.connected)
   // Which part each shown work sits in, for the running head: "II · Where it leads".
+  // A concert-shaped evening takes its interval before its last part (domain/sittings.ts).
+  const shownSections = p.sections.filter((section) => section.items.some(shown))
+  const intervalPart = intervalBefore(p.sitting?.shape, shownSections.map((x) => x.items.filter(shown).length)) >= 0 ? shownSections.length - 1 : -1
   const partOf = new Map(p.sections.filter((section) => section.items.some(shown)).flatMap((section, i) =>
     section.items.map((item) => [item.id, `${roman(i + 1)} · ${sectionTitle(section)}`] as [string, string])))
 
@@ -217,8 +222,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       <p className={s.eyebrow}>
         {own && <><EveningMark />{' '}</>}
         {p.sitting && p.extends
-          ? `${own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${p.sitting.hours === 1 ? 'about an hour' : 'about two hours'} · ${madeWords(p.createdAt, settings.timeZone)}`
-          : p.sitting ? `A sitting for tonight · ${p.sitting.hours === 1 ? 'about an hour' : 'about two hours'} · ${madeWords(p.createdAt, settings.timeZone)}`
+          ? `${own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
+          : p.sitting ? `A sitting for tonight · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
             : p.extends ? 'More of this week’s theme' : isCurrent ? 'This week’s programme' : setAside ? 'Set aside' : 'From the journal'}
         {/* The masthead already dates this week; an earlier week's programme says which it was. */}
         {p.weekKey !== week.key && ` · ${weekFromKey(p.weekKey).label}`}
@@ -276,7 +281,9 @@ export function ProgrammeView({ b }: { b: Bundle }) {
         return (
         <section key={section.id} aria-label={sectionTitle(section)} className={s.part}>
           {/* Between parts, a fleuron: the one place the page asks for a pause. */}
-          {i > 0 && <p className={s.fleuron} aria-hidden="true"><span /></p>}
+          {i > 0 && (i === intervalPart
+            ? <p className={s.interval}>Interval</p>
+            : <p className={s.fleuron} aria-hidden="true"><span /></p>)}
           {/* Each part is named as a programme names its movements: a numeral, then the title. */}
           <h2 className={`${s.sectionHead} ${s.partHead}`}><span className={s.partNumeral}>{roman(i + 1)}</span>{sectionTitle(section)}</h2>
           {/* What the part is for; its place ("the second of three") is the numeral's job, and the running order's. */}
@@ -313,6 +320,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
           That’s the {p.sitting ? 'evening' : 'week'}: {shownItems.length} {shownItems.length === 1 ? 'work' : 'works'}{length.all ? `, ${aboutDuration(length.total)}` : ''}.
         </p>
       )}
+      {p.sitting && p.closingNote && <p className={s.closingNote}>{p.closingNote}</p>}
       {shownItems.length > 0 && <Colophon b={b} items={shownItems} own={own} />}
 
       <ResourcesView b={b} searching={searching} onSearch={async () => {
@@ -458,6 +466,13 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
   const length = lengthOf(b, rows.map(({ item }) => item))
   const lengthWords = length.known === 0 ? '' : length.all ? ` · ${aboutDuration(length.total)}` : ` · ${aboutDuration(length.total)} for the ${length.known} confirmed`
   const jump = (id: string) => document.getElementById(workAnchor(id))?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
+  // A sitting is one evening: given when it begins, each work gets its time, as a hall's programme prints it, and a
+  // concert-shaped evening its interval. Worked out here from the recordings' lengths; kept on this device only.
+  const sitting = b.programme.sitting
+  const [startText, setStart] = useKept(`sitting-start:${b.programme.id}`, 'device')
+  const start = sitting ? parseClock(startText) : null
+  const breakAt = sitting ? intervalBefore(sitting.shape, parts.map((id) => rows.filter((r) => r.section.id === id).length)) : -1
+  const clock = start !== null ? startTimes(start, rows.map(({ item }) => durationOf(b, item)), breakAt) : null
   // The work Spotify is on now, if it's one of these, is marked in the list.
   const onNow = (rid: string) => {
     const r = b.recordings.get(rid)
@@ -480,6 +495,13 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
         {`The music · ${rows.length} works${lengthWords}`}
       </p>
       {spotifyNote && <SpotifyNote />}
+      {sitting && (
+        <p className={s.startRow}>
+          <label htmlFor={`start-${b.programme.id}`}>Begins at</label>
+          <input id={`start-${b.programme.id}`} className={s.input} type="time" value={startText} onChange={(e) => setStart(e.target.value)} />
+          {clock?.ends != null && <span className={s.faint}>ends about {clockWords(clock.ends)}</span>}
+        </p>
+      )}
       {/* Grouped by section, each under its heading: the part of the week a
           work belongs to is said once above it, not in the space a state tag
           needs — where it used to vanish as soon as each work had a state. */}
@@ -490,15 +512,17 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
           const firstOfSection = n === 0 || rows[n - 1].section.id !== section.id
           // When it was written (the curator's date for the work) and how long it runs, where known.
           const meta = [b.works.get(item.workId)?.composed?.trim(), primeMinutes(durationOf(b, item))].filter(Boolean).join(' · ')
+          const at = clock?.starts[n]
           return (
             <li key={item.id} aria-current={now ? 'true' : undefined}>
+              {n === breakAt && <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''} · {INTERVAL_MINUTES} minutes</p>}
               {firstOfSection && <p className={s.roGroup}><span className={s.partNumeral}>{roman(partNo(section.id))}</span>{sectionTitle(section)}</p>}
               <button type="button" className={s.roRow} onClick={() => jump(item.id)}>
                 <span className={s.roNo}>{n + 1}</span>
                 <span className={s.roText}>
                   <span className={s.roComposer}>{item.proposed.composer}</span>
                   <span className={s.roWork}>{curly(item.proposed.work)}</span>
-                  {meta && <span className={s.roMeta}>{meta}</span>}
+                  {(meta || at != null) && <span className={s.roMeta}>{at != null && <span className={s.roClock}>{clockWords(at)}</span>}{at != null && meta ? ' · ' : ''}{meta}</span>}
                   {b.ifTime.has(item.id) && <span className={s.roIfTime}>if there’s time</span>}
                 </span>
                 <span className={s.roSide}>
@@ -811,7 +835,7 @@ function AlsoThisWeek({ extensions, members, current, isCurrent, timeZone }: { e
             <span className={s.faint}>
               {' · '}
               {x.sitting
-                ? `${eveningWords(madeWords(x.createdAt, timeZone), isOwnEvening(x, members), isCurrent)}, ${x.sitting.hours === 1 ? 'about an hour' : 'about two hours'}${x.sitting.request ? ` — “${x.sitting.request}”` : ''}`
+                ? `${eveningWords(madeWords(x.createdAt, timeZone), isOwnEvening(x, members), isCurrent)}, ${sittingLengthWords(x.sitting)}${x.sitting.request ? ` — “${x.sitting.request}”` : ''}`
                 : `${madeWords(x.createdAt, timeZone)} · more of this theme`}
             </span>
           </li>

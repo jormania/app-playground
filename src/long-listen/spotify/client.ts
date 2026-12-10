@@ -167,6 +167,14 @@ export class SpotifyClient {
     return this.get<SpotifyAlbum>(`albums/${encodeURIComponent(id)}`)
   }
 
+  /** An album read again by its id, or null when Spotify no longer has it (withdrawn, or the id retired). */
+  async albumIfThere(id: string): Promise<SpotifyAlbum | null> {
+    const res = await this.request(`albums/${encodeURIComponent(id)}`)
+    if (res.status === 404 || res.status === 400) return null
+    if (!res.ok) throw new SpotifyUnavailable('failed', 'Spotify didn’t answer that one.')
+    return (await res.json()) as SpotifyAlbum
+  }
+
   /**
    * All of an album's tracks, fifty a page. A box set runs to hundreds, and
    * the work's movements are looked for around the matched track in this list

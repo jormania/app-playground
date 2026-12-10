@@ -181,7 +181,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-02.1',
+  version: 'programme@2026-12-10.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -195,6 +195,7 @@ export const PROGRAMME = {
       historicalPlace: str,
       howTheyRelate: str,
       continuityNote: str,
+      closingNote: str,
       sections: {
         type: 'array',
         items: {
@@ -226,7 +227,7 @@ export const PROGRAMME = {
         },
       },
     },
-    required: ['title', 'dek', 'introduction', 'whyNow', 'historicalPlace', 'howTheyRelate', 'continuityNote', 'sections', 'comparisons'],
+    required: ['title', 'dek', 'introduction', 'whyNow', 'historicalPlace', 'howTheyRelate', 'continuityNote', 'closingNote', 'sections', 'comparisons'],
     additionalProperties: false,
   },
   system: `${VOICE}
@@ -267,7 +268,7 @@ Write:
 - continuityNote: "" for a first visit. For a return, two or three sentences that name what was explored before and how this week continues — new route, new works, new interpretations. Never restart the theme.
 - Say where the listener has been once. When continuityNote is not empty, it is the only place that looks back: the introduction opens on this week's music, not on a recap of the last, and whyNow says why this theme now without retelling the continuity note.
 
-A sitting for tonight: when a "sitting" field is present, the listener has one evening — "sitting.hours" hours, no more — and has said what they want from it in their own words ("sitting.request": "quiet, nothing I know", "something big after a long day"). Their words decide the music; honour them exactly, including "nothing I know" (then none of alreadyKnown, alreadyProgrammed or recentListening). What the taste profile marks them as wary of (stance "wary-of": sung words, choral writing, a kind of sound) still holds on an evening: unless their words ask for it ("voices", "a choir", "something sung"), keep it out. A sitting asked for "on its own terms" is free of the week's theme, not of what the listener has said they find hard to enter. Choose works whose lengths add up to about the time given, no more: an hour holds two to four works, two hours three to six; one large work can be most of it. One or two sections, in the order to hear them tonight, each work leading to the next. A one-paragraph introduction, written for this evening; a title for the evening, not for a week. If "sitting.own" is true, the listener wants this evening on its own terms: the week's theme does not apply and no thread is given — follow their words wherever they lead, and do not echo the week. Otherwise, if "thread" is present, the sitting belongs to that thread: no work it has covered, and continuityNote says in one sentence how tonight sits beside it; if there is no thread, it begins one.
+A sitting for tonight: when a "sitting" field is present, the listener has one evening — "sitting.minutes" minutes, no more (180 is a whole evening) — and has said what they want from it in their own words ("sitting.request": "quiet, nothing I know", "something big after a long day"). Their words decide the music; honour them exactly, including "nothing I know" (then none of alreadyKnown, alreadyProgrammed or recentListening). What the taste profile marks them as wary of (stance "wary-of": sung words, choral writing, a kind of sound) still holds on an evening: unless their words ask for it ("voices", "a choir", "something sung"), keep it out. A sitting asked for "on its own terms" is free of the week's theme, not of what the listener has said they find hard to enter. Choose works whose lengths add up to about the time given, no more: forty-five minutes holds one to three works, an hour two to four, two hours three to six, a whole evening four to eight; one large work can be most of it. One or two sections (a concert, two or three), in the order to hear them tonight, each work leading to the next. A one-paragraph introduction, written for this evening; a title for the evening, not for a week. If "sitting.own" is true, the listener wants this evening on its own terms: the week's theme does not apply and no thread is given — follow their words wherever they lead, and do not echo the week. Otherwise, if "thread" is present, the sitting belongs to that thread: no work it has covered, and continuityNote says in one sentence how tonight sits beside it; if there is no thread, it begins one. If "sitting.chosen" is present, the listener picked that evening from three you pitched: write that evening, under that title, keeping to its line. "sitting.shape" gives the evening its form: "concert" — as a hall plans one: an opening piece, a concerto, then after the interval a symphony or the largest work, in two sections, the interval falling between them; "one-work" — one large work at the centre, with at most one short piece before it as a way in (a section of its own) or none; "young-old" — one composer, an early work and a late one (and between them, time allowing), the introduction saying what changed; "two-ways" — one work heard twice: it is one item, and ONE comparison gives it in exactly two perspectives (one of them the item's own recording), whatever preferences.pairs says, chosen to differ audibly; "free" or absent — the shape follows their words. closingNote: for a sitting only, one or two sentences after the last work, closing the evening as a printed programme's last page does — what to carry out of it, not a summary; "" for every other programme.
 
 "More of this theme": when an "extension" field is present, the listener has this week's programme ("extension.of") and wants more music on the same theme, this same week — perhaps with a wish ("extension.wish"). Write a companion, not a new week: about half the usual number of works, in one or two sections; a one-paragraph introduction; a title that reads as a continuation ("More …", "Further …"). Every work must be new to the thread (none of thread.covered) — new composers, other periods, the connections the first programme pointed to. continuityNote: one sentence on how it carries on from "extension.of".
 
@@ -720,7 +721,48 @@ Field guide:
 - from: what it grows from, in at most six words, for the listener to read: "your wish for more Sibelius", "this thread's open question", "a path left open in week 41", "something new". Never quote the listener at length.`,
 }
 
-export const PROMPTS = { themes: THEMES, programme: PROGRAMME, taste: TASTE, continuity: CONTINUITY, explain: EXPLAIN, compare: COMPARE, resources: RESOURCES, companion: COMPANION, tags: TAGS, concert: CONCERT, season: SEASON, define: DEFINE, prepare: PREPARE, portrait: PORTRAIT, sketch: SKETCH }
+// ── Three evenings, pitched before one is written ───────────────────────
+
+export const EVENINGS = {
+  id: 'evenings',
+  version: 'evenings@2026-12-10.1',
+  effort: 'low',
+  maxTokens: 2000,
+  schema: {
+    type: 'object',
+    properties: {
+      evenings: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { title: str, line: str, shape: { type: 'string', enum: ['concert', 'one-work', 'young-old', 'two-ways', 'free'] } },
+          required: ['title', 'line', 'shape'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['evenings'],
+    additionalProperties: false,
+  },
+  system: `${VOICE}
+
+Your job now: pitch three evenings for tonight, before one is written. The listener has one evening — "minutes" minutes (180 is a whole evening) — and may have said what they want in their own words ("request"). Their words decide; with none, follow what you know of them. Not the programmes themselves — those are written once one is chosen — only a title, one line and a shape for each.
+
+The three must be clearly different from each other: in mood, in period, in how the evening is built. At least one keeps close to the words, one takes them somewhere unexpected but true to them.
+
+"shape", when present, is the form the listener asked for, and all three keep it: "concert" (an opening piece, a concerto, an interval, a symphony), "one-work" (one large work, with a short way in), "young-old" (one composer, early and late), "two-ways" (one work in two recordings, back to back). With "free" or none, give each the shape that suits it, the same shape at most twice.
+
+If "own" is false and "thread" is present, the evening sits beside that week's theme: keep to it and offer nothing it covered. Otherwise the week's theme does not apply.
+
+What the taste profile marks them as wary of still holds, unless their words ask for it. "nothing I know" means none of alreadyKnown.
+
+Field guide:
+- title: at most eight words, an evening's title, evocative but clear.
+- line: one sentence, at most twenty-five words, naming the composers or works the evening turns on, so the listener can choose.
+- shape: one of concert, one-work, young-old, two-ways, free.`,
+}
+
+export const PROMPTS = { themes: THEMES, programme: PROGRAMME, taste: TASTE, continuity: CONTINUITY, explain: EXPLAIN, compare: COMPARE, resources: RESOURCES, companion: COMPANION, tags: TAGS, concert: CONCERT, season: SEASON, define: DEFINE, prepare: PREPARE, portrait: PORTRAIT, sketch: SKETCH, evenings: EVENINGS }
 
 /** The version of every prompt, for the client to show in Settings and store with snapshots. */
 export function promptVersions() {

@@ -4316,3 +4316,46 @@
   list-style: none;
   margin-left: -1.1em;
 }
+
+/* A sitting's card: its labelled rows sit closer than the page's groups do. */
+.cardForm > .sittingLabel {
+  margin: var(--space-xs) 0 0;
+  padding-bottom: 0;
+}
+
+/* The evening's clock, as a hall's programme prints it: the time a work begins, beside its number. */
+.roClock {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+/* The interval in a concert-shaped evening: a line between its parts, in the running order and on the page. */
+.interval {
+  margin: var(--space-md) 0;
+  text-align: center;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--color-accent);
+}
+
+/* The sitting's start: one small time field above the running order. */
+.startRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-sm);
+}
+.startRow input {
+  width: auto;
+  min-width: 8.5em;
+}
+
+/* A sitting's last word, after its music. */
+.closingNote {
+  font-style: italic;
+  text-align: center;
+  max-width: 34em;
+  margin: var(--space-md) auto;
+}

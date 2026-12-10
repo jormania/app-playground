@@ -812,13 +812,38 @@ describe('where next, within the week', () => {
 })
 
 describe('a sitting for tonight', () => {
+  it('pitches three evenings, then writes the one chosen, in its shape and length, with its closing note', async () => {
+    const ideas = [{ title: 'A', line: 'a', shape: 'concert' }, { title: 'B', line: 'b', shape: 'concert' }, { title: 'C', line: 'c', shape: 'concert' }]
+    const c = fakeCurator({
+      evenings: () => ({ evenings: ideas, promptVersion: 'x' }),
+      programme: () => ({ ...programme('A night', FRENCH), programme: { ...programme('A night', FRENCH).programme, closingNote: 'Go out into the night humming.' } }),
+    })
+    const j = journey(c.client)
+    expect(await j.eveningIdeas('something big', 180, true, 'concert')).toEqual(ideas)
+    expect(c.calls[0].payload).toMatchObject({ request: 'something big', minutes: 180, shape: 'concert', own: true })
+    const p = await j.sitting('something big', 180, false, { shape: 'concert', chosen: { title: 'C', line: 'c' } })
+    expect(c.calls[1].payload.sitting).toEqual({ request: 'something big', hours: 2, minutes: 180, shape: 'concert', chosen: { title: 'C', line: 'c' }, own: false })
+    expect(c.calls[1].payload.option.title).toBe('C')
+    expect(p.closingNote).toBe('Go out into the night humming.')
+  })
+
+  it('a week’s programme drops a closing note the curator wrote anyway', async () => {
+    const c = fakeCurator({
+      themes: () => themes(['French colour', 'B', 'C']),
+      programme: () => ({ ...programme('French colour', FRENCH), programme: { ...programme('French colour', FRENCH).programme, closingNote: 'stray' } }),
+    })
+    const j = journey(c.client)
+    const w = await j.ensureWeek()
+    expect((await j.choose(w.optionIds[0])).closingNote).toBeUndefined()
+  })
+
   it('with no programme this week, becomes the week’s programme and begins a thread named for the evening — with no directions paid for', async () => {
     const c = fakeCurator({ programme: () => programme('A quiet evening', FRENCH) })
     const j = journey(c.client)
     const p = await j.sitting('quiet, nothing I know', 1)
     expect(c.count('themes')).toBe(0)
-    expect(c.calls[0].payload.sitting).toEqual({ request: 'quiet, nothing I know', hours: 1, own: false })
-    expect(p.sitting).toEqual({ request: 'quiet, nothing I know', hours: 1, own: false })
+    expect(c.calls[0].payload.sitting).toEqual({ request: 'quiet, nothing I know', hours: 1, minutes: 60, own: false })
+    expect(p.sitting).toEqual({ request: 'quiet, nothing I know', hours: 1, minutes: 60, own: false })
     const week = await repo.weeks.require('2026-W41')
     expect(week.programmeId).toBe(p.id)
     const theme = await repo.themes.require(p.themeId)
@@ -835,7 +860,7 @@ describe('a sitting for tonight', () => {
     await j.choose(w.optionIds[0])
     const tonight = await j.sitting('minimalist music', 1, true)
     const call = c.calls.filter((x) => x.op === 'programme')[1]
-    expect(call.payload.sitting).toEqual({ request: 'minimalist music', hours: 1, own: true })
+    expect(call.payload.sitting).toEqual({ request: 'minimalist music', hours: 1, minutes: 60, own: true })
     expect(call.payload.thread).toBeUndefined()
     expect(call.payload.option.title).toBe('Tonight')
     expect(call.payload.option.pitch).toBe('minimalist music')
@@ -860,7 +885,7 @@ describe('a sitting for tonight', () => {
     const first = await j.choose(w.optionIds[0])
     const tonight = await j.sitting('something big', 2)
     const call = c.calls.filter((x) => x.op === 'programme')[1]
-    expect(call.payload.sitting).toEqual({ request: 'something big', hours: 2, own: false })
+    expect(call.payload.sitting).toEqual({ request: 'something big', hours: 2, minutes: 120, own: false })
     expect(call.payload.thread.covered.works.length).toBeGreaterThan(0)
     expect(tonight.extends).toBe(first.id)
     expect(tonight.themeId).toBe(first.themeId)

@@ -28,7 +28,7 @@ export interface VerifyOutcome {
 }
 
 /** ℗ 1975 Deutsche Grammophon GmbH, Berlin → "1975 Deutsche Grammophon GmbH, Berlin" */
-function phonographic(a: SpotifyAlbum): string | undefined {
+export function phonographic(a: SpotifyAlbum): string | undefined {
   const p = a.copyrights?.find((c) => c.type === 'P') ?? a.copyrights?.[0]
   return p?.text.replace(/^\s*(?:℗|\(P\)|©|\(C\))\s*/i, '').trim() || undefined
 }
@@ -588,7 +588,7 @@ export async function keepPlaylistCurrent(repo: Repo, spotify: SpotifyClient, pr
 }
 
 /** An error that would meet every other lookup too: the sign-in, the connection, or Spotify's rate limit. */
-function stopsThePass(e: unknown): boolean {
+export function stopsThePass(e: unknown): boolean {
   if (e instanceof SpotifyAuthError) return true
   return e instanceof SpotifyUnavailable && (e.reason === 'signed-out' || e.reason === 'busy' || e.reason === 'offline')
 }

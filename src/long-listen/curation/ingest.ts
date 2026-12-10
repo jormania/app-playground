@@ -208,6 +208,7 @@ export async function ingestProgramme(repo: Repo, input: IngestProgrammeInput): 
     historicalPlace: input.curated.historicalPlace,
     howTheyRelate: input.curated.howTheyRelate,
     continuityNote: input.curated.continuityNote,
+    closingNote: input.curated.closingNote || undefined,
     extends: input.extendsId,
     sections,
     comparisonIds: comparisons.map((c) => c.id),

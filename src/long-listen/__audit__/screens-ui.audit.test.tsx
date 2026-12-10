@@ -268,9 +268,35 @@ describe('a sitting asked for and not yet made', () => {
     expect(document.body.textContent).toContain('“minimalist music tonight” — not made yet')
 
     // Made: the request is let go, not left to be asked again next week.
-    fireEvent.click(screen.getByRole('button', { name: 'Make tonight’s sitting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Or make one straight away' }))
     await waitFor(() => expect(window.location.hash).not.toBe(`#/p/${p.id}`), { timeout: 8000 })
     expect(localStorage.getItem('long-listen:kept:sitting-request')).toBeNull()
+  }, 20000)
+})
+
+describe('three evenings to choose from (December 2026)', () => {
+  it('pitches three in the shape and length asked for, and writes the one chosen', async () => {
+    const repo = new Repo(memoryStore())
+    const calls: { op: string; payload: unknown }[] = []
+    const demo = demoCurator()
+    const curator: CuratorClient = { call: (op, payload) => { calls.push({ op, payload }); return demo.call(op, payload) } }
+    const p = await chosenWeek(repo, curator)
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={curator} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'late and quiet' }, { timeout: 4000 }))
+    expect((screen.getByLabelText('What would you like tonight?') as HTMLInputElement).value).toBe('late and quiet')
+    await userEvent.click(screen.getByRole('radio', { name: 'a concert' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'a whole evening' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest three evenings' }))
+    const make = await screen.findAllByRole('button', { name: 'Make this evening' }, { timeout: 4000 })
+    expect(make).toHaveLength(3)
+    expect(calls.find((c) => c.op === 'evenings')?.payload).toMatchObject({ request: 'late and quiet', minutes: 180, shape: 'concert', own: true })
+    await userEvent.click(make[2])
+    await waitFor(() => expect(window.location.hash).not.toBe(`#/p/${p.id}`), { timeout: 8000 })
+    const sent = calls.filter((c) => c.op === 'programme').at(-1)?.payload as { sitting: unknown }
+    expect(sent.sitting).toMatchObject({ request: 'late and quiet', minutes: 180, shape: 'concert', chosen: { title: 'A night at the Ateneu' }, own: true })
+    expect(await screen.findByText(/A night at the Ateneu|a whole evening/, {}, { timeout: 4000 })).toBeTruthy()
+    expect(localStorage.getItem('long-listen:kept:sitting-ideas')).toBeNull()
   }, 20000)
 })
 
@@ -340,7 +366,7 @@ describe('asking the curator, and seeing that it is asked', () => {
     render(<App repo={repo} curator={c.client} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Ask for three new directions' }, { timeout: 4000 }))
     await screen.findByRole('button', { name: 'The curator is finding three…' })
-    for (const name of ['Ask for more', 'Make tonight’s sitting']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
+    for (const name of ['Ask for more', 'Or make one straight away']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
     for (const b of screen.getAllByRole('button', { name: 'Take this direction instead' })) expect((b as HTMLButtonElement).disabled).toBe(true)
     c.open()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Ask for more' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 4000 })

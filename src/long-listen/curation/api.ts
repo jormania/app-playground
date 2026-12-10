@@ -1,4 +1,4 @@
-import type { OptionMood, TasteConfidence, TasteFacet, TasteStance, ResourceKind, WeekForm } from '../domain/types'
+import type { EveningIdea, OptionMood, TasteConfidence, TasteFacet, TasteStance, ResourceKind, WeekForm } from '../domain/types'
 
 /**
  * The curator's contract: `call(op, payload)` and the shapes it answers with.
@@ -101,6 +101,8 @@ export interface CuratedProgramme {
   historicalPlace: string
   howTheyRelate: string
   continuityNote?: string
+  /** A sitting's last word, after its music; "" otherwise. */
+  closingNote?: string
   sections: { role: string; heading: string; note?: string; items: CuratedItem[] }[]
   comparisons: CuratedComparison[]
 }
@@ -222,6 +224,11 @@ export interface PrepareResponse {
 
 export interface SketchResponse {
   sketches: { mood: OptionMood; title: string; line: string; from: string }[]
+  promptVersion: string
+}
+
+export interface EveningsResponse {
+  evenings: EveningIdea[]
   promptVersion: string
 }
 

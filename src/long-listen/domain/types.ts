@@ -89,6 +89,8 @@ export interface SpotifyRecordingRef {
   /** Set when the listener said "yes, this is the recording" to a probable match. */
   confirmedByListener?: Instant
   matchedAt: Instant
+  /** When these details were last read from Spotify again (spotify/refresh.ts); until then, matchedAt. */
+  refreshedAt?: Instant
   /** Sum of the work's track lengths, from Spotify. Information, never a tally. */
   durationMs?: number
   /** Each track's length, in order with trackIds — a movement's length in the listening view. */
@@ -363,10 +365,32 @@ export interface Comparison {
   createdAt: Instant
 }
 
+/** How long a sitting runs, in minutes: 180 is a whole evening. */
+export type SittingMinutes = 45 | 60 | 120 | 180
+
+/**
+ * The shape asked of an evening (December 2026): a concert (overture or opener, concerto, interval,
+ * symphony); one great work with a short way in; one composer young and old; one work two ways, two
+ * recordings back to back; or free, the shape following the listener's words.
+ */
+export type SittingShape = 'concert' | 'one-work' | 'young-old' | 'two-ways' | 'free'
+
+/** One of three evenings the curator pitches before writing one: a title, a line, and its shape. */
+export interface EveningIdea {
+  title: string
+  line: string
+  shape: SittingShape
+}
+
 /** "A sitting for tonight": what the listener asked for, and how long they have. */
 export interface Sitting {
   request: string
+  /** Kept for sittings made before lengths in minutes (December 2026): 1 up to an hour, 2 beyond. */
   hours: 1 | 2
+  minutes?: SittingMinutes
+  shape?: SittingShape
+  /** The evening chosen from the three pitched, when one was: the curator writes that one. */
+  chosen?: { title: string; line: string }
   /** Asked for on its own terms: the week's theme and thread were not given to the curator. */
   own?: boolean
 }
@@ -389,6 +413,8 @@ export interface Programme {
   extends?: string
   /** A sitting for tonight: one evening's music asked for on the day — the listener's words and the hours they have. */
   sitting?: Sitting
+  /** A sitting's last word, after its music: a sentence or two to close the evening, as a printed programme does. */
+  closingNote?: string
   sections: ProgrammeSection[]
   comparisonIds: string[]
   createdAt: Instant

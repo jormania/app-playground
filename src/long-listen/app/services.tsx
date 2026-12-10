@@ -7,6 +7,7 @@ import { directCurator, promptVersions } from '../curator/curator'
 import { SpotifyClient } from '../spotify/client'
 import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
 import { syncRecentPlays, verifyEverything } from '../spotify/verify'
+import { refreshSpotifyDetails } from '../spotify/refresh'
 import { checkNotebook, relayCaller, syncToNotion, type NotebookCheck, type NotionCall } from '../notion/mirror'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
@@ -227,7 +228,14 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
     let live = true
     // A little after the start: the page opened looks its own week up first, and the two together would
     // ask Spotify for five lookups at once.
-    const t = setTimeout(() => { void verifyEverything(repo, spotify, () => { if (live) bump() }).catch(() => {}) }, 15_000)
+    // Then Spotify's details older than a month are read again (spotify/refresh.ts): they are not kept indefinitely.
+    const t = setTimeout(() => {
+      void verifyEverything(repo, spotify, () => { if (live) bump() })
+        .catch(() => 0)
+        .then(() => refreshSpotifyDetails(repo, spotify))
+        .then((n) => { if (n && live) bump() })
+        .catch(() => {})
+    }, 15_000)
     return () => { live = false; clearTimeout(t) }
   }, [repo, spotify, spotify.connected, bump])
 
