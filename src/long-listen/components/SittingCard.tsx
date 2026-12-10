@@ -6,24 +6,13 @@ import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
 import { Dictated } from './Dictated'
 import { ChoiceChips, ChoiceGroup, HintedAction } from '../../ds'
-import { SITTING_LENGTHS, SITTING_SHAPES } from '../domain/sittings'
-import type { EveningIdea, SittingMinutes, SittingShape } from '../domain/types'
+import { SITTING_LENGTHS, SITTING_SHAPES, sittingMinutes } from '../domain/sittings'
+import { chipsIn, withChips } from './chipWords'
+import type { EveningIdea, Programme, SittingMinutes, SittingShape } from '../domain/types'
 import s from '../styles/editorial.module.css'
 
 /** Moods to start from, for an evening asked for when tired: tapped, they add their words; tapped again, take them away. */
 const MOODS = ['after a long day', 'something big', 'late and quiet', 'nothing I know']
-
-/** The request's parts, as commas divide them: the listener's own words and the chips' words alike. */
-const partsOf = (request: string) => request.split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean)
-
-/**
- * The request with these chips' words chosen: the listener's own words stay where they are, a chip
- * let go takes its words away, a chip chosen adds its words at the end, after a comma.
- */
-function withChips(request: string, all: string[], chosen: string[]): string {
-  const parts = partsOf(request).filter((p) => !all.includes(p) || chosen.includes(p))
-  return [...parts, ...chosen.filter((w) => !parts.includes(w))].join(', ')
-}
 
 const shapeLabel = (shape: SittingShape) => SITTING_SHAPES.find((x) => x.shape === shape)?.label ?? 'free'
 
@@ -36,8 +25,12 @@ const shapeLabel = (shape: SittingShape) => SITTING_SHAPES.find((x) => x.shape =
  * the theme (domain/evenings.ts); without one, it becomes the week's
  * programme and begins a thread.
  */
-export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = true, folded = false }: {
+export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = true, folded = false, from, label = 'A sitting for tonight' }: {
   joinsThread: boolean
+  /** An evening just heard: "like this one" and "the opposite" are offered among the starting points. */
+  from?: Programme
+  /** The folded line's name: "Another evening" at the end of one. */
+  label?: string
   /** One folded line among Where next's ways on, rather than a card of its own. */
   folded?: boolean
   /** Something else on the screen is with the curator (a direction being chosen): wait for it. */
@@ -107,9 +100,25 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   }
 
   // Starting points are chips whose value is the words they add: a mood, or a line from the listener's record.
-  const startOptions = [...MOODS.map((m) => ({ value: m, label: m })), ...(starts ?? []).map((x) => ({ value: x.words, label: x.label }))]
+  // After an evening, two more: one like it (its shape and length too), and its opposite. Said by its title and composers.
+  const heardWith = from ? [...new Set(from.sections.flatMap((x) => x.items.map((i) => i.proposed.composer)))].slice(0, 4).join(', ') : ''
+  const likeWords = from ? `another evening like “${from.title}” (${heardWith})` : ''
+  const oppositeWords = from ? `the opposite of “${from.title}” (${heardWith})` : ''
+  const startOptions = [
+    ...(from ? [{ value: likeWords, label: 'another like this one' }, { value: oppositeWords, label: 'the opposite of this one' }] : []),
+    ...MOODS.map((m) => ({ value: m, label: m })),
+    ...(starts ?? []).map((x) => ({ value: x.words, label: x.label })),
+  ]
   const startWords = startOptions.map((o) => o.value)
-  const startsChosen = partsOf(request).filter((p) => startWords.includes(p))
+  const startsChosen = chipsIn(request, startWords)
+  const chooseStarts = (chosen: string[]) => {
+    // "Like this one" takes this evening's shape and length with it, as a starting point the listener can still change.
+    if (from?.sitting && chosen.includes(likeWords) && !startsChosen.includes(likeWords)) {
+      setShapeKept(from.sitting.shape ?? 'free')
+      setMinutesKept(String(sittingMinutes(from.sitting)))
+    }
+    setRequest(withChips(request, startWords, chosen))
+  }
 
   const body = (
     <>
@@ -125,7 +134,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
         </Dictated>
         <CharCount value={request} />
         <ChoiceGroup heading="Start from" description="Each adds its words to yours; tap again to take them away.">
-          <ChoiceChips mode="many" label="Start from" options={startOptions} value={startsChosen} onChange={(chosen) => setRequest(withChips(request, startWords, chosen))} disabled={held} />
+          <ChoiceChips mode="many" label="Start from" options={startOptions} value={startsChosen} onChange={chooseStarts} disabled={held} />
         </ChoiceGroup>
         <ChoiceGroup heading="The shape of the evening">
           <ChoiceChips mode="one" label="The shape of the evening" options={SITTING_SHAPES.map((x) => ({ value: x.shape, label: x.label, hint: x.line }))} value={shape} onChange={setShape} disabled={held} />
@@ -188,7 +197,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   )
   // A request not yet made is said on the folded line, so it is found again: the evening is not made until asked for.
   const value = ideas.length ? 'three evenings pitched, none chosen yet' : request.trim() ? `“${request.trim()}” — not made yet` : 'three evenings pitched, one written'
-  if (folded) return <Twisty label="A sitting for tonight" value={value} open={making !== null || ideas.length > 0}>{body}</Twisty>
+  if (folded) return <Twisty label={label} value={value} open={making !== null || ideas.length > 0}>{body}</Twisty>
   return (
     <div className={s.nextCard}>
       <h3 className={s.nextTitle}>A sitting for tonight</h3>

@@ -33,6 +33,9 @@ import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf, 
 import { SittingCard } from '../components/SittingCard'
 import { OpenPaths } from '../components/OpenPaths'
 import { Twisty } from '../components/Twisty'
+import { ChoiceChips, ChoiceGroup, HintedAction } from '../../ds'
+import { chipsIn, withChips } from '../components/chipWords'
+import { WishForNextWeek } from '../components/WishForNextWeek'
 import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
 import { heardAs, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { BackupNudge } from '../components/BackupNudge'
@@ -47,7 +50,8 @@ import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { whenWords } from '../domain/going'
 import { passing } from '../curation/api'
-import { inLanguage } from '../domain/types'
+import { WEEK_FORMS, inLanguage } from '../domain/types'
+import { displaySurname } from '../domain/identity'
 
 interface Bundle {
   programme: Programme
@@ -1080,14 +1084,30 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
  * left open earlier, a word to the curator, a wish for next week. One clearly
  * labelled section, so the last page of the week always has a way on.
  */
+/** Starting points for three new directions: how the rest of the week should feel, as "This week, differently" says it. */
+const DIRECTION_STARTS = ['shorter', 'quieter', 'wider', 'more familiar', 'somewhere new']
+
+/** A different direction's folded line: what is on offer already, then the three new. */
+function directionsLine(others: number, leftOpen: number): string {
+  const have = [others ? `${others} ${others === 1 ? 'other' : 'others'} this week` : '', leftOpen ? `${leftOpen} left open` : ''].filter(Boolean)
+  return have.length ? `${have.join(', ')}, or three new` : 'three new, for the rest of the week'
+}
+
 function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: boolean }) {
   const { journey, bump, say, curatorReady, week, settings } = useServices()
   const p = b.programme
   const rootId = p.extends ?? p.id
   const [wish, setWish] = useState('')
+  const [moreSize, setMoreSize] = useState<'half' | 'full'>('half')
   const [directionWish, setDirectionWish] = useState('')
   // "More of this theme" lists what was made for the theme — not the week's sittings, which have their own line at the top.
   const themeMore = b.extensions.filter((x) => !x.sitting)
+  // Starting points for more of the theme, from this programme itself: further into one of its composers, or around it.
+  const moreStarts = [
+    ...[...new Set(p.sections.flatMap((x) => x.items.map((i) => i.proposed.composer)))].slice(0, 4).map((c) => ({ value: `further into ${c}`, label: `further into ${displaySurname(c)}` })),
+    ...['what came before', 'what came after', 'a contrast'].map((w) => ({ value: w, label: w })),
+  ]
+  const moreWords = moreStarts.map((o) => o.value)
   // One request at a time from here, whichever it is: each of these asks the
   // curator for this week's music, and two at once would race to rewrite the
   // week (another direction taken while three new ones are being found).
@@ -1101,7 +1121,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
   async function more() {
     setBusy('more')
     try {
-      const x = await journey.extendProgramme(rootId, wish)
+      const x = await journey.extendProgramme(rootId, wish, moreSize)
       bump()
       go({ name: 'programme', id: x.id })
     } catch (e) {
@@ -1181,11 +1201,14 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
         </p>
         <div className={s.twistyRun}>
           <Twisty label="How it landed" value={allHeard && unsaid ? 'all heard: a sentence to the curator' : 'a sentence to the curator'} open={allHeard && unsaid}>{feedbackBody}</Twisty>
+          {/* After an evening, another: like this one, or its opposite, among the card's starting points. */}
+          {p.sitting && <SittingCard folded joinsThread from={p} label="Another evening" keyHint={false} />}
         </div>
       </section>
     )
   }
 
+  const weekUnsaid = !b.feedback.some((f) => f.target.type === 'programme' && f.target.id === p.id)
   // Shape next week opens once two thirds of the week is heard (or on its last day, with something heard).
   const shaping = shapeOpen(p.sections.flatMap((x) => x.items).map((item) => listeningState(b.events, itemRecordingIds(b, item))), isoDateIn(new Date(), settings.timeZone), week.endsOn)
 
@@ -1214,19 +1237,37 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!held) void more() }}>
             <label className={s.visuallyHidden} htmlFor="more-wish">Anything in particular?</label>
             <Dictated value={wish} onChange={setWish} max={MAX_ASK} disabled={busy !== null} label="Speak anything in particular">
-              <input id="more-wish" className={s.input} maxLength={MAX_ASK} placeholder="Anything in particular? (optional)" value={wish} onChange={(e) => setWish(e.target.value)} disabled={busy !== null} />
+              <input id="more-wish" className={s.input} maxLength={MAX_ASK} placeholder="Anything in particular? (optional)" value={wish} onChange={(e) => setWish(e.target.value.slice(0, MAX_ASK))} disabled={busy !== null} />
             </Dictated>
             <CharCount value={wish} />
-            <button type="submit" className={s.outlineButton} disabled={held}>{extending ? 'The curator is building it…' : themeMore.length ? 'Ask for more again' : 'Ask for more'}</button>
+            <ChoiceGroup heading="Start from" description="Each adds its words to yours; tap again to take them away.">
+              <ChoiceChips mode="many" label="Start from" options={moreStarts} value={chipsIn(wish, moreWords)} onChange={(chosen) => setWish(withChips(wish, moreWords, chosen).slice(0, MAX_ASK))} disabled={busy !== null} />
+            </ChoiceGroup>
+            <ChoiceGroup heading="How much">
+              <ChoiceChips
+                mode="one"
+                label="How much"
+                options={[
+                  { value: 'half', label: 'a shorter set', hint: 'About half a week’s works, in one or two parts.' },
+                  { value: 'full', label: 'a whole set', hint: 'As many works as a week’s programme, in two to four parts.' },
+                ]}
+                value={moreSize}
+                onChange={setMoreSize}
+                disabled={busy !== null}
+              />
+            </ChoiceGroup>
+            <HintedAction hint="The curator writes it beside this programme, in the theme’s thread; it opens when it’s ready.">
+              <button type="submit" className={s.outlineButton} disabled={held}>{extending ? 'The curator is building it…' : themeMore.length ? 'Ask for more again' : 'Ask for more'}</button>
+            </HintedAction>
           </form>
         </Twisty>
 
-        <SittingCard folded joinsThread busy={busy !== null && busy !== 'sitting'} onMaking={(on) => setBusy(on ? 'sitting' : null)} keyHint={false} />
+        <SittingCard folded joinsThread from={p.sitting ? p : undefined} busy={busy !== null && busy !== 'sitting'} onMaking={(on) => setBusy(on ? 'sitting' : null)} keyHint={false} />
 
         <Twisty
           label="A different direction"
-          value={b.otherOptions.length ? `${b.otherOptions.length} ${b.otherOptions.length === 1 ? 'other' : 'others'} this week, or three new` : 'three new, for the rest of the week'}
-          open={asking || b.otherOptions.some((o) => o.id === busy)}
+          value={directionsLine(b.otherOptions.length, b.openPaths.length)}
+          open={asking || b.otherOptions.some((o) => o.id === busy) || b.openPaths.some((o) => o.id === busy)}
         >
           <p className={s.quiet}>Take another direction for the rest of the week. This programme stays in your journal as it is; only what you’ve heard of it counts towards its thread.</p>
           {b.otherOptions.length > 0 && (
@@ -1234,6 +1275,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
               {b.otherOptions.map((o) => (
                 <li key={o.id} className={s.entry}>
                   <h4 className={s.nextOption}>{o.title}</h4>
+                  {o.form && o.form !== 'theme' && <p className={s.faint}>{WEEK_FORMS[o.form]}</p>}
                   <p className={s.quiet}>{o.pitch}</p>
                   <div className={s.actions}>
                     <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void take(o)} disabled={held}>
@@ -1250,30 +1292,35 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
               <input id="direction-wish" className={s.input} maxLength={MAX_ASK} placeholder="What are you in the mood for? (optional)" value={directionWish} onChange={(e) => setDirectionWish(e.target.value)} disabled={busy !== null} />
             </Dictated>
             <CharCount value={directionWish} />
-            <button type="submit" className={s.outlineButton} disabled={held}>{asking ? 'The curator is finding three…' : 'Ask for three new directions'}</button>
+            <ChoiceGroup heading="Start from" description="Each adds its words to yours; tap again to take them away.">
+              <ChoiceChips mode="many" label="Directions start from" options={DIRECTION_STARTS.map((w) => ({ value: w, label: w }))} value={chipsIn(directionWish, DIRECTION_STARTS)} onChange={(chosen) => setDirectionWish(withChips(directionWish, DIRECTION_STARTS, chosen).slice(0, MAX_ASK))} disabled={busy !== null} />
+            </ChoiceGroup>
+            <HintedAction hint="Three new directions for the rest of the week, each a title and a pitch. Nothing changes until you take one.">
+              <button type="submit" className={s.outlineButton} disabled={held}>{asking ? 'The curator is finding three…' : 'Ask for three new directions'}</button>
+            </HintedAction>
           </form>
+          {/* Left open: directions from earlier weeks, a way to another direction like the rest of this fold. */}
+          {b.openPaths.length > 0 && (
+            <ChoiceGroup heading="Left open" description="Directions from earlier weeks, offered and not taken. Any of them can be this week’s instead.">
+              <OpenPaths paths={b.openPaths} nowKey={week.key} busy={busy !== null && !b.openPaths.some((o) => o.id === busy)} onTaking={setBusy} keyHint={false} />
+            </ChoiceGroup>
+          )}
         </Twisty>
-
-        {b.openPaths.length > 0 && (
-          <Twisty label="Left open" value="from earlier weeks, not taken" open={b.openPaths.some((o) => o.id === busy)}>
-            <p className={s.quiet}>Directions from earlier weeks, offered and not taken. Any of them can be this week’s instead.</p>
-            <OpenPaths paths={b.openPaths} nowKey={week.key} busy={busy !== null && !b.openPaths.some((o) => o.id === busy)} onTaking={setBusy} keyHint={false} />
-          </Twisty>
-        )}
 
       </div>
 
       <h3 className={s.groupLabel}>Keep the conversation open</h3>
       <div className={s.twistyRun}>
-        <Twisty label="How it landed" value="a sentence to the curator">{feedbackBody}</Twisty>
+        {/* Once most of the week is heard and nothing has been said of it, the word on it is asked for, open. */}
+        <Twisty label="How it landed" value={shaping && weekUnsaid ? 'most of it heard: a sentence to the curator' : 'a sentence to the curator'} open={shaping && weekUnsaid}>{feedbackBody}</Twisty>
 
-        {/* Once most of the week is heard, next week can be shaped here; before that, a wish is planted in the Notebook. */}
+        {/* Once most of the week is heard, next week can be shaped here; before that, a wish is planted here. */}
         {shaping ? (
           <ShapeNextWeek />
         ) : (
           <Twisty label="A wish for next week" value="a composer, a mood, a question">
-            <p className={s.quiet}>Plant an idea for the next three directions — a composer, a mood, a question. Once most of this week is heard, you can shape next week here.</p>
-            <a href={href({ name: 'notebook' })}>Write a wish in the Notebook</a>
+            <p className={s.quiet}>Plant an idea for the next three directions — a composer, a mood, a question. It’s read once, when next week’s directions are written. Once most of this week is heard, you can shape next week here.</p>
+            <WishForNextWeek />
           </Twisty>
         )}
       </div>

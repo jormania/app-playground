@@ -528,10 +528,10 @@ export class Journey {
    * thread has covered, this week included, so nothing comes back. It counts
    * towards the thread like the week's programme does.
    */
-  extendProgramme(programmeId: string, wish?: string): Promise<Programme> {
+  extendProgramme(programmeId: string, wish?: string, size: 'half' | 'full' = 'half'): Promise<Programme> {
     const w = wish?.trim() || undefined
-    // Keyed by the wish too: a second tap shares the call, a different wish is its own.
-    return this.once(`extend:${programmeId}:${w ?? ''}`, () => this.companion_(programmeId, { extension: { wish: w } }))
+    // Keyed by the wish and the size too: a second tap shares the call, a different ask is its own.
+    return this.once(`extend:${programmeId}:${size}:${w ?? ''}`, () => this.companion_(programmeId, { extension: { wish: w, ...(size === 'full' ? { size } : {}) } }))
   }
 
   /**
@@ -630,7 +630,7 @@ export class Journey {
   }
 
   /** A programme beside an existing one, on its thread: "More of this theme", or a sitting for tonight. */
-  private async companion_(programmeId: string, ask: { extension?: { wish?: string }; sitting?: Sitting }): Promise<Programme> {
+  private async companion_(programmeId: string, ask: { extension?: { wish?: string; size?: 'full' }; sitting?: Sitting }): Promise<Programme> {
     const generation = this.repo.generation
     const base = await this.repo.programmes.require(programmeId)
     const root = base.extends ? await this.repo.programmes.require(base.extends) : base
@@ -648,7 +648,7 @@ export class Journey {
       option: own && ask.sitting
         ? { title: ask.sitting.chosen?.title ?? 'Tonight', pitch: ask.sitting.chosen?.line ?? (ask.sitting.request || 'An evening of music'), angle: 'one evening, as asked', mood: 'immersive', character: [], why: 'Asked for on the day.' }
         : { title: option.title, pitch: option.pitch, angle: option.angle, mood: option.mood, character: option.character, why: option.why, form: option.form },
-      ...(ask.extension ? { extension: { of: root.title, dek: root.dek, wish: ask.extension.wish } } : {}),
+      ...(ask.extension ? { extension: { of: root.title, dek: root.dek, wish: ask.extension.wish, ...(ask.extension.size ? { size: ask.extension.size } : {}) } } : {}),
       ...(ask.sitting ? { sitting: ask.sitting } : {}),
       ...(digest ? { thread: { ...digest, stage: exploration.stage } } : {}),
       preferences: context.preferences,
