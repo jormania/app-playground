@@ -23,7 +23,8 @@ Both look exactly like real regressions.
 ## Deploy guardrail
 
 - Pushing to `main` **auto-deploys via Vercel**. Never push with failing tests or
-  type errors. **Stop and confirm with me before any push to `main`.**
+  type errors. **When a task is done and all three gates pass, push to `main`
+  without asking. Still ask before rewriting history or deleting anything.**
 - Once pushed, **don't poll GitHub Actions** — I'm emailed on failure and will follow
   up. Check a run's status only when explicitly asked.
 - **At most 12 serverless functions**: every top-level `api/*.js` is one (not
