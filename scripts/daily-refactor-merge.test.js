@@ -119,12 +119,19 @@ describe('daily-refactor: verify and merge each PR', () => {
     expect(upd).toBeLessThan(verify2)
   })
 
-  it('leaves a qol or visual PR for review, and merges the refactor after it without an update', () => {
-    const r = run({ result: two('visual', 'refactor'), prs })
+  it('merges qol and visual PRs too (since 2026-12-10), the second brought up to date', () => {
+    const r = run({ result: two('visual', 'qol'), prs })
+    expect(r.status, r.stderr).toBe(0)
+    expect(r.merged).toEqual(['301', '302'])
+    expect(r.updated).toEqual(['302'])
+  })
+
+  it('leaves a PR with an unknown class for you, and merges the next without an update', () => {
+    const r = run({ result: two('idea', 'refactor'), prs })
     expect(r.status, r.stderr).toBe(0)
     expect(r.merged).toEqual(['302'])
     expect(r.updated).toEqual([])
-    expect(r.summary).toMatch(/#301 is class `visual`/)
+    expect(r.summary).toMatch(/#301 has class `idea`/)
   })
 
   it('does not merge a PR whose clean checkout fails, and still handles the next', () => {

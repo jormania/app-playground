@@ -39,8 +39,9 @@ Both look exactly like real regressions.
 
 An agent takes **two** items, one PR each, off [`REFACTOR_BACKLOG.md`](REFACTOR_BACKLOG.md) on
 every morning (Fridays are a
-discovery run instead), opens a PR for each, and auto-merges the `refactor` and `modernise`
-ones. `qol` and `visual` items it may only propose, and they are never auto-merged.
+discovery run instead), opens a PR for each, and auto-merges every class, `qol` and
+`visual` included, once its independent check passes (since 2026-12-10; the owner
+reviews afterwards).
 Backlog order is the priority. Read [`DAILY_REFACTOR.md`](DAILY_REFACTOR.md) before
 changing the workflow, the skill (`.claude/skills/daily-refactor/SKILL.md`) or the
 backlog's shape. Two things that look like noise and are not:

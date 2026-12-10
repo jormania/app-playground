@@ -89,27 +89,30 @@ an hour apart.)
 
 ## Classes — the autonomy dial
 
-Every backlog item carries a class, and the class decides two separate things:
-**who may put the item on the queue**, and **whether its PR merges itself**.
+Every backlog item carries a class. Until 2026-12-10 the class decided who may
+put the item on the queue and whether its PR merged itself; since then **every
+class is queued by the agent and merges itself** after the independent check, at
+the owner's request. The class still decides the proof.
 
 | Class | What it is | Agent may queue it? | Auto-merges? | Proof required |
 |---|---|---|---|---|
 | `refactor` | Behaviour-preserving restructuring | **yes** | **yes** | Existing suite, green against the moved code |
 | `modernise` | Dep currency, deprecated APIs, coverage, doc drift | **yes** | **yes** | Suite green; for a dep bump, what changed in its release notes |
-| `qol` | Small user-visible improvement | no — proposes only | **no** | A test pinning the new behaviour, plus screenshots |
-| `visual` | SVG, icons, spacing, motion, empty states | no — proposes only | **no** | Screenshots: both themes, 390px and desktop |
+| `qol` | Small user-visible improvement | **yes** (since 2026-12-10) | **yes** (since 2026-12-10) | A test pinning the new behaviour, plus screenshots |
+| `visual` | SVG, icons, spacing, motion, empty states | **yes** (since 2026-12-10) | **yes** (since 2026-12-10) | Screenshots: both themes, 390px and desktop |
 | `idea` | A proposal not yet worked out | n/a | n/a | Promoted to a real class before anyone builds it |
 
 The line is *what you'd notice when you open an app*. `refactor` and `modernise`
 have a mechanical notion of correctness and a small blast radius, so they run
-free. `qol` and `visual` change what you see, so they wait for a human — however
-green they come back.
+free. `qol` and `visual` change what you see; they used to wait for a human, and
+since 2026-12-10 they go live once green, with the PR and its screenshots as the
+after-the-fact record. The skill has the agent mark an item `blocked` with the
+question rather than guess at anything you would have to undo.
 
-**Approving a proposal is one edit.** Items under `## Proposed` are the agent's
-own ideas. Cut the block, paste it into the main list, change `proposed` to
-`open`. To reject one, delete it — or close the PR that proposed it, which says
-the same thing faster. A proposal that vanishes from `main` is treated as
-declined and is never raised again.
+**Steering is now by deletion.** The agent files items of every class straight
+into the main list. To stop one, delete it from the backlog before a morning
+takes it; to undo a merged one, revert its PR. `## Proposed` stays in the file,
+empty.
 
 **The class line is load-bearing.** It is the agent's own declaration of whether
 its change may reach production unread. The skill says so plainly: if a
@@ -319,8 +322,8 @@ including when that means several `visual` PRs in a row waiting on you. Spacing
 review-needed items between self-merging ones is a good habit when arranging the
 queue; it is not something the agent will do for you by skipping.
 
-**To approve a proposal:** move it out of `## Proposed` into the main list and
-change `proposed` to `open`.
+**To stop an item:** delete it from the main list. **To undo a merged one:**
+revert its PR.
 
 **To run one now:** Actions → Daily refactor → **Run workflow**. A manual run
 always proceeds; the gate only applies to scheduled ones.
@@ -439,3 +442,4 @@ time the agent did good work and it was still that failure.
 | 2026-11-25 | The first run started the test suite in the background, ended its turn to "wait for the notification", and the session ended after 26 turns with no result file; the backstop did the work at 09:05 UTC | Prompt and skill: every command in the foreground, never end a turn to wait |
 | 2026-12-03 | The open count fell only 32 → 29 in nine days: R-008 (dependencies) and R-028 (function tests) took 11 of 15 slots and stayed `open`, each counting as one | R-008 closed as a sweep; Tailwind 4 split out as R-060, TypeScript 7 as R-061 (blocked on typescript-eslint). The skill now forbids open-ended items |
 | 2026-12-10 | The weekly subscription limit ran out on 2026-12-07 and 12-08: both mornings' runs stopped on their first call; P-007 (`qol`) at the top kept sending every attempt to Opus | Every run on Sonnet, discovery and `qol`/`visual` included. The chooser still names tonight's items |
+| 2026-12-10 | The owner asked not to be waited on for anything | Every class merges itself after the independent check, `qol` and `visual` included; the agent queues items of every class in the main list and `## Proposed` is left empty. The skill tells it to mark `blocked` rather than guess at anything the owner would have to undo |

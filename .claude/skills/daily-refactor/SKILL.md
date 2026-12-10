@@ -66,26 +66,26 @@ Then find out what is already in flight:
 
 ## 2. Classes, and what each one is allowed to do
 
-Every backlog item carries a class. The class decides the burden of proof and
-whether the agent may put the item on the queue itself.
+Every backlog item carries a class. The class decides the burden of proof.
+**Since 2026-12-10 every class is queued by the agent and merges itself** once
+the workflow's independent check passes — the owner asked not to be waited on.
+Review happens afterwards, from the PR and its screenshots.
 
-| Class | What it is | Agent may self-promote? | Proof required |
-|-------|-----------|------------------------|----------------|
-| `refactor` | Behaviour-preserving restructuring | **Yes** | The existing suite, still green against the moved code |
-| `modernise` | Dependency currency, deprecated APIs, typecheck/test coverage, documentation drift | **Yes** | Suite green; for a dep bump, name what changed in its release notes |
-| `qol` | Small user-visible improvement | **No — propose only** | A test pinning the new behaviour, plus screenshots |
-| `visual` | SVG, icons, spacing, motion, empty states | **No — propose only** | Screenshots: both themes, phone width and desktop |
-| `idea` | A proposal not yet worked out | n/a | n/a — an `idea` is promoted to a real class before anyone builds it |
+| Class | What it is | Proof required |
+|-------|-----------|----------------|
+| `refactor` | Behaviour-preserving restructuring | The existing suite, still green against the moved code |
+| `modernise` | Dependency currency, deprecated APIs, typecheck/test coverage, documentation drift | Suite green; for a dep bump, name what changed in its release notes |
+| `qol` | Small user-visible improvement | A test pinning the new behaviour, plus screenshots |
+| `visual` | SVG, icons, spacing, motion, empty states | Screenshots: both themes, phone width and desktop |
+| `idea` | A proposal not yet worked out | n/a — an `idea` is promoted to a real class before anyone builds it |
 
-**Self-promote** means: you noticed it, you added it, you may work it the same
-day. `refactor` and `modernise` have a small blast radius and a mechanical
-notion of correctness, so they run free.
-
-`qol` and `visual` change what Gabriel sees when he opens an app. Those you may
-**propose** — append them under `## Proposed` with a class and an `Impact:`
-line — but you may not work them until a human moves the item up into the main
-list. Do not lobby, do not work a proposed item because it seems obviously
-right. The queue is his steering wheel; proposing is how you hand him one.
+You may add an item of any class to the main list and work it the same day.
+`qol` and `visual` change what Gabriel sees when he opens an app, and nobody
+reads them before they go live now — so hold them to their proof every time,
+keep each one to exactly what its description names, and when a change would
+alter behaviour he relies on (data, sync, anything he would have to undo), stop
+and mark it `blocked` with the question instead of guessing. `## Proposed` is
+no longer a waiting room; leave it empty.
 
 ## 3. Pick
 
@@ -100,9 +100,9 @@ An item is eligible when its `## ` header is **all** of these:
 - not claimed — no open PR carries its id on a `Backlog-Item:` line;
 - not marked **not agent-executable** in its header.
 
-That is the whole test. **Class is not in it.** A `visual` or `qol` item a human
-has moved into the main list is as eligible as any `refactor` — you take it, you
-do the screenshots, and it waits for review because its class never auto-merges.
+That is the whole test. **Class is not in it.** A `visual` or `qol` item is as
+eligible as any `refactor` — you take it, you do the screenshots, and it merges
+like the rest once the independent check passes.
 **Neither is the order of classes around it.** The backlog header asks whoever
 arranges the queue to interleave review-needed items with self-merging ones;
 that is advice for arranging, never licence for you to skip. If three `visual`
@@ -167,9 +167,9 @@ four reads found 21 findings, none yet worked, about a third of them filler:
    item, which a human approved, and never one with work already done on it.
 4. **Bugs go first.** A finding that loses data, breaks an app or will turn the
    suite red goes to the **top** of its list: a `refactor`/`modernise` one to
-   the top of the main list, so the next morning takes it; a `qol` one to the
-   top of `## Proposed`, its header ending `— **bug**`, and named first in the
-   report. Everything else is appended as before.
+   the top of the main list, so the next morning takes it, whatever its class;
+   its header ends `— **bug**` and it is named first in the report. Everything
+   else is appended as before.
 5. **Look for time bombs.** Alongside deprecated APIs, dependency generations,
    duplication and drift, check for code and tests that break on a future date:
    hard-coded dates and years, fixtures that expire, anything keyed off "today"
@@ -306,8 +306,7 @@ In the same commit as the change, edit `REFACTOR_BACKLOG.md`:
   the moment the first merges. Mark only your own item `done` in the first. Each
   with a class, an `Impact:` line, and a concrete file path or symbol. Vague
   aspirations rot the backlog.
-- `refactor` and `modernise` candidates go in the main list, ready to work.
-  `qol` and `visual` candidates go under `## Proposed` and wait for a human.
+- Candidates of every class go in the main list, ready to work.
 
 **A proposal only reaches the queue when that day's PR is merged.** You write it
 on a branch; `main` is what the next run reads. So before appending, check the
@@ -371,11 +370,10 @@ is the only notification Gabriel gets by default — so use it when you tried an
 could not finish, and never to mean "there was nothing to do". `nothing-eligible`
 is the quiet, correct outcome for an empty queue; a false alarm on a calm day
 teaches him to ignore the alarm that matters. Do not commit this file. The workflow reads it and takes the PRs in order:
-it re-runs the repo's gates against a clean checkout of each branch and — for
-`refactor` and `modernise` only — merges the PR itself once that passes. If the
-first merged, it brings the second up to date with `main` before checking it,
-and leaves it for Gabriel if that update fails. `qol` and `visual`
-wait for Gabriel however green they are.
+it re-runs the repo's gates against a clean checkout of each branch and merges
+the PR itself once that passes, whatever its class. If the first merged, it
+brings the second up to date with `main` before checking it, and leaves it for
+Gabriel if that update fails.
 
 Two consequences worth holding in mind. Your `class` line decides whether a
 change reaches production without a human reading it, so classify honestly: if
@@ -416,25 +414,14 @@ an invisible change an honestly boring opening and a visible one the weight it
 has earned. Never inflate: "nothing changes on screen" is a fine first line and
 Gabriel would rather read it than hunt for the catch.
 
-If the run produced proposals under `## Proposed`, list them at the end in one
-line each. They are the part he decides on, so they should be easy to say yes or
-no to without opening anything.
+If the run added items to the backlog, list them at the end in one line each,
+so he can delete one he disagrees with before a morning takes it.
 
 This report is what the completion email carries, and the email is read on a
-phone by someone who was not here. So **end every report that produced a PR
-with the merge instruction, verbatim in this shape**, real values substituted —
-one `TO MERGE` line per PR still open when you finish:
-
-```
-TO MERGE — open https://github.com/jormania/app-playground/pull/<N>
-Check the CI check is green, then click "Squash and merge" → "Confirm".
-Merging pushes to main, which auto-deploys to Vercel.
-Nothing to do if you'd rather not — click "Close pull request" and the item
-goes back on the backlog.
-```
-
-Name the actual PR number. If CI was still running when you finished, say so on
-the first line rather than implying it was green.
+phone by someone who was not here. Every PR merges itself once the workflow's
+independent check passes, so **end the report with the PR URLs and one line
+saying they deploy to production when they merge**, and that a PR the check
+rejects is left open for him. Name the actual PR numbers.
 
 When no PR was opened — nothing eligible in the backlog, the gates wouldn't go
 green, the queue was already six deep — say that in one sentence. Say the same

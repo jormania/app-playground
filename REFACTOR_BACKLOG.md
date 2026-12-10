@@ -43,18 +43,19 @@ didn't — on 2026-09-23 it passed over three `visual` items to take a
 self-merging one, on the strength of an older wording of this paragraph. That
 wording is gone.)
 
-**Classes** decide the burden of proof and who may queue an item:
+**Classes** decide the burden of proof. Since 2026-12-10 the agent queues
+every class itself and every PR merges itself once the independent check passes:
 
-| Class | What it is | Agent may queue it itself? |
-|-------|-----------|---------------------------|
-| `refactor` | Behaviour-preserving restructuring | yes |
-| `modernise` | Dep currency, deprecated APIs, coverage, doc drift | yes |
-| `qol` | Small user-visible improvement | no — proposes only |
-| `visual` | SVG, icons, spacing, motion, empty states | no — proposes only |
+| Class | What it is | Proof |
+|-------|-----------|-------|
+| `refactor` | Behaviour-preserving restructuring | suite green |
+| `modernise` | Dep currency, deprecated APIs, coverage, doc drift | suite green, release notes |
+| `qol` | Small user-visible improvement | a pinning test, screenshots |
+| `visual` | SVG, icons, spacing, motion, empty states | screenshots |
 
-Anything under **`## Proposed`** is the agent's own idea and will not be worked
-until a human moves it up into the main list. That move is the whole approval
-ritual: cut the block, paste it above, change `proposed` to `open`.
+Steering is by deletion: remove an item from the main list to stop it before a
+morning takes it, or revert its PR afterwards. The Proposed section at the end
+of this file is kept but stays empty.
 
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
@@ -3158,10 +3159,5 @@ otherwise. Sibling of R-057, the same file's other flake.
 
 ## Proposed
 
-The agent's own ideas. **Nothing here gets worked until it is moved up.** To
-approve one, cut the block, paste it into the list above, and change `proposed`
-to `open`.
-
-To reject one, delete it — or just close the PR that proposed it, which is the
-same answer said faster. The agent treats a proposal that vanished from `main`
-as declined and will not raise it again.
+Empty since 2026-12-10: the agent files items of every class straight into the
+main list above. Kept so older links and the footer's counter still find it.

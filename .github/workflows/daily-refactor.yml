@@ -281,11 +281,13 @@ jobs:
             other valid reason to skip one. If only one item is eligible, do
             one. If the first is blocked, stop there and do not start the second.
 
-            Items carry a class. `refactor` and `modernise` are
-            behaviour-preserving and you may both queue and ship them yourself.
-            `qol` and `visual` change what Gabriel sees when he opens an app —
-            you may only PROPOSE those, under `## Proposed`, and never work one
-            until a human has moved it up into the main list.
+            Items carry a class. Since 2026-12-10 you may queue and ship every
+            class yourself, and every PR merges itself once the workflow's
+            independent check passes — nobody reviews first. `qol` and `visual`
+            change what Gabriel sees, so meet their proof (tests and
+            screenshots) every time, change only what the item names, and mark
+            an item `blocked` with the question rather than guess at anything
+            he would have to undo.
 
             **Discovery morning: ${{ steps.when.outputs.discovery }}.** The
             workflow decides this, not you: discovery is every Friday, and the
@@ -442,7 +444,7 @@ jobs:
             fi
 
             case "$class" in
-              refactor|modernise)
+              refactor|modernise|qol|visual)
                 if gh pr merge "$pr" --squash --delete-branch; then
                   say "**Merged #$pr** (\`$class\`) after an independent green run. This is live on Vercel."
                   merged_before=true
@@ -452,7 +454,7 @@ jobs:
                 fi
                 ;;
               *)
-                say "**#$pr is class \`$class\`** — not auto-merged. It changes what you see, so it is yours to review."
+                say "**#$pr has class \`$class\`**, which is not one of the four — not auto-merged, waiting for you."
                 ;;
             esac
           done 3<<<"$items"
