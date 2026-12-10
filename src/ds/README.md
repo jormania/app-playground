@@ -10,7 +10,7 @@ import from here.
 src/ds/
   tokens.css        ← single source of truth for colour/type/space/radius
   components/        Button, Field, Modal, NumberStepper, Card, SegmentedControl,
-                      IconButton … prop-driven, app-agnostic, each with its own
+                      ChoiceChips, ChoiceGroup, HintedAction, IconButton … prop-driven, app-agnostic, each with its own
                       .module.css and a render/smoke test
   showcase/           the live workbench rendered at /ds-showcase.html
   index.ts            re-exports everything consumers import
@@ -43,3 +43,11 @@ test, and a showcase entry. Extend this list by following the workflow above.
 (Sol Odyssey is a "new" app too, but keeps its own self-contained component
 set on the Claude Design System convention — see its own `DESIGN.md` — rather
 than importing this generic `src/ds/`.)
+
+**Choices (2026-12-10).** `ChoiceChips` is a wrapping row of pill choices: `mode="one"` is a radio group whose
+chosen option's `hint` is said beneath; `mode="many"` is a row of toggles. Use it where options are words, more
+than three, or longer than a segmented track holds; keep `SegmentedControl` for a compact two- or three-way
+switch. `ChoiceGroup` heads one such row (a small accent heading, an optional line on what it's for), and
+`HintedAction` puts a line under a button saying what it does — for a form where two buttons are a real choice.
+Its heading reads the app's `--font-label`, `--label-size` and `--label-track` when they are set. First used by
+The Long Listen's sitting card; the rest of the apps move over through REFACTOR_BACKLOG R-063 and R-064.

@@ -2152,3 +2152,5 @@ mirror (above), built, audited, and fixed after the audit.
   for afresh. Albums no recording points at are let go. Developer Terms IV.3.
   The card names each of its rows (Start from, The shape of the evening, How long you have, Where it stands, Ask the
   curator, Three evenings) and says under each way of asking what it does.
+  Since the same day its rows are the design system's `ChoiceGroup`/`ChoiceChips`/`HintedAction` (src/ds/README.md,
+  "Choices"); the app's other chip rows follow through REFACTOR_BACKLOG R-063.

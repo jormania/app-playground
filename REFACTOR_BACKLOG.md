@@ -76,6 +76,30 @@ not the timeout (await the `session_end` write before showing again), unless the
 really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
 otherwise. Sibling of R-057, the same file's other flake.
 
+## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `open`
+
+Added 2026-12-10 at the owner's ask: chips and choice rows are one shared pattern, not a one-off per screen.
+
+**Impact:** every row of chips in The Long Listen looks and behaves the same, with a heading where it lacks one and
+a hint line where a choice needs explaining; the app's hand-written `.chip`/`.chipOn` buttons and their roles go.
+
+**Do:** move each hand-built chip row to `ChoiceChips` (`mode="one"` for a radio group, `"many"` for toggles),
+headed by `ChoiceGroup` where the row has, or needs, a visible name; a button whose effect isn't plain from its
+label gets `HintedAction`. The reference is `components/SittingCard.tsx`. Files: `FeedbackPanel.tsx`,
+`ShapeNextWeek.tsx`, `screens/Week.tsx`, `screens/Library.tsx`, `screens/Words.tsx`, `screens/Concerts.tsx`,
+`Going.tsx` (a single toggle: leave it if a group of one reads worse). Keep each control's accessible name and
+role, so the audit tests' queries still find them; then delete `.chip`/`.chipOn`/`.chipRow` from
+`styles/editorial.module.css` once nothing uses them. Screenshots before and after, light and dark.
+
+## R-064 — Other design-system apps' chips onto ChoiceChips, one app a morning · `visual` · `open`
+
+Added 2026-12-10, after R-063. Same pattern, the other apps on `src/ds/`: InFlow, Mat Days, Fit Check, Loom, Silva,
+Marquee, KeyPath, Radar-B, Lexi5, Tempo, Yoru, WhereItWent, The Cabinet, Daily Stoic (grep for `chip` in each).
+Take one app per run, in that order, and note here which are done. Not legacy or self-styled apps (Journal,
+Touch Grass, Kettlebell, Wanderlist, Click Deck): the design-system boundary keeps them out. Where an app's chips
+carry something ChoiceChips can't (an icon, a count, a colour per option), extend the DS component and its
+showcase entry rather than keep a local copy. Screenshots before and after.
+
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
 Approved 2026-12-05 and put at the top.

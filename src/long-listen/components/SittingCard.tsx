@@ -5,6 +5,7 @@ import { go } from '../app/router'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
 import { Dictated } from './Dictated'
+import { ChoiceChips, ChoiceGroup, HintedAction } from '../../ds'
 import { SITTING_LENGTHS, SITTING_SHAPES } from '../domain/sittings'
 import type { EveningIdea, SittingMinutes, SittingShape } from '../domain/types'
 import s from '../styles/editorial.module.css'
@@ -12,11 +13,16 @@ import s from '../styles/editorial.module.css'
 /** Moods to start from, for an evening asked for when tired: tapped, they add their words; tapped again, take them away. */
 const MOODS = ['after a long day', 'something big', 'late and quiet', 'nothing I know']
 
-/** Words added by a chip, kept apart from the listener's own by a comma. */
-function toggleWords(request: string, words: string): string {
-  const parts = request.split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean)
-  const next = parts.includes(words) ? parts.filter((x) => x !== words) : [...parts, words]
-  return next.join(', ')
+/** The request's parts, as commas divide them: the listener's own words and the chips' words alike. */
+const partsOf = (request: string) => request.split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean)
+
+/**
+ * The request with these chips' words chosen: the listener's own words stay where they are, a chip
+ * let go takes its words away, a chip chosen adds its words at the end, after a comma.
+ */
+function withChips(request: string, all: string[], chosen: string[]): string {
+  const parts = partsOf(request).filter((p) => !all.includes(p) || chosen.includes(p))
+  return [...parts, ...chosen.filter((w) => !parts.includes(w))].join(', ')
 }
 
 const shapeLabel = (shape: SittingShape) => SITTING_SHAPES.find((x) => x.shape === shape)?.label ?? 'free'
@@ -100,12 +106,10 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
     }
   }
 
-  const chosenWords = request.split(/\s*,\s*/).map((x) => x.trim())
-  const chip = (label: string, words: string) => (
-    <button key={label} type="button" aria-pressed={chosenWords.includes(words)} className={`${s.chip} ${chosenWords.includes(words) ? s.chipOn : ''}`} onClick={() => setRequest(toggleWords(request, words))} disabled={held}>
-      {label}
-    </button>
-  )
+  // Starting points are chips whose value is the words they add: a mood, or a line from the listener's record.
+  const startOptions = [...MOODS.map((m) => ({ value: m, label: m })), ...(starts ?? []).map((x) => ({ value: x.words, label: x.label }))]
+  const startWords = startOptions.map((o) => o.value)
+  const startsChosen = partsOf(request).filter((p) => startWords.includes(p))
 
   const body = (
     <>
@@ -120,64 +124,49 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
           <input id={id} className={s.input} maxLength={MAX_ASK} placeholder="quiet, nothing I know" value={request} onChange={(e) => setRequest(e.target.value)} disabled={held} />
         </Dictated>
         <CharCount value={request} />
-        <p className={`${s.groupLabel} ${s.sittingLabel}`}>Start from</p>
-        <div className={s.chipRow} aria-label="Starting points">
-          {MOODS.map((m) => chip(m, m))}
-          {(starts ?? []).map((x) => chip(x.label, x.words))}
-        </div>
-        <p className={`${s.groupLabel} ${s.sittingLabel}`}>The shape of the evening</p>
-        <div className={s.chipRow} role="radiogroup" aria-label="The shape of the evening">
-          {SITTING_SHAPES.map((x) => (
-            <button key={x.shape} type="button" role="radio" aria-checked={shape === x.shape} className={`${s.chip} ${shape === x.shape ? s.chipOn : ''}`} onClick={() => setShape(x.shape)} disabled={held}>
-              {x.label}
-            </button>
-          ))}
-        </div>
-        <p className={s.faint}>{SITTING_SHAPES.find((x) => x.shape === shape)?.line}</p>
-        <p className={`${s.groupLabel} ${s.sittingLabel}`}>How long you have</p>
-        <div className={s.chipRow} role="radiogroup" aria-label="How long you have">
-          {SITTING_LENGTHS.map((l) => (
-            <button key={l.minutes} type="button" role="radio" aria-checked={minutes === l.minutes} className={`${s.chip} ${minutes === l.minutes ? s.chipOn : ''}`} onClick={() => setMinutes(l.minutes)} disabled={held}>
-              {l.label}
-            </button>
-          ))}
-        </div>
-        {joinsThread && <p className={`${s.groupLabel} ${s.sittingLabel}`}>Where it stands</p>}
+        <ChoiceGroup heading="Start from" description="Each adds its words to yours; tap again to take them away.">
+          <ChoiceChips mode="many" label="Start from" options={startOptions} value={startsChosen} onChange={(chosen) => setRequest(withChips(request, startWords, chosen))} disabled={held} />
+        </ChoiceGroup>
+        <ChoiceGroup heading="The shape of the evening">
+          <ChoiceChips mode="one" label="The shape of the evening" options={SITTING_SHAPES.map((x) => ({ value: x.shape, label: x.label, hint: x.line }))} value={shape} onChange={setShape} disabled={held} />
+        </ChoiceGroup>
+        <ChoiceGroup heading="How long you have">
+          <ChoiceChips mode="one" label="How long you have" options={SITTING_LENGTHS.map((l) => ({ value: String(l.minutes), label: l.label }))} value={String(minutes)} onChange={(m) => setMinutes(Number(m) as SittingMinutes)} disabled={held} />
+        </ChoiceGroup>
         {joinsThread && (
-          <div className={s.chipRow} role="radiogroup" aria-label="How it relates to this week">
-            {([false, true] as const).map((b) => (
-              <button key={String(b)} type="button" role="radio" aria-checked={beside === b} className={`${s.chip} ${beside === b ? s.chipOn : ''}`} onClick={() => setBeside(b)} disabled={held}>
-                {b ? 'beside this week’s theme' : 'on its own'}
-              </button>
-            ))}
-          </div>
-        )}
-        {joinsThread && (
-          <p className={s.faint}>{beside ? 'It joins this week’s thread, with nothing you’ve already been given.' : 'It stands in the week’s timeline as an evening of its own, outside the theme.'}</p>
+          <ChoiceGroup heading="Where it stands">
+            <ChoiceChips
+              mode="one"
+              label="How it relates to this week"
+              options={[
+                { value: 'own', label: 'on its own', hint: 'It stands in the week’s timeline as an evening of its own, outside the theme.' },
+                { value: 'beside', label: 'beside this week’s theme', hint: 'It joins this week’s thread, with nothing you’ve already been given.' },
+              ]}
+              value={beside ? 'beside' : 'own'}
+              onChange={(v) => setBeside(v === 'beside')}
+              disabled={held}
+            />
+          </ChoiceGroup>
         )}
 
         {/* The two ways to ask, each with a line saying what it does: the choices above go with either. */}
-        <p className={`${s.groupLabel} ${s.sittingLabel}`}>Ask the curator</p>
-        <div className={s.sittingAction}>
-          <button type="submit" className={s.outlineButton} disabled={held || !curatorReady}>
-            {making === 'ideas' ? 'The curator is pitching three…' : ideas.length ? 'Three other evenings' : 'Suggest three evenings'}
-          </button>
-          <p className={s.faint}>
-            {ideas.length
-              ? 'Sets the three below aside and pitches three new ones from your choices.'
-              : 'Three evenings from your choices, each a title and a line. Nothing is written until you pick one.'}
-          </p>
-        </div>
-        <div className={s.sittingAction}>
-          <button type="button" className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void make()} disabled={held || !curatorReady}>
-            {making === 'straight' ? 'The curator is building it…' : 'Make one straight away'}
-          </button>
-          <p className={s.faint}>Skips the three: the curator writes one evening from your choices, and its programme opens when it’s ready.</p>
-        </div>
+        <ChoiceGroup heading="Ask the curator">
+          <HintedAction hint={ideas.length
+            ? 'Sets the three below aside and pitches three new ones from your choices.'
+            : 'Three evenings from your choices, each a title and a line. Nothing is written until you pick one.'}>
+            <button type="submit" className={s.outlineButton} disabled={held || !curatorReady}>
+              {making === 'ideas' ? 'The curator is pitching three…' : ideas.length ? 'Three other evenings' : 'Suggest three evenings'}
+            </button>
+          </HintedAction>
+          <HintedAction hint="Skips the three: the curator writes one evening from your choices, and its programme opens when it’s ready.">
+            <button type="button" className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void make()} disabled={held || !curatorReady}>
+              {making === 'straight' ? 'The curator is building it…' : 'Make one straight away'}
+            </button>
+          </HintedAction>
+        </ChoiceGroup>
       </form>
-      {ideas.length > 0 && <p className={`${s.groupLabel} ${s.sittingLabel}`}>Three evenings</p>}
-      {ideas.length > 0 && <p className={s.faint}>Pick one: the curator writes its full programme, which opens when it’s ready.</p>}
       {ideas.length > 0 && (
+        <ChoiceGroup heading="Three evenings" description="Pick one: the curator writes its full programme, which opens when it’s ready.">
         <ul className={s.entries} aria-label="Three evenings">
           {ideas.map((idea) => (
             <li key={idea.title} className={s.entry}>
@@ -192,6 +181,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
             </li>
           ))}
         </ul>
+        </ChoiceGroup>
       )}
       {!curatorReady && keyHint && <NeedsKey />}
     </>
