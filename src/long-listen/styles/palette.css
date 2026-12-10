@@ -7,6 +7,8 @@
 
 :root {
   color-scheme: light;
+  /* Spotify's icon, its own black or white file, never recoloured (components/SpotifyMark.tsx). */
+  --spotify-mark: url('/long-listen-spotify-icon-black.svg');
   --color-bg:        #f5efe3;
   --color-bg-sunken: #ede5d5;
   --color-surface:   #fbf7ee;
@@ -45,6 +47,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
   --color-bg:        #16130f;
   --color-bg-sunken: #110f0c;
   --color-surface:   #1d1914;
@@ -73,6 +76,7 @@
 :root[data-listening="umber"] {
   /* Umber */
   color-scheme: dark;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
   --color-bg:        #3a2e23;
   --color-bg-sunken: #33281e;
   --color-surface:   #433528;
@@ -92,6 +96,7 @@
 :root[data-listening="wine"] {
   /* Wine dusk */
   color-scheme: dark;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
   --color-bg:        #2c1b1b;
   --color-bg-sunken: #261717;
   --color-surface:   #352222;
@@ -111,6 +116,7 @@
 :root[data-listening="slate"] {
   /* Slate dusk */
   color-scheme: dark;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
   --color-bg:        #252a2f;
   --color-bg-sunken: #20252a;
   --color-surface:   #2d3338;
@@ -130,6 +136,7 @@
 :root[data-listening="lamp"] {
   /* Lamplight */
   color-scheme: dark;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
   --color-bg:        #1c1712;
   --color-bg-sunken: #17130f;
   --color-surface:   #251f18;
@@ -163,6 +170,7 @@
 
 @media print {
   :root, :root[data-theme="dark"] {
+    --spotify-mark: url('/long-listen-spotify-icon-black.svg');
     --color-bg: #fff;
     --color-surface: #fff;
     --color-ink: #000;

@@ -1,5 +1,6 @@
 import { stillWaiting } from '../domain/leftovers'
 import { listeningHabits } from '../domain/habits'
+import { ownListeningOf } from './ownListening'
 import { setAsideProgrammes } from '../domain/library'
 import type { Repo } from '../store/repo'
 import type { ListeningWeek } from '../domain/week'
@@ -85,7 +86,7 @@ export async function buildContext(
   // One work however the curator spelled it this time — the identity the validator uses, not the raw strings.
   const sameAs = (a: WorkLike) => (b: { composer: string; work: string }) => sameWork(a, { composer: b.composer, title: b.work })
   const [taste, prefs, themes, explorations, weeks, options, events, feedback] = await Promise.all([
-    repo.taste(), repo.preferences(), repo.themes.all(), repo.explorations.all(), repo.weeks.all(), repo.options.all(), repo.events.all(), repo.feedback.all(),
+    repo.taste(), repo.preferences(), repo.themes.all(), repo.explorations.all(), repo.weeks.all(), repo.options.all(), ownListeningOf(repo), repo.feedback.all(),
   ])
   const programmes = new Map((await repo.programmes.all()).map((p) => [p.id, p]))
   // Where Spotify lacked the curator's recording, the stand-in is what was heard and reacted to.
@@ -248,7 +249,9 @@ export async function buildContext(
     concerts,
     requestedNext: (requestedNext ?? nextRequest).trim() || undefined,
     thisWeek: weeks.find((w) => w.weekKey === week.key)?.mood?.length ? weeks.find((w) => w.weekKey === week.key)!.mood : undefined,
-    habits: listeningHabits(events, await repo.recordings.all(), timeZone)?.lines,
+    // From the listener's own marks, with no lengths: Spotify's are Spotify Content (curation/ownListening.ts). How
+    // much of a long work is finished, the curator reads from the works marked heard or skipped.
+    habits: listeningHabits(events, [], timeZone)?.lines,
     stillWaiting: stillWaiting([...programmes.values()], events, comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key)
       .slice(0, 6)
       .map((x) => ({ composer: x.composer, work: x.work, weeksAgo: weeksBetween(x.weekKey, week.key) })),

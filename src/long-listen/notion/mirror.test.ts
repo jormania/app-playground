@@ -93,7 +93,7 @@ describe('the Notion notebook', () => {
     expect(rec?.body.properties).toMatchObject({
       Listening: { select: { name: 'Heard' } },
       Reaction: { select: { name: 'Loved it' } },
-      Spotify: { url: 'https://open.spotify.com/track/t1' },
+      Spotify: { url: null },
     })
 
     n.calls.length = 0

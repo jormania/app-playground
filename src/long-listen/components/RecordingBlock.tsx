@@ -12,6 +12,7 @@ import { primeMinutes } from '../domain/programmeStyle'
 import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
+import { SpotifyMark } from './SpotifyMark'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
 export function spotifyQuery(p: ProposedRecording): string {
@@ -174,6 +175,8 @@ export function RecordingBlock({
             <div className={s.albumName}>{shown.albumName}</div>
             <div>{[durationAbove ? '' : primeMinutes(shown.durationMs), year && `released ${year}`, shown.phonographic].filter(Boolean).join(' · ')}</div>
           </div>
+          {/* Spotify's icon by its album, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
+          <SpotifyMark albumId={shown.albumId} className={s.albumMark} />
         </div>
       )}
 

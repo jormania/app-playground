@@ -24,6 +24,7 @@ import { Ingest, comparisonOf, ingestProgramme } from './ingest'
 import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
 import { isConfirmed } from '../spotify/verify'
 import { alignNotes, noteSubject, type WrittenMovement } from './companionNotes'
+import { ownListeningOf } from './ownListening'
 
 /** A concert as the form holds it, before it's kept. */
 export interface ConcertDraft {
@@ -823,7 +824,8 @@ export class Journey {
     // "More of this theme" belongs to the same week of the thread: its listening counts too.
     const extras = (await this.repo.programmes.many(ex.extraProgrammeIds ?? [])).filter(Boolean)
     const digest = await threadDigest(this.repo, theme.id, current)
-    const events = await this.repo.events.all()
+    // The listener's own listening only: nothing from Spotify goes to the curator (curation/ownListening.ts).
+    const events = await ownListeningOf(this.repo)
     const feedback = await this.repo.feedback.all()
     // A work heard through a stand-in was heard: its listening and reactions are filed under the stand-in.
     const comparisons = await this.repo.comparisons.all()
@@ -1001,7 +1003,7 @@ export class Journey {
     const done = 'repair:closing-notes-skips'
     if (await this.repo.marks.get(done)) return 0
     const current = this.currentWeek().key
-    const events = await this.repo.events.all()
+    const events = await ownListeningOf(this.repo)
     const feedback = await this.repo.feedback.all()
     const comparisons = await this.repo.comparisons.all()
     const standIns = standInsOf(comparisons)
@@ -1481,7 +1483,7 @@ export class Journey {
       const going = (await this.repo.marks.get(`going:${key}`))?.value as Going | undefined
       if (!going) throw new NotFound(`no concert marked ${key}`)
       const generation = this.repo.generation
-      const [programmes, events, profile, { language }] = await Promise.all([this.repo.programmes.all(), this.repo.events.all(), this.repo.taste(), this.repo.preferences()])
+      const [programmes, events, profile, { language }] = await Promise.all([this.repo.programmes.all(), ownListeningOf(this.repo), this.repo.taste(), this.repo.preferences()])
       const heard = new Set(events.filter((e) => e.kind === 'heard').map((e) => e.workId))
       const met = new Map<string, { composer: string; work: string }>()
       for (const i of programmes.flatMap((p) => p.sections.flatMap((x) => x.items))) if (heard.has(i.workId)) met.set(i.workId, { composer: i.proposed.composer, work: i.proposed.work })

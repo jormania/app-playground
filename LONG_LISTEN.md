@@ -2124,3 +2124,14 @@ mirror (above), built, audited, and fixed after the audit.
   Spotify's data still drives everything done in code: matching, credits, "The curator proposed …", playback.
   Tests: `curation/companionNotes.test.ts`, the companion and stand-in cases in `curation/journey.test.ts`,
   `spotify/standInPass.test.ts`, `curator/validate.test.js`, `curator/curator.test.js`.
+- **Your own listening, Spotify's mark, no track links in Notion (10 December 2026, the owner's decision).** The
+  Terms count user data, a listening history included, as Spotify Content. The curator now reads only the
+  listener's own marks (heard, skipped) and reactions, a reaction to a recording counting as its hearing
+  (`curation/ownListening.ts`): in the week's context, thread digests, closing notes, the season review and a
+  concert's preparation. What Spotify's history or player saw stays on screen, in the app, and in the Notebook's
+  habits, which are shown only to the listener. The habits sent to the curator come from those marks and carry no
+  lengths; how much of a long work is finished, the curator reads from the works marked heard or skipped. Spotify's
+  icon, its own white or black file, unaltered, at 21px (`components/SpotifyMark.tsx`, `--spotify-mark`), stands by
+  the album on the programme and the listening view, linking to the album, and heads a concert's list of Spotify
+  recordings, as Policy II.4 and the Design Guidelines ask; covers round at 4px. The Notion mirror no longer writes a
+  Spotify track link, and clears the ones it wrote (Policy III.9).

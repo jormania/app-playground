@@ -26,6 +26,7 @@ import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { BackLink } from '../components/BackLink'
+import { SpotifyMark } from '../components/SpotifyMark'
 import { passing } from '../curation/api'
 
 /** Where a picture shared to the app waits for this screen (public/long-listen-sw.js puts it there). */
@@ -190,7 +191,9 @@ function ConcertWork({ c, w }: { c: Concert; w: Concert['works'][number] }) {
       ) : found.length === 0 ? (
         <p className={s.note}>Spotify has nothing clearly of this work. <a href={searchUrl(query)} target="_blank" rel="noopener noreferrer">Search it yourself</a>.</p>
       ) : (
-        <ul className={s.bullets}>
+        // Spotify's own list, under its icon (Developer Policy II.4; components/SpotifyMark.tsx). Each album links back.
+        <ul className={s.bullets} aria-label="Recordings on Spotify">
+          <li className={s.markItem}><SpotifyMark /></li>
           {found.map((x, i) => (
             <li key={x.albumId ?? x.album}>
               <span className={s.label}>{theirs(x) ? 'The same performers' : i === (theirs(found[0]) ? 1 : 0) ? 'A recording to start from' : 'Another way to hear it'}</span>{' '}

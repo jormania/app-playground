@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { ownListening } from './ownListening'
+import type { Feedback, ListeningEvent } from '../domain/types'
+
+const ev = (id: string, source: ListeningEvent['source'], kind: ListeningEvent['kind'], recordingId: string): ListeningEvent => ({ id, at: `2026-12-0${id.length}T20:00:00Z`, kind, recordingId, workId: `w-${recordingId}`, source })
+const fb = (id: string, recordingId: string, extra: Partial<Feedback> = {}): Feedback => ({ id, at: '2026-12-09T21:00:00Z', target: { type: 'recording', id: recordingId }, ...extra })
+const recordings = [{ id: 'r1', workId: 'w-r1' }, { id: 'r2', workId: 'w-r2' }, { id: 'r3', workId: 'w-r3' }]
+
+describe('the listening the curator is told of (Developer Policy III.14)', () => {
+  it('keeps the listener’s own marks and leaves out what Spotify or its player saw', () => {
+    const events = [ev('a', 'manual', 'heard', 'r1'), ev('bb', 'spotify-recent', 'heard', 'r2'), ev('ccc', 'app', 'heard', 'r3'), ev('dddd', 'manual', 'skipped', 'r3')]
+    expect(ownListening(events, [], recordings).map((e) => [e.recordingId, e.kind])).toEqual([['r1', 'heard'], ['r3', 'skipped']])
+  })
+
+  it('reads a reaction to a recording as its hearing, once, dated when it was given', () => {
+    const events = [ev('a', 'manual', 'heard', 'r1'), ev('bb', 'spotify-recent', 'heard', 'r2')]
+    const feedback = [fb('f1', 'r1', { reaction: 'loved' }), fb('f2', 'r2', { reaction: 'liked', programmeId: 'p1' }), fb('f3', 'r2', { reaction: 'loved' }), fb('f4', 'r3', { note: 'a note, no reaction' })]
+    const own = ownListening(events, feedback, recordings)
+    expect(own.filter((e) => e.recordingId === 'r1')).toHaveLength(1)
+    expect(own.filter((e) => e.recordingId === 'r2')).toEqual([{ id: 'said:f2', at: '2026-12-09T21:00:00Z', kind: 'heard', recordingId: 'r2', workId: 'w-r2', programmeId: 'p1', source: 'manual' }])
+    expect(own.some((e) => e.recordingId === 'r3')).toBe(false)
+  })
+})
