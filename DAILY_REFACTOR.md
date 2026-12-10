@@ -344,9 +344,14 @@ always proceeds; the gate only applies to scheduled ones.
   requests** must be **on**. It was off for the second-ever run, which is why that
   run could not open its PR.
 
-**Model and costs:** `refactor` and `modernise` items run on **Sonnet**
-(`claude-sonnet-5-5`); everything else — `visual`, `qol`, discovery runs, and a
-morning with nothing eligible — runs on **Opus** (`claude-opus-5-5`). The split
+**Model and costs:** **every run is on Sonnet** (`claude-sonnet-5-5`) since
+2026-12-10 — items of every class and Friday discovery alike — after the weekly
+subscription limit ran out on 2026-12-07 and 12-08 with daily runs and an Opus
+`qol` item in the mix. The cost is judgement on `qol`/`visual` work and on the
+Friday read; the human review those PRs already get is the backstop. To go
+back, change `chooseModel` in `scripts/pick-model.mjs` alone. Until then the
+rule was: `refactor` and `modernise` items on Sonnet; `visual`, `qol`, discovery
+runs and a morning with nothing eligible on **Opus** (`claude-opus-5-5`). The split
 follows the autonomy line: the two Sonnet classes are behaviour-preserving and
 merge only after the workflow re-runs all three gates on a clean clone, so a
 weaker move is caught by tests; the Opus ones change what you see or call for
@@ -433,3 +438,4 @@ time the agent did good work and it was still that failure.
 | 2026-11-24 | Of 21 findings from four reads, about six clearly earned their place; none had been worked; every read filled its five-item quota | Discovery capped at three findings, each with a `Fails when:` line; up to three weak items pruned per read; bugs placed at the top; time bombs on the checklist |
 | 2026-11-25 | The first run started the test suite in the background, ended its turn to "wait for the notification", and the session ended after 26 turns with no result file; the backstop did the work at 09:05 UTC | Prompt and skill: every command in the foreground, never end a turn to wait |
 | 2026-12-03 | The open count fell only 32 → 29 in nine days: R-008 (dependencies) and R-028 (function tests) took 11 of 15 slots and stayed `open`, each counting as one | R-008 closed as a sweep; Tailwind 4 split out as R-060, TypeScript 7 as R-061 (blocked on typescript-eslint). The skill now forbids open-ended items |
+| 2026-12-10 | The weekly subscription limit ran out on 2026-12-07 and 12-08: both mornings' runs stopped on their first call; P-007 (`qol`) at the top kept sending every attempt to Opus | Every run on Sonnet, discovery and `qol`/`visual` included. The chooser still names tonight's items |

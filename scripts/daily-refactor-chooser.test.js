@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, mkdtempSync, chmodSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { topmostEligible, eligibleItems, OPUS } from './pick-model.mjs'
+import { topmostEligible, eligibleItems, SONNET } from './pick-model.mjs'
 
 const REPO = resolve(__dirname, '..')
 
@@ -92,16 +92,16 @@ describe('daily-refactor model chooser step', () => {
     expect(r.out.item.split(',')).not.toContain(top.id)
   })
 
-  it('stays on Opus when the open PRs cannot be read', () => {
+  it('stays on Sonnet, naming no items, when the open PRs cannot be read', () => {
     const r = run({ ghExit: 1 })
     expect(r.status, r.stderr).toBe(0)
-    expect(r.out.model).toBe(OPUS)
+    expect(r.out.model).toBe(SONNET)
   })
 
-  it('keeps a discovery morning on Opus', () => {
+  it('puts a discovery morning on Sonnet', () => {
     const r = run({ ghOut: '', discovery: 'true' })
     expect(r.status, r.stderr).toBe(0)
-    expect(r.out.model).toBe(OPUS)
+    expect(r.out.model).toBe(SONNET)
   })
 })
 

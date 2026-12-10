@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseHeader, topmostEligible, eligibleItems, chooseModel, ITEMS_PER_RUN, OPUS, SONNET } from './pick-model.mjs';
+import { parseHeader, topmostEligible, eligibleItems, chooseModel, ITEMS_PER_RUN, SONNET } from './pick-model.mjs';
 
 const REPO = resolve(__dirname, '..');
 
@@ -84,21 +84,20 @@ describe('chooseModel', () => {
     expect(note).toMatch(/do not go on to another item/);
   });
 
-  it('keeps what you see — qol and visual — on Opus', () => {
+  it('puts qol and visual items on Sonnet too, naming them (all-Sonnet since 2026-12-10)', () => {
     for (const cls of ['visual', 'qol']) {
-      expect(chooseModel({ id: 'X', cls }, false)).toEqual({ model: OPUS, note: '' });
+      const r = chooseModel({ id: 'X-1', cls }, false);
+      expect(r.model).toBe(SONNET);
+      expect(r.note).toContain('X-1');
     }
   });
 
-  it('keeps a discovery run on Opus even when a Sonnet-class item is on top', () => {
-    // Discovery reads for what's missing whatever is queued; that is
-    // judgement, not a gated change.
-    expect(chooseModel({ id: 'R-029', cls: 'modernise' }, true).model).toBe(OPUS);
-    expect(chooseModel({ id: 'R-031', cls: 'refactor' }, true).model).toBe(OPUS);
+  it('puts a discovery run on Sonnet, with no items named', () => {
+    expect(chooseModel({ id: 'R-029', cls: 'modernise' }, true)).toEqual({ model: SONNET, note: '' });
   });
 
-  it('keeps an empty queue on Opus — the agent falls back to discovery', () => {
-    expect(chooseModel(null, false).model).toBe(OPUS);
+  it('puts an empty queue on Sonnet — the agent falls back to discovery', () => {
+    expect(chooseModel(null, false)).toEqual({ model: SONNET, note: '' });
   });
 });
 
@@ -124,13 +123,13 @@ describe('two items a run', () => {
     expect(eligibleItems(md).map((i) => i.id)).toEqual(['R-001']);
   });
 
-  it('puts the run on Sonnet only when both items are refactor or modernise', () => {
+  it('puts every two-item run on Sonnet and names both items', () => {
     const r = chooseModel([{ id: 'R-030', cls: 'refactor' }, { id: 'R-033', cls: 'modernise' }], false);
     expect(r.model).toBe(SONNET);
     expect(r.note).toContain('R-030');
     expect(r.note).toContain('R-033');
-    expect(chooseModel([{ id: 'R-045', cls: 'modernise' }, { id: 'P-003', cls: 'qol' }], false).model).toBe(OPUS);
-    expect(chooseModel([], false).model).toBe(OPUS);
+    expect(chooseModel([{ id: 'R-045', cls: 'modernise' }, { id: 'P-003', cls: 'qol' }], false).model).toBe(SONNET);
+    expect(chooseModel([], false).model).toBe(SONNET);
   });
 });
 
