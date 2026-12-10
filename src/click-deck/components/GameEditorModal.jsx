@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { ALL_TAGS } from '../lib/seed-data'
 import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
@@ -74,16 +74,20 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     onClose()
   }
 
+  // Escape reads the latest close through a ref, set on every render: the listener used to be swapped in an
+  // effect after each change, so an Escape pressed between a fetched value landing and that effect running
+  // closed with the old form data, saw nothing unsaved, and discarded the fetch without asking.
+  const closeRef = useRef(handleClose)
+  closeRef.current = handleClose
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
-        handleClose()
+        closeRef.current()
       }
     }
     window.addEventListener('keydown', handleEsc)
     return () => window.removeEventListener('keydown', handleEsc)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData, game, onClose])
+  }, [])
 
   const handleChange = (e) => {
     const { name, value } = e.target

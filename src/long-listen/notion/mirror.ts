@@ -302,6 +302,8 @@ export function programmeTextBlocks(p: Programme): unknown[] {
       for (const l of i.listenFor) blocks.push(bullet(`Listen for: ${l}`))
     }
   }
+  // A sitting closes on its last word, after the music, as the page does.
+  if (p.closingNote) blocks.push(divider(), para(p.closingNote, { italic: true }))
   return blocks
 }
 
