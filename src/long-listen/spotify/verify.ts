@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, arrangementFits, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -36,6 +36,14 @@ function phonographic(a: SpotifyAlbum): string | undefined {
 /** Is this recording the curator's, as far as Spotify and the listener can tell? Only these are linked, played or counted. */
 export function isConfirmed(r: Recording | undefined): r is Recording & { spotify: NonNullable<Recording['spotify']> } {
   return Boolean(r && r.verification === 'verified' && r.spotify)
+}
+
+/**
+ * Who plays what plays: for a confirmed recording, its performers as Spotify credits them
+ * (`asCredited`), with the curator's it doesn't credit in `instead`; otherwise the curator's own.
+ */
+export function playedBy(p: ProposedRecording, r: Recording | undefined): { credit: ProposedRecording; instead: CreditedInstead[] } {
+  return isConfirmed(r) ? asCredited(p, r.spotify.artistNames) : { credit: p, instead: [] }
 }
 
 /** Matches the listener confirmed before this matcher are re-read within their album, once. */

@@ -12,13 +12,13 @@ import { applyDusk, chooseDusk, rememberDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
-import { PerformerLine, performerLine } from '../components/Credits'
+import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
 import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
 import { ListenBar } from '../components/ListenBar'
 import { FeedbackPanel } from '../components/FeedbackPanel'
-import { isConfirmed } from '../spotify/verify'
+import { isConfirmed, playedBy } from '../spotify/verify'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf } from '../components/common'
 import { spotifyQuery } from '../components/RecordingBlock'
 import { playbackOf, searchUrl } from '../spotify/client'
@@ -73,7 +73,11 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       return other && isConfirmed(byId.get(other.recordingId)) ? { recording: byId.get(other.recordingId), proposed: other.proposed, standIn: true } : undefined
     }
     const here = playable(item)
-    const notes = here?.recording ? (await repo.marks.get(`companion:${here.recording.id}`))?.value as { movements: string[] } | undefined : undefined
+    const notes = here?.recording ? (await repo.marks.get(`companion:${here.recording.id}`))?.value as { movements: string[]; credit?: string } | undefined : undefined
+    // Who plays it, as Spotify credits what plays: never the curator's names over another performer's recording.
+    const by = here ? playedBy(here.proposed, here.recording) : { credit: item.proposed, instead: [] }
+    // Notes written for other performers than these (kept before they were checked: for the curator's) are not shown, and written afresh.
+    const notesStale = Boolean(here?.recording && notes && (notes.credit ?? creditLine(here.proposed)) !== creditLine(by.credit))
     // Already heard (by either recording, the stand-in included): the screen opens on how it landed, never on "I've heard it" again.
     const state = listeningState(events, idsOf(item))
     const heardBefore = state === 'heard'
@@ -84,8 +88,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     })
     const earlierCredit = earlier?.kind === 'recording' && !earlier.sameRecording ? await recordingCredit(repo, earlier.recordingId) : undefined
     return {
-      programme, item, recording: here?.recording, credit: here?.proposed ?? item.proposed, standIn: here?.standIn ?? false, state, heardBefore,
-      feedback, notes: notes?.movements ?? [],
+      programme, item, recording: here?.recording, credit: by.credit, instead: by.instead, standIn: here?.standIn ?? false, state, heardBefore,
+      feedback, notes: notesStale ? [] : notes?.movements ?? [], notesStale,
       // In another language than the curator writes in now: not shown, so the row offers it written afresh.
       explanation: inLanguage(explanation, (await repo.preferences()).language) ? explanation : undefined, answers, work, earlier, earlierCredit,
       // Spotify's close match waiting for the listener's word (on the programme page), when nothing confirmed plays.
@@ -116,7 +120,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const askedNotes = useRef(false)
   useEffect(() => {
     // …or a note short of its tracks, kept before that was checked (journey.companion asks once more).
-    if (!data || !sp0 || data.notes.length === (sp0.trackNames?.length ?? sp0.trackIds.length) || !curatorReady || askedNotes.current) return
+    if (!data || !sp0 || (!data.notesStale && data.notes.length === (sp0.trackNames?.length ?? sp0.trackIds.length)) || !curatorReady || askedNotes.current) return
     askedNotes.current = true
     journey.companion(programmeId).then((n) => { if (n) bump() }).catch(() => {})
   }, [data, sp0, curatorReady, journey, programmeId, bump])
@@ -366,6 +370,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {facts && <p className={s.listenFacts}>{facts}</p>}
       {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+      {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
+      {insteadLine(data.instead) && !focus && <p className={s.note}>{insteadLine(data.instead)}</p>}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}
       {standIn && !focus && <p className={s.note}>On Spotify in place of the curator’s choice ({creditLine(item.proposed)}), which Spotify doesn’t carry.</p>}
 
@@ -404,7 +410,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {cardMovement && cardIndex !== null && (
         <section className={s.nowCard} aria-label="The movement sounding" data-now-card="">
-          {/* The back link's rule in a mirror: the line comes in from the left to a diamond at the right. */}
+          {/* The back link's rule in a mirror: the line comes in from the left. */}
           <div className={s.nowRule} aria-hidden="true" />
           <p className={s.nowCardHead}>
             {nowIndex !== null ? (playback.at?.playing ? 'Now playing' : 'Paused') : `Left at ${clock(playback.left?.progressMs ?? 0)}`}

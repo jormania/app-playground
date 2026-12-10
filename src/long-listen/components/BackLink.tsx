@@ -5,9 +5,8 @@ import s from '../styles/editorial.module.css'
 /**
  * "← <where you were>": the one way back, on every screen that has one.
  * Set small above the page, never repeated at its foot (8 December 2026: you go
- * back up, as in a printed programme), with the app's fleuron drawn out into a
- * rule between it and what it leads away from — a diamond, then a fine accent
- * line fading to the right.
+ * back up, as in a printed programme), with a rule between it and what it
+ * leads away from: a fine accent line fading to the right.
  *
  * `back` follows the trail: the page just left, by its name, when there is one
  * (a composer reached from the programme goes back to the programme) — `to`

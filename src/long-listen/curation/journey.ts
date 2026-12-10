@@ -22,7 +22,7 @@ import { directionChanges, type DirectionChange } from '../domain/directionChang
 import { feedbackOnAny, heardAs, playedProposed, standInPlayersOf, standInsOf, threadDigest } from './continuity'
 import { Ingest, comparisonOf, ingestProgramme } from './ingest'
 import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
-import { isConfirmed, type SpotifyCandidate } from '../spotify/verify'
+import { isConfirmed, playedBy, type SpotifyCandidate } from '../spotify/verify'
 
 /** A concert as the form holds it, before it's kept. */
 export interface ConcertDraft {
@@ -1329,20 +1329,24 @@ export class Journey {
       const recordings = new Map((await this.repo.recordings.many(wanted.map((w) => w.rid))).map((r) => [r.id, r]))
       // Notes belong to one division of the work into tracks: a recording re-matched to another album is written for afresh.
       const tracksOf = (rid: string) => (recordings.get(rid)?.spotify?.trackNames ?? []).join('\u241e')
-      const marks = new Map((await this.repo.marks.many(wanted.map((w) => `companion:${w.rid}`))).map((m) => [m.id.slice('companion:'.length), m.value as { tracks?: string; movements?: string[]; counted?: boolean; language?: string }]))
+      const marks = new Map((await this.repo.marks.many(wanted.map((w) => `companion:${w.rid}`))).map((m) => [m.id.slice('companion:'.length), m.value as { tracks?: string; movements?: string[]; counted?: boolean; language?: string; credit?: string }]))
+      // Written for the performers who play, as Spotify credits them (December 2026: notes praised Sarah Chang's tone
+      // over Joshua Bell's recording). Notes kept before this was stored were written for the curator's names.
+      const creditOf = (w: (typeof wanted)[number]) => creditLine(playedBy(w.proposed, recordings.get(w.rid)).credit)
       const { language } = await this.repo.preferences()
       // Done: written for these tracks — and one note per track, or already asked again for the missing ones
       // (`counted`). Notes kept before that check, a note short, are written once more.
-      const done = (rid: string) => {
+      const done = (w: (typeof wanted)[number]) => {
+        const rid = w.rid
         const m = marks.get(rid)
-        // Written for other tracks, or in another language than the curator writes in now: written afresh.
-        if (!m || (m.tracks !== undefined && m.tracks !== tracksOf(rid)) || !inLanguage(m, language)) return false
+        // Written for other tracks, other performers, or in another language than the curator writes in now: written afresh.
+        if (!m || (m.tracks !== undefined && m.tracks !== tracksOf(rid)) || (m.credit ?? creditLine(w.proposed)) !== creditOf(w) || !inLanguage(m, language)) return false
         return m.counted || (m.movements?.length ?? 0) === (recordings.get(rid)?.spotify?.trackNames?.length ?? 0)
       }
-      const todo = wanted.filter((w, i) => wanted.findIndex((x) => x.rid === w.rid) === i && !done(w.rid) && (recordings.get(w.rid)?.spotify?.trackNames?.length ?? 0) > 0 && recordings.get(w.rid)?.verification === 'verified')
+      const todo = wanted.filter((w, i) => wanted.findIndex((x) => x.rid === w.rid) === i && !done(w) && (recordings.get(w.rid)?.spotify?.trackNames?.length ?? 0) > 0 && recordings.get(w.rid)?.verification === 'verified')
       if (!todo.length) return 0
       // Short keys: a long recording id echoed back wrong would leave its notes unwritten and paid for again.
-      const asked = todo.map((w, i) => ({ key: `w${i + 1}`, composer: w.proposed.composer, work: w.proposed.work, recording: creditLine(w.proposed), tracks: recordings.get(w.rid)!.spotify!.trackNames!, listenFor: w.listenFor }))
+      const asked = todo.map((w, i) => ({ key: `w${i + 1}`, composer: w.proposed.composer, work: w.proposed.work, recording: creditOf(w), tracks: recordings.get(w.rid)!.spotify!.trackNames!, listenFor: w.listenFor }))
       const res = await this.curator.call<CompanionResponse>('companion', { language, programme: { title: p.title, dek: p.dek }, works: asked })
       this.stillCurrent(generation)
       const byKey = new Map(res.works.map((w) => [w.key, w.movements]))
@@ -1361,7 +1365,7 @@ export class Journey {
       }
       const now = this.stamp()
       // Every recording asked about is marked, notes or not, so none is asked about again until its tracks change.
-      await this.repo.marks.putMany(todo.map((w, i) => ({ id: `companion:${w.rid}`, at: now, value: { movements: byKey.get(`w${i + 1}`) ?? [], tracks: tracksOf(w.rid), counted: true, language, promptVersion: res.promptVersion } })))
+      await this.repo.marks.putMany(todo.map((w, i) => ({ id: `companion:${w.rid}`, at: now, value: { movements: byKey.get(`w${i + 1}`) ?? [], tracks: tracksOf(w.rid), credit: creditOf(w), counted: true, language, promptVersion: res.promptVersion } })))
       return res.works.length
     })
   }

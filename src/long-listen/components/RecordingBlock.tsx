@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { ProposedRecording, Recording } from '../domain/types'
 import { openUrl, searchUrl } from '../spotify/client'
-import { confirmMatch, isConfirmed, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
+import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
 import { useServices } from '../app/services'
 import { messageOf } from './common'
 import { ListenBar } from './ListenBar'
 import { usePlayback } from '../app/playback'
-import { Credits, performerLine } from '../components/Credits'
+import { Credits, insteadLine, performerLine } from '../components/Credits'
 import { displaySurname } from '../domain/identity'
 import { primeMinutes } from '../domain/programmeStyle'
 import { Traits } from './Traits'
@@ -19,7 +19,7 @@ export function spotifyQuery(p: ProposedRecording): string {
 }
 
 /**
- * One recommended recording: who plays it (as the curator proposed it), what
+ * One recommended recording: who plays it (as Spotify credits it once confirmed, else as proposed), what
  * it is like, and what Spotify confirms. The two layers are kept visibly
  * apart. The credit line and character are the curator's; the album, release
  * year and ℗ line appear only once Spotify has matched those exact performers,
@@ -51,6 +51,7 @@ export function RecordingBlock({
   const sp = isConfirmed(recording) ? recording.spotify : undefined
   const near = recording?.verification === 'unconfirmed' ? recording.spotify : undefined
   const shown = sp ?? near
+  const by = playedBy(proposed, recording)
   const year = shown?.releaseDate?.slice(0, 4)
   const playback = usePlayback(sp?.trackUris, sp?.trackIds, sp?.trackDurationsMs)
 
@@ -140,7 +141,8 @@ export function RecordingBlock({
   return (
     <div className={s.recording}>
       {label && <div className={s.label}>{label}</div>}
-      <Credits r={proposed} className={s.credit} empty="Performers not named" programme />
+      {/* Who plays what plays: Spotify's credits once a recording is confirmed, the curator's before. */}
+      <Credits r={by.credit} className={s.credit} empty="Performers not named" programme />
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
       <ConfirmModal
         isOpen={asking}
@@ -213,7 +215,7 @@ export function RecordingBlock({
       )}
       {sp?.confidence === 'probable' && sp.confirmedByListener && (
         <p className={s.note}>
-          You confirmed this one; Spotify credits it a little differently from the curator.{' '}
+          You confirmed this one. {insteadLine(by.instead) ?? 'Spotify credits it a little differently from the curator.'}{' '}
           <button className={s.textButton} onClick={() => setAsking(true)} disabled={busy}>Not this one after all</button>
         </p>
       )}
