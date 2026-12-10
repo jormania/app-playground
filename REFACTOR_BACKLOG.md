@@ -2287,7 +2287,7 @@ is empty — so it is a promotion *and* first coverage for the thing that routes
 two apps, which is a bigger morning than this item. Written down here so the
 evidence survives; promote it to a real item if it is wanted.
 
-## R-032 — `src/ds/index.ts` omits four components that four apps import past it · `refactor` · `open`
+## R-032 — `src/ds/index.ts` omits four components that four apps import past it · `refactor` · `done 2026-12-10`
 
 **Impact:** none visible. Makes the design system's documented front door tell the
 truth.
@@ -2316,6 +2316,8 @@ question and probably a no — 73 rewrites is not a ten-minute review, and mixed
 styles are not a defect once both work. **Add the exports, leave the call sites,
 and say so on the PR.** Behaviour-preserving: nothing currently importing these
 changes path.
+
+**Done 2026-12-10**: four exports plus prop types added to `index.ts`; the 73 deep-path call sites are deliberately left alone.
 
 Check `src/ds/boundary.test.js` still passes unchanged — it enforces the one-way
 DS → new-apps rule and a new export must not give a legacy app a new way in.
