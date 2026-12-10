@@ -594,13 +594,13 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   async function compare(mustBeOnSpotify = false, quiet = false): Promise<boolean> {
     setComparing(true)
     try {
-      // A stand-in is chosen from what Spotify really has, never from memory alone.
-      const candidates = mustBeOnSpotify && spotify.connected ? await spotifyCandidates(spotify, item.proposed) : undefined
+      // Whether Spotify has the work at all, asked in code: the curator never sees what Spotify has (Developer Policy III.14).
+      const candidates = mustBeOnSpotify && spotify.connected ? await spotifyCandidates(spotify, item.proposed, 1) : undefined
       if (mustBeOnSpotify && candidates && candidates.length === 0) {
         if (!quiet) say('Spotify has no recording of this work that the app could find.')
         return true
       }
-      await journey.compare(pid, item.id, { mustBeOnSpotify, spotifyCandidates: candidates })
+      await journey.compare(pid, item.id, { mustBeOnSpotify })
       bump()
       return true
     } catch (e) {

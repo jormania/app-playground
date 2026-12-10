@@ -22,7 +22,8 @@ import { directionChanges, type DirectionChange } from '../domain/directionChang
 import { feedbackOnAny, heardAs, playedProposed, standInPlayersOf, standInsOf, threadDigest } from './continuity'
 import { Ingest, comparisonOf, ingestProgramme } from './ingest'
 import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
-import { isConfirmed, playedBy, type SpotifyCandidate } from '../spotify/verify'
+import { isConfirmed } from '../spotify/verify'
+import { alignNotes, noteSubject, type WrittenMovement } from './companionNotes'
 
 /** A concert as the form holds it, before it's kept. */
 export interface ConcertDraft {
@@ -69,8 +70,11 @@ interface Rework {
   directions: { mood: string; title: string; pitch: string; angle: string; form: string; returningThemeId: string }[]
 }
 
-/** Stand-ins chosen for one work at most, the first included, before the work is left as Spotify lacking it. */
-const MAX_STAND_INS = 3
+/**
+ * Stand-ins tried for one work at most, the first included, before the work is left as Spotify lacking it:
+ * two of the curator's ranked lists of five (spotify/standInPass.ts holds the same cap).
+ */
+const MAX_STAND_INS = 10
 
 export class Journey {
   readonly timeZone: string
@@ -1263,7 +1267,12 @@ export class Journey {
    * under the item (`${programmeId}:${itemId}:q_…`) and read back by
    * `answers()`; each question is asked once.
    */
-  explain(programmeId: string, itemId: string, question?: string, nowPlaying?: { recording: string; movement?: string }): Promise<Explanation> {
+  /**
+   * nowPlaying: what is sounding as the question is asked. Only `recording` (the curator's performers, absent
+   * when Spotify credits others) and `numeral` go to the curator; `movement`, the name the listener sees, is
+   * kept with the answer and never sent, since it is Spotify's track title (Developer Policy III.14).
+   */
+  explain(programmeId: string, itemId: string, question?: string, nowPlaying?: { recording?: string; numeral?: string; movement?: string }): Promise<Explanation> {
     const q = question?.trim()
     const id = `${programmeId}:${itemId}${q ? `:${newId('q')}` : ''}`
     return this.once(`explain:${programmeId}:${itemId}:${q ?? ''}`, async () => {
@@ -1283,7 +1292,7 @@ export class Journey {
         programme: { title: p.title, dek: p.dek },
         item: { composer: item.proposed.composer, workTitle: item.proposed.work, catalogue: item.proposed.catalogue, recording: creditLine(item.proposed) },
         question: q,
-        nowPlaying: q && nowPlaying ? nowPlaying : undefined,
+        nowPlaying: q && nowPlaying ? { ...(nowPlaying.recording ? { recording: nowPlaying.recording } : {}), ...(nowPlaying.numeral ? { movement: nowPlaying.numeral } : {}) } : undefined,
         taste: profile.observations.filter((o) => !o.supersededBy).map((o) => o.statement).slice(0, 12),
       })
       this.stillCurrent(generation)
@@ -1327,46 +1336,47 @@ export class Journey {
         }),
       ]
       const recordings = new Map((await this.repo.recordings.many(wanted.map((w) => w.rid))).map((r) => [r.id, r]))
-      // Notes belong to one division of the work into tracks: a recording re-matched to another album is written for afresh.
+      // Notes are laid under one division of the work into tracks: a recording re-matched to another album is laid out afresh.
+      // The track titles stay here, in code: nothing from Spotify goes to the curator (curation/companionNotes.ts).
       const tracksOf = (rid: string) => (recordings.get(rid)?.spotify?.trackNames ?? []).join('\u241e')
-      const marks = new Map((await this.repo.marks.many(wanted.map((w) => `companion:${w.rid}`))).map((m) => [m.id.slice('companion:'.length), m.value as { tracks?: string; movements?: string[]; counted?: boolean; language?: string; credit?: string }]))
-      // Written for the performers who play, as Spotify credits them (December 2026: notes praised Sarah Chang's tone
-      // over Joshua Bell's recording). Notes kept before this was stored were written for the curator's names.
-      const creditOf = (w: (typeof wanted)[number]) => creditLine(playedBy(w.proposed, recordings.get(w.rid)).credit)
+      const marks = new Map((await this.repo.marks.many(wanted.map((w) => `companion:${w.rid}`))).map((m) => [m.id.slice('companion:'.length), m.value as { tracks?: string; written?: WrittenMovement[]; language?: string; subject?: string }]))
+      // Written about the curator's performers, or about the music alone when Spotify credits others.
+      const subjectOf = (w: (typeof wanted)[number]) => noteSubject(w.proposed, recordings.get(w.rid))
       const { language } = await this.repo.preferences()
-      // Done: written for these tracks — and one note per track, or already asked again for the missing ones
-      // (`counted`). Notes kept before that check, a note short, are written once more.
+      // Kept as they are: in the language the curator writes in now, about the same subject, and either laid
+      // under these tracks or kept with what was written (then laid out again in code, below, with no call).
+      // Notes kept before December 2026 have no subject: they stand where Spotify credits the curator's
+      // performers, and are written afresh, about the music, where it credits others.
       const done = (w: (typeof wanted)[number]) => {
-        const rid = w.rid
-        const m = marks.get(rid)
-        // Written for other tracks, other performers, or in another language than the curator writes in now: written afresh.
-        if (!m || (m.tracks !== undefined && m.tracks !== tracksOf(rid)) || (m.credit ?? creditLine(w.proposed)) !== creditOf(w) || !inLanguage(m, language)) return false
-        return m.counted || (m.movements?.length ?? 0) === (recordings.get(rid)?.spotify?.trackNames?.length ?? 0)
+        const m = marks.get(w.rid)
+        return Boolean(m && inLanguage(m, language) && (m.subject ?? creditLine(w.proposed)) === subjectOf(w) && (m.written || m.tracks === undefined || m.tracks === tracksOf(w.rid)))
       }
-      const todo = wanted.filter((w, i) => wanted.findIndex((x) => x.rid === w.rid) === i && !done(w) && (recordings.get(w.rid)?.spotify?.trackNames?.length ?? 0) > 0 && recordings.get(w.rid)?.verification === 'verified')
-      if (!todo.length) return 0
+      const hasTracks = (w: (typeof wanted)[number]) => (recordings.get(w.rid)?.spotify?.trackNames?.length ?? 0) > 0
+      const relaid = wanted.filter((w) => done(w) && hasTracks(w) && marks.get(w.rid)?.written && marks.get(w.rid)?.tracks !== tracksOf(w.rid))
+      if (relaid.length) {
+        await this.repo.marks.putMany(relaid.map((w) => {
+          const m = marks.get(w.rid)!
+          return { id: `companion:${w.rid}`, at: this.stamp(), value: { ...m, movements: alignNotes(recordings.get(w.rid)!.spotify!.trackNames!, m.written!), tracks: tracksOf(w.rid) } }
+        }))
+      }
+      const todo = wanted.filter((w, i) => wanted.findIndex((x) => x.rid === w.rid) === i && !done(w) && hasTracks(w) && recordings.get(w.rid)?.verification === 'verified')
+      if (!todo.length) return relaid.length
       // Short keys: a long recording id echoed back wrong would leave its notes unwritten and paid for again.
-      const asked = todo.map((w, i) => ({ key: `w${i + 1}`, composer: w.proposed.composer, work: w.proposed.work, recording: creditOf(w), tracks: recordings.get(w.rid)!.spotify!.trackNames!, listenFor: w.listenFor }))
+      // The curator's own names for work and performers; no recording named when the notes are about the music.
+      const asked = todo.map((w, i) => ({
+        key: `w${i + 1}`, composer: w.proposed.composer, work: w.proposed.work, ...(w.proposed.catalogue ? { catalogue: w.proposed.catalogue } : {}),
+        ...(subjectOf(w) === 'music' ? {} : { recording: creditLine(w.proposed) }), listenFor: w.listenFor,
+      }))
       const res = await this.curator.call<CompanionResponse>('companion', { language, programme: { title: p.title, dek: p.dek }, works: asked })
       this.stillCurrent(generation)
       const byKey = new Map(res.works.map((w) => [w.key, w.movements]))
-      // One note per track, or the notes slide: a note left out in the middle puts every later one under
-      // the wrong movement, and the last goes without. Such a work is asked about once more, on its own.
-      const short = asked.filter((w) => byKey.get(w.key)?.length !== w.tracks.length)
-      if (short.length) {
-        const again = await this.curator.call<CompanionResponse>('companion', { language, programme: { title: p.title, dek: p.dek }, works: short }).catch(() => null)
-        this.stillCurrent(generation)
-        for (const w of again?.works ?? []) {
-          const want = short.find((x) => x.key === w.key)
-          if (want && w.movements.length === want.tracks.length) byKey.set(w.key, w.movements)
-        }
-        // Still a note short after asking again: no notes rather than every one under the wrong movement.
-        for (const w of short) if (byKey.get(w.key)?.length !== w.tracks.length) byKey.set(w.key, [])
-      }
       const now = this.stamp()
-      // Every recording asked about is marked, notes or not, so none is asked about again until its tracks change.
-      await this.repo.marks.putMany(todo.map((w, i) => ({ id: `companion:${w.rid}`, at: now, value: { movements: byKey.get(`w${i + 1}`) ?? [], tracks: tracksOf(w.rid), credit: creditOf(w), counted: true, language, promptVersion: res.promptVersion } })))
-      return res.works.length
+      // Every recording asked about is marked, notes or not, so none is asked about again until its subject changes.
+      await this.repo.marks.putMany(todo.map((w, i) => {
+        const written = byKey.get(`w${i + 1}`) ?? []
+        return { id: `companion:${w.rid}`, at: now, value: { written, movements: alignNotes(recordings.get(w.rid)!.spotify!.trackNames!, written), tracks: tracksOf(w.rid), subject: subjectOf(w), language, promptVersion: res.promptVersion } }
+      }))
+      return relaid.length + res.works.length
     })
   }
 
@@ -1383,12 +1393,11 @@ export class Journey {
       const p = await this.repo.programmes.require(programmeId)
       const todo = p.sections.flatMap((s) => s.items).filter((i) => i.listenFor.length > 0 && !i.listenForAt)
       if (!todo.length) return 0
-      const recordings = new Map((await this.repo.recordings.many(todo.map((i) => i.recordingId))).map((r) => [r.id, r]))
       const { language } = await this.repo.preferences()
       const res = await this.curator.call<TagsResponse>('tags', {
         language,
         programme: { title: p.title },
-        works: todo.map((i, k) => ({ key: `w${k + 1}`, composer: i.proposed.composer, work: i.proposed.work, tracks: recordings.get(i.recordingId)?.spotify?.trackNames ?? [], listenFor: i.listenFor })),
+        works: todo.map((i, k) => ({ key: `w${k + 1}`, composer: i.proposed.composer, work: i.proposed.work, listenFor: i.listenFor })),
       })
       this.stillCurrent(generation)
       const byKey = new Map(res.works.map((w) => [w.key, w.movements]))
@@ -1516,14 +1525,15 @@ export class Journey {
   }
 
   /** A second interpretation of an item's work, set beside the one in the programme. */
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean; replaceOf?: string } = {}): Promise<Comparison> {
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; replace?: boolean; replaceOf?: string } = {}): Promise<Comparison> {
     const id = `cmp:${programmeId}:${itemId}`
     return this.once(id, async () => {
       const cached = await this.repo.comparisons.get(id)
       // A perspective asked for earlier doesn't answer a recording Spotify turned out not to have: a stand-in
-      // is still found, from what Spotify has, and takes the pair's place (the item must stay playable).
-      // A stand-in Spotify couldn't match either is replaced by another, chosen afresh (it is now "already heard"),
-      // up to three in all: settle for a recording that plays rather than show one that doesn't (28 November 2026).
+      // is still found and takes the pair's place (the item must stay playable). A stand-in Spotify couldn't
+      // match either is replaced by the next on the curator's ranked list, with no call; once the list is used
+      // up, by a fresh list (the ones tried are "already heard"), up to MAX_STAND_INS in all: settle for a
+      // recording that plays rather than show one that doesn't (28 November 2026, ranked 10 December 2026).
       // With replaceOf, only while the stand-in is still the one the caller saw lost: one chosen since is never replaced unseen.
       const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS && (!opts.replaceOf || cached.perspectives[1]?.recordingId === opts.replaceOf))
       if (cached && !replacing && (!opts.mustBeOnSpotify || cached.standIn)) return cached
@@ -1531,20 +1541,45 @@ export class Journey {
       const p = await this.repo.programmes.require(programmeId)
       const item = p.sections.flatMap((s) => s.items).find((i) => i.id === itemId)
       if (!item) throw new Error('No such item.')
+      // The stand-in Spotify lacked, kept so that no later list offers it again.
+      const tried = replacing && cached?.perspectives[1] ? [...(cached.standInTried ?? []), cached.perspectives[1].proposed] : cached?.standInTried
+      const next = replacing ? cached?.standInQueue?.[0] : undefined
+      if (replacing && cached && next) {
+        const { framing, ...performers } = next
+        const ingest = await new Ingest(this.repo).load()
+        const cmp = await comparisonOf(ingest, {
+          composer: item.proposed.composer,
+          workTitle: item.proposed.work,
+          catalogue: item.proposed.catalogue,
+          framing,
+          whyBoth: '',
+          perspectives: [
+            { ...item.proposed, character: cached.perspectives[0]?.character ?? '', listenFor: cached.perspectives[0]?.listenFor },
+            performers,
+          ],
+        }, 'on-request', this.stamp())
+        await ingest.commit()
+        const stored: Comparison = {
+          ...cmp, id, standIn: true, ...(framing ? { standInNote: framing } : {}), standInTries: (cached.standInTries ?? 1) + 1,
+          standInQueue: cached.standInQueue!.slice(1), ...(tried?.length ? { standInTried: tried } : {}),
+        }
+        await this.repo.comparisons.put(stored)
+        return stored
+      }
       const recordingsOfWork = (await this.repo.recordings.all()).filter((r) => r.workId === item.workId && r.id !== item.recordingId)
       const allProposed = [
         ...(await this.repo.programmes.all()).flatMap((x) => x.sections.flatMap((s) => s.items)).map((i) => ({ rid: i.recordingId, p: i.proposed })),
         ...(await this.repo.comparisons.all()).flatMap((c) => c.perspectives.map((x) => ({ rid: x.recordingId, p: x.proposed }))),
       ]
-      const alreadyHeard = recordingsOfWork
-        .map((r) => allProposed.find((x) => x.rid === r.id)?.p)
-        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      const alreadyHeard = [
+        ...recordingsOfWork.map((r) => allProposed.find((x) => x.rid === r.id)?.p).filter((x): x is NonNullable<typeof x> => Boolean(x)),
+        ...(tried ?? []),
+      ]
       const profile = await this.repo.taste()
       const { nextRequest: _n, ...preferences } = await this.repo.preferences()
       const res = await this.curator.call<CompareResponse>('compare', {
         preferences,
         mustBeOnSpotify: Boolean(opts.mustBeOnSpotify),
-        spotifyCandidates: opts.spotifyCandidates?.length ? opts.spotifyCandidates.map(({ albumId: _id, ...c }) => c) : undefined,
         work: { composer: item.proposed.composer, title: item.proposed.work, catalogue: item.proposed.catalogue },
         current: { ...item.proposed, soloists: item.proposed.soloists },
         alreadyHeard,
@@ -1566,7 +1601,13 @@ export class Journey {
       }, 'on-request', this.stamp())
       await ingest.commit()
       // A stand-in plays alone: its line is about it, kept apart from a pair's framing.
-      const stored: Comparison = { ...cmp, id, ...(opts.mustBeOnSpotify ? { standIn: true, ...(res.framing ? { standInNote: res.framing } : {}), ...(replacing ? { standInTries: (cached?.standInTries ?? 1) + 1 } : {}) } : {}) }
+      const stored: Comparison = {
+        ...cmp, id,
+        ...(opts.mustBeOnSpotify ? {
+          standIn: true, ...(res.framing ? { standInNote: res.framing } : {}), ...(replacing ? { standInTries: (cached?.standInTries ?? 1) + 1 } : {}),
+          ...(res.alternatives?.length ? { standInQueue: res.alternatives } : {}), ...(tried?.length ? { standInTried: tried } : {}),
+        } : {}),
+      }
       await this.repo.comparisons.put(stored)
       return stored
     })

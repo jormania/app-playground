@@ -5,7 +5,7 @@
 // problems as a correction, then accepts the cleaned value if it still stands.
 //
 // Pure functions, no I/O — src/long-listen/curator/curator.test.js pins them.
-import { sameWork, performersKey, fold, nameKey, surname, workTitleKey } from '../domain/identity.js'
+import { sameWork, performersKey, fold, surname, workTitleKey } from '../domain/identity.js'
 
 const MOODS = ['immersive', 'curious', 'adventurous']
 const FORMS = ['theme', 'across-centuries', 'then-and-now', 'city-year', 'performer', 'dialogue', 'many-ways']
@@ -423,15 +423,17 @@ export function validateContinuity(out) {
  */
 export function validateCompanion(out, { works }) {
   const problems = []
-  const given = new Map((Array.isArray(out?.works) ? out.works : []).map((w) => [clean(w?.key), Array.isArray(w?.movements) ? w.movements.map(clean) : []]))
+  const given = new Map((Array.isArray(out?.works) ? out.works : []).map((w) => [clean(w?.key), Array.isArray(w?.movements) ? w.movements : []]))
   const value = { works: [] }
   for (const w of works) {
-    const notes = given.get(w.key)
-    if (!notes || notes.every((n) => !n)) { problems.push(`No notes for "${w.key}".`); continue }
-    // As many notes as came, never padded: a note left out in the middle can't be told from one left off the
-    // end, and padding would hide the gap from the journey's own re-ask (journey.companion) — every later note
-    // would sit one movement early. A reply with more notes than tracks keeps the first ones.
-    value.works.push({ key: w.key, movements: notes.slice(0, w.tracks.length) })
+    // Each movement with its numeral and title, so code can lay the notes under the album's tracks
+    // (curation/companionNotes.ts); a movement without a note is dropped, never padded.
+    const movements = (given.get(w.key) ?? [])
+      .map((m) => ({ numeral: clean(m?.numeral).toUpperCase().replace(/\.$/, ''), title: clean(m?.title), note: clean(m?.note) }))
+      .map((m) => ({ ...m, numeral: /^[IVXL]{1,6}$/.test(m.numeral) ? m.numeral : '' }))
+      .filter((m) => m.note)
+    if (!movements.length) { problems.push(`No notes for "${w.key}".`); continue }
+    value.works.push({ key: w.key, movements })
   }
   return { value, problems }
 }
@@ -472,27 +474,31 @@ export function validateExplain(out) {
 
 /**
  * @param {any} out
- * @param {{ current: object, alreadyHeard: object[] }} ctx
+ * @param {{ current: object, alreadyHeard?: object[], standIn?: boolean }} ctx
  */
-/** Is the recording's lead performer credited on one of these real Spotify albums? */
-export function onCandidateList(p, candidates) {
-  const lead = p.conductor ?? p.soloists[0]?.name ?? p.ensemble ?? p.orchestra
-  if (!lead) return false
-  // Under the spelling Spotify credits, or another transliteration of it ("Rozhdestvensky", "Roschdestwenski").
-  const key = nameKey(surname(lead))
-  return candidates.some((c) => (c.artists ?? []).some((a) => fold(a).split(' ').some((w) => w.length > 1 && nameKey(w) === key)))
-}
 
-export function validateCompare(out, { current, alreadyHeard = [], spotifyCandidates = [] }) {
+export function validateCompare(out, { current, alreadyHeard = [], standIn = false }) {
   const other = { ...cleanPerformers(out?.other), character: clean(out?.other?.character), listenFor: opt(out?.other?.listenFor) }
   const problems = []
   if (!hasPerformers(other)) problems.push('The second recording names no performers.')
-  else if (spotifyCandidates.length && !onCandidateList(other, spotifyCandidates)) {
-    problems.push('The replacement must be one of the recordings in "spotifyCandidates", named with the performers Spotify credits.')
-  }
   const key = performersKey(other)
-  if (key === performersKey(cleanPerformers(current)) || alreadyHeard.some((h) => performersKey(cleanPerformers(h)) === key)) {
+  const taken = new Set([performersKey(cleanPerformers(current)), ...alreadyHeard.map((h) => performersKey(cleanPerformers(h)))])
+  if (taken.has(key)) {
     problems.push('The second recording must differ from the current one and from those already heard.')
+  }
+  // A stand-in's ranked alternatives, tried in order when Spotify lacks the ones before (December 2026):
+  // only real, different recordings are kept, at most four; a bad one is dropped, never retried for.
+  const alternatives = []
+  if (standIn) {
+    taken.add(key)
+    for (const a of Array.isArray(out?.alternatives) ? out.alternatives : []) {
+      const alt = { ...cleanPerformers(a), character: clean(a?.character), listenFor: opt(a?.listenFor), framing: clean(a?.framing) }
+      const k = performersKey(alt)
+      if (!hasPerformers(alt) || taken.has(k)) continue
+      taken.add(k)
+      alternatives.push(alt)
+      if (alternatives.length === 4) break
+    }
   }
   return {
     value: {
@@ -500,6 +506,7 @@ export function validateCompare(out, { current, alreadyHeard = [], spotifyCandid
       whyBoth: clean(out?.whyBoth),
       current: { character: clean(out?.current?.character), listenFor: opt(out?.current?.listenFor) },
       other,
+      alternatives,
     },
     problems,
   }

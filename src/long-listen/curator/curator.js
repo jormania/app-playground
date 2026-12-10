@@ -59,7 +59,7 @@ const LEADS = {
     ? `Read this concert programme. Today is ${p.today}. If it shows no year, give the date the latest year that puts it on or before today: a concert is kept once it has been heard.`
     : `Read this concert programme. If it shows no year, it is ${p.year}.`),
   season: (p) => `Write the season in review for ${p.season?.label ?? 'these weeks'}.`,
-  companion: (p) => `Write the listening companion for ${p.works?.length ?? 0} recording(s) in "${p.programme?.title}": one note per track.`,
+  companion: (p) => `Write the listening companion for ${p.works?.length ?? 0} recording(s) in "${p.programme?.title}": one note per movement.`,
   tags: (p) => `Say in which movement each "listen for" point happens, for ${p.works?.length ?? 0} work(s) in "${p.programme?.title}".`,
   define: (p) => `Define "${p.term}".`,
   prepare: (p) => `Prepare the listener for this concert on ${p.event?.date} at ${p.event?.venue}: "${p.event?.title}".`,
@@ -255,7 +255,7 @@ export async function explainWork(send, payload) {
 }
 
 export async function writeCompanion(send, payload) {
-  const works = (payload.works ?? []).map((w) => ({ key: w.key, tracks: w.tracks ?? [] }))
+  const works = (payload.works ?? []).map((w) => ({ key: w.key }))
   const r = await withRetry(send, 'companion', payload, (o) => validateCompanion(o, { works }))
   if (!r.value.works.length) throw new CuratorUnavailable('failed', 'The curator had nothing to add this time.')
   return { ...r.value, promptVersion: PROMPTS.companion.version }
@@ -287,7 +287,7 @@ export async function readConcert(send, payload) {
 }
 
 export async function compareInterpretations(send, payload) {
-  const r = await withRetry(send, 'compare', payload, (o) => validateCompare(o, { current: payload.current, alreadyHeard: payload.alreadyHeard, spotifyCandidates: payload.spotifyCandidates }))
+  const r = await withRetry(send, 'compare', payload, (o) => validateCompare(o, { current: payload.current, alreadyHeard: payload.alreadyHeard, standIn: Boolean(payload.mustBeOnSpotify) }))
   if (r.problems.length) throw new CuratorUnavailable('failed', 'The curator could not find a contrasting recording.')
   return { ...r.value, promptVersion: PROMPTS.compare.version }
 }

@@ -13,6 +13,7 @@ import { onPlayerReading, onWorkRanOn, usePlayback, usePlayerState } from '../ap
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
 import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
+import { movementNumeral, noteSubject } from '../curation/companionNotes'
 import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
@@ -73,11 +74,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       return other && isConfirmed(byId.get(other.recordingId)) ? { recording: byId.get(other.recordingId), proposed: other.proposed, standIn: true } : undefined
     }
     const here = playable(item)
-    const notes = here?.recording ? (await repo.marks.get(`companion:${here.recording.id}`))?.value as { movements: string[]; credit?: string } | undefined : undefined
+    const notes = here?.recording ? (await repo.marks.get(`companion:${here.recording.id}`))?.value as { movements: string[]; subject?: string } | undefined : undefined
     // Who plays it, as Spotify credits what plays: never the curator's names over another performer's recording.
     const by = here ? playedBy(here.proposed, here.recording) : { credit: item.proposed, instead: [] }
-    // Notes written for other performers than these (kept before they were checked: for the curator's) are not shown, and written afresh.
-    const notesStale = Boolean(here?.recording && notes && (notes.credit ?? creditLine(here.proposed)) !== creditLine(by.credit))
+    // What the notes and answers are about: the curator's performers, or the music alone when Spotify credits others
+    // (curation/companionNotes.ts). Notes written about another subject are not shown, and written afresh.
+    const subject = here ? noteSubject(here.proposed, here.recording) : creditLine(item.proposed)
+    const notesStale = Boolean(here?.recording && notes && (notes.subject ?? creditLine(here.proposed)) !== subject)
     // Already heard (by either recording, the stand-in included): the screen opens on how it landed, never on "I've heard it" again.
     const state = listeningState(events, idsOf(item))
     const heardBefore = state === 'heard'
@@ -88,7 +91,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     })
     const earlierCredit = earlier?.kind === 'recording' && !earlier.sameRecording ? await recordingCredit(repo, earlier.recordingId) : undefined
     return {
-      programme, item, recording: here?.recording, credit: by.credit, instead: by.instead, standIn: here?.standIn ?? false, state, heardBefore,
+      programme, item, recording: here?.recording, credit: by.credit, instead: by.instead, subject, standIn: here?.standIn ?? false, state, heardBefore,
       feedback, notes: notesStale ? [] : notes?.movements ?? [], notesStale,
       // In another language than the curator writes in now: not shown, so the row offers it written afresh.
       explanation: inLanguage(explanation, (await repo.preferences()).language) ? explanation : undefined, answers, work, earlier, earlierCredit,
@@ -258,7 +261,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
   if (error) return <Problem error={error} onRetry={retry} notFound={{ text: 'There’s no such work to listen to — perhaps an old link.', link: { href: href({ name: 'week' }), label: 'This week' } }} />
   if (!data) return <Waiting>Opening the listening view…</Waiting>
-  const { programme, item, recording, credit, standIn, notes } = data
+  const { programme, item, recording, credit, standIn, notes, subject } = data
   const sp = isConfirmed(recording) ? recording.spotify : undefined
   // What is marked, and reacted to, is the recording that plays — a stand-in's own, where it stands in.
   const played = { recordingId: recording?.id ?? item.recordingId, workId: item.workId }
@@ -294,9 +297,11 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     if (!q) return
     setAsking(true)
     try {
-      // The movement as the list names it ("II. Jeux de vagues"), not Spotify's whole track title.
+      // The movement as the list names it ("II. Jeux de vagues"), kept with the answer for the listener; the curator
+      // is told only its numeral and the curator's own performers, never Spotify's titles or credits (Policy III.14).
       const movement = nowIndex !== null && titled[nowIndex] ? `${titled[nowIndex].numeral}. ${titled[nowIndex].title}` : undefined
-      await journey.explain(programme.id, item.id, q, { recording: creditLine(credit), movement })
+      const numeral = nowIndex !== null ? movementNumeral(sp?.trackNames?.[nowIndex]) : undefined
+      await journey.explain(programme.id, item.id, q, { ...(subject === 'music' ? {} : { recording: subject }), numeral, movement })
       clearQuestion()
       bump()
     } catch (e) {

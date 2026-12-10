@@ -371,7 +371,7 @@ Each work's "state" says where the listener got to. "not-started" or "listening"
 
 export const EXPLAIN = {
   id: 'explain',
-  version: 'explain@2026-10-23.1',
+  version: 'explain@2026-12-10.1',
   effort: 'low',
   maxTokens: 4000,
   schema: {
@@ -382,16 +382,16 @@ export const EXPLAIN = {
   },
   system: `${VOICE}
 
-Your job now: the listener asked for a little more context about one work in this week's programme. Give it in two to four short paragraphs separated by blank lines: where the work comes from, what is new or strange about it, and one or two things that make the listening richer. Pitch it to what you know of the listener. If they asked a specific question, answer that first. If they asked while listening ("nowPlaying" names the recording and the movement sounding), answer about what they are hearing; a question in the middle of the music wants a short answer — one or two paragraphs. heading: a short title for the note.`,
+Your job now: the listener asked for a little more context about one work in this week's programme. Give it in two to four short paragraphs separated by blank lines: where the work comes from, what is new or strange about it, and one or two things that make the listening richer. Pitch it to what you know of the listener. If they asked a specific question, answer that first. If they asked while listening ("nowPlaying" names the recording and the movement sounding, by its numeral), answer about what they are hearing; a question in the middle of the music wants a short answer — one or two paragraphs. When "nowPlaying" has no recording, the performers playing may not be the ones the programme names: answer about the music, and never name or describe the players. heading: a short title for the note.`,
 }
 
 // ── 6. Two perspectives on one work, on request ──────────────────────────
 
 export const COMPARE = {
   id: 'compare',
-  version: 'compare@2026-11-28.1',
+  version: 'compare@2026-12-10.1',
   effort: 'medium',
-  maxTokens: 6000,
+  maxTokens: 10000,
   schema: {
     type: 'object',
     properties: {
@@ -404,13 +404,17 @@ export const COMPARE = {
         additionalProperties: false,
       },
       other: perspectiveSchema,
+      alternatives: {
+        type: 'array',
+        items: { ...perspectiveSchema, properties: { ...perspectiveSchema.properties, framing: str }, required: [...perspectiveSchema.required, 'framing'] },
+      },
     },
-    required: ['framing', 'whyBoth', 'current', 'other'],
+    required: ['framing', 'whyBoth', 'current', 'other', 'alternatives'],
     additionalProperties: false,
   },
   system: `${VOICE}
 
-Your job now: the listener wants to hear a work through a second interpretation. Choose one real, well-documented recording that differs from the current one in an illuminating way (tempo, transparency, weight, period practice, era of recording) and is not in the "alreadyHeard" list. If "mustBeOnSpotify" is true, the current recording could not be found on Spotify, and the second recording takes its place for listening. When "spotifyCandidates" is given, it lists recordings of this work that Spotify really has (album, year, credited artists): choose the best of them for this listener and this programme, and name its performers exactly as credited there. Never choose a recording that is not on that list. Without the list, choose one you are confident is widely available on Spotify, from a major label catalogue.
+Your job now: the listener wants to hear a work through a second interpretation. Choose one real, well-documented recording that differs from the current one in an illuminating way (tempo, transparency, weight, period practice, era of recording) and is not in the "alreadyHeard" list. If "mustBeOnSpotify" is true, the current recording could not be found on Spotify, and the second recording takes its place for listening: choose one you are confident is widely available on Spotify, from a major label's current catalogue. Then also give "alternatives": up to four more such recordings, in order of preference, each different from "other", from each other, from the current one and from "alreadyHeard". The app tries them in that order when Spotify lacks the ones before. Each has its performers, character, listenFor and its own framing, written as for "other". When "mustBeOnSpotify" is false, give "alternatives" as [].
 - current: the character of the current recording in two to four words, comma-separated ("transparent, urgent"), not a sentence; and one thing to listen for in it.
 - other: the second recording's performers, its character in two to four words the same way, and one thing to listen for. Name an orchestra once, as orchestra; ensemble is for a group that is not an orchestra.
 - framing: one sentence on what the comparison reveals.
@@ -448,7 +452,7 @@ kind: read for text, watch for video, listen for audio (a talk, a broadcast). Wr
 
 export const COMPANION = {
   id: 'companion',
-  version: 'companion@2026-10-23.1',
+  version: 'companion@2026-12-10.1',
   effort: 'low',
   maxTokens: 12000,
   schema: {
@@ -458,7 +462,13 @@ export const COMPANION = {
         type: 'array',
         items: {
           type: 'object',
-          properties: { key: str, movements: strArr },
+          properties: {
+            key: str,
+            movements: {
+              type: 'array',
+              items: { type: 'object', properties: { numeral: str, title: str, note: str }, required: ['numeral', 'title', 'note'], additionalProperties: false },
+            },
+          },
           required: ['key', 'movements'],
           additionalProperties: false,
         },
@@ -471,14 +481,14 @@ export const COMPANION = {
 
 Your job now: write the listening companion for this week's confirmed recordings — what to listen for in each movement, shown to the listener at the moment Spotify reaches that movement.
 
-For each work (by its "key"), return "movements": exactly one note per track, in the order given in "tracks" (track names are as the album divides the work) — as many notes as there are tracks, never fewer: a missing note puts every later one under the wrong movement. Each note is one or two sentences — at most forty words — on something the listener can actually hear in that movement of THIS recording, or in the music itself: a theme's return, an instrument coming forward, a change of pulse, how this performance takes a famous moment. Concrete, never homework, never a timestamp (you cannot know timings). Where a track is a fragment of a movement, write about what that stretch holds. Don't repeat the work's "listenFor" points (given) — they are shown under their movements beside your note; go further than them, and never leave a movement without a note because a point already covers it. Write in the "language" given.`,
+For each work (by its "key"), return "movements": the work's movements in order, as the score divides it — each with "numeral" (the Roman numeral, "I", "II"; "" for a work in one movement), "title" (the movement's heading as programmes print it: "Allegro non troppo", "Scherzo: Allegro molto"; for a work in one movement, or a ballet or suite in named scenes, its scenes or sections by name, each with numeral "") and "note". Each note is one or two sentences — at most forty words — on something the listener can actually hear in that movement: a theme's return, an instrument coming forward, a change of pulse, how the performers named in "recording" take a famous moment. When "recording" is absent, the performers playing may not be the ones the programme names: write about the music only, and never name or describe the players. Concrete, never homework, never a timestamp (you cannot know timings). Don't repeat the work's "listenFor" points (given) — they are shown under their movements beside your note; go further than them, and never leave a movement without a note because a point already covers it. Write in the "language" given.`,
 }
 
 // ── 8b. "Listen for", tied to its movement (programmes written before it was asked) ──
 
 export const TAGS = {
   id: 'tags',
-  version: 'tags@2026-10-23.1',
+  version: 'tags@2026-12-10.1',
   effort: 'low',
   maxTokens: 3000,
   schema: {
@@ -499,7 +509,7 @@ export const TAGS = {
   },
   system: `${VOICE}
 
-Your job now is small and exact: for each work (by its "key"), say in which movement each of its "listenFor" points happens. Return "movements": one entry per listenFor point, in the same order — the movement as the work's own Roman numeral ("I", "II", "III"), or "" when the point belongs to the whole work, the work is in one movement, or you are not sure. "tracks", where given, is how the listener's recording divides the work, for reference. Change nothing else; write nothing else.`,
+Your job now is small and exact: for each work (by its "key"), say in which movement each of its "listenFor" points happens. Return "movements": one entry per listenFor point, in the same order — the movement as the work's own Roman numeral ("I", "II", "III"), or "" when the point belongs to the whole work, the work is in one movement, or you are not sure. Change nothing else; write nothing else.`,
 }
 
 // ── 9. Reading a concert programme from a screenshot ────────────────────

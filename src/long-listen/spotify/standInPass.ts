@@ -4,15 +4,15 @@ import { passing } from '../curation/api'
 import { SpotifyUnavailable, type SpotifyClient } from './client'
 import { SpotifyAuthError } from './auth'
 import { MATCHER_VERSION } from './match'
-import { needsLook, spotifyCandidates, verifyProgramme, type SpotifyCandidate } from './verify'
+import { needsLook, spotifyCandidates, verifyProgramme } from './verify'
 
-/** What the pass needs of the journey: a stand-in chosen from Spotify's own candidates. */
+/** What the pass needs of the journey: a stand-in, the curator's next choice. */
 export interface StandInChooser {
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; spotifyCandidates?: SpotifyCandidate[]; replace?: boolean; replaceOf?: string }): Promise<Comparison>
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; replace?: boolean; replaceOf?: string }): Promise<Comparison>
 }
 
-/** Stand-ins one work may have in all, the first included (journey.ts holds the same cap). */
-export const MAX_STAND_INS = 3
+/** Stand-ins one work may have tried in all, the first included: two ranked lists of five (journey.ts holds the same cap). */
+export const MAX_STAND_INS = 10
 
 /**
  * Every work of a programme playable from the start (December 2026). Nine
@@ -20,10 +20,14 @@ export const MAX_STAND_INS = 3
  * Spotify, and the works waiting on them were the ones left unheard: a
  * stand-in was asked for only when that work came into view on the page.
  * Now, once a programme's recordings are looked up, each one Spotify lacks
- * gets its stand-in at once, chosen from what Spotify really has. A stand-in
- * Spotify couldn't match either is replaced, up to three in all. A work
- * Spotify has nothing of is noted, and not searched again until the matcher
- * changes. Returns how many stand-ins were chosen.
+ * gets its stand-in at once. Since 10 December 2026 the curator never sees
+ * what Spotify has (Developer Policy III.14, from 7 January 2027): it ranks
+ * five recordings it believes Spotify carries, and a stand-in Spotify
+ * couldn't match is replaced by the next, with no call, then by a fresh
+ * list, up to MAX_STAND_INS in all. Spotify is still searched here, in code,
+ * so a work Spotify has nothing of is noted and costs no call; it is not
+ * searched again until the matcher changes. Returns how many stand-ins were
+ * chosen.
  *
  * One work at a time: each is a curator call. A failure in passing (offline,
  * the curator busy, Spotify signed out) stops the pass, and what is left waits
@@ -61,8 +65,8 @@ export function onLookingChange(l: () => void): () => void {
 async function runPass(repo: Repo, spotify: SpotifyClient, chooser: StandInChooser, programmeId: string, onEach?: () => void): Promise<number> {
   if (!spotify.connected) return 0
   let chosen = 0
-  // Twice at most: a stand-in chosen in the first round is looked up, and one Spotify can't match is replaced in the second.
-  for (let round = 0; round < 2; round++) {
+  // A round a stand-in: each one chosen is looked up in the next round, and one Spotify can't match replaced.
+  for (let round = 0; round < MAX_STAND_INS; round++) {
     await verifyProgramme(repo, spotify, programmeId, onEach)
     const p = await repo.programmes.require(programmeId)
     const due = await worksWanting(repo, p)
@@ -75,13 +79,14 @@ async function runPass(repo: Repo, spotify: SpotifyClient, chooser: StandInChoos
       const key = `${programmeId}:${itemId}`
       looking(key, true)
       try {
-        const candidates = await spotifyCandidates(spotify, proposed)
+        // Whether Spotify has the work at all: asked here, in code, and never passed to the curator.
+        const candidates = await spotifyCandidates(spotify, proposed, 1)
         if (!candidates.length) {
           await repo.marks.put({ id: noneKey, at: new Date().toISOString() })
           continue
         }
         // Replacing: only the stand-in seen lost here, never one chosen since.
-        await chooser.compare(programmeId, itemId, { mustBeOnSpotify: true, spotifyCandidates: candidates, replace: Boolean(replaceOf), ...(replaceOf ? { replaceOf } : {}) })
+        await chooser.compare(programmeId, itemId, { mustBeOnSpotify: true, replace: Boolean(replaceOf), ...(replaceOf ? { replaceOf } : {}) })
         chosen++
         thisRound++
         onEach?.()

@@ -56,12 +56,21 @@ describe('every work playable from the start (December 2026)', () => {
     expect(await standInPass(repo, spotifyWith([candidateTrack]), c, 'p1')).toBe(0)
   })
 
-  it('replaces a stand-in Spotify couldn’t match either, and stops at three in all', async () => {
+  it('replaces a stand-in Spotify couldn’t match either, and stops at ten in all (two ranked lists of five)', async () => {
     const repo = await seeded()
     const c = chooser(repo, false)
     await standInPass(repo, spotifyWith([candidateTrack]), c, 'p1')
     await standInPass(repo, spotifyWith([candidateTrack]), c, 'p1')
-    expect(c.calls.map((x) => x.replace)).toEqual([false, true, true])
+    expect(c.calls.map((x) => x.replace)).toEqual([false, ...Array(9).fill(true)])
+  })
+
+  it('never hands the curator what Spotify has (Developer Policy III.14)', async () => {
+    const repo = await seeded()
+    const seen: unknown[] = []
+    const c = chooser(repo, true)
+    const watching = { ...c, compare: (pid: string, iid: string, opts: Record<string, unknown>) => { seen.push(opts); return c.compare.call(c, pid, iid, opts) } }
+    await standInPass(repo, spotifyWith([candidateTrack]), watching, 'p1')
+    expect(seen).toEqual([{ mustBeOnSpotify: true, replace: false }])
   })
 
   it('notes a work Spotify has nothing of, and doesn’t search for it again', async () => {

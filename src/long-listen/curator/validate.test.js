@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { weekAdjusted, validateThemes, enforceVariety, validateCompanion, validateConcert, needsSoloists, needsVoices, validateSeason, validateProgramme, validateTags, validateTaste, validateSketch, pitchedAsOneEvening, onCandidateList } from './validate.js'
+import { weekAdjusted, validateThemes, enforceVariety, validateCompanion, validateConcert, needsSoloists, needsVoices, validateSeason, validateProgramme, validateTags, validateTaste, validateSketch, pitchedAsOneEvening, validateCompare } from './validate.js'
 
 describe('weekAdjusted — this week, differently', () => {
   const prefs = { timePerWeek: 'generous', breadth: 3, familiarity: 3, pairs: false }
@@ -37,16 +37,12 @@ describe('shapes of a week', () => {
 
 
 describe('the listening companion', () => {
-  it('keeps one note per track, in track order, and flags a work left out', () => {
-    const works = [{ key: 'r1', tracks: ['I', 'II', 'III'] }, { key: 'r2', tracks: ['Tapiola'] }]
-    const out = { works: [{ key: 'r1', movements: ['one', 'two', 'three', 'four'] }] }
+  it('keeps each movement with its numeral and title, drops empty notes, and flags a work left out', () => {
+    const works = [{ key: 'r1' }, { key: 'r2' }]
+    const out = { works: [{ key: 'r1', movements: [{ numeral: 'i.', title: ' Allegro ', note: 'one' }, { numeral: 'II', title: 'Andante', note: '' }, { numeral: 'nine', title: 'Finale', note: 'three' }] }] }
     const { value, problems } = validateCompanion(out, { works })
-    expect(value.works).toEqual([{ key: 'r1', movements: ['one', 'two', 'three'] }])
+    expect(value.works).toEqual([{ key: 'r1', movements: [{ numeral: 'I', title: 'Allegro', note: 'one' }, { numeral: '', title: 'Finale', note: 'three' }] }])
     expect(problems).toEqual(['No notes for "r2".'])
-    // A reply a note short stays short, never padded: padded, a note left out in the middle would put every
-    // later one under the wrong movement and hide the gap from the journey's re-ask (a stabilisation finding).
-    expect(validateCompanion({ works: [{ key: 'r2', movements: [] }, { key: 'r1', movements: ['a'] }] }, { works }).value.works).toEqual([{ key: 'r1', movements: ['a'] }])
-    expect(validateCompanion({ works: [{ key: 'r1', movements: ['on I', 'on III'] }, { key: 'r2', movements: ['x'] }] }, { works }).value.works[0].movements).toHaveLength(2)
   })
 })
 
@@ -256,10 +252,21 @@ describe('a direction is a week, not an evening (26 October 2026)', () => {
   })
 })
 
-describe('a stand-in named under another spelling', () => {
-  it('finds its conductor on the candidate list under Spotify’s transliteration', () => {
-    const candidates = [{ album: 'Shostakovich: Symphony No. 5', artists: ['Gennadi Roschdestwenski', 'Sinfonieorchester des Kulturministeriums der UdSSR'] }]
-    expect(onCandidateList({ conductor: 'Gennady Rozhdestvensky', soloists: [] }, candidates)).toBe(true)
-    expect(onCandidateList({ conductor: 'Kirill Kondrashin', soloists: [] }, candidates)).toBe(false)
+describe('a stand-in with its ranked alternatives', () => {
+  const current = { conductor: 'Michael Gielen', orchestra: 'SWR Sinfonieorchester Baden-Baden', soloists: [] }
+  const rec = (conductor, orchestra) => ({ conductor, orchestra, ensemble: '', soloists: [], year: '', character: 'lean', listenFor: 'the close', framing: `${conductor} f` })
+  it('keeps up to four real, different ones in order, dropping repeats and the current one', () => {
+    const out = {
+      framing: 'f', whyBoth: '', current: { character: 'c', listenFor: 'l' }, other: rec('Pierre Boulez', 'Chicago Symphony Orchestra'),
+      alternatives: [rec('Pierre Boulez', 'Chicago Symphony Orchestra'), rec('Michael Gielen', 'SWR Sinfonieorchester Baden-Baden'), rec('Giuseppe Sinopoli', 'Staatskapelle Dresden'), { conductor: '', soloists: [] }, rec('Herbert von Karajan', 'Berliner Philharmoniker'), rec('Daniel Barenboim', 'Chicago Symphony Orchestra'), rec('John Barbirolli', 'New Philharmonia Orchestra'), rec('Zubin Mehta', 'Los Angeles Philharmonic')],
+    }
+    const { value, problems } = validateCompare(out, { current, alreadyHeard: [rec('Daniel Barenboim', 'Chicago Symphony Orchestra')], standIn: true })
+    expect(problems).toEqual([])
+    expect(value.alternatives.map((a) => a.conductor)).toEqual(['Giuseppe Sinopoli', 'Herbert von Karajan', 'John Barbirolli', 'Zubin Mehta'])
+    expect(value.alternatives[0].framing).toBe('Giuseppe Sinopoli f')
+  })
+  it('asks for none when the pair is a comparison, not a stand-in', () => {
+    const out = { framing: 'f', whyBoth: 'w', current: { character: 'c', listenFor: 'l' }, other: rec('Pierre Boulez', 'Chicago Symphony Orchestra'), alternatives: [rec('Giuseppe Sinopoli', 'Staatskapelle Dresden')] }
+    expect(validateCompare(out, { current }).value.alternatives).toEqual([])
   })
 })
