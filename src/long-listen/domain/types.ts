@@ -365,8 +365,8 @@ export interface Comparison {
   createdAt: Instant
 }
 
-/** How long a sitting runs, in minutes: 180 is a whole evening. */
-export type SittingMinutes = 45 | 60 | 120 | 180
+/** How long a sitting runs, in minutes: two hours at most. */
+export type SittingMinutes = 45 | 60 | 120
 
 /**
  * The shape asked of an evening (December 2026): a concert (overture or opener, concerto, interval,
