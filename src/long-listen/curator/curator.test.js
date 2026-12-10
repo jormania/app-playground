@@ -266,20 +266,23 @@ describe('taste', () => {
 
 describe('a stand-in for a recording Spotify lacks', () => {
   const current = { conductor: undefined, soloists: [{ name: 'Sviatoslav Richter', instrument: 'piano' }] }
-  const candidates = [{ album: 'Mussorgsky: Pictures at an Exhibition', year: '1990', artists: ['Vladimir Ashkenazy'] }]
-  const answer = (name) => json({ framing: 'f', whyBoth: 'w', current: { character: 'c', listenFor: 'l' }, other: { conductor: '', orchestra: '', ensemble: '', soloists: [{ name, instrument: 'piano' }], year: '', character: 'lucid', listenFor: 'The Great Gate' } })
+  const pianist = (name) => ({ conductor: '', orchestra: '', ensemble: '', soloists: [{ name, instrument: 'piano' }], year: '', character: 'lucid', listenFor: 'The Great Gate' })
+  const answer = (name, alternatives = []) => json({ framing: 'f', whyBoth: '', current: { character: 'c', listenFor: 'l' }, other: pianist(name), alternatives })
 
-  it('must be one Spotify really has: a remembered recording off the list is sent back once, then refused', async () => {
-    const { curator, sent } = fakeSend([answer('Evgeny Kissin'), answer('Evgeny Kissin')])
-    await expect(curator.call('compare', { mustBeOnSpotify: true, current, alreadyHeard: [], spotifyCandidates: candidates })).rejects.toMatchObject({ code: 'failed' })
-    expect(sent).toHaveLength(2)
-    expect(sent[1].messages[0].content).toMatch(/spotifyCandidates/)
+  it('is chosen from the curator’s own knowledge, with its next choices ranked, and nothing from Spotify sent (Policy III.14)', async () => {
+    const { curator, sent } = fakeSend([answer('Vladimir Ashkenazy', [{ ...pianist('Evgeny Kissin'), framing: 'k' }, { ...pianist('Vladimir Ashkenazy'), framing: 'dup' }])])
+    const res = await curator.call('compare', { mustBeOnSpotify: true, current, alreadyHeard: [] })
+    expect(res.other.soloists[0].name).toBe('Vladimir Ashkenazy')
+    expect(res.alternatives.map((a) => a.soloists[0].name)).toEqual(['Evgeny Kissin'])
+    expect(sent).toHaveLength(1)
+    expect(sent[0].messages[0].content).not.toMatch(/spotifyCandidates/)
   })
 
-  it('accepts a pick from the list', async () => {
-    const { curator } = fakeSend([answer('Kissin'), answer('Vladimir Ashkenazy')])
-    const res = await curator.call('compare', { mustBeOnSpotify: true, current, alreadyHeard: [], spotifyCandidates: candidates })
+  it('still sends back the current recording offered again', async () => {
+    const { curator, sent } = fakeSend([answer('Sviatoslav Richter'), answer('Vladimir Ashkenazy')])
+    const res = await curator.call('compare', { mustBeOnSpotify: true, current, alreadyHeard: [] })
     expect(res.other.soloists[0].name).toBe('Vladimir Ashkenazy')
+    expect(sent).toHaveLength(2)
   })
 })
 

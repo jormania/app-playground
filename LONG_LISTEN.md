@@ -226,9 +226,10 @@ Nothing it says is stored as metadata:
   album, release date, ℗ line, credited artists, the work's tracks and their
   names. A miss is `not-found`, and the curator's
   choice is never silently swapped for another interpretation. Instead a
-  **stand-in** is chosen, by itself, once: `spotifyCandidates` lists the
-  recordings of the work Spotify really has, the curator picks from that
-  list (`validateCompare` refuses a pick that isn't on it), and the result is
+  **stand-in** is chosen, by itself, once: the curator ranks five recordings
+  it believes Spotify carries, and code tries them in order (since 10
+  December 2026 the curator never sees Spotify's own list: see "Nothing from
+  Spotify goes to the curator"), and the result is
   shown beneath the original as "On Spotify instead" and goes into the
   playlist. Bracketed version notes ("(original piano version)") don't count
   as title words. `MATCHER_VERSION` (now 3) is stored with each decision;
@@ -593,8 +594,8 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   centuries; then and now; one city, one year; a performer's week; two composers
   in dialogue; one work, several ways — pairs only), named on its card. A
   dialogue lifts the two-per-composer cap; several ways allows three pairs.
-- *Listening companion*: the `companion` job (Haiku) writes one note per track
-  for every confirmed recording, once, after verification (marks
+- *Listening companion*: the `companion` job (Haiku) writes one note per movement,
+  laid under the album's tracks in code (since 10 December 2026), for every confirmed recording, once, after verification (marks
   `companion:<recordingId>`); the listening view shows the note under the
   movement Spotify has reached, *Ask about this* (answered with the movement
   sounding; answers now read back by `Journey.answers`), and *A little more
@@ -2093,7 +2094,33 @@ mirror (above), built, audited, and fixed after the audit.
   the only one of its kind left, else Spotify's names stand without a role; one it credits no one for stays. One
   line says it ("The curator proposed Sarah Chang; Spotify credits Joshua Bell."). The movement notes are written
   for those performers (`companion` keeps the credit it wrote for, and writes again when it changes; notes kept
-  before were written for the curator's). The programme's own prose is left as written.
+  before were written for the curator's). The programme's own prose is left as written. *Superseded on 10 December
+  2026: the notes no longer see Spotify's credits; see "Nothing from Spotify goes to the curator", below.*
 - **One dot (9 December 2026, the owner's word).** The back link's rule and the mirrored one over *Now playing* lose
   their diamonds, and the progress line its knob: the only dot on the listening view is the one by "Playing on".
   The progress line stays in ink.
+- **Nothing from Spotify goes to the curator (10 December 2026, the owner's decision).** Spotify's Developer Terms
+  (updated 8 December 2026) and Developer Policy (in force for existing apps from 7 January 2027) forbid putting
+  Spotify Content "into a machine learning or AI model" (Policy III.14, Terms IV.2.1), and the Terms define Spotify
+  Content to include metadata and user data. Spotify has not said whether a prompt at run time counts; one developer
+  reports an Extended Quota refusal on this clause for an app that only prompted a model. The owner chose to comply.
+  What changed:
+  - *The movement notes* (`companion@2026-12-10.1`). The curator is sent the composer, the work and the curator's
+    own performers, never the album's track titles or Spotify's credits. It writes each movement as the score
+    divides it (numeral, title, note), and code lays the notes under the tracks (`curation/companionNotes.ts`):
+    by the numeral a track's title carries, else by the movement's title in it, else in order when the counts
+    agree; otherwise a track goes without a note rather than taking a wrong one. When Spotify credits other
+    performers than the curator's, code sees it and the curator is asked for notes about the music alone, with no
+    names (the Chang/Bell case). What was written is kept, so a recording re-matched to another album is laid out
+    again with no call. Notes kept from before stand where Spotify credits the curator's performers.
+  - *"Listen for", tied to movements* (`tags@2026-12-10.1`): no longer sent the track titles.
+  - *A question while listening* (`explain@2026-12-10.1`): the curator is told the movement's numeral and the
+    curator's performers (none when Spotify credits others), never the track title or Spotify's names. The answer
+    still shows under the movement's name.
+  - *Stand-ins* (`compare@2026-12-10.1`). The curator no longer chooses from Spotify's candidate list. It names the
+    recording it is confident Spotify carries and four more, ranked; a stand-in Spotify can't match is replaced by
+    the next on the list with no call, then by a fresh list told every one tried, up to ten in all
+    (`MAX_STAND_INS`). Spotify is still searched in code first, so a work it has nothing of costs no call.
+  Spotify's data still drives everything done in code: matching, credits, "The curator proposed …", playback.
+  Tests: `curation/companionNotes.test.ts`, the companion and stand-in cases in `curation/journey.test.ts`,
+  `spotify/standInPass.test.ts`, `curator/validate.test.js`, `curator/curator.test.js`.

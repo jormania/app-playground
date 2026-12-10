@@ -148,6 +148,8 @@ export interface CompareResponse {
   whyBoth: string
   current: { character: string; listenFor?: string }
   other: CuratedPerformers & { character: string; listenFor?: string }
+  /** A stand-in's next choices, best first; [] for a comparison. */
+  alternatives?: (CuratedPerformers & { character: string; listenFor?: string; framing: string })[]
   promptVersion: string
 }
 
@@ -158,7 +160,7 @@ export interface ResourcesResponse {
 }
 
 export interface CompanionResponse {
-  works: { key: string; movements: string[] }[]
+  works: { key: string; movements: { numeral: string; title: string; note: string }[] }[]
   promptVersion: string
 }
 

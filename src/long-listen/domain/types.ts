@@ -351,8 +351,15 @@ export interface Comparison {
    * could be heard: such a stand-in shows no line.
    */
   standInNote?: string
-  /** How many stand-ins have been chosen for the work: one Spotify couldn't match is replaced, up to three in all. */
+  /** How many stand-ins have been tried for the work: one Spotify couldn't match is replaced, up to ten in all. */
   standInTries?: number
+  /**
+   * The curator's next choices for a stand-in, best first (10 December 2026): tried in order, with no call,
+   * when Spotify lacks the one before. The curator never sees what Spotify has (Developer Policy III.14).
+   */
+  standInQueue?: (Omit<ProposedRecording, 'composer' | 'work' | 'catalogue'> & { character: string; listenFor?: string; framing: string })[]
+  /** Stand-ins Spotify lacked, so that a fresh list never offers them again. */
+  standInTried?: ProposedRecording[]
   createdAt: Instant
 }
 

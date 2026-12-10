@@ -8,6 +8,7 @@ import { threadDigest } from './continuity'
 import { weekOf } from '../domain/week'
 import { pendingFeedback } from './taste'
 import { knownWorkIds } from '../domain/listening'
+import { creditLine } from '../domain/identity'
 import { AlreadyKept } from '../domain/going'
 
 // A curator stand-in: records every call, answers from per-op scripts.
@@ -141,12 +142,20 @@ describe('second hearings', () => {
   })
 })
 
+const MER_NOTES = [
+  { numeral: 'I', title: 'De l’aube à midi sur la mer', note: 'n1' },
+  { numeral: 'II', title: 'Jeux de vagues', note: 'n2' },
+  { numeral: 'III', title: 'Dialogue du vent et de la mer', note: 'n3' },
+]
+/** Every string the curator was sent, flattened: to check nothing from Spotify is among them. */
+const sentText = (payload: unknown) => JSON.stringify(payload)
+
 describe('the listening companion', () => {
-  it('writes notes once per confirmed recording, and keeps questions under the item', async () => {
+  it('writes notes once per confirmed recording from nothing of Spotify’s, laid under the tracks in code', async () => {
     const c = fakeCurator({
       themes: () => themes(['A', 'B', 'C']),
       programme: () => programme('Colour', FRENCH),
-      companion: (payload) => ({ works: payload.works.map((w: { key: string; tracks: string[] }) => ({ key: w.key, movements: w.tracks.map((t) => `note on ${t}`) })), promptVersion: 'companion@test' }),
+      companion: (payload) => ({ works: payload.works.map((w: { key: string }) => ({ key: w.key, movements: MER_NOTES })), promptVersion: 'companion@test' }),
       explain: (payload) => ({ heading: 'H', body: `about ${payload.nowPlaying?.movement}`, promptVersion: 'explain@test' }),
     })
     const j = journey(c.client)
@@ -157,24 +166,49 @@ describe('the listening companion', () => {
     expect(c.count('companion')).toBe(0)
 
     const r = await repo.recordings.require(first.recordingId)
-    await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: [], trackIds: ['t1', 't2'], trackUris: ['spotify:track:t1', 'spotify:track:t2'], trackNames: ['I. De l’aube', 'II. Jeux de vagues'], confidence: 'strong', matchedAt: 'x' } })
+    // The album leaves out the middle movement: the notes keep to their movements, never sliding.
+    await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'Spotify Album Name', albumUri: 'u', artistNames: ['Claude Debussy', 'The Cleveland Orchestra', 'Pierre Boulez'], trackIds: ['t1', 't3'], trackUris: ['spotify:track:t1', 'spotify:track:t3'], trackNames: ['La mer: I. De l’aube à midi', 'La mer: III. Dialogue du vent'], confidence: 'strong', matchedAt: 'x' } })
     expect(await j.companion(p.id)).toBe(1)
-    expect(((await repo.marks.get(`companion:${first.recordingId}`))?.value as { movements: string[] }).movements).toEqual(['note on I. De l’aube', 'note on II. Jeux de vagues'])
+    expect(((await repo.marks.get(`companion:${first.recordingId}`))?.value as { movements: string[] }).movements).toEqual(['n1', 'n3'])
+    const asked = c.calls.find((x) => x.op === 'companion')!.payload
+    expect(sentText(asked)).not.toMatch(/Spotify Album Name|The Cleveland Orchestra|De l’aube à midi"|Dialogue du vent"|tracks/)
+    expect(asked.works[0]).toMatchObject({ composer: first.proposed.composer, work: first.proposed.work, recording: creditLine(first.proposed) })
     expect(await j.companion(p.id)).toBe(0) // written once
     expect(c.count('companion')).toBe(1)
 
-    const a = await j.explain(p.id, first.id, 'Why the cor anglais?', { recording: 'Boulez', movement: 'II. Jeux de vagues' })
-    expect(a).toMatchObject({ question: 'Why the cor anglais?', movement: 'II. Jeux de vagues', body: 'about II. Jeux de vagues' })
+    // A question while it plays: the curator is told the movement's numeral, the listener keeps its name.
+    const a = await j.explain(p.id, first.id, 'Why the cor anglais?', { recording: 'Boulez', numeral: 'II', movement: 'II. Jeux de vagues' })
+    expect(a).toMatchObject({ question: 'Why the cor anglais?', movement: 'II. Jeux de vagues', body: 'about II' })
+    expect(c.calls.find((x) => x.op === 'explain')!.payload.nowPlaying).toEqual({ recording: 'Boulez', movement: 'II' })
     expect((await j.answers(p.id, first.id)).map((x) => x.question)).toEqual(['Why the cor anglais?'])
   })
-})
 
-describe('the listening companion, for the performers who play', () => {
-  it('writes for the performers Spotify credits, and writes again when they change', async () => {
+  it('lays notes kept with what was written under another album’s tracks again, with no call', async () => {
     const c = fakeCurator({
       themes: () => themes(['A', 'B', 'C']),
       programme: () => programme('Colour', FRENCH),
-      companion: (payload) => ({ works: payload.works.map((w: { key: string; tracks: string[] }) => ({ key: w.key, movements: w.tracks.map((t) => `note on ${t}`) })), promptVersion: 'companion@test' }),
+      companion: (payload) => ({ works: payload.works.map((w: { key: string }) => ({ key: w.key, movements: MER_NOTES })), promptVersion: 'companion@test' }),
+    })
+    const j = journey(c.client)
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    const [first] = p.sections.flatMap((s) => s.items)
+    const r = await repo.recordings.require(first.recordingId)
+    const spotify = { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: [], trackIds: ['t1'], trackUris: ['spotify:track:t1'], trackNames: ['La mer: I. De l’aube'], confidence: 'strong' as const, matchedAt: 'x' }
+    await repo.recordings.put({ ...r, verification: 'verified', spotify })
+    await j.companion(p.id)
+    await repo.recordings.put({ ...r, verification: 'verified', spotify: { ...spotify, trackIds: ['u1', 'u2', 'u3'], trackNames: ['I. De l’aube', 'II. Jeux de vagues', 'III. Dialogue'] } })
+    expect(await j.companion(p.id)).toBe(1)
+    expect(c.count('companion')).toBe(1)
+    expect(((await repo.marks.get(`companion:${first.recordingId}`))?.value as { movements: string[] }).movements).toEqual(['n1', 'n2', 'n3'])
+  })
+})
+
+describe('the listening companion, when Spotify credits other performers', () => {
+  it('writes about the music alone, never told who Spotify credits, and about the curator’s performers again when they play', async () => {
+    const c = fakeCurator({
+      themes: () => themes(['A', 'B', 'C']),
+      programme: () => programme('Colour', FRENCH),
+      companion: (payload) => ({ works: payload.works.map((w: { key: string }) => ({ key: w.key, movements: MER_NOTES })), promptVersion: 'companion@test' }),
     })
     const j = journey(c.client)
     const p = await j.choose((await j.ensureWeek()).optionIds[0])
@@ -184,68 +218,20 @@ describe('the listening companion, for the performers who play', () => {
     // Confirmed by the listener, though Spotify credits another conductor with the same orchestra.
     await repo.recordings.put({ ...r, verification: 'verified', spotify: { ...spotify, artistNames: ['Claude Debussy', 'The Cleveland Orchestra', 'Christoph von Dohnányi'] } })
     expect(await j.companion(p.id)).toBe(1)
-    expect(c.calls.find((x) => x.op === 'companion')!.payload.works[0].recording).toContain('Dohnányi')
-    expect(c.calls.find((x) => x.op === 'companion')!.payload.works[0].recording).not.toContain('Boulez')
-    expect(await j.companion(p.id)).toBe(0) // written once for these performers
+    const sent = c.calls.find((x) => x.op === 'companion')!.payload
+    expect(sent.works[0].recording).toBeUndefined()
+    expect(sentText(sent)).not.toContain('Dohnányi')
+    expect(await j.companion(p.id)).toBe(0) // written once about the music
 
-    // Notes kept before the performers were stored were written for the curator's names: written again.
-    await repo.marks.put({ id: `companion:${first.recordingId}`, at: 'x', value: { movements: ['a', 'b'], tracks: spotify.trackNames.join('\u241e'), counted: true } })
+    // Notes kept before December 2026 carry no subject: where Spotify credits others, written afresh about the music.
+    await repo.marks.put({ id: `companion:${first.recordingId}`, at: 'x', value: { movements: ['a', 'b'], tracks: spotify.trackNames.join('\u241e'), counted: true, credit: 'Christoph von Dohnányi' } })
     expect(await j.companion(p.id)).toBe(1)
     expect(c.count('companion')).toBe(2)
 
-    // The curator's own recording after all: written for Boulez.
+    // The curator's own recording after all: written for Boulez, by the curator's names.
     await repo.recordings.put({ ...r, verification: 'verified', spotify: { ...spotify, confidence: 'strong', confirmedByListener: undefined, artistNames: ['Claude Debussy', 'The Cleveland Orchestra', 'Pierre Boulez'] } })
     expect(await j.companion(p.id)).toBe(1)
-    expect(c.calls.filter((x) => x.op === 'companion')[2].payload.works[0].recording).toContain('Boulez')
-  })
-})
-
-describe('the listening companion, a note short', () => {
-  it('asks once more for a work answered with fewer notes than tracks, and repairs notes kept short before', async () => {
-    let n = 0
-    const c = fakeCurator({
-      themes: () => themes(['A', 'B', 'C']),
-      programme: () => programme('Colour', FRENCH),
-      // The first answer leaves the last movement out; the second is whole.
-      companion: (payload) => ({ works: payload.works.map((w: { key: string; tracks: string[] }) => ({ key: w.key, movements: w.tracks.slice(0, n++ === 0 ? -1 : undefined).map((t) => `note on ${t}`) })), promptVersion: 'companion@test' }),
-    })
-    const j = journey(c.client)
-    const p = await j.choose((await j.ensureWeek()).optionIds[0])
-    const [first] = p.sections.flatMap((s) => s.items)
-    const r = await repo.recordings.require(first.recordingId)
-    const names = ['I. De l’aube', 'II. Jeux de vagues', 'III. Dialogue']
-    await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: [], trackIds: ['t1', 't2', 't3'], trackUris: ['spotify:track:t1', 'spotify:track:t2', 'spotify:track:t3'], trackNames: names, confidence: 'strong', matchedAt: 'x' } })
-    await j.companion(p.id)
-    expect(c.count('companion')).toBe(2)
-    expect(((await repo.marks.get(`companion:${first.recordingId}`))?.value as { movements: string[] }).movements).toHaveLength(3)
-
-    // Notes kept short by an earlier version, unchecked: written again, once.
-    await repo.marks.put({ id: `companion:${first.recordingId}`, at: 'x', value: { movements: ['a', 'b'], tracks: names.join('\u241e') } })
-    const j2 = journey(c.client)
-    await j2.companion(p.id)
-    expect(c.count('companion')).toBe(3)
-    expect(((await repo.marks.get(`companion:${first.recordingId}`))?.value as { movements: string[] }).movements).toHaveLength(3)
-  })
-})
-
-describe('the listening companion, still a note short', () => {
-  it('keeps no notes rather than notes under the wrong movements, and doesn’t ask a third time', async () => {
-    const c = fakeCurator({
-      themes: () => themes(['A', 'B', 'C']),
-      programme: () => programme('Colour', FRENCH),
-      // Always the middle movement left out: "on I", "on III" — the second note would sit under II.
-      companion: (payload) => ({ works: payload.works.map((w: { key: string; tracks: string[] }) => ({ key: w.key, movements: w.tracks.filter((_, i) => i !== 1).map((t) => `note on ${t}`) })), promptVersion: 'companion@test' }),
-    })
-    const j = journey(c.client)
-    const p = await j.choose((await j.ensureWeek()).optionIds[0])
-    const [first] = p.sections.flatMap((s) => s.items)
-    const r = await repo.recordings.require(first.recordingId)
-    await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: [], trackIds: ['t1', 't2', 't3'], trackUris: ['spotify:track:t1', 'spotify:track:t2', 'spotify:track:t3'], trackNames: ['I', 'II', 'III'], confidence: 'strong', matchedAt: 'x' } })
-    await j.companion(p.id)
-    expect(c.count('companion')).toBe(2)
-    expect((await repo.marks.get(`companion:${first.recordingId}`))?.value).toMatchObject({ movements: [], counted: true })
-    await journey(c.client).companion(p.id)
-    expect(c.count('companion')).toBe(2)
+    expect(c.calls.filter((x) => x.op === 'companion')[2].payload.works[0].recording).toBe(creditLine(first.proposed))
   })
 })
 
@@ -569,21 +555,43 @@ describe('on-request extras are cached', () => {
     expect(cmp.standInNote).toBe('Ansermet hears the sea as a dancer would.')
   })
 
-  it('replaces a stand-in Spotify couldn’t match either, up to three in all (28 November 2026)', async () => {
+  it('replaces a stand-in Spotify couldn’t match either from the ranked list, then a fresh one, up to ten in all', async () => {
+    let n = 0
+    const rec = (k: number) => ({ conductor: `Conductor ${k}`, orchestra: 'Orchestre de la Suisse Romande', soloists: [], character: 'pointed', framing: `Line ${k}.` })
     const c = fakeCurator({
       themes: () => themes(['A', 'B', 'C']),
       programme: () => programme('Colour', FRENCH),
-      compare: () => ({ framing: 'One that plays.', whyBoth: '', current: { character: 'lucid' }, other: { conductor: 'Ernest Ansermet', orchestra: 'Orchestre de la Suisse Romande', soloists: [], character: 'pointed' }, promptVersion: 'x' }),
+      compare: () => {
+        const base = n
+        n += 5
+        return { framing: `Line ${base + 1}.`, whyBoth: '', current: { character: 'lucid' }, other: rec(base + 1), alternatives: [2, 3, 4, 5].map((k) => rec(base + k)), promptVersion: 'x' }
+      },
     })
     const j = journey(c.client)
     const p = await j.choose((await j.ensureWeek()).optionIds[0])
     const id = p.sections[0].items[0].id
-    expect((await j.compare(p.id, id, { mustBeOnSpotify: true })).standInTries).toBeUndefined()
-    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(2)
-    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(3)
-    // The third was the last: asked again, the work keeps it.
-    expect((await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })).standInTries).toBe(3)
-    expect(c.count('compare')).toBe(3)
+    const first = await j.compare(p.id, id, { mustBeOnSpotify: true })
+    expect(first.perspectives[1].proposed.conductor).toBe('Conductor 1')
+    // The next four come off the ranked list, in order, with no call; each with its own line.
+    for (const k of [2, 3, 4, 5]) {
+      const next = await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })
+      expect(next.perspectives[1].proposed.conductor).toBe(`Conductor ${k}`)
+      expect(next.standInNote).toBe(`Line ${k}.`)
+      expect(next.standInTries).toBe(k)
+    }
+    expect(c.count('compare')).toBe(1)
+    // The list used up: a fresh one, told every stand-in tried.
+    const sixth = await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })
+    expect(sixth.perspectives[1].proposed.conductor).toBe('Conductor 6')
+    expect(c.count('compare')).toBe(2)
+    const heard = c.calls.filter((x) => x.op === 'compare')[1].payload.alreadyHeard.map((h: { conductor?: string }) => h.conductor)
+    expect(heard).toEqual(expect.arrayContaining(['Conductor 1', 'Conductor 2', 'Conductor 3', 'Conductor 4', 'Conductor 5']))
+    for (let k = 7; k <= 10; k++) await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })
+    // The tenth was the last: asked again, the work keeps it.
+    const last = await j.compare(p.id, id, { mustBeOnSpotify: true, replace: true })
+    expect(last.standInTries).toBe(10)
+    expect(last.perspectives[1].proposed.conductor).toBe('Conductor 10')
+    expect(c.count('compare')).toBe(2)
   })
 })
 

@@ -278,21 +278,24 @@ export async function undoReject(repo: Repo, undo: RejectUndo): Promise<void> {
   for (const c of since) await repo.comparisons.delete(c.id)
 }
 
-/** One recording of a work that Spotify actually has, for the curator to choose from. */
+/** One recording of a work that Spotify actually has: for the listener to see, never for the curator (Developer Policy III.14). */
 export interface SpotifyCandidate {
   album: string
   /** The work as Spotify names it, without the movement: "Cello Concerto No. 1, Op. 29". */
   title?: string
-  /** For a link to the album; left out of what the curator is sent. */
+  /** For a link to the album. */
   albumId?: string
   year?: string
   artists: string[]
 }
 
 /**
- * Real recordings of this work on Spotify, grouped by album. When the
- * curator's choice isn't there, the replacement is picked from this list,
- * so it is grounded in what exists rather than remembered.
+ * Real recordings of this work on Spotify, grouped by album: shown on a
+ * concert's page, and asked for one before a stand-in is chosen, to know
+ * whether Spotify has the work at all. Until 10 December 2026 the curator
+ * chose stand-ins from this list; it no longer sees it, since Spotify's
+ * Developer Policy (III.14, from 7 January 2027) forbids putting Spotify
+ * Content into an AI model.
  */
 export async function spotifyCandidates(spotify: SpotifyClient, p: ProposedRecording, max = 8): Promise<SpotifyCandidate[]> {
   // The surname, as every other Spotify query leads with it (searchQueries): the last
