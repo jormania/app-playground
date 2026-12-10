@@ -2138,11 +2138,11 @@ mirror (above), built, audited, and fixed after the audit.
 - **A sitting for tonight, expanded (10 December 2026, the owner's ask).** The card now offers starting points (four
   moods, and from the listener's own record: the latest work still waiting, a composer loved in the last fortnight, a
   concert they're going to within the week; `journey.sittingStarts`), a shape for the evening (free, a concert, one
-  great work, one composer young and old, one work two ways) and four lengths (45 minutes, an hour, two hours, a whole
-  evening; `domain/sittings.ts`, `Sitting.minutes`, with `hours` kept for older records). The curator first pitches
-  three evenings (`evenings@2026-12-10.1`, Haiku: a title, a line and a shape each); the one chosen is written under
+  great work, one composer young and old, one work two ways) and three lengths (45 minutes, an hour, two hours — "a whole
+  evening" was offered and taken out the same day; `domain/sittings.ts`, `Sitting.minutes`, with `hours` kept for older records). The curator first pitches
+  three evenings (`evenings@2026-12-10.2`, Haiku: a title, a line and a shape each); the one chosen is written under
   its title (`sitting.chosen`), or one is made straight away. "One work, two ways" turns pairs on for that evening.
-  A sitting's programme ends on a closing note (`closingNote`, `programme@2026-12-10.1`; dropped from any other
+  A sitting's programme ends on a closing note (`closingNote`, `programme@2026-12-10.2`; dropped from any other
   programme), and its running order takes a start time ("Begins at", kept on the device): each work gets its clock
   time from the recordings' lengths, and a concert-shaped evening an interval of 20 minutes before its last part,
   in the running order and on the page.
@@ -2150,3 +2150,5 @@ mirror (above), built, audited, and fixed after the audit.
   album and tracks again by the ids held, once its details are more than 30 days old (`refreshedAt`), 40 a start,
   after the background sweep; an album or track Spotify no longer has drops the details and the recording is looked
   for afresh. Albums no recording points at are let go. Developer Terms IV.3.
+  The card names each of its rows (Start from, The shape of the evening, How long you have, Where it stands, Ask the
+  curator, Three evenings) and says under each way of asking what it does.

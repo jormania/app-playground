@@ -9,7 +9,6 @@ export const SITTING_LENGTHS: { minutes: SittingMinutes; label: string }[] = [
   { minutes: 45, label: 'about 45 minutes' },
   { minutes: 60, label: 'about an hour' },
   { minutes: 120, label: 'about two hours' },
-  { minutes: 180, label: 'a whole evening' },
 ]
 
 export const SITTING_SHAPES: { shape: SittingShape; label: string; line: string }[] = [
@@ -25,7 +24,7 @@ export function sittingMinutes(s: Pick<Sitting, 'hours' | 'minutes'>): SittingMi
   return s.minutes ?? (s.hours === 1 ? 60 : 120)
 }
 
-/** "about an hour", "a whole evening". */
+/** "about 45 minutes", "about an hour", "about two hours". */
 export function sittingLengthWords(s: Pick<Sitting, 'hours' | 'minutes'>): string {
   const m = sittingMinutes(s)
   return SITTING_LENGTHS.find((l) => l.minutes === m)?.label ?? 'about an hour'
@@ -36,7 +35,7 @@ export const hoursOf = (m: SittingMinutes): 1 | 2 => (m <= 60 ? 1 : 2)
 
 /** How many works an evening of this length holds at most. */
 export function sittingMaxWorks(m: SittingMinutes): number {
-  return m <= 45 ? 3 : m <= 60 ? 4 : m <= 120 ? 6 : 8
+  return m <= 45 ? 3 : m <= 60 ? 4 : 6
 }
 
 /** The interval in a concert-shaped evening, as a hall gives it. */

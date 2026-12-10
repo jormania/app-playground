@@ -53,7 +53,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   const minutes: SittingMinutes = SITTING_LENGTHS.some((l) => String(l.minutes) === minutesKept) ? Number(minutesKept) as SittingMinutes : 60
   const shape: SittingShape = SITTING_SHAPES.some((x) => x.shape === shapeKept) ? shapeKept as SittingShape : 'free'
   const ideas: EveningIdea[] = (() => { try { return ideasKept ? JSON.parse(ideasKept) as EveningIdea[] : [] } catch { return [] } })()
-  const setRequest = (v: string) => { setRequestKept(v); clearIdeas() }
+  const setRequest = (v: string) => { setRequestKept(v.slice(0, MAX_ASK)); clearIdeas() }
   const setMinutes = (m: SittingMinutes) => { setMinutesKept(String(m)); clearIdeas() }
   const setShape = (x: SittingShape) => { setShapeKept(x); clearIdeas() }
   // With a thread this week the evening may sit beside its theme, or stand on its own: what you ask for decides, so own is the default.
@@ -110,10 +110,8 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   const body = (
     <>
       <p className={s.quiet}>
-        One evening, not seven? Say what you’d like, or start from one of these; choose how long you have and how the evening is built. The curator pitches three evenings and writes the one you choose.{' '}
-        {joinsThread
-          ? (beside ? 'It joins this week’s thread, with nothing you’ve already been given.' : 'It stands in the week’s timeline as an evening of its own, outside the theme.')
-          : 'It becomes this week’s programme and begins its thread.'}
+        One evening, not seven? Say what you’d like, or start from one of these, then choose how the evening is built and how long you have.
+        {!joinsThread && ' It becomes this week’s programme and begins its thread.'}
       </p>
       {/* A form, so Enter asks for three evenings: one line, one request. */}
       <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!held && curatorReady) void pitch() }}>
@@ -144,6 +142,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
             </button>
           ))}
         </div>
+        {joinsThread && <p className={`${s.groupLabel} ${s.sittingLabel}`}>Where it stands</p>}
         {joinsThread && (
           <div className={s.chipRow} role="radiogroup" aria-label="How it relates to this week">
             {([false, true] as const).map((b) => (
@@ -153,22 +152,38 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
             ))}
           </div>
         )}
-        <button type="submit" className={s.outlineButton} disabled={held || !curatorReady}>
-          {making === 'ideas' ? 'The curator is pitching three…' : ideas.length ? 'Three other evenings' : 'Suggest three evenings'}
-        </button>
-        <p className={s.faint}>
-          <button type="button" className={s.textButton} onClick={() => void make()} disabled={held || !curatorReady}>
-            {making === 'straight' ? 'The curator is building it…' : 'Or make one straight away'}
+        {joinsThread && (
+          <p className={s.faint}>{beside ? 'It joins this week’s thread, with nothing you’ve already been given.' : 'It stands in the week’s timeline as an evening of its own, outside the theme.'}</p>
+        )}
+
+        {/* The two ways to ask, each with a line saying what it does: the choices above go with either. */}
+        <p className={`${s.groupLabel} ${s.sittingLabel}`}>Ask the curator</p>
+        <div className={s.sittingAction}>
+          <button type="submit" className={s.outlineButton} disabled={held || !curatorReady}>
+            {making === 'ideas' ? 'The curator is pitching three…' : ideas.length ? 'Three other evenings' : 'Suggest three evenings'}
           </button>
-        </p>
+          <p className={s.faint}>
+            {ideas.length
+              ? 'Sets the three below aside and pitches three new ones from your choices.'
+              : 'Three evenings from your choices, each a title and a line. Nothing is written until you pick one.'}
+          </p>
+        </div>
+        <div className={s.sittingAction}>
+          <button type="button" className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void make()} disabled={held || !curatorReady}>
+            {making === 'straight' ? 'The curator is building it…' : 'Make one straight away'}
+          </button>
+          <p className={s.faint}>Skips the three: the curator writes one evening from your choices, and its programme opens when it’s ready.</p>
+        </div>
       </form>
+      {ideas.length > 0 && <p className={`${s.groupLabel} ${s.sittingLabel}`}>Three evenings</p>}
+      {ideas.length > 0 && <p className={s.faint}>Pick one: the curator writes its full programme, which opens when it’s ready.</p>}
       {ideas.length > 0 && (
         <ul className={s.entries} aria-label="Three evenings">
           {ideas.map((idea) => (
             <li key={idea.title} className={s.entry}>
               <h4 className={s.nextOption}>{idea.title}</h4>
               <p className={s.quiet}>{idea.line}</p>
-              <p className={s.faint}>{shapeLabel(idea.shape)}</p>
+              <p className={s.faint}>Shape: {shapeLabel(idea.shape)}</p>
               <div className={s.actions}>
                 <button type="button" className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void make(idea)} disabled={held || !curatorReady}>
                   {making === idea.title ? 'The curator is building it…' : 'Make this evening'}

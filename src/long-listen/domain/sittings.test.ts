@@ -7,12 +7,12 @@ describe('a sitting’s length', () => {
   it('reads an older sitting by its hours, a newer by its minutes', () => {
     expect(sittingMinutes({ hours: 1 })).toBe(60)
     expect(sittingMinutes({ hours: 2 })).toBe(120)
-    expect(sittingMinutes({ hours: 2, minutes: 180 })).toBe(180)
+    expect(sittingMinutes({ hours: 2, minutes: 45 })).toBe(45)
     expect(sittingLengthWords({ hours: 1, minutes: 45 })).toBe('about 45 minutes')
-    expect(sittingLengthWords({ hours: 2, minutes: 180 })).toBe('a whole evening')
+    expect(sittingLengthWords({ hours: 2, minutes: 120 })).toBe('about two hours')
   })
   it('holds fewer works the shorter it is', () => {
-    expect([45, 60, 120, 180].map((m) => sittingMaxWorks(m as 45))).toEqual([3, 4, 6, 8])
+    expect([45, 60, 120].map((m) => sittingMaxWorks(m as 45))).toEqual([3, 4, 6])
   })
 })
 
