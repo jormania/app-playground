@@ -56,7 +56,7 @@ Anything under **`## Proposed`** is the agent's own idea and will not be worked
 until a human moves it up into the main list. That move is the whole approval
 ritual: cut the block, paste it above, change `proposed` to `open`.
 
-## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `open` — **bug**
+## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
 Approved 2026-12-05 and put at the top.
 

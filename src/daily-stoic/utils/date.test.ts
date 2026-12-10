@@ -80,6 +80,51 @@ describe('Daily Stoic Date Utilities', () => {
       const today = new Date(2026, 1, 1); // Feb 1, 2026
       expect(getCycleDay('', today)).toBe(getDayOfYear(today));
     });
+
+    // P-007: the count used to subtract two local midnights in milliseconds and
+    // floor, so a span crossing the spring clock change (23 hours short of
+    // whole days) lost a day: Sunday 2027-03-28 and Monday 2027-03-29 both got
+    // 147, and Monday's save overwrote Sunday's. The suite runs in
+    // Europe/Bucharest (npm test sets TZ), where these are the real changes.
+    describe('across the clock changes (P-007)', () => {
+      const winterStart = '2026-11-02'; // a Monday, in winter time
+
+      it('gives the Sunday and Monday either side of spring-forward different numbers', () => {
+        expect(getCycleDay(winterStart, new Date(2027, 2, 27))).toBe(146);
+        expect(getCycleDay(winterStart, new Date(2027, 2, 28))).toBe(147);
+        expect(getCycleDay(winterStart, new Date(2027, 2, 29))).toBe(148);
+        expect(getCycleDay(winterStart, new Date(2027, 2, 29, 0, 30))).toBe(148);
+      });
+
+      it('keeps the 7-day weeks starting on Monday through the summer', () => {
+        const monday = getCycleDay(winterStart, new Date(2027, 2, 29));
+        expect(getCycleInfo(monday).dayOfWeek).toBe(1);
+      });
+
+      it('skips no number when the clocks go back in October', () => {
+        const summerStart = '2026-07-13';
+        expect(getCycleDay(summerStart, new Date(2026, 9, 24))).toBe(104);
+        expect(getCycleDay(summerStart, new Date(2026, 9, 25))).toBe(105);
+        expect(getCycleDay(summerStart, new Date(2026, 9, 26))).toBe(106);
+        expect(getCycleDay(summerStart, new Date(2026, 9, 26, 23, 59))).toBe(106);
+      });
+
+      it('round-trips through cycleDayToDateStr on every day of a year that crosses both changes', () => {
+        for (let i = 0; i < 400; i++) {
+          const today = new Date(2026, 10, 2 + i);
+          const n = getCycleDay(winterStart, today);
+          expect(n).toBe(i + 1);
+          expect(cycleDayToDateStr(n, winterStart, today)).toBe(
+            `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+          );
+        }
+      });
+
+      it('numbers the no-start-date fallback straight through spring-forward, even just after midnight', () => {
+        expect(getCycleDay('', new Date(2027, 2, 28, 23, 59))).toBe(87);
+        expect(getCycleDay('', new Date(2027, 2, 29, 0, 30))).toBe(88);
+      });
+    });
   });
 
   describe('cycleDayToDateStr', () => {
