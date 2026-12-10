@@ -57,6 +57,25 @@ Steering is by deletion: remove an item from the main list to stop it before a
 morning takes it, or revert its PR afterwards. The Proposed section at the end
 of this file is kept but stays empty.
 
+## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
+
+Moved to the top 2026-12-10: a test that fails at random can fail any run's gates and throw good work away.
+
+**Impact:** none visible. A red full suite stops the workflow's independent check, so a
+flake here can hold back a night's otherwise green auto-merge.
+
+**Fails when:** `npm test -- --run` over the whole repo, under load. Seen on 2026-12-09:
+`src/keypath/app/Shell.test.tsx:97` failed once in the full suite, then passed 3/3 alone and
+in a full rerun. The failure message was not kept, so the cause is unconfirmed. Two likely
+suspects: `waitFor`'s default 1 s timeout expiring while the four engagement-log writes
+(`profile_created`, `session_start`, `session_end`, `session_start`) are still landing, or
+the hide/show pair firing back to back so that `session_end` and the second `session_start`
+are written out of order. Reproduce first, e.g. a loop of full runs or
+`npm test -- --run src/keypath --sequence.shuffle`, and keep the message. Then fix the test,
+not the timeout (await the `session_end` write before showing again), unless the order
+really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
+otherwise. Sibling of R-057, the same file's other flake.
+
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
 Approved 2026-12-05 and put at the top.
@@ -3139,22 +3158,6 @@ is about keeping that gate on a supported compiler.
 the lint gate on an unsupported pair. Unblock by setting this back to `open`
 once a `typescript-eslint` release covers 7.x, and bump the two together.
 
-## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
-
-**Impact:** none visible. A red full suite stops the workflow's independent check, so a
-flake here can hold back a night's otherwise green auto-merge.
-
-**Fails when:** `npm test -- --run` over the whole repo, under load. Seen on 2026-12-09:
-`src/keypath/app/Shell.test.tsx:97` failed once in the full suite, then passed 3/3 alone and
-in a full rerun. The failure message was not kept, so the cause is unconfirmed. Two likely
-suspects: `waitFor`'s default 1 s timeout expiring while the four engagement-log writes
-(`profile_created`, `session_start`, `session_end`, `session_start`) are still landing, or
-the hide/show pair firing back to back so that `session_end` and the second `session_start`
-are written out of order. Reproduce first, e.g. a loop of full runs or
-`npm test -- --run src/keypath --sequence.shuffle`, and keep the message. Then fix the test,
-not the timeout (await the `session_end` write before showing again), unless the order
-really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
-otherwise. Sibling of R-057, the same file's other flake.
 ---
 
 ## Proposed
