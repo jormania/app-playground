@@ -14,6 +14,7 @@ import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, 
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
 import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
+import { SpotifyMark } from '../components/SpotifyMark'
 import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
@@ -369,7 +370,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         aside={<button type="button" className={`${s.textButton} ${s.quietButton} ${focus ? s.focusOn : ''}`} aria-pressed={focus} onClick={toggleFocus} title={focus ? 'Back to the notes, questions and everything else' : 'Only the music: the movements and what to listen for; while it plays, the movement sounding'}>{focus ? 'Show everything' : 'Just the music'}</button>}
       />
       {/* The album at the top, as a programme booklet shows its cover (roadmap 2); not in Just the music. */}
-      {sp?.imageUrl && !focus && <img className={s.listenCover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={96} height={96} />}
+      {/* With Spotify's icon, linking back to the album (Developer Policy II.4; components/SpotifyMark.tsx). */}
+      {sp?.imageUrl && !focus && (
+        <div className={s.listenCoverRow}>
+          <img className={s.listenCover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={96} height={96} />
+          <SpotifyMark albumId={sp.albumId} />
+        </div>
+      )}
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop}`}><ComposerLink name={item.proposed.composer} /></p>
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}

@@ -25,8 +25,9 @@ import { setAsideProgrammes } from '../domain/library'
  *                      said, in the row's columns
  *   Listening threads  one page per theme: how it landed, open questions,
  *                      where it could go next
- *   Works & recordings one row per recording met: who plays it, a Spotify
- *                      link, where it stands, the reaction, the notes
+ *   Works & recordings one row per recording met: who plays it, where it
+ *                      stands, the reaction, the notes (its Spotify column
+ *                      is left empty since 10 December 2026)
  *   Musical taste      one page, rewritten from the taste observations
  *
  * Nothing internal crosses: no ids, prompt versions or match confidences.
@@ -784,13 +785,14 @@ export function threadProps(t: Theme, explorations: ThemeExploration[]) {
 export function recordingProps(proposed: Programme['sections'][number]['items'][number]['proposed'], r: Recording | undefined, programme: Programme, events: ListeningEvent[], feedback: Feedback[], role?: string) {
   const rid = r?.id ?? ''
   const fb = latestFeedback(feedback, rid)
-  // Only a confirmed recording gets a link: a near miss waiting for the listener is not a fact yet.
-  const link = r?.verification === 'verified' && r.spotify?.trackIds[0] ? `https://open.spotify.com/track/${r.spotify.trackIds[0]}` : null
   return {
     Name: titleProp(`${proposed.composer} — ${proposed.work}`),
     Composer: textProp(proposed.composer),
     Performers: textProp(creditLine(proposed)),
-    Spotify: { url: link },
+    // No longer written, and cleared where it was (10 December 2026): a Spotify track id is Spotify Content, and
+    // Spotify's Developer Policy (III.9) forbids passing it to another service. The column stays, so an existing
+    // notebook still checks out; the app links to Spotify itself.
+    Spotify: { url: null },
     Listening: selectProp(STATE_LABEL[listeningState(events, rid)]),
     Reaction: selectProp(reactionLabel(fb.reaction)),
     Notes: textProp(fb.notes.join(' / ')),

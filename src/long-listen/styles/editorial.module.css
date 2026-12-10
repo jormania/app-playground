@@ -934,7 +934,8 @@
   width: 92px;
   height: 92px;
   flex: none;
-  border-radius: 2px;
+  /* 4px: Spotify's guidelines round cover art at 4px on small screens (10 December 2026). */
+  border-radius: 4px;
   object-fit: cover;
   background: var(--color-surface-2);
   box-shadow: var(--shadow-sm);
@@ -4202,7 +4203,8 @@
   width: 96px;
   height: 96px;
   margin: var(--space-xs) 0 var(--space-sm);
-  border-radius: 2px;
+  /* 4px: Spotify's guidelines round cover art at 4px on small screens (10 December 2026). */
+  border-radius: 4px;
   object-fit: cover;
   background: var(--color-surface-2);
   box-shadow: var(--shadow-sm);
@@ -4272,4 +4274,45 @@
 .moveSteps {
   flex-wrap: wrap;
   max-width: 100%;
+}
+
+/* Spotify's icon by what came from Spotify (components/SpotifyMark.tsx): its own file, white or black by
+   theme (palette.css, --spotify-mark), 21px, the smallest Spotify allows. Never recoloured or reshaped. */
+.spotifyMark {
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  vertical-align: middle;
+  background: var(--spotify-mark) center / contain no-repeat;
+}
+
+.spotifyMarkLink {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+/* The listening view's cover with the icon beside it, at its foot. */
+.listenCoverRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0 var(--space-sm);
+}
+
+.listenCoverRow .listenCover {
+  margin: 0;
+}
+
+/* The programme's album line ends in the icon, at the album text's top. */
+.albumMark {
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+/* Spotify's icon heading its own list of recordings (screens/Concerts.tsx). */
+.markItem {
+  list-style: none;
+  margin-left: -1.1em;
 }

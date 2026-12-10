@@ -6,6 +6,7 @@ import { listeningState } from '../domain/listening'
 import { feedbackOnAny, heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } from './continuity'
 import { DEFAULT_TIME_ZONE, isoDateIn, weekFromKey } from '../domain/week'
 import type { Season } from '../domain/season'
+import { ownListeningOf } from './ownListening'
 
 /**
  * What the curator reads to write a season in review: only that season's
@@ -23,7 +24,7 @@ export async function seasonContext(
   const inSeason = new Set(s.weekKeys.filter((k) => k <= now))
   const [weeks, programmes, explorations, themes, options, events, feedback, concerts, taste, prefs, comparisons] = await Promise.all([
     repo.weeks.all(), repo.programmes.all(), repo.explorations.all(), repo.themes.all(), repo.options.all(),
-    repo.events.all(), repo.feedback.all(), repo.concerts.all(), repo.taste(), repo.preferences(), repo.comparisons.all(),
+    ownListeningOf(repo), repo.feedback.all(), repo.concerts.all(), repo.taste(), repo.preferences(), repo.comparisons.all(),
   ])
   // A work heard through a stand-in was heard: its listening and reactions sit under the stand-in.
   const standIns = standInsOf(comparisons)

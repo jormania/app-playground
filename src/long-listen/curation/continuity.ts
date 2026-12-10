@@ -5,6 +5,7 @@ import { latestFeedback, listeningState, timesHeard } from '../domain/listening'
 import { heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { sinceWords } from '../domain/week'
 import type { Repo } from '../store/repo'
+import { ownListeningOf } from './ownListening'
 
 /**
  * A theme's memory, condensed for the curator.
@@ -139,5 +140,6 @@ export async function threadDigest(repo: Repo, themeId: string, nowWeek: WeekKey
   const theme = await repo.themes.require(themeId)
   const explorations = await repo.explorations.many(theme.explorationIds)
   const programmes = new Map((await repo.programmes.many(explorations.flatMap((e) => [e.programmeId, ...(e.extraProgrammeIds ?? [])]))).map((p) => [p.id, p]))
-  return digestThread(theme, explorations, programmes, await repo.events.all(), await repo.feedback.all(), nowWeek, await repo.comparisons.all())
+  // The listener's own listening only: nothing from Spotify goes to the curator (curation/ownListening.ts).
+  return digestThread(theme, explorations, programmes, await ownListeningOf(repo), await repo.feedback.all(), nowWeek, await repo.comparisons.all())
 }
