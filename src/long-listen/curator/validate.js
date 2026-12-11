@@ -329,11 +329,13 @@ export function validateProgramme(out, { covered = [], returning = false, prefer
  * than four sections (later ones fold into the fourth); and no more works than
  * the week holds, plus two.
  */
-export function enforceVariety(value, preferences = {}, { maxWorks, form } = {}) {
+export function enforceVariety(value, preferences = {}, { maxWorks, form, evening = false } = {}) {
   const seen = new Set()
   const perComposer = new Map()
-  // Two composers in dialogue: several works by each is the point.
-  const cap = Number(preferences.breadth ?? 3) > 1 && form !== 'dialogue' ? 2 : Infinity
+  // Two composers in dialogue: several works by each is the point. Two works a composer is a week's rule:
+  // an evening is asked for in the listener's words, and "an hour of Jóhannsson" is one composer all evening
+  // (11 December 2026: cut to two short works, nine minutes of an hour asked for).
+  const cap = Number(preferences.breadth ?? 3) > 1 && form !== 'dialogue' && !evening ? 2 : Infinity
   const sections = value.sections
     .map((s) => ({
       ...s,

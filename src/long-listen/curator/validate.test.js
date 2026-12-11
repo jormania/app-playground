@@ -33,6 +33,18 @@ describe('shapes of a week', () => {
     expect(count(enforceVariety(value, { breadth: 3, timePerWeek: 'generous' }))).toBe(4)
     expect(count(enforceVariety(value, { breadth: 3, timePerWeek: 'generous' }, { form: 'dialogue' }))).toBe(6)
   })
+
+  it('lets an evening be one composer all evening, still within its length', () => {
+    const it = (composer, workTitle) => ({ composer, workTitle, soloists: [] })
+    const value = { sections: [
+      { role: 'start', heading: 'Two short ways in', items: [it('Jóhann Jóhannsson', 'Flight from the City'), it('Jóhann Jóhannsson', 'Melodia (Guided by Voices)')] },
+      { role: 'centre', heading: 'The machine', items: [it('Jóhann Jóhannsson', 'IBM 1401, A User’s Manual')] },
+    ] }
+    const count = (v) => v.sections.reduce((n, s) => n + s.items.length, 0)
+    expect(count(enforceVariety(value, { breadth: 3 }, { maxWorks: 4, evening: true }))).toBe(3)
+    expect(enforceVariety(value, { breadth: 3 }, { maxWorks: 4, evening: true }).sections).toHaveLength(2)
+    expect(count(enforceVariety(value, { breadth: 3 }, { maxWorks: 2, evening: true }))).toBe(2)
+  })
 })
 
 
