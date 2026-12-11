@@ -273,11 +273,12 @@ export async function sideRoomPage(call: NotionCall, notebookPageId: string, rep
 }
 
 /** The notebook's databases on this page — found, or created where missing. */
-export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string): Promise<NotionDatabases & { composers: string; concerts: string }> {
+export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string, opts: SyncOptions = {}): Promise<NotionDatabases & { composers: string; concerts: string }> {
+  const withConcerts = opts.concerts !== false
   const mark = await repo.marks.get('notion:setup')
   const cached = mark?.value as (NotionDatabases & { composers: string; concerts: string; pageId: string }) | undefined
   // A setup from before a database was added (Composers, then Concerts) is looked at again, and the new one made.
-  if (cached && cached.pageId === pageId && cached.composers && cached.concerts) return cached
+  if (cached && cached.pageId === pageId && cached.composers && (cached.concerts || !withConcerts)) return cached
   // Another notebook than the one written to: every row's state points into the old one, and with its hash
   // unchanged nothing would be written here — the new notebook would stay empty while edits went to the old.
   // Forgotten, every row (and the taste page) is written afresh into this one.
@@ -289,6 +290,7 @@ export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string):
   const d = await discover(call, pageId)
   const ids = {} as Record<DbRole, string>
   for (const role of Object.keys(DATABASES) as DbRole[]) {
+    if (role === 'concerts' && !withConcerts) { ids[role] = d.databases[role] ?? ''; continue }
     ids[role] = d.databases[role] ?? (await call<{ id: string }>({
       path: 'databases',
       method: 'POST',
@@ -618,10 +620,11 @@ export interface SyncReport { written: number }
  * the rows the first made. Across tabs too, where the browser has Web Locks.
  */
 let syncChain: Promise<unknown> = Promise.resolve()
-export function syncToNotion(call: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
+/** `concerts: false` for the side room, which keeps none: its notebook has no Concerts database. */
+export function syncToNotion(call: NotionCall, repo: Repo, pageId: string, currentWeek: string, opts: SyncOptions = {}): Promise<SyncReport> {
   const run = async (): Promise<SyncReport> => {
     const locks = (globalThis.navigator as Navigator | undefined)?.locks
-    const once = () => syncWithRepair(call, repo, pageId, currentWeek)
+    const once = () => syncWithRepair(call, repo, pageId, currentWeek, opts)
     return locks ? await locks.request('long-listen:notion-sync', once) : once()
   }
   const next = syncChain.then(run, run)
@@ -629,20 +632,22 @@ export function syncToNotion(call: NotionCall, repo: Repo, pageId: string, curre
   return next
 }
 
-async function syncWithRepair(call: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
+export interface SyncOptions { concerts?: boolean }
+
+async function syncWithRepair(call: NotionCall, repo: Repo, pageId: string, currentWeek: string, opts: SyncOptions): Promise<SyncReport> {
   try {
-    return await syncOnce(call, repo, pageId, currentWeek)
+    return await syncOnce(call, repo, pageId, currentWeek, opts)
   } catch (e) {
     // A database or the taste page deleted in Notion leaves the remembered setup
     // pointing at nothing, and every sync after would fail the same way. Look
     // for the notebook's pages again (making what is missing) and try once more.
     if (!isGone(e) || !(await repo.marks.get('notion:setup'))) throw e
     await repo.marks.delete('notion:setup')
-    return syncOnce(call, repo, pageId, currentWeek)
+    return syncOnce(call, repo, pageId, currentWeek, opts)
   }
 }
 
-async function syncOnce(unguarded: NotionCall, repo: Repo, pageId: string, currentWeek: string): Promise<SyncReport> {
+async function syncOnce(unguarded: NotionCall, repo: Repo, pageId: string, currentWeek: string, opts: SyncOptions): Promise<SyncReport> {
   // A fresh start or a restore while this runs (it can take minutes): stop before the next write,
   // rather than write the journey just cleared away back into Notion.
   const generation = repo.generation
@@ -650,7 +655,7 @@ async function syncOnce(unguarded: NotionCall, repo: Repo, pageId: string, curre
     if (repo.generation !== generation) return Promise.reject(new Error('The journey changed while Notion was being updated; it will be brought up to date next time.'))
     return unguarded(req)
   }
-  const dbs = await ensureSetup(call, repo, pageId)
+  const dbs = await ensureSetup(call, repo, pageId, opts)
   const [programmes, themes, explorations, recordings, events, feedback, resources, weeks, taste, prefs, comparisons, concerts] = await Promise.all([
     repo.programmes.all(), repo.themes.all(), repo.explorations.all(), repo.recordings.all(), repo.events.all(), repo.feedback.all(), repo.resources.all(), repo.weeks.all(), repo.taste(), repo.preferences(), repo.comparisons.all(), repo.concerts.all(),
   ])
@@ -716,7 +721,7 @@ async function syncOnce(unguarded: NotionCall, repo: Repo, pageId: string, curre
     written += Number(await upsert(call, repo, `composer:${name}`, dbs.composers, composerProps(name, entries, events, feedback)))
   }
 
-  for (const c of concerts) {
+  for (const c of dbs.concerts ? concerts : []) {
     written += Number(await upsert(call, repo, `concert:${c.id}`, dbs.concerts, concertProps(c)))
   }
   // A concert removed in the app: its row goes to Notion's trash. One already gone there is done too.

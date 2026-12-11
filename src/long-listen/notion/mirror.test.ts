@@ -84,6 +84,16 @@ describe('the Notion notebook', () => {
     expect(n.calls.filter((c) => c.path === 'databases')).toHaveLength(0)
   })
 
+  it('gives the side room’s notebook no Concerts database, and makes none on the next update either', async () => {
+    const repo = await seeded()
+    const n = fakeNotion()
+    await syncToNotion(n.client, repo, 'side123', '2026-W41', { concerts: false })
+    expect(n.calls.filter((c) => c.path === 'databases').map((c) => c.body.title[0].text.content)).toEqual(['Journal', 'Listening threads', 'Works & recordings', 'Composers'])
+    n.calls.length = 0
+    await syncToNotion(n.client, repo, 'side123', '2026-W41', { concerts: false })
+    expect(n.calls.filter((c) => c.path === 'databases')).toHaveLength(0)
+  })
+
   it('writes the programme as readable pages, and skips what has not changed', async () => {
     const repo = await seeded()
     const n = fakeNotion()

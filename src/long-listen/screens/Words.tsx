@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FILTERS, allWords, crossReferences, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
 import { useKept } from '../app/kept'
 import { href } from '../app/router'
+import { currentRoom } from '../app/room'
 import { BackLink } from '../components/BackLink'
 import { Empty } from '../components/common'
 import s from '../styles/editorial.module.css'
@@ -45,7 +46,7 @@ export function WordsScreen() {
       {/* A dictionary is looked things up in: the way back to where you were reading. */}
       <BackLink back to={href({ name: 'week' })} label="This week" />
       <p className={s.eyebrow}>Words</p>
-      <h1 className={s.title}>The words of the orchestra</h1>
+      <h1 className={s.title}>{currentRoom() === 'side' ? 'The words of the music' : 'The words of the orchestra'}</h1>
       <p className={s.dek}>Forms, instruments, markings and the rest: what each means, and how to hear it.</p>
       <p className={s.faint}>The words marked like <span className={s.wordsSample}>this</span> are the ones underlined in the curator’s notes.</p>
 
