@@ -169,7 +169,8 @@ three and **they were built the same day** (`LONG_LISTEN.md` §33).
 
 ## The side room
 
-Talked through on 11 December 2026 and parked here; nothing is built. A second, walled-off line inside the app for
+Talked through on 11 December 2026 and parked here; nothing is built. The owner wants all of it: evenings, the
+switch and weekly directions (items 32 to 36). A second, walled-off line inside the app for
 composed music that lives outside the concert hall, so the owner can go there from time to time without the
 orchestral journal learning from it. Evenings off the record (`LONG_LISTEN.md`, "Evenings off the record") are its
 precursor: they keep such an evening from the curator, and the side room would give it somewhere to teach instead.
@@ -184,19 +185,53 @@ the new matcher they would need.
 orchestra or ensemble, Pärt, Glass, Reich and Górecki included, and Richter's or Jóhannsson's concert works with them.
 The side room takes music made for a recording or a film, or where electronics are part of the writing. Each
 curator is told the works the other has programmed (works only, no taste), so neither hands back the other's.
+The border cases stay in the journal, the owner's call on 11 December 2026: Julia Wolfe's *Anthracite Fields*,
+Anna Thorvaldsdottir's *Aeriality*, Pärt, Górecki, and Richter's *Recomposed: Vivaldi* too. They can be picked up
+there in time.
 
 **The wall is one-way**, like `src/ds/`'s boundary. The side-room curator may read the orchestral taste profile for
 orientation; the journal's curator never reads the side room's.
 
+**Two lines in parallel, the owner's call (11 December 2026).** The journal and the side room run side by side, each
+with its own week count: the journal is at week 10, and the side room's first weekly programme would be its week 1.
+A programme can be going in each in the same calendar week (both Monday to Sunday in Bucharest), and moving
+between them changes nothing in the other. Everything that belongs to a week is kept per line: the three directions,
+the check-in and sketches, the wish for next week, the threads, the taste profile. Concerts and *Live in Bucharest*
+stay with the journal. The side room uses exactly the same screens and presentation; only its colours differ, with a
+small SVG mark beside *The Long Listen* in the masthead. The name doesn't change. The colour scheme and the mark are
+how you tell where you are.
+
 | # | Item | Why it matters | Effort |
 |---|------|----------------|--------|
-| 32 | **Side-room evenings** — each programme is on a line (journal or side room); side-room evenings are asked for like sittings, with no weekly directions or threads. A second taste profile with its own facets (texture, instrumentation, the role of electronics, pace and space, label or scene), the side-room brief below, and feedback routed by line. An evening off the record can be moved in, and what was said of it then teaches the side profile | The core: another kind of music, learnt separately | M–L |
+| 32 | **Side-room evenings** — each programme is on a line (journal or side room); side-room evenings are asked for like sittings. A second taste profile with its own facets (texture, instrumentation, the role of electronics, pace and space, label or scene), the side-room brief below, and feedback routed by line. An evening off the record can be moved in, and what was said of it then teaches the side profile | The core: another kind of music, learnt separately | M–L |
 | 33 | **The album as the work** — a matcher mode where a work is a whole album (Frahm's *Spaces*, Richter's *Sleep*), with tracks for movements and no catalogue or soloist rules; for a film score, the composer's own recording first, a re-recording or concert suite said as such | Without it the side room's music doesn't match | M |
 | 34 | **Notes about the music, not the film** — the companion writes cue by cue about what the strings, piano or electronics do; a scene only when the music can't be explained without it, never a plot turn | Film-music writing drifts into retelling the film, spoilers included | S |
-| 35 | **The side room everywhere, kept apart** — a mark and an *Other music* section in the Journal, the Library and the Notebook, or a switch at the masthead that turns the app into the side room in its own accent; a `Line` property in the Notion mirror. The season in review stays orchestral | Where it lives must always be visible | M |
-| 36 | **Weekly directions in the side room** — only if the owner wants them every few weeks rather than once in a while | Keeps the first version small | M |
+| 35 | **The switch** — one control by the masthead turns the whole app into the side room and back: This week, Journal, Library, Threads and Notebook all show that line's own, in the same layout. The side room has its own palette (light and dark, tokens in `styles/palette.css` under a `data-line` attribute) and a small SVG mark beside the title; the name stays *The Long Listen*. The choice is remembered on the device; a link to a side-room page opens in the side room. A `Line` property in the Notion mirror. The season in review stays the journal's for now | Where you are must always be visible, by colour and mark, never by a heading to read | M |
+| 36 | **Weekly directions in the side room** — its own three a week, threads, check-in and sketches, with its own week count starting at 1, in parallel with the journal's | The side room as a journal of its own, not only evenings | M |
 
-Order: 32 and 33 together, then 34 and 35; 36 waits. The border rule needs more thought than the code.
+Order: 32 and 33 together, then 34 and 35, then 36. The border rule needs more thought than the code.
+
+**Calibration list, for testing only.** These works are not for the prompt, not a programme and not paths to take.
+They test whether the brief draws the border well. When the side room is built, a side-room profile in `npm run
+check:curation` hands them to the curator to sort into side room, journal or neither, and compares its answers
+with these. The same check watches for narrowing: if the side room's programmes keep drawing on this list, or on the
+same dozen composers, the brief is anchoring and needs rewording.
+
+- *Side room, film scores:* Jóhannsson, *Arrival*; Guðnadóttir, *Chernobyl*; Mica Levi, *Under the Skin*; Jonny
+  Greenwood, *There Will Be Blood* and *Phantom Thread*; Takemitsu, *Woman in the Dunes* and *Ran*.
+- *Side room, ambient:* Eno, *Music for Airports*; Budd and Eno, *The Plateaux of Mirror*; Yoshimura, *Music for Nine
+  Post Cards*; Basinski, *The Disintegration Loops*; Stars of the Lid, *And Their Refinement of the Decline*; Kali
+  Malone, *The Sacrificial Code*.
+- *Side room, post-minimal:* Richter, *The Blue Notebooks* and *Sleep*; Jóhannsson, *IBM 1401, A User's Manual*;
+  Ólafur Arnalds, *re:member*; Hauschka, *Abandoned City*; Dustin O'Halloran, *Lumiere*.
+- *Side room, electronics-tinged:* Nils Frahm, *Spaces* and *All Melody*; Tim Hecker, *Ravedeath, 1972*; Kelly Moran,
+  *Ultraviolet*; Floating Points, Pharoah Sanders and the LSO, *Promises* (at the edge); Jóhannsson, *Fordlândia*.
+- *Journal (the border cases):* Wolfe, *Anthracite Fields*; Thorvaldsdottir, *Aeriality*; Pärt; Górecki; Richter,
+  *Recomposed: Vivaldi*.
+- *Neither:* trailer-style "epic" scores and wall-to-wall orchestral underscore.
+
+The brief itself names no works. If one ever earns a place there, it is a border case given as reasoning ("a concert
+work, so it belongs to the journal"), never a positive pick.
 
 **Draft brief for the side-room curator** (in the voice of `curator/prompts.js`'s `VOICE`; to be versioned like
 the others when built):
@@ -225,6 +260,10 @@ What doesn't: trailer music, sound design, scores that are only orchestral
 wallpaper, anything made mainly to sit under something else. Fame is not the
 test either way: a famous score can belong, an obscure one can fail. When
 you're unsure, leave it out.
+
+Range across countries, decades and labels. The well-known names are the
+least of this music, not its centre: go where the listener wouldn't think
+to look, and rarely to the same composer twice in a few weeks.
 
 The border with the journal: music written to be played in a concert, by an
 orchestra or ensemble, belongs to the orchestral journal, even by composers
