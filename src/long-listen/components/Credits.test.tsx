@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { creditRows, programmeCreditRows } from './Credits'
+import { albumFacts, creditRows, programmeCreditRows } from './Credits'
 import { Traits, traitsOf } from './Traits'
 
 afterEach(cleanup)
@@ -51,5 +51,15 @@ describe('a soloist who directs (December 2026)', () => {
     expect(creditLine(pinnock)).toBe('Trevor Pinnock · The English Concert')
     // A conductor who isn't the soloist is still the conductor.
     expect(creditRows({ conductor: 'Claudio Abbado', soloists: [{ name: 'Gidon Kremer', instrument: 'violin' }] })[0]).toEqual(['conductor', 'Claudio Abbado'])
+  })
+})
+
+describe('albumFacts', () => {
+  it('says the year once when the ℗ line opens with it', () => {
+    expect(albumFacts("c. 17'", '1982', '1982 Decca Music Group Limited')).toBe("c. 17' · ℗ 1982 Decca Music Group Limited")
+  })
+  it('keeps the release year when the ℗ line differs or is missing', () => {
+    expect(albumFacts(undefined, '1996', '1990 EMI Records Ltd')).toBe('released 1996 · ℗ 1990 EMI Records Ltd')
+    expect(albumFacts("c. 30'", '2001', undefined)).toBe("c. 30' · released 2001")
   })
 })
