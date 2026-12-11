@@ -2167,3 +2167,12 @@ mirror (above), built, audited, and fixed after the audit.
   it, which could otherwise overwrite the saved wish later. Evening ideas pitched in an earlier week are no longer
   shown (they're kept with their week key). A sitting's closing note now reaches the Notion mirror, after the
   sections, in italics.
+- **Evenings off the record (11 December 2026, the owner's ask).** A sitting can be kept off the record, for music
+  outside the journal (a composer at its edge, another genre). It is chosen on the sitting card, a switch of its own
+  that starts off for every evening (never a setting), and is always an evening of its own. Nothing heard or said of
+  it reaches the curator: not the taste reading, the listening it is told of, what is still waiting, already
+  programmed, the thread digests, the starting points or the season (`domain/offRecord.ts`; `ownListeningOf` and
+  `feedbackOnRecordOf` in `curation/ownListening.ts`). The programme says so at its top, in the accent, with "Put it on
+  the record"; an evening of its own offers "Keep it off the record". Put back on, what was said is read then, as new;
+  what the curator read while it was on the record stays read. Only beside a week's programme: without one, the
+  evening would become the week's and begin its thread.

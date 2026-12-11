@@ -274,6 +274,33 @@ describe('a sitting asked for and not yet made', () => {
   }, 20000)
 })
 
+describe('an evening off the record (11 December 2026)', () => {
+  it('is a switch of its own on the card, chosen for each evening, and said on the programme it makes', async () => {
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={plain()} />)
+    const toggle = await screen.findByRole('checkbox', { name: 'Keep this evening off the record' }, { timeout: 4000 })
+    expect((toggle as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByRole('heading', { name: 'Where it stands' })).toBeTruthy()
+    await userEvent.click(toggle)
+    // Off the record is always an evening of its own: the choice of where it stands goes, and the asking says so.
+    expect(screen.queryByRole('heading', { name: 'Where it stands' })).toBeNull()
+    expect(document.body.textContent).toContain('Off the record: an evening of its own, outside this week’s theme.')
+    fireEvent.change(screen.getByLabelText('What would you like tonight?'), { target: { value: 'Jóhann Jóhannsson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Make one straight away' }))
+    await waitFor(() => expect(window.location.hash).not.toBe(`#/p/${p.id}`), { timeout: 8000 })
+    expect(await screen.findByText(/Off the record: what you say about this evening stays out of your taste profile/, {}, { timeout: 4000 })).toBeTruthy()
+    const made = (await repo.programmes.all()).find((x) => x.sitting?.request === 'Jóhann Jóhannsson')
+    expect(made?.sitting).toMatchObject({ own: true, offRecord: true })
+    // Chosen for that evening only: the next one starts on the record.
+    expect(localStorage.getItem('long-listen:kept:sitting-off-record')).toBeNull()
+    // And it can be put back on the record from its page.
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the record' }))
+    await waitFor(async () => expect((await repo.programmes.require(made!.id)).sitting?.offRecord).toBeUndefined())
+  }, 20000)
+})
+
 describe('three evenings to choose from (December 2026)', () => {
   it('pitches three in the shape and length asked for, and writes the one chosen', async () => {
     const repo = new Repo(memoryStore())

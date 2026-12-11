@@ -879,6 +879,35 @@ describe('a sitting for tonight', () => {
     expect((await repo.explorations.require(tonight.explorationId)).extraProgrammeIds).not.toContain(tonight.id)
   })
 
+  it('off the record, keeps what is said of it from the taste and the curator, until put back on it', async () => {
+    const c = fakeCurator({
+      themes: () => themes(['French colour', 'B', 'C']),
+      programme: (_p, n) => (n === 1 ? programme('French colour', FRENCH) : programme('Jóhannsson', FRENCH_AGAIN)),
+      taste: () => ({ observations: [], questions: [], promptVersion: 'x', model: 'm' }),
+    })
+    const j = journey(c.client)
+    const w = await j.ensureWeek()
+    await j.choose(w.optionIds[0])
+    // Asked beside the theme, off the record still makes it an evening of its own.
+    const tonight = await j.sitting('Jóhann Jóhannsson', 1, false, { offRecord: true })
+    expect(tonight.sitting).toMatchObject({ own: true, offRecord: true })
+    expect((await repo.explorations.require(tonight.explorationId)).extraProgrammeIds ?? []).not.toContain(tonight.id)
+    const item = tonight.sections[0].items[0]
+    await j.giveFeedback({ target: { type: 'recording', id: item.recordingId }, programmeId: tonight.id, reaction: 'loved', note: 'the organ' })
+    expect(await j.interpretPendingFeedback()).toBe(0)
+    // Nor is it in what the next programme is told (asked from the week's own programme, before more is made).
+    const weekWorks = new Set((await repo.programmes.all()).filter((p) => !p.sitting?.offRecord).flatMap((p) => p.sections.flatMap((x) => x.items.map((i) => i.proposed.work))))
+    await j.sitting('something big', 1)
+    const told = c.calls.filter((x) => x.op === 'programme').pop()!.payload
+    expect(JSON.stringify(told.recentListening ?? [])).not.toContain(item.proposed.work)
+    const onlyTonight = tonight.sections.flatMap((x) => x.items.map((i) => i.proposed.work)).filter((w) => !weekWorks.has(w))
+    expect(onlyTonight.length).toBeGreaterThan(0)
+    for (const work of onlyTonight) expect(told.alreadyProgrammed.map((x: { work: string }) => x.work)).not.toContain(work)
+    // Back on the record, it is read as new.
+    await j.setOffRecord(tonight.id, false)
+    expect(await j.interpretPendingFeedback()).toBe(1)
+  })
+
   it('with a programme this week, joins its thread and is told what the thread has covered', async () => {
     const c = fakeCurator({
       themes: () => themes(['French colour', 'B', 'C']),

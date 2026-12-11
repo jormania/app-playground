@@ -1,6 +1,7 @@
 import { stillWaiting } from '../domain/leftovers'
 import { listeningHabits } from '../domain/habits'
-import { ownListeningOf } from './ownListening'
+import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
+import { offRecordOf } from '../domain/offRecord'
 import { setAsideProgrammes } from '../domain/library'
 import type { Repo } from '../store/repo'
 import type { ListeningWeek } from '../domain/week'
@@ -86,9 +87,12 @@ export async function buildContext(
   // One work however the curator spelled it this time — the identity the validator uses, not the raw strings.
   const sameAs = (a: WorkLike) => (b: { composer: string; work: string }) => sameWork(a, { composer: b.composer, title: b.work })
   const [taste, prefs, themes, explorations, weeks, options, events, feedback] = await Promise.all([
-    repo.taste(), repo.preferences(), repo.themes.all(), repo.explorations.all(), repo.weeks.all(), repo.options.all(), ownListeningOf(repo), repo.feedback.all(),
+    repo.taste(), repo.preferences(), repo.themes.all(), repo.explorations.all(), repo.weeks.all(), repo.options.all(), ownListeningOf(repo), feedbackOnRecordOf(repo),
   ])
-  const programmes = new Map((await repo.programmes.all()).map((p) => [p.id, p]))
+  // An evening off the record isn't one the curator knows of: not programmed, not waiting, not heard (domain/offRecord.ts).
+  const everyProgramme = await repo.programmes.all()
+  const off = offRecordOf(everyProgramme).programmes
+  const programmes = new Map(everyProgramme.filter((p) => !off.has(p.id)).map((p) => [p.id, p]))
   // Where Spotify lacked the curator's recording, the stand-in is what was heard and reacted to.
   const comparisons = await repo.comparisons.all()
   const standIns = standInsOf(comparisons)

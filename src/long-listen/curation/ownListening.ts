@@ -1,4 +1,5 @@
 import type { Feedback, ListeningEvent, Recording } from '../domain/types'
+import { eventsOnRecord, feedbackOnRecord, offRecordOf } from '../domain/offRecord'
 import type { Repo } from '../store/repo'
 
 /**
@@ -27,8 +28,15 @@ export function ownListening(events: ListeningEvent[], feedback: Feedback[], rec
   return [...mine, ...said]
 }
 
-/** The listener's own listening, read from the repo, for a curator call. */
+/** The listener's own listening, read from the repo, for a curator call: none of it from an evening off the record. */
 export async function ownListeningOf(repo: Repo): Promise<ListeningEvent[]> {
-  const [events, feedback, recordings] = await Promise.all([repo.events.all(), repo.feedback.all(), repo.recordings.all()])
-  return ownListening(events, feedback, recordings)
+  const [events, feedback, recordings, programmes] = await Promise.all([repo.events.all(), repo.feedback.all(), repo.recordings.all(), repo.programmes.all()])
+  const off = offRecordOf(programmes)
+  return eventsOnRecord(ownListening(events, feedbackOnRecord(feedback, off), recordings), off)
+}
+
+/** What the listener said, for a curator call: nothing said of an evening off the record (domain/offRecord.ts). */
+export async function feedbackOnRecordOf(repo: Repo): Promise<Feedback[]> {
+  const [feedback, programmes] = await Promise.all([repo.feedback.all(), repo.programmes.all()])
+  return feedbackOnRecord(feedback, offRecordOf(programmes))
 }
