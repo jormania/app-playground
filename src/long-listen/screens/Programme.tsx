@@ -226,7 +226,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       <p className={s.eyebrow}>
         {own && <><EveningMark />{' '}</>}
         {p.sitting && p.extends
-          ? `${own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
+          ? `${p.sitting.offRecord ? 'Off the record' : own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
           : p.sitting ? `A sitting for tonight · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
             : p.extends ? 'More of this week’s theme' : isCurrent ? 'This week’s programme' : setAside ? 'Set aside' : 'From the journal'}
         {/* The masthead already dates this week; an earlier week's programme says which it was. */}
@@ -805,6 +805,27 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
     }
   }
   const seed = eveningSeed(p)
+  async function setOff(off: boolean) {
+    setMoving(true)
+    try {
+      await journey.setOffRecord(p.id, off)
+      bump()
+      say(off ? 'Off the record: nothing said of this evening reaches the curator.' : 'Back on the record: what you said of it is read into your taste.', 'success')
+    } catch (e) {
+      say(messageOf(e), 'danger')
+    } finally {
+      setMoving(false)
+    }
+  }
+  // Off the record, said first and in the accent: the one thing about this evening not to forget.
+  if (p.sitting?.offRecord) {
+    return (
+      <p className={s.offRecordNote}>
+        Off the record: what you say about this evening stays out of your taste profile and everything the curator reads.{' '}
+        <button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(false)} disabled={moving}>Put it on the record</button>
+      </p>
+    )
+  }
   return (
     <p className={s.quiet}>
       {own ? 'In the week of ' : 'Beside '}<a href={href({ name: 'programme', id: root.id })}>{root.title}</a>{own ? ', on its own terms.' : ', in its thread.'}{' '}
@@ -814,6 +835,7 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
       {own && curatorReady && (
         <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void follow(seed)} disabled={following !== null}>{following === seed ? 'The curator is finding three…' : 'Ask for three directions from this evening'}</button></>
       )}
+      {' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(true)} disabled={moving}>Keep it off the record</button>
     </p>
   )
 }
@@ -839,7 +861,7 @@ function AlsoThisWeek({ extensions, members, current, isCurrent, timeZone }: { e
             <span className={s.faint}>
               {' · '}
               {x.sitting
-                ? `${eveningWords(madeWords(x.createdAt, timeZone), isOwnEvening(x, members), isCurrent)}, ${sittingLengthWords(x.sitting)}${x.sitting.request ? ` — “${x.sitting.request}”` : ''}`
+                ? `${eveningWords(madeWords(x.createdAt, timeZone), isOwnEvening(x, members), isCurrent)}, ${sittingLengthWords(x.sitting)}${x.sitting.offRecord ? ', off the record' : ''}${x.sitting.request ? ` — “${x.sitting.request}”` : ''}`
                 : `${madeWords(x.createdAt, timeZone)} · more of this theme`}
             </span>
           </li>

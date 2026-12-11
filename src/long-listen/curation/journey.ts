@@ -26,7 +26,8 @@ import { Ingest, comparisonOf, ingestProgramme } from './ingest'
 import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
 import { isConfirmed } from '../spotify/verify'
 import { alignNotes, noteSubject, type WrittenMovement } from './companionNotes'
-import { ownListeningOf } from './ownListening'
+import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
+import { offRecordOf } from '../domain/offRecord'
 import { hoursOf } from '../domain/sittings'
 
 /** A concert as the form holds it, before it's kept. */
@@ -543,20 +544,24 @@ export class Journey {
    * it becomes the week's programme and begins its thread. Either way it is
    * recorded where the rest of the listening is.
    */
-  sitting(request: string, length: 1 | 2 | SittingMinutes, own = false, more: { shape?: SittingShape; chosen?: { title: string; line: string } } = {}): Promise<Programme> {
+  sitting(request: string, length: 1 | 2 | SittingMinutes, own = false, more: { shape?: SittingShape; chosen?: { title: string; line: string }; offRecord?: boolean } = {}): Promise<Programme> {
     const lw = this.currentWeek()
     // An hour or two, as sittings were first asked for; otherwise minutes (December 2026).
     const minutes: SittingMinutes = length === 1 ? 60 : length === 2 ? 120 : length
     // Said either way, so a sitting made beside the theme is never mistaken for one from before the choice existed.
-    const sitting: Sitting = strip({ request: request.trim(), hours: hoursOf(minutes), minutes, shape: more.shape && more.shape !== 'free' ? more.shape : undefined, chosen: more.chosen, own })
+    // Off the record is always an evening of its own: the week's thread would carry it to the curator (domain/offRecord.ts).
+    if (more.offRecord) own = true
+    const sitting: Sitting = strip({ request: request.trim(), hours: hoursOf(minutes), minutes, shape: more.shape && more.shape !== 'free' ? more.shape : undefined, chosen: more.chosen, own, offRecord: more.offRecord || undefined })
     // Keyed by what was asked: a double tap shares the call, another evening asked for meanwhile is its own.
-    return this.once(`sitting:${lw.key}:${minutes}:${own ? 'own' : 'thread'}:${sitting.shape ?? ''}:${sitting.chosen?.title ?? ''}:${sitting.request}`, async () => {
+    return this.once(`sitting:${lw.key}:${minutes}:${sitting.offRecord ? 'off' : own ? 'own' : 'thread'}:${sitting.shape ?? ''}:${sitting.chosen?.title ?? ''}:${sitting.request}`, async () => {
       // Outside the week's queue: it may be ensureWeek's call, which queues there itself.
       await this.weekWithoutDirections()
       return this.weekJob(lw.key, async () => {
         // Read in the queue: a direction chosen a moment ago is the programme this evening joins.
         const week = await this.repo.weeks.require(lw.key)
         if (week.programmeId) return this.companion_(week.programmeId, { sitting })
+        // Without a programme the evening would become the week's, and begin its thread: that can't be off the record.
+        if (sitting.offRecord) throw new Error('An evening off the record stands beside this week’s programme: choose this week’s direction first.')
         const now = this.stamp()
         // The evening's own direction, from the listener's words: the curator's title replaces it once written.
         // Not stored here: startProgramme stores it with the programme, so a failed call leaves no orphan "Tonight".
@@ -607,9 +612,12 @@ export class Journey {
   async sittingStarts(): Promise<{ label: string; words: string }[]> {
     const lw = this.currentWeek()
     const today = this.today()
-    const [programmes, comparisons, weeks, explorations, feedback] = await Promise.all([
-      this.repo.programmes.all(), this.repo.comparisons.all(), this.repo.weeks.all(), this.repo.explorations.all(), this.repo.feedback.all(),
+    const [every, comparisons, weeks, explorations, feedback] = await Promise.all([
+      this.repo.programmes.all(), this.repo.comparisons.all(), this.repo.weeks.all(), this.repo.explorations.all(), feedbackOnRecordOf(this.repo),
     ])
+    // An evening off the record starts nothing: not a work still waiting, not a composer loved.
+    const off = offRecordOf(every).programmes
+    const programmes = every.filter((p) => !off.has(p.id))
     const events = await ownListeningOf(this.repo)
     const out: { label: string; words: string }[] = []
     const waiting = stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), lw.key)[0]
@@ -688,11 +696,28 @@ export class Journey {
   }
 
   /**
+   * Put an evening of its own off the record, or back on it (domain/offRecord.ts). Off, it leaves
+   * the week's thread if it had joined it; back on, what was said of it is read into the taste then.
+   * What the curator already read while it was on the record stays read.
+   */
+  async setOffRecord(programmeId: string, off: boolean): Promise<void> {
+    const p = await this.repo.programmes.require(programmeId)
+    if (!p.sitting || !p.extends || Boolean(p.sitting.offRecord) === off) return
+    if (off) {
+      const ex = await this.repo.explorations.get(p.explorationId)
+      if (ex?.extraProgrammeIds?.includes(p.id)) await this.repo.explorations.put({ ...ex, extraProgrammeIds: ex.extraProgrammeIds.filter((id) => id !== p.id) })
+    }
+    await this.repo.programmes.put({ ...p, sitting: strip({ ...p.sitting, own: off ? true : p.sitting.own, offRecord: off || undefined }) })
+  }
+
+  /**
    * Put a sitting with its week's theme, or make it an evening of its own: in or
    * out of the thread (the exploration's `extraProgrammeIds`). What was heard and
    * said of it is untouched — it stays in the listening and the taste either way.
    */
   async placeEvening(programmeId: string, withTheme: boolean): Promise<void> {
+    // With the theme means on the record: the thread is read by the curator.
+    if (withTheme) await this.setOffRecord(programmeId, false)
     const p = await this.repo.programmes.require(programmeId)
     if (!p.sitting || !p.extends) return
     const ex = await this.repo.explorations.require(p.explorationId)
@@ -906,7 +931,7 @@ export class Journey {
     const digest = await threadDigest(this.repo, theme.id, current)
     // The listener's own listening only: nothing from Spotify goes to the curator (curation/ownListening.ts).
     const events = await ownListeningOf(this.repo)
-    const feedback = await this.repo.feedback.all()
+    const feedback = await feedbackOnRecordOf(this.repo)
     // A work heard through a stand-in was heard: its listening and reactions are filed under the stand-in.
     const comparisons = await this.repo.comparisons.all()
     const standIns = standInsOf(comparisons)
@@ -976,8 +1001,8 @@ export class Journey {
   interpretPendingFeedback({ tidy = false }: { tidy?: boolean } = {}): Promise<number> {
     return this.once('taste', async () => {
       const generation = this.repo.generation
-      const all = await this.repo.feedback.all()
-      const pending = pendingFeedback(all)
+      // Nothing said of an evening off the record is read: left unread, it is read once that evening is put back on it.
+      const pending = pendingFeedback(await feedbackOnRecordOf(this.repo))
       const profile = await this.repo.taste()
       const long = profile.observations.filter((o) => !o.supersededBy).length > TASTE_TIDY_ABOVE
       if (pending.length === 0 && !(tidy && long)) return 0
@@ -1084,7 +1109,7 @@ export class Journey {
     if (await this.repo.marks.get(done)) return 0
     const current = this.currentWeek().key
     const events = await ownListeningOf(this.repo)
-    const feedback = await this.repo.feedback.all()
+    const feedback = await feedbackOnRecordOf(this.repo)
     const comparisons = await this.repo.comparisons.all()
     const standIns = standInsOf(comparisons)
     const latestByTheme = new Map<string, ThemeExploration>()

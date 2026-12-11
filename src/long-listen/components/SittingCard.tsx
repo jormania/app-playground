@@ -5,7 +5,7 @@ import { go } from '../app/router'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
 import { Dictated } from './Dictated'
-import { ChoiceChips, ChoiceGroup, HintedAction } from '../../ds'
+import { ChoiceChips, ChoiceGroup, HintedAction, SettingsToggle } from '../../ds'
 import { SITTING_LENGTHS, SITTING_SHAPES, sittingMinutes } from '../domain/sittings'
 import { chipsIn, withChips } from './chipWords'
 import type { EveningIdea, Programme, SittingMinutes, SittingShape } from '../domain/types'
@@ -64,7 +64,12 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   // With a thread this week the evening may sit beside its theme, or stand on its own: what you ask for decides, so own is the default.
   const [beside, setBesideState] = useState(false)
   const setBeside = (b: boolean) => { setBesideState(b); clearIdeas() }
-  const own = !(joinsThread && beside)
+  // Off the record (domain/offRecord.ts): chosen for each evening, never a setting, so it can't be left on by mistake.
+  // Kept with the request while it is being asked for, and cleared with it once the evening is made.
+  const [offKept, setOffKept, clearOff] = useKept('sitting-off-record', 'device')
+  const offRecord = joinsThread && offKept === 'yes'
+  const setOffRecord = (on: boolean) => { if (on) setOffKept('yes'); else clearOff(); clearIdeas() }
+  const own = !(joinsThread && beside) || offRecord
   // 'ideas' while three are pitched; an idea's title while that evening is written; 'straight' for one made without choosing.
   const [making, setMaking] = useState<string | null>(null)
   const held = making !== null || busy
@@ -88,15 +93,16 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
     setMaking(chosen ? chosen.title : 'straight')
     onMaking?.(true)
     try {
-      const p = await journey.sitting(request, minutes, joinsThread && !beside, chosen ? { shape: chosen.shape, chosen: { title: chosen.title, line: chosen.line } } : { shape })
+      const p = await journey.sitting(request, minutes, joinsThread && (!beside || offRecord), { ...(chosen ? { shape: chosen.shape, chosen: { title: chosen.title, line: chosen.line } } : { shape }), offRecord })
       clearRequest()
       clearMinutes()
       clearShape()
       clearIdeas()
+      clearOff()
       bump()
       go({ name: 'programme', id: p.id })
       // Where it went, said once: the page it opens on says the same at the top.
-      if (joinsThread) say(beside ? 'Made beside this week’s theme, in its thread.' : 'An evening of its own: in this week’s timeline, outside the theme.', 'success')
+      if (joinsThread) say(offRecord ? 'Off the record: an evening of its own, and nothing said of it reaches the curator.' : beside ? 'Made beside this week’s theme, in its thread.' : 'An evening of its own: in this week’s timeline, outside the theme.', 'success')
     } catch (e) {
       say(messageOf(e), 'danger')
     } finally {
@@ -148,7 +154,20 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
         <ChoiceGroup heading="How long you have">
           <ChoiceChips mode="one" label="How long you have" options={SITTING_LENGTHS.map((l) => ({ value: String(l.minutes), label: l.label }))} value={String(minutes)} onChange={(m) => setMinutes(Number(m) as SittingMinutes)} disabled={held} />
         </ChoiceGroup>
+        {/* Off the record: its own group, a switch rather than one more row of chips, so it is seen. */}
         {joinsThread && (
+          <ChoiceGroup heading="Off the record">
+            <SettingsToggle
+              className={offRecord ? s.offRecordOn : undefined}
+              label="Keep this evening off the record"
+              hint="For music outside the journal. You hear it and keep notes as always, but nothing you say about it reaches the curator or your taste profile."
+              checked={offRecord}
+              onChange={(e) => setOffRecord(e.target.checked)}
+              disabled={held}
+            />
+          </ChoiceGroup>
+        )}
+        {joinsThread && !offRecord && (
           <ChoiceGroup heading="Where it stands">
             <ChoiceChips
               mode="one"
@@ -166,6 +185,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
 
         {/* The two ways to ask, each with a line saying what it does: the choices above go with either. */}
         <ChoiceGroup heading="Ask the curator">
+          {offRecord && <p className={s.offRecordNote}>Off the record: an evening of its own, outside this week’s theme.</p>}
           <HintedAction hint={ideas.length
             ? 'Sets the three below aside and pitches three new ones from your choices.'
             : 'Three evenings from your choices, each a title and a line. Nothing is written until you pick one.'}>
@@ -202,7 +222,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
     </>
   )
   // A request not yet made is said on the folded line, so it is found again: the evening is not made until asked for.
-  const value = ideas.length ? 'three evenings pitched, none chosen yet' : request.trim() ? `“${request.trim()}” — not made yet` : 'three evenings pitched, one written'
+  const value = `${ideas.length ? 'three evenings pitched, none chosen yet' : request.trim() ? `“${request.trim()}” — not made yet` : 'three evenings pitched, one written'}${offRecord ? ' · off the record' : ''}`
   if (folded) return <Twisty label={label} value={value} open={making !== null || ideas.length > 0}>{body}</Twisty>
   return (
     <div className={s.nextCard}>

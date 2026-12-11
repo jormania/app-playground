@@ -6,7 +6,8 @@ import { listeningState } from '../domain/listening'
 import { feedbackOnAny, heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } from './continuity'
 import { DEFAULT_TIME_ZONE, isoDateIn, weekFromKey } from '../domain/week'
 import type { Season } from '../domain/season'
-import { ownListeningOf } from './ownListening'
+import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
+import { offRecordOf } from '../domain/offRecord'
 
 /**
  * What the curator reads to write a season in review: only that season's
@@ -24,12 +25,14 @@ export async function seasonContext(
   const inSeason = new Set(s.weekKeys.filter((k) => k <= now))
   const [weeks, programmes, explorations, themes, options, events, feedback, concerts, taste, prefs, comparisons] = await Promise.all([
     repo.weeks.all(), repo.programmes.all(), repo.explorations.all(), repo.themes.all(), repo.options.all(),
-    ownListeningOf(repo), repo.feedback.all(), repo.concerts.all(), repo.taste(), repo.preferences(), repo.comparisons.all(),
+    ownListeningOf(repo), feedbackOnRecordOf(repo), repo.concerts.all(), repo.taste(), repo.preferences(), repo.comparisons.all(),
   ])
   // A work heard through a stand-in was heard: its listening and reactions sit under the stand-in.
   const standIns = standInsOf(comparisons)
   const players = standInPlayersOf(comparisons)
-  const progs = programmes.filter((p) => inSeason.has(p.weekKey))
+  // An evening off the record stays out of the season the curator writes about, as out of everything it reads.
+  const off = offRecordOf(programmes).programmes
+  const progs = programmes.filter((p) => inSeason.has(p.weekKey) && !off.has(p.id))
   const items = progs.flatMap((p) => p.sections.flatMap((x) => x.items).map((i) => ({ i, p })))
   const said = (id: string | string[]) => {
     const f = feedbackOnAny(feedback, Array.isArray(id) ? id : [id])

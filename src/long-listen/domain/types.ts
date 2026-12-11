@@ -393,6 +393,8 @@ export interface Sitting {
   chosen?: { title: string; line: string }
   /** Asked for on its own terms: the week's theme and thread were not given to the curator. */
   own?: boolean
+  /** Off the record (domain/offRecord.ts): nothing heard or said of this evening reaches the curator. Always `own`. */
+  offRecord?: boolean
 }
 
 export interface Programme {
