@@ -16,7 +16,7 @@
 import { MODEL_HAIKU, MODEL_SONNET, noThinking } from '../../shared/models.js'
 import { requestAnthropic } from '../../shared/anthropic'
 import { CuratorUnavailable, friendly } from '../curation/api'
-import { PROMPTS } from './prompts.js'
+import { PROMPTS, SIDE_VOICE, VOICE } from './prompts.js'
 import {
   validateThemes, validateProgramme, stripRepeats, enforceVariety, validateTaste, validateContinuity,
   validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch, validateEvenings,
@@ -226,8 +226,12 @@ export async function curateProgramme(send, payload) {
   // An extension is a companion to the week, not sized by it: the variety rules
   // still hold, the length cap is the widest week's.
   // A sitting is one evening: forty-five minutes holds three works at most, an hour four, two hours six.
-  const sittingMax = payload.sitting ? sittingMaxWorks(payload.sitting.minutes ?? (payload.sitting.hours === 1 ? 60 : 120)) : undefined
-  let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form, evening: true } : payload.extension ? { maxWorks: 16, form } : { form })
+  const minutes = payload.sitting ? payload.sitting.minutes ?? (payload.sitting.hours === 1 ? 60 : 120) : 0
+  // The side room's works are albums and four-minute cues alike: its evening is sized by minutes (about four a
+  // work at the most), and its week by the curator's own sense of the time, never cut to a count of works.
+  const side = payload.line === 'side'
+  const sittingMax = payload.sitting ? (side ? Math.min(16, Math.max(sittingMaxWorks(minutes), Math.ceil(minutes / 4))) : sittingMaxWorks(minutes)) : undefined
+  let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form, evening: true } : payload.extension || side ? { maxWorks: 16, form } : { form })
   let removedRepeats = 0
   if (r.repeats > 0) {
     const before = value.sections.reduce((n, s) => n + s.items.length, 0)
@@ -235,8 +239,8 @@ export async function curateProgramme(send, payload) {
     removedRepeats = before - value.sections.reduce((n, s) => n + s.items.length, 0)
   }
   const count = value.sections.reduce((n, s) => n + s.items.length, 0)
-  // A sitting may be two long works; a week needs at least three.
-  if (count < (payload.sitting ? 2 : 3) || !value.title) throw new CuratorUnavailable('failed', 'The curator could not assemble a programme. Try again.')
+  // A sitting may be one long work (the "one work" shape, or a side-room album); a week needs at least three.
+  if (count < (payload.sitting ? 1 : 3) || !value.title) throw new CuratorUnavailable('failed', 'The curator could not assemble a programme. Try again.')
   return { programme: value, removedRepeats, promptVersion: PROMPTS.programme.version, model: MODEL }
 }
 
@@ -433,8 +437,11 @@ export function directCurator(getKey, { fetchImpl, send, onUsage, onProgress } =
             return message
           }
         : base
+      // A call from the side room (app/room.ts) is the same job under the side room's brief: its voice in place
+      // of the journal's at the head of the job's prompt, everything below it shared.
+      const room = payload?.line === 'side' ? inSideRoom : (body) => body
       // Told as a job starts, asks again after an answer that wouldn't do, and ends: the app says so when a wait runs long.
-      const told = async (body) => metered(body)
+      const told = async (body) => metered(room(body))
       told.onRetry = () => { try { onProgress?.(op, 'retry') } catch { /* never let telling break a job */ } }
       try { onProgress?.(op, 'start') } catch { /* as above */ }
       try {
@@ -446,4 +453,11 @@ export function directCurator(getKey, { fetchImpl, send, onUsage, onProgress } =
   }
 }
 
+/** A request's system prompt with the side room's brief where the journal's stands (curator/prompts.js `SIDE_VOICE`). */
+export function inSideRoom(body) {
+  const system = (body.system ?? []).map((b) => (b.type === 'text' && b.text.startsWith(VOICE) ? { ...b, text: SIDE_VOICE + b.text.slice(VOICE.length) } : b))
+  return { ...body, system }
+}
+
 export { promptVersions } from './prompts.js'
+export { SIDE_VOICE, VOICE } from './prompts.js'

@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, albumQueries, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -79,38 +79,8 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
   if (recording.spotify?.confirmedByListener) return rereadRun(repo, spotify, recording, proposed, now)
 
   const rejected = new Set(recording.rejectedAlbumIds ?? [])
-  // Every acceptable track the searches turn up, best first; searches stop once a strong one is in hand.
-  const pool: { track: SpotifyTrackLike; level: 'strong' | 'probable'; work: number }[] = []
-  const queries = searchQueries(proposed)
-  let asked = 0
-  const searchMore = async (): Promise<boolean> => {
-    if (asked >= queries.length) return false
-    for (const t of await spotify.searchTracks(queries[asked++])) {
-      if (!t.album || rejected.has(t.album.id) || pool.some((x) => x.track.id === t.id)) continue
-      const r = matchTrack(t, proposed)
-      if (r.level !== 'none') pool.push({ track: t, level: r.level, work: r.work })
-    }
-    pool.sort((a, b) => (a.level === b.level ? b.work - a.work : a.level === 'strong' ? -1 : 1))
-    return true
-  }
-  // An album whose run of the work starts past its first movement holds an excerpt (the
-  // Adagietto on a compilation): passed over, and the next best is read instead.
-  const passedOver = new Set<string>()
-  let found: { track: SpotifyTrackLike; level: 'strong' | 'probable'; album: SpotifyAlbum; work: SpotifyTrackLike[] } | null = null
-  for (let reads = 0; reads < 4;) {
-    const next = pool.find((x) => !passedOver.has(x.track.album!.id))
-    if (!next || next.level !== 'strong') {
-      if (await searchMore()) continue
-      if (!next) break
-    }
-    const albumId = next.track.album!.id
-    reads++
-    const [album, tracks] = await Promise.all([spotify.album(albumId), spotify.albumTracks(albumId)])
-    const run = workTracks(tracks, next.track, proposed.work, proposed)
-    if (isExcerpt(run, proposed)) { passedOver.add(albumId); continue }
-    found = { track: next.track, level: next.level, album, work: run }
-    break
-  }
+  // The side room's whole album as the work is found as an album; everything else as a work in its run.
+  const found = proposed.album ? await findAlbum(spotify, proposed, rejected) : await findWork(spotify, proposed, rejected)
 
   // The search took a while; the listener may have answered meanwhile. Their
   // word wins: "Yes, this is it" or "Not this one" said during the look is
@@ -172,6 +142,69 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
   return { recording: updated, album: albumRecord }
 }
 
+type Found = { track: SpotifyTrackLike; level: 'strong' | 'probable'; album: SpotifyAlbum; work: SpotifyTrackLike[] }
+
+/** The best album holding the work, its run read from it: the search behind every recording but an album. */
+async function findWork(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>): Promise<Found | null> {
+  // Every acceptable track the searches turn up, best first; searches stop once a strong one is in hand.
+  const pool: { track: SpotifyTrackLike; level: 'strong' | 'probable'; work: number }[] = []
+  const queries = searchQueries(proposed)
+  let asked = 0
+  const searchMore = async (): Promise<boolean> => {
+    if (asked >= queries.length) return false
+    for (const t of await spotify.searchTracks(queries[asked++])) {
+      if (!t.album || rejected.has(t.album.id) || pool.some((x) => x.track.id === t.id)) continue
+      const r = matchTrack(t, proposed)
+      if (r.level !== 'none') pool.push({ track: t, level: r.level, work: r.work })
+    }
+    pool.sort((a, b) => (a.level === b.level ? b.work - a.work : a.level === 'strong' ? -1 : 1))
+    return true
+  }
+  // An album whose run of the work starts past its first movement holds an excerpt (the
+  // Adagietto on a compilation): passed over, and the next best is read instead.
+  const passedOver = new Set<string>()
+  let found: Found | null = null
+  for (let reads = 0; reads < 4;) {
+    const next = pool.find((x) => !passedOver.has(x.track.album!.id))
+    if (!next || next.level !== 'strong') {
+      if (await searchMore()) continue
+      if (!next) break
+    }
+    const albumId = next.track.album!.id
+    reads++
+    const [album, tracks] = await Promise.all([spotify.album(albumId), spotify.albumTracks(albumId)])
+    const run = workTracks(tracks, next.track, proposed.work, proposed)
+    if (isExcerpt(run, proposed)) { passedOver.add(albumId); continue }
+    found = { track: next.track, level: next.level, album, work: run }
+    break
+  }
+  return found
+}
+
+/**
+ * A whole album as the work (the side room's): searched as an album, read whole, its tracks the movements.
+ * Strong when its title agrees and the composer is credited; probable otherwise (a compilation, a
+ * re-recording credited to another artist), held for the listener to say.
+ */
+async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>): Promise<Found | null> {
+  const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable' }>()
+  for (const q of albumQueries(proposed)) {
+    for (const t of await spotify.searchTracks(q)) {
+      if (!t.album || rejected.has(t.album.id)) continue
+      const level = matchAlbum(t, proposed)
+      if (level === 'none') continue
+      const had = byAlbum.get(t.album.id)
+      if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(t.album.id, { track: t, level })
+    }
+    if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
+  }
+  const best = [...byAlbum.values()].sort((a, b) => (a.level === b.level ? 0 : a.level === 'strong' ? -1 : 1))[0]
+  if (!best) return null
+  const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
+  const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
+  return work.length ? { track: best.track, level: best.level, album, work } : null
+}
+
 /**
  * A match the listener confirmed, read again within its album: the album stays theirs, the run is
  * the newer matcher's — around the best of the tracks it held, so another work's movements that
@@ -179,6 +212,12 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
  */
 async function rereadRun(repo: Repo, spotify: SpotifyClient, recording: Recording, proposed: ProposedRecording, now: string): Promise<VerifyOutcome> {
   const ref = recording.spotify!
+  // A whole album as the work has no run to re-read within it: the album the listener confirmed is the work.
+  if (proposed.album) {
+    const kept: Recording = { ...recording, checkedWith: MATCHER_VERSION }
+    await repo.recordings.put(kept)
+    return { recording: kept, album: await repo.albums.get(ref.albumId) }
+  }
   const tracks = await spotify.albumTracks(ref.albumId)
   const held = new Set(ref.trackIds)
   const inRun = tracks.filter((t) => held.has(t.id) || Boolean(t.linked_from?.id && held.has(t.linked_from.id)))
@@ -253,7 +292,7 @@ export async function rejectMatch(repo: Repo, spotify: SpotifyClient | null, rec
   // Its own look, never one already running: that one read the album just
   // refused, and backs off on finding the refusal (verifyRecording re-reads).
   // Registered page-wide, so a "Check on Spotify" tapped now shares this look.
-  return (await track(recordingId, verifyRecording(repo, spotify, recordingId, proposed, now))).recording
+  return (await track(repo, recordingId, verifyRecording(repo, spotify, recordingId, proposed, now))).recording
 }
 
 /** A recording as it stood before "not this one": enough to put it back exactly. */
@@ -479,12 +518,15 @@ export function playsToEvents(plays: RecentPlay[], recordings: Recording[], know
   return out
 }
 
-let inFlight: Promise<number> | null = null
+/** Per store: the two rooms each read Spotify's recent plays into their own journey, and never share a read. */
+const inFlight = new WeakMap<Repo, Promise<number>>()
 
 /** Fetch recent plays and store any new listening they show. Returns how many events were added. One at a time. */
 export function syncRecentPlays(repo: Repo, spotify: SpotifyClient, now = new Date().toISOString()): Promise<number> {
   if (!spotify.connected) return Promise.resolve(0)
-  inFlight ??= (async () => {
+  const running = inFlight.get(repo)
+  if (running) return running
+  const read = (async () => {
     try {
       const plays = await spotify.recentlyPlayed()
       const recordings = await repo.recordings.all()
@@ -497,10 +539,11 @@ export function syncRecentPlays(repo: Repo, spotify: SpotifyClient, now = new Da
       }
       return fresh.length
     } finally {
-      inFlight = null
+      inFlight.delete(repo)
     }
   })()
-  return inFlight
+  inFlight.set(repo, read)
+  return read
 }
 
 /** "about 38 minutes", "about 1 hour 10 minutes" — rounded, for planning an evening. */
@@ -594,10 +637,18 @@ export function stopsThePass(e: unknown): boolean {
 }
 
 /** Recordings being looked up right now, page-wide, with the look itself — so two callers never check the same one twice. */
-const looking = new Map<string, Promise<VerifyOutcome>>()
+// Per store: a recording's id is its identity (the same Boulez Mahler 6 in both rooms has one), and a look
+// writes into its own room's journey — a look running for the journal must never stand in for the side room's.
+const lookingIn = new WeakMap<Repo, Map<string, Promise<VerifyOutcome>>>()
+function lookingOf(repo: Repo): Map<string, Promise<VerifyOutcome>> {
+  let m = lookingIn.get(repo)
+  if (!m) { m = new Map(); lookingIn.set(repo, m) }
+  return m
+}
 
 /** Remember a look while it runs, so `verifyOne` and `verifyProgramme` share it. */
-function track(recordingId: string, look: Promise<VerifyOutcome>): Promise<VerifyOutcome> {
+function track(repo: Repo, recordingId: string, look: Promise<VerifyOutcome>): Promise<VerifyOutcome> {
+  const looking = lookingOf(repo)
   looking.set(recordingId, look)
   void look.then(() => {}, () => {}).then(() => { if (looking.get(recordingId) === look) looking.delete(recordingId) })
   return look
@@ -609,7 +660,7 @@ function track(recordingId: string, look: Promise<VerifyOutcome>): Promise<Verif
  * second tap) instead of starting a second one that would race it.
  */
 export function verifyOne(repo: Repo, spotify: SpotifyClient, recordingId: string, proposed: ProposedRecording, now = new Date().toISOString()): Promise<VerifyOutcome> {
-  return looking.get(recordingId) ?? track(recordingId, verifyRecording(repo, spotify, recordingId, proposed, now))
+  return lookingOf(repo).get(recordingId) ?? track(repo, recordingId, verifyRecording(repo, spotify, recordingId, proposed, now))
 }
 
 /**
@@ -641,7 +692,7 @@ async function programmePass(
     ...comparisons.flatMap((c) => c.perspectives.map((x) => ({ rid: x.recordingId, proposed: x.proposed }))),
   ]
   const byId = new Map((await repo.recordings.many(wanted.map((w) => w.rid))).map((r) => [r.id, r]))
-  const queue = wanted.filter(({ rid }, i) => wanted.findIndex((w) => w.rid === rid) === i && needsLook(byId.get(rid)) && !looking.has(rid))
+  const queue = wanted.filter(({ rid }, i) => wanted.findIndex((w) => w.rid === rid) === i && needsLook(byId.get(rid)) && !lookingOf(repo).has(rid))
   let done = 0
   let failed = false
   const worker = async () => {

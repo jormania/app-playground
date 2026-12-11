@@ -1,6 +1,7 @@
 import { readJson, removeJson, writeJson } from '../../shared/storage'
 import { isoDateIn } from '../domain/week'
 import type { Repo } from '../store/repo'
+import { currentRoom, roomKey } from './room'
 
 /**
  * The journey lives on this device alone (IndexedDB; Notion is a partial,
@@ -18,12 +19,13 @@ const SNOOZE_MS = 14 * DAY
 const WEEKS_BEFORE_ASKING = 3
 
 export function markBackedUp(now = Date.now()): void {
-  writeJson(LAST_KEY, new Date(now).toISOString())
-  removeJson(SNOOZE_KEY)
+  writeJson(roomKey(LAST_KEY), new Date(now).toISOString())
+  removeJson(roomKey(SNOOZE_KEY))
 }
 
 export function lastBackup(): string | undefined {
-  const v = readJson<unknown>(LAST_KEY, null)
+  // Each room's own: a backup of the journal doesn't keep the side room (app/room.ts).
+  const v = readJson<unknown>(roomKey(LAST_KEY), null)
   return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : undefined
 }
 
@@ -35,12 +37,12 @@ export function backupDue(weeks: number, last: string | undefined, now = Date.no
 }
 
 function snoozed(): number | undefined {
-  const v = readJson<unknown>(SNOOZE_KEY, null)
+  const v = readJson<unknown>(roomKey(SNOOZE_KEY), null)
   return typeof v === 'number' ? v : undefined
 }
 
 export function snoozeBackupNudge(now = Date.now()): void {
-  writeJson(SNOOZE_KEY, now + SNOOZE_MS)
+  writeJson(roomKey(SNOOZE_KEY), now + SNOOZE_MS)
 }
 
 /**
@@ -69,7 +71,10 @@ export async function dataKept(): Promise<boolean | undefined> {
 
 /** Everything in the store, as one JSON file in the downloads — and remembered as the last backup. */
 export async function downloadBackup(repo: Repo, name: string, timeZone: string): Promise<void> {
-  const data = await repo.exportAll()
+  // The room's own journey, and its name on the file: "the-long-listen-side-room-2026-12-11.json".
+  const room = currentRoom()
+  const data = await repo.exportAll(room)
+  if (room === 'side') name = name.replace(/^the-long-listen/, 'the-long-listen-side-room')
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url

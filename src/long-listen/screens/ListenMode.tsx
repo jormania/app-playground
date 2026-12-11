@@ -8,7 +8,7 @@ import { listeningState } from '../domain/listening'
 import { useLoad, useServices } from '../app/services'
 import { LISTEN_ANCHOR, href, programmeBackHref } from '../app/router'
 import { useWakeLock } from '../../shared/useWakeLock'
-import { applyDusk, chooseDusk, rememberDusk } from '../app/theme'
+import { applyDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
@@ -102,17 +102,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   }, [programmeId, itemId, settings.timeZone])
   useTitle(data ? curly(data.item.proposed.work) : undefined)
 
-  // Dusk while this screen is open: one of four dark shades, at random each visit (never last visit's).
-  // Chosen once per visit, remembered once, applied while open — and only once there is a work to show:
+  // The room's night while this screen is open, whatever the hour — once there is a work to show:
   // a dead link is not a visit, and its message reads on the paper.
-  const [shade] = useState(() => chooseDusk())
-  const remembered = useRef(false)
   const loaded = Boolean(data)
-  useEffect(() => {
-    if (!loaded) return
-    if (!remembered.current) { remembered.current = true; rememberDusk(shade) }
-    return applyDusk(shade)
-  }, [shade, loaded])
+  useEffect(() => (loaded ? applyDusk() : undefined), [loaded])
   const sp0 = isConfirmed(data?.recording) ? data.recording.spotify : undefined
   // Which movement is sounding, playing or paused — shared with the programme's buttons.
   const playback = usePlayback(sp0?.trackUris, sp0?.trackIds, sp0?.trackDurationsMs)

@@ -14,7 +14,7 @@ import { PROFILES, curationReport, runCurationCheck } from './curationCheck'
 
 const KEY = process.env.ANTHROPIC_API_KEY ?? ''
 
-it.skipIf(!KEY)('curation check — four listener profiles through the real prompts', async () => {
+it.skipIf(!KEY)('curation check — the listener profiles, the side room’s with them, through the real prompts', async () => {
   const send = process.env.CURATION_DIRECT === '1'
     ? anthropicSender(KEY)
     : batchSender(KEY, { log: (line) => console.log(`curation check: ${line}`) })

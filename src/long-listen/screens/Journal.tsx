@@ -44,7 +44,7 @@ interface Listened {
  * listened, no streak. This page is memory, not measurement.
  */
 export function JournalScreen() {
-  const { repo, journey, settings, week } = useServices()
+  const { repo, journey, settings, week, room } = useServices()
   const { data, error, retry } = useLoad(async () => {
     const [weeks, options, events, feedback, programmes, comparisons, concerts, explorations] = await Promise.all([
       repo.weeks.all(), repo.options.all(), repo.events.all(), repo.feedback.all(), repo.programmes.all(), repo.comparisons.all(), repo.concerts.all(), repo.explorations.all(),
@@ -127,11 +127,12 @@ export function JournalScreen() {
       <p className={s.eyebrow}>Journal</p>
       <h1 className={s.title}>The weeks so far</h1>
       <p className={s.dek}>What was offered, which way you went, and what stayed with you.</p>
-      <p className={s.faint}>
+      {/* Concerts and the season in review stay with the journal (app/room.ts). */}
+      {room === 'journal' && <p className={s.faint}>
         <Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} />{' '}
         <a href={href({ name: 'concerts' })}>All concerts</a>{data.concertCount ? '' : ' — what you hear live, kept here too'} · <a href={href({ name: 'concert', id: 'new' })}>add one</a>
-      </p>
-      {data.seasons.map((x) => (
+      </p>}
+      {room === 'journal' && data.seasons.map((x) => (
         <p key={x.number} className={s.faint}>
           <a href={href({ name: 'season', n: x.number })}>{seasonName(x.number)} in review</a> · {x.label}
         </p>

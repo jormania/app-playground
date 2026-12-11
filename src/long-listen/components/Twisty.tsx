@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { readJson, readSessionJson, writeJson, writeSessionJson } from '../../shared/storage'
 import s from '../styles/editorial.module.css'
+import { roomKey } from '../app/room'
 
 const READ_PREFIX = 'long-listen:read:'
 const OPEN_KEY = 'long-listen:open-folds'
@@ -22,10 +23,10 @@ export function foldKey(el: HTMLDetailsElement): string {
   const page = el.closest<HTMLElement>('[data-page]')?.dataset.page ?? (window.location.hash || '#/')
   return `${page}|${scope?.id ?? ''}|${label}|${same.indexOf(el)}`
 }
-const openFolds = (): string[] => { const v = readSessionJson<unknown>(OPEN_KEY, []); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] }
+const openFolds = (): string[] => { const v = readSessionJson<unknown>(roomKey(OPEN_KEY), []); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] }
 function rememberFold(k: string, open: boolean): void {
   const rest = openFolds().filter((x) => x !== k)
-  writeSessionJson(OPEN_KEY, open ? [...rest, k].slice(-OPEN_MAX) : rest)
+  writeSessionJson(roomKey(OPEN_KEY), open ? [...rest, k].slice(-OPEN_MAX) : rest)
 }
 
 /**
@@ -57,9 +58,9 @@ export function Twisty({ label, value, open, readOnce, preview, className, onOpe
   children: ReactNode
 }) {
   // Read once: open now if never shown before, and remember it was.
-  const [firstTime] = useState(() => (readOnce ? !readJson<boolean>(READ_PREFIX + readOnce, false) : false))
+  const [firstTime] = useState(() => (readOnce ? !readJson<boolean>(roomKey(READ_PREFIX + readOnce), false) : false))
   useEffect(() => {
-    if (readOnce && firstTime) writeJson(READ_PREFIX + readOnce, true)
+    if (readOnce && firstTime) writeJson(roomKey(READ_PREFIX + readOnce), true)
   }, [readOnce, firstTime])
   const ref = useRef<HTMLDetailsElement>(null)
   const tapped = useRef(false)

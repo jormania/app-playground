@@ -302,6 +302,11 @@ export interface ProposedRecording {
   ensemble?: string
   soloists: { name: string; instrument?: string }[]
   year?: string
+  /**
+   * The work is this whole album, as released (11 December 2026, the side room): Spotify is searched for the
+   * album and its tracks are the movements, with no catalogue or soloist rules (spotify/match.ts `matchAlbum`).
+   */
+  album?: string
 }
 
 export interface ProgrammeItem {
@@ -502,6 +507,12 @@ export type TasteFacet =
   | 'interpretation'
   | 'programme-length'
   | 'programming-style'
+  // The side room's (11 December 2026): how its music is made and where it comes from.
+  | 'texture'
+  | 'instrumentation'
+  | 'electronics'
+  | 'pace-and-space'
+  | 'scene'
   | 'other'
 
 export type TasteStance = 'drawn-to' | 'wary-of' | 'curious-about' | 'mixed'

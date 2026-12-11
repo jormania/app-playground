@@ -73,6 +73,8 @@ export interface CuratedItem extends CuratedPerformers {
   workTitle: string
   /** How long the work usually runs, in minutes (programme@2026-12-11.1): times an evening until Spotify gives the recording's own length. */
   minutes?: number
+  /** The work is this whole album, as released (the side room's films and albums): matched as an album, its tracks the movements. */
+  album?: string
   catalogue?: string
   composed?: string
   form?: string

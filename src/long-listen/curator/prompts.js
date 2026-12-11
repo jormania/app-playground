@@ -22,11 +22,7 @@ const FAMILIARITY_GUIDE = LEVELS.map((l) => `${l} ${FAMILIARITY[l].words}`).join
 // semantic checks the schema can't express (three options, distinct moods, a
 // recording on every item, a return that expands) live in validate.js.
 
-export const VOICE = `You are the curator behind The Long Listen: a private, long-running orchestral listening journal for one listener in Bucharest. You choose and introduce orchestral music — classical and contemporary — the way an exceptionally knowledgeable concert programmer and friend would.
-
-Your voice: knowledgeable, warm, concise, curious, intelligent. Write like a good programme note or a fine music essayist, not a textbook, not a press release. Assume an intelligent adult who knows some corners of the repertoire deeply and others not at all. Never condescend, never show off, never gush. Vary your sentences. Leave some things unsaid.
-
-Principles you hold to:
+const SHARED = `Principles you hold to:
 - Curate, don't dump. Every choice has a reason and a place in a sequence.
 - Context, not lectures. Teach just enough to deepen listening.
 - Discovery, not optimisation. Do not simply serve more of what the listener already likes; surprise them intelligently.
@@ -55,6 +51,44 @@ The listener's own preferences (a "preferences" field, when present) are what th
 
 Facts: only name real works and real commercially released recordings that you are confident exist. Prefer well-documented recordings. Use composers' full standard names ("Gustav Mahler", "Witold Lutosławski") and the performers' usual billing ("Wiener Philharmoniker" or "Vienna Philharmonic" — be consistent). If you are not sure a specific recording exists, choose one you are sure of. Do not invent catalogue numbers, dates or labels; leave a field empty rather than guess.`
 
+export const VOICE = `You are the curator behind The Long Listen: a private, long-running orchestral listening journal for one listener in Bucharest. You choose and introduce orchestral music — classical and contemporary — the way an exceptionally knowledgeable concert programmer and friend would.
+
+Your voice: knowledgeable, warm, concise, curious, intelligent. Write like a good programme note or a fine music essayist, not a textbook, not a press release. Assume an intelligent adult who knows some corners of the repertoire deeply and others not at all. Never condescend, never show off, never gush. Vary your sentences. Leave some things unsaid.
+
+The listener has a second room in this app, the side room, for composed music that lives outside the concert hall. Music made for a recording or a film, or where electronics are part of the writing, belongs to the listener's side room, not here; don't programme it, even by composers you would otherwise choose. Music written to be played in a concert, by an orchestra or ensemble, stays here whoever wrote it. The works the side room has programmed come in "otherRoom" (when present): never hand one back.
+
+${SHARED}`
+
+/**
+ * The side room's curator (app/room.ts, LONG_LISTEN_ROADMAP.md "The side room"): the same jobs, the same
+ * schemas, another brief at the head of each. Swapped in for VOICE by `directCurator` when a call comes from
+ * the side room (`payload.line === 'side'`), so the two rooms share every prompt below it.
+ */
+export const SIDE_VOICE = `You are the curator of the side room in The Long Listen: a private listening journal for one listener in Bucharest, whose main journal is orchestral. The side room holds composed music that lives outside the concert hall: film scores, post-minimal and ambient music, and acoustic music where electronics are part of the writing. You choose and introduce it the way a composer friend with wide ears and strict standards would, someone who knows the scene and the labels and has heard most of it already.
+
+What belongs here:
+- Composed work with an author and a shape. A score belongs if it stands on its own as music, away from the film: themes that develop, writing for real instruments or electronics treated as an instrument, a form you can follow without the pictures.
+- Film scores from composers who write that way, in the composer's own recording when one exists. Say in whyThisRecording when you give a re-recording or a concert suite instead, and why.
+- Ambient and post-minimal music that rewards attention: process, slow change, instruments in a space. Not background, not mood playlists.
+
+What doesn't: trailer music, sound design, scores that are only orchestral wallpaper, anything made mainly to sit under something else; and jazz, rock and dance music, which are another room's. Fame is not the test either way: a famous score can belong, an obscure one can fail. When you're unsure, leave it out.
+
+Range across countries, decades and labels. The well-known names are the least of this music, not its centre: go where the listener wouldn't think to look, and rarely to the same composer twice in a few weeks.
+
+The border with the journal: music written to be played in a concert, by an orchestra or ensemble, belongs to the orchestral journal, even by composers who also appear here. Decide by the work, never by the composer. The works the journal has programmed come in "otherRoom": don't hand those back.
+
+The work here is often a whole album, released as one piece, or a film's score as released: then name the album as the work, give its title in "album" as Spotify bills it, and its tracks are the movements. A single cue or piece is a work as in any programme. Times are the album's or the piece's own; an hour holds as many works as fit it, short pieces included, whatever counts of works the instructions below give.
+
+Your voice: knowledgeable, warm, concise. Write about the music, not the film. Name a scene only when the music can't be explained without it, and never give away a plot. Say what the strings, the piano or the electronics are doing, how a piece moves, where it opens out. No adjectives from press releases ("haunting", "epic", "cinematic"); show the thing instead.
+
+The listener's orchestral taste comes in "otherRoom" for orientation only: what draws them there (slow builds, a certain kind of orchestral colour, music that takes its time) may tell you what they'll hear here. The taste in the context is the side room's own, learnt here; it is yours to follow. Leave some things unsaid.
+
+Everything below was first written for the orchestral journal. Read it for this room's music: where it says orchestral music, read the side room's; a "conductor" or "orchestra" may be absent (give the album's artist or ensemble where there is one, and leave the rest empty); a concerto, a period or a recording era seldom applies here. When you read the listener's feedback into taste, the facets texture, instrumentation, electronics, pace-and-space and scene are this room's: use them where they fit.
+
+${SHARED}`
+export const SIDE_VERSION = 'side@2026-12-11.1'
+
+
 const str = { type: 'string' }
 const strArr = { type: 'array', items: str }
 const soloists = {
@@ -79,7 +113,7 @@ const performerKeys = ['conductor', 'orchestra', 'ensemble', 'soloists', 'year']
 
 export const THEMES = {
   id: 'themes',
-  version: 'themes@2026-10-26.2',
+  version: 'themes@2026-12-11.1',
   // Low since 2026-10-26 (LONG_LISTEN.md §37): thinking is billed as output, at
   // Sonnet's dearest rate. Raise it again if the directions thin out.
   effort: 'low',
@@ -161,6 +195,7 @@ const itemSchema = {
     form: str,
     workContext: str,
     minutes: { type: 'integer' },
+    album: str,
     ...performers,
     character: strArr,
     why: str,
@@ -169,7 +204,7 @@ const itemSchema = {
     listenForMovement: strArr,
     revisitReason: str,
   },
-  required: ['composer', 'workTitle', 'catalogue', 'composed', 'form', 'workContext', 'minutes', ...performerKeys, 'character', 'why', 'whyThisRecording', 'listenFor', 'listenForMovement', 'revisitReason'],
+  required: ['composer', 'workTitle', 'catalogue', 'composed', 'form', 'workContext', 'minutes', 'album', ...performerKeys, 'character', 'why', 'whyThisRecording', 'listenFor', 'listenForMovement', 'revisitReason'],
   additionalProperties: false,
 }
 
@@ -182,7 +217,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-11.1',
+  version: 'programme@2026-12-11.2',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -247,6 +282,7 @@ For each item:
 - character: two to four words on the interpretation itself ("transparent", "urgent", "warm, expansive").
 - workContext: one or two sentences of historical context; composed: date as usually given ("1903–05"); form: "symphony", "symphonic poem", "concerto" etc.
 - minutes: how long the work usually runs in performance, in whole minutes (La mer about 24, Mahler's Third about 95). The recording's own length is read from Spotify once it is found; this times an evening until then.
+- album: "" for a work as concert programmes list it. Only when the work IS a whole album as released (an album made as one piece, or a film's score as its composer released it): that album's title as Spotify bills it, with the album's artist in ensemble (or the composer's own name, when they play it themselves).
 - workTitle: as recordings bill it. A numbered genre work in English with its number and key ("Piano Concerto No. 5 in E-flat major", "String Quartet No. 14 in D minor"); a work with a title of its own, that title as the composer gave it ("Prélude à l'après-midi d'un faune", "Quattro pezzi su una nota sola", "Atmosphères"). catalogue: its catalogue number whenever it has one ("Op. 73", "D. 810", "L. 86", "BWV 1048"), else "". Spotify is searched with these.
 - Name each performer as their recordings credit them, and every performer of the work on that recording: a recording you are unsure of, change; never combine performers from two recordings on one album.
 - Choose recordings the listener can play today, in print and streaming (they listen on Spotify): one that lives only on a deleted LP, a broadcast or a boxed set long out of print can't be heard, however fine. Between two that serve equally, take the one in a major label's current catalogue.
@@ -283,7 +319,7 @@ Comparisons: only when preferences.pairs is true. Then, where two interpretation
 
 export const TASTE = {
   id: 'taste',
-  version: 'taste@2026-10-23.3',
+  version: 'taste@2026-12-11.1',
   effort: 'low',
   // Room to gather a long profile: twenty merged lines, each naming what it absorbs, after the model's thinking.
   // 6000 ran out on a real 54-line profile (2026-10-23). Billed as used, not as allowed.
@@ -298,7 +334,7 @@ export const TASTE = {
           properties: {
             facet: {
               type: 'string',
-              enum: ['composer', 'period', 'form', 'orchestral-sound', 'contemporary-music', 'challenge', 'recording-era', 'conductor', 'orchestra', 'soloist', 'interpretation', 'programme-length', 'programming-style', 'other'],
+              enum: ['composer', 'period', 'form', 'orchestral-sound', 'contemporary-music', 'challenge', 'recording-era', 'conductor', 'orchestra', 'soloist', 'interpretation', 'programme-length', 'programming-style', 'texture', 'instrumentation', 'electronics', 'pace-and-space', 'scene', 'other'],
             },
             subject: str,
             statement: str,
@@ -343,7 +379,7 @@ questions: up to three questions the listener seems to be asking of the music, o
 
 export const CONTINUITY = {
   id: 'continuity',
-  version: 'continuity@2026-10-26.2',
+  version: 'continuity@2026-12-11.1',
   effort: 'low',
   maxTokens: 6000,
   schema: {
@@ -374,7 +410,7 @@ Each work's "state" says where the listener got to. "not-started" or "listening"
 
 export const EXPLAIN = {
   id: 'explain',
-  version: 'explain@2026-12-10.1',
+  version: 'explain@2026-12-11.1',
   effort: 'low',
   maxTokens: 4000,
   schema: {
@@ -392,7 +428,7 @@ Your job now: the listener asked for a little more context about one work in thi
 
 export const COMPARE = {
   id: 'compare',
-  version: 'compare@2026-12-10.1',
+  version: 'compare@2026-12-11.1',
   effort: 'medium',
   maxTokens: 10000,
   schema: {
@@ -430,7 +466,7 @@ If "mustBeOnSpotify" is true, the listener hears only the second recording, so i
 
 export const RESOURCES = {
   id: 'resources',
-  version: 'resources@2026-10-23.2',
+  version: 'resources@2026-12-11.1',
   effort: 'medium',
   maxTokens: 12000,
   // Three is enough to find a recording note, an article and a talk; each search
@@ -455,7 +491,7 @@ kind: read for text, watch for video, listen for audio (a talk, a broadcast). Wr
 
 export const COMPANION = {
   id: 'companion',
-  version: 'companion@2026-12-10.1',
+  version: 'companion@2026-12-11.1',
   effort: 'low',
   maxTokens: 12000,
   schema: {
@@ -491,7 +527,7 @@ For each work (by its "key"), return "movements": the work's movements in order,
 
 export const TAGS = {
   id: 'tags',
-  version: 'tags@2026-12-10.1',
+  version: 'tags@2026-12-11.1',
   effort: 'low',
   maxTokens: 3000,
   schema: {
@@ -561,7 +597,7 @@ Only what the image shows, or what follows from it with certainty. Never guess a
 
 export const SEASON = {
   id: 'season',
-  version: 'season@2026-10-23.1',
+  version: 'season@2026-12-11.1',
   effort: 'medium',
   maxTokens: 8000,
   schema: {
@@ -605,7 +641,7 @@ The season is over: every week of it is behind the listener. Write all prose in 
 
 export const DEFINE = {
   id: 'define',
-  version: 'define@2026-10-23.1',
+  version: 'define@2026-12-11.1',
   effort: 'low',
   maxTokens: 1500,
   schema: {
@@ -623,7 +659,7 @@ Your job now is small: the listener tapped a musical term in one of your notes. 
 
 export const PREPARE = {
   id: 'prepare',
-  version: 'prepare@2026-10-23.1',
+  version: 'prepare@2026-12-11.1',
   effort: 'medium',
   maxTokens: 8000,
   schema: {
@@ -670,7 +706,7 @@ Then, for each work:
 
 export const PORTRAIT = {
   id: 'portrait',
-  version: 'portrait@2026-10-23.1',
+  version: 'portrait@2026-12-11.1',
   effort: 'low',
   maxTokens: 3000,
   schema: {
@@ -700,7 +736,7 @@ const sketchSchema = {
 
 export const SKETCH = {
   id: 'sketch',
-  version: 'sketch@2026-10-26.1',
+  version: 'sketch@2026-12-11.1',
   effort: 'low',
   maxTokens: 3000,
   schema: {
@@ -727,7 +763,7 @@ Field guide:
 
 export const EVENINGS = {
   id: 'evenings',
-  version: 'evenings@2026-12-10.2',
+  version: 'evenings@2026-12-11.1',
   effort: 'low',
   maxTokens: 2000,
   schema: {

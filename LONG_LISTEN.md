@@ -297,10 +297,12 @@ read "Resume · paused, movement 1 of 6" after a whole serenade).
 The listening view marks the movement (now / paused) and a tap on a movement
 plays from it; the running order tags the work that's on. A track Spotify
 relinked for the market is known by `linked_from`. A 403 says to reconnect.
-The listening view is dusk-toned whatever the theme (`:root[data-listening]`):
-one of four dark shades at random on each visit, never the last one shown.
-There is no setting for it and no count of shades shown or liked (both removed
-2026-10-10 at the owner's request). Its screen is kept awake with the shared
+The listening view is always its room's dark, whatever the theme or the hour
+(`:root[data-listening]`): the main hall's night in the main hall, the side
+room's in the side room. A dark screen spends less battery while the music
+plays. Until 11 December 2026 it took one of four dark shades in turn; the
+owner retired them once there were two rooms, since a fifth colour per visit
+made it harder to tell which room you were in. Its screen is kept awake with the shared
 `useWakeLock`.
 
 **Sign-in lifecycle.** The PKCE callback is validated: state must match, the
@@ -2188,3 +2190,35 @@ mirror (above), built, audited, and fixed after the audit.
   (`startTimes`'s `anchor`). A one-work evening has its running order too, so it can be timed; *Now* sets the start
   to the next five minutes. Evenings written before have no usual lengths: their times stop at the first recording
   Spotify hasn't confirmed, and say so.
+- **Rooms: the main hall and the side room (11 December 2026, the owner's ask; roadmap items 32–36).** A second
+  room inside the app for composed music outside the concert hall: art film scores, post-minimal and ambient music,
+  electronics-tinged music close to classical. The switch under the masthead reads *Main hall | Side room* (the tab
+  called *Journal* stays a tab); the choice is kept on the device (`long-listen:room`, `app/room.ts`).
+  - **One journey per room, kept apart.** Each room has its own IndexedDB database (`long-listen` for the main hall,
+    unchanged; `long-listen-side`), so weeks, week counts, directions, threads, check-ins, the wish, taste and
+    listening never mix. The side room's first programme is its week 1. Device keys that hold a place (scroll, open
+    folds, read marks, backup reminders) are per room through `roomKey`; the main hall's keep their old names. The
+    app remounts per room (`ServicesProvider key={room}`) on the same screens, so no screen is duplicated.
+    Switching saves where you were and returns you there; a link to the other room's programme switches rooms.
+    Concerts, *Live in Bucharest*, before-and-after and the season stay in the main hall.
+  - **The wall is one-way** (`curation/otherRoom.ts`). Each curator is told the works the other room has
+    programmed (sixty at most, off-the-record ones left out) so neither hands them back; only the side room's is
+    also told the main hall's taste, for orientation. The side curator has its own brief (`SIDE_VOICE`,
+    `curator/prompts.js`, swapped in by `inSideRoom` when a call carries `line: 'side'`) and its own taste facets
+    (texture, instrumentation, electronics, pace and space, scene). The main hall's brief has the border line.
+  - **The album as the work.** A side-room item may name an album (`proposed.album`); the matcher then finds the
+    album whole (`matchAlbum`, `findAlbum`), tracks for movements. Side evenings are sized by minutes, not by a cap
+    of four works.
+  - **Moving an evening in.** An evening off the record in the main hall offers "Move it to the side room": its
+    works, recordings, notes and what you said go across whole (`curation/moveEvening.ts`); what was said then
+    teaches the side profile.
+  - **Colours and mark.** The side room's palette is a grey-green mist by day and a blue-black night, with a teal
+    accent (`data-line="side"` in `styles/palette.css`, chrome colours in `app/theme.ts` and the pre-paint script);
+    a small wave mark (`components/RoomMark.tsx`) sits beside the title. The listening view is always the room's
+    dark (see the listening section).
+  - **Backups and Notion per room.** A backup is one room's, named so, and the other room refuses it. The side
+    room mirrors to a child page "Side room" under the notebook page (`sideRoomPage`), a departure from the
+    roadmap's `Line` property: a page keeps the two apart in Notion as in the app.
+  - **Tested in parallel.** `curation/rooms.test.ts` runs both rooms' weeks side by side (no shared in-flight
+    answers, the wall, moving evenings), `app/room.test.ts` the keys and brief, `App.rooms.test.tsx` the switch.
+    `npm run check:curation` has a side-room profile that sorts the roadmap's calibration list.

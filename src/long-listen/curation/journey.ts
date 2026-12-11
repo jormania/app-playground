@@ -19,7 +19,9 @@ import type {
 } from './api'
 import { season as seasonOf, seasonNumberAt, type Season } from '../domain/season'
 import { seasonContext } from './season'
-import { buildContext } from './context'
+import { buildContext, type CuratorContext } from './context'
+import type { OtherRoomContext } from './otherRoom'
+import { bundleOf, removeEvening, writeEvening, type EveningBundle } from './moveEvening'
 import { directionChanges, type DirectionChange } from '../domain/directionChanges'
 import { feedbackOnAny, heardAs, playedProposed, standInPlayersOf, standInsOf, threadDigest } from './continuity'
 import { Ingest, comparisonOf, ingestProgramme } from './ingest'
@@ -48,6 +50,8 @@ export interface ConcertDraft {
 export interface JourneyOptions {
   timeZone?: string
   now?: () => Date
+  /** What this room's curator may know of the other room (curation/otherRoom.ts): read afresh for every context. */
+  otherRoom?: () => Promise<OtherRoomContext | undefined>
 }
 
 /**
@@ -99,13 +103,26 @@ function strip<T extends object>(o: T): T {
 export class Journey {
   readonly timeZone: string
   private readonly now: () => Date
-  private static readonly inflight = new Map<string, Promise<unknown>>()
+  /** Per store: two rooms ask about the same week under the same key, and must never share an answer. */
+  private static readonly inflight = new WeakMap<Repo, Map<string, Promise<unknown>>>()
   /** Per store, the tail of each queue of jobs that must not overlap (see `serial`). */
   private static readonly queues = new WeakMap<Repo, Map<string, Promise<unknown>>>()
 
   constructor(readonly repo: Repo, readonly curator: CuratorClient, opts: JourneyOptions = {}) {
     this.timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE
     this.now = opts.now ?? (() => new Date())
+    this.otherRoom = opts.otherRoom
+  }
+
+  private readonly otherRoom?: () => Promise<OtherRoomContext | undefined>
+
+  /** The curator's context for a week, with what it may know of the other room (curation/otherRoom.ts). */
+  private async contextFor(week: ListeningWeek, requestedNext?: string): Promise<CuratorContext> {
+    const [context, other] = await Promise.all([
+      buildContext(this.repo, week, requestedNext, this.timeZone, this.today()),
+      this.otherRoom ? this.otherRoom().catch(() => undefined) : Promise.resolve(undefined),
+    ])
+    return other ? { ...context, otherRoom: other } : context
   }
 
   private stamp(): string {
@@ -123,10 +140,13 @@ export class Journey {
 
   /** One call per key at a time: React's double effects and a quick second tap don't double the bill. */
   private once<T>(key: string, fn: () => Promise<T>): Promise<T> {
-    const running = Journey.inflight.get(key) as Promise<T> | undefined
+    let mine = Journey.inflight.get(this.repo)
+    if (!mine) { mine = new Map(); Journey.inflight.set(this.repo, mine) }
+    const held = mine
+    const running = held.get(key) as Promise<T> | undefined
     if (running) return running
-    const p = fn().finally(() => Journey.inflight.delete(key))
-    Journey.inflight.set(key, p)
+    const p = fn().finally(() => held.delete(key))
+    held.set(key, p)
     return p
   }
 
@@ -241,7 +261,7 @@ export class Journey {
    */
   private async generateWeek(week: ListeningWeek, requestedNext?: string, alsoOfferedThisWeek: string[] = [], rework?: Rework): Promise<WeekRecord> {
     const generation = this.repo.generation
-    const context = await buildContext(this.repo, week, requestedNext, this.timeZone, this.today())
+    const context = await this.contextFor(week, requestedNext)
     // Shaped beforehand (Shape next week): read at the start of the week only. Asked again
     // ("three others", a direction to follow) the listener is going elsewhere, and it is set down.
     const shape = requestedNext === undefined && !rework ? await this.shapeFor(week.key) : undefined
@@ -405,7 +425,7 @@ export class Journey {
     // A sketch is a line, not a programme: the curator gets what decides a direction (taste, threads,
     // open paths and questions, recent weeks, concerts, the wish), not the work-by-work history — a
     // fraction of the tokens. The full context is still sent when the week's three are written.
-    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await buildContext(this.repo, next, undefined, this.timeZone, this.today())
+    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await this.contextFor(next, undefined)
     const basis = shapeBasis(shape.where, shape.mood, context.requestedNext)
     // Every title passed over, and the sketches standing in the other slots: a new one is something else.
     const others = shape.sketches.filter((s) => s.mood !== (ask.nudge?.sketch.mood ?? '') && !(ask.slots ?? []).includes(s.mood)).map((s) => s.title)
@@ -588,7 +608,7 @@ export class Journey {
       const root = !own && week?.programmeId ? await this.repo.programmes.get(week.programmeId) : undefined
       const digest = root ? await threadDigest(this.repo, root.themeId, root.weekKey) : undefined
       // A pitch is a line, not a programme: what decides an evening (taste, what they know, their notes), not the work-by-work history.
-      const { recentListening: _l, alreadyProgrammed: _p, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await buildContext(this.repo, lw, undefined, this.timeZone, this.today())
+      const { recentListening: _l, alreadyProgrammed: _p, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await this.contextFor(lw, undefined)
       const res = await this.curator.call<EveningsResponse>('evenings', {
         today: this.today(),
         request: words,
@@ -648,7 +668,7 @@ export class Journey {
     // A sitting asked for on its own terms is given neither the week's direction nor its thread: the listener's words decide.
     const own = Boolean(ask.sitting?.own)
     const digest = own ? undefined : await threadDigest(this.repo, root.themeId, root.weekKey)
-    const context = await buildContext(this.repo, lw, undefined, this.timeZone, this.today())
+    const context = await this.contextFor(lw, undefined)
     const now = this.stamp()
     const res = await this.curator.call<ProgrammeResponse>('programme', {
       today: this.today(),
@@ -708,6 +728,60 @@ export class Journey {
       if (ex?.extraProgrammeIds?.includes(p.id)) await this.repo.explorations.put({ ...ex, extraProgrammeIds: ex.extraProgrammeIds.filter((id) => id !== p.id) })
     }
     await this.repo.programmes.put({ ...p, sitting: strip({ ...p.sitting, own: off ? true : p.sitting.own, offRecord: off || undefined }) })
+  }
+
+  /**
+   * An evening off the record, moved into the other room (curation/moveEvening.ts; the side room, item 32):
+   * taken out of this room whole and written into `to` on the record, as an evening of its own in its week.
+   * Where `to` has no programme that week yet, the evening becomes it, and begins that room's first thread —
+   * as an evening asked for there would. What was said of it is read there afresh, into that room's taste.
+   */
+  async moveEvening(programmeId: string, to: Journey): Promise<Programme> {
+    const p = await this.repo.programmes.require(programmeId)
+    if (!p.sitting?.offRecord) throw new Error('Only an evening off the record moves to the other room: what the curator has read of it here can’t be taken back.')
+    const bundle = await bundleOf(this.repo, programmeId)
+    const moved = await to.adoptEvening(bundle)
+    await removeEvening(this.repo, bundle)
+    return moved
+  }
+
+  /** `moveEvening`'s arrival: the evening's records written here, joined to this room's week. */
+  async adoptEvening(b: EveningBundle): Promise<Programme> {
+    const p = b.programme
+    const lw = weekFromKey(p.weekKey)
+    const now = this.stamp()
+    const sitting: Sitting = strip({ ...p.sitting!, own: true, offRecord: undefined })
+    // Its week here, made if this room hasn't opened it: the evening keeps the week it was heard in.
+    let week = await this.repo.weeks.get(lw.key)
+    if (!week) {
+      week = { weekKey: lw.key, startsOn: lw.startsOn, endsOn: lw.endsOn, createdAt: now, optionIds: [], setAsideProgrammeIds: [], promptVersion: '' }
+      await this.repo.ensureMeta(now)
+      await this.repo.weeks.put(week)
+    }
+    return this.weekJob(lw.key, async () => {
+      const current = (await this.repo.weeks.require(lw.key))
+      if (current.programmeId) {
+        const root = await this.repo.programmes.require(current.programmeId)
+        const programme: Programme = { ...p, sitting, extends: root.id, themeId: root.themeId, explorationId: root.explorationId, optionId: root.optionId }
+        await writeEvening(this.repo, b, programme)
+        return programme
+      }
+      // The week's programme, and the first of a thread: the records an evening asked for here would make.
+      const theme: Theme = { id: newId('theme'), title: p.title, summary: p.dek || p.title, firstIntroduced: lw.key, explorationIds: [], openQuestions: [], adjacentTopics: [], nextDirections: [], updatedAt: now }
+      const option: ProgrammeOption = {
+        id: newId('opt'), weekKey: lw.key, position: 1, mood: 'immersive', title: p.title, pitch: sitting.request || p.dek || 'An evening of music',
+        character: [], why: 'Asked for on the day.', angle: 'one evening, as asked', status: 'chosen',
+      }
+      const explorationId = newId('exp')
+      const { extends: _e, ...rest } = p
+      const programme: Programme = { ...rest, sitting, themeId: theme.id, explorationId, optionId: option.id }
+      await writeEvening(this.repo, b, programme)
+      await this.repo.options.put(option)
+      await this.repo.explorations.put({ id: explorationId, themeId: theme.id, weekKey: lw.key, stage: 1, angle: option.angle, programmeId: programme.id })
+      await this.repo.themes.put({ ...theme, explorationIds: [explorationId] })
+      await this.repo.weeks.put({ ...current, programmeId: programme.id, chosenOptionId: option.id, optionIds: [...current.optionIds, option.id] })
+      return programme
+    })
   }
 
   /**
@@ -787,7 +861,7 @@ export class Journey {
     }
     const digest = returningTheme ? await threadDigest(this.repo, returningTheme.id, week.weekKey) : null
     const stage = digest?.nextStage ?? 1
-    const context = await buildContext(this.repo, lw, undefined, this.timeZone, this.today())
+    const context = await this.contextFor(lw, undefined)
 
     const res = await this.curator.call<ProgrammeResponse>('programme', {
       today: this.today(),

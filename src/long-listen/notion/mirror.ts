@@ -241,6 +241,37 @@ export async function checkNotebook(call: NotionCall, pageId: string): Promise<N
   return { ok, message, found, missing, tastePage: Boolean(d.tastePage), missingColumns }
 }
 
+export const SIDE_ROOM_PAGE_TITLE = 'Side room'
+
+/**
+ * The side room's notebook (app/room.ts): a page of its own inside the journal's notebook page, holding its
+ * own Journal, threads, works and taste — found by its title, or made. The two rooms never share a row, a
+ * database or the taste page, so the journal's notebook reads exactly as it did.
+ */
+export async function sideRoomPage(call: NotionCall, notebookPageId: string, repo: Repo): Promise<string> {
+  const mark = await repo.marks.get('notion:side-page')
+  const kept = mark?.value as { parent: string; id: string } | undefined
+  if (kept?.parent === notebookPageId) return kept.id
+  let cursor: string | undefined
+  let found: string | undefined
+  for (let page = 0; page < 5 && !found; page++) {
+    const res = await call<{ results?: Record<string, any>[]; has_more?: boolean; next_cursor?: string }>({
+      path: `blocks/${notebookPageId}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`,
+      method: 'GET',
+    })
+    found = (res.results ?? []).find((b) => b.type === 'child_page' && String(b.child_page?.title ?? '').trim().toLowerCase() === SIDE_ROOM_PAGE_TITLE.toLowerCase())?.id
+    if (!res.has_more || !res.next_cursor) break
+    cursor = res.next_cursor
+  }
+  const id = found ?? (await call<{ id: string }>({
+    path: 'pages',
+    method: 'POST',
+    body: { parent: { type: 'page_id', page_id: notebookPageId }, properties: { title: { title: richText(SIDE_ROOM_PAGE_TITLE) } } },
+  })).id
+  await repo.marks.put({ id: 'notion:side-page', at: new Date().toISOString(), value: { parent: notebookPageId, id } })
+  return id
+}
+
 /** The notebook's databases on this page — found, or created where missing. */
 export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string): Promise<NotionDatabases & { composers: string; concerts: string }> {
   const mark = await repo.marks.get('notion:setup')

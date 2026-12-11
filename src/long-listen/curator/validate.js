@@ -32,7 +32,8 @@ export function cleanPerformers(p) {
 }
 
 export function hasPerformers(p) {
-  return Boolean(p.conductor || p.orchestra || p.ensemble || p.soloists.length)
+  // A whole album as the work (the side room's): the album names its recording, its artist with it.
+  return Boolean(p.conductor || p.orchestra || p.ensemble || p.soloists.length || p.album)
 }
 
 /**
@@ -136,6 +137,7 @@ function cleanItem(i) {
     workContext: opt(i?.workContext),
     // The work's usual length, to time an evening before Spotify gives the recording's own: a whole number of minutes, or nothing.
     minutes: Number.isInteger(i?.minutes) && i.minutes > 0 && i.minutes <= 600 ? i.minutes : undefined,
+    album: opt(i?.album),
     ...cleanPerformers(i),
     character: list(i?.character, 5),
     why: clean(i?.why),
