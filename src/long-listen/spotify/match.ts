@@ -842,3 +842,47 @@ export function asCredited(p: ProposedRecording, artistNames: string[]): { credi
   }
   return { credit, instead }
 }
+
+// ── The album as the work (11 December 2026, the side room) ─────────────────
+
+/** Words an album's billing adds that say nothing about which album it is. */
+const ALBUM_EXTRA = new Set(['original', 'motion', 'picture', 'soundtrack', 'score', 'music', 'from', 'the', 'ost', 'deluxe', 'edition', 'expanded', 'remastered', 'remaster', 'anniversary', 'version', 'series', 'television', 'tv', 'film', 'complete', 'a', 'an', 'of', 'and', 'by'])
+
+const albumWords = (s: string): string[] => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 0)
+
+/**
+ * How well an album Spotify bills agrees with the one the curator named: "strong" when every word of the
+ * curator's title is there and Spotify adds only billing ("Original Motion Picture Soundtrack", "Deluxe
+ * Edition"); "probable" when every word is there among others (a compilation, a "Live at…"); else "none".
+ */
+export function albumAgrees(proposed: string, billed: string): MatchLevel {
+  const want = albumWords(proposed).filter((w) => !ALBUM_EXTRA.has(w))
+  if (!want.length) return 'none'
+  const have = albumWords(billed)
+  if (!want.every((w) => have.includes(numerals(w)) || have.includes(w))) return 'none'
+  const extra = have.filter((w) => !want.includes(w) && !ALBUM_EXTRA.has(w) && !/^\d+$/.test(w))
+  return extra.length ? 'probable' : 'strong'
+}
+
+/**
+ * A track from the album the curator named as the work: the album agrees and the composer is credited on
+ * the track. No catalogue, soloist or movement rules — the album is the recording, its tracks the movements.
+ */
+export function matchAlbum(track: SpotifyTrackLike, p: ProposedRecording): MatchLevel {
+  if (!p.album || !track.album) return 'none'
+  const level = albumAgrees(p.album, track.album.name)
+  if (level === 'none') return 'none'
+  const artist = p.ensemble ?? p.orchestra ?? p.conductor
+  const composerThere = isCredited(p.composer, track.artists)
+  if (!composerThere && !(artist && isCredited(artist, track.artists))) return 'none'
+  // The composer's own album, credited to them: as strong as its title. Credited only to another artist, it may
+  // be a re-recording: the listener says.
+  return composerThere ? level : 'probable'
+}
+
+/** What to ask Spotify for an album as the work: the composer and the album, then the album alone. */
+export function albumQueries(p: ProposedRecording): string[] {
+  if (!p.album) return []
+  const title = albumWords(p.album).slice(0, 6).join(' ')
+  return [...new Set([`${surname(p.composer)} ${title}`.trim(), `album:${title} ${surname(p.composer)}`.trim(), title].filter(Boolean))]
+}

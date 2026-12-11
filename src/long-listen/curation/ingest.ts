@@ -123,7 +123,7 @@ function strip<T extends object>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T
 }
 
-export function proposedOf(composer: string, work: string, catalogue: string | undefined, p: CuratedPerformers): ProposedRecording {
+export function proposedOf(composer: string, work: string, catalogue: string | undefined, p: CuratedPerformers, album?: string): ProposedRecording {
   return strip({
     composer,
     work,
@@ -133,6 +133,7 @@ export function proposedOf(composer: string, work: string, catalogue: string | u
     ensemble: p.ensemble,
     soloists: p.soloists.map((s) => strip({ name: s.name, instrument: s.instrument })),
     year: p.year,
+    album,
   }) as ProposedRecording
 }
 
@@ -157,7 +158,7 @@ async function itemOf(ingest: Ingest, c: CuratedItem): Promise<ProgrammeItem> {
     id: newId('item'),
     workId: work.id,
     recordingId: rec.id,
-    proposed: proposedOf(c.composer, c.workTitle, c.catalogue, c),
+    proposed: proposedOf(c.composer, c.workTitle, c.catalogue, c, c.album),
     why: c.why,
     whyThisRecording: c.whyThisRecording,
     listenFor: c.listenFor,

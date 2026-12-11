@@ -169,8 +169,9 @@ three and **they were built the same day** (`LONG_LISTEN.md` §33).
 
 ## The side room
 
-Talked through on 11 December 2026 and parked here; nothing is built. The owner wants all of it: evenings, the
-switch and weekly directions (items 32 to 36). A second, walled-off line inside the app for
+Talked through on 11 December 2026 and built the same day, all of items 32 to 36 (`LONG_LISTEN.md`, "The side
+room"), with two departures noted there: the switch reads *Main hall | Side room*, and the Notion mirror puts the
+side room on a page of its own rather than a `Line` property. A second, walled-off line inside the app for
 composed music that lives outside the concert hall, so the owner can go there from time to time without the
 orchestral journal learning from it. Evenings off the record (`LONG_LISTEN.md`, "Evenings off the record") are its
 precursor: they keep such an evening from the curator, and the side room would give it somewhere to teach instead.
@@ -203,11 +204,11 @@ how you tell where you are.
 
 | # | Item | Why it matters | Effort |
 |---|------|----------------|--------|
-| 32 | **Side-room evenings** — each programme is on a line (journal or side room); side-room evenings are asked for like sittings. A second taste profile with its own facets (texture, instrumentation, the role of electronics, pace and space, label or scene), the side-room brief below, and feedback routed by line. An evening off the record can be moved in, and what was said of it then teaches the side profile | The core: another kind of music, learnt separately | M–L |
-| 33 | **The album as the work** — a matcher mode where a work is a whole album (Frahm's *Spaces*, Richter's *Sleep*), with tracks for movements and no catalogue or soloist rules; for a film score, the composer's own recording first, a re-recording or concert suite said as such. An evening's cap counts works (four for an hour), which suits orchestral works and cuts short a side-room hour of four-minute pieces: the side room sizes its evenings by minutes | Without it the side room's music doesn't match | M |
-| 34 | **Notes about the music, not the film** — the companion writes cue by cue about what the strings, piano or electronics do; a scene only when the music can't be explained without it, never a plot turn | Film-music writing drifts into retelling the film, spoilers included | S |
-| 35 | **The switch** — one control by the masthead turns the whole app into the side room and back: This week, Journal, Library, Threads and Notebook all show that line's own, in the same layout. The side room has its own palette (light and dark, tokens in `styles/palette.css` under a `data-line` attribute) and a small SVG mark beside the title; the name stays *The Long Listen*. The choice is remembered on the device; a link to a side-room page opens in the side room. A `Line` property in the Notion mirror. The season in review stays the journal's for now | Where you are must always be visible, by colour and mark, never by a heading to read | M |
-| 36 | **Weekly directions in the side room** — its own three a week, threads, check-in and sketches, with its own week count starting at 1, in parallel with the journal's | The side room as a journal of its own, not only evenings | M |
+| 32 | ~~**Side-room evenings**~~ Built 11 December 2026. — each programme is on a line (journal or side room); side-room evenings are asked for like sittings. A second taste profile with its own facets (texture, instrumentation, the role of electronics, pace and space, label or scene), the side-room brief below, and feedback routed by line. An evening off the record can be moved in, and what was said of it then teaches the side profile | The core: another kind of music, learnt separately | M–L |
+| 33 | ~~**The album as the work**~~ Built 11 December 2026. — a matcher mode where a work is a whole album (Frahm's *Spaces*, Richter's *Sleep*), with tracks for movements and no catalogue or soloist rules; for a film score, the composer's own recording first, a re-recording or concert suite said as such. An evening's cap counts works (four for an hour), which suits orchestral works and cuts short a side-room hour of four-minute pieces: the side room sizes its evenings by minutes | Without it the side room's music doesn't match | M |
+| 34 | ~~**Notes about the music, not the film**~~ Built 11 December 2026. — the companion writes cue by cue about what the strings, piano or electronics do; a scene only when the music can't be explained without it, never a plot turn | Film-music writing drifts into retelling the film, spoilers included | S |
+| 35 | ~~**The switch**~~ Built 11 December 2026. — one control by the masthead turns the whole app into the side room and back: This week, Journal, Library, Threads and Notebook all show that line's own, in the same layout. The side room has its own palette (light and dark, tokens in `styles/palette.css` under a `data-line` attribute) and a small SVG mark beside the title; the name stays *The Long Listen*. The choice is remembered on the device; a link to a side-room page opens in the side room. A `Line` property in the Notion mirror. The season in review stays the journal's for now | Where you are must always be visible, by colour and mark, never by a heading to read | M |
+| 36 | ~~**Weekly directions in the side room**~~ Built 11 December 2026. — its own three a week, threads, check-in and sketches, with its own week count starting at 1, in parallel with the journal's | The side room as a journal of its own, not only evenings | M |
 
 Order: 32 and 33 together, then 34 and 35, then 36. The border rule needs more thought than the code.
 

@@ -2,6 +2,7 @@ import { scrollMotion } from './motion'
 import { useEffect, useState } from 'react'
 import { readSessionJson, writeSessionJson } from '../../shared/storage'
 import { titleNow } from './title'
+import { roomKey } from './room'
 
 /**
  * Hash routes, so a deep link survives a reload and the service worker only
@@ -116,7 +117,7 @@ export function cameFrom(trail: Trail, candidates: string[]): string | undefined
 }
 
 function readTrail(): Trail {
-  const kept = readSessionJson<unknown>(TRAIL_KEY, [])
+  const kept = readSessionJson<unknown>(roomKey(TRAIL_KEY), [])
   return Array.isArray(kept) ? kept.filter((p): p is Trail[number] => typeof p?.hash === 'string' && typeof p?.y === 'number' && (p.title === undefined || typeof p.title === 'string')) : []
 }
 
@@ -200,7 +201,7 @@ export function landingY(y: number, card: { top: number; bottom: number } | null
  */
 let restoring = 0
 
-function restoreScroll(y: number, anchor?: string): void {
+export function restoreScroll(y: number, anchor?: string): void {
   // A newer route change ends any restoring still under way: it belongs to a page no longer shown.
   const gen = ++restoring
   if (y <= 0 && !anchor) { window.scrollTo({ top: 0 }); return }
@@ -245,7 +246,7 @@ export function useRoute(): Route {
       const to = norm(window.location.hash)
       // The screen on show is still the one being left: a not-found page says so (components/common.tsx Problem).
       const next = stepTrail(readTrail(), here, window.scrollY, to, document.querySelector('[data-not-found]') ? GONE : titleNow())
-      writeSessionJson(TRAIL_KEY, next.trail)
+      writeSessionJson(roomKey(TRAIL_KEY), next.trail)
       const prevHere = here
       here = to
       setRoute(parseRoute(to))

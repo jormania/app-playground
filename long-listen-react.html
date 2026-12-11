@@ -16,8 +16,11 @@
       var choice = raw ? JSON.parse(raw) : 'system';
       var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      // The room last chosen (app/room.ts): the side room paints its own paper from the first frame.
+      var side = JSON.parse(localStorage.getItem('long-listen:room') || '"journal"') === 'side';
+      document.documentElement.setAttribute('data-line', side ? 'side' : 'journal');
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', dark ? '#16130f' : '#f5efe3');
+      if (m) m.setAttribute('content', side ? (dark ? '#0e1418' : '#ecf0f0') : (dark ? '#16130f' : '#f5efe3'));
       // The text size too, so "Larger" is the size of the first paint, not a jump once the app has loaded.
       var saved = JSON.parse(localStorage.getItem('long-listen:settings') || '{}');
       document.documentElement.setAttribute('data-text-size', saved && saved.textSize === 'large' ? 'large' : 'standard');
@@ -32,6 +35,8 @@
        included. With weight, this held the paper behind the listening view (29 October 2026). */
     :where(html[data-theme="light"]) { background: #f5efe3; }
     :where(html[data-theme="dark"]) { background: #16130f; }
+    :where(html[data-line="side"][data-theme="light"]) { background: #ecf0f0; }
+    :where(html[data-line="side"][data-theme="dark"]) { background: #0e1418; }
   </style>
   <link rel="icon" type="image/svg+xml" href="/long-listen-logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/long-listen-favicon-32.png" />

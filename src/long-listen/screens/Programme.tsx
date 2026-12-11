@@ -33,7 +33,8 @@ import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf, 
 import { SittingCard } from '../components/SittingCard'
 import { OpenPaths } from '../components/OpenPaths'
 import { Twisty } from '../components/Twisty'
-import { ChoiceChips, ChoiceGroup, HintedAction } from '../../ds'
+import { ChoiceChips, ChoiceGroup, ConfirmModal, HintedAction } from '../../ds'
+import { archiveNotebook } from '../notion/mirror'
 import { chipsIn, withChips } from '../components/chipWords'
 import { WishForNextWeek } from '../components/WishForNextWeek'
 import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
@@ -171,7 +172,7 @@ function stageWords(stage: number): string {
 }
 
 export function ProgrammeView({ b }: { b: Bundle }) {
-  const { journey, spotify, repo, bump, say, week, curatorReady, settings } = useServices()
+  const { journey, spotify, repo, bump, say, week, curatorReady, settings, room } = useServices()
   const { programme: p } = b
   // With "hide what I skip" on, skipped works step out of the page — shown again, for now, on request.
   const [showSkipped, setShowSkipped] = useState(false)
@@ -254,7 +255,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
         </div>
       )}
 
-      {isCurrent && <LiveLine b={b} skip={settings.hideSkipped ? skippedIds : undefined} />}
+      {/* Concerts and Live in Bucharest are the journal's: the side room's music isn't played in those halls. */}
+      {isCurrent && room === 'journal' && <LiveLine b={b} skip={settings.hideSkipped ? skippedIds : undefined} />}
       {/* A sitting always has its running order: one work or several, the evening is timed there. */}
       {ordered || clock ? <RunningOrder b={b} shown={shown} clock={clock} spotifyNote={needsSpotify} isCurrent={isCurrent} weekly={!p.extends} /> : needsSpotify && <SpotifyNote />}
       {settings.hideSkipped && skippedIds.size > 0 && (
@@ -866,7 +868,27 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
  * then a thread.
  */
 function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme; own: boolean; current: boolean }) {
-  const { journey, bump, say, curatorReady } = useServices()
+  const { journey, bump, say, curatorReady, room, elsewhere, switchRoom, notion } = useServices()
+  const [asking, setAsking] = useState(false)
+  // Into the side room (curation/moveEvening.ts): the evening leaves the journal whole, and opens there.
+  async function moveToSide() {
+    setAsking(false)
+    setMoving(true)
+    try {
+      const moved = await journey.moveEvening(p.id, elsewhere.journey)
+      // Its row in the main hall's notebook goes to Notion's trash: the side room's notebook writes its own.
+      if (notion) {
+        const row = await journey.repo.notion.get(`programme:${p.id}`)
+        if (row) await archiveNotebook(notion.call, journey.repo, [row]).then(() => journey.repo.notion.delete(row.key)).catch(() => {})
+      }
+      say('Moved to the side room, on the record there: what you say of it now teaches the side room.', 'success')
+      history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${href({ name: 'programme', id: moved.id })}`)
+      switchRoom(elsewhere.room, { here: true })
+    } catch (e) {
+      say(messageOf(e), 'danger')
+      setMoving(false)
+    }
+  }
   const { following, follow } = useFollow()
   const [moving, setMoving] = useState(false)
   async function place(withTheme: boolean) {
@@ -897,10 +919,22 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
   // Off the record, said first and in the accent: the one thing about this evening not to forget.
   if (p.sitting?.offRecord) {
     return (
+      <>
       <p className={s.offRecordNote}>
         Off the record: what you say about this evening stays out of your taste profile and everything the curator reads.{' '}
         <button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(false)} disabled={moving}>Put it on the record</button>
+        {/* An evening that belongs to the side room's music can go there, and teach it instead (app/room.ts). */}
+        {room === 'journal' && <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={moving}>Move it to the side room</button></>}
       </p>
+      <ConfirmModal
+          isOpen={asking}
+          title="Move this evening to the side room?"
+          message="It leaves the main hall, with what you heard and said of it, and goes on the record in the side room: there, what you said teaches the side room’s taste. The main hall’s curator never reads it."
+          confirmText="Move it"
+          onConfirm={() => void moveToSide()}
+          onCancel={() => setAsking(false)}
+        />
+      </>
     )
   }
   return (

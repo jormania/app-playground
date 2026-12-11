@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, beforeEach } from 'vitest'
+import { checkBackup, Repo, memoryStore } from '../store/repo'
+import { databaseOf, enterRoom, keyIn, roomKey, savedRoom } from './room'
+import { SIDE_VOICE, VOICE, curatorBody, inSideRoom } from '../curator/curator'
+import { albumAgrees, albumQueries, matchAlbum } from '../spotify/match'
+
+beforeEach(() => { localStorage.clear(); enterRoom('journal') })
+
+describe('the rooms', () => {
+  it('keep their journeys in databases of their own, the journal under the name it always had', () => {
+    expect(databaseOf('journal')).toBe('long-listen')
+    expect(databaseOf('side')).toBe('long-listen-side')
+  })
+
+  it('name every device key in the room, the journal’s spelled as before', () => {
+    expect(keyIn('journal', 'long-listen:kept:sitting-request')).toBe('long-listen:kept:sitting-request')
+    expect(keyIn('side', 'long-listen:kept:sitting-request')).toBe('long-listen:side:kept:sitting-request')
+    enterRoom('side')
+    expect(roomKey('long-listen:trail')).toBe('long-listen:side:trail')
+    // Remembered on the device: the app opens in the room last chosen.
+    expect(savedRoom()).toBe('side')
+    enterRoom('journal')
+    expect(roomKey('long-listen:trail')).toBe('long-listen:trail')
+  })
+
+  it('restore a backup only into the room it was saved from', async () => {
+    const repo = new Repo(memoryStore())
+    await repo.ensureMeta('2026-12-11T00:00:00Z')
+    const sideBackup = await repo.exportAll('side')
+    const journalBackup = await repo.exportAll()
+    expect(sideBackup.room).toBe('side')
+    expect('room' in journalBackup).toBe(false)
+    expect(checkBackup(sideBackup, 'journal')).toMatch(/side room’s/)
+    expect(checkBackup(journalBackup, 'side')).toMatch(/main hall’s/)
+    expect(checkBackup(sideBackup, 'side')).toBeNull()
+    expect(checkBackup(journalBackup)).toBeNull()
+  })
+})
+
+describe('the side room’s curator', () => {
+  it('is the same job under the side room’s brief, everything after the voice shared', () => {
+    type Body = { system: { type: string; text: string }[]; output_config: unknown }
+    const body = curatorBody('programme', 'context') as unknown as Body
+    const side = inSideRoom(body)
+    expect(side.system[0].text.startsWith(SIDE_VOICE)).toBe(true)
+    expect(side.system[0].text.slice(SIDE_VOICE.length)).toBe(body.system[0].text.slice(VOICE.length))
+    // The journal's request is untouched.
+    expect(body.system[0].text.startsWith(VOICE)).toBe(true)
+    expect(side.output_config).toEqual(body.output_config)
+  })
+
+  it('draws the border by the work and names no work to follow', () => {
+    expect(SIDE_VOICE).toMatch(/Decide by the work, never by the composer/)
+    expect(SIDE_VOICE).toMatch(/Write about the music, not the film/)
+    expect(VOICE).toMatch(/belongs to the listener's side room, not here/)
+    // The calibration list is for testing only (LONG_LISTEN_ROADMAP.md): none of it is in the brief.
+    for (const name of ['Arrival', 'Chernobyl', 'Music for Airports', 'Sleep', 'Frahm', 'Eno', 'Richter']) expect(SIDE_VOICE).not.toContain(name)
+  })
+})
+
+describe('the album as the work', () => {
+  const p = { composer: 'Jóhann Jóhannsson', work: 'Arrival', album: 'Arrival', ensemble: 'Jóhann Jóhannsson', soloists: [] }
+  const track = (album: string, artists: string[]) => ({ id: 't', name: 'On the Nature of Daylight', uri: 'u', artists: artists.map((name) => ({ name })), album: { id: 'a', name: album } })
+
+  it('agrees on the title, billing words aside', () => {
+    expect(albumAgrees('Arrival', 'Arrival (Original Motion Picture Soundtrack)')).toBe('strong')
+    expect(albumAgrees('Spaces', 'Spaces')).toBe('strong')
+    expect(albumAgrees('Arrival', 'Arrival: Live at the Barbican')).toBe('probable')
+    expect(albumAgrees('Arrival', 'Sicario')).toBe('none')
+  })
+
+  it('is strong with the composer credited, held for the listener when another artist plays it', () => {
+    expect(matchAlbum(track('Arrival (Original Motion Picture Soundtrack)', ['Jóhann Jóhannsson']), p)).toBe('strong')
+    expect(matchAlbum(track('Arrival', ['Someone Else']), p)).toBe('none')
+    expect(matchAlbum(track('Arrival', ['Someone Else']), { ...p, ensemble: 'Someone Else' })).toBe('probable')
+    expect(matchAlbum(track('Arrival', ['Jóhann Jóhannsson']), { ...p, album: undefined })).toBe('none')
+  })
+
+  it('searches for the composer and the album', () => {
+    expect(albumQueries(p)[0]).toBe('johannsson arrival')
+  })
+})

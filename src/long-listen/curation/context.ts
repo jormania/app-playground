@@ -1,3 +1,4 @@
+import type { OtherRoomContext } from './otherRoom'
 import { stillWaiting } from '../domain/leftovers'
 import { listeningHabits } from '../domain/habits'
 import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
@@ -67,6 +68,8 @@ export interface CuratorContext {
   stillWaiting: { composer: string; work: string; weeksAgo: number }[]
   /** How the listener actually listens, read from the history on this device (domain/habits.ts): when, and what they finish. */
   habits?: string[]
+  /** The other room of the app, as this room's curator may know it (curation/otherRoom.ts): its works, and to the side room the journal's taste. */
+  otherRoom?: OtherRoomContext
 }
 
 export async function buildContext(

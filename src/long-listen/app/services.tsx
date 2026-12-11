@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useToastStack, ToastStack } from '../../ds'
-import { Repo, indexedDbStore } from '../store/repo'
+import { Repo, indexedDbStore, memoryStore } from '../store/repo'
 import { Journey } from '../curation/journey'
 import { CuratorUnavailable, type CuratorClient, type PingResponse } from '../curation/api'
 import { directCurator, promptVersions } from '../curator/curator'
@@ -8,7 +8,7 @@ import { SpotifyClient } from '../spotify/client'
 import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
 import { syncRecentPlays, verifyEverything } from '../spotify/verify'
 import { refreshSpotifyDetails } from '../spotify/refresh'
-import { checkNotebook, relayCaller, syncToNotion, type NotebookCheck, type NotionCall } from '../notion/mirror'
+import { checkNotebook, relayCaller, sideRoomPage, syncToNotion, type NotebookCheck, type NotionCall } from '../notion/mirror'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
 import { SETTINGS_KEY, THEME_KEY, loadSettings, saveSettings, type Settings } from './settings'
@@ -16,10 +16,18 @@ import { recordUsage } from './usage'
 import { applyTheme } from './theme'
 import { useSystemThemeFollow } from '../../shared/theme'
 import type { ListeningWeek } from '../domain/week'
+import { databaseOf, otherRoom, type Room } from './room'
+import { curatorIn, otherRoomContext } from '../curation/otherRoom'
 
 export interface Services {
+  /** The room the app is in (app/room.ts): every repo, journey and curator below is this room's. */
+  room: Room
+  /** Into the other room: the whole app turns, and comes back to where it was left there. */
+  switchRoom: (to: Room, opts?: { here?: boolean }) => void
   repo: Repo
   journey: Journey
+  /** The other room's journey, for what must reach it while this one is open: listening heard through. */
+  elsewhere: { room: Room; repo: Repo; journey: Journey }
   curator: CuratorClient
   spotify: SpotifyClient
   settings: Settings
@@ -51,10 +59,20 @@ export function useServices(): Services {
   return s
 }
 
-let sharedRepo: Repo | null = null
-function repoSingleton(): Repo {
-  if (!sharedRepo) sharedRepo = new Repo(indexedDbStore())
-  return sharedRepo
+// One store per room per page, each in a database of its own (app/room.ts): the side room's journey can
+// never be read or written through the journal's, nor the other way round.
+const sharedRepos = new Map<Room, Repo>()
+function repoSingleton(room: Room): Repo {
+  let r = sharedRepos.get(room)
+  if (!r) { r = new Repo(indexedDbStore(databaseOf(room))); sharedRepos.set(room, r) }
+  return r
+}
+// A journal handed in (tests, the audit) without a side room gets one on memory beside it, kept across switches.
+const sideBeside = new WeakMap<Repo, Repo>()
+function sideFor(journal: Repo): Repo {
+  let r = sideBeside.get(journal)
+  if (!r) { r = new Repo(memoryStore()); sideBeside.set(journal, r) }
+  return r
 }
 
 // One Spotify session per page, like the repo. It reads the Client ID fresh
@@ -92,7 +110,9 @@ export function curatorProgress(tell: (message: string) => void, slowAfterMs = S
   }
 }
 
-export function ServicesProvider({ children, repo: injectedRepo, curator: injectedCurator }: { children: ReactNode; repo?: Repo; curator?: CuratorClient }) {
+export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injectedSide, curator: injectedCurator, room = 'journal', switchRoom = () => {} }: {
+  children: ReactNode; repo?: Repo; sideRepo?: Repo; curator?: CuratorClient; room?: Room; switchRoom?: (to: Room, opts?: { here?: boolean }) => void
+}) {
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [version, setVersion] = useState(0)
   const [notionState, setNotionState] = useState<Services['notionState']>({ syncing: false })
@@ -100,14 +120,28 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
   const settingsRef = useRef(settings)
   settingsRef.current = settings
 
-  const repo = useMemo(() => injectedRepo ?? repoSingleton(), [injectedRepo])
+  const repos = useMemo<Record<Room, Repo>>(() => {
+    const journal = injectedRepo ?? repoSingleton('journal')
+    return { journal, side: injectedSide ?? (injectedRepo ? sideFor(injectedRepo) : repoSingleton('side')) }
+  }, [injectedRepo, injectedSide])
+  const there = otherRoom(room)
+  const repo = repos[room]
   const sayRef = useRef<(m: string) => void>(() => {})
   const [progress] = useState(() => curatorProgress((m) => sayRef.current(m)))
-  const curator = useMemo<CuratorClient>(
+  const base = useMemo<CuratorClient>(
     () => injectedCurator ?? (settings.demo ? demoCurator() : directCurator(() => settingsRef.current.anthropicKey, { onUsage: (op, model, usage) => recordUsage(model, usage, new Date(), op), onProgress: progress })),
     [injectedCurator, settings.demo, progress],
   )
-  const journey = useMemo(() => new Journey(repo, curator, { timeZone: settings.timeZone }), [repo, curator, settings.timeZone])
+  // The same curator in either room; the side room's calls carry its brief (curation/otherRoom.ts).
+  const curator = useMemo(() => curatorIn(room, base), [room, base])
+  const journey = useMemo(
+    () => new Journey(repo, curator, { timeZone: settings.timeZone, otherRoom: () => otherRoomContext(repos[there], there) }),
+    [repo, curator, settings.timeZone, repos, there],
+  )
+  const elsewhere = useMemo(
+    () => ({ room: there, repo: repos[there], journey: new Journey(repos[there], curatorIn(there, base), { timeZone: settings.timeZone }) }),
+    [there, repos, base, settings.timeZone],
+  )
   const spotify = spotifySingleton()
   const bump = useCallback(() => setVersion((v) => v + 1), [])
   const say = useCallback((message: string, tone: 'neutral' | 'success' | 'danger' = 'neutral') => { push({ message, tone }) }, [push])
@@ -156,18 +190,22 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
     if (!notion) return
     setNotionState((s) => ({ ...s, syncing: true, error: undefined }))
     try {
-      await syncToNotion(notion.call, repo, notion.pageId, journey.currentWeek().key)
+      // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
+      const page = room === 'side' ? await sideRoomPage(notion.call, notion.pageId, repo) : notion.pageId
+      await syncToNotion(notion.call, repo, page, journey.currentWeek().key)
       notionFailed.current = false
       setNotionState({ syncing: false, lastSync: new Date().toISOString() })
     } catch (e) {
       notionFailed.current = true
       setNotionState({ syncing: false, error: e instanceof CuratorUnavailable ? e.message : 'Notion couldn’t be updated just now.' })
     }
-  }, [notion, repo, journey])
+  }, [notion, repo, journey, room])
 
+  // Both rooms' listening, whichever is open: Spotify keeps only the last fifty plays, and a side-room album
+  // heard while the journal was on screen must still reach the side room's journey.
   const syncSpotify = useCallback(
-    () => syncRecentPlays(repo, spotify).then((n) => { if (n) bump(); return n }),
-    [spotify, repo, bump],
+    () => Promise.all([syncRecentPlays(repo, spotify), syncRecentPlays(elsewhere.repo, spotify).catch(() => 0)]).then(([n]) => { if (n) bump(); return n }),
+    [spotify, repo, elsewhere, bump],
   )
 
   // Once per load: finish a Spotify sign-in, learn what the server offers,
@@ -264,6 +302,7 @@ export function ServicesProvider({ children, repo: injectedRepo, curator: inject
   }, [notion, syncNotion])
 
   const value: Services = {
+    room, switchRoom, elsewhere,
     repo, journey, curator, spotify, settings, updateSettings, version, bump, prompts: promptVersions(),
     curatorReady, notion, testCurator, testNotion, testSpotify,
     notionState, syncNotion, syncSpotify, say, week: journey.currentWeek(),

@@ -58,11 +58,24 @@
   }
 }
 
+/* The week line and the rooms' switch share the row under the title (11 December 2026). */
+.weekRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin: calc(-1 * var(--space-2xs)) 0 var(--space-2xs);
+}
+
 .weekLine {
   /* Always one line (29 October 2026: "26 October – 1 November 2026" wrapped on a phone):
-     on a row of its own under the title, at the usual size; a little smaller only where even that is too narrow. */
-  margin: calc(-1 * var(--space-2xs)) 0 var(--space-2xs);
-  font-size: min(var(--text-sm), 6.4cqi);
+     on a row of its own under the title, at the usual size; a little smaller only where even that is too narrow.
+     Beside the rooms' switch since 11 December 2026: the date gives way first, never the switch. */
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: min(var(--text-sm), 4.1cqi);
   white-space: nowrap;
   color: var(--color-muted);
   font-style: italic;
@@ -4374,4 +4387,55 @@
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   font-style: italic;
   color: var(--color-ink);
+}
+
+/* ── The two rooms (app/room.ts) ────────────────────────────────────────────
+   The switch: two words in a quiet capsule, the room you're in filled. The mark: the side room's, beside the
+   title, in its accent — the one sign of the room besides its colours. */
+.roomSwitch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-pill);
+  padding: 2px;
+  gap: 2px;
+}
+
+.roomOption {
+  font: inherit;
+  font-family: var(--font-read);
+  font-size: var(--label-size-s);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  line-height: 1;
+  color: var(--color-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  /* 32px tall with the capsule's padding: the row stays one line high on a phone. */
+  min-height: 30px;
+  padding: 0 0.7em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.roomOn {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .roomOption:not(.roomOn):hover {
+    color: var(--color-ink);
+  }
+}
+
+.roomMark {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 0.3em;
+  vertical-align: -0.02em;
+  color: var(--color-accent);
 }

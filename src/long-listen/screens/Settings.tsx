@@ -109,7 +109,9 @@ function Steps({ summary = 'How to set it up', children }: { summary?: string; c
  * one style.
  */
 export function SettingsScreen() {
-  const { settings, updateSettings, prompts } = useServices()
+  const { settings, updateSettings, prompts, room } = useServices()
+  // What belongs to a room is said to be that room's (app/room.ts): its music, its journey and its backup.
+  const side = room === 'side'
   return (
     <div>
       <p className={s.eyebrow}>Settings</p>
@@ -118,7 +120,7 @@ export function SettingsScreen() {
         New here? <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">The user’s guide</a> walks through setting up, a section at a time.
       </p>
 
-      <Part title="Your music" intro="The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.">
+      <Part title={side ? "The side room’s music" : "Your music"} intro={`${side ? "The side room keeps settings of its own; the main hall’s are unchanged by these. " : ""}The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.`}>
         <ExplorationSections />
       </Part>
 
@@ -148,7 +150,7 @@ export function SettingsScreen() {
         </Card>
       </Part>
 
-      <Part title="Your data" intro="Everything lives on this device.">
+      <Part title={side ? "The side room’s data" : "Your data"} intro={side ? "Everything lives on this device. The side room keeps a journey of its own: a backup or a fresh start here is the side room’s alone, and the main hall is untouched." : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side room keeps its own."}>
         <DataSections />
       </Part>
 
@@ -548,7 +550,7 @@ function DataSections() {
 }
 
 function BackupSection({ busy, setBusy }: Busy) {
-  const { repo, bump, say, settings, notion, notionState, syncNotion } = useServices()
+  const { repo, bump, say, settings, notion, notionState, syncNotion, room } = useServices()
   const fileRef = useRef<HTMLInputElement>(null)
   const [last, setLast] = useState(lastBackup)
   const [kept, setKept] = useState<boolean | undefined>(undefined)
@@ -574,7 +576,7 @@ function BackupSection({ busy, setBusy }: Busy) {
       return say('That file isn’t a backup from this app — it couldn’t be read. Nothing here was changed.', 'danger')
     }
     // Checked before the question, so a file that would be refused never gets as far as "Replace this journey?".
-    const refused = checkBackup(data)
+    const refused = checkBackup(data, room)
     if (refused) return say(refused, 'danger')
     setWaiting({ data, replaces: await holdsJourney(repo).catch(() => true) })
   }
@@ -597,7 +599,7 @@ function BackupSection({ busy, setBusy }: Busy) {
           })
         }
       }
-      await repo.importAll(data)
+      await repo.importAll(data, room)
       forgetPlaces()
       bump()
       say(replaced ? 'The backup is restored. The journey it replaced is in your downloads.' : 'The backup is restored.', 'success')
@@ -605,7 +607,7 @@ function BackupSection({ busy, setBusy }: Busy) {
       if (notion) void syncNotion()
     } catch (e) {
       // The restore is one change: whatever failed, the journey here is as it was.
-      say(checkBackup(data) ?? (e instanceof CuratorUnavailable ? e.message : 'The backup couldn’t be restored just now. Nothing here was changed.'), 'danger')
+      say(checkBackup(data, room) ?? (e instanceof CuratorUnavailable ? e.message : 'The backup couldn’t be restored just now. Nothing here was changed.'), 'danger')
     } finally {
       setBusy(null)
     }

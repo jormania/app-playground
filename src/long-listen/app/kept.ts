@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { readJson, readSessionJson, removeJson, removeSessionJson, writeJson, writeSessionJson } from '../../shared/storage'
+import { roomKey } from './room'
 
 const PREFIX = 'long-listen:kept:'
 
@@ -10,7 +11,8 @@ const PREFIX = 'long-listen:kept:'
  * asking). Emptied, it is forgotten rather than kept as an empty string.
  */
 export function useKept(key: string, where: 'tab' | 'device'): [string, (v: string) => void, () => void, (v: string) => void] {
-  const full = PREFIX + key
+  // In the room the app is in (app/room.ts): a draft typed in the side room stays there.
+  const full = roomKey(PREFIX + key)
   const read = () => {
     const v = where === 'tab' ? readSessionJson<unknown>(full, '') : readJson<unknown>(full, '')
     return typeof v === 'string' ? v : ''
@@ -35,8 +37,8 @@ export function useKept(key: string, where: 'tab' | 'device'): [string, (v: stri
 
 /** Keep a value from outside its screen: a link that opens the Library on a view, as if the chip had been tapped there. */
 export function keepFor(key: string, where: 'tab' | 'device', v: string): void {
-  if (where === 'tab') writeSessionJson(PREFIX + key, v)
-  else writeJson(PREFIX + key, v)
+  if (where === 'tab') writeSessionJson(roomKey(PREFIX + key), v)
+  else writeJson(roomKey(PREFIX + key), v)
 }
 
 function forget(full: string, where: 'tab' | 'device'): void {
@@ -51,11 +53,14 @@ function forget(full: string, where: 'tab' | 'device'): void {
  * saved into the new journey with the next tap.
  */
 export function forgetPlaces(): void {
+  // Only the room whose journey was replaced: the other room's drafts and places are its own.
+  const prefix = roomKey(PREFIX)
+  const own = new Set([roomKey('long-listen:trail'), roomKey('long-listen:open-folds')])
   for (const store of [safe(() => localStorage), safe(() => sessionStorage)]) {
     if (!store) continue
     try {
       const keys: string[] = []
-      for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k && (k.startsWith(PREFIX) || k === 'long-listen:trail' || k === 'long-listen:open-folds')) keys.push(k) }
+      for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k && (k.startsWith(prefix) || own.has(k))) keys.push(k) }
       for (const k of keys) store.removeItem(k)
     } catch { /* storage unavailable: nothing kept */ }
   }

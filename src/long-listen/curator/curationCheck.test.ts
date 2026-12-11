@@ -41,8 +41,8 @@ describe('the curation check', () => {
     expect(report).toContain('First paragraph.')
   })
 
-  it('has the four profiles the roadmap names', () => {
-    expect(PROFILES.map((p) => p.name)).toEqual(['Narrow and familiar', 'Broad and obscure', 'A returning theme', 'Romanian'])
+  it('has the four profiles the roadmap names, and the side room’s (item 32)', () => {
+    expect(PROFILES.map((p) => p.name)).toEqual(['Narrow and familiar', 'Broad and obscure', 'A returning theme', 'Romanian', 'The side room'])
   })
 })
 
@@ -53,5 +53,19 @@ describe('speaksToListener', () => {
       { why: 'The founding text of colour.', whyThisRecording: 'Karajan, whose Tapiola you loved.' },
       { why: 'Young composers.', whyThisRecording: 'Youthful energy.' },
     ])).toBe(2)
+  })
+})
+
+describe('the side room’s calibration', () => {
+  it('finds the border cases taken and how much of a programme is the calibration list', async () => {
+    const { sideRoomVerdicts } = await import('./curationCheck')
+    const v = sideRoomVerdicts([
+      { composer: 'Arvo Pärt', workTitle: 'Fratres' },
+      { composer: 'Brian Eno', workTitle: 'Music for Airports', album: 'Ambient 1: Music for Airports' },
+      { composer: 'Laurie Spiegel', workTitle: 'The Expanding Universe', album: 'The Expanding Universe' },
+    ])
+    expect(v.border).toEqual(['Arvo Pärt, Fratres'])
+    expect(v.fromList).toBe(1)
+    expect(v.albums).toBe(2)
   })
 })

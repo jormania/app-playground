@@ -55,7 +55,7 @@ const LOOK_AFTER_MS = [5_000, 60_000]
  * recordings it marked (the listening view opens its "how did it land" panel).
  */
 export function HeardWitness() {
-  const { repo, journey, bump, syncSpotify, spotify, say } = useServices()
+  const { repo, journey, elsewhere, bump, syncSpotify, spotify, say } = useServices()
   usePlayerState()
 
   // A work started from the app ran on past its last movement (its album carrying on, or Spotify's
@@ -80,7 +80,10 @@ export function HeardWitness() {
       bump()
       for (const l of recorded) l(ids)
     }).catch(() => {})
-  }), [repo, journey, bump])
+    // And in the other room, should the track be one of its works: a side-room cue heard through with the
+    // journal on screen is still heard there (app/room.ts). Nothing is shown here for it.
+    recordHeardThrough(elsewhere.repo, elsewhere.journey, trackIds).catch(() => {})
+  }), [repo, journey, elsewhere, bump])
 
   // A work in movements is heard by Spotify's history (≥ 60% of its tracks,
   // spotify/verify.ts), which the app otherwise reads only on load and on

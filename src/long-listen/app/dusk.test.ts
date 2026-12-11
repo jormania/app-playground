@@ -1,41 +1,31 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest'
-import { DUSK_KEYS, applyDusk, chooseDusk, pickDusk, rememberDusk } from './theme'
+import { CHROME, SIDE_CHROME, applyDusk } from './theme'
 
-describe('the listening view’s shades', () => {
+describe('the listening view', () => {
   beforeEach(() => {
-    localStorage.clear()
-    delete document.documentElement.dataset.listening
+    const root = document.documentElement
+    delete root.dataset.listening
+    delete root.dataset.line
+    root.dataset.theme = 'light'
+    document.head.innerHTML = '<meta name="theme-color" content="">'
   })
+  const chrome = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content')
 
-  it('picks among the four at random, never the same shade twice running', () => {
-    for (const last of DUSK_KEYS) {
-      for (const r of [0, 0.3, 0.6, 0.99]) {
-        const next = pickDusk(last, () => r)
-        expect(DUSK_KEYS).toContain(next)
-        expect(next).not.toBe(last)
-      }
-    }
-  })
-
-  it('marks the page with the shade, and clears it on leaving', () => {
-    const shade = chooseDusk()
-    const leave = applyDusk(shade)
-    expect(document.documentElement.dataset.listening).toBe(shade)
+  it('takes the main hall’s night, even by day, and gives the day back on leaving', () => {
+    const leave = applyDusk()
+    expect(document.documentElement.dataset.listening).toBe('on')
+    expect(chrome()).toBe(CHROME.dark)
     leave()
     expect(document.documentElement.dataset.listening).toBeUndefined()
+    expect(chrome()).toBe(CHROME.light)
   })
 
-  it('chooses without side effects, and the next visit differs from the one remembered', () => {
-    const first = chooseDusk()
-    expect(localStorage.getItem('long-listen:dusk-last')).toBeNull()
-    rememberDusk(first)
-    for (let i = 0; i < 10; i++) expect(chooseDusk()).not.toBe(first)
-  })
-
-  it('clears the old shown-and-liked tally', () => {
-    localStorage.setItem('long-listen:dusk-tally', JSON.stringify({ wine: { shown: 3, liked: 1 } }))
-    rememberDusk('wine')
-    expect(localStorage.getItem('long-listen:dusk-tally')).toBeNull()
+  it('takes the side room’s night in the side room', () => {
+    document.documentElement.dataset.line = 'side'
+    const leave = applyDusk()
+    expect(chrome()).toBe(SIDE_CHROME.dark)
+    leave()
+    expect(chrome()).toBe(SIDE_CHROME.light)
   })
 })
