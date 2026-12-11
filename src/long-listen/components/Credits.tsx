@@ -141,3 +141,13 @@ export function insteadLine(instead: { proposed: string; credited?: string }[]):
   ].filter(Boolean)
   return parts.length ? parts.join(' ') : undefined
 }
+
+/**
+ * An album's facts under its name: length, release year and Spotify's ℗ line (11 December 2026). The ℗ line
+ * usually opens with the same year, which read twice ("released 1982 · 1982 Decca…"); then the year is said once.
+ */
+export function albumFacts(minutes: string | undefined, year: string | undefined, phonographic: string | undefined): string {
+  const p = phonographic ? `℗ ${phonographic}` : undefined
+  const released = year && !(phonographic ?? '').startsWith(year) ? `released ${year}` : undefined
+  return [minutes, released, p].filter(Boolean).join(' · ')
+}

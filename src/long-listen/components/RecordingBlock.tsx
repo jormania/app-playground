@@ -13,6 +13,7 @@ import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
 import { SpotifyMark } from './SpotifyMark'
+import { albumFacts } from './Credits'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
 export function spotifyQuery(p: ProposedRecording): string {
@@ -173,10 +174,10 @@ export function RecordingBlock({
           {shown.imageUrl ? <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={92} height={92} /> : null}
           <div className={s.albumText}>
             <div className={s.albumName}>{shown.albumName}</div>
-            <div>{[durationAbove ? '' : primeMinutes(shown.durationMs), year && `released ${year}`, shown.phonographic].filter(Boolean).join(' · ')}</div>
+            <div>{albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shown.phonographic)}</div>
+            {/* Spotify's icon under the album's facts, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
+            <SpotifyMark albumId={shown.albumId} className={s.albumMark} />
           </div>
-          {/* Spotify's icon by its album, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
-          <SpotifyMark albumId={shown.albumId} className={s.albumMark} />
         </div>
       )}
 

@@ -4306,9 +4306,10 @@
 }
 
 /* The programme's album line ends in the icon, at the album text's top. */
+/* Under the album's facts, where the icon reads as their source, not as a stray button (11 December 2026). */
 .albumMark {
-  align-self: flex-start;
-  margin-left: auto;
+  display: inline-flex;
+  margin-top: var(--space-xs);
 }
 
 /* Spotify's icon heading its own list of recordings (screens/Concerts.tsx). */
