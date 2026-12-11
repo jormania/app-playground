@@ -134,6 +134,8 @@ function cleanItem(i) {
     composed: opt(i?.composed),
     form: opt(i?.form),
     workContext: opt(i?.workContext),
+    // The work's usual length, to time an evening before Spotify gives the recording's own: a whole number of minutes, or nothing.
+    minutes: Number.isInteger(i?.minutes) && i.minutes > 0 && i.minutes <= 600 ? i.minutes : undefined,
     ...cleanPerformers(i),
     character: list(i?.character, 5),
     why: clean(i?.why),

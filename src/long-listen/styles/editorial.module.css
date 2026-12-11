@@ -3847,6 +3847,12 @@
 }
 
 /* Under the running order: the week's last days. */
+.roEnd {
+  margin: var(--space-sm) 0 0;
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--color-border);
+}
+
 .roFoot {
   margin: var(--space-sm) 0 0;
   color: var(--color-muted);
