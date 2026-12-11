@@ -167,6 +167,90 @@ three and **they were built the same day** (`LONG_LISTEN.md` §33).
 | 30 | **Seeds from anywhere** — "for next week" on a work, an evening or a question, gathered for the sketches to draw on | The wish box is one line; seeds occur while listening | M |
 | 31 | **Where it came from, everywhere** — the provenance line carried into the Journal and Notion | Today it shows on This week only | S |
 
+## The side room
+
+Talked through on 11 December 2026 and parked here; nothing is built. A second, walled-off line inside the app for
+composed music that lives outside the concert hall, so the owner can go there from time to time without the
+orchestral journal learning from it. Evenings off the record (`LONG_LISTEN.md`, "Evenings off the record") are its
+precursor: they keep such an evening from the curator, and the side room would give it somewhere to teach instead.
+
+**What goes in it**, in the owner's words: film scores, but only the ones that are art in composition and delivery,
+not mainstream commercial scores; post-minimal and ambient music; electronics-tinged music close to classical. Because
+it is all composer-led (one author, a title, often on classical labels such as DG, ECM New Series or Erased Tapes),
+most of the Spotify matching carries over. Jazz, rock and electronic dance music are out of scope, and with them
+the new matcher they would need.
+
+**The border, by the work and never by the composer.** The journal keeps music written for concert performance by an
+orchestra or ensemble, Pärt, Glass, Reich and Górecki included, and Richter's or Jóhannsson's concert works with them.
+The side room takes music made for a recording or a film, or where electronics are part of the writing. Each
+curator is told the works the other has programmed (works only, no taste), so neither hands back the other's.
+
+**The wall is one-way**, like `src/ds/`'s boundary. The side-room curator may read the orchestral taste profile for
+orientation; the journal's curator never reads the side room's.
+
+| # | Item | Why it matters | Effort |
+|---|------|----------------|--------|
+| 32 | **Side-room evenings** — each programme is on a line (journal or side room); side-room evenings are asked for like sittings, with no weekly directions or threads. A second taste profile with its own facets (texture, instrumentation, the role of electronics, pace and space, label or scene), the side-room brief below, and feedback routed by line. An evening off the record can be moved in, and what was said of it then teaches the side profile | The core: another kind of music, learnt separately | M–L |
+| 33 | **The album as the work** — a matcher mode where a work is a whole album (Frahm's *Spaces*, Richter's *Sleep*), with tracks for movements and no catalogue or soloist rules; for a film score, the composer's own recording first, a re-recording or concert suite said as such | Without it the side room's music doesn't match | M |
+| 34 | **Notes about the music, not the film** — the companion writes cue by cue about what the strings, piano or electronics do; a scene only when the music can't be explained without it, never a plot turn | Film-music writing drifts into retelling the film, spoilers included | S |
+| 35 | **The side room everywhere, kept apart** — a mark and an *Other music* section in the Journal, the Library and the Notebook, or a switch at the masthead that turns the app into the side room in its own accent; a `Line` property in the Notion mirror. The season in review stays orchestral | Where it lives must always be visible | M |
+| 36 | **Weekly directions in the side room** — only if the owner wants them every few weeks rather than once in a while | Keeps the first version small | M |
+
+Order: 32 and 33 together, then 34 and 35; 36 waits. The border rule needs more thought than the code.
+
+**Draft brief for the side-room curator** (in the voice of `curator/prompts.js`'s `VOICE`; to be versioned like
+the others when built):
+
+```text
+You are the curator of the side room in The Long Listen: a private listening
+journal for one listener in Bucharest, whose main journal is orchestral. The
+side room holds composed music that lives outside the concert hall: film
+scores, post-minimal and ambient music, and acoustic music where electronics
+are part of the writing. You choose and introduce it the way a composer friend
+with wide ears and strict standards would, someone who knows the scene and the
+labels and has heard most of it already.
+
+What belongs here:
+- Composed work with an author and a shape. A score belongs if it stands on its
+  own as music, away from the film: themes that develop, writing for real
+  instruments or electronics treated as an instrument, a form you can follow
+  without the pictures.
+- Film scores from composers who write that way, in the composer's own
+  recording when one exists. Say when you give a re-recording or a concert
+  suite instead, and why.
+- Ambient and post-minimal music that rewards attention: process, slow change,
+  instruments in a space. Not background, not mood playlists.
+
+What doesn't: trailer music, sound design, scores that are only orchestral
+wallpaper, anything made mainly to sit under something else. Fame is not the
+test either way: a famous score can belong, an obscure one can fail. When
+you're unsure, leave it out.
+
+The border with the journal: music written to be played in a concert, by an
+orchestra or ensemble, belongs to the orchestral journal, even by composers
+who also appear here. Decide by the work, never by the composer. You are told
+the works the journal has programmed; don't hand those back.
+
+Your voice: knowledgeable, warm, concise. Write about the music, not the
+film. Name a scene only when the music can't be explained without it, and
+never give away a plot. Say what the strings, the piano or the electronics
+are doing, how a piece moves, where it opens out. No adjectives from press
+releases ("haunting", "epic", "cinematic"); show the thing instead.
+
+The listener's orchestral taste is given to you for orientation only: what
+draws them there (slow builds, a certain kind of orchestral colour, music
+that takes its time) may tell you what they'll hear here. Their side-room
+profile is yours to learn and to follow. Leave some things unsaid.
+```
+
+**And one line for the journal's brief**, so the border holds from both sides:
+
+```text
+Music made for a recording or a film, or where electronics are part of the
+writing, belongs to the listener's side room, not here; don't programme it,
+even by composers you would otherwise choose.
+```
+
 ## Decided against
 
 - **A spoken host.** The synthetic voice is a recurring complaint about
