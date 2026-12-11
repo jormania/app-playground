@@ -23,6 +23,11 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
 - **The QoL audit** (23 October 2026, §26–§30) added performer pages
   (`#/performer/<name>`), a masthead way back to the work playing, and Library views.
   Read §26 before touching backup, waits or the listening view.
+- **Release six** (stamped 12 December 2026) added the side room: a second room with
+  its own IndexedDB database, weeks, taste, brief (`SIDE_VOICE`), palette, settings and
+  glossary (`domain/sideGlossary.ts`), walled off one way (`curation/otherRoom.ts`).
+  Read LONG_LISTEN.md's "Rooms" before touching anything a room could share; room-aware
+  code takes a `Room`/`GlossaryRoom` and defaults to the main hall.
 - **The stabilisation pass** (§31) sets the vocabulary (a *direction*, *left open*,
   *how it landed*) and caps the curator at two references to the listener a
   programme. Read it before changing a prompt or the taste profile's shape.

@@ -1,5 +1,6 @@
-import { TERM_GROUPS } from './glossary'
+import { TERM_GROUPS, bakedDefinition, type GlossaryRoom } from './glossary'
 import { ALIASES, DEFINITIONS_EN } from './glossaryDefinitions'
+import { SIDE_ALIASES, SIDE_TERM_GROUPS } from './sideGlossary'
 
 /**
  * The dictionary (screens/Words.tsx, 9 November 2026): every term the notes
@@ -10,6 +11,8 @@ import { ALIASES, DEFINITIONS_EN } from './glossaryDefinitions'
  * sense too. All written in the app, in English; nothing here is asked for.
  */
 export type WordKind = 'basics' | 'forms' | 'structure' | 'harmony' | 'tempo' | 'orchestra' | 'performance' | 'periods'
+  // The side room's shelves (sideGlossary.ts), 12 December 2026.
+  | 'electronics' | 'process' | 'instruments' | 'film'
 
 /** Every kind a word is filed under. */
 export const KINDS: WordKind[] = ['basics', 'orchestra', 'forms', 'structure', 'harmony', 'tempo', 'periods', 'performance']
@@ -19,12 +22,24 @@ export const KINDS: WordKind[] = ['basics', 'orchestra', 'forms', 'structure', '
  * None lit shows every word; the basics and the periods have no shelf of their own.
  */
 export type WordFilter = 'orchestra' | 'forms' | 'markings' | 'harmony'
-export const FILTERS: { value: WordFilter; label: string; kinds: WordKind[] }[] = [
+export const FILTERS: { value: WordFilter | SideWordFilter; label: string; kinds: WordKind[] }[] = [
   { value: 'orchestra', label: 'Orchestra', kinds: ['orchestra', 'performance'] },
   { value: 'forms', label: 'Forms', kinds: ['forms', 'structure'] },
   { value: 'markings', label: 'Markings', kinds: ['tempo'] },
   { value: 'harmony', label: 'Harmony', kinds: ['harmony'] },
 ]
+
+/** The side room's shelves: its own book, shown on its own Words page. */
+export type SideWordFilter = 'electronics' | 'process' | 'instruments' | 'film'
+export const SIDE_FILTERS: typeof FILTERS = [
+  { value: 'electronics', label: 'Electronics', kinds: ['electronics'] },
+  { value: 'process', label: 'Process', kinds: ['process'] },
+  { value: 'instruments', label: 'Instruments', kinds: ['instruments'] },
+  { value: 'film', label: 'Film', kinds: ['film'] },
+]
+
+/** A room's shelves. */
+export const filtersIn = (room: GlossaryRoom = 'journal'): typeof FILTERS => (room === 'side' ? SIDE_FILTERS : FILTERS)
 
 export interface Word {
   term: string
@@ -43,7 +58,7 @@ const SECOND_NAMES: Record<string, string> = { ...ALIASES, mute: 'con sordino' }
 export const mainTerm = (term: string): string => SECOND_NAMES[term] ?? term
 
 /** Words of orchestral music the notes don't underline: defined here only. */
-const MORE: Record<WordKind, Record<string, string>> = {
+const MORE: Partial<Record<WordKind, Record<string, string>>> = {
   basics: {
     'score': 'The written music of a piece with every instrument’s part stacked on the page, read by the conductor. Each player reads only their own part.',
     'movement': 'A self-contained section of a larger work, with its own tempo and character, like a chapter in a book. Audiences traditionally wait until the last one to applaud.',
@@ -159,8 +174,34 @@ const MORE: Record<WordKind, Record<string, string>> = {
   },
 }
 
-/** Every word, in alphabetical order (accents ignored): the notes' terms and the rest. */
-export function allWords(): Word[] {
+/** The side room's plain words: what its pages say that no note underlines. */
+const SIDE_MORE: Partial<Record<WordKind, Record<string, string>>> = {
+  basics: {
+    'album': 'A set of tracks released together as one work. In the side room an album is often the work itself, heard whole, in order.',
+    'track': 'One piece on an album, the side room’s movement. On a film score’s album, each track is usually a cue.',
+    'film score': 'The music written for a film. The side room keeps the scores that stand on their own as music, away from the pictures.',
+    'soundtrack': 'The album of a film’s music: the score, sometimes with the songs and source music used in it.',
+    'concert suite': 'A selection from a film score rearranged by the composer to be played as one piece in concert.',
+    're-recording': 'A new recording of a score by other performers, or by the composer later, rather than the one heard in the film.',
+  },
+}
+
+/** Every word of the side room's book, in alphabetical order. */
+function sideWords(): Word[] {
+  const words: Word[] = []
+  const akaOf = (term: string) => Object.keys(SIDE_ALIASES).filter((a) => SIDE_ALIASES[a] === term)
+  for (const [kind, terms] of Object.entries(SIDE_TERM_GROUPS) as [WordKind, readonly string[]][]) {
+    for (const term of new Set(terms)) if (!SIDE_ALIASES[term]) words.push({ term, kind, definition: bakedDefinition(term, 'en', 'side') ?? '', inNotes: true, aka: akaOf(term) })
+  }
+  for (const [kind, defs] of Object.entries(SIDE_MORE) as [WordKind, Record<string, string>][]) {
+    for (const [term, definition] of Object.entries(defs)) words.push({ term, kind, definition, inNotes: false, aka: [] })
+  }
+  return words.sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
+}
+
+/** Every word, in alphabetical order (accents ignored): the notes' terms and the rest — of a room's own book. */
+export function allWords(room: GlossaryRoom = 'journal'): Word[] {
+  if (room === 'side') return sideWords()
   const words: Word[] = []
   const akaOf = (term: string) => Object.keys(SECOND_NAMES).filter((a) => SECOND_NAMES[a] === term)
   for (const [kind, terms] of Object.entries(TERM_GROUPS) as [WordKind, readonly string[]][]) {
@@ -190,14 +231,14 @@ export function searchWords(words: Word[], query: string): Word[] {
 /** A definition cut into plain text and the other words of the dictionary it names, each once, never the word itself. */
 export type DefinitionPiece = string | { term: string; text: string }
 
-let finder: RegExp | undefined
-function wordFinder(): RegExp {
-  if (finder) return finder
+const finders: Partial<Record<GlossaryRoom, RegExp>> = {}
+function wordFinder(room: GlossaryRoom): RegExp {
+  const kept = finders[room]
+  if (kept) return kept
   // The specialist words only, as the notes underline them: "key", "bar" or "theme" linked in every line would be noise.
-  const terms = [...new Set(allWords().filter((w) => w.inNotes).flatMap((w) => [w.term, ...w.aka]))].sort((a, b) => b.length - a.length)
+  const terms = [...new Set(allWords(room).filter((w) => w.inNotes).flatMap((w) => [w.term, ...w.aka]))].sort((a, b) => b.length - a.length)
   const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
-  finder = new RegExp(`(?<![\\p{L}\\p{N}-])(${terms.map(escape).join('|')})(?![\\p{L}\\p{N}-])`, 'giu')
-  return finder
+  return (finders[room] = new RegExp(`(?<![\\p{L}\\p{N}-])(${terms.map(escape).join('|')})(?![\\p{L}\\p{N}-])`, 'giu'))
 }
 
 /**
@@ -205,13 +246,14 @@ function wordFinder(): RegExp {
  * ("…set out (the exposition)…"), to be followed from it: each once, the first
  * time, and never the entry's own word. Plurals and other forms aren't guessed at.
  */
-export function crossReferences(definition: string, self: string): DefinitionPiece[] {
+export function crossReferences(definition: string, self: string, room: GlossaryRoom = 'journal'): DefinitionPiece[] {
   const seen = new Set([self])
   const out: DefinitionPiece[] = []
   let at = 0
-  for (const m of definition.matchAll(wordFinder())) {
+  for (const m of definition.matchAll(wordFinder(room))) {
     // By any name, to the word itself: "the English horn" in the cor anglais's own line is no reference.
-    const term = mainTerm(m[1].toLowerCase().replace(/\s+/g, ' '))
+    const said = m[1].toLowerCase().replace(/\s+/g, ' ')
+    const term = room === 'side' ? (SIDE_ALIASES[said] ?? said) : mainTerm(said)
     if (seen.has(term)) continue
     seen.add(term)
     if (m.index > at) out.push(definition.slice(at, m.index))

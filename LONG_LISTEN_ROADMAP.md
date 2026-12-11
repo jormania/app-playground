@@ -171,7 +171,8 @@ three and **they were built the same day** (`LONG_LISTEN.md` §33).
 
 Talked through on 11 December 2026 and built the same day, all of items 32 to 36 (`LONG_LISTEN.md`, "The side
 room"), with two departures noted there: the switch reads *Main hall | Side room*, and the Notion mirror puts the
-side room on a page of its own rather than a `Line` property. A second, walled-off line inside the app for
+side room on a page of its own rather than a `Line` property. Stamped release six on 12 December 2026, with its own
+words on tap, demo programmes, hardened album matching and the long-album rule. A second, walled-off line inside the app for
 composed music that lives outside the concert hall, so the owner can go there from time to time without the
 orchestral journal learning from it. Evenings off the record (`LONG_LISTEN.md`, "Evenings off the record") are its
 precursor: they keep such an evening from the curator, and the side room would give it somewhere to teach instead.

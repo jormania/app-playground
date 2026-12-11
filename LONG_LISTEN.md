@@ -563,6 +563,11 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   weights. Every page together, the listening view included. Then, the same release: the way on from a work and
   Listen along as a guide (roadmap items 1 and 2 from the mockups), a microphone in every text box, and an
   audit of the day's changes ("Closing release five", below).
+- **Release six — 12 December 2026.** The side room (roadmap items 32–36): a second room for composed music outside
+  the concert hall, walled off from the main hall, with its own weeks, taste, brief, palette, settings, words and
+  glossary; the listening view in each room's dark; evenings off the record, with one composer, timed whole, and
+  removable; heard in full; and, before the stamp, the side room's own words on tap, demo programmes, album matching
+  hardened against soundtrack billing and reissues, and the long-album rule ("Release six, closing", below).
 
 ## 13. Release two
 
@@ -2250,3 +2255,23 @@ mirror (above), built, audited, and fixed after the audit.
   now says how to write about one work there, for its notes, the companion and *More context*: an album or score
   comes from how it was made, its parts are tracks or cues named by title, and a composer who plays their own music
   is one person.
+- **Release six, closing (12 December 2026, the owner's ask).**
+  - **The side room's own words on tap.** A book of its own (`domain/sideGlossary.ts`): electronics (synthesiser,
+    tape loop, granular synthesis, field recording…), process (drone, phasing, additive process, just intonation…),
+    instruments (prepared piano, felt piano, Disklavier, mellotron) and film (cue, main title, diegetic, temp
+    track…). Terms both rooms use (ostinato, minimalism, pedal point, timbre and a few more) are listed in the side
+    book by name and read the main hall's definitions, so a definition is written once. Underlining, the Words page
+    (its shelves read Electronics, Process, Instruments, Film), cross-references and the definitions the curator is
+    handed are all per room (`GlossaryRoom`, `termsIn`, `allWords(room)`, `Journey`'s `room`); neither room's page
+    lists the other's words.
+  - **The demo curator writes side-room music in the side room** (`dev/demoCurator.ts`): albums whole (Richter,
+    Frahm, Arnalds) and scores heard on their own (Eno, Jóhannsson, Guðnadóttir), and its evenings, so a screenshot
+    or test there shows the right shapes.
+  - **Album matching, hardened** (`spotify/match.ts`). Soundtrack billing, reissue and edition words ("Original
+    Motion Picture Soundtrack", "Music from the … Series", "Deluxe", "Remastered", "Bonus Tracks") are ignored in
+    titles and stripped from searches; the composer counts when credited on the album or as one of its tracks'
+    artists, a composer who plays counts; an album of the same name by someone else never matches.
+  - **An album longer than the evening** is never offered cut short without a word: the brief (`side@2026-12-12.2`)
+    asks for the composer's own shorter version or one named part (naming no work, as the brief never does) (a disc, a side), said in *why this
+    recording*, or something else.
+

@@ -1,6 +1,6 @@
 import { scrollMotion } from '../app/motion'
-import { useEffect, useMemo, useState } from 'react'
-import { FILTERS, allWords, crossReferences, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
+import { useEffect, useState } from 'react'
+import { allWords, crossReferences, filtersIn, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
 import { useKept } from '../app/kept'
 import { href } from '../app/router'
 import { currentRoom } from '../app/room'
@@ -16,7 +16,11 @@ import s from '../styles/editorial.module.css'
  * All kept in the app: nothing is asked for, so it opens at once, offline too.
  */
 export function WordsScreen() {
-  const words = useMemo(() => allWords(), [])
+  // Each room keeps its own book (domain/sideGlossary.ts): the side room's Words page shows only its own.
+  const room = currentRoom()
+  const side = room === 'side'
+  const FILTERS = filtersIn(room)
+  const words = allWords(room)
   // Kept for the tab, as the Library keeps its search: back from a programme, the page is as it was left.
   const [q, setQ] = useKept('words-search', 'tab')
   // One row of four chips, broad shelves (2026-11-10: eleven chips on three rows were too many).
@@ -34,24 +38,22 @@ export function WordsScreen() {
     return () => window.clearTimeout(t)
   }, [jump])
   const follow = (term: string) => { setQ(''); setShelf(''); setJump(term) }
-  const shown = useMemo(() => searchWords(shelf ? words.filter((w) => shelf.kinds.includes(w.kind)) : words, q), [words, q, shelf])
-  const letters = useMemo(() => {
-    const by = new Map<string, typeof shown>()
-    for (const w of shown) by.set(letterOf(w.term), [...(by.get(letterOf(w.term)) ?? []), w])
-    return [...by.entries()]
-  }, [shown])
+  const shown = searchWords(shelf ? words.filter((w) => shelf.kinds.includes(w.kind)) : words, q)
+  const by = new Map<string, typeof shown>()
+  for (const w of shown) by.set(letterOf(w.term), [...(by.get(letterOf(w.term)) ?? []), w])
+  const letters = [...by.entries()]
 
   return (
     <div>
       {/* A dictionary is looked things up in: the way back to where you were reading. */}
       <BackLink back to={href({ name: 'week' })} label="This week" />
       <p className={s.eyebrow}>Words</p>
-      <h1 className={s.title}>{currentRoom() === 'side' ? 'The words of the music' : 'The words of the orchestra'}</h1>
-      <p className={s.dek}>Forms, instruments, markings and the rest: what each means, and how to hear it.</p>
+      <h1 className={s.title}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
+      <p className={s.dek}>{side ? 'The studio, the process, the instruments and the film: what each means, and how to hear it.' : 'Forms, instruments, markings and the rest: what each means, and how to hear it.'}</p>
       <p className={s.faint}>The words marked like <span className={s.wordsSample}>this</span> are the ones underlined in the curator’s notes.</p>
 
       <label className={s.visuallyHidden} htmlFor="words-q">Search the words</label>
-      <input id="words-q" className={s.search} type="search" placeholder="A word, or what it does: slow, bow, repeat…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input id="words-q" className={s.search} type="search" placeholder={side ? 'A word, or what it does: echo, loop, tuning…' : 'A word, or what it does: slow, bow, repeat…'} value={q} onChange={(e) => setQ(e.target.value)} />
       {/* Four shelves on one row, no "All": the lit one, tapped again, shows every word. */}
       <div className={`${s.chipRow} ${s.shelfRow}`} role="group" aria-label="Show only">
         {FILTERS.map((f) => {
@@ -100,7 +102,7 @@ export function WordsScreen() {
                 </dt>
                 <dd className={s.wordDef}>
                   {/* Another word with its own entry, followed from here: the notes' dotted line, a tap to it. */}
-                  {crossReferences(w.definition, w.term).map((p, i) => (typeof p === 'string' ? p : (
+                  {crossReferences(w.definition, w.term, room).map((p, i) => (typeof p === 'string' ? p : (
                     <button key={i} type="button" className={s.wordRef} onClick={() => follow(p.term)}>{p.text}</button>
                   )))}
                 </dd>

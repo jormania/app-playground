@@ -79,6 +79,26 @@ describe('the album as the work', () => {
 
   it('searches for the composer and the album', () => {
     expect(albumQueries(p)[0]).toBe('johannsson arrival')
+    expect(albumQueries({ ...p, album: 'Arrival (Original Motion Picture Soundtrack)' })[0]).toBe('johannsson arrival')
+  })
+
+  it('reads through the billing of soundtracks and reissues, and never takes another artist’s album of the same name', () => {
+    // As Spotify bills them, from the side room's calibration list.
+    expect(albumAgrees('Arrival (Original Motion Picture Soundtrack)', 'Arrival')).toBe('strong')
+    expect(albumAgrees('Chernobyl', 'Chernobyl (Music from the Original TV Series)')).toBe('strong')
+    expect(albumAgrees('Ambient 1: Music for Airports', 'Ambient 1: Music For Airports (Remastered 2004)')).toBe('strong')
+    expect(albumAgrees('The Blue Notebooks', 'The Blue Notebooks (15 Years)')).toBe('probable')
+    expect(albumAgrees('Spaces', 'Spaces (Deluxe Edition) [Bonus Track Version]')).toBe('strong')
+    expect(albumAgrees('Music for Airports', 'Ambient 1: Music For Airports')).toBe('probable')
+    expect(albumAgrees('re:member', 're:member')).toBe('strong')
+    expect(albumAgrees('Sleep', 'Sleep: Tranquility Base')).toBe('probable')
+    // ABBA's Arrival is not Jóhannsson's: the composer, or a player the curator named, must be credited.
+    expect(matchAlbum(track('Arrival', ['ABBA']), p)).toBe('none')
+    // A score billed to its composer on the album, to the orchestra on the track.
+    const scored = { ...track('Arrival', ['Budapest Art Orchestra']), album: { id: 'a', name: 'Arrival', artists: [{ name: 'Jóhann Jóhannsson' }] } }
+    expect(matchAlbum(scored, { ...p, ensemble: undefined })).toBe('strong')
+    // A composer playing their own album, named among the soloists.
+    expect(matchAlbum(track('Spaces', ['Nils Frahm']), { composer: 'Nils Frahm', work: 'Spaces', album: 'Spaces', soloists: [{ name: 'Nils Frahm', instrument: 'piano' }] })).toBe('strong')
   })
 })
 
@@ -129,5 +149,12 @@ describe('a word on a heard work, in the side room', () => {
     expect(SIDE_VOICE).toMatch(/tracks or cues, not movements/)
     expect(SIDE_VOICE).toMatch(/composer is often the performer/)
     expect(VOICE).not.toMatch(/tracks or cues/)
+  })
+})
+
+describe('an album longer than the evening', () => {
+  it('is never offered cut short without a word in the side brief', () => {
+    expect(SIDE_VOICE).toMatch(/never offered cut short without a word/)
+    expect(VOICE).not.toMatch(/cut short without a word/)
   })
 })

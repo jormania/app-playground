@@ -21,6 +21,7 @@ import { season as seasonOf, seasonNumberAt, type Season } from '../domain/seaso
 import { seasonContext } from './season'
 import { buildContext, type CuratorContext } from './context'
 import type { OtherRoomContext } from './otherRoom'
+import type { Room } from '../app/room'
 import { bundleOf, removeEvening, writeEvening, type EveningBundle } from './moveEvening'
 import { directionChanges, type DirectionChange } from '../domain/directionChanges'
 import { feedbackOnAny, heardAs, playedProposed, standInPlayersOf, standInsOf, threadDigest } from './continuity'
@@ -52,6 +53,8 @@ export interface JourneyOptions {
   now?: () => Date
   /** What this room's curator may know of the other room (curation/otherRoom.ts): read afresh for every context. */
   otherRoom?: () => Promise<OtherRoomContext | undefined>
+  /** Whose journey this is: the side room's defines its words from its own book (domain/sideGlossary.ts). */
+  room?: Room
 }
 
 /**
@@ -112,7 +115,11 @@ export class Journey {
     this.timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE
     this.now = opts.now ?? (() => new Date())
     this.otherRoom = opts.otherRoom
+    this.room = opts.room ?? 'journal'
   }
+
+  /** Whose journey: the main hall's ('journal') or the side room's. */
+  readonly room: Room
 
   private readonly otherRoom?: () => Promise<OtherRoomContext | undefined>
 
@@ -1619,7 +1626,7 @@ export class Journey {
     return this.once(`define:${t}`, async () => {
       const { language } = await this.repo.preferences()
       // The app's own definition first: the terms don't change, so they aren't asked for (9 November 2026).
-      const baked = bakedDefinition(t, language)
+      const baked = bakedDefinition(t, language, this.room)
       if (baked) return baked
       const id = termMark(t, language)
       const kept = (await this.repo.marks.get(id))?.value as { definition?: string } | undefined
@@ -1635,7 +1642,7 @@ export class Journey {
   /** A term's definition if it was ever asked for: shown without a call. */
   async definition(term: string): Promise<string | undefined> {
     const { language } = await this.repo.preferences()
-    const baked = bakedDefinition(term, language)
+    const baked = bakedDefinition(term, language, this.room)
     if (baked) return baked
     return ((await this.repo.marks.get(termMark(term, language)))?.value as { definition?: string } | undefined)?.definition
   }
