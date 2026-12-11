@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useKept } from '../app/kept'
-import type { Feedback, FeedbackTargetType, Reaction, WantMore } from '../domain/types'
+import type { Feedback, FeedbackTargetType, ProgrammeItem, Reaction, WantMore } from '../domain/types'
+import type { Room } from '../app/room'
 import { REACTIONS, WANT_MORE, latestFeedback, reactionLabel } from '../domain/listening'
 import { useServices } from '../app/services'
 import { CharCount, MAX_ASK, messageOf } from './common'
@@ -11,6 +12,35 @@ import { addToNote } from './dictation'
  * the horns, the storm, the stillness — and what made a work hard going. Words, never a score.
  */
 export const QUICK_PHRASES = ['the build-up', 'the colour', 'the stillness', 'the brass', 'the strings', 'too long', 'too dark', 'hard to follow']
+
+/**
+ * The side room's (12 December 2026): what its music is heard for — texture, the electronics, the piano,
+ * the stillness — and how it goes wrong: by going round without going anywhere, by leaning on feeling,
+ * by fading into the room. No brass section to praise, and little that is hard to follow.
+ */
+export const SIDE_QUICK_PHRASES = ['the build-up', 'the texture', 'the stillness', 'the electronics', 'the piano', 'too repetitive', 'too sentimental', 'just background']
+
+/** A room's one-tap words for the note. */
+export const quickPhrasesIn = (room: Room): readonly string[] => (room === 'side' ? SIDE_QUICK_PHRASES : QUICK_PHRASES)
+
+/**
+ * The reactions a room offers. "Too difficult" is the main hall's: what goes wrong in the side room is
+ * said in the note ("too repetitive", "just background"), and the curator reads the value as difficulty.
+ */
+export const reactionsIn = (room: Room): typeof REACTIONS => (room === 'side' ? REACTIONS.filter((r) => r.value !== 'too-difficult') : REACTIONS)
+
+/**
+ * What a word on a heard work can be about: this recording, or the work itself. An album or a score
+ * heard as a whole (the side room's `proposed.album`) is its recording, so there is one thing to speak
+ * of, "This album", and no choice to make.
+ */
+export function workTargets(item: Pick<ProgrammeItem, 'workId' | 'recordingId' | 'proposed'>, playedId: string): { type: FeedbackTargetType; id: string; label: string }[] {
+  if (item.proposed.album) return [{ type: 'recording', id: playedId, label: 'This album' }]
+  return [
+    { type: 'recording', id: playedId, label: playedId === item.recordingId ? 'This recording' : 'The recording you heard' },
+    { type: 'work', id: item.workId, label: 'The work itself' },
+  ]
+}
 import { Dictated } from './Dictated'
 import s from '../styles/editorial.module.css'
 
@@ -33,7 +63,7 @@ export function FeedbackPanel({
   /** Told when the panel closes, saved or not ("Not now" is an answer too). */
   onClose?: (saved: boolean) => void
 }) {
-  const { journey, bump, say } = useServices()
+  const { journey, bump, say, room } = useServices()
   // What stayed with you, half-written, is kept until it is kept properly (or emptied) — and so are the
   // chips: "Loved it" tapped and then "Play next" used to be lost without a word.
   // Its own draft per panel: what it asks about (every target, by kind), the question, and where it stands
@@ -101,7 +131,7 @@ export function FeedbackPanel({
           )}
           <p className={s.feedbackQ}>{prompt}</p>
           <div className={s.chips} role="radiogroup" aria-label={prompt}>
-            {REACTIONS.map((r) => (
+            {reactionsIn(room).map((r) => (
               <button key={r.value} role="radio" aria-checked={reaction === r.value} className={`${s.chip} ${reaction === r.value ? s.chipOn : ''}`} onClick={() => setReaction(reaction === r.value ? undefined : r.value)}>
                 {r.label}
               </button>
@@ -113,7 +143,7 @@ export function FeedbackPanel({
           </Dictated>
           <CharCount value={note} />
           <div className={s.notePhrases} role="group" aria-label="Add to the note">
-            {QUICK_PHRASES.map((ph) => (
+            {quickPhrasesIn(room).map((ph) => (
               <button key={ph} type="button" className={s.chip} onClick={() => setNote(addToNote(note, ph).slice(0, MAX_ASK))} disabled={saving}>{ph}</button>
             ))}
           </div>

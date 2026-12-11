@@ -29,7 +29,7 @@ import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
 import { useOnline } from '../app/online'
 import { RecordingBlock } from '../components/RecordingBlock'
-import { FeedbackPanel } from '../components/FeedbackPanel'
+import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf, madeWords, webUrl } from '../components/common'
 import { SittingCard } from '../components/SittingCard'
 import { OpenPaths } from '../components/OpenPaths'
@@ -840,10 +840,7 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
                 programmeId={pid}
                 feedback={b.feedback}
                 startOpen={feedbackPending}
-                targets={[
-                  { type: 'recording', id: playedId, label: playedId === item.recordingId ? 'This recording' : 'The recording you heard' },
-                  { type: 'work', id: item.workId, label: 'The work itself' },
-                ]}
+                targets={workTargets(item, playedId)}
               />
             </div>
           )}

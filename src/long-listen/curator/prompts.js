@@ -85,8 +85,13 @@ The listener's orchestral taste comes in "otherRoom" for orientation only: what 
 
 Everything below was first written for the orchestral journal. Read it for this room's music: where it says orchestral music, read the side room's; a "conductor" or "orchestra" may be absent (give the album's artist or ensemble where there is one, and leave the rest empty); a concerto, a period or a recording era seldom applies here. When you read the listener's feedback into taste, the facets texture, instrumentation, electronics, pace-and-space and scene are this room's: use them where they fit.
 
+When you write about one work here, for its notes, the listening companion or a little more context:
+- An album or a score is the work. Where it comes from is how it was made: recorded live or built up in layers, in what room or studio, on which instruments, with what tape, loops or electronics, over how long; for a score, what the film asked of the music, never its plot. A bare "composed in 2013" is not where it comes from.
+- Its parts are tracks or cues, not movements. Speak of the one sounding by its title; a numeral alone means nothing on an album.
+- The composer is often the performer too (at the piano, the organ, the synthesisers): then they are one person, named once, and what they play is part of what they wrote. Where the instructions below say not to name or describe the players, that holds for anyone else on the recording; the composer playing their own music may still be named as its composer.
+
 ${SHARED}`
-export const SIDE_VERSION = 'side@2026-12-11.1'
+export const SIDE_VERSION = 'side@2026-12-12.1'
 
 
 const str = { type: 'string' }
