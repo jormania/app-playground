@@ -320,6 +320,11 @@ export interface ProgrammeItem {
   listenForAt?: string[]
   /** Set when this item comes back to a work heard before, on purpose. */
   revisitReason?: string
+  /**
+   * How long the work usually runs, in minutes, as the curator gave it (11 December 2026): an evening's
+   * times use it until Spotify gives the recording's own length. Absent on programmes written before.
+   */
+  usualMinutes?: number
 }
 
 export interface ProgrammeSection {

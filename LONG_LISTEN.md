@@ -2180,3 +2180,11 @@ mirror (above), built, audited, and fixed after the audit.
   sittings after the curator wrote them, so "an hour of Jóhann Jóhannsson" came back as two short pieces, nine
   minutes, its main section dropped without a word. An evening is now held only to its length (`enforceVariety`'s
   `evening`); the week keeps the rule.
+- **An evening's clock, whole (11 December 2026, the owner's ask).** With *Begins at* set, every work has its time,
+  in the running order and on its own heading, and the evening its end ("Ends about 21:54") under the last work, as a
+  printed programme gives them. Until Spotify gives a recording's length, the work's usual one is used: the curator
+  now gives it per work (`minutes`, `programme@2026-12-11.1`, kept as `usualMinutes`), shown "c." and said once at
+  the end. While one of the evening's works is playing, it and the rest are timed from where the music is
+  (`startTimes`'s `anchor`). A one-work evening has its running order too, so it can be timed; *Now* sets the start
+  to the next five minutes. Evenings written before have no usual lengths: their times stop at the first recording
+  Spotify hasn't confirmed, and say so.

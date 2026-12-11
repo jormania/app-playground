@@ -59,17 +59,20 @@ export function clockWords(minutes: number): string {
 /**
  * When each work begins, given the evening's start and each work's length in milliseconds, with the
  * interval (when there is one) before the work at `intervalBefore`. A work whose start depends on a
- * length not yet known has no time: null, and so does every work after it.
+ * length not yet known has no time: null, and so does every work after it. With `anchor`, the work
+ * sounding now began when the music says it did (11 December 2026): it and everything after it are
+ * timed from there, as the evening actually runs; the works before it keep the times planned.
  */
-export function startTimes(start: number, lengthsMs: (number | undefined)[], intervalBefore = -1): { starts: (number | null)[]; interval: number | null; ends: number | null } {
+export function startTimes(start: number, lengthsMs: (number | undefined)[], intervalBefore = -1, anchor?: { index: number; at: number }): { starts: (number | null)[]; interval: number | null; ends: number | null } {
   const starts: (number | null)[] = []
   let at: number | null = start
   let interval: number | null = null
   lengthsMs.forEach((ms, i) => {
-    if (i === intervalBefore && at !== null) {
+    if (i === intervalBefore && at !== null && !(anchor && anchor.index >= i)) {
       interval = at
       at += INTERVAL_MINUTES
     }
+    if (anchor && i === anchor.index) at = anchor.at
     starts.push(at)
     at = at !== null && ms ? at + ms / 60000 : null
   })

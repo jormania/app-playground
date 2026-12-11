@@ -274,6 +274,27 @@ describe('a sitting asked for and not yet made', () => {
   }, 20000)
 })
 
+describe('an evening timed from its start (11 December 2026)', () => {
+  it('gives every work its time from the usual lengths until Spotify has them, and says when the evening ends', async () => {
+    const repo = new Repo(memoryStore())
+    await chosenWeek(repo, plain())
+    const evening = await new Journey(repo, plain()).sitting('colour', 2, true)
+    window.location.hash = `#/p/${evening.id}`
+    render(<App repo={repo} curator={plain()} />)
+    const input = await screen.findByLabelText('Begins at', undefined, { timeout: 4000 })
+    fireEvent.change(input, { target: { value: '20:00' } })
+    const order = screen.getByRole('navigation', { name: 'This week’s music' })
+    const items = evening.sections.flatMap((x) => x.items)
+    // Each work's time, in order, from the usual lengths the curator gave.
+    let at = 20 * 60
+    const times = items.map((i) => { const t = at; at += i.usualMinutes ?? 0; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` })
+    for (const time of times) expect(order.textContent).toContain(time)
+    const end = `${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`
+    expect(order.textContent).toContain(`Ends about ${end}`)
+    expect(order.textContent).toContain('from usual lengths')
+  }, 15000)
+})
+
 describe('an evening off the record (11 December 2026)', () => {
   it('is a switch of its own on the card, chosen for each evening, and said on the programme it makes', async () => {
     const repo = new Repo(memoryStore())

@@ -163,6 +163,7 @@ async function itemOf(ingest: Ingest, c: CuratedItem): Promise<ProgrammeItem> {
     listenFor: c.listenFor,
     listenForAt: c.listenForMovement?.length ? c.listenForMovement : undefined,
     revisitReason: c.revisitReason,
+    usualMinutes: c.minutes,
   }) as ProgrammeItem
 }
 

@@ -71,6 +71,8 @@ export interface CuratedPerformers {
 export interface CuratedItem extends CuratedPerformers {
   composer: string
   workTitle: string
+  /** How long the work usually runs, in minutes (programme@2026-12-11.1): times an evening until Spotify gives the recording's own length. */
+  minutes?: number
   catalogue?: string
   composed?: string
   form?: string

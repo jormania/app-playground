@@ -11,8 +11,10 @@ import { CuratorUnavailable } from '../curation/api'
  * do. The recordings are real ones, so Spotify verification can be tried
  * against them, but they are not checked here.
  */
+// Usual lengths, as the curator now gives them (programme@2026-12-11.1), so a demo evening can be timed.
+const USUAL: Record<string, number> = { 'La mer': 24, 'Daphnis et Chloé': 55, "D'un matin de printemps": 5, 'Atmosphères': 9, 'Concerto for Orchestra': 28, 'Notations I–IV': 12 }
 const it = (composer: string, workTitle: string, performers: Partial<CuratedItem>, extra: Partial<CuratedItem> = {}): CuratedItem => ({
-  composer, workTitle, soloists: [], character: ['clear'], why: '', whyThisRecording: '', listenFor: [], ...performers, ...extra,
+  composer, workTitle, soloists: [], character: ['clear'], why: '', whyThisRecording: '', listenFor: [], minutes: USUAL[workTitle], ...performers, ...extra,
 })
 
 const COLOUR: ProgrammeResponse = {

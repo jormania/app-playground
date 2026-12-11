@@ -42,3 +42,16 @@ describe('the evening’s clock', () => {
     expect(startTimes(1200, [min(10), undefined, min(20)]).starts).toEqual([1200, 1210, null])
   })
 })
+
+describe('an evening timed as it runs', () => {
+  it('times the work sounding now, and everything after it, from where the music is', () => {
+    // Planned at 20:00 with 20 and 30 minutes; the first actually began at 20:07.
+    const { starts, ends } = startTimes(1200, [min(20), min(30), min(10)], -1, { index: 0, at: 1207 })
+    expect(starts).toEqual([1207, 1227, 1257])
+    expect(ends).toBe(1267)
+  })
+  it('keeps an interval still to come, and drops one already passed', () => {
+    expect(startTimes(1200, [min(20), min(30)], 1, { index: 0, at: 1205 }).starts).toEqual([1205, 1245])
+    expect(startTimes(1200, [min(20), min(30)], 1, { index: 1, at: 1250 }).starts).toEqual([1200, 1250])
+  })
+})

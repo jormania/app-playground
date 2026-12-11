@@ -178,6 +178,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   const skippedIds = new Set(p.sections.flatMap((x) => x.items).filter((i) => listeningState(b.events, itemRecordingIds(b, i)) === 'skipped').map((i) => i.id))
   const hiding = settings.hideSkipped && !showSkipped
   const shown = (item: ProgrammeItem) => !hiding || !skippedIds.has(item.id)
+  const clock = useEveningClock(b, shown)
   // This week's programme — or "more of this theme" made for it.
   const isCurrent = p.weekKey === week.key && (b.week?.programmeId === p.id || (Boolean(p.extends) && b.week?.programmeId === p.extends))
   const setAside = b.week?.setAsideProgrammeIds.includes(p.id)
@@ -254,7 +255,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       )}
 
       {isCurrent && <LiveLine b={b} skip={settings.hideSkipped ? skippedIds : undefined} />}
-      {ordered ? <RunningOrder b={b} shown={shown} spotifyNote={needsSpotify} isCurrent={isCurrent} weekly={!p.extends} /> : needsSpotify && <SpotifyNote />}
+      {/* A sitting always has its running order: one work or several, the evening is timed there. */}
+      {ordered || clock ? <RunningOrder b={b} shown={shown} clock={clock} spotifyNote={needsSpotify} isCurrent={isCurrent} weekly={!p.extends} /> : needsSpotify && <SpotifyNote />}
       {settings.hideSkipped && skippedIds.size > 0 && (
         <p className={s.faint}>
           {showSkipped ? `Showing ${skippedIds.size} skipped ${skippedIds.size === 1 ? 'work' : 'works'}. ` : `${skippedIds.size} skipped ${skippedIds.size === 1 ? 'work' : 'works'} hidden. `}
@@ -286,7 +288,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
         <section key={section.id} aria-label={sectionTitle(section)} className={s.part}>
           {/* Between parts, a fleuron: the one place the page asks for a pause. */}
           {i > 0 && (i === intervalPart
-            ? <p className={s.interval}>Interval</p>
+            ? <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''}</p>
             : <p className={s.fleuron} aria-hidden="true"><span /></p>)}
           {/* Each part is named as a programme names its movements: a numeral, then the title. */}
           <h2 className={`${s.sectionHead} ${s.partHead}`}><span className={s.partNumeral}>{roman(i + 1)}</span>{sectionTitle(section)}</h2>
@@ -298,6 +300,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
               <ItemView
                 item={item}
                 number={shownItems.findIndex((i) => i.id === item.id) + 1}
+                at={clock?.starts.get(item.id) ?? null}
                 b={b}
                 comparison={b.comparisons.find((c) => c.id === `cmp:${p.id}:${item.id}`)}
               />
@@ -351,6 +354,72 @@ function playableOf(b: Bundle, item: ProgrammeItem): Recording | undefined {
 
 /** How long a work runs, as it plays (playableOf); undefined until Spotify has confirmed a recording of it. */
 const durationOf = (b: Bundle, item: ProgrammeItem): number | undefined => playableOf(b, item)?.spotify?.durationMs || undefined
+
+/** Minutes after midnight now, in the listener's zone. */
+function minutesNowIn(timeZone: string, now = new Date()): number {
+  const [h, m] = now.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).split(':').map(Number)
+  return h * 60 + m
+}
+
+/**
+ * A sitting's clock (11 December 2026, the owner's ask: the whole picture, as a printed programme gives it):
+ * given when the evening begins, when each work starts, the interval, and when it ends. Lengths are the
+ * recordings' own once Spotify has them, and the work's usual length (the curator's) until then, so every work
+ * has its time. While one of the works is sounding, it and the rest are timed from where the music is.
+ */
+interface EveningClock {
+  startText: string
+  setStart: (text: string) => void
+  starts: Map<string, number | null>
+  interval: number | null
+  /** The work the interval comes before, by its place in the evening; -1 for none. */
+  breakAt: number
+  ends: number | null
+  /** Some length is a usual one, not yet the recording's. */
+  estimated: boolean
+  /** Timed from the music sounding now. */
+  live: boolean
+}
+
+function useEveningClock(b: Bundle, shown: (item: ProgrammeItem) => boolean): EveningClock | null {
+  const { settings } = useServices()
+  const player = usePlayerState()
+  const [startText, setStart] = useKept(`sitting-start:${b.programme.id}`, 'device')
+  const sitting = b.programme.sitting
+  if (!sitting) return null
+  const sections = b.programme.sections.filter((section) => section.items.some(shown))
+  const items = sections.flatMap((section) => section.items.filter(shown))
+  const breakAt = intervalBefore(sitting.shape, sections.map((section) => section.items.filter(shown).length))
+  const start = parseClock(startText)
+  const empty: EveningClock = { startText, setStart, starts: new Map(), interval: null, breakAt, ends: null, estimated: false, live: false }
+  if (start === null) return empty
+  let estimated = false
+  const lengths = items.map((item) => {
+    const own = durationOf(b, item)
+    if (own) return own
+    if (item.usualMinutes) { estimated = true; return item.usualMinutes * 60000 }
+    return undefined
+  })
+  // The work sounding now: when it began, from how far into it the music is.
+  let anchor: { index: number; at: number } | undefined
+  items.forEach((item, index) => {
+    const r = playableOf(b, item)
+    if (anchor || !isConfirmed(r) || !player.np?.isPlaying) return
+    const pos = positionOf(player.np, r.spotify.trackIds)
+    if (!pos) return
+    const before = (r.spotify.trackDurationsMs ?? []).slice(0, pos.index).reduce((n, ms) => n + (ms ?? 0), 0)
+    let now = minutesNowIn(settings.timeZone)
+    if (now < start - 720) now += 1440
+    anchor = { index, at: now - (before + player.np.progressMs) / 60000 }
+  })
+  const { starts, interval, ends } = startTimes(start, lengths, breakAt, anchor)
+  return { ...empty, starts: new Map(items.map((item, i) => [item.id, starts[i]])), interval, ends, estimated, live: Boolean(anchor) }
+}
+
+/** The next five minutes from now, as a clock time: "Now" on an evening about to begin. */
+function soonClock(timeZone: string): string {
+  return clockWords(Math.ceil(minutesNowIn(timeZone) / 5) * 5)
+}
 
 /** How long these works run together: the total of those known, how many are known, and whether that is all of them. */
 function lengthOf(b: Bundle, items: ProgrammeItem[]): { total: number; known: number; all: boolean } {
@@ -458,7 +527,7 @@ const STATE_TAG: Record<string, string> = { listening: 'started', heard: 'heard'
  * is what makes the music findable without scrolling past it. Each line jumps
  * to its work (by scrolling — the URL hash belongs to the router).
  */
-function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle; shown: (item: ProgrammeItem) => boolean; spotifyNote: boolean; isCurrent: boolean; weekly: boolean }) {
+function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: Bundle; shown: (item: ProgrammeItem) => boolean; clock: EveningClock | null; spotifyNote: boolean; isCurrent: boolean; weekly: boolean }) {
   const player = usePlayerState()
   const { settings, week } = useServices()
   const rows = b.programme.sections.flatMap((section) => section.items.filter(shown).map((item) => ({ item, section })))
@@ -470,13 +539,10 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
   const length = lengthOf(b, rows.map(({ item }) => item))
   const lengthWords = length.known === 0 ? '' : length.all ? ` · ${aboutDuration(length.total)}` : ` · ${aboutDuration(length.total)} for the ${length.known} confirmed`
   const jump = (id: string) => document.getElementById(workAnchor(id))?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
-  // A sitting is one evening: given when it begins, each work gets its time, as a hall's programme prints it, and a
-  // concert-shaped evening its interval. Worked out here from the recordings' lengths; kept on this device only.
-  const sitting = b.programme.sitting
-  const [startText, setStart] = useKept(`sitting-start:${b.programme.id}`, 'device')
-  const start = sitting ? parseClock(startText) : null
-  const breakAt = sitting ? intervalBefore(sitting.shape, parts.map((id) => rows.filter((r) => r.section.id === id).length)) : -1
-  const clock = start !== null ? startTimes(start, rows.map(({ item }) => durationOf(b, item)), breakAt) : null
+  // A sitting is one evening: given when it begins, each work gets its time, as a hall's programme prints it, a
+  // concert-shaped evening its interval, and the evening its end (useEveningClock). Kept on this device only.
+  const { settings: { timeZone } } = useServices()
+  const breakAt = clock?.breakAt ?? -1
   // The work Spotify is on now, if it's one of these, is marked in the list.
   const onNow = (rid: string) => {
     const r = b.recordings.get(rid)
@@ -499,13 +565,14 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
         {`The music · ${rows.length} works${lengthWords}`}
       </p>
       {spotifyNote && <SpotifyNote />}
-      {sitting && (
+      {clock && (
         <p className={s.startRow}>
           <label htmlFor={`start-${b.programme.id}`}>Begins at</label>
-          <input id={`start-${b.programme.id}`} className={s.input} type="time" value={startText} onChange={(e) => setStart(e.target.value)} />
-          {clock?.ends != null && <span className={s.faint}>ends about {clockWords(clock.ends)}</span>}
+          <input id={`start-${b.programme.id}`} className={s.input} type="time" value={clock.startText} onChange={(e) => clock.setStart(e.target.value)} />
+          <button type="button" className={`${s.textButton} ${s.quietButton}`} onClick={() => clock.setStart(soonClock(timeZone))}>Now</button>
         </p>
       )}
+      {clock?.live && <p className={s.faint}>Timed from the music playing now.</p>}
       {/* Grouped by section, each under its heading: the part of the week a
           work belongs to is said once above it, not in the space a state tag
           needs — where it used to vanish as soon as each work had a state. */}
@@ -515,8 +582,8 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
           const now = itemRecordingIds(b, item).map(onNow).find(Boolean) ?? null
           const firstOfSection = n === 0 || rows[n - 1].section.id !== section.id
           // When it was written (the curator's date for the work) and how long it runs, where known.
-          const meta = [b.works.get(item.workId)?.composed?.trim(), primeMinutes(durationOf(b, item))].filter(Boolean).join(' · ')
-          const at = clock?.starts[n]
+          const meta = [b.works.get(item.workId)?.composed?.trim(), primeMinutes(durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : undefined))].filter(Boolean).join(' · ')
+          const at = clock?.starts.get(item.id)
           return (
             <li key={item.id} aria-current={now ? 'true' : undefined}>
               {n === breakAt && <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''} · {INTERVAL_MINUTES} minutes</p>}
@@ -543,6 +610,14 @@ function RunningOrder({ b, shown, spotifyNote, isCurrent, weekly }: { b: Bundle;
           )
         })}
       </ol>
+      {/* The evening's end, as a programme prints it after the last work: said only when every length is known. */}
+      {clock?.ends != null && (
+        <p className={s.roEnd}>
+          Ends about <span className={s.roClock}>{clockWords(clock.ends)}</span>
+          {clock.estimated && <span className={s.faint}> · from usual lengths, until Spotify confirms each recording</span>}
+        </p>
+      )}
+      {clock && clock.startText && clock.ends == null && <p className={s.faint}>Some works have no length yet: their times follow once Spotify confirms the recordings.</p>}
       {/* The week's last days, said once. The ways on are at the foot of the page, reached as a programme is: by reading down to them. */}
       {isCurrent && weekly && endsSoon && <p className={s.roFoot}>{endsSoon} — what isn’t heard stays in the Journal.</p>}
     </nav>
@@ -555,7 +630,7 @@ function addDays(iso: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number: number; b: Bundle; comparison?: Comparison }) {
+function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeItem; number: number; at?: number | null; b: Bundle; comparison?: Comparison }) {
   const { journey, bump, say, spotify, curatorReady } = useServices()
   const pid = b.programme.id
   const state = listeningState(b.events, itemRecordingIds(b, item))
@@ -568,7 +643,8 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
   const whatWhen = whatAndWhen(work?.form, work?.composed)
   const catalogue = catalogueLine(work?.catalogue ?? item.proposed.catalogue, item.proposed.composer)
   // How long it runs, as a programme prints it, and its movements — both only once Spotify has confirmed the recording that plays.
-  const duration = primeMinutes(durationOf(b, item))
+  // The recording's length, or until Spotify has it the work's usual one (both read "c.").
+  const duration = primeMinutes(durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : undefined))
   const movements = movementTitles(playableOf(b, item)?.spotify?.trackNames)
 
   // Sounding on Spotify while nothing at all is recorded of it (resumed, or started in Spotify itself):
@@ -675,7 +751,8 @@ function ItemView({ item, number, b, comparison }: { item: ProgrammeItem; number
         {/* The duration where a programme prints it: at the end of the line, across from the composer. */}
         <p className={`${s.composer} ${s.workHeadLine}`}>
           <span className={s.workHeadWho}><span className={s.itemNo}>{number}</span><ComposerLink name={item.proposed.composer} /></span>
-          {duration && <span className={s.workDuration}>{duration}</span>}
+          {/* On an evening with its start set, the time the work begins, as on the running order. */}
+          {(duration || at != null) && <span className={s.workDuration}>{at != null && <span className={s.roClock}>{clockWords(at)}</span>}{at != null && duration ? ' · ' : ''}{duration}</span>}
         </p>
         <h3 className={s.work}>{curly(item.proposed.work)}</h3>
         {whatWhen && <p className={s.workMeta}>{whatWhen}</p>}

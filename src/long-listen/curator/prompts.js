@@ -160,6 +160,7 @@ const itemSchema = {
     composed: str,
     form: str,
     workContext: str,
+    minutes: { type: 'integer' },
     ...performers,
     character: strArr,
     why: str,
@@ -168,7 +169,7 @@ const itemSchema = {
     listenForMovement: strArr,
     revisitReason: str,
   },
-  required: ['composer', 'workTitle', 'catalogue', 'composed', 'form', 'workContext', ...performerKeys, 'character', 'why', 'whyThisRecording', 'listenFor', 'listenForMovement', 'revisitReason'],
+  required: ['composer', 'workTitle', 'catalogue', 'composed', 'form', 'workContext', 'minutes', ...performerKeys, 'character', 'why', 'whyThisRecording', 'listenFor', 'listenForMovement', 'revisitReason'],
   additionalProperties: false,
 }
 
@@ -181,7 +182,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-10.3',
+  version: 'programme@2026-12-11.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -245,6 +246,7 @@ For each item:
 - listenForMovement: one entry per listenFor, in the same order: the movement it happens in, as the work's own Roman numeral ("I", "II", "III"), or "" when it belongs to the whole work or the work is in one movement. Only when you are sure which movement; otherwise "".
 - character: two to four words on the interpretation itself ("transparent", "urgent", "warm, expansive").
 - workContext: one or two sentences of historical context; composed: date as usually given ("1903–05"); form: "symphony", "symphonic poem", "concerto" etc.
+- minutes: how long the work usually runs in performance, in whole minutes (La mer about 24, Mahler's Third about 95). The recording's own length is read from Spotify once it is found; this times an evening until then.
 - workTitle: as recordings bill it. A numbered genre work in English with its number and key ("Piano Concerto No. 5 in E-flat major", "String Quartet No. 14 in D minor"); a work with a title of its own, that title as the composer gave it ("Prélude à l'après-midi d'un faune", "Quattro pezzi su una nota sola", "Atmosphères"). catalogue: its catalogue number whenever it has one ("Op. 73", "D. 810", "L. 86", "BWV 1048"), else "". Spotify is searched with these.
 - Name each performer as their recordings credit them, and every performer of the work on that recording: a recording you are unsure of, change; never combine performers from two recordings on one album.
 - Choose recordings the listener can play today, in print and streaming (they listen on Spotify): one that lives only on a deleted LP, a broadcast or a boxed set long out of print can't be heard, however fine. Between two that serve equally, take the one in a major label's current catalogue.
