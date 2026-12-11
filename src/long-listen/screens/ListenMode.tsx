@@ -12,7 +12,7 @@ import { applyDusk, chooseDusk, rememberDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
-import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
+import { PerformerLine, albumFacts, insteadLine, performerLine } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
 import { SpotifyMark } from '../components/SpotifyMark'
 import { workEnded } from '../spotify/workGuard'
@@ -373,8 +373,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* With Spotify's icon, linking back to the album (Developer Policy II.4; components/SpotifyMark.tsx). */}
       {sp?.imageUrl && !focus && (
         <div className={s.listenCoverRow}>
-          <img className={s.listenCover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={96} height={96} />
-          <SpotifyMark albumId={sp.albumId} />
+          <img className={s.listenCover} src={sp.imageUrl} alt="" width={96} height={96} />
+          {/* As on the programme's recording card: the album's name and facts, Spotify's icon under them (11 December 2026). */}
+          <div className={s.albumText}>
+            <div className={s.albumName}>{sp.albumName}</div>
+            <div>{albumFacts(undefined, sp.releaseDate?.slice(0, 4), sp.phonographic)}</div>
+            <SpotifyMark albumId={sp.albumId} className={s.albumMark} />
+          </div>
         </div>
       )}
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop}`}><ComposerLink name={item.proposed.composer} /></p>
