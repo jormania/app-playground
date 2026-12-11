@@ -192,7 +192,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
     try {
       // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
       const page = room === 'side' ? await sideRoomPage(notion.call, notion.pageId, repo) : notion.pageId
-      await syncToNotion(notion.call, repo, page, journey.currentWeek().key)
+      await syncToNotion(notion.call, repo, page, journey.currentWeek().key, { concerts: room === 'journal' })
       notionFailed.current = false
       setNotionState({ syncing: false, lastSync: new Date().toISOString() })
     } catch (e) {

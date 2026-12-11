@@ -192,7 +192,8 @@ export function WeekScreen() {
           ? 'Each week the curator offers three directions. Choose the one you want to follow; the others stay open for another time.'
           : 'Choose the one you want to follow. The others aren’t set aside — they stay open, and may come back.'}
       </p>
-      <GoingCards />
+      {/* Concerts are the main hall's alone: the side room is for listening (app/room.ts). */}
+      {room === 'journal' && <GoingCards />}
       <BackupNudge />
       <StillWaitingLine />
 

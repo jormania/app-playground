@@ -2237,3 +2237,7 @@ mirror (above), built, audited, and fixed after the audit.
   evening*: it goes from the week, the Journal and the Library with what was heard and said of it, and its
   notebook page goes to Notion's trash (`Journey.removeSitting`, the same clearing as moving an evening). A week's
   own programme can't be removed. What the curator already read of an on-the-record evening stays read.
+- **The side room, audited (12 December 2026).** Its Notion page gets no Concerts database (`syncToNotion`'s
+  `concerts: false`), where the first update would have made an empty one. *Live in Bucharest*'s "going" cards are
+  kept off its This week as well as its programmes. Its Settings say where its notebook is written, its Notebook no
+  longer points to a *Recordings* setting it doesn't have, and the Words page is "The words of the music" there.

@@ -366,7 +366,7 @@ function SpotifySection() {
 }
 
 function NotionSection() {
-  const { settings, updateSettings, notion, testNotion, syncNotion, notionState } = useServices()
+  const { settings, updateSettings, notion, testNotion, syncNotion, notionState, room } = useServices()
   const [result, setResult] = useState<Result>(null)
   const [testing, setTesting] = useState(false)
   const failing = Boolean(notion && notionState.error)
@@ -390,7 +390,7 @@ function NotionSection() {
       {failing && result?.ok !== false && <p className={s.settingWarn}>{notionState.error}</p>}
       <Manage settled={Boolean(notion) && !failing && result?.ok !== false} value="the token, the page, a test, Update now">
       <CommitField label="Notion integration token" type="password" value={settings.notionToken} placeholder="ntn_…" onCommit={(v) => { updateSettings({ notionToken: v }); setResult(null) }} />
-      <CommitField label="Notion page" value={settings.notionPage} placeholder="https://www.notion.so/…" hint="The page that holds (or will hold) the app’s databases." onCommit={(v) => { updateSettings({ notionPage: v }); setResult(null) }} />
+      <CommitField label="Notion page" value={settings.notionPage} placeholder="https://www.notion.so/…" hint={room === 'side' ? 'The main hall’s notebook page. The side room writes to a page of its own inside it, “Side room”, made on the first update.' : 'The page that holds (or will hold) the app’s databases.'} onCommit={(v) => { updateSettings({ notionPage: v }); setResult(null) }} />
       <div className={s.settingsActions}>
         <button className={`${s.outlineButton} ${s.smallButton}`} onClick={test} disabled={testing}>{testing ? 'Testing…' : 'Test Notion'}</button>
         {notion && <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void syncNotion()} disabled={notionState.syncing}>{notionState.syncing ? 'Updating Notion…' : 'Update Notion now'}</button>}
