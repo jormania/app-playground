@@ -81,3 +81,28 @@ describe('the album as the work', () => {
     expect(albumQueries(p)[0]).toBe('johannsson arrival')
   })
 })
+
+describe('what the side room has no use for', () => {
+  it('holds pairs, recording era and concertos still in the side room, and leaves the main hall’s as set', async () => {
+    const { roomPreferences } = await import('./room')
+    const p = { pairs: true, recordingEra: 'period-practice', includeConcertos: false, depth: 'full' }
+    expect(roomPreferences(p, 'journal')).toBe(p)
+    expect(roomPreferences(p, 'side')).toEqual({ pairs: false, recordingEra: 'any', includeConcertos: true, depth: 'full' })
+  })
+
+  it('never tells the side curator those settings, nor a concert or two-ways shape', async () => {
+    const { curatorIn } = await import('../curation/otherRoom')
+    const seen: Record<string, unknown>[] = []
+    const c = curatorIn('side', { call: async <T,>(_op: string, payload: unknown) => { seen.push(payload as Record<string, unknown>); return {} as T } })
+    await c.call('programme', { context: { preferences: { pairs: true, recordingEra: 'historic-welcome', includeConcertos: false } }, sitting: { shape: 'concert', minutes: 60 } })
+    expect(seen[0]).toMatchObject({ line: 'side', context: { preferences: { pairs: false, recordingEra: 'any', includeConcertos: true } }, sitting: { shape: 'free', minutes: 60 } })
+    await c.call('programme', { sitting: { shape: 'young-old' } })
+    expect(seen[1]).toMatchObject({ sitting: { shape: 'young-old' } })
+  })
+
+  it('offers the side room’s evenings no concert and no work two ways', async () => {
+    const { sittingShapesFor, SITTING_SHAPES } = await import('../domain/sittings')
+    expect(sittingShapesFor(false)).toBe(SITTING_SHAPES)
+    expect(sittingShapesFor(true).map((x) => x.shape)).toEqual(['free', 'one-work', 'young-old'])
+  })
+})

@@ -1,6 +1,7 @@
 import type { Repo } from '../store/repo'
 import type { CuratorClient } from './api'
-import type { Room } from '../app/room'
+import { roomPreferences, type Room } from '../app/room'
+import { sittingShapesFor } from '../domain/sittings'
 import { offRecordOf } from '../domain/offRecord'
 
 /**
@@ -50,5 +51,18 @@ export async function otherRoomContext(other: Repo, otherIs: Room): Promise<Othe
  */
 export function curatorIn(room: Room, curator: CuratorClient): CuratorClient {
   if (room === 'journal') return curator
-  return { call: <T,>(op: string, payload: unknown) => curator.call<T>(op, { ...(payload as object), line: 'side' }) }
+  return { call: <T,>(op: string, payload: unknown) => curator.call<T>(op, inSide(payload)) }
+}
+
+type Prefs = Parameters<typeof roomPreferences>[0]
+type Payload = { context?: { preferences?: Prefs }; preferences?: Prefs; sitting?: { shape?: string } }
+const sideShapes = new Set<string>(sittingShapesFor(true).map((x) => x.shape))
+
+/** A payload as the side room sends it: its line, its preferences without what it has no use for, a shape it offers. */
+function inSide(payload: unknown): object {
+  const p = { ...(payload as Payload), line: 'side' }
+  if (p.context?.preferences) p.context = { ...p.context, preferences: roomPreferences(p.context.preferences, 'side') }
+  if (p.preferences) p.preferences = roomPreferences(p.preferences, 'side')
+  if (p.sitting?.shape && !sideShapes.has(p.sitting.shape)) p.sitting = { ...p.sitting, shape: 'free' }
+  return p
 }

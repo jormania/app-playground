@@ -178,4 +178,23 @@ describe('the two rooms, in parallel', () => {
     const p = await r.journal.choose(w.optionIds[0])
     await expect(r.journal.moveEvening(p.id, r.side)).rejects.toThrow(/off the record/)
   })
+
+  it('removes an evening for good, and never the week’s own programme', async () => {
+    const jc = fakeCurator({
+      themes: () => themes(['French colour', 'B', 'C']),
+      programme: (_p, n) => (n === 1 ? programme('French colour', ORCHESTRAL) : programme('Jóhannsson tonight', SIDE.slice(0, 2))),
+    })
+    const r = rooms(jc.client, fakeCurator({}).client)
+    const w = await r.journal.ensureWeek()
+    const week = await r.journal.choose(w.optionIds[0])
+    const tonight = await r.journal.sitting('Jóhann Jóhannsson', 60, false, { offRecord: true })
+    const it0 = tonight.sections[0].items[0]
+    await r.journal.markListening({ recordingId: it0.recordingId, workId: it0.workId }, 'heard', tonight.id)
+    await r.journal.removeSitting(tonight.id)
+    expect(await journal.programmes.get(tonight.id)).toBeUndefined()
+    expect(await journal.recordings.get(it0.recordingId)).toBeUndefined()
+    expect((await journal.events.all()).some((e) => e.programmeId === tonight.id)).toBe(false)
+    expect(await journal.programmes.get(week.id)).toBeTruthy()
+    await expect(r.journal.removeSitting(week.id)).rejects.toThrow(/beside a week/)
+  })
 })

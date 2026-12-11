@@ -745,6 +745,20 @@ export class Journey {
     return moved
   }
 
+  /**
+   * Take an evening away for good: one asked for beside a week (a sitting), never the week's own
+   * programme. Its works, recordings, listening and words go with it, except what another programme
+   * also holds (curation/moveEvening.ts). What the curator already read of an evening on the record
+   * stays read; an evening off the record leaves nothing behind.
+   */
+  async removeSitting(programmeId: string): Promise<void> {
+    const p = await this.repo.programmes.require(programmeId)
+    if (!p.sitting || !p.extends) throw new Error('Only an evening asked for beside a week can be removed; the week’s programme stays in the journal.')
+    const ex = await this.repo.explorations.get(p.explorationId)
+    if (ex?.extraProgrammeIds?.includes(p.id)) await this.repo.explorations.put({ ...ex, extraProgrammeIds: ex.extraProgrammeIds.filter((id) => id !== p.id) })
+    await removeEvening(this.repo, await bundleOf(this.repo, programmeId))
+  }
+
   /** `moveEvening`'s arrival: the evening's records written here, joined to this room's week. */
   async adoptEvening(b: EveningBundle): Promise<Programme> {
     const p = b.programme

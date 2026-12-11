@@ -6,7 +6,7 @@ import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
 import { Dictated } from './Dictated'
 import { ChoiceChips, ChoiceGroup, HintedAction, SettingsToggle } from '../../ds'
-import { SITTING_LENGTHS, SITTING_SHAPES, sittingMinutes } from '../domain/sittings'
+import { SITTING_LENGTHS, sittingMinutes, sittingShapesFor } from '../domain/sittings'
 import { chipsIn, withChips } from './chipWords'
 import type { EveningIdea, Programme, SittingMinutes, SittingShape } from '../domain/types'
 import s from '../styles/editorial.module.css'
@@ -14,7 +14,7 @@ import s from '../styles/editorial.module.css'
 /** Moods to start from, for an evening asked for when tired: tapped, they add their words; tapped again, take them away. */
 const MOODS = ['after a long day', 'something big', 'late and quiet', 'nothing I know']
 
-const shapeLabel = (shape: SittingShape) => SITTING_SHAPES.find((x) => x.shape === shape)?.label ?? 'free'
+const shapeLabel = (shapes: ReturnType<typeof sittingShapesFor>, shape: SittingShape) => shapes.find((x) => x.shape === shape)?.label ?? 'free'
 
 /**
  * "A sitting for tonight": some weeks there is one evening, not seven. Say
@@ -40,7 +40,8 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   /** Say here that a key is needed; off where the screen already says it once. */
   keyHint?: boolean
 }) {
-  const { journey, bump, say, curatorReady, week } = useServices()
+  const { journey, bump, say, curatorReady, week, room } = useServices()
+  const shapes = sittingShapesFor(room === 'side')
   const id = useId()
   // What was asked for stays until the evening is made: the app closed (or the phone put down) before tapping
   // "Make", or while the curator was still building it, leaves the request here, not lost with the page.
@@ -50,7 +51,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   // The three pitched stay with what they were pitched for: any change to the asking sets them aside.
   const [ideasKept, setIdeasKept, clearIdeas] = useKept('sitting-ideas', 'device')
   const minutes: SittingMinutes = SITTING_LENGTHS.some((l) => String(l.minutes) === minutesKept) ? Number(minutesKept) as SittingMinutes : 60
-  const shape: SittingShape = SITTING_SHAPES.some((x) => x.shape === shapeKept) ? shapeKept as SittingShape : 'free'
+  const shape: SittingShape = shapes.some((x) => x.shape === shapeKept) ? shapeKept as SittingShape : 'free'
   // Kept with the week they were pitched in: a new week sets them aside (the request itself stays, as typed).
   const ideas: EveningIdea[] = (() => {
     try {
@@ -149,7 +150,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
           <ChoiceChips mode="many" label="Start from" options={startOptions} value={startsChosen} onChange={chooseStarts} disabled={held} />
         </ChoiceGroup>
         <ChoiceGroup heading="The shape of the evening">
-          <ChoiceChips mode="one" label="The shape of the evening" options={SITTING_SHAPES.map((x) => ({ value: x.shape, label: x.label, hint: x.line }))} value={shape} onChange={setShape} disabled={held} />
+          <ChoiceChips mode="one" label="The shape of the evening" options={shapes.map((x) => ({ value: x.shape, label: x.label, hint: x.line }))} value={shape} onChange={setShape} disabled={held} />
         </ChoiceGroup>
         <ChoiceGroup heading="How long you have">
           <ChoiceChips mode="one" label="How long you have" options={SITTING_LENGTHS.map((l) => ({ value: String(l.minutes), label: l.label }))} value={String(minutes)} onChange={(m) => setMinutes(Number(m) as SittingMinutes)} disabled={held} />
@@ -207,7 +208,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
             <li key={idea.title} className={s.entry}>
               <h4 className={s.nextOption}>{idea.title}</h4>
               <p className={s.quiet}>{idea.line}</p>
-              <p className={s.faint}>Shape: {shapeLabel(idea.shape)}</p>
+              <p className={s.faint}>Shape: {shapeLabel(shapes, idea.shape)}</p>
               <div className={s.actions}>
                 <button type="button" className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void make(idea)} disabled={held || !curatorReady}>
                   {making === idea.title ? 'The curator is building it…' : 'Make this evening'}

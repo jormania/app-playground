@@ -19,6 +19,17 @@ export const SITTING_SHAPES: { shape: SittingShape; label: string; line: string 
   { shape: 'two-ways', label: 'one work, two ways', line: 'Two recordings of one work, back to back.' },
 ]
 
+/**
+ * The shapes a room offers. The side room has no concert to plan (an opening piece, a concerto, a
+ * symphony) and no second recording of a work, so it keeps the free shape, one work whole (an album
+ * or a score) and one composer young and old.
+ */
+export function sittingShapesFor(side: boolean): typeof SITTING_SHAPES {
+  if (!side) return SITTING_SHAPES
+  return SITTING_SHAPES.filter((x) => x.shape !== 'concert' && x.shape !== 'two-ways')
+    .map((x) => (x.shape === 'one-work' ? { ...x, label: 'one work whole', line: 'One album or score, whole, with a short way in.' } : x))
+}
+
 /** How long a sitting runs, in minutes: an older one said only its hours. */
 export function sittingMinutes(s: Pick<Sitting, 'hours' | 'minutes'>): SittingMinutes {
   return s.minutes ?? (s.hours === 1 ? 60 : 120)
