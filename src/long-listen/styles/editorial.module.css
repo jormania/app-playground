@@ -4296,8 +4296,8 @@
 /* The listening view's cover with the icon beside it, at its foot. */
 .listenCoverRow {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-xs);
+  align-items: center;
+  gap: var(--space-sm);
   margin: var(--space-xs) 0 var(--space-sm);
 }
 
@@ -4305,7 +4305,6 @@
   margin: 0;
 }
 
-/* The programme's album line ends in the icon, at the album text's top. */
 /* Under the album's facts, where the icon reads as their source, not as a stray button (11 December 2026). */
 .albumMark {
   display: inline-flex;
