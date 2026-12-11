@@ -2143,6 +2143,11 @@
   color: var(--color-accent);
 }
 
+/* "· ✓ heard in full" at the end of a programme's eyebrow, once all of it is heard: the accent's tick, the eyebrow's words. */
+.heardMark {
+  white-space: nowrap;
+}
+
 /* A concert's works, as its printed programme lists them: an ink rule above,
    the number in the accent beside each, a hairline between — the running
    order's look, so an evening heard live reads as a programme too. */

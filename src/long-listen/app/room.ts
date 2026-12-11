@@ -20,6 +20,31 @@ export const ROOM_KEY = 'long-listen:room'
  * December 2026). Not "Journal": that is a tab of every room. In code the main hall stays `journal`, the name
  * its store and keys have always had.
  */
+/**
+ * What the side room has no use for, held still: one recording a work (an album or a score has its
+ * own), no recording era or period practice, no concertos to rule out. Settings doesn't show them
+ * there, and the side curator is never told them, whatever an old value says.
+ */
+export function roomPreferences<P extends { pairs: boolean; recordingEra: string; includeConcertos: boolean }>(p: P, room: Room): P {
+  return room === 'side' ? { ...p, pairs: false, recordingEra: 'any', includeConcertos: true } : p
+}
+
+/** The examples a room's boxes give, in that room's music: the side room names no symphonist. */
+export const ROOM_EXAMPLES = {
+  journal: {
+    wish: 'more Sibelius · the orchestra in Latin America',
+    wishShort: 'more Sibelius · no opera',
+    wishNotebook: 'More Sibelius · something I can listen to while cooking · the orchestra in Latin America',
+    mood: 'What are you in the mood for? (optional) · something quieter · Sibelius · a concerto I don’t know',
+  },
+  side: {
+    wish: 'more Jóhannsson · scores that stand on their own',
+    wishShort: 'more Jóhannsson · less piano',
+    wishNotebook: 'More Jóhannsson · something I can listen to while cooking · scores that stand on their own',
+    mood: 'What are you in the mood for? (optional) · something slower · Hildur Guðnadóttir · a score I don’t know',
+  },
+} as const satisfies Record<Room, Record<string, string>>
+
 export const ROOM_LABEL: Record<Room, string> = { journal: 'Main hall', side: 'Side room' }
 
 /** The room the app opened in: the one last chosen on this device. */

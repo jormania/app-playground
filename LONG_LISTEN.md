@@ -2222,3 +2222,18 @@ mirror (above), built, audited, and fixed after the audit.
   - **Tested in parallel.** `curation/rooms.test.ts` runs both rooms' weeks side by side (no shared in-flight
     answers, the wall, moving evenings), `app/room.test.ts` the keys and brief, `App.rooms.test.tsx` the switch.
     `npm run check:curation` has a side-room profile that sorts the roadmap's calibration list.
+  - **What the side room leaves out (12 December 2026).** Its Settings show no *Same work, two perspectives*, no
+    *Recordings* era and no *Concertos*: an album or a score has its one recording, and there is no period practice
+    or concerto to rule out. *Works with voices* reads *Music with voices* there. Its curator is never told those
+    three, whatever an old value says (`roomPreferences`, applied in `curatorIn`), and its evenings offer no
+    *a concert* or *one work, two ways* shape (`sittingShapesFor`); *one great work* reads *one work whole*. The
+    boxes' examples name the side room's music (`ROOM_EXAMPLES`). There are no concerts in the side room: no
+    *Live in Bucharest*, no "I'm going", no concerts line in its Journal, no way to add one, and the concert pages
+    open in the main hall.
+- **Heard in full (12 December 2026, the owner's ask).** Once every work of a programme, a week's or an evening's,
+  is heard (or skipped, with at least one heard), its eyebrow ends "· ✓ heard in full" ("heard through, the rest
+  skipped" when some were skipped). Both rooms.
+- **Removing an evening (12 December 2026, the owner's ask).** An evening asked for beside a week has *Remove this
+  evening*: it goes from the week, the Journal and the Library with what was heard and said of it, and its
+  notebook page goes to Notion's trash (`Journey.removeSitting`, the same clearing as moving an evening). A week's
+  own programme can't be removed. What the curator already read of an on-the-record evening stays read.

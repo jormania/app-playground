@@ -16,7 +16,7 @@ import s from '../styles/editorial.module.css'
  * with where it stands and what you said. Explore, without a feed.
  */
 export function LibraryScreen() {
-  const { repo, settings, week } = useServices()
+  const { repo, settings, week, room } = useServices()
   // The search stays as it was left: back from a composer's page, the same list, the same place in it.
   const [q, setQ] = useKept('library-search', 'tab')
   const { data, error, retry } = useLoad(() => loadLibrary(repo, settings), [settings.hideSkipped, settings.timeZone])
@@ -47,7 +47,7 @@ export function LibraryScreen() {
         </>
       )}
 
-      {data.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Each work you’re offered, and each concert you keep, is filed here.</Empty>}
+      {data.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>{room === 'side' ? 'Nothing yet. Each work you’re offered is filed here.' : 'Nothing yet. Each work you’re offered, and each concert you keep, is filed here.'}</Empty>}
       {data.length > 0 && shown.length === 0 && <p className={s.quiet}>{q.trim() ? <>Nothing here matches “{q}”{view === 'heard' ? ' among what you’ve heard' : view === 'tohear' ? ' among what’s still to hear' : ''}.</> : view === 'tohear' ? 'Nothing left waiting: every work offered has been begun.' : 'Nothing heard yet — what you hear is filed here as you go.'}</p>}
 
       {shown.map((e, i) => {

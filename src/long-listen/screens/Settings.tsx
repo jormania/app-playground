@@ -426,7 +426,10 @@ const DEPTH_HINT: Record<ListenerPreferences['depth'], string> = {
 
 /** What a week of listening should be like — told to the curator directly. */
 function ExplorationSections() {
-  const { repo, bump, say } = useServices()
+  const { repo, bump, say, room } = useServices()
+  // The side room has one recording a work and no concertos or recording eras to choose: those
+  // settings are the main hall's alone (app/room.ts, roomPreferences), and its curator is never told them.
+  const side = room === 'side'
   const { data } = useLoad(() => repo.preferences(), [])
   const p = data ?? DEFAULT_PREFERENCES
   async function set<K extends keyof ListenerPreferences>(k: K, v: ListenerPreferences[K]) {
@@ -441,7 +444,7 @@ function ExplorationSections() {
   return (
     <>
       <Card title="Your week of listening">
-        <Setting label="Music each week" hint={`${TIME[p.timePerWeek].words[0].toUpperCase()}${TIME[p.timePerWeek].words.slice(1)}: about ${least}–${most} works, usually in two to four sections.`}>
+        <Setting label="Music each week" hint={`${TIME[p.timePerWeek].words[0].toUpperCase()}${TIME[p.timePerWeek].words.slice(1)}${side ? '.' : `: about ${least}–${most} works, usually in two to four sections.`}`}>
           <SegmentedControl size="sm" className={s.compactTrack} label="Music each week" value={p.timePerWeek} onChange={(v) => void set('timePerWeek', v as ListenerPreferences['timePerWeek'])} options={PREF_OPTIONS.timePerWeek} />
         </Setting>
         <LevelScale
@@ -458,20 +461,20 @@ function ExplorationSections() {
           names={FAMILIARITY}
           describe={(v) => `${FAMILIARITY[v].words[0].toUpperCase()}${FAMILIARITY[v].words.slice(1)}.`}
         />
-        <Switch
+        {!side && <Switch
           label="Same work, two perspectives"
           hint="Now and then, one work heard in two recordings side by side. Off: each work once a week."
           checked={p.pairs}
           onChange={(v) => void set('pairs', v)}
-        />
+        />}
       </Card>
 
       <Card title="What goes in">
-        <Setting label="Recordings" hint={ERA_HINT[p.recordingEra]}>
+        {!side && <Setting label="Recordings" hint={ERA_HINT[p.recordingEra]}>
           <SegmentedControl size="sm" className={s.compactTrack} label="Recordings" value={p.recordingEra} onChange={(v) => void set('recordingEra', v as ListenerPreferences['recordingEra'])} options={PREF_OPTIONS.recordingEra} />
-        </Setting>
-        <Switch label="Works with voices" hint="Choral symphonies, orchestral songs." checked={p.includeVoices} onChange={(v) => void set('includeVoices', v)} />
-        <Switch label="Concertos" hint="Orchestra with a soloist." checked={p.includeConcertos} onChange={(v) => void set('includeConcertos', v)} />
+        </Setting>}
+        <Switch label={side ? 'Music with voices' : 'Works with voices'} hint={side ? 'A choir, a singer, a voice without words.' : 'Choral symphonies, orchestral songs.'} checked={p.includeVoices} onChange={(v) => void set('includeVoices', v)} />
+        {!side && <Switch label="Concertos" hint="Orchestra with a soloist." checked={p.includeConcertos} onChange={(v) => void set('includeConcertos', v)} />}
       </Card>
 
       <Card title="The curator’s writing">
@@ -649,7 +652,7 @@ function BackupSection({ busy, setBusy }: Busy) {
  * connections and music preferences stay.
  */
 function FreshStartSection({ busy, setBusy }: Busy) {
-  const { repo, notion, bump, say, settings, notionState } = useServices()
+  const { repo, notion, bump, say, settings, notionState, room } = useServices()
   const [asking, setAsking] = useState(false)
   const [working, setWorking] = useState<string | null>(null)
 
@@ -687,7 +690,7 @@ function FreshStartSection({ busy, setBusy }: Busy) {
         <button className={`${s.outlineButton} ${s.smallButton} ${s.dangerOutline}`} onClick={() => setAsking(true)} disabled={busy !== null || notionState.syncing}>{working ?? 'Start again from nothing…'}</button>
       </div>
       <Steps summary="What it clears, and what it keeps">
-        <p>Cleared: every week and programme, your listening marks and reactions, the threads, the concerts you kept and your “I’m going” marks, the wish for next week, the composer portraits and word definitions, and everything the curator has learned about your taste, including your notes to it. The pages the app wrote in Notion move to Notion’s trash, where they stay recoverable for 30 days.</p>
+        <p>Cleared: every week and programme, your listening marks and reactions, the threads, {room === 'side' ? '' : 'the concerts you kept and your “I’m going” marks, '}the wish for next week, the composer portraits and word definitions, and everything the curator has learned about your taste, including your notes to it. The pages the app wrote in Notion move to Notion’s trash, where they stay recoverable for 30 days.</p>
         <p>Kept: your keys and connections, your music settings, the look of the app.</p>
       </Steps>
       <ConfirmModal

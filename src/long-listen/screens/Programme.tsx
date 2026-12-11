@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type React
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
 import { Gloss } from '../components/Gloss'
-import { Headphones } from 'lucide-react'
+import { Check, Headphones } from 'lucide-react'
 import type {
   Comparison, Explanation, Feedback, ListeningEvent, Programme, ProgrammeItem, ProgrammeOption, Recording, Resource, Theme, ThemeExploration, WeekRecord, Work,
 } from '../domain/types'
@@ -18,6 +18,7 @@ import { programmeCreditRows } from '../components/Credits'
 import { liveEvents, liveMatches, venueShort, whatIsOnAt, type LiveConcert } from '../live/live'
 import type { Repo } from '../store/repo'
 import { useLoad, useServices } from '../app/services'
+import { currentRoom, roomPreferences } from '../app/room'
 import { go, href, workAnchor } from '../app/router'
 import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPass'
 import { ifThereIsTime, usualWorksReached } from '../domain/pace'
@@ -133,7 +134,7 @@ async function loadBundle(repo: Repo, id: string): Promise<Bundle> {
     members: threadMembers(exploration ? [exploration] : []),
     openPaths,
     ifTime: ifThereIsTime(programme, usualWorksReached(allProgrammes, events, await repo.comparisons.all(), programme.weekKey, setAsideProgrammes(await repo.weeks.all(), await repo.explorations.all(), allProgrammes))),
-    pairs: (await repo.preferences()).pairs,
+    pairs: roomPreferences(await repo.preferences(), currentRoom()).pairs,
   }
 }
 
@@ -214,6 +215,10 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   // With two works or more the running order heads the music and says how long it runs; with one, the tools line does.
   const ordered = shownItems.length >= 2
   const length = lengthOf(b, shownItems)
+  // Heard through: every work of it heard, or set aside, and at least one heard — said once, in its heading.
+  const allStates = p.sections.flatMap((x) => x.items).map((item) => listeningState(b.events, itemRecordingIds(b, item)))
+  const heardThrough = allStates.includes('heard') && allStates.every((st) => st === 'heard' || st === 'skipped')
+  const heardWords = allStates.every((st) => st === 'heard') ? 'heard in full' : 'heard through, the rest skipped'
   const needsSpotify = needsSpotifyNote(b, spotify.connected)
   // Which part each shown work sits in, for the running head: "II · Where it leads".
   // A concert-shaped evening takes its interval before its last part (domain/sittings.ts).
@@ -233,6 +238,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
             : p.extends ? 'More of this week’s theme' : isCurrent ? 'This week’s programme' : setAside ? 'Set aside' : 'From the journal'}
         {/* The masthead already dates this week; an earlier week's programme says which it was. */}
         {p.weekKey !== week.key && ` · ${weekFromKey(p.weekKey).label}`}
+        {heardThrough && <span className={s.heardMark}>{' · '}<Check size={14} strokeWidth={2} aria-hidden="true" className={s.hallMark} /> {heardWords}</span>}
       </p>
       {b.root && (p.sitting
         ? <EveningPlace p={p} root={b.root} own={own} current={p.weekKey === week.key} />
@@ -870,6 +876,38 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
 function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme; own: boolean; current: boolean }) {
   const { journey, bump, say, curatorReady, room, elsewhere, switchRoom, notion } = useServices()
   const [asking, setAsking] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [moving, setMoving] = useState(false)
+  // Gone for good (Journey.removeSitting), and its page in the notebook to Notion's trash.
+  // Only a sitting for tonight has it (Journey.removeSitting refuses the rest); asked twice, never at one tap.
+  async function remove() {
+    setRemoving(false)
+    setMoving(true)
+    try {
+      const row = notion ? await journey.repo.notion.get(`programme:${p.id}`) : undefined
+      await journey.removeSitting(p.id)
+      if (notion && row) await archiveNotebook(notion.call, journey.repo, [row]).then(() => journey.repo.notion.delete(row.key)).catch(() => {})
+      say('Evening removed.', 'success')
+      bump()
+      go({ name: 'programme', id: root.id })
+    } catch (e) {
+      say(messageOf(e), 'danger')
+      setMoving(false)
+    }
+  }
+  const removeLink = <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => setRemoving(true)} disabled={moving}>Remove this evening</button></>
+  const removeConfirm = (
+    <ConfirmModal
+      isOpen={removing}
+      title="Remove this evening for good?"
+      variant="danger"
+      cancelText="Keep it"
+      message={`This can’t be undone. “${p.title}” goes from the week, the Journal, the Library and your Notion notebook (to Notion’s trash), with what you heard and said of it. ${p.sitting?.offRecord ? 'It was off the record, so the curator never read it.' : 'What the curator has already read of it stays read.'}`}
+      confirmText="Remove it"
+      onConfirm={() => void remove()}
+      onCancel={() => setRemoving(false)}
+    />
+  )
   // Into the side room (curation/moveEvening.ts): the evening leaves the journal whole, and opens there.
   async function moveToSide() {
     setAsking(false)
@@ -890,7 +928,6 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
     }
   }
   const { following, follow } = useFollow()
-  const [moving, setMoving] = useState(false)
   async function place(withTheme: boolean) {
     setMoving(true)
     try {
@@ -925,7 +962,9 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
         <button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(false)} disabled={moving}>Put it on the record</button>
         {/* An evening that belongs to the side room's music can go there, and teach it instead (app/room.ts). */}
         {room === 'journal' && <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={moving}>Move it to the side room</button></>}
+        {removeLink}
       </p>
+      {removeConfirm}
       <ConfirmModal
           isOpen={asking}
           title="Move this evening to the side room?"
@@ -938,6 +977,7 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
     )
   }
   return (
+    <>
     <p className={s.quiet}>
       {own ? 'In the week of ' : 'Beside '}<a href={href({ name: 'programme', id: root.id })}>{root.title}</a>{own ? ', on its own terms.' : ', in its thread.'}{' '}
       <button className={`${s.textButton} ${s.quietButton}`} onClick={() => void place(own)} disabled={moving}>
@@ -947,7 +987,10 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
         <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void follow(seed)} disabled={following !== null}>{following === seed ? 'The curator is finding three…' : 'Ask for three directions from this evening'}</button></>
       )}
       {' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(true)} disabled={moving}>Keep it off the record</button>
+      {removeLink}
     </p>
+    {removeConfirm}
+    </>
   )
 }
 

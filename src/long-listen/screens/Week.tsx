@@ -4,6 +4,7 @@ import { WEEK_FORMS, WEEK_MOODS, type ListenerPreferences, type ProgrammeOption,
 import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
 import { directionChanges } from '../domain/directionChanges'
 import { useServices } from '../app/services'
+import { ROOM_EXAMPLES } from '../app/room'
 import { go, href } from '../app/router'
 import { CuratorUnavailable } from '../curation/api'
 import { verifyProgramme } from '../spotify/verify'
@@ -35,7 +36,7 @@ interface WeekView {
  * once, and never again for the same week.
  */
 export function WeekScreen() {
-  const { journey, repo, version, bump, settings, spotify, say, curatorReady } = useServices()
+  const { journey, repo, version, bump, settings, spotify, say, curatorReady, room } = useServices()
   const [view, setView] = useState<WeekView | null>(null)
   const [error, setError] = useState<unknown>(null)
   // The direction (or open path) the curator is building a programme from.
@@ -200,12 +201,12 @@ export function WeekScreen() {
           It opens by itself while a tuning waits to be asked for. */}
       <Twisty label="Made with your settings" className={s.twistyWrap} open={tuning} value={rework
         ? 'changed since'
-        : [TIME[made.timePerWeek].words.replace(/ (of music )?a week$/, ''), BREADTH[made.breadth].glance, FAMILIARITY[made.familiarity].glance, ...(made.pairs ? ['pairs'] : []), ...moodWords(view.record.mood), ...(view.record.shaped ? [`shaped by you: ${SHAPED_WORDS[view.record.shaped.sketches] ?? view.record.shaped.sketches} of three`] : [])].join(', ')}>
+        : [TIME[made.timePerWeek].words.replace(/ (of music )?a week$/, ''), BREADTH[made.breadth].glance, FAMILIARITY[made.familiarity].glance, ...(made.pairs && room === 'journal' ? ['pairs'] : []), ...moodWords(view.record.mood), ...(view.record.shaped ? [`shaped by you: ${SHAPED_WORDS[view.record.shaped.sketches] ?? view.record.shaped.sketches} of three`] : [])].join(', ')}>
         <dl className={s.settingsGlance}>
           <dt>Music each week</dt><dd>{TIME[made.timePerWeek].label} — {TIME[made.timePerWeek].words}</dd>
           <dt>How widely it ranges</dt><dd>{BREADTH[made.breadth].label} — {BREADTH[made.breadth].words}</dd>
           <dt>How well known</dt><dd>{FAMILIARITY[made.familiarity].label} — {FAMILIARITY[made.familiarity].words}</dd>
-          <dt>Two perspectives</dt><dd>{made.pairs ? 'On — now and then one work in two recordings' : 'Off — each work once'}</dd>
+          {room === 'journal' && <><dt>Two perspectives</dt><dd>{made.pairs ? 'On — now and then one work in two recordings' : 'Off — each work once'}</dd></>}
         </dl>
         {rework ? (
           <>
@@ -250,7 +251,7 @@ export function WeekScreen() {
             <>
               <label className={s.visuallyHidden} htmlFor="mood">What are you in the mood for?</label>
               <Dictated value={mood} onChange={setMood} max={MAX_ASK} disabled={busy} label="Speak what you’re in the mood for">
-                <textarea id="mood" className={s.textarea} maxLength={MAX_ASK} value={mood} onChange={(e) => setMood(e.target.value)} disabled={busy} placeholder="What are you in the mood for? (optional) · something quieter · Sibelius · a concerto I don’t know" />
+                <textarea id="mood" className={s.textarea} maxLength={MAX_ASK} value={mood} onChange={(e) => setMood(e.target.value)} disabled={busy} placeholder={ROOM_EXAMPLES[room].mood} />
               </Dictated>
               <CharCount value={mood} />
               <div className={`${s.actions} ${s.flush}`}>

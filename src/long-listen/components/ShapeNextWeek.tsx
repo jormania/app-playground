@@ -3,6 +3,7 @@ import type { OptionMood, WeekMood } from '../domain/types'
 import { WEEK_MOODS } from '../domain/types'
 import { SHAPE_SLOTS, SHAPE_WHERE, shapedSlots, staleSlots, type ShapeWhere, type WeekShape } from '../domain/shaping'
 import { useServices } from '../app/services'
+import { ROOM_EXAMPLES } from '../app/room'
 import { ConfirmModal } from '../../ds'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { MOOD_WORD } from './OpenPaths'
@@ -19,7 +20,7 @@ import s from '../styles/editorial.module.css'
  * the week begins, its three are written from what stands (domain/shaping.ts).
  */
 export function ShapeNextWeek() {
-  const { journey, repo, curatorReady, say } = useServices()
+  const { journey, repo, curatorReady, say, room } = useServices()
   const next = journey.nextWeek()
   const [shape, setShape] = useState<WeekShape | null>(null)
   const [wish, setWish] = useState('')
@@ -115,7 +116,7 @@ export function ShapeNextWeek() {
       <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); void keepWish(true) }}>
         <label className={s.visuallyHidden} htmlFor="shape-wish">Something to chase or avoid next week</label>
         <Dictated value={wish} onChange={setWish} max={MAX_ASK} label="Speak something to chase or avoid">
-          <input id="shape-wish" className={s.input} maxLength={MAX_ASK} placeholder="more Sibelius · no opera" value={wish} onChange={(e) => setWish(e.target.value)} onBlur={() => void keepWish(false)} />
+          <input id="shape-wish" className={s.input} maxLength={MAX_ASK} placeholder={ROOM_EXAMPLES[room].wishShort} value={wish} onChange={(e) => setWish(e.target.value)} onBlur={() => void keepWish(false)} />
         </Dictated>
         <CharCount value={wish} />
         {wish.trim() !== keptWish && <button type="submit" className={`${s.outlineButton} ${s.smallButton}`}>Keep it</button>}

@@ -4,6 +4,7 @@ import type { Concert, Feedback, Programme, TasteObservation } from '../domain/t
 import { displaySurname } from '../domain/identity'
 import { curly } from '../domain/programmeStyle'
 import { useLoad, useServices } from '../app/services'
+import { ROOM_EXAMPLES } from '../app/room'
 import { listeningHabits } from '../domain/habits'
 import { href } from '../app/router'
 import { useKept } from '../app/kept'
@@ -51,7 +52,7 @@ function evidenceWords(o: TasteObservation, said: Map<string, string>): string {
  * listener can simply tell the curator something.
  */
 export function NotebookScreen() {
-  const { repo, journey, bump, say, curatorReady, settings } = useServices()
+  const { repo, journey, bump, say, curatorReady, settings, room } = useServices()
   const { data, error, retry } = useLoad(async () => {
     const [taste, prefs, feedback, programmes, concerts, events, recordings] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all(), repo.events.all(), repo.recordings.all()])
     return { taste, prefs, pending: pendingFeedback(feedback).length, feedback, said: whatWasSaidOf(feedback, programmes, concerts), habits: listeningHabits(events, recordings, settings.timeZone) }
@@ -276,7 +277,7 @@ export function NotebookScreen() {
         <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. Once most of this week is heard, <em>Shape next week</em> under the programme’s Where next takes it further: where next week goes, and sketches of its three.</p>
         <label className={s.visuallyHidden} htmlFor="wish">A wish for next week</label>
         <Dictated value={wish} onChange={setWish} max={MAX_ASK} label="Speak your wish for next week">
-          <textarea id="wish" className={s.textarea} maxLength={MAX_ASK} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="More Sibelius · something I can listen to while cooking · the orchestra in Latin America" />
+          <textarea id="wish" className={s.textarea} maxLength={MAX_ASK} value={wish} onChange={(e) => setWish(e.target.value)} placeholder={ROOM_EXAMPLES[room].wishNotebook} />
         </Dictated>
         <CharCount value={wish} />
         <div className={s.actions}>
