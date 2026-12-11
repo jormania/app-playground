@@ -135,11 +135,11 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   // The same curator in either room; the side room's calls carry its brief (curation/otherRoom.ts).
   const curator = useMemo(() => curatorIn(room, base), [room, base])
   const journey = useMemo(
-    () => new Journey(repo, curator, { timeZone: settings.timeZone, otherRoom: () => otherRoomContext(repos[there], there) }),
-    [repo, curator, settings.timeZone, repos, there],
+    () => new Journey(repo, curator, { timeZone: settings.timeZone, room, otherRoom: () => otherRoomContext(repos[there], there) }),
+    [repo, curator, settings.timeZone, repos, there, room],
   )
   const elsewhere = useMemo(
-    () => ({ room: there, repo: repos[there], journey: new Journey(repos[there], curatorIn(there, base), { timeZone: settings.timeZone }) }),
+    () => ({ room: there, repo: repos[there], journey: new Journey(repos[there], curatorIn(there, base), { timeZone: settings.timeZone, room: there }) }),
     [there, repos, base, settings.timeZone],
   )
   const spotify = spotifySingleton()

@@ -77,7 +77,7 @@ Range across countries, decades and labels. The well-known names are the least o
 
 The border with the journal: music written to be played in a concert, by an orchestra or ensemble, belongs to the orchestral journal, even by composers who also appear here. Decide by the work, never by the composer. The works the journal has programmed come in "otherRoom": don't hand those back.
 
-The work here is often a whole album, released as one piece, or a film's score as released: then name the album as the work, give its title in "album" as Spotify bills it, and its tracks are the movements. A single cue or piece is a work as in any programme. Times are the album's or the piece's own; an hour holds as many works as fit it, short pieces included, whatever counts of works the instructions below give.
+The work here is often a whole album, released as one piece, or a film's score as released: then name the album as the work, give its title in "album" as Spotify bills it, and its tracks are the movements. A single cue or piece is a work as in any programme. Times are the album's or the piece's own; an hour holds as many works as fit it, short pieces included, whatever counts of works the instructions below give. An album longer than the time there is (Richter's Sleep runs about eight hours) is never offered cut short without a word: give the composer's own shorter version where one exists (from Sleep), or one named part of it (a disc, a side, a numbered section) as the work, and say in whyThisRecording which part and why. When neither will do, choose something else.
 
 Your voice: knowledgeable, warm, concise. Write about the music, not the film. Name a scene only when the music can't be explained without it, and never give away a plot. Say what the strings, the piano or the electronics are doing, how a piece moves, where it opens out. No adjectives from press releases ("haunting", "epic", "cinematic"); show the thing instead.
 
@@ -91,7 +91,7 @@ When you write about one work here, for its notes, the listening companion or a 
 - The composer is often the performer too (at the piano, the organ, the synthesisers): then they are one person, named once, and what they play is part of what they wrote. Where the instructions below say not to name or describe the players, that holds for anyone else on the recording; the composer playing their own music may still be named as its composer.
 
 ${SHARED}`
-export const SIDE_VERSION = 'side@2026-12-12.1'
+export const SIDE_VERSION = 'side@2026-12-12.2'
 
 
 const str = { type: 'string' }

@@ -94,7 +94,79 @@ const AFTER_THE_WAR: ProgrammeResponse = {
   removedRepeats: 0, promptVersion: 'demo', model: 'demo',
 }
 
-export const DEMO_RECORDINGS = { COLOUR, AFTER_THE_WAR }
+// The side room's demo (12 December 2026): albums and scores, so its pages show what it is for — a whole
+// album as the work, tracks for movements, "This album" — rather than the main hall's Debussy. Real records;
+// their facts kept to what is well known (year, how they were made), as the brief asks of the curator.
+const album = (composer: string, title: string, soloists: CuratedItem['soloists'], extra: Partial<CuratedItem>): CuratedItem =>
+  it(composer, title, { soloists }, { album: title, ...extra })
+
+const MADE_IN_THE_ROOM: ProgrammeResponse = {
+  programme: {
+    title: 'Music made in the room',
+    dek: 'Three albums where the place they were recorded, and the hands on the instruments, are part of the writing.',
+    introduction: 'Each of these records was made by its composer at the instrument: a piano heard close enough to catch the hammers, a second piano answering by itself, a few synthesisers in a concert hall.\n\nListen for the room as much as the notes. These are pieces that could only exist as recordings.',
+    whyNow: 'A first week in the side room: music that rewards attention without asking for it.',
+    historicalPlace: 'Richter’s The Blue Notebooks came out in 2004; Frahm’s Spaces, assembled from concert recordings, in 2013; Arnalds’s re:member in 2018.',
+    howTheyRelate: 'Richter writes for a small ensemble around the piano; Frahm makes the concert itself the studio; Arnalds lets software play alongside him.',
+    sections: [
+      { role: 'start', heading: 'Start here', items: [album('Max Richter', 'The Blue Notebooks', [{ name: 'Max Richter', instrument: 'piano' }], {
+        composed: '2004', form: 'album', character: ['spare', 'grave', 'intimate'],
+        why: 'A record written as a protest, with readings from Kafka set over strings, piano and electronics. Its short pieces read as one long thought.',
+        whyThisRecording: 'The composer’s own recording, as released.',
+        listenFor: ['How each piece stops rather than ends', 'The typewriter under the spoken voice'],
+      })] },
+      { role: 'then', heading: 'Where it leads', items: [album('Nils Frahm', 'Spaces', [{ name: 'Nils Frahm', instrument: 'piano, synthesisers' }], {
+        composed: '2013', form: 'album', character: ['live', 'restless', 'warm'],
+        why: 'Gathered from concert recordings over two years: the room, the audience and the wear on the instruments are all in it.',
+        whyThisRecording: 'There is only this one: the record is the work.',
+        listenFor: ['The audience going quiet before a piece begins', 'A synthesiser pattern the piano slowly takes over'],
+      })] },
+      { role: 'contrast', heading: 'A different perspective', items: [album('Ólafur Arnalds', 're:member', [{ name: 'Ólafur Arnalds', instrument: 'piano' }], {
+        composed: '2018', form: 'album', character: ['bright', 'pulsing'],
+        why: 'Arnalds plays one piano while software answers him on two others, so every note he plays starts a reply.',
+        whyThisRecording: 'The composer’s own recording, as released.',
+        listenFor: ['The second and third pianos answering the first', 'Strings entering under the patterns'],
+      })] },
+    ],
+    comparisons: [],
+  },
+  removedRepeats: 0, promptVersion: 'demo', model: 'demo',
+}
+
+const SCORES_ON_THEIR_OWN: ProgrammeResponse = {
+  programme: {
+    title: 'Scores that stand on their own',
+    dek: 'Film music that holds without the pictures: written as sound first, story second.',
+    introduction: 'A score earns its place here when you can follow it with your eyes closed. These three were written by composers who treat the film as a reason to make a sound world, and the sound world as the thing itself.\n\nNothing here retells a plot. Listen for what the instruments are made to do.',
+    whyNow: 'From the room to the screen: the same patience, under pressure.',
+    historicalPlace: 'Eno’s Music for Airports (1978) is not a film score but named the idea of music that colours a space; Jóhannsson’s Arrival is from 2016, Guðnadóttir’s Chernobyl from 2019.',
+    howTheyRelate: 'Eno sets out ambient music as a form; Jóhannsson makes voices into texture; Guðnadóttir builds a score from recordings made in a power plant.',
+    sections: [
+      { role: 'start', heading: 'Start here', items: [album('Brian Eno', 'Ambient 1: Music for Airports', [], {
+        composed: '1978', form: 'album', character: ['still', 'open'],
+        why: 'Four pieces built from tape loops of different lengths, so their parts never meet the same way twice.',
+        whyThisRecording: 'The original album.',
+        listenFor: ['The same few piano notes returning out of step with the voices'],
+      })] },
+      { role: 'then', heading: 'Where it leads', items: [album('Jóhann Jóhannsson', 'Arrival (Original Motion Picture Soundtrack)', [], {
+        composed: '2016', form: 'film score', character: ['vast', 'strange'],
+        why: 'Voices and strings treated as one material, looped and layered until they sound like a language you don’t know.',
+        whyThisRecording: 'The composer’s own recording of his score, as released.',
+        listenFor: ['Voices breathing and clicking rather than singing'],
+      })] },
+      { role: 'deeper', heading: 'Go deeper', items: [album('Hildur Guðnadóttir', 'Chernobyl (Music from the Original TV Series)', [], {
+        composed: '2019', form: 'film score', character: ['dark', 'industrial'],
+        why: 'A score made from sounds recorded in a decommissioned nuclear plant, shaped into music.',
+        whyThisRecording: 'The composer’s own recording, as released.',
+        listenFor: ['Machines that turn into pulses', 'A voice surfacing near the end'],
+      })] },
+    ],
+    comparisons: [],
+  },
+  removedRepeats: 0, promptVersion: 'demo', model: 'demo',
+}
+
+export const DEMO_RECORDINGS = { COLOUR, AFTER_THE_WAR, MADE_IN_THE_ROOM, SCORES_ON_THEIR_OWN }
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -106,6 +178,16 @@ export function demoCurator(): CuratorClient {
         case 'ping':
           return { ok: true, model: 'demo' } as T
         case 'themes': {
+          if (payload?.line === 'side') {
+            return {
+              options: [
+                { mood: 'immersive', title: 'Music made in the room', pitch: 'Richter, Frahm and Arnalds: albums where the room and the hands on the instruments are part of the writing.', character: ['intimate', 'piano', 'recorded'], why: 'A gentle first week here.', angle: 'The record as the work.' },
+                { mood: 'curious', title: 'Process you can hear', pitch: 'Pieces whose form is a slow process: loops drifting out of step, a pattern growing by one note at a time.', character: ['minimal', 'patient'], why: 'Listening for change itself.', angle: 'Process as the subject.' },
+                { mood: 'adventurous', title: 'Scores that stand on their own', pitch: 'Eno, Jóhannsson and Guðnadóttir: music for screens and spaces that holds without them.', character: ['film', 'electronics', 'texture'], why: 'From the room to the screen.', angle: 'Sound world over story.' },
+              ],
+              promptVersion: 'demo', model: 'demo',
+            } satisfies ThemesResponse as T
+          }
           const thread = payload?.context?.threads?.[0]
           const res: ThemesResponse = {
             options: [
@@ -127,6 +209,10 @@ export function demoCurator(): CuratorClient {
         case 'programme': {
           // "More of this theme" in the demo: the other canned programme, as a continuation.
           // A sitting for tonight in the demo: the canned colour programme, named for the evening.
+          if (payload?.line === 'side') {
+            if (payload?.sitting) return { ...MADE_IN_THE_ROOM, programme: { ...MADE_IN_THE_ROOM.programme, title: 'A late hour of pianos', dek: `Asked for: ${payload.sitting.request || 'an evening'}.`, sections: MADE_IN_THE_ROOM.programme.sections.slice(0, 2) } } as T
+            return (payload?.extension || /score/i.test(payload?.option?.title ?? '') ? SCORES_ON_THEIR_OWN : MADE_IN_THE_ROOM) as T
+          }
           if (payload?.sitting) return { ...COLOUR, programme: { ...COLOUR.programme, title: 'A quiet evening of colour', dek: `Asked for: ${payload.sitting.request || 'an evening'}.`, comparisons: [] } } as T
           const base = payload?.extension
             ? { ...AFTER_THE_WAR, programme: { ...AFTER_THE_WAR.programme, title: `More: ${AFTER_THE_WAR.programme.title}`, continuityNote: 'Carrying on from where the week began.' } }
@@ -202,7 +288,11 @@ export function demoCurator(): CuratorClient {
         case 'evenings': {
           // Three evenings in the demo: canned, each in the shape asked for (or its own when free).
           const asked = payload?.shape && payload.shape !== 'free' ? payload.shape : undefined
-          const evenings = [
+          const evenings = payload?.line === 'side' ? [
+            { title: 'A late hour of pianos', line: 'Richter’s The Blue Notebooks, then Frahm’s Spaces: two pianos close up.', shape: asked ?? 'free' },
+            { title: 'One score, whole', line: 'Jóhannsson’s Arrival from its first cue to its last.', shape: asked ?? 'one-work' },
+            { title: 'Eno, early and late', line: 'Music for Airports beside a record from forty years on.', shape: asked ?? 'young-old' },
+          ] : [
             { title: 'Light after dark', line: 'Debussy’s Nocturnes, then Ravel’s Mother Goose: two Frenchmen at their quietest.', shape: asked ?? 'free' },
             { title: 'Brahms, young and old', line: 'The First Serenade beside the Fourth Symphony: thirty years of one composer.', shape: asked ?? 'young-old' },
             { title: 'A night at the Ateneu', line: 'Weber’s Oberon overture, Sibelius’s Violin Concerto, then Dvořák’s Seventh.', shape: asked ?? 'concert' },

@@ -1,4 +1,8 @@
 import { ALIASES, DEFINITIONS_EN } from './glossaryDefinitions'
+import { SIDE_ALIASES, SIDE_DEFINITIONS_EN, SIDE_SHARED_TERMS, SIDE_TERM_GROUPS } from './sideGlossary'
+
+/** Whose book: the main hall's or the side room's (app/room.ts). Each room underlines and defines its own list. */
+export type GlossaryRoom = 'journal' | 'side'
 
 /**
  * Words on tap (release four): the terms in the curator's notes a listener
@@ -48,13 +52,18 @@ export const TERM_GROUPS = {
 
 const TERMS: string[] = Object.values(TERM_GROUPS).flat()
 
-/** Every term on the list, lower case. */
+/** Every term on the main hall's list, lower case. */
 export const GLOSSARY_TERMS: readonly string[] = [...new Set(TERMS)]
+/** Every term on the side room's list, lower case (sideGlossary.ts). */
+export const SIDE_GLOSSARY_TERMS: readonly string[] = [...new Set(Object.values(SIDE_TERM_GROUPS).flat() as string[])]
 
-const SORTED = [...new Set(TERMS)].sort((a, b) => b.length - a.length)
+/** A room's terms. */
+export const termsIn = (room: GlossaryRoom = 'journal'): readonly string[] => (room === 'side' ? SIDE_GLOSSARY_TERMS : GLOSSARY_TERMS)
+
 // A space in a term matches any run of spaces, a no-break space included ("idée\u00a0fixe").
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
-const FINDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${SORTED.map(escape).join('|')})(?![\\p{L}\\p{N}-])`, 'giu')
+const finderOf = (terms: readonly string[]) => new RegExp(`(?<![\\p{L}\\p{N}-])(${[...terms].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}-])`, 'giu')
+const FINDERS: Record<GlossaryRoom, RegExp> = { journal: finderOf(GLOSSARY_TERMS), side: finderOf(SIDE_GLOSSARY_TERMS) }
 
 /** A passage, cut into plain text and terms. */
 export type Piece = string | { term: string; text: string }
@@ -65,12 +74,12 @@ export type Piece = string | { term: string; text: string }
  * caller that wants one mark across several passages (none does yet: each
  * paragraph and each "listen for" point is a passage of its own).
  */
-export function glossPieces(raw: string, skip: Set<string> = new Set()): Piece[] {
+export function glossPieces(raw: string, skip: Set<string> = new Set(), room: GlossaryRoom = 'journal'): Piece[] {
   // Composed accents first: "idée" typed as e + combining accent is the same word.
   const text = raw.normalize('NFC')
   const out: Piece[] = []
   let at = 0
-  for (const m of text.matchAll(FINDER)) {
+  for (const m of text.matchAll(FINDERS[room])) {
     const term = m[1].toLowerCase().replace(/\s+/g, ' ')
     if (skip.has(term)) continue
     skip.add(term)
@@ -91,9 +100,11 @@ export function sentenceAround(text: string, term: string): string {
 }
 
 /** A term's definition as the app keeps it, without asking anyone: English only, for now (glossaryDefinitions.ts). */
-export function bakedDefinition(term: string, language: string): string | undefined {
+export function bakedDefinition(term: string, language: string, room: GlossaryRoom = 'journal'): string | undefined {
   if (language !== 'en') return undefined
   const t = term.trim().toLowerCase().replace(/\s+/g, ' ')
+  // The side room's own, or the main hall's for a term the two share: one meaning, written once.
+  if (room === 'side') return SIDE_SHARED_TERMS.includes(t) ? DEFINITIONS_EN[t] : SIDE_DEFINITIONS_EN[SIDE_ALIASES[t] ?? t]
   // A second name ("english horn") reads its thing's definition (glossaryDefinitions.ts, ALIASES).
   return DEFINITIONS_EN[ALIASES[t] ?? t]
 }

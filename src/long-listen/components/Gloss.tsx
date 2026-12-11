@@ -12,10 +12,11 @@ import s from '../styles/editorial.module.css'
  * a second tap folds it. Without a key, the passage is plain text.
  */
 export function Gloss({ text }: { text: string }) {
-  const { journey, curatorReady, say } = useServices()
+  const { journey, curatorReady, say, room } = useServices()
   const [open, setOpen] = useState<{ term: string; text?: string } | null>(null)
   if (!curatorReady) return <>{text}</>
-  const pieces = glossPieces(text)
+  // The room's own book: the side room underlines its words, the main hall its own (domain/sideGlossary.ts).
+  const pieces = glossPieces(text, undefined, room)
 
   async function tap(term: string) {
     if (open?.term === term) { setOpen(null); return }
