@@ -227,7 +227,7 @@ export async function curateProgramme(send, payload) {
   // still hold, the length cap is the widest week's.
   // A sitting is one evening: forty-five minutes holds three works at most, an hour four, two hours six.
   const sittingMax = payload.sitting ? sittingMaxWorks(payload.sitting.minutes ?? (payload.sitting.hours === 1 ? 60 : 120)) : undefined
-  let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form } : payload.extension ? { maxWorks: 16, form } : { form })
+  let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form, evening: true } : payload.extension ? { maxWorks: 16, form } : { form })
   let removedRepeats = 0
   if (r.repeats > 0) {
     const before = value.sections.reduce((n, s) => n + s.items.length, 0)

@@ -2176,3 +2176,7 @@ mirror (above), built, audited, and fixed after the audit.
   the record"; an evening of its own offers "Keep it off the record". Put back on, what was said is read then, as new;
   what the curator read while it was on the record stays read. Only beside a week's programme: without one, the
   evening would become the week's and begin its thread.
+- **An evening may be one composer (11 December 2026).** The week's rule of two works a composer was also applied to
+  sittings after the curator wrote them, so "an hour of Jóhann Jóhannsson" came back as two short pieces, nine
+  minutes, its main section dropped without a word. An evening is now held only to its length (`enforceVariety`'s
+  `evening`); the week keeps the rule.
