@@ -4296,8 +4296,9 @@
 /* The listening view's cover with the icon beside it, at its foot. */
 .listenCoverRow {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
   margin: var(--space-xs) 0 var(--space-sm);
 }
 
