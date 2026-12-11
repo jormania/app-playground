@@ -2272,6 +2272,6 @@ mirror (above), built, audited, and fixed after the audit.
     titles and stripped from searches; the composer counts when credited on the album or as one of its tracks'
     artists, a composer who plays counts; an album of the same name by someone else never matches.
   - **An album longer than the evening** is never offered cut short without a word: the brief (`side@2026-12-12.2`)
-    asks for the composer's own shorter version (*from Sleep*) or one named part (a disc, a side), said in *why this
+    asks for the composer's own shorter version or one named part (naming no work, as the brief never does) (a disc, a side), said in *why this
     recording*, or something else.
 

@@ -74,7 +74,7 @@ describe('the switch between the two rooms', () => {
     window.location.hash = sidePage
     await waitFor(() => expect(document.documentElement.dataset.line).toBe('side'), { timeout: 4000 })
     expect(window.location.hash).toBe(sidePage)
-    expect(await screen.findByRole('heading', { name: 'La mer' }, { timeout: 4000 })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'The Blue Notebooks' }, { timeout: 4000 })).toBeTruthy()
   }, 20000)
 
   it('keeps concerts and the season in review to the journal', async () => {
