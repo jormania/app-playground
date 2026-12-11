@@ -4,7 +4,7 @@ import { useLoad, useServices } from '../app/services'
 import { askedMark, nextToAsk } from '../domain/landed'
 import { standInsOf } from '../domain/standIns'
 import { href } from '../app/router'
-import { FeedbackPanel } from './FeedbackPanel'
+import { FeedbackPanel, workTargets } from './FeedbackPanel'
 import { usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
 import s from '../styles/editorial.module.css'
@@ -53,7 +53,7 @@ export function LandedPrompt() {
       </p>
       <FeedbackPanel
         place="landed"
-        targets={[{ type: 'recording', id: recordingId, label: 'This recording' }, { type: 'work', id: item.workId, label: 'The work itself' }]}
+        targets={workTargets(item, recordingId)}
         programmeId={programme.id}
         feedback={data.feedback}
         prompt="How did it land?"

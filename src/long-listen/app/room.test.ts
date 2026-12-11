@@ -106,3 +106,28 @@ describe('what the side room has no use for', () => {
     expect(sittingShapesFor(true).map((x) => x.shape)).toEqual(['free', 'one-work', 'young-old'])
   })
 })
+
+describe('a word on a heard work, in the side room', () => {
+  it('offers the side room’s own phrases and no “Too difficult”, and the main hall its own', async () => {
+    const { QUICK_PHRASES, SIDE_QUICK_PHRASES, quickPhrasesIn, reactionsIn } = await import('../components/FeedbackPanel')
+    expect(quickPhrasesIn('journal')).toBe(QUICK_PHRASES)
+    expect(quickPhrasesIn('side')).toBe(SIDE_QUICK_PHRASES)
+    expect(SIDE_QUICK_PHRASES).not.toContain('the brass')
+    expect(reactionsIn('journal').map((r) => r.value)).toContain('too-difficult')
+    expect(reactionsIn('side').map((r) => r.value)).not.toContain('too-difficult')
+  })
+
+  it('asks about an album as one thing, and a work as its recording or itself', async () => {
+    const { workTargets } = await import('../components/FeedbackPanel')
+    const work = { workId: 'w', recordingId: 'r', proposed: { composer: 'C', work: 'W', soloists: [] } }
+    expect(workTargets(work, 'r').map((x) => x.label)).toEqual(['This recording', 'The work itself'])
+    expect(workTargets({ ...work, proposed: { ...work.proposed, album: 'Spaces' } }, 'r')).toEqual([{ type: 'recording', id: 'r', label: 'This album' }])
+  })
+
+  it('tells the side curator how to write about an album, its tracks and a composer who plays', () => {
+    expect(SIDE_VOICE).toMatch(/An album or a score is the work/)
+    expect(SIDE_VOICE).toMatch(/tracks or cues, not movements/)
+    expect(SIDE_VOICE).toMatch(/composer is often the performer/)
+    expect(VOICE).not.toMatch(/tracks or cues/)
+  })
+})

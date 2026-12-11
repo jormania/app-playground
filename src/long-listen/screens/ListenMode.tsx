@@ -19,7 +19,7 @@ import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
 import { ListenBar } from '../components/ListenBar'
-import { FeedbackPanel } from '../components/FeedbackPanel'
+import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
 import { isConfirmed, playedBy } from '../spotify/verify'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf } from '../components/common'
 import { spotifyQuery } from '../components/RecordingBlock'
@@ -560,7 +560,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
               <FeedbackPanel
                 // Reads startOpen once: a hearing that ends while it's folded opens it afresh.
                 key={heardOpen ? 'open' : 'folded'}
-                targets={[{ type: 'recording', id: played.recordingId, label: 'This recording' }, { type: 'work', id: item.workId, label: 'The work itself' }]}
+                targets={workTargets(item, played.recordingId)}
                 programmeId={programme.id}
                 feedback={data.feedback}
                 startOpen={heardOpen || !saidSomething}

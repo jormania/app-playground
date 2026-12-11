@@ -2241,3 +2241,12 @@ mirror (above), built, audited, and fixed after the audit.
   `concerts: false`), where the first update would have made an empty one. *Live in Bucharest*'s "going" cards are
   kept off its This week as well as its programmes. Its Settings say where its notebook is written, its Notebook no
   longer points to a *Recordings* setting it doesn't have, and the Words page is "The words of the music" there.
+- **A word on a heard work, in the side room (12 December 2026, the owner's ask).** Its one-tap words for the note
+  are its own (`SIDE_QUICK_PHRASES`: the build-up, the texture, the stillness, the electronics, the piano, too
+  repetitive, too sentimental, just background) in place of the brass, the colour and "hard to follow". It offers no
+  *Too difficult*: what goes wrong there is said in the note, and the curator reads that value as difficulty. An
+  album or a score heard whole is asked about once, "This album", with no recording-or-work choice
+  (`workTargets`, shared by the programme, Listen along and *How did it land?*). The side brief (`side@2026-12-12.1`)
+  now says how to write about one work there, for its notes, the companion and *More context*: an album or score
+  comes from how it was made, its parts are tracks or cues named by title, and a composer who plays their own music
+  is one person.
