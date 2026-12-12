@@ -57,7 +57,9 @@ Steering is by deletion: remove an item from the main list to stop it before a
 morning takes it, or revert its PR afterwards. The Proposed section at the end
 of this file is kept but stays empty.
 
-## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
+## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `done 2026-12-12`
+
+**Done 2026-12-12:** the flake did not reproduce (3/3 alone), so the cause stays unconfirmed. The test now steps through the sequence, waiting for each event (first `session_start`, then `session_end`) before the next visibility change, instead of firing hide and show back to back. The app's log writes are already serialised by `EngagementLog`'s queue, so the app was left alone.
 
 Moved to the top 2026-12-10: a test that fails at random can fail any run's gates and throw good work away.
 
