@@ -57,7 +57,7 @@ Steering is by deletion: remove an item from the main list to stop it before a
 morning takes it, or revert its PR afterwards. The Proposed section at the end
 of this file is kept but stays empty.
 
-## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
+## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `blocked 2026-12-12`
 
 Moved to the top 2026-12-10: a test that fails at random can fail any run's gates and throw good work away.
 
@@ -75,6 +75,13 @@ are written out of order. Reproduce first, e.g. a loop of full runs or
 not the timeout (await the `session_end` write before showing again), unless the order
 really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
 otherwise. Sibling of R-057, the same file's other flake.
+
+**Blocked 2026-12-12:** could not reproduce. `src/keypath` ran 6 times under `--sequence.shuffle` with four busy
+loops hogging the CPU (656/656 each), and `Shell.test.tsx` alone 3/3. No failure message was ever kept, so the
+cause is unconfirmed. Reading the code rules out the ordering suspect: `EngagementLog.add` serialises writes through
+one queue, and both handlers enqueue synchronously, so `session_end` cannot land after the second `session_start`.
+That leaves the 1 s `waitFor` under load, which this item forbids fixing by timeout. Question for Gabriel: if it
+fails again, paste the message into this item; or accept a longer `waitFor` timeout for this one test.
 
 ## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `open`
 
