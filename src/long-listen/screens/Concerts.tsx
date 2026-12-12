@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Landmark } from 'lucide-react'
-import { ConfirmModal } from '../../ds'
+import { ChoiceChips, ConfirmModal } from '../../ds'
 import type { Concert } from '../domain/types'
 import { displaySurname, fold } from '../domain/identity'
 import { isCredited } from '../spotify/match'
@@ -471,12 +471,7 @@ function ConcertForm({ concert, onDone, start, goingKey }: { concert?: Concert; 
             <input className={s.input} aria-label={`Catalogue, work ${i + 1}`} value={w.catalogue ?? ''} onChange={(e) => setWork(i, { catalogue: e.target.value })} placeholder="Op." />
             <input className={`${s.input} ${s.workTitleInput}`} aria-label={`Title, work ${i + 1}`} value={w.title} onChange={(e) => setWork(i, { title: e.target.value })} placeholder="Work" />
             {named.length > 0 && (
-              <div className={`${s.chipRow} ${s.workSoloists}`} role="group" aria-label={`Who plays in work ${i + 1}`}>
-                {named.map((x) => {
-                  const on = playingKeys(d, w).includes(x.key)
-                  return <button key={x.key} type="button" aria-pressed={on} className={`${s.chip} ${on ? s.chipOn : ''}`} onClick={() => setD((f) => toggleSoloist(f, i, x.key))}>{displaySurname(x.name)}</button>
-                })}
-              </div>
+              <ChoiceChips className={s.workSoloists} mode="many" label={`Who plays in work ${i + 1}`} options={named.map((x) => ({ value: x.key, label: displaySurname(x.name) }))} value={playingKeys(d, w)} onChange={(next) => { const key = next.find((k) => !playingKeys(d, w).includes(k)) ?? playingKeys(d, w).find((k) => !next.includes(k)); if (key) setD((f) => toggleSoloist(f, i, key)) }} />
             )}
             {d.works.length > 1 && <button type="button" className={`${s.textButton} ${s.workRemove}`} onClick={() => set({ works: d.works.filter((_, j) => j !== i) })} aria-label={`Remove work ${i + 1}`}>Remove</button>}
           </div>

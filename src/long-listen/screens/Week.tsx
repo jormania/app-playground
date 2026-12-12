@@ -18,6 +18,7 @@ import { Traits } from '../components/Traits'
 import { BackupNudge } from '../components/BackupNudge'
 import { StillWaitingLine } from '../components/StillWaitingLine'
 import { Dictated } from '../components/Dictated'
+import { ChoiceChips, ChoiceGroup } from '../../ds'
 import s from '../styles/editorial.module.css'
 import { passing } from '../curation/api'
 
@@ -361,13 +362,10 @@ function WeekMoodLine({ record, prefs, onAsk, onMood, onTuning, busy, asking }: 
   }
   return (
     <>
-      <p className={`${s.label} ${s.mtSm}`}>Tune this week</p>
       {/* The same chips as every other choice in the app: tap to add, tap again to take away. */}
-      <div className={s.chipRow} role="group" aria-label="Tune this week">
-        {WEEK_MOODS.map((m) => (
-          <button key={m.value} type="button" className={`${s.chip} ${mood.includes(m.value) ? s.chipOn : ''}`} aria-pressed={mood.includes(m.value)} onClick={() => void toggle(m.value)} disabled={busy}>{m.label}</button>
-        ))}
-      </div>
+      <ChoiceGroup heading="Tune this week">
+        <ChoiceChips mode="many" label="Tune this week" options={WEEK_MOODS} value={mood} onChange={(next) => { const v = next.find((x) => !mood.includes(x)) ?? mood.find((x) => !next.includes(x)); if (v) void toggle(v) }} disabled={busy} />
+      </ChoiceGroup>
       {/* The button stays while the curator is asked, saying so; it goes once the three have come (and stays to try again if they didn't). */}
       {changed && (!record.madeWith || reworks) && (
         <button type="button" className={`${s.outlineButton} ${s.smallButton}`} disabled={busy || !curatorReady} onClick={() => { void onAsk().then((done) => { if (done) setChanged(false) }) }}>

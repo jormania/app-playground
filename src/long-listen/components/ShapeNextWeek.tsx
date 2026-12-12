@@ -4,7 +4,7 @@ import { WEEK_MOODS } from '../domain/types'
 import { SHAPE_SLOTS, SHAPE_WHERE, shapedSlots, staleSlots, type ShapeWhere, type WeekShape } from '../domain/shaping'
 import { useServices } from '../app/services'
 import { ROOM_EXAMPLES } from '../app/room'
-import { ConfirmModal } from '../../ds'
+import { ChoiceChips, ChoiceGroup, ConfirmModal } from '../../ds'
 import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
 import { MOOD_WORD } from './OpenPaths'
 import { Twisty } from './Twisty'
@@ -90,26 +90,13 @@ export function ShapeNextWeek() {
         Before next week’s three directions are written ({next.label}), say where it should go. Sketch it if you like: what stands when the week begins is what the curator writes from. Nothing here is required.
       </p>
 
-      <p className={`${s.eyebrow} ${s.mtSm}`}>Where next week goes</p>
-      <div className={s.chipRow} role="radiogroup" aria-label="Where next week goes">
-        {SHAPE_WHERE.map((w) => (
-          <button key={w.value} type="button" role="radio" aria-checked={where === w.value} className={`${s.chip} ${where === w.value ? s.chipOn : ''}`} onClick={() => set({ where: w.value as ShapeWhere })}>
-            {w.label}
-          </button>
-        ))}
-      </div>
+      <ChoiceGroup heading="Where next week goes">
+        <ChoiceChips mode="one" label="Where next week goes" options={SHAPE_WHERE} value={where as ShapeWhere} onChange={(w) => set({ where: w as ShapeWhere })} />
+      </ChoiceGroup>
 
-      <p className={`${s.eyebrow} ${s.mtSm}`}>How it should feel</p>
-      <div className={s.chipRow} role="group" aria-label="How next week should feel">
-        {WEEK_MOODS.map((m) => {
-          const on = mood.includes(m.value)
-          return (
-            <button key={m.value} type="button" aria-pressed={on} className={`${s.chip} ${on ? s.chipOn : ''}`} onClick={() => set({ mood: on ? mood.filter((x) => x !== m.value) : [...mood, m.value as WeekMood] })}>
-              {m.label}
-            </button>
-          )
-        })}
-      </div>
+      <ChoiceGroup heading="How it should feel">
+        <ChoiceChips mode="many" label="How next week should feel" options={WEEK_MOODS} value={mood} onChange={(m) => set({ mood: m as WeekMood[] })} />
+      </ChoiceGroup>
 
       <p className={`${s.eyebrow} ${s.mtSm}`}>Something to chase or avoid</p>
       {/* The Notebook's wish for next week: one set of words, wherever it is written. */}

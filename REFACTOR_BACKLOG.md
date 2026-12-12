@@ -76,8 +76,9 @@ not the timeout (await the `session_end` write before showing again), unless the
 really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
 otherwise. Sibling of R-057, the same file's other flake.
 
-## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `open`
+## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `done 2026-12-12`
 
+**Done 2026-12-12:** FeedbackPanel (target, reaction, want-more), ShapeNextWeek (where, feel), Week (tune), Library (views), Words (shelves) and Concerts (soloists per work) now use `ChoiceChips`; ShapeNextWeek, Week use `ChoiceGroup` headings. Left as they were: `Going.tsx` (a single toggle) and FeedbackPanel's "Add to the note" phrases (one-shot actions, not a choice), so `.chip`/`.chipOn` stay for those two; `.chipRow`, `.shelfRow` and the old `.chips` flex rule are gone. Screenshots cover Words only; the other screens need seeded data.
 Added 2026-12-10 at the owner's ask: chips and choice rows are one shared pattern, not a one-off per screen.
 
 **Impact:** every row of chips in The Long Listen looks and behaves the same, with a heading where it lacks one and
