@@ -2275,3 +2275,5 @@ mirror (above), built, audited, and fixed after the audit.
     asks for the composer's own shorter version or one named part (naming no work, as the brief never does) (a disc, a side), said in *why this
     recording*, or something else.
 
+
+**Chips (2026-12-12, R-063).** Every choice row — feedback target, reaction and "want more", next week's where and feel, Tune this week, Library views, Words shelves, soloists per work — is the design system's `ChoiceChips` (`one` radio, `many` toggles), headed by `ChoiceGroup` where it has a visible name. Roles and accessible names are unchanged. "I'm going" and the note phrases stay hand-made `.chip` buttons: a single toggle and one-shot actions.
