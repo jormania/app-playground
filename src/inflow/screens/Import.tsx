@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import { AlertTriangle, FileUp, FlaskConical, Undo2 } from 'lucide-react'
-import { Button, ConfirmModal, Modal } from '../../ds'
+import { Button, ChoiceChips, ChoiceGroup, ConfirmModal, Modal } from '../../ds'
 import { ImportBusy, useImports, previewUndo } from '../app/import'
 import { useInflow } from '../app/state'
 import { BackBar } from '../components/BackBar'
@@ -321,12 +321,10 @@ export function Import() {
 
       {step === 'review' && (
         <>
-          <div className={styles.chips} role="group" aria-label="Show">
-            {FILTERS.map((f) => {
-              const n = rows.filter((r) => rowMatches(r, choiceOf(r), f.key)).length
-              return <button key={f.key} type="button" className={`${styles.chip} ${filter === f.key ? styles.chipOn : ''}`} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label} {n}</button>
-            })}
-          </div>
+          <ChoiceGroup heading="Show">
+            <ChoiceChips mode="one" label="Show" value={filter} onChange={setFilter}
+              options={FILTERS.map((f) => ({ value: f.key, label: `${f.label} ${rows.filter((r) => rowMatches(r, choiceOf(r), f.key)).length}` }))} />
+          </ChoiceGroup>
           <div className={styles.toolbar}>
             <label className={styles.check}>
               <input type="checkbox" checked={shown.length > 0 && shown.every((r) => selected.has(r.tx.key))}

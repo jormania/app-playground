@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Button, ConfirmModal, Modal, SettingsToggle } from '../../ds'
+import { Button, ChoiceChips, ChoiceGroup, ConfirmModal, Modal, SettingsToggle } from '../../ds'
 import { readJson, writeJson } from '../../shared/storage'
 import { useInflow } from '../app/state'
 import type { Currency, DealTerms, IncomeRecord, TaxHandling, Taxability, VatTreatment, Venue } from '../domain/types'
@@ -85,6 +85,8 @@ export interface EntryFormProps {
   onClose: () => void
   onDuplicate?: (r: IncomeRecord) => void
 }
+
+const usualKey = (u?: { amount: number; currency: string }) => (u ? `${u.amount}-${u.currency}` : '')
 
 export function EntryForm({ open, record, copyOf, onClose, onDuplicate }: EntryFormProps) {
   const { data, settings, today, saveRecord, deleteRecord, toast, on } = useInflow()
@@ -412,18 +414,15 @@ export function EntryForm({ open, record, copyOf, onClose, onDuplicate }: EntryF
             onCreate={(name) => setCreating({ kind: 'client', entity: { ...blankEntity('client', name), ...(COMPANY.test(name) ? { kind: 'business' } : {}) } as Entity })}
             hint={h('Type to search; picking one fills the rest from their last payment. A new name offers “+ Add”. Clients unpaid for a year leave the list until searched.')} />
           {usual.length > 0 && (
-            <div className={styles.chips} aria-label="Usual amounts">
-              <span className={styles.panelSub}>Usual:</span>
-              {usual.map((u) => {
-                const same = parseAmount(draft.amount) === u.amount && draft.currency === u.currency
-                return (
-                  <button key={`${u.amount}-${u.currency}`} type="button" className={`${styles.chip} ${same ? styles.chipOn : ''}`}
-                    onClick={() => set({ amount: String(u.amount), currency: u.currency, fxRate: u.currency === 'RON' ? '1' : draft.fxRate })}>
-                    {money(u.amount, u.currency)} <span className={styles.panelSub}>×{u.n}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <ChoiceGroup heading="Usual amounts">
+              <ChoiceChips mode="one" label="Usual amounts"
+                value={usualKey(usual.find((u) => parseAmount(draft.amount) === u.amount && draft.currency === u.currency))}
+                onChange={(k) => {
+                  const u = usual.find((x) => usualKey(x) === k)
+                  if (u) set({ amount: String(u.amount), currency: u.currency, fxRate: u.currency === 'RON' ? '1' : draft.fxRate })
+                }}
+                options={usual.map((u) => ({ value: usualKey(u), label: <>{money(u.amount, u.currency)} <span className={styles.panelSub}>×{u.n}</span></> }))} />
+            </ChoiceGroup>
           )}
           <div className={styles.formRow}>
             <TextInput label="Date" type="date" value={draft.date} onChange={(v) => set({ date: v })} name="date"

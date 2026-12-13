@@ -222,7 +222,7 @@ describe('small conveniences', () => {
     await user.click(screen.getByRole('button', { name: /Add income/ }))
     const dialog = await screen.findByRole('dialog')
     await chooseClient(user, within(dialog), 'Radu Stoica')
-    const chips = within(within(dialog).getByLabelText('Usual amounts')).getAllByRole('button')
+    const chips = within(within(dialog).getByRole('radiogroup', { name: 'Usual amounts' })).getAllByRole('radio')
     expect(chips.length).toBeGreaterThan(0)
     await user.click(chips[0])
     expect((within(dialog).getByLabelText('Amount') as HTMLInputElement).value).not.toBe('')

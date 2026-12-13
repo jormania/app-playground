@@ -222,7 +222,7 @@ No paragraphs to read where facts can be laid out.
 - Movers keep each dimension's biggest drop, so the summary can always name one.
 
 ### Small conveniences (25 Nov 2026)
-- **Usual amounts**: pick a client and their three most frequent amounts appear as chips.
+- **Usual amounts**: pick a client and their three most frequent amounts appear as a row of choice chips (the design system's `ChoiceChips`); the one matching the amount field is lit.
 - **People × price**: a head count at a venue (or for an activity) with a known price per head
   offers the amount ("9 × 220 lei = 1,980 lei · Use"), from the median of past sessions.
 - **Automatic descriptions**: an empty description is saved as "activity · venue" (or the
