@@ -103,6 +103,8 @@ Touch Grass, Kettlebell, Wanderlist, Click Deck): the design-system boundary kee
 carry something ChoiceChips can't (an icon, a count, a colour per option), extend the DS component and its
 showcase entry rather than keep a local copy. Screenshots before and after.
 
+**Done so far:** InFlow (2026-12-13): the import review's "Show" filter and the entry form's "Usual amounts" are now `ChoiceChips` under a `ChoiceGroup` heading. Its other `.chip` buttons are one-shot actions (copy a reminder, Add, Clear, Got it, remove-a-filter), not choices, so they stay. **Next: Mat Days.**
+
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
 Approved 2026-12-05 and put at the top.
