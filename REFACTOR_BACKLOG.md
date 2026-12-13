@@ -2236,7 +2236,7 @@ development work. Delete it last, or re-cut it from `main`.
   not on the list above: confirming it means reading three old trees, which is a
   separate afternoon rather than a line in a table.
 
-## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open` (Cabinet and Tempo done; Yoru next)
+## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open` (Cabinet, Tempo and Yoru done; Law of the Day next)
 
 **Impact:** none visible. Four private copies of the same six lines become three
 one-line wrappers each.
@@ -2306,6 +2306,15 @@ every Tempo key that can hold a stored `null` (`order`, `active`, `routines`,
 `activeRoutine`) has a `null` fallback, and the keys with a non-null fallback
 (`config:*`, `preferences`, `lastOpened`) are never saved as `null`. The false
 "per-app convention" note went with the copy.
+
+**Yoru done 2026-12-13**: `src/yoru/lib/storage.test.js` (9 tests: defaults and the
+persisted migration, round trip under `yoru:settings`, an old-curve mix reset, corrupt
+JSON, the same-night session rule, a non-object `active`, throwing
+`setItem`/`removeItem`/`getItem`) written first and green against the old copy, then
+`read`/`write`/`remove` became one-line wrappers over the shared triple; the same 9 stay
+green. The `'null'` difference does not bite: Yoru has two keys, `settings` (fallback is
+an object, never saved as `null`) and `active` (fallback `null`). Still open: Law of the
+Day, **next**.
 
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 

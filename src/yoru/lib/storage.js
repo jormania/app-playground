@@ -1,31 +1,12 @@
+// Reads and writes go through src/shared/storage; the key prefix is Yoru's own.
+import { readJson, writeJson, removeJson } from '../../shared/storage'
 import { nightKey } from './night'
 
 const PREFIX = 'yoru:'
 
-function read(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function write(key, value) {
-  try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
-  } catch {
-    // private browsing / quota — persistence is a nice-to-have, skip silently
-  }
-}
-
-function remove(key) {
-  try {
-    localStorage.removeItem(PREFIX + key)
-  } catch {
-    /* ignore */
-  }
-}
+const read = (key, fallback) => readJson(PREFIX + key, fallback)
+const write = (key, value) => { writeJson(PREFIX + key, value) }
+const remove = key => { removeJson(PREFIX + key) }
 
 // ── The audio mixer — a layer-blend design (as A Soft Murmur / Noisli / myNoise):
 // eight independent nature LAYERS you blend freely (level 0 = that layer is off),
