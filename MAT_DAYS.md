@@ -428,3 +428,5 @@ the last 30 days of history. Shared adjustments:
   from, how it went, the note, Edit). Practised minutes show only when they differ
   from the video's length. "Your notes" is gone; History shows each note on its
   own italic line instead.
+
+- Multi-choice chip rows (`ChipGroup` in `components/ui.tsx`: Filters, the session editor, Settings, Surprise Me) are the design system's `ChoiceChips` in `many` mode under a `ChoiceGroup` heading (R-064, 2026-12-14). The local `Chip` remains only for one-shot shortcuts and the Good-for sheet's sage/lavender toggles.

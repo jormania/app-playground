@@ -103,7 +103,7 @@ Touch Grass, Kettlebell, Wanderlist, Click Deck): the design-system boundary kee
 carry something ChoiceChips can't (an icon, a count, a colour per option), extend the DS component and its
 showcase entry rather than keep a local copy. Screenshots before and after.
 
-**Done so far:** InFlow (2026-12-13): the import review's "Show" filter and the entry form's "Usual amounts" are now `ChoiceChips` under a `ChoiceGroup` heading. Its other `.chip` buttons are one-shot actions (copy a reminder, Add, Clear, Got it, remove-a-filter), not choices, so they stay. **Next: Mat Days.**
+**Done so far:** InFlow (2026-12-13): the import review's "Show" filter and the entry form's "Usual amounts" are now `ChoiceChips` under a `ChoiceGroup` heading. Its other `.chip` buttons are one-shot actions (copy a reminder, Add, Clear, Got it, remove-a-filter), not choices, so they stay. **Mat Days (2026-12-14)**: `ChipGroup` in `components/ui.tsx` (Explore's filter sheet, the session editor, Settings → Your practice, Surprise Me) is now a `ChoiceGroup` heading over a `many`-mode `ChoiceChips`; its numeric options (intensity, rating) map to strings and back, and every chip keeps its button role and `aria-pressed`. `Chip` stays for the Discover shortcuts (one-shot actions) and the Good-for sheet, whose sage/lavender tone per option ChoiceChips has no way to carry; the DS component is not extended for it today. **Next: Fit Check.**
 
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
