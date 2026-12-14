@@ -9,7 +9,7 @@ import { useLoad, useServices } from '../app/services'
 import { LISTEN_ANCHOR, href, programmeBackHref } from '../app/router'
 import { useWakeLock } from '../../shared/useWakeLock'
 import { applyDusk } from '../app/theme'
-import { onPlayerReading, onWorkRanOn, usePlayback, usePlayerState } from '../app/playback'
+import { onPlayerReading, onWorkRanOn, pauseIfSounding, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
 import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
@@ -317,6 +317,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     markingNow.current = true
     try {
       await journey.markListening(played, to.kind, programme.id)
+      // Skipped while it sounds: it stops (app/playback.ts).
+      if (to.value === 'skipped') await pauseIfSounding(spotify, sp?.trackIds)
       bump()
       // Heard: how it landed is asked in place.
       if (to.value === 'heard') setHeardOpen(true)

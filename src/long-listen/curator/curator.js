@@ -212,6 +212,17 @@ export async function generateThemes(send, payload) {
   return { options: r.value.options, promptVersion: PROMPTS.themes.version, model: MODEL }
 }
 
+/** The longest a side-room work may run, in minutes: an album longer is offered as a part of an hour or less, or not at all. */
+export const SIDE_MAX_MINUTES = 60
+
+/** Leave out every work the curator says runs longer than `max` minutes, and any section left empty. */
+export function dropTooLong(value, max) {
+  const sections = value.sections
+    .map((s) => ({ ...s, items: s.items.filter((i) => !(typeof i.minutes === 'number' && i.minutes > max)) }))
+    .filter((s) => s.items.length)
+  return { ...value, sections }
+}
+
 export async function curateProgramme(send, payload) {
   const covered = payload.thread?.covered?.works ?? []
   const returning = Boolean(payload.thread)
@@ -238,6 +249,8 @@ export async function curateProgramme(send, payload) {
     value = stripRepeats(value, covered)
     removedRepeats = before - value.sections.reduce((n, s) => n + s.items.length, 0)
   }
+  // The side room's hour (14 December 2026, the owner's rule): a work the curator says runs longer is left out.
+  if (side) value = dropTooLong(value, SIDE_MAX_MINUTES)
   const count = value.sections.reduce((n, s) => n + s.items.length, 0)
   // A sitting may be one long work (the "one work" shape, or a side-room album); a week needs at least three.
   if (count < (payload.sitting ? 1 : 3) || !value.title) throw new CuratorUnavailable('failed', 'The curator could not assemble a programme. Try again.')

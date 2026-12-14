@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { checkBackup, Repo, memoryStore } from '../store/repo'
 import { databaseOf, enterRoom, keyIn, roomKey, savedRoom } from './room'
-import { SIDE_VOICE, VOICE, curatorBody, inSideRoom } from '../curator/curator'
+import { SIDE_VOICE, VOICE, curatorBody, inSideRoom, dropTooLong, SIDE_MAX_MINUTES } from '../curator/curator'
 import { albumAgrees, albumQueries, matchAlbum } from '../spotify/match'
 
 beforeEach(() => { localStorage.clear(); enterRoom('journal') })
@@ -152,9 +152,23 @@ describe('a word on a heard work, in the side room', () => {
   })
 })
 
-describe('an album longer than the evening', () => {
-  it('is never offered cut short without a word in the side brief', () => {
-    expect(SIDE_VOICE).toMatch(/never offered cut short without a word/)
-    expect(VOICE).not.toMatch(/cut short without a word/)
+describe('a side-room work longer than an hour', () => {
+  it('is ruled out in the side brief, and only there', () => {
+    expect(SIDE_VOICE).toMatch(/No work here runs longer than sixty minutes/)
+    expect(SIDE_VOICE).toMatch(/never offered whole or cut short without a word/)
+    expect(VOICE).not.toMatch(/sixty minutes/)
+  })
+
+  // 14 December 2026: Richter's Sleep, all eight hours, came in a side-room week.
+  it('is left out of the curator’s answer, with any section it leaves empty', () => {
+    const item = (work: string, minutes?: number) => ({ composer: 'C', work, minutes })
+    const value = { title: 'T', sections: [
+      { role: 'start', heading: 'I', items: [item('Felt', 51), item('Sleep', 504)] },
+      { role: 'then', heading: 'II', items: [item('Sleep (From Within)', 61)] },
+      { role: 'contrast', heading: 'III', items: [item('Substrata', 60), item('Unknown')] },
+    ] }
+    const kept = dropTooLong(value, SIDE_MAX_MINUTES)
+    expect(kept.sections.map((s: { heading: string }) => s.heading)).toEqual(['I', 'III'])
+    expect(kept.sections.flatMap((s: { items: { work: string }[] }) => s.items.map((i) => i.work))).toEqual(['Felt', 'Substrata', 'Unknown'])
   })
 })

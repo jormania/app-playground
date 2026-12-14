@@ -19,3 +19,7 @@ export declare function promptVersions(): Record<string, string>
 /** The journal's brief and the side room's, at the head of every job's prompt (curator/prompts.js). */
 export declare const VOICE: string
 export declare const SIDE_VOICE: string
+/** The longest a side-room work may run, in minutes. */
+export declare const SIDE_MAX_MINUTES: number
+/** Leave out every work said to run longer than `max` minutes, and any section left empty. */
+export declare function dropTooLong<T extends { sections: { items: { minutes?: number }[] }[] }>(value: T, max: number): T

@@ -5,7 +5,7 @@ import type {
 import { inLanguage } from '../domain/types'
 import { creditLine, fold, newId, sameWork } from '../domain/identity'
 import { bakedDefinition, termMark } from '../domain/glossary'
-import { forgetPlaceBefore } from '../app/place'
+import { forgetPlaceBefore, setAside, takeBack } from '../app/place'
 import { AlreadyKept, ConcertRefused, PREPARE_DAYS, goingKey, whenWords, type Going } from '../domain/going'
 import { stillWaiting } from '../domain/leftovers'
 import { setAsideProgrammes } from '../domain/library'
@@ -1160,10 +1160,13 @@ export class Journey {
   async markListening(item: Pick<ProgrammeItem, 'recordingId' | 'workId'>, kind: ListeningKind, programmeId?: string, source: ListeningEvent['source'] = 'manual'): Promise<ListeningEvent> {
     const e: ListeningEvent = { id: newId('ev'), at: this.stamp(), kind, recordingId: item.recordingId, workId: item.workId, programmeId, source }
     await this.repo.events.put(e)
-    // Heard through: where it was left is no longer a place to resume (app/place.ts).
-    if (kind === 'heard') {
-      const ids = (await this.repo.recordings.get(item.recordingId))?.spotify?.trackIds
-      if (ids?.length) forgetPlaceBefore(ids, Date.parse(e.at))
+    // Heard through: where it was left is no longer a place to resume (app/place.ts). Skipped: set aside, so a
+    // work Spotify still holds paused is no longer shown as paused; anything else takes it back.
+    const ids = (await this.repo.recordings.get(item.recordingId))?.spotify?.trackIds
+    if (ids?.length) {
+      if (kind === 'heard') forgetPlaceBefore(ids, Date.parse(e.at))
+      if (kind === 'skipped') setAside(ids)
+      else takeBack(ids)
     }
     return e
   }

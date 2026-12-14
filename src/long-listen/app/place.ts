@@ -73,3 +73,30 @@ export function placeFrom(prev: NowPlaying | null, np: NowPlaying | null, trackI
   const atClose = np.durationMs > 0 && np.durationMs - np.progressMs < 4000
   return atClose ? null : undefined
 }
+
+/**
+ * A work set aside: marked skipped while Spotify still held it (14 December 2026, the owner's report: started,
+ * not wanted, skipped, and still shown "Paused" with Resume). Spotify keeps a paused work loaded whatever the
+ * app says, so the app stops presenting it: no "Paused" line, no Resume, no way back in the masthead, no place
+ * kept. Taken back when the work is marked anything else, played again from the app, or heard playing again.
+ */
+interface Aside { ids: string; at: number }
+const ASIDE_KEY = (firstTrackId: string) => `long-listen:set-aside:${firstTrackId}`
+
+export function setAside(trackIds: string[], now = Date.now()): void {
+  if (!trackIds.length) return
+  const aside: Aside = { ids: trackIds.join(), at: now }
+  writeJson(ASIDE_KEY(trackIds[0]), aside)
+  keepPlace(trackIds, null)
+}
+
+export function takeBack(trackIds: string[] | undefined): void {
+  if (trackIds?.length && setAsideAt(trackIds) !== null) writeJson(ASIDE_KEY(trackIds[0]), null)
+}
+
+/** When this work was set aside, or null. */
+export function setAsideAt(trackIds: string[] | undefined): number | null {
+  if (!trackIds?.length) return null
+  const a = readJson<Aside | null>(ASIDE_KEY(trackIds[0]), null)
+  return a && a.ids === trackIds.join() && typeof a.at === 'number' ? a.at : null
+}

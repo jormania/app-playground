@@ -1,3 +1,4 @@
+import { setAsideAt } from '../app/place'
 import { useEffect, useState } from 'react'
 import { useServices } from '../app/services'
 import { usePlayerState, savedPlace } from '../app/playback'
@@ -46,7 +47,8 @@ export function NowListening({ route }: { route: Route }) {
     void (async () => {
       const [recordings, programmes, comparisons] = await Promise.all([repo.recordings.all(), repo.programmes.all(), repo.comparisons.all()])
       const now = np ? listenTargetFor([np.trackId, np.linkedFromId], { recordings, programmes, comparisons }, week.key) : null
-      if (now) { if (live) setShown({ ...now, how: playing ? 'playing' : 'paused' }); return }
+      // A work set aside (skipped) that Spotify merely holds paused is not one to go back to (app/place.ts).
+      if (now && (playing || setAsideAt(now.trackIds) === null)) { if (live) setShown({ ...now, how: playing ? 'playing' : 'paused' }); return }
       // Nothing of the app's sounding: the work left part-way most recently, however it was played — the programme's
       // Resume, the listening view or Spotify itself (it used to need the listening view opened, and missed the rest).
       const left = spotify.connected ? leftPartWay({ recordings, programmes, comparisons }, (ids) => savedPlace(ids)) : null
