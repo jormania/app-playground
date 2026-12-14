@@ -57,7 +57,9 @@ Steering is by deletion: remove an item from the main list to stop it before a
 morning takes it, or revert its PR afterwards. The Proposed section at the end
 of this file is kept but stays empty.
 
-## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `open`
+## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `done 2026-12-12`
+
+**Done 2026-12-12:** the flake did not reproduce (3/3 alone), so the cause stays unconfirmed. The test now steps through the sequence, waiting for each event (first `session_start`, then `session_end`) before the next visibility change, instead of firing hide and show back to back. The app's log writes are already serialised by `EngagementLog`'s queue, so the app was left alone.
 
 Moved to the top 2026-12-10: a test that fails at random can fail any run's gates and throw good work away.
 
@@ -76,8 +78,9 @@ not the timeout (await the `session_end` write before showing again), unless the
 really can flip in the app. In that case stop: it is a `qol` bug, not this item. Test-only
 otherwise. Sibling of R-057, the same file's other flake.
 
-## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `open`
+## R-063 — The Long Listen's other chip rows onto the design system's ChoiceChips · `visual` · `done 2026-12-12`
 
+**Done 2026-12-12:** FeedbackPanel (target, reaction, want-more), ShapeNextWeek (where, feel), Week (tune), Library (views), Words (shelves) and Concerts (soloists per work) now use `ChoiceChips`; ShapeNextWeek, Week use `ChoiceGroup` headings. Left as they were: `Going.tsx` (a single toggle) and FeedbackPanel's "Add to the note" phrases (one-shot actions, not a choice), so `.chip`/`.chipOn` stay for those two; `.chipRow`, `.shelfRow` and the old `.chips` flex rule are gone. Screenshots cover Words only; the other screens need seeded data.
 Added 2026-12-10 at the owner's ask: chips and choice rows are one shared pattern, not a one-off per screen.
 
 **Impact:** every row of chips in The Long Listen looks and behaves the same, with a heading where it lacks one and
@@ -99,6 +102,8 @@ Take one app per run, in that order, and note here which are done. Not legacy or
 Touch Grass, Kettlebell, Wanderlist, Click Deck): the design-system boundary keeps them out. Where an app's chips
 carry something ChoiceChips can't (an icon, a count, a colour per option), extend the DS component and its
 showcase entry rather than keep a local copy. Screenshots before and after.
+
+**Done so far:** InFlow (2026-12-13): the import review's "Show" filter and the entry form's "Usual amounts" are now `ChoiceChips` under a `ChoiceGroup` heading. Its other `.chip` buttons are one-shot actions (copy a reminder, Add, Clear, Got it, remove-a-filter), not choices, so they stay. **Mat Days (2026-12-14)**: `ChipGroup` in `components/ui.tsx` (Explore's filter sheet, the session editor, Settings → Your practice, Surprise Me) is now a `ChoiceGroup` heading over a `many`-mode `ChoiceChips`; its numeric options (intensity, rating) map to strings and back, and every chip keeps its button role and `aria-pressed`. `Chip` stays for the Discover shortcuts (one-shot actions) and the Good-for sheet, whose sage/lavender tone per option ChoiceChips has no way to carry; the DS component is not extended for it today. **Next: Fit Check.**
 
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
@@ -2233,7 +2238,7 @@ development work. Delete it last, or re-cut it from `main`.
   not on the list above: confirming it means reading three old trees, which is a
   separate afternoon rather than a line in a table.
 
-## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open` (Cabinet and Tempo done; Yoru next)
+## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `done 2026-12-14` (Cabinet, Tempo, Yoru and Law of the Day)
 
 **Impact:** none visible. Four private copies of the same six lines become three
 one-line wrappers each.
@@ -2303,6 +2308,24 @@ every Tempo key that can hold a stored `null` (`order`, `active`, `routines`,
 `activeRoutine`) has a `null` fallback, and the keys with a non-null fallback
 (`config:*`, `preferences`, `lastOpened`) are never saved as `null`. The false
 "per-app convention" note went with the copy.
+
+**Yoru done 2026-12-13**: `src/yoru/lib/storage.test.js` (9 tests: defaults and the
+persisted migration, round trip under `yoru:settings`, an old-curve mix reset, corrupt
+JSON, the same-night session rule, a non-object `active`, throwing
+`setItem`/`removeItem`/`getItem`) written first and green against the old copy, then
+`read`/`write`/`remove` became one-line wrappers over the shared triple; the same 9 stay
+green. The `'null'` difference does not bite: Yoru has two keys, `settings` (fallback is
+an object, never saved as `null`) and `active` (fallback `null`). Law of the Day is the last.
+
+**Law of the Day done 2026-12-14**: `src/law-of-the-day/lib/storage.test.js` (7 tests:
+every key's fallback, round trips under `lawofday:`, a saved streak of 0, the one-entry
+fresh-scenario cache, corrupt JSON, throwing `setItem`/`getItem`) written first and
+green against the old copy, then `read`/`write` became one-line wrappers over the shared
+`readJson`/`writeJson`; the same 7 stay green. The `'null'` difference does not bite: the
+keys with a `null` fallback (`season`, `lastShownDate`, `lastAnsweredDate`, `fresh`) are
+never saved as `null`, and the others (`streak`, `bestStreak`, `history`, `difficulty`,
+`seasonsCompleted`, `anthropicKey`) have non-null fallbacks and are never saved as `null`.
+All four apps are now on the shared triple.
 
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 

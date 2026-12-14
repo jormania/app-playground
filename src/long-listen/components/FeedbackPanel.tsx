@@ -42,6 +42,7 @@ export function workTargets(item: Pick<ProgrammeItem, 'workId' | 'recordingId' |
   ]
 }
 import { Dictated } from './Dictated'
+import { ChoiceChips } from '../../ds'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -121,22 +122,11 @@ export function FeedbackPanel({
       ) : (
         <div className={s.feedback}>
           {targets.length > 1 && (
-            <div className={s.chips} role="radiogroup" aria-label="This is about">
-              {targets.map((t, i) => (
-                <button key={t.id} role="radio" aria-checked={target === i} className={`${s.chip} ${target === i ? s.chipOn : ''}`} onClick={() => setTarget(i)}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <ChoiceChips className={s.chipsGap} mode="one" label="This is about" options={targets.map((t) => ({ value: t.id, label: t.label }))} value={targets[target].id} onChange={(id) => setTarget(Math.max(0, targets.findIndex((t) => t.id === id)))} />
           )}
           <p className={s.feedbackQ}>{prompt}</p>
-          <div className={s.chips} role="radiogroup" aria-label={prompt}>
-            {reactionsIn(room).map((r) => (
-              <button key={r.value} role="radio" aria-checked={reaction === r.value} className={`${s.chip} ${reaction === r.value ? s.chipOn : ''}`} onClick={() => setReaction(reaction === r.value ? undefined : r.value)}>
-                {r.label}
-              </button>
-            ))}
-          </div>
+          {/* Tapping the lit one again takes it back: a radio group that can be left empty. */}
+          <ChoiceChips className={s.chipsGap} mode="one" label={prompt} options={reactionsIn(room).map((r) => ({ value: r.value, label: r.label }))} value={reaction ?? ''} onChange={(v) => setReaction(v === reaction ? undefined : (v as Reaction))} />
           <label className={s.feedbackQ} htmlFor={`note-${targets[0].id}`}>What stayed with you?</label>
           <Dictated value={note} onChange={setNote} max={MAX_ASK} disabled={saving} label="Speak what stayed with you">
             <textarea id={`note-${targets[0].id}`} className={s.textarea} maxLength={MAX_ASK} value={note} onChange={(e) => setNote(e.target.value)} disabled={saving} placeholder="Optional — a sentence is plenty." />
@@ -148,13 +138,7 @@ export function FeedbackPanel({
             ))}
           </div>
           <p className={`${s.feedbackQ} ${s.mtMd}`}>Want more of this?</p>
-          <div className={s.chips} role="radiogroup" aria-label="Want more of this?">
-            {WANT_MORE.map((m) => (
-              <button key={m.value} role="radio" aria-checked={more === m.value} className={`${s.chip} ${more === m.value ? s.chipOn : ''}`} onClick={() => setMore(more === m.value ? undefined : m.value)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <ChoiceChips className={s.chipsGap} mode="one" label="Want more of this?" options={WANT_MORE} value={more ?? ''} onChange={(v) => setMore(v === more ? undefined : (v as WantMore))} />
           <div className={s.actions}>
             <button className={s.primaryButton} onClick={save} disabled={saving || (!reaction && !more && !note.trim())}>{saving ? 'Keeping it…' : 'Keep this'}</button>
             <button className={s.textButton} onClick={() => { setOpen(false); onClose?.(false) }}>Not now</button>

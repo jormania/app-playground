@@ -8,6 +8,7 @@ import { Empty, Problem, Waiting } from '../components/common'
 import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { searchLibrary } from '../domain/librarySearch'
 import { LIBRARY_VIEWS, viewLibrary, type LibraryView } from '../domain/library'
+import { ChoiceChips } from '../../ds'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -39,11 +40,7 @@ export function LibraryScreen() {
         <>
           <label className={s.visuallyHidden} htmlFor="lib-q">Search the library</label>
           <input id="lib-q" className={s.search} type="search" placeholder="A composer, a work, a conductor, what you said…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className={s.chipRow} role="radiogroup" aria-label="What the library shows">
-            {LIBRARY_VIEWS.map((v) => (
-              <button key={v.value} type="button" role="radio" aria-checked={view === v.value} className={`${s.chip} ${view === v.value ? s.chipOn : ''}`} onClick={() => setView(v.value === 'all' ? '' : v.value)}>{v.label}</button>
-            ))}
-          </div>
+          <ChoiceChips mode="one" label="What the library shows" options={LIBRARY_VIEWS} value={view} onChange={(v) => setView(v === 'all' ? '' : v)} />
         </>
       )}
 

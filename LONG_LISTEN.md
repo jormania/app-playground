@@ -2276,3 +2276,5 @@ mirror (above), built, audited, and fixed after the audit.
     recording*, or something else.
 
 - **The cover beside the credits (14 December 2026, the owner's choice).** In Listen along the album's cover no longer opens the page above the composer: it sits beside the facts and performers, with Spotify's icon under them, as on the programme's recording card (the same `.album`/`.cover` rule). The page opens on the title. Both covers are 80px (92px and 96px before). Both rooms, not in *Just the music*.
+
+**Chips (2026-12-12, R-063).** Every choice row — feedback target, reaction and "want more", next week's where and feel, Tune this week, Library views, Words shelves, soloists per work — is the design system's `ChoiceChips` (`one` radio, `many` toggles), headed by `ChoiceGroup` where it has a visible name. Roles and accessible names are unchanged. "I'm going" and the note phrases stay hand-made `.chip` buttons: a single toggle and one-shot actions.

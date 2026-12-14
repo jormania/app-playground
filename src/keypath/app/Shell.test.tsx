@@ -101,11 +101,17 @@ describe('KeyPath shell', () => {
       Object.defineProperty(document, 'visibilityState', { value: v, configurable: true })
       document.dispatchEvent(new Event('visibilitychange'))
     }
-    setVisibility('hidden')
-    setVisibility('visible')
     const [p] = await new ProfileRepo(store).list()
+    const types = async () => (await new EngagementLog(store).read(p.id)).map((e) => e.type)
+    // One step at a time: the first session_start must have landed before the app
+    // leaves, and session_end before it returns, so a slow store under load only
+    // delays a step instead of racing the next one.
+    await waitFor(async () => expect(await types()).toEqual(['profile_created', 'session_start']))
+    setVisibility('hidden')
+    await waitFor(async () => expect(await types()).toEqual(['profile_created', 'session_start', 'session_end']))
+    setVisibility('visible')
     await waitFor(async () => {
-      expect((await new EngagementLog(store).read(p.id)).map((e) => e.type)).toEqual(['profile_created', 'session_start', 'session_end', 'session_start'])
+      expect(await types()).toEqual(['profile_created', 'session_start', 'session_end', 'session_start'])
     })
   })
 

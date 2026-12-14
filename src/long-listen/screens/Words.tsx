@@ -6,6 +6,7 @@ import { href } from '../app/router'
 import { currentRoom } from '../app/room'
 import { BackLink } from '../components/BackLink'
 import { Empty } from '../components/common'
+import { ChoiceChips } from '../../ds'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -55,16 +56,7 @@ export function WordsScreen() {
       <label className={s.visuallyHidden} htmlFor="words-q">Search the words</label>
       <input id="words-q" className={s.search} type="search" placeholder={side ? 'A word, or what it does: echo, loop, tuning…' : 'A word, or what it does: slow, bow, repeat…'} value={q} onChange={(e) => setQ(e.target.value)} />
       {/* Four shelves on one row, no "All": the lit one, tapped again, shows every word. */}
-      <div className={`${s.chipRow} ${s.shelfRow}`} role="group" aria-label="Show only">
-        {FILTERS.map((f) => {
-          const on = shelf?.value === f.value
-          return (
-            <button key={f.value} type="button" aria-pressed={on} className={`${s.chip} ${on ? s.chipOn : ''}`} onClick={() => setShelf(on ? '' : f.value)}>
-              {f.label}
-            </button>
-          )
-        })}
-      </div>
+      <ChoiceChips mode="many" label="Show only" options={FILTERS} value={shelf ? [shelf.value] : []} onChange={(next) => setShelf(next.find((v) => v !== shelf?.value) ?? '')} />
 
       {letters.length > 0 && (
         <>
