@@ -1,4 +1,3 @@
-import { ExternalLink } from 'lucide-react'
 import { OpenInSpotify } from './ListenBar'
 import { SpotifyMark } from './SpotifyMark'
 import s from '../styles/editorial.module.css'
@@ -8,9 +7,10 @@ import s from '../styles/editorial.module.css'
  * Listen along alike. With a confirmed recording the cover is the way into
  * Spotify (14 December 2026, the owner's choice): tapping it opens the work
  * there, watched as "open in Spotify" was, which the player then no longer
- * repeats. The hint is small and visual, under the cover: Spotify's icon (the
- * attribution its Developer Policy II.4 asks for) and an arrow out. Nothing is
- * laid over the artwork itself, which Spotify's guidelines forbid.
+ * repeats. The hint is Spotify's icon under the cover alone (the attribution
+ * its Developer Policy II.4 asks for): an arrow beside it crowded the icon and
+ * found no better place (14 December 2026, the owner's call). Nothing is laid
+ * over the artwork itself, which Spotify's guidelines forbid.
  */
 export function AlbumCover({ imageUrl, alt, albumId, open }: {
   imageUrl: string
@@ -33,7 +33,6 @@ export function AlbumCover({ imageUrl, alt, albumId, open }: {
       {img}
       <span className={s.coverHint} aria-hidden="true">
         <SpotifyMark />
-        <ExternalLink size={13} strokeWidth={1.8} />
       </span>
     </OpenInSpotify>
   )
