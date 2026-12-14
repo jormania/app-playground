@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Session } from '../domain/types'
 import { INTENSITY_LABELS, REPEAT_LABELS, repeatLabel } from '../domain/vocabulary'
+import { ChoiceChips, ChoiceGroup } from '../../ds'
 import { cx } from '../../ds/lib/cx'
 import styles from './ui.module.css'
 
@@ -72,18 +73,15 @@ export function ChipGroup<T extends string | number>({
   onChange: (next: T[]) => void
   render?: (v: T) => ReactNode
 }) {
+  // ChoiceChips speaks strings; the options may be numbers (intensity, rating), so map both ways.
+  const byKey = new Map(options.map((o) => [String(o), o]))
   return (
-    <fieldset className={styles.group}>
-      <legend>{label}</legend>
-      <div className={styles.chips}>
-        {options.map((o) => (
-          <Chip key={String(o)} selected={selected.includes(o)}
-            onClick={() => onChange(selected.includes(o) ? selected.filter((x) => x !== o) : [...selected, o])}>
-            {render ? render(o) : String(o)}
-          </Chip>
-        ))}
-      </div>
-    </fieldset>
+    <ChoiceGroup heading={label}>
+      <ChoiceChips mode="many" label={label}
+        value={selected.map(String)}
+        onChange={(keys) => onChange(keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k) as T] : [])))}
+        options={options.map((o) => ({ value: String(o), label: render ? render(o) : String(o) }))} />
+    </ChoiceGroup>
   )
 }
 
