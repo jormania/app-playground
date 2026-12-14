@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { keepPlace, placeFrom, positionOf, savedPlace, type Place } from './place'
+import { keepPlace, placeFrom, positionOf, savedPlace, setAsideAt, takeBack, type Place } from './place'
 import { useServices } from './services'
 import { SpotifyUnavailable, playbackOf, shortDevice, type NowPlaying, type SpotifyClient } from '../spotify/client'
 import { PlayerWatch, type PlayerState } from '../spotify/watch'
@@ -42,6 +42,11 @@ function observe(np: NowPlaying | null, at: number) {
     const place = placeFrom(lastReading, np, ids, at)
     if (place !== undefined) keepPlace(ids, place)
   }
+  // A work set aside (skipped) and then heard playing again, past the pause sent on skipping: it is taken back.
+  for (const ids of placeWorks.values()) {
+    const aside = setAsideAt(ids)
+    if (aside !== null && np?.isPlaying && at - aside > 15_000 && playbackOf(np, ids)) takeBack(ids)
+  }
   const armedIds = guard.armedTrackIds()
   const ran = guard.observe(lastReading, np, at)
   // The guard saw the work end — run on past its close, or held at rest at its top once it was over — even
@@ -64,6 +69,15 @@ export function armWork(trackIds: string[] | undefined, durationsMs?: number[]):
 export function onWorkRanOn(listener: (trackIds: string[]) => void): () => void {
   ranOnListeners.add(listener)
   return () => { ranOnListeners.delete(listener) }
+}
+
+/**
+ * A work just marked skipped: paused if it is the one sounding (spotify/client pause), so skipping it stops it.
+ * Spotify still holds it paused; the app stops showing it so (app/place.ts, setAside).
+ */
+export async function pauseIfSounding(spotify: SpotifyClient, trackIds: string[] | undefined): Promise<void> {
+  if (!trackIds?.length || !lastReading?.isPlaying || !playbackOf(lastReading, trackIds)) return
+  try { await spotify.pause() } catch { /* the mark stands; the player is the listener's to stop */ }
 }
 
 /** Told every real reading of the player (never the optimistic state shown the moment a command is sent). */
@@ -147,7 +161,10 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
   // What Play was last asked for, so a device chosen after "no device" plays the same thing there.
   const lastPlay = useRef({ from: 0, positionMs: 0 })
   // A finished work is at rest, not paused (positionOf): Play starts it again from the top.
-  const at = spotify.connected && trackIds?.length ? positionOf(state.np, trackIds) : null
+  const seen = spotify.connected && trackIds?.length ? positionOf(state.np, trackIds) : null
+  // Set aside (skipped) and not playing: not shown as paused, nothing to resume (app/place.ts).
+  const aside = setAsideAt(trackIds) !== null
+  const at = aside && seen && !seen.playing ? null : seen
 
   // Where it was left, kept from every reading of it, so Resume outlives Spotify forgetting it.
   const idsKey = trackIds?.join() ?? ''
@@ -189,13 +206,13 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
     // A device found since (this work is on now) answers the "no device" said earlier.
     noDevice: noDevice && !at,
     busy,
-    left: at ? null : left,
+    left: at || aside ? null : left,
     arm: () => armWork(trackIds, durationsMs),
     devices: noDevice && !at ? devices : [],
     play: (from = 0, positionMs = 0) => {
       lastPlay.current = { from, positionMs }
       return run(
-        async () => { await spotify.play(trackUris ?? [], from, positionMs); armWork(trackIds, durationsMs) },
+        async () => { takeBack(trackIds); await spotify.play(trackUris ?? [], from, positionMs); armWork(trackIds, durationsMs) },
         (np) => ({ trackId: trackIds?.[from] ?? '', trackName: '', isPlaying: true, progressMs: positionMs, durationMs: 0, deviceName: np?.deviceName }),
       )
     },

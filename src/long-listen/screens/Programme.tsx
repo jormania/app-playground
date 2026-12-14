@@ -25,7 +25,7 @@ import { ifThereIsTime, usualWorksReached } from '../domain/pace'
 import { resourcesByWork } from '../domain/resourceWorks'
 import { setAsideProgrammes } from '../domain/library'
 import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
-import { onPlayerReading, positionOf, usePlayerState } from '../app/playback'
+import { onPlayerReading, pauseIfSounding, positionOf, usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
 import { useOnline } from '../app/online'
 import { RecordingBlock } from '../components/RecordingBlock'
@@ -691,7 +691,11 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
     // Tapping where you already are says nothing new: recording it again would
     // add a second "heard" (or a reset) to the listening the curator reads.
     if (to.value === state) return
-    return once(() => journey.markListening({ ...item, recordingId: playedId }, to.kind, pid))
+    return once(async () => {
+      await journey.markListening({ ...item, recordingId: playedId }, to.kind, pid)
+      // Skipped while it sounds: it stops (app/playback.ts).
+      if (to.value === 'skipped') await pauseIfSounding(spotify, b.recordings.get(playedId)?.spotify?.trackIds)
+    })
   }
 
   const knewIt = Boolean(latestFeedback(b.feedback, item.workId).known)

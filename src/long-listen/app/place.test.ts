@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { forgetPlaceBefore, keepPlace, placeFrom, savedPlace } from './place'
+import { forgetPlaceBefore, keepPlace, placeFrom, savedPlace, setAside, setAsideAt, takeBack } from './place'
 import type { NowPlaying } from '../spotify/client'
 
 const ids = ['t1', 't2', 't3']
@@ -59,5 +59,24 @@ describe('where a listening was left', () => {
     // Another album's division of the work (fewer tracks): a place past its end is no place.
     keepPlace(ids, { index: 2, progressMs: 1000, at: now })
     expect(savedPlace(['t1', 't2'], now)).toBeNull()
+  })
+})
+
+describe('a work set aside by skipping it', () => {
+  beforeEach(() => localStorage.clear())
+
+  // 14 December 2026: started, skipped, and still shown "Paused" with Resume.
+  it('keeps no place to resume from, until it is taken back', () => {
+    keepPlace(ids, { index: 1, progressMs: 90_000, at: Date.now() })
+    setAside(ids, 1000)
+    expect(setAsideAt(ids)).toBe(1000)
+    expect(savedPlace(ids)).toBeNull()
+    takeBack(ids)
+    expect(setAsideAt(ids)).toBeNull()
+  })
+
+  it('belongs to that album’s division of the work only', () => {
+    setAside(ids, 1000)
+    expect(setAsideAt(['t1', 't9'])).toBeNull()
   })
 })
