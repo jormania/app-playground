@@ -45,5 +45,7 @@ describe('a confirmed recording’s cover', () => {
     expect(link.getAttribute('href')).toContain('t1')
     expect(link.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
     expect(container.textContent).not.toContain('or open in Spotify')
+    // Spotify's icon once, under the cover, not again beside the credits (14 December 2026).
+    expect(container.querySelectorAll('[aria-label="Spotify"]').length).toBe(1)
   })
 })
