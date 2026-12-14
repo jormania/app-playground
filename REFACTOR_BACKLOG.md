@@ -2238,7 +2238,7 @@ development work. Delete it last, or re-cut it from `main`.
   not on the list above: confirming it means reading three old trees, which is a
   separate afternoon rather than a line in a table.
 
-## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `open` (Cabinet, Tempo and Yoru done; Law of the Day next)
+## R-030 — Four apps hand-write the storage triple `src/shared/storage.ts` already is · `refactor` · `done 2026-12-14` (Cabinet, Tempo, Yoru and Law of the Day)
 
 **Impact:** none visible. Four private copies of the same six lines become three
 one-line wrappers each.
@@ -2315,8 +2315,17 @@ JSON, the same-night session rule, a non-object `active`, throwing
 `setItem`/`removeItem`/`getItem`) written first and green against the old copy, then
 `read`/`write`/`remove` became one-line wrappers over the shared triple; the same 9 stay
 green. The `'null'` difference does not bite: Yoru has two keys, `settings` (fallback is
-an object, never saved as `null`) and `active` (fallback `null`). Still open: Law of the
-Day, **next**.
+an object, never saved as `null`) and `active` (fallback `null`). Law of the Day is the last.
+
+**Law of the Day done 2026-12-14**: `src/law-of-the-day/lib/storage.test.js` (7 tests:
+every key's fallback, round trips under `lawofday:`, a saved streak of 0, the one-entry
+fresh-scenario cache, corrupt JSON, throwing `setItem`/`getItem`) written first and
+green against the old copy, then `read`/`write` became one-line wrappers over the shared
+`readJson`/`writeJson`; the same 7 stay green. The `'null'` difference does not bite: the
+keys with a `null` fallback (`season`, `lastShownDate`, `lastAnsweredDate`, `fresh`) are
+never saved as `null`, and the others (`streak`, `bestStreak`, `history`, `difficulty`,
+`seasonsCompleted`, `anthropicKey`) have non-null fallbacks and are never saved as `null`.
+All four apps are now on the shared triple.
 
 ## R-031 — `formatRelativeTime` is byte-identical in Cabinet and Tempo · `refactor` · `dropped 2026-12-04` — duplication nobody would notice: two 12-line copies, each with its own passing test, and neither can lose data
 
