@@ -87,17 +87,6 @@
 .chipOn { background: var(--sf-sage-soft); border-color: var(--color-accent); color: var(--color-ink); }
 .lavender.chipOn { background: var(--sf-lavender-soft); border-color: var(--sf-lavender); }
 
-.group { border: 0; padding: 0; margin: 0 0 var(--space-lg); min-width: 0; }
-.group legend {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-muted);
-  margin-bottom: var(--space-xs);
-  padding: 0;
-}
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-
 .repeat { display: inline-flex; align-items: center; gap: var(--space-sm); }
 .steps { display: inline-flex; align-items: flex-end; gap: 2px; }
 .stepBtn {
