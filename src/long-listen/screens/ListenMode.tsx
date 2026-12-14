@@ -14,7 +14,7 @@ import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, 
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
 import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
-import { SpotifyMark } from '../components/SpotifyMark'
+import { AlbumCover } from '../components/AlbumCover'
 import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
@@ -367,14 +367,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {/* The cover beside the credits, as a sleeve beside its notes, the same as the programme's recording card
           (14 December 2026, the owner's choice): the page opens on the title. Not in Just the music. With Spotify's
-          icon under the credits, linking back to the album (Developer Policy II.4; components/SpotifyMark.tsx). */}
+          icon under the cover, which opens the work in Spotify (components/AlbumCover.tsx). */}
       {sp?.imageUrl && !focus ? (
         <div className={s.album}>
-          <img className={s.cover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={80} height={80} />
+          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
           <div className={s.listenCredits}>
             {facts && <p className={s.listenFacts}>{facts}</p>}
             {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
-            <SpotifyMark albumId={sp.albumId} className={s.albumMark} />
           </div>
         </div>
       ) : (
@@ -393,7 +392,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       <div ref={barRef}>
         {sp
           ? <ListenBar
-              trackIds={sp.trackIds} durationsMs={sp.trackDurationsMs} durationMs={sp.durationMs} playback={playback} onStarted={started} className={s.mtMd}
+              trackIds={sp.trackIds} durationsMs={sp.trackDurationsMs} durationMs={sp.durationMs} playback={playback} onStarted={started} className={s.mtMd} openAlt={!(sp.imageUrl && !focus)}
               steps={playback.at && sp.trackIds.length > 1 ? (control) => <MovementSteps playback={playback} index={playback.at!.index} count={sp.trackIds.length} onPlayed={started}>{control}</MovementSteps> : undefined}
             />
           : (
