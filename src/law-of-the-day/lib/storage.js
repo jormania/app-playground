@@ -1,21 +1,10 @@
+// Reads and writes go through src/shared/storage; the key prefix is this app's own.
+import { readJson, writeJson } from '../../shared/storage'
+
 const PREFIX = 'lawofday:'
 
-function read(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function write(key, value) {
-  try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
-  } catch {
-    // private browsing / quota exceeded — persistence is a nice-to-have, skip silently
-  }
-}
+const read = (key, fallback) => readJson(PREFIX + key, fallback)
+const write = (key, value) => { writeJson(PREFIX + key, value) }
 
 // ── Season rotation (shuffled law-id order + current position) ─────────────
 export function loadSeason() {
