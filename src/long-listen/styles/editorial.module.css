@@ -942,10 +942,10 @@
 }
 
 .cover {
-  /* About a quarter of a phone's column (December 2026): at 64px the album read as a thumbnail beside its
-     own title. Still a programme's picture, not a streaming card's. */
-  width: 92px;
-  height: 92px;
+  /* A fifth of a phone's column, beside the credits on the programme and in Listen along alike (14 December
+     2026; 92px before, and 64px read as a thumbnail). Still a programme's picture, not a streaming card's. */
+  width: 80px;
+  height: 80px;
   flex: none;
   /* 4px: Spotify's guidelines round cover art at 4px on small screens (10 December 2026). */
   border-radius: 4px;
@@ -4218,20 +4218,17 @@
 }
 
 /* ── Listen along as a guide (roadmap 2) ─────────────────────────────────────
-   The album at the top, at a booklet's size; then, under the player, the
+   The album beside its credits (as on the programme); then, under the player, the
    movement sounding set off under a rule in the accent, as the running order
    marks "now", with its note, what to listen for and the way to
    ask. A passage of the page, not a box: no fill, no shadow, no corners. */
-.listenCover {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin: var(--space-xs) 0 var(--space-sm);
-  /* 4px: Spotify's guidelines round cover art at 4px on small screens (10 December 2026). */
-  border-radius: 4px;
-  object-fit: cover;
-  background: var(--color-surface-2);
-  box-shadow: var(--shadow-sm);
+/* Beside the cover (.album, .cover, shared with the programme's recording card): facts, who plays, Spotify's icon. */
+.listenCredits {
+  min-width: 0;
+}
+
+.listenCredits .listenFacts {
+  margin-top: 0;
 }
 .nowCard {
   margin-top: var(--space-lg);
@@ -4318,17 +4315,6 @@
 }
 
 /* The listening view's cover with the icon beside it, at its foot. */
-.listenCoverRow {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  margin: var(--space-xs) 0 var(--space-sm);
-}
-
-.listenCoverRow .listenCover {
-  margin: 0;
-}
 
 /* Under the album's facts, where the icon reads as their source, not as a stray button (11 December 2026). */
 .albumMark {

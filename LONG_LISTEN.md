@@ -2275,3 +2275,4 @@ mirror (above), built, audited, and fixed after the audit.
     asks for the composer's own shorter version or one named part (naming no work, as the brief never does) (a disc, a side), said in *why this
     recording*, or something else.
 
+- **The cover beside the credits (14 December 2026, the owner's choice).** In Listen along the album's cover no longer opens the page above the composer: it sits beside the facts and performers, with Spotify's icon under them, as on the programme's recording card (the same `.album`/`.cover` rule). The page opens on the title. Both covers are 80px (92px and 96px before). Both rooms, not in *Just the music*.
