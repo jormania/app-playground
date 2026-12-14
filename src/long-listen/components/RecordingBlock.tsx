@@ -13,6 +13,7 @@ import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
 import { SpotifyMark } from './SpotifyMark'
+import { AlbumCover } from './AlbumCover'
 import { albumFacts } from './Credits'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
@@ -171,12 +172,15 @@ export function RecordingBlock({
 
       {shown && (
         <div className={s.album}>
-          {shown.imageUrl ? <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={80} height={80} /> : null}
+          {/* The cover opens the work in Spotify, with its small hint under it (components/AlbumCover.tsx). */}
+          {shown.imageUrl
+            ? <AlbumCover imageUrl={shown.imageUrl} alt="" albumId={shown.albumId} open={sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined} />
+            : null}
           <div className={s.albumText}>
             <div className={s.albumName}>{shown.albumName}</div>
             <div>{albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shown.phonographic)}</div>
-            {/* Spotify's icon under the album's facts, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
-            <SpotifyMark albumId={shown.albumId} className={s.albumMark} />
+            {/* No cover: Spotify's icon under the album's facts, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
+            {!shown.imageUrl && <SpotifyMark albumId={shown.albumId} className={s.albumMark} />}
           </div>
         </div>
       )}
@@ -189,6 +193,7 @@ export function RecordingBlock({
           playback={playback}
           onStarted={() => onOpened?.('play-started')}
           onOpened={() => onOpened?.('opened')}
+          openAlt={!shown?.imageUrl}
         />
       ) : near || recording?.verification === 'not-found' ? null : (
         // Not found: no search by hand either. Spotify was searched more thoroughly than a person would,

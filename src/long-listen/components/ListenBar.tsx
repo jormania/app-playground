@@ -14,13 +14,15 @@ const icon = { size: 15, fill: 'currentColor', strokeWidth: 0, 'aria-hidden': tr
  * from this moment, and the work is armed so it is stopped at its last
  * movement rather than running on into the rest of the album.
  */
-export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, className, children }: {
+export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, className, children, label }: {
   trackIds: string[]
   durationMs?: number
   durationsMs?: number[]
   onOpened?: () => void
   className?: string
   children?: React.ReactNode
+  /** The link's name when its content doesn't say it (the album's cover). */
+  label?: string
 }) {
   function opened() {
     if (trackIds.length === 1) assumeStart(trackIds, durationMs)
@@ -28,7 +30,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
     onOpened?.()
   }
   return (
-    <a className={className ?? s.listenAlt} href={openUrl('track', trackIds[0])} target="_blank" rel="noopener noreferrer" onClick={opened}>
+    <a className={className ?? s.listenAlt} href={openUrl('track', trackIds[0])} target="_blank" rel="noopener noreferrer" onClick={opened} aria-label={label} title={label}>
       {children ?? <>open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" /></>}
     </a>
   )
@@ -41,7 +43,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
  * and a line beneath says where it's playing. Opening Spotify is the quieter
  * alternative — the main action without a Spotify connection.
  */
-export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps }: {
+export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true }: {
   /** The work's tracks, one per movement. */
   trackIds: string[]
   durationsMs?: number[]
@@ -53,6 +55,8 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
   className?: string
   /** Previous and next movement either side of Pause (the listening view only): given the control, returns the row. */
   steps?: (control: React.ReactNode) => React.ReactNode
+  /** False where the album's cover beside it already opens the work in Spotify (components/AlbumCover.tsx). */
+  openAlt?: boolean
 }) {
   const { spotify } = useServices()
   const p = playback
@@ -88,9 +92,11 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
               )
               return steps ? steps(control) : control
             })()}
-            <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
-              or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
-            </OpenInSpotify>
+            {openAlt && (
+              <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
+                or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
+              </OpenInSpotify>
+            )}
           </>
         ) : (
           <OpenInSpotify className={s.playButton} trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
