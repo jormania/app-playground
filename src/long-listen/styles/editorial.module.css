@@ -4310,7 +4310,7 @@
   margin-top: var(--space-xs);
 }
 
-/* The cover and, under it, Spotify's icon with an arrow out: the hint that the cover opens Spotify
+/* The cover and, under it, Spotify's icon: the hint that the cover opens Spotify
    (components/AlbumCover.tsx). Nothing over the artwork. */
 .coverColumn {
   display: flex;
