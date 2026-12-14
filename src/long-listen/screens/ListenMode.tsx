@@ -362,20 +362,27 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         // Focus: only the music, for the phone on the armrest. Remembered on this device.
         aside={<button type="button" className={`${s.textButton} ${s.quietButton} ${focus ? s.focusOn : ''}`} aria-pressed={focus} onClick={toggleFocus} title={focus ? 'Back to the notes, questions and everything else' : 'Only the music: the movements and what to listen for; while it plays, the movement sounding'}>{focus ? 'Show everything' : 'Just the music'}</button>}
       />
-      {/* The album at the top, as a programme booklet shows its cover (roadmap 2); not in Just the music. */}
-      {/* With Spotify's icon, linking back to the album (Developer Policy II.4; components/SpotifyMark.tsx). */}
-      {sp?.imageUrl && !focus && (
-        <div className={s.listenCoverRow}>
-          <img className={s.listenCover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={96} height={96} />
-          {/* Spotify's icon under the cover, nothing else (11 December 2026). */}
-          <SpotifyMark albumId={sp.albumId} className={s.albumMark} />
-        </div>
-      )}
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop}`}><ComposerLink name={item.proposed.composer} /></p>
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
-      {facts && <p className={s.listenFacts}>{facts}</p>}
-      {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+      {/* The cover beside the credits, as a sleeve beside its notes, the same as the programme's recording card
+          (14 December 2026, the owner's choice): the page opens on the title. Not in Just the music. With Spotify's
+          icon under the credits, linking back to the album (Developer Policy II.4; components/SpotifyMark.tsx). */}
+      {sp?.imageUrl && !focus ? (
+        <div className={s.album}>
+          <img className={s.cover} src={sp.imageUrl} alt={`The album: ${sp.albumName}`} width={80} height={80} />
+          <div className={s.listenCredits}>
+            {facts && <p className={s.listenFacts}>{facts}</p>}
+            {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+            <SpotifyMark albumId={sp.albumId} className={s.albumMark} />
+          </div>
+        </div>
+      ) : (
+        <>
+          {facts && <p className={s.listenFacts}>{facts}</p>}
+          {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+        </>
+      )}
       {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
       {insteadLine(data.instead) && !focus && <p className={s.note}>{insteadLine(data.instead)}</p>}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}
