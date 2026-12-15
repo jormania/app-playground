@@ -61,7 +61,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
   const { spotify } = useServices()
   const p = playback
   const movements = trackIds.length
-  const line = playbackLine(p, movements)
+  const line = playbackLine(p)
 
   // A single-track work started from here is watched from this moment, wherever it then plays.
   const assume = () => { if (movements === 1) assumeStart(trackIds, durationMs) }
@@ -92,6 +92,10 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
               )
               return steps ? steps(control) : control
             })()}
+            {/* Where it plays, to the right of Pause on the same row (15 December 2026). */}
+            <span className={s.playbackLine} role="status" aria-live="polite">
+              {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
+            </span>
             {openAlt && (
               <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
                 or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
@@ -104,16 +108,13 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
           </OpenInSpotify>
         )}
       </div>
-      <p className={s.playbackLine} role="status" aria-live="polite">
-        {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
-        {!line && p.left && spotify.connected && (
-          <>
-            <span className={s.pausedDot} aria-hidden="true" />
-            Left at {movements > 1 ? `movement ${p.left.index + 1} of ${movements}, ` : ''}{clock(p.left.progressMs)} ·{' '}
-            <button type="button" className={`${s.textButton} ${s.inlineButton}`} onClick={() => void play()} disabled={p.busy}>start from the beginning</button>
-          </>
-        )}
-      </p>
+      {!line && p.left && spotify.connected && (
+        <p className={`${s.playbackLine} ${s.leftLine}`}>
+          <span className={s.pausedDot} aria-hidden="true" />
+          Left at {movements > 1 ? `movement ${p.left.index + 1} of ${movements}, ` : ''}{clock(p.left.progressMs)} ·{' '}
+          <button type="button" className={`${s.textButton} ${s.inlineButton}`} onClick={() => void play()} disabled={p.busy}>start from the beginning</button>
+        </p>
+      )}
       {p.cantFollow && <p className={s.note}>Reconnect Spotify in Settings so the app can follow what’s playing.</p>}
       {p.noDevice && <DeviceChoice playback={p} />}
     </>

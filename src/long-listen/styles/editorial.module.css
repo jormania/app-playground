@@ -1033,17 +1033,23 @@
 
 /* Where it's playing, under the listen bar: a still dot, not a pulse —
    nothing on this line moves between Spotify's readings. */
+/* "Playing on LG TV", beside Pause on the player's row; "Left at …" on its own line under it. */
 .playbackLine {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  margin: var(--space-2xs) 0 0;
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
 
 .playbackLine:empty {
-  margin: 0;
+  display: none;
+}
+
+.leftLine {
+  display: flex;
+  margin-top: var(--space-2xs);
 }
 
 .playingDot,
