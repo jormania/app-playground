@@ -87,7 +87,8 @@ export function Credits({ r, className, after, empty, programme }: { r: Performe
   return (
     <p className={className ? `${s.credits} ${className}` : s.credits}>
       {rows.map(([role, name], i) => (
-        <span key={i} className={s.creditItem}><span className={s.creditRole}>{role}</span> <PerformerName name={name} /></span>
+        // A conductor goes unmarked (15 December 2026, the owner's call): "Neville Marriner", not "conductor Neville Marriner".
+        <span key={i} className={s.creditItem}>{role !== 'conductor' && <><span className={s.creditRole}>{role}</span> </>}<PerformerName name={name} /></span>
       ))}
       {!rows.length && empty && <span>{empty}</span>}
       {after && <span className={s.creditAfter}>{after}</span>}
@@ -98,8 +99,8 @@ export function Credits({ r, className, after, empty, programme }: { r: Performe
 /**
  * The performers as a printed programme sets them: one to a line, name first
  * and the role after it in italic — soloists, then the orchestra or ensemble,
- * then the conductor ("Pierre Boulez *conductor*"). An orchestra needs no role
- * word; it is one. For the two pages that are programmes — a week's works and
+ * then the conductor, unmarked ("Pierre Boulez"). An orchestra needs no role
+ * word, and nor does a conductor (15 December 2026). For the two pages that are programmes — a week's works and
  * a concert — while lists elsewhere keep the compact line above.
  */
 export function programmeCreditRows(r: Performers): [name: string, role: string][] {
@@ -109,7 +110,8 @@ export function programmeCreditRows(r: Performers): [name: string, role: string]
     ...r.soloists.map((x): [string, string] => [x.name, x.name === directs ? `${x.instrument ? `${x.instrument} and ` : ''}director` : x.instrument ?? 'soloist']),
     ...(r.orchestra ? [[r.orchestra, ''] as [string, string]] : []),
     ...(ensembleOf(r) ? [[ensembleOf(r), ''] as [string, string]] : []),
-    ...(r.conductor && !directs ? [[r.conductor, 'conductor'] as [string, string]] : []),
+    // The conductor last and unmarked (15 December 2026, the owner's call): the listener knows who conducts.
+    ...(r.conductor && !directs ? [[r.conductor, ''] as [string, string]] : []),
   ]
 }
 
