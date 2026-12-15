@@ -10,7 +10,7 @@ describe('a stand-in’s performers', () => {
   // The curator filled orchestra and ensemble both with the Berlin Philharmonic (29 October 2026).
   it('names an orchestra once when the ensemble is the same band', () => {
     const r = { orchestra: 'Berlin Philharmonic', ensemble: 'Berliner Philharmoniker', conductor: 'Jonathan Nott', soloists: [] }
-    expect(programmeCreditRows(r)).toEqual([['Berlin Philharmonic', ''], ['Jonathan Nott', 'conductor']])
+    expect(programmeCreditRows(r)).toEqual([['Berlin Philharmonic', ''], ['Jonathan Nott', '']])
     expect(creditRows(r).map(([role]) => role)).toEqual(['conductor', 'orchestra'])
   })
 

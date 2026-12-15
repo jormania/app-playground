@@ -342,11 +342,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const cardMovement = cardIndex !== null ? titled[cardIndex] : undefined
   // What a question is asked about: ask() sends the movement only while Spotify is on it, so the name follows that.
   const askLabel = titled.length > 1 && nowIndex !== null && titled[nowIndex] ? 'Ask about this movement' : 'Ask about this work'
-  const toAsk = () => {
-    const field = document.getElementById('ask')
-    field?.scrollIntoView({ behavior: scrollMotion(), block: 'center' })
-    field?.focus({ preventScroll: true })
-  }
 
   // A movement can be started from the list: the place in the music, by its name.
   // Not the movement already sounding (or paused on): the row is a wide target, and a brush along it on an
@@ -440,9 +435,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
               {pointsAt(cardIndex).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
             </ul>
           )}
-          {focus
-            ? <ThenLine next={titled[cardIndex + 1]} nextLength={movementLength(sp?.trackDurationsMs, cardIndex + 1)} leftMs={live && live.index === cardIndex ? live.durationMs - live.progressMs : undefined} />
-            : curatorReady && nowIndex === cardIndex && <p className={s.nowCardAsk}><button type="button" className={s.textButton} onClick={toAsk}>Ask about this movement<span aria-hidden="true"> ↓</span></button></p>}
+          {/* No "Ask about this movement ↓" here: the box of that name is below the movements, a scroll away (15 December 2026). */}
+          {focus && <ThenLine next={titled[cardIndex + 1]} nextLength={movementLength(sp?.trackDurationsMs, cardIndex + 1)} leftMs={live && live.index === cardIndex ? live.durationMs - live.progressMs : undefined} />}
         </section>
       )}
 
@@ -535,7 +529,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {!focus && (<>
       {/* One box, named for what goes with the question: the movement while one is sounding (or paused on), else
-          the work — so the block's "Ask about this movement ↓" lands on a box of the same name (2026-12-03). */}
+          the work (2026-12-03). */}
       <section className={s.companion} aria-label={askLabel}>
         <p className={s.label}>{askLabel}</p>
         {/* Every answer folds to its question, oldest first. A new one opens the first time it is shown, and

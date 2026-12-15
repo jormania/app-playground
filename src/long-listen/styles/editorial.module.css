@@ -4281,10 +4281,7 @@
 .nowCard .thenLine {
   margin-left: 0;
 }
-.nowCardAsk {
-  margin: var(--space-2xs) 0 0;
-}
-.nowCardAsk .textButton { min-height: 44px; }
+
 /* Previous · Pause · next, at 200% zoom on a phone: the next button takes the line below rather than the page's edge. */
 .moveSteps {
   flex-wrap: wrap;
