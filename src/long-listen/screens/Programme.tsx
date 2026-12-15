@@ -1,9 +1,9 @@
 import { scrollMotion } from '../app/motion'
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
 import { Gloss } from '../components/Gloss'
-import { Check, Headphones } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type {
   Comparison, Explanation, Feedback, ListeningEvent, Programme, ProgrammeItem, ProgrammeOption, Recording, Resource, Theme, ThemeExploration, WeekRecord, Work,
 } from '../domain/types'
@@ -747,15 +747,9 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
   // Only once there is a recording to follow (28 November 2026): beside "isn't on Spotify" it promised a listening
   // with nothing to play. Without Spotify connected at all it stays, for the notes and questions alone.
   const playable = Boolean(playableOf(b, item))
-  const listenAlong = spotify.connected && !playable ? null : (
-    <div className={s.listenAlongRow}>
-      <a className={s.listenAlong} href={href({ name: 'listen', programmeId: pid, itemId: item.id })}>
-        <Headphones size={16} strokeWidth={1.8} aria-hidden="true" />Listen along<span aria-hidden="true">→</span>
-      </a>
-      {/* What it can follow depends on a recording Spotify has confirmed: without one, the notes and questions still work. */}
-      <span className={s.listenAlongNote}>{playable ? 'notes as it plays' : 'notes to read alongside'}</span>
-    </div>
-  )
+  // Beside Play as twin pills, for the curator's recording and a stand-in alike (15 December 2026: the stand-in's
+  // sat on a row of its own under a narrow Play).
+  const listenAlong = spotify.connected && !playable ? undefined : { href: href({ name: 'listen', programmeId: pid, itemId: item.id }), playable }
 
   return (
     <div className={s.item} id={workAnchor(item.id)}>
@@ -798,10 +792,10 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
         onFindAlternative={comparison?.standIn || comparing ? undefined : () => void compare(true)}
         standInBelow={Boolean(standIn)}
         durationAbove={Boolean(duration) && Boolean(isConfirmed(recording))}
-        listenAlong={!standInShown && listenAlong ? { href: href({ name: 'listen', programmeId: pid, itemId: item.id }), playable } : undefined}
+        listenAlong={standInShown && standIn?.perspectives[1] ? undefined : listenAlong}
       />
       {(comparing || lookingNow) && missing && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
-      {standInShown && standIn && <StandInView c={standIn} b={b}>{listenAlong}</StandInView>}
+      {standInShown && standIn && <StandInView c={standIn} b={b} listenAlong={listenAlong} />}
       {/* Read once: open the first time, then one line that still says who and why. */}
       {/* About the curator's recording: while a stand-in plays in its place, the stand-in's own framing speaks instead. */}
       {item.whyThisRecording && !standInShown && (
@@ -1031,10 +1025,10 @@ function AlsoThisWeek({ extensions, members, current, isCurrent, timeZone }: { e
  * curator's original choice stays above it, as written; this is the one to
  * press play on, chosen from Spotify's own list of recordings of the work.
  */
-function StandInView({ c, b, children }: { c: Comparison; b: Bundle; children?: ReactNode }) {
+function StandInView({ c, b, listenAlong }: { c: Comparison; b: Bundle; listenAlong?: { href: string; playable: boolean } }) {
   const { journey, bump, say } = useServices()
   const pv = c.perspectives[1]
-  if (!pv) return <>{children}</>
+  if (!pv) return null
   return (
     <div className={`${s.block} ${s.standInBlock}`}>
       <RecordingBlock
@@ -1042,9 +1036,9 @@ function StandInView({ c, b, children }: { c: Comparison; b: Bundle; children?: 
         proposed={pv.proposed}
         recording={b.recordings.get(pv.recordingId)}
         character={pv.character}
+        listenAlong={listenAlong}
         onOpened={(how) => { void journey.markListening({ recordingId: pv.recordingId, workId: c.workId }, how, b.programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }}
       />
-      {children}
       {/* Its line, about this recording alone. An older stand-in's framing compared it with the curator's,
           "the two recordings", while only one plays: it shows none (13 November 2026). */}
       {c.standInNote && <p className={`${s.quiet} ${s.flush}`}>{c.standInNote}</p>}

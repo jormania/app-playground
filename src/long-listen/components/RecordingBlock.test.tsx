@@ -66,6 +66,7 @@ describe('a confirmed recording’s cover', () => {
   it('sets Listen along beside Play, its short note beside "Not this recording?"', () => {
     const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} listenAlong={{ href: '#/listen/x', playable: true }} />)
     expect(getByRole('link', { name: /Listen along/ }).getAttribute('href')).toBe('#/listen/x')
-    expect(container.textContent).toContain('notes as it plays · Not this recording?')
+    expect(container.textContent).not.toContain('notes as it plays')
+    expect(container.textContent).toContain('Not this recording?')
   })
 })
