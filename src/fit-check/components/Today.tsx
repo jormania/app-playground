@@ -4,7 +4,7 @@ import {
   Sun, CloudSun, Cloud, CloudFog, CloudRain, Snowflake, CloudLightning,
 } from 'lucide-react'
 import type { CurrentWeather } from '../../shared/weather.ts'
-import { Button } from '../../ds'
+import { Button, ChoiceChips } from '../../ds'
 import {
   recommend, alternativesFor, swapPiece, outfitKey, weatherKey,
   type OutfitSuggestion, type RecommendContext,
@@ -149,26 +149,15 @@ export default function Today({
 
       <section className="fc-mood">
         <h2 className="fc-mood-question" id="fc-mood-question">How do you want to feel today?</h2>
-        {/* radiogroup, not a bare div: `role="radio"` children outside one are
-            invalid ARIA, and a screen reader announces them as loose buttons
-            with no sense of the set they belong to. */}
-        <div className="fc-chips fc-mood-chips" role="radiogroup" aria-labelledby="fc-mood-question">
-          {MOODS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              className="fc-chip"
-              role="radio"
-              aria-checked={mood === m}
-              data-selected={mood === m}
-              // Tapping the chosen mood clears it, so "no particular mood" is
-              // reachable without a seventh chip saying so.
-              onClick={() => onMoodChange(mood === m ? null : m)}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
+        {/* Tapping the chosen mood clears it, so "no particular mood" is
+            reachable without a seventh chip saying so. */}
+        <ChoiceChips
+          mode="one"
+          label="How do you want to feel today?"
+          options={MOODS.map((m) => ({ value: m, label: m }))}
+          value={mood ?? ''}
+          onChange={(m) => onMoodChange(mood === m ? null : (m as Mood))}
+        />
       </section>
 
       {/* What today already knows. Suggestions she has answered are no longer

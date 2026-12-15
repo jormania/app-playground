@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Loader2, Mic, MicOff, RotateCcw, Sparkles } from 'lucide-react'
-import { Button, Field, IconButton } from '../../ds'
+import { Button, ChoiceChips, Field, IconButton } from '../../ds'
 import { resizePhoto, isImageFile, photoFilename } from '../../shared/photo.ts'
 import { makeThumb } from '../lib/lqip.ts'
 import { putPhoto } from '../lib/imageCache.ts'
@@ -270,26 +270,13 @@ export default function AddGarment({ config, wardrobes, lastWardrobeIds, onAdded
               <p className="fc-settings-hint">
                 Where does it live? Pick more than one if it travels.
               </p>
-              <div className="fc-chips">
-                {choices.map((w) => {
-                  const on = wardrobeIds.includes(w.id)
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      className="fc-chip"
-                      role="checkbox"
-                      aria-checked={on}
-                      data-selected={on}
-                      onClick={() => setWardrobeIds((prev) =>
-                        on ? prev.filter((id) => id !== w.id) : [...prev, w.id],
-                      )}
-                    >
-                      {w.name}
-                    </button>
-                  )
-                })}
-              </div>
+              <ChoiceChips
+                mode="many"
+                label="Wardrobes"
+                options={choices.map((w) => ({ value: w.id, label: w.name }))}
+                value={wardrobeIds}
+                onChange={setWardrobeIds}
+              />
               {wardrobeIds.length === 0 && (
                 <p className="fc-settings-hint" style={{ marginTop: 8 }}>
                   It won't belong to a wardrobe — you can file it later.

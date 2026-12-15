@@ -2,6 +2,7 @@ import {
   CATEGORIES, COLOURS, STYLES, WARMTHS,
   type Category, type Colour, type Style, type Warmth,
 } from '../lib/vocabulary.ts'
+import { ChoiceChips } from '../../ds'
 import type { SuggestedTags } from '../lib/tagging.ts'
 
 /**
@@ -29,62 +30,50 @@ export default function TagEditor({
     onChange({ ...tags, [key]: tags[key] === value ? null : value })
   }
 
-  function multi(key: 'colours' | 'styles', value: string) {
-    const current = tags[key] as string[]
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value]
-    onChange({ ...tags, [key]: next })
-  }
-
   return (
     <>
       <TagRow label="What kind of thing is it?" colour="pink">
-        {CATEGORIES.map((c) => (
-          <Chip
-            key={c}
-            label={c}
-            selected={tags.category === c}
-            disabled={disabled}
-            onClick={() => single<Category>('category', c)}
-          />
-        ))}
+        <ChoiceChips
+          mode="one"
+          label="What kind of thing is it?"
+          options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+          value={tags.category ?? ''}
+          disabled={disabled}
+          onChange={(c) => single<Category>('category', c as Category)}
+        />
       </TagRow>
 
       <TagRow label="How warm is it?" colour="orange">
-        {WARMTHS.map((w) => (
-          <Chip
-            key={w}
-            label={w}
-            selected={tags.warmth === w}
-            disabled={disabled}
-            onClick={() => single<Warmth>('warmth', w)}
-          />
-        ))}
+        <ChoiceChips
+          mode="one"
+          label="How warm is it?"
+          options={WARMTHS.map((w) => ({ value: w, label: w }))}
+          value={tags.warmth ?? ''}
+          disabled={disabled}
+          onChange={(w) => single<Warmth>('warmth', w as Warmth)}
+        />
       </TagRow>
 
       <TagRow label="Colours" colour="blue">
-        {COLOURS.map((c) => (
-          <Chip
-            key={c}
-            label={c}
-            selected={tags.colours.includes(c as Colour)}
-            disabled={disabled}
-            onClick={() => multi('colours', c)}
-          />
-        ))}
+        <ChoiceChips
+          mode="many"
+          label="Colours"
+          options={COLOURS.map((c) => ({ value: c, label: c }))}
+          value={tags.colours}
+          disabled={disabled}
+          onChange={(next) => onChange({ ...tags, colours: next as Colour[] })}
+        />
       </TagRow>
 
       <TagRow label="When would you wear it?" colour="emerald">
-        {STYLES.map((s) => (
-          <Chip
-            key={s}
-            label={s}
-            selected={tags.styles.includes(s as Style)}
-            disabled={disabled}
-            onClick={() => multi('styles', s)}
-          />
-        ))}
+        <ChoiceChips
+          mode="many"
+          label="When would you wear it?"
+          options={STYLES.map((s) => ({ value: s, label: s }))}
+          value={tags.styles}
+          disabled={disabled}
+          onChange={(next) => onChange({ ...tags, styles: next as Style[] })}
+        />
       </TagRow>
     </>
   )
@@ -94,30 +83,7 @@ function TagRow({ label, colour, children }: { label: string; colour?: string; c
   return (
     <section className="fc-tag-row">
       <h3 className="fc-modal-heading" data-colour={colour}>{label}</h3>
-      <div className="fc-chips">{children}</div>
+      {children}
     </section>
-  )
-}
-
-function Chip({
-  label, selected, disabled, onClick,
-}: {
-  label: string
-  selected: boolean
-  disabled?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className="fc-chip"
-      role="checkbox"
-      aria-checked={selected}
-      data-selected={selected}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
   )
 }
