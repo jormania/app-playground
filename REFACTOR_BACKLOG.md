@@ -105,6 +105,13 @@ showcase entry rather than keep a local copy. Screenshots before and after.
 
 **Done so far:** InFlow (2026-12-13): the import review's "Show" filter and the entry form's "Usual amounts" are now `ChoiceChips` under a `ChoiceGroup` heading. Its other `.chip` buttons are one-shot actions (copy a reminder, Add, Clear, Got it, remove-a-filter), not choices, so they stay. **Mat Days (2026-12-14)**: `ChipGroup` in `components/ui.tsx` (Explore's filter sheet, the session editor, Settings → Your practice, Surprise Me) is now a `ChoiceGroup` heading over a `many`-mode `ChoiceChips`; its numeric options (intensity, rating) map to strings and back, and every chip keeps its button role and `aria-pressed`. `Chip` stays for the Discover shortcuts (one-shot actions) and the Good-for sheet, whose sage/lavender tone per option ChoiceChips has no way to carry; the DS component is not extended for it today. **Fit Check (2026-12-15)**: Today's mood row (tap the chosen mood to clear it, kept), the tag editor's four rows and both wardrobe pickers (add garment, garment details) are `ChoiceChips`; `many` rows are now `aria-pressed` buttons rather than `role=checkbox`. The wardrobe filter keeps its own `.fc-chip` row: it is a single non-wrapping, horizontally scrolling line, which ChoiceChips (it wraps) would change. The mood chips lose their larger size. **Next: Loom.**
 
+## R-065 — `FormError`, `FormField` and `SelectField` have no test, and `SelectField` has eight importers · `modernise` · `open`
+
+Split out of R-033 on 2026-12-15. **Impact:** none visible; coverage under the DS form primitives.
+Files: `src/ds/components/FormError.tsx`, `FormField.tsx`, `SelectField.tsx`. Pin: label wiring to the control,
+the error text shown with `role="alert"` (or as the component does), and `onChange` passing the chosen value.
+House style: `src/ds/components/Dialogs.test.tsx`.
+
 ## P-007 — Daily Stoic gives two days the same number when summer time starts, and the second overwrites the first · `qol` · `done 2026-12-09` — **bug**
 
 Approved 2026-12-05 and put at the top.
@@ -2399,7 +2406,9 @@ changes path.
 Check `src/ds/boundary.test.js` still passes unchanged — it enforces the one-way
 DS → new-apps rule and a new export must not give a legacy app a new way in.
 
-## R-033 — The DS confirm/alert dialogs have no test, in five apps that delete things with them · `modernise` · `open`
+## R-033 — The DS confirm/alert dialogs have no test, in five apps that delete things with them · `modernise` · `done 2026-12-15`
+
+**Done 2026-12-15:** `src/ds/components/Dialogs.test.tsx` (11 tests) pins `ConfirmModal` (confirm and cancel each fire only their own callback, Escape cancels, primary by default and danger when asked), `PromptModal` (confirm disabled until the exact phrase; cancel clears the field; always danger) and `AlertModal`. The other three components went to R-065.
 
 **Impact:** none visible. Coverage under the component that asks "are you sure?"
 before something is destroyed.
