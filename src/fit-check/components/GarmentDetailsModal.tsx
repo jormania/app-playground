@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Loader2, MoreVertical, Trash2, Archive, Star } from 'lucide-react'
-import { Modal, ConfirmModal, Button, Field, IconButton } from '../../ds'
+import { Modal, ConfirmModal, Button, ChoiceChips, Field, IconButton } from '../../ds'
 import type { Garment } from '../lib/types.ts'
 import type { Wardrobe } from '../lib/wardrobes.ts'
 import { activeWardrobes } from '../lib/wardrobes.ts'
@@ -257,27 +257,14 @@ export default function GarmentDetailsModal({ garment, config, wardrobes, open, 
       {choices.length > 0 && (
         <section className="fc-settings-group fc-modal-wardrobes">
           <h3 className="fc-modal-heading" data-colour="purple">Wardrobes</h3>
-          <div className="fc-chips">
-            {choices.map((w) => {
-              const on = wardrobeIds.includes(w.id)
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  className="fc-chip"
-                  role="checkbox"
-                  aria-checked={on}
-                  data-selected={on}
-                  onClick={() => setWardrobeIds((prev) =>
-                    on ? prev.filter((id) => id !== w.id) : [...prev, w.id],
-                  )}
-                  disabled={saving}
-                >
-                  {w.name}
-                </button>
-              )
-            })}
-          </div>
+          <ChoiceChips
+            mode="many"
+            label="Wardrobes"
+            options={choices.map((w) => ({ value: w.id, label: w.name }))}
+            value={wardrobeIds}
+            onChange={setWardrobeIds}
+            disabled={saving}
+          />
         </section>
       )}
 
