@@ -39,15 +39,24 @@ describe('a confirmed recording’s cover', () => {
   } as unknown as Recording
   const debussy: ProposedRecording = { composer: 'Claude Debussy', work: 'La mer', conductor: 'Pierre Boulez', orchestra: 'The Cleveland Orchestra', soloists: [] }
 
-  it('opens the work in Spotify, says so under the cover, and is the only way there', () => {
+  it('opens the work in Spotify from the cover and the album’s line beside the names', () => {
     const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} />)
-    const link = getByRole('link', { name: 'Open in Spotify' })
-    expect(link.getAttribute('href')).toContain('t1')
-    expect(link.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
+    // Names beside the sleeve (15 December 2026): the cover and the album's line, "open in" Spotify, are the way there.
+    const cover = getByRole('link', { name: 'Open in Spotify' })
+    expect(cover.getAttribute('href')).toContain('t1')
+    expect(cover.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
+    const line = getByRole('link', { name: /La mer.*open in/ })
+    expect(line.getAttribute('href')).toContain('t1')
     expect(container.textContent).not.toContain('or open in Spotify')
-    // Spotify's icon once, under the cover, not again beside the credits (14 December 2026).
+    // Spotify's icon once.
     expect(container.querySelectorAll('[aria-label="Spotify"]').length).toBe(1)
-    // "open in" before it, in tiny faint words (15 December 2026).
-    expect(link.textContent).toContain('open in')
+    // The names keep their own links, outside Spotify's.
+    expect(getByRole('link', { name: 'Pierre Boulez' }).getAttribute('href')).toContain('performer')
+  })
+
+  it('sets Listen along beside Play, its short note beside "Not this recording?"', () => {
+    const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} listenAlong={{ href: '#/listen/x', playable: true }} />)
+    expect(getByRole('link', { name: /Listen along/ }).getAttribute('href')).toBe('#/listen/x')
+    expect(container.textContent).toContain('notes as it plays · Not this recording?')
   })
 })

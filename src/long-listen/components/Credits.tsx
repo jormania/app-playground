@@ -44,8 +44,22 @@ type Performers = Pick<ProposedRecording, 'conductor' | 'orchestra' | 'ensemble'
  * (29 October 2026). "Berliner Philharmoniker" and "Berlin Philharmonic" are one band.
  */
 function ensembleOf(r: Performers): string | undefined {
-  if (!r.ensemble || !r.orchestra) return r.ensemble
+  if (!r.ensemble || isPerson(r, r.ensemble)) return undefined
+  if (!r.orchestra) return r.ensemble
   return orchestraTokens(r.ensemble).join(' ') === orchestraTokens(r.orchestra).join(' ') ? undefined : r.ensemble
+}
+
+/**
+ * A band that is a person already named: Spotify credits Nils Frahm's *Felt* to "Nils Frahm" as its only
+ * artist, and the page said "Nils Frahm *piano*" then "Nils Frahm" (15 December 2026). Named once.
+ */
+function isPerson(r: Performers, band: string): boolean {
+  const b = fold(band)
+  return r.soloists.some((x) => fold(x.name) === b) || (r.conductor ? fold(r.conductor) === b : false)
+}
+
+function orchestraOf(r: Performers): string | undefined {
+  return r.orchestra && !isPerson(r, r.orchestra) ? r.orchestra : undefined
 }
 
 /**
@@ -68,7 +82,7 @@ export function creditRows(r: Performers): [role: string, name: string][] {
       x.name === directs ? `${x.instrument ? `${x.instrument} and ` : ''}director` : x.instrument ? `${x.instrument} soloist` : 'soloist',
       x.name,
     ]),
-    ...(r.orchestra ? [['orchestra', r.orchestra] as [string, string]] : []),
+    ...(orchestraOf(r) ? [['orchestra', orchestraOf(r)] as [string, string]] : []),
     ...(ensembleOf(r) ? [['ensemble', ensembleOf(r)] as [string, string]] : []),
   ]
 }
@@ -113,7 +127,7 @@ export function programmeCreditRows(r: Performers): [name: string, role: string]
   return [
     // "Trevor Pinnock *harpsichord and director*": one line for one person, as a printed programme sets it.
     ...r.soloists.map((x): [string, string] => [x.name, x.name === directs ? `${x.instrument ? `${x.instrument} and ` : ''}director` : x.instrument ?? 'soloist']),
-    ...(r.orchestra ? [[r.orchestra, ''] as [string, string]] : []),
+    ...(orchestraOf(r) ? [[orchestraOf(r), ''] as [string, string]] : []),
     ...(ensembleOf(r) ? [[ensembleOf(r), ''] as [string, string]] : []),
     ...(r.conductor && !directs ? [[r.conductor, 'conductor'] as [string, string]] : []),
   ]

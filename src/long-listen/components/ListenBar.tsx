@@ -43,7 +43,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
  * and a line beneath says where it's playing. Opening Spotify is the quieter
  * alternative — the main action without a Spotify connection.
  */
-export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true }: {
+export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true, after }: {
   /** The work's tracks, one per movement. */
   trackIds: string[]
   durationsMs?: number[]
@@ -57,6 +57,8 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
   steps?: (control: React.ReactNode) => React.ReactNode
   /** False where the album's cover beside it already opens the work in Spotify (components/AlbumCover.tsx). */
   openAlt?: boolean
+  /** Beside the control, on its row: the programme's Listen along (15 December 2026). */
+  after?: React.ReactNode
 }) {
   const { spotify } = useServices()
   const p = playback
@@ -92,6 +94,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
               )
               return steps ? steps(control) : control
             })()}
+            {after}
             {/* Where it plays, to the right of Pause on the same row (15 December 2026). */}
             <span className={s.playbackLine} role="status" aria-live="polite">
               {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
@@ -103,9 +106,12 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
             )}
           </>
         ) : (
-          <OpenInSpotify className={s.playButton} trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
-            <Play {...icon} />Listen on Spotify
-          </OpenInSpotify>
+          <>
+            <OpenInSpotify className={s.playButton} trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
+              <Play {...icon} />Listen on Spotify
+            </OpenInSpotify>
+            {after}
+          </>
         )}
       </div>
       {!line && p.left && spotify.connected && (
