@@ -233,11 +233,12 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
   }
 }
 
-/** "Playing on Pixel 8 · movement 2 of 4", or "Paused · …". */
-export function playbackLine(p: Playback, movements: number): string {
+/**
+ * "Playing on Pixel 8", or "Paused on …": beside Pause, on its row. Which
+ * movement is not said here (15 December 2026, the owner's trim): the movement
+ * list and Listen along's "Now playing" already show it.
+ */
+export function playbackLine(p: Playback): string {
   if (!p.at) return ''
-  return [
-    p.at.playing ? (p.device ? `Playing on ${p.device}` : 'Playing now') : (p.device ? `Paused on ${p.device}` : 'Paused'),
-    movements > 1 ? `movement ${p.at.index + 1} of ${movements}` : '',
-  ].filter(Boolean).join(' · ')
+  return p.at.playing ? (p.device ? `Playing on ${p.device}` : 'Playing now') : (p.device ? `Paused on ${p.device}` : 'Paused')
 }
