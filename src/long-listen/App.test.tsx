@@ -37,9 +37,8 @@ describe('The Long Listen', () => {
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/p\//), { timeout: 4000 })
     expect(await screen.findByRole('heading', { name: 'La mer' }, { timeout: 4000 })).toBeTruthy()
     // Each performer under their role: never one run-on name.
-    // Performers as a programme prints them: name first, the role after (none for an orchestra or a conductor).
-    expect(document.body.textContent).toContain('Pierre Boulez')
-    expect(document.body.textContent).not.toContain('Pierre Boulez conductor')
+    // Performers as a programme prints them: name first, the role after (none for an orchestra).
+    expect(document.body.textContent).toContain('Pierre Boulez conductor')
     expect(document.body.textContent).toContain('The Cleveland Orchestra')
     expect(screen.getByText('Same work, two perspectives')).toBeTruthy()
 

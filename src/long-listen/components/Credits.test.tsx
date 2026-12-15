@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { albumFacts, creditRows, programmeCreditRows } from './Credits'
+import { PerformerLine, albumFacts, creditRows, programmeCreditRows } from './Credits'
 import { Traits, traitsOf } from './Traits'
 
 afterEach(cleanup)
@@ -10,7 +10,7 @@ describe('a stand-in’s performers', () => {
   // The curator filled orchestra and ensemble both with the Berlin Philharmonic (29 October 2026).
   it('names an orchestra once when the ensemble is the same band', () => {
     const r = { orchestra: 'Berlin Philharmonic', ensemble: 'Berliner Philharmoniker', conductor: 'Jonathan Nott', soloists: [] }
-    expect(programmeCreditRows(r)).toEqual([['Berlin Philharmonic', ''], ['Jonathan Nott', '']])
+    expect(programmeCreditRows(r)).toEqual([['Berlin Philharmonic', ''], ['Jonathan Nott', 'conductor']])
     expect(creditRows(r).map(([role]) => role)).toEqual(['conductor', 'orchestra'])
   })
 
@@ -61,5 +61,17 @@ describe('albumFacts', () => {
   it('keeps the release year when the ℗ line differs or is missing', () => {
     expect(albumFacts(undefined, '1996', '1990 EMI Records Ltd')).toBe('released 1996 · ℗ 1990 EMI Records Ltd')
     expect(albumFacts("c. 30'", '2001', undefined)).toBe("c. 30' · released 2001")
+  })
+})
+
+describe('Listen along’s shorter line', () => {
+  it('names the conductor without the word, while the programme keeps it', () => {
+    const r = { conductor: 'Neville Marriner', orchestra: 'Academy of St Martin in the Fields', soloists: [] }
+    const short = render(<PerformerLine r={r} roles bareConductor />)
+    expect(short.container.textContent).toBe('Academy of St Martin in the Fields · Neville Marriner')
+    cleanup()
+    const full = render(<PerformerLine r={r} roles />)
+    expect(full.container.textContent).toBe('Academy of St Martin in the Fields · Neville Marriner conductor')
+    cleanup()
   })
 })

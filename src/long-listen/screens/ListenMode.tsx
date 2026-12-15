@@ -370,13 +370,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
           <div className={s.listenCredits}>
             {facts && <p className={s.listenFacts}>{facts}</p>}
-            {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+            {performers && <PerformerLine r={credit} roles bareConductor className={s.listenPerformers} />}
           </div>
         </div>
       ) : (
         <>
           {facts && <p className={s.listenFacts}>{facts}</p>}
-          {performers && <PerformerLine r={credit} roles className={s.listenPerformers} />}
+          {performers && <PerformerLine r={credit} roles bareConductor className={s.listenPerformers} />}
         </>
       )}
       {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
