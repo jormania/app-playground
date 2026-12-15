@@ -4,7 +4,8 @@ import { openUrl, searchUrl } from '../spotify/client'
 import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
 import { useServices } from '../app/services'
 import { messageOf } from './common'
-import { ListenBar } from './ListenBar'
+import { ListenBar, OpenInSpotify } from './ListenBar'
+import { Headphones } from 'lucide-react'
 import { usePlayback } from '../app/playback'
 import { Credits, insteadLine, performerLine } from '../components/Credits'
 import { displaySurname } from '../domain/identity'
@@ -13,7 +14,6 @@ import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
 import { SpotifyMark } from './SpotifyMark'
-import { AlbumCover } from './AlbumCover'
 import { albumFacts } from './Credits'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
@@ -33,7 +33,7 @@ export function spotifyQuery(p: ProposedRecording): string {
  * connected is said once by the page, not under every recording.
  */
 export function RecordingBlock({
-  proposed, recording, character, onOpened, onFindAlternative, standInBelow = false, label = 'Recommended recording', durationAbove = false,
+  proposed, recording, character, onOpened, onFindAlternative, standInBelow = false, label = 'Recommended recording', durationAbove = false, listenAlong,
 }: {
   proposed: ProposedRecording
   recording?: Recording
@@ -47,6 +47,8 @@ export function RecordingBlock({
   label?: string | null
   /** The work's heading already prints its length (the programme's item): not said twice. */
   durationAbove?: boolean
+  /** The programme's Listen along: beside Play on its row, its note sharing a line with "Not this recording?". */
+  listenAlong?: { href: string; playable: boolean }
 }) {
   const { spotify, repo, bump, say } = useServices()
   const [busy, setBusy] = useState(false)
@@ -141,11 +143,47 @@ export function RecordingBlock({
     )
   }
 
+  // Who plays what plays: Spotify's credits once a recording is confirmed, the curator's before.
+  const credits = <Credits r={by.credit} className={s.credit} empty="Performers not named" programme />
+  const opens = sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined
+  const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shown.phonographic) : ''
+  // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
+  const doubt = !undo && sp && !sp.confirmedByListener
+    ? <button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Looking again…' : 'Not this recording?'}</button>
+    : null
+  const along = listenAlong && (
+    <a className={`${s.listenAlong} ${s.listenAlongInline}`} href={listenAlong.href}>
+      <Headphones size={16} strokeWidth={1.8} aria-hidden="true" />Listen along<span aria-hidden="true">→</span>
+    </a>
+  )
+
   return (
     <div className={s.recording}>
       {label && <div className={s.label}>{label}</div>}
-      {/* Who plays what plays: Spotify's credits once a recording is confirmed, the curator's before. */}
-      <Credits r={by.credit} className={s.credit} empty="Performers not named" programme />
+      {/* Names beside the sleeve, as a programme sets them (15 December 2026, the owner's choice): the cover, and
+          under the names the album's line with "open in" Spotify, are one way into Spotify; the names keep their
+          own links to the performers' pages. Nothing over the artwork (Spotify's guidelines). */}
+      {shown ? (
+        <div className={s.sleeve}>
+          {shown.imageUrl && (opens
+            ? <OpenInSpotify className={s.coverLink} {...opens} label="Open in Spotify"><img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={80} height={80} /></OpenInSpotify>
+            : <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={80} height={80} />)}
+          <div className={s.sleeveText}>
+            {credits}
+            {opens ? (
+              <OpenInSpotify className={s.sleeveAlbum} {...opens}>
+                <span>{shown.albumName}{facts && ` · ${facts}`}</span>
+                <span className={s.sleeveOpen}><span className={s.coverHintWords}>open in</span><SpotifyMark /></span>
+              </OpenInSpotify>
+            ) : (
+              <div className={s.sleeveAlbum}>
+                <span>{shown.albumName}{facts && ` · ${facts}`}</span>
+                <span className={s.sleeveOpen}><SpotifyMark albumId={shown.albumId} /></span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : credits}
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
       <ConfirmModal
         isOpen={asking}
@@ -162,28 +200,11 @@ export function RecordingBlock({
           Set aside the recording on <em>{undo.album}</em>.{' '}
           <button className={`${s.textButton} ${s.inlineButton}`} onClick={() => void takeBack()} disabled={busy}>Undo</button>
         </p>
-      ) : sp && !sp.confirmedByListener ? (
+      ) : doubt && !along ? (
         // Even a strong match can be the same performers in another decade.
-        <p className={`${s.note} ${s.flush}`}>
-          <button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Looking again…' : 'Not this recording?'}</button>
-        </p>
+        <p className={`${s.note} ${s.flush}`}>{doubt}</p>
       ) : null}
-      <Traits label="The playing" words={character ?? recording?.character} />
-
-      {shown && (
-        <div className={s.album}>
-          {/* The cover opens the work in Spotify, with its small hint under it (components/AlbumCover.tsx). */}
-          {shown.imageUrl
-            ? <AlbumCover imageUrl={shown.imageUrl} alt="" albumId={shown.albumId} open={sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined} />
-            : null}
-          <div className={s.albumText}>
-            <div className={s.albumName}>{shown.albumName}</div>
-            <div>{albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shown.phonographic)}</div>
-            {/* No cover: Spotify's icon under the album's facts, linking back (Developer Policy II.4; components/SpotifyMark.tsx). */}
-            {!shown.imageUrl && <SpotifyMark albumId={shown.albumId} className={s.albumMark} />}
-          </div>
-        </div>
-      )}
+      <Traits label="The playing" words={character ?? recording?.character} plain />
 
       {sp ? (
         <ListenBar
@@ -193,7 +214,8 @@ export function RecordingBlock({
           playback={playback}
           onStarted={() => onOpened?.('play-started')}
           onOpened={() => onOpened?.('opened')}
-          openAlt={!shown?.imageUrl}
+          openAlt={false}
+          after={along}
         />
       ) : near || recording?.verification === 'not-found' ? null : (
         // Not found: no search by hand either. Spotify was searched more thoroughly than a person would,
@@ -206,6 +228,15 @@ export function RecordingBlock({
             <a className={s.searchLink} href={searchUrl(query)} target="_blank" rel="noopener noreferrer">Look for it on Spotify ↗</a>
           )}
         </div>
+      )}
+
+      {along && !sp && <div className={s.listenBar}>{along}</div>}
+      {listenAlong && (
+        // Said in a few words, so that "Not this recording?" fits beside it on a phone (15 December 2026).
+        <p className={s.alongNote}>
+          {listenAlong.playable ? 'notes as it plays' : 'notes to read alongside'}
+          {doubt && <> · {doubt}</>}
+        </p>
       )}
 
       {near && (

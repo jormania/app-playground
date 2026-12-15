@@ -4462,3 +4462,78 @@
   vertical-align: -0.02em;
   color: var(--color-accent);
 }
+
+/* Names beside the sleeve (15 December 2026, the owner's choice B): the cover, then who plays and, under
+   them, the album's line with "open in" Spotify. The cover and the album's lines open the work in Spotify;
+   the names keep their links to the performers' pages. */
+.sleeve {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  margin-top: var(--space-2xs);
+}
+
+.sleeve .coverLink {
+  flex: none;
+  line-height: 0;
+}
+
+.sleeveText {
+  min-width: 0;
+  flex: 1;
+}
+
+.sleeveText .credit {
+  margin-top: 0;
+}
+
+.sleeveAlbum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3xs);
+  margin-top: var(--space-3xs);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--color-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.sleeveAlbum:hover > span:first-child {
+  color: var(--color-ink);
+}
+
+a.sleeveAlbum:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.sleeveOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 0;
+}
+
+/* Listen along on Play's row, taking what is left of it. */
+.listenAlongInline {
+  flex: 1 1 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+/* Listen along's note, short, with "Not this recording?" beside it on one line. */
+.alongNote {
+  margin: var(--space-2xs) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  font-style: italic;
+  color: var(--color-faint);
+}
+
+.alongNote .textButton {
+  font-size: inherit;
+  min-height: 0;
+}

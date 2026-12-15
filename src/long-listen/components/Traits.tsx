@@ -6,9 +6,18 @@ import s from '../styles/editorial.module.css'
  * on one labelled row, never a loose italic line whose purpose has to be guessed.
  * Accepts a list or the curator's comma-separated phrase.
  */
-export function Traits({ label, words, className }: { label: string; words: string[] | string | undefined; className?: string }) {
+export function Traits({ label, words, className, plain = false }: { label: string; words: string[] | string | undefined; className?: string; plain?: boolean }) {
   const { tags, prose } = traitsOf(words)
   if (!tags.length && !prose) return null
+  // One italic line after the label, no tags: the programme's recording block (15 December 2026).
+  if (plain) {
+    return (
+      <p className={className ? `${s.traits} ${className}` : s.traits}>
+        <span className={s.traitsLabel}>{label}</span>
+        <em className={s.traitsProse}>{tags.length ? tags.join(', ') : prose}</em>
+      </p>
+    )
+  }
   return (
     <p className={className ? `${s.traits} ${className}` : s.traits}>
       <span className={s.traitsLabel}>{label}</span>

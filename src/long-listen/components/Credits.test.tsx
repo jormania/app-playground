@@ -75,3 +75,11 @@ describe('Listen along’s shorter line', () => {
     cleanup()
   })
 })
+
+describe('a performer who is also the band', () => {
+  it('is named once', () => {
+    const frahm = { orchestra: 'Nils Frahm', soloists: [{ name: 'Nils Frahm', instrument: 'piano' }] }
+    expect(programmeCreditRows(frahm)).toEqual([['Nils Frahm', 'piano']])
+    expect(creditRows({ ...frahm, ensemble: 'Nils Frahm', orchestra: undefined })).toEqual([['piano soloist', 'Nils Frahm']])
+  })
+})

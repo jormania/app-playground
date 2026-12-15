@@ -753,7 +753,7 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
         <Headphones size={16} strokeWidth={1.8} aria-hidden="true" />Listen along<span aria-hidden="true">→</span>
       </a>
       {/* What it can follow depends on a recording Spotify has confirmed: without one, the notes and questions still work. */}
-      <span className={s.listenAlongNote}>{playable ? 'the movements, notes and questions as it plays' : 'notes and questions to read alongside'}</span>
+      <span className={s.listenAlongNote}>{playable ? 'notes as it plays' : 'notes to read alongside'}</span>
     </div>
   )
 
@@ -798,10 +798,10 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
         onFindAlternative={comparison?.standIn || comparing ? undefined : () => void compare(true)}
         standInBelow={Boolean(standIn)}
         durationAbove={Boolean(duration) && Boolean(isConfirmed(recording))}
+        listenAlong={!standInShown && listenAlong ? { href: href({ name: 'listen', programmeId: pid, itemId: item.id }), playable } : undefined}
       />
       {(comparing || lookingNow) && missing && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
       {standInShown && standIn && <StandInView c={standIn} b={b}>{listenAlong}</StandInView>}
-      {!standInShown && listenAlong}
       {/* Read once: open the first time, then one line that still says who and why. */}
       {/* About the curator's recording: while a stand-in plays in its place, the stand-in's own framing speaks instead. */}
       {item.whyThisRecording && !standInShown && (
