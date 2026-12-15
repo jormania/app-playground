@@ -275,6 +275,8 @@ style. One Haiku call on the image, no conversation, no follow-up.
 - `components/TagEditor.tsx` — every value is a chip; nothing to type, so
   nothing to mistype. Tapping a selected single-choice chip clears it, so a
   wrong guess is one tap to undo
+  (2026-12-15: the tag editor, Today's moods and the wardrobe pickers are the DS
+  `ChoiceChips`; only the wardrobe filter keeps its own scrolling `.fc-chip` row.)
 
 **The parser is the guarantee, not the prompt**
 
