@@ -47,5 +47,7 @@ describe('a confirmed recording’s cover', () => {
     expect(container.textContent).not.toContain('or open in Spotify')
     // Spotify's icon once, under the cover, not again beside the credits (14 December 2026).
     expect(container.querySelectorAll('[aria-label="Spotify"]').length).toBe(1)
+    // "open in" before it, in tiny faint words (15 December 2026).
+    expect(link.textContent).toContain('open in')
   })
 })

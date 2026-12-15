@@ -7,9 +7,10 @@ import s from '../styles/editorial.module.css'
  * Listen along alike. With a confirmed recording the cover is the way into
  * Spotify (14 December 2026, the owner's choice): tapping it opens the work
  * there, watched as "open in Spotify" was, which the player then no longer
- * repeats. The hint is Spotify's icon under the cover alone (the attribution
- * its Developer Policy II.4 asks for): an arrow beside it crowded the icon and
- * found no better place (14 December 2026, the owner's call). Nothing is laid
+ * repeats. The hint is Spotify's icon under the cover (the attribution its
+ * Developer Policy II.4 asks for), with "open in" before it in tiny faint
+ * letters: an arrow crowded the icon (14 December 2026), the words don't (15
+ * December 2026, the owner's call). Nothing is laid
  * over the artwork itself, which Spotify's guidelines forbid.
  */
 export function AlbumCover({ imageUrl, alt, albumId, open }: {
@@ -32,6 +33,7 @@ export function AlbumCover({ imageUrl, alt, albumId, open }: {
     <OpenInSpotify className={`${s.coverColumn} ${s.coverLink}`} trackIds={open.trackIds} durationMs={open.durationMs} durationsMs={open.durationsMs} onOpened={open.onOpened} label="Open in Spotify">
       {img}
       <span className={s.coverHint} aria-hidden="true">
+        <span className={s.coverHintWords}>open in</span>
         <SpotifyMark />
       </span>
     </OpenInSpotify>
