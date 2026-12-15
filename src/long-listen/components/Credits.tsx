@@ -171,3 +171,31 @@ export function albumFacts(minutes: string | undefined, year: string | undefined
   const released = year && !(phonographic ?? '').startsWith(year) ? `released ${year}` : undefined
   return [minutes, released, p].filter(Boolean).join(' · ')
 }
+
+/** Labels said in full however their ℗ line spells them, so a first word never stands for them ("Deutsche"). */
+const LABELS = [
+  'Deutsche Grammophon', 'Harmonia Mundi', 'Sony Classical', 'Warner Classics', 'Erased Tapes', 'ECM New Series',
+  'Universal', 'Decca', 'Philips', 'EMI', 'ECM', 'Erato', 'Hyperion', 'Chandos', 'BIS', 'Naxos', 'Ondine', 'Alpha',
+  'Pentatone', 'RCA', 'Sony', 'Warner', 'Virgin', 'Teldec', 'Archiv', 'Nonesuch', 'Mercury', 'Supraphon', 'Melodiya',
+  'Channel Classics', 'Linn', 'Signum', 'LSO Live', 'Berliner Philharmoniker Recordings', '4AD', 'Sacred Bones', 'Kranky',
+  'Touch', 'Ghostly', 'Mute', 'Warp', '130701', 'FatCat', 'Mercury KX', 'Decca Gold', 'Bedroom Community',
+]
+
+/**
+ * The ℗ line made short for the sleeve (15 December 2026): its year and the label's name, without the company's
+ * legal form — "℗ 1994 Universal International Music B.V." → "℗ 1994 Universal". A known label is named as it is
+ * known; anything else loses only its suffixes ("Ltd.", "B.V.", "GmbH", "Records", "Music"…), never its words.
+ */
+export function shortPhonographic(phonographic: string | undefined): string | undefined {
+  const raw = (phonographic ?? '').replace(/^\s*(℗|\(P\)|P)\s*/i, '').trim()
+  if (!raw) return undefined
+  const m = /^((?:19|20)\d\d)\s+(.*)$/.exec(raw)
+  const year = m?.[1]
+  const rest = (m ? m[2] : raw).trim()
+  const known = [...LABELS].sort((a, b) => b.length - a.length).find((l) => rest.toLowerCase().startsWith(l.toLowerCase()))
+  const name = known ?? rest
+    .replace(/[,\s]+(?:Ltd\.?|Limited|B\.V\.?|GmbH(?:\s*&\s*Co\.?\s*KG)?|Inc\.?|LLC|S\.A\.?|S\.r\.l\.?|AG|Co\.?|Corp\.?|Company)\s*$/i, '')
+    .replace(/\s+(?:International\s+)?(?:Records?|Recordings|Music|Entertainment|Label)\s*$/i, '')
+    .trim()
+  return `℗ ${[year, name || rest].filter(Boolean).join(' ')}`
+}

@@ -83,3 +83,15 @@ describe('a performer who is also the band', () => {
     expect(creditRows({ ...frahm, ensemble: 'Nils Frahm', orchestra: undefined })).toEqual([['piano soloist', 'Nils Frahm']])
   })
 })
+
+describe('the ℗ line, short', () => {
+  it('keeps the year and the label, drops the company', async () => {
+    const { shortPhonographic } = await import('./Credits')
+    expect(shortPhonographic('1994 Universal International Music B.V.')).toBe('℗ 1994 Universal')
+    expect(shortPhonographic('2011 Erased Tapes Records Ltd.')).toBe('℗ 2011 Erased Tapes')
+    expect(shortPhonographic('℗ 1995 Deutsche Grammophon GmbH, Berlin')).toBe('℗ 1995 Deutsche Grammophon')
+    expect(shortPhonographic('2003 Hänssler Classic GmbH')).toBe('℗ 2003 Hänssler Classic')
+    expect(shortPhonographic('2019 Some Small Label Records')).toBe('℗ 2019 Some Small Label')
+    expect(shortPhonographic(undefined)).toBeUndefined()
+  })
+})

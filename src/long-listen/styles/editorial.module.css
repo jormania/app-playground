@@ -4463,58 +4463,100 @@
   color: var(--color-accent);
 }
 
-/* Names beside the sleeve (15 December 2026, the owner's choice B): the cover, then who plays and, under
-   them, the album's line with "open in" Spotify. The cover and the album's lines open the work in Spotify;
-   the names keep their links to the performers' pages. */
+/* The sleeve (15 December 2026, the owner's choice Q): a 104px cover with who plays beside it, the names'
+   capitals on the cover's top edge and the album's lines on its bottom edge; then Spotify's bar. */
 .sleeve {
   display: flex;
   gap: var(--space-sm);
-  align-items: flex-start;
+  align-items: stretch;
   margin-top: var(--space-2xs);
 }
 
 .sleeve .coverLink {
   flex: none;
   line-height: 0;
+  align-self: flex-start;
+}
+
+.sleeveCover {
+  width: 104px;
+  height: 104px;
 }
 
 .sleeveText {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2xs);
   min-width: 0;
+  min-height: 104px;
   flex: 1;
 }
 
 .sleeveText .credit {
-  margin-top: 0;
+  margin: 0;
+}
+
+/* The names' capitals level with the cover's top edge, the album's last
+   line on its bottom edge. The credits are a flex column, so the trim goes
+   on its first item, which is a block of its own. */
+.sleeveText .credit > :first-child {
+  text-box: trim-start cap alphabetic;
 }
 
 .sleeveAlbum {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3xs);
-  margin-top: var(--space-3xs);
+  margin: 0;
   font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--color-muted);
-  text-decoration: none;
   overflow-wrap: anywhere;
+  text-box: trim-end cap alphabetic;
 }
 
-a.sleeveAlbum:hover > span:first-child {
+.sleeveAlbum .albumName {
+  color: var(--color-muted);
+}
+
+/* Spotify's bar: its full logo (never under 70px, with half the icon's height clear around it) and "Open
+   Spotify", between hairlines; the whole bar is the link. */
+.spotifyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 44px;
+  margin-top: var(--space-sm);
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.spotifyBar:hover .spotifyBarText {
   color: var(--color-ink);
 }
 
-a.sleeveAlbum:focus-visible {
+.spotifyBar:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
-.sleeveOpen {
+.spotifyLogo {
+  display: inline-block;
+  flex: none;
+  width: 84px;
+  height: 23px;
+  background: var(--spotify-logo) left center / contain no-repeat;
+}
+
+.spotifyBarText {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  line-height: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 /* Listen along on Play's row, taking what is left of it. */

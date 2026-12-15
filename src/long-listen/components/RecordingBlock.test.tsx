@@ -39,19 +39,28 @@ describe('a confirmed recording’s cover', () => {
   } as unknown as Recording
   const debussy: ProposedRecording = { composer: 'Claude Debussy', work: 'La mer', conductor: 'Pierre Boulez', orchestra: 'The Cleveland Orchestra', soloists: [] }
 
-  it('opens the work in Spotify from the cover and the album’s line beside the names', () => {
+  it('opens the work in Spotify from the cover and from Spotify’s bar under the sleeve', () => {
     const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} />)
-    // Names beside the sleeve (15 December 2026): the cover and the album's line, "open in" Spotify, are the way there.
+    // The sleeve (15 December 2026, choice Q): the cover, and a bar with Spotify's full logo and "Open Spotify".
     const cover = getByRole('link', { name: 'Open in Spotify' })
     expect(cover.getAttribute('href')).toContain('t1')
     expect(cover.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
-    const line = getByRole('link', { name: /La mer.*open in/ })
-    expect(line.getAttribute('href')).toContain('t1')
+    const bar = getByRole('link', { name: /Spotify.*Open Spotify/ })
+    expect(bar.getAttribute('href')).toContain('t1')
     expect(container.textContent).not.toContain('or open in Spotify')
-    // Spotify's icon once.
+    expect(container.textContent).not.toContain('open in')
+    // Spotify's logo once, never its icon in a phrase.
     expect(container.querySelectorAll('[aria-label="Spotify"]').length).toBe(1)
     // The names keep their own links, outside Spotify's.
     expect(getByRole('link', { name: 'Pierre Boulez' }).getAttribute('href')).toContain('performer')
+  })
+
+  it('drops the composer the album title repeats', async () => {
+    const { withoutComposer } = await import('./RecordingBlock')
+    expect(withoutComposer('Brahms: Symphony No. 3; Alto Rhapsody', 'Johannes Brahms')).toBe('Symphony No. 3; Alto Rhapsody')
+    expect(withoutComposer('Dvorak: Symphony Nos. 8 & 9', 'Antonín Dvořák')).toBe('Symphony Nos. 8 & 9')
+    expect(withoutComposer('Felt (Special Edition)', 'Nils Frahm')).toBe('Felt (Special Edition)')
+    expect(withoutComposer('Mahler: Das Lied von der Erde', 'Johannes Brahms')).toBe('Mahler: Das Lied von der Erde')
   })
 
   it('sets Listen along beside Play, its short note beside "Not this recording?"', () => {

@@ -13,8 +13,8 @@ import { primeMinutes } from '../domain/programmeStyle'
 import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
-import { SpotifyMark } from './SpotifyMark'
-import { albumFacts } from './Credits'
+import { albumFacts, shortPhonographic } from './Credits'
+import { ExternalLink } from 'lucide-react'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
 export function spotifyQuery(p: ProposedRecording): string {
@@ -146,7 +146,12 @@ export function RecordingBlock({
   // Who plays what plays: Spotify's credits once a recording is confirmed, the curator's before.
   const credits = <Credits r={by.credit} className={s.credit} empty="Performers not named" programme />
   const opens = sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined
-  const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shown.phonographic) : ''
+  // The sleeve (15 December 2026, the owner's choice Q): a 104px cover with the text fitted to it, so the album's
+  // title loses the composer it repeats ("Brahms: Symphony No. 3" under Brahms's work) and the ℗ line its legal form.
+  const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shortPhonographic(shown.phonographic)?.replace(/^℗ /, '')) : ''
+  const albumTitle = shown ? withoutComposer(shown.albumName, proposed.composer) : ''
+  const coverImg = shown?.imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={shown.imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
+  const cover = coverImg && (opens ? <OpenInSpotify className={s.coverLink} {...opens} label="Open in Spotify">{coverImg}</OpenInSpotify> : coverImg)
   // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
   const doubt = !undo && sp && !sp.confirmedByListener
     ? <button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Looking again…' : 'Not this recording?'}</button>
@@ -164,25 +169,31 @@ export function RecordingBlock({
           under the names the album's line with "open in" Spotify, are one way into Spotify; the names keep their
           own links to the performers' pages. Nothing over the artwork (Spotify's guidelines). */}
       {shown ? (
-        <div className={s.sleeve}>
-          {shown.imageUrl && (opens
-            ? <OpenInSpotify className={s.coverLink} {...opens} label="Open in Spotify"><img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={80} height={80} /></OpenInSpotify>
-            : <img className={s.cover} src={shown.imageUrl} alt="" loading="lazy" width={80} height={80} />)}
-          <div className={s.sleeveText}>
-            {credits}
-            {opens ? (
-              <OpenInSpotify className={s.sleeveAlbum} {...opens}>
-                <span>{shown.albumName}{facts && ` · ${facts}`}</span>
-                <span className={s.sleeveOpen}><span className={s.coverHintWords}>open in</span><SpotifyMark /></span>
-              </OpenInSpotify>
-            ) : (
-              <div className={s.sleeveAlbum}>
-                <span>{shown.albumName}{facts && ` · ${facts}`}</span>
-                <span className={s.sleeveOpen}><SpotifyMark albumId={shown.albumId} /></span>
-              </div>
-            )}
+        <>
+          <div className={s.sleeve}>
+            {cover}
+            <div className={s.sleeveText}>
+              {credits}
+              <p className={s.sleeveAlbum}>
+                <span className={s.albumName}>{albumTitle}</span>
+                {facts && <><br />{facts}</>}
+              </p>
+            </div>
           </div>
-        </div>
+          {/* Spotify's full logo and one of its own phrasings, on a bar of their own (Design & Branding Guidelines:
+              the logo where there is room, never the icon inside a sentence). The bar opens what the cover opens. */}
+          {opens ? (
+            <OpenInSpotify className={s.spotifyBar} {...opens}>
+              <span className={s.spotifyLogo} role="img" aria-label="Spotify" />
+              <span className={s.spotifyBarText}>Open Spotify<ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" /></span>
+            </OpenInSpotify>
+          ) : (
+            <a className={s.spotifyBar} href={openUrl('album', shown.albumId)} target="_blank" rel="noopener noreferrer">
+              <span className={s.spotifyLogo} role="img" aria-label="Spotify" />
+              <span className={s.spotifyBarText}>Open Spotify<ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" /></span>
+            </a>
+          )}
+        </>
       ) : credits}
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
       <ConfirmModal
@@ -272,4 +283,14 @@ export function RecordingBlock({
       )}
     </div>
   )
+}
+
+/** "Brahms: Symphony No. 3; Alto Rhapsody" under Brahms's own work → "Symphony No. 3; Alto Rhapsody". */
+export function withoutComposer(albumName: string, composer: string): string {
+  const surname = displaySurname(composer)
+  const m = /^([^:]{1,40}):\s+(.+)$/.exec(albumName)
+  if (!m || !surname) return albumName
+  const lead = m[1].normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const want = surname.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return lead.split(/[\s,&/]+/).includes(want) || lead === want ? m[2] : albumName
 }
