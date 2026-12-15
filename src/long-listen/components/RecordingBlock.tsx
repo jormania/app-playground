@@ -244,16 +244,19 @@ export function RecordingBlock({
       )}
 
       {along && !sp && <div className={s.listenBar}>{along}</div>}
-      {listenAlong && (
-        // Said in a few words, so that "Not this recording?" fits beside it on a phone (15 December 2026); while
-        // the music is on, where it plays takes the note's place, so nothing needs room beside the pills.
-        <p className={s.alongNote} role="status" aria-live="polite">
-          {sp && playbackLine(playback)
-            ? <><span className={playback.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{playbackLine(playback)}</>
-            : listenAlong.playable ? 'notes as it plays' : 'notes to read alongside'}
-          {doubt && <> · {doubt}</>}
-        </p>
-      )}
+      {listenAlong && (() => {
+        // Under the pills only where the music plays, and "Not this recording?" (15 December 2026: the note on
+        // what Listen along does went; the button says it).
+        const line = sp ? playbackLine(playback) : ''
+        if (!line && !doubt) return null
+        return (
+          <p className={s.alongNote} role="status" aria-live="polite">
+            {line && <><span className={playback.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
+            {line && doubt && ' · '}
+            {doubt}
+          </p>
+        )
+      })()}
 
       {near && (
         <p className={s.note}>
