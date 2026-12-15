@@ -48,18 +48,19 @@ export function MovementProgress({ progressMs, durationMs, last = false }: { pro
  * Previous and next, kept inside the work: back from the first movement starts
  * it again; there is no next after the last — the work ends where it ends.
  */
-export function MovementSteps({ playback, index, count, onPlayed, children }: { playback: Playback; index: number; count: number; onPlayed?: () => void; children?: React.ReactNode }) {
+export function MovementSteps({ playback, index, count, onPlayed, children, wide = false }: { playback: Playback; index: number; count: number; onPlayed?: () => void; children?: React.ReactNode; wide?: boolean }) {
   // A step is a start like a tap on the movement list: said once it has begun.
   const back = () => void playback.play(Math.max(0, index - 1)).then((ok) => { if (ok) onPlayed?.() })
   const on = () => void playback.play(index + 1).then((ok) => { if (ok) onPlayed?.() })
   return (
-    <span className={s.moveSteps}>
+    // Wide: three equal pills across the column, Back · Pause · Next (Listen along's top, 15 December 2026).
+    <span className={wide ? `${s.moveSteps} ${s.moveStepsWide}` : s.moveSteps}>
       <button type="button" className={s.stepButton} onClick={back} disabled={playback.busy} aria-label={index === 0 ? 'Start this movement again' : 'Previous movement'} title={index === 0 ? 'Start this movement again' : 'Previous movement'}>
-        <SkipBack size={16} strokeWidth={1.8} aria-hidden="true" />
+        <SkipBack size={16} strokeWidth={1.8} aria-hidden="true" />{wide && 'Back'}
       </button>
       {children}
       <button type="button" className={s.stepButton} onClick={on} disabled={playback.busy || index >= count - 1} aria-label="Next movement" title={index >= count - 1 ? 'This is the last movement' : 'Next movement'}>
-        <SkipForward size={16} strokeWidth={1.8} aria-hidden="true" />
+        {wide && 'Next'}<SkipForward size={16} strokeWidth={1.8} aria-hidden="true" />
       </button>
     </span>
   )

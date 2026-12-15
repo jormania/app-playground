@@ -43,7 +43,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
  * and a line beneath says where it's playing. Opening Spotify is the quieter
  * alternative — the main action without a Spotify connection.
  */
-export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true, after }: {
+export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true, after, twin = false, status = 'row' }: {
   /** The work's tracks, one per movement. */
   trackIds: string[]
   durationsMs?: number[]
@@ -59,6 +59,10 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
   openAlt?: boolean
   /** Beside the control, on its row: the programme's Listen along (15 December 2026). */
   after?: React.ReactNode
+  /** Equal pills across the column (15 December 2026, the owner's choice A): Play and Listen along as two halves, or the steps as three. */
+  twin?: boolean
+  /** Where "Playing on …" goes: beside the control, on its own line under the row, or nowhere (the caller says it). */
+  status?: 'row' | 'below' | 'none'
 }) {
   const { spotify } = useServices()
   const p = playback
@@ -78,7 +82,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
 
   return (
     <>
-      <div className={className ? `${s.listenBar} ${className}` : s.listenBar}>
+      <div className={[s.listenBar, twin && s.listenBarTwin, className].filter(Boolean).join(' ')}>
         {spotify.connected ? (
           <>
             {(() => {
@@ -96,9 +100,11 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
             })()}
             {after}
             {/* Where it plays, to the right of Pause on the same row (15 December 2026). */}
-            <span className={s.playbackLine} role="status" aria-live="polite">
-              {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
-            </span>
+            {status === 'row' && (
+              <span className={s.playbackLine} role="status" aria-live="polite">
+                {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
+              </span>
+            )}
             {openAlt && (
               <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
                 or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
@@ -108,12 +114,17 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
         ) : (
           <>
             <OpenInSpotify className={s.playButton} trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
-              <Play {...icon} />Listen on Spotify
+              <Play {...icon} />{twin ? 'Open Spotify' : 'Listen on Spotify'}
             </OpenInSpotify>
             {after}
           </>
         )}
       </div>
+      {status === 'below' && spotify.connected && line && (
+        <p className={`${s.playbackLine} ${s.leftLine}`} role="status" aria-live="polite">
+          <span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}
+        </p>
+      )}
       {!line && p.left && spotify.connected && (
         <p className={`${s.playbackLine} ${s.leftLine}`}>
           <span className={s.pausedDot} aria-hidden="true" />
