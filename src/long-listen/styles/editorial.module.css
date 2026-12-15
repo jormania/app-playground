@@ -4526,7 +4526,11 @@ a.sleeveAlbum:focus-visible {
 
 /* Listen along's note, short, with "Not this recording?" beside it on one line. */
 .alongNote {
-  margin: var(--space-2xs) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.3em;
+  margin: var(--space-xs) 0 0;
   font-size: var(--text-sm);
   line-height: 1.3;
   font-style: italic;
@@ -4536,4 +4540,45 @@ a.sleeveAlbum:focus-visible {
 .alongNote .textButton {
   font-size: inherit;
   min-height: 0;
+}
+
+/* Twin pills (15 December 2026, the owner's choice A): the controls in equal columns, one height, labels on
+   one line. Play and Listen along on the programme; Back, Pause and Next in Listen along. */
+.listenBarTwin {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.listenBarTwin > :only-child {
+  grid-column: 1 / -1;
+}
+
+.listenBarTwin .playButton,
+.listenBarTwin .listenAlong {
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: 0 var(--space-sm);
+  white-space: nowrap;
+}
+
+.moveStepsWide {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.moveStepsWide .stepButton {
+  width: 100%;
+  height: 48px;
+  gap: 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 24;
+  font-size: 1rem;
+  font-weight: 600;
 }

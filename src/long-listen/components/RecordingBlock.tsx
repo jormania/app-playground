@@ -6,7 +6,7 @@ import { useServices } from '../app/services'
 import { messageOf } from './common'
 import { ListenBar, OpenInSpotify } from './ListenBar'
 import { Headphones } from 'lucide-react'
-import { usePlayback } from '../app/playback'
+import { playbackLine, usePlayback } from '../app/playback'
 import { Credits, insteadLine, performerLine } from '../components/Credits'
 import { displaySurname } from '../domain/identity'
 import { primeMinutes } from '../domain/programmeStyle'
@@ -216,6 +216,8 @@ export function RecordingBlock({
           onOpened={() => onOpened?.('opened')}
           openAlt={false}
           after={along}
+          twin={Boolean(along)}
+          status={along ? 'none' : 'row'}
         />
       ) : near || recording?.verification === 'not-found' ? null : (
         // Not found: no search by hand either. Spotify was searched more thoroughly than a person would,
@@ -232,9 +234,12 @@ export function RecordingBlock({
 
       {along && !sp && <div className={s.listenBar}>{along}</div>}
       {listenAlong && (
-        // Said in a few words, so that "Not this recording?" fits beside it on a phone (15 December 2026).
-        <p className={s.alongNote}>
-          {listenAlong.playable ? 'notes as it plays' : 'notes to read alongside'}
+        // Said in a few words, so that "Not this recording?" fits beside it on a phone (15 December 2026); while
+        // the music is on, where it plays takes the note's place, so nothing needs room beside the pills.
+        <p className={s.alongNote} role="status" aria-live="polite">
+          {sp && playbackLine(playback)
+            ? <><span className={playback.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{playbackLine(playback)}</>
+            : listenAlong.playable ? 'notes as it plays' : 'notes to read alongside'}
           {doubt && <> · {doubt}</>}
         </p>
       )}

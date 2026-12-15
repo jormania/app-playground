@@ -390,7 +390,9 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         {sp
           ? <ListenBar
               trackIds={sp.trackIds} durationsMs={sp.trackDurationsMs} durationMs={sp.durationMs} playback={playback} onStarted={started} className={s.mtMd} openAlt={!(sp.imageUrl && !focus)}
-              steps={playback.at && sp.trackIds.length > 1 ? (control) => <MovementSteps playback={playback} index={playback.at!.index} count={sp.trackIds.length} onPlayed={started}>{control}</MovementSteps> : undefined}
+              steps={playback.at && sp.trackIds.length > 1 ? (control) => <MovementSteps wide playback={playback} index={playback.at!.index} count={sp.trackIds.length} onPlayed={started}>{control}</MovementSteps> : undefined}
+              twin
+              status="below"
             />
           : (
             // Not confirmed on Spotify (or Spotify not connected): the same search as the programme offers, so it can still be heard.
