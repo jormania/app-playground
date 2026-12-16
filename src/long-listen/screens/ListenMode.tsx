@@ -424,7 +424,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         </p>
       )}
 
-      {cardMovement && cardIndex !== null && (
+      {/* The movement sounding as a block of its own only in Just the music, where the list is hidden. With
+          everything shown its row in the list opens in place instead (16 December 2026, the owner's report: the
+          block and the list's marked row named the same movement twice). */}
+      {focus && cardMovement && cardIndex !== null && (
         <section className={s.nowCard} aria-label="The movement sounding" data-now-card="">
           {/* The back link's rule in a mirror: the line comes in from the left. */}
           <div className={s.nowRule} aria-hidden="true" />
@@ -462,10 +465,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         <ol className={s.movements}>
           {titled.map((m, i) => {
             const now = nowIndex === i
-            // The guide's own movement: its line only, marked — the rest of it is in the block above.
-            const inCard = cardIndex === i
+            // The list shows only outside focus, where no block above repeats a movement: the one sounding (or
+            // left) opens here, with its progress, note and points; it is what scrolls into view as movements change.
             return (
-              <li key={`${i}-${m.title}`} data-movement={i} className={now ? s.movementNow : undefined} aria-current={now ? 'true' : undefined}>
+              <li key={`${i}-${m.title}`} data-movement={i} data-now-card={cardIndex === i ? '' : undefined} className={now ? s.movementNow : undefined} aria-current={now ? 'true' : undefined}>
                 <span className={s.movementLine}>
                   <span className={s.movementNumeral}>{m.numeral}.</span>
                   <span className={s.movementName}>
@@ -478,25 +481,17 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                   {movementLength(sp?.trackDurationsMs, i) && <span className={s.movementLength}>{movementLength(sp?.trackDurationsMs, i)}</span>}
                 </span>
                 {/* Where in the movement it is: a hairline and a clock, carried by the clock between readings. */}
-                {now && !inCard && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
+                {now && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
                 {/* The companion's note opens as Spotify reaches the movement (2026-12-03: notes for every movement
                     before Play read as a wall, and the owner wants them to unfold with the music). Only with no
                     Spotify to reach them do they all stand, outside focus. */}
-                {notes[i] && !inCard && (now || leftIndex === i || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
+                {notes[i] && (now || leftIndex === i || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[i]} /></p>}
                 {/* What to listen for in this movement folds with its note (2026-12-03, the owner's ask): with Spotify
                     connected it opens in the block above as the music reaches the movement; without Spotify, all stand. */}
-                {inLine && !inCard && pointsAt(i).length > 0 && (now || leftIndex === i || !spotify.connected) && (
+                {inLine && pointsAt(i).length > 0 && (now || leftIndex === i || !spotify.connected) && (
                   <ul className={`${s.listenFor} ${s.movementListen} ${nowIndex !== null && !now ? s.listenForLater : ''}`}>
                     {pointsAt(i).map((text, n) => <li key={n}><Gloss text={text} /></li>)}
                   </ul>
-                )}
-                {/* Focus hides the rest of the list: one faint line says what comes next, or how long is left. */}
-                {focus && now && !inCard && (
-                  <ThenLine
-                    next={titled[i + 1]}
-                    nextLength={movementLength(sp?.trackDurationsMs, i + 1)}
-                    leftMs={live && live.index === i ? live.durationMs - live.progressMs : undefined}
-                  />
                 )}
               </li>
             )
