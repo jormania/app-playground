@@ -4463,12 +4463,15 @@
 }
 
 .sleeveText {
+  /* One block centred beside the cover (16 December 2026): the names and the album held together by a
+     natural gap, instead of pinned to the cover's top and bottom edges with a hole between them. */
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-2xs);
+  justify-content: center;
+  gap: var(--space-xs);
   min-width: 0;
   min-height: 104px;
+  padding-block: var(--space-3xs);
   flex: 1;
 }
 
@@ -4476,9 +4479,8 @@
   margin: 0;
 }
 
-/* The names' capitals level with the cover's top edge, the album's last
-   line on its bottom edge. The credits are a flex column, so the trim goes
-   on its first item, which is a block of its own. */
+/* Trimmed to the capitals and the last baseline, so the block centres by its ink, not its line boxes.
+   The credits are a flex column, so the trim goes on its first item, a block of its own. */
 .sleeveText .credit > :first-child {
   text-box: trim-start cap alphabetic;
 }
@@ -4486,9 +4488,10 @@
 .sleeveAlbum {
   margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.35;
+  line-height: 1.45;
   color: var(--color-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
   text-box: trim-end cap alphabetic;
 }
 
