@@ -10,7 +10,6 @@
   /* Spotify's icon, its own black or white file, never recoloured (components/SpotifyMark.tsx). */
   --spotify-mark: url('/long-listen-spotify-icon-black.svg');
   /* And its full logo (icon and wordmark), Spotify's own file from its media kit, by the sleeve (RecordingBlock). */
-  --spotify-logo: url('/long-listen-spotify-logo-black.png');
   --color-bg:        #f5efe3;
   --color-bg-sunken: #ede5d5;
   --color-surface:   #fbf7ee;
@@ -53,7 +52,6 @@
 :root[data-listening] {
   color-scheme: dark;
   --spotify-mark: url('/long-listen-spotify-icon-white.svg');
-  --spotify-logo: url('/long-listen-spotify-logo-white.png');
   --color-bg:        #16130f;
   --color-bg-sunken: #110f0c;
   --color-surface:   #1d1914;
@@ -135,7 +133,6 @@
 @media print {
   :root, :root[data-theme="dark"], :root[data-line="side"]:not([data-theme="dark"]), :root[data-line="side"][data-theme="dark"] {
     --spotify-mark: url('/long-listen-spotify-icon-black.svg');
-    --spotify-logo: url('/long-listen-spotify-logo-black.png');
     --color-bg: #fff;
     --color-surface: #fff;
     --color-ink: #000;

@@ -783,9 +783,9 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
       </section>
 
       <section className={s.workPart}>
-      <p className={s.workPartHead}>The recording</p>
       <RecordingBlock
         label={null}
+        head="The recording"
         proposed={item.proposed}
         recording={recording}
         onOpened={(how) => { notedStart.current = true; void journey.markListening(item, how, pid, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }}

@@ -14,7 +14,7 @@ import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, 
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
 import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
-import { AlbumCover } from '../components/AlbumCover'
+import { AlbumCover, SpotifyCorner } from '../components/AlbumCover'
 import { workEnded } from '../spotify/workGuard'
 import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
@@ -359,15 +359,20 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         // Focus: only the music, for the phone on the armrest. Remembered on this device.
         aside={<button type="button" className={`${s.textButton} ${s.quietButton} ${focus ? s.focusOn : ''}`} aria-pressed={focus} onClick={toggleFocus} title={focus ? 'Back to the notes, questions and everything else' : 'Only the music: the movements and what to listen for; while it plays, the movement sounding'}>{focus ? 'Show everything' : 'Just the music'}</button>}
       />
-      <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop}`}><ComposerLink name={item.proposed.composer} /></p>
+      {/* Spotify's icon at the composer line's right end, the page's top right (16 December 2026, the owner's ask),
+          wherever the cover shows; it and the cover open the work in Spotify. */}
+      <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop} ${s.labelRow}`}>
+        <ComposerLink name={item.proposed.composer} />
+        {sp?.imageUrl && !focus && <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
+      </p>
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {/* The cover beside the credits, as a sleeve beside its notes, the same as the programme's recording card
           (14 December 2026, the owner's choice): the page opens on the title. Not in Just the music. With Spotify's
-          icon under the cover, which opens the work in Spotify (components/AlbumCover.tsx). */}
+          icon at the row's top right; it and the cover open the work in Spotify (components/AlbumCover.tsx). */}
       {sp?.imageUrl && !focus ? (
         <div className={s.album}>
-          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
+          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
           <div className={s.listenCredits}>
             {facts && <p className={s.listenFacts}>{facts}</p>}
             {performers && <PerformerLine r={credit} roles bareConductor className={s.listenPerformers} />}

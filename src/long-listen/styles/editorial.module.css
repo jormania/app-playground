@@ -1178,6 +1178,11 @@
   margin-top: 0;
 }
 
+/* The recording draws its own heading (so Spotify's icon can sit at its end): it opens the part the same way. */
+.workPart > .recording:first-child {
+  margin-top: 0;
+}
+
 /* The folded state word takes the colour of what it says: heard in the
    accent, skipped stepping back, anything else the twisty's quiet value. */
 .stateHeard {
@@ -4334,13 +4339,6 @@
   outline-offset: 3px;
 }
 
-.coverHint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  line-height: 0;
-}
-
 /* Spotify's icon heading its own list of recordings (screens/Concerts.tsx). */
 .markItem {
   list-style: none;
@@ -4470,6 +4468,20 @@
   height: 104px;
 }
 
+/* Spotify's icon at the right end of the line above the cover (the programme's heading, Listen along's
+   composer): top right, out of the reading line (16 December 2026). */
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.spotifyCorner {
+  margin-left: auto;
+  line-height: 0;
+  flex: none;
+}
+
 .sleeveText {
   /* One block centred beside the cover (16 December 2026): the names and the album held together by a
      natural gap, instead of pinned to the cover's top and bottom edges with a hole between them. */
@@ -4505,47 +4517,6 @@
 
 .sleeveAlbum .albumName {
   color: var(--color-muted);
-}
-
-/* Spotify's bar: its full logo (never under 70px, with half the icon's height clear around it) and "Open
-   Spotify", a hairline under it only (16 December 2026: the one above went); the whole bar is the link. */
-.spotifyBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  min-height: 44px;
-  margin-top: var(--space-sm);
-  padding: var(--space-3xs) 0 10px;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
-.spotifyBar:hover .spotifyBarText {
-  color: var(--color-ink);
-}
-
-.spotifyBar:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-.spotifyLogo {
-  display: inline-block;
-  flex: none;
-  width: 84px;
-  height: 23px;
-  background: var(--spotify-logo) left center / contain no-repeat;
-}
-
-.spotifyBarText {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 /* Listen along on Play's row, taking what is left of it. */
