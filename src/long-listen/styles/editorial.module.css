@@ -4552,6 +4552,12 @@
   gap: var(--space-xs);
 }
 
+/* "or open in Spotify" under twin pills, not in their grid (ListenBar). */
+.openAltLine {
+  margin: var(--space-2xs) 0 0;
+  font-size: var(--text-sm);
+}
+
 .listenBarTwin > :only-child {
   grid-column: 1 / -1;
 }
