@@ -937,7 +937,8 @@
 .album {
   display: flex;
   gap: var(--space-sm);
-  align-items: center;
+  /* The text centres on the cover itself, not on the cover and the Spotify hint under it (.listenCredits). */
+  align-items: flex-start;
   margin-top: var(--space-sm);
 }
 
@@ -4197,11 +4198,27 @@
    ask. A passage of the page, not a box: no fill, no shadow, no corners. */
 /* Beside the cover (.album, .cover, shared with the programme's recording card): facts, who plays, Spotify's icon. */
 .listenCredits {
+  /* One block centred on the cover (80px), as the programme's sleeve is (16 December 2026): trimmed to the
+     first capitals and the last baseline, so it centres by its ink. Taller than the cover, it starts at its top. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2xs);
   min-width: 0;
+  min-height: 80px;
+  flex: 1;
 }
 
-.listenCredits .listenFacts {
-  margin-top: 0;
+.listenCredits > * {
+  margin: 0;
+}
+
+.listenCredits > :first-child {
+  text-box: trim-start cap alphabetic;
+}
+
+.listenCredits > :last-child {
+  text-box: trim-end cap alphabetic;
 }
 .nowCard {
   margin-top: var(--space-lg);
@@ -4500,7 +4517,7 @@
 }
 
 /* Spotify's bar: its full logo (never under 70px, with half the icon's height clear around it) and "Open
-   Spotify", between hairlines; the whole bar is the link. */
+   Spotify", a hairline under it only (16 December 2026: the one above went); the whole bar is the link. */
 .spotifyBar {
   display: flex;
   align-items: center;
@@ -4508,8 +4525,7 @@
   gap: var(--space-sm);
   min-height: 44px;
   margin-top: var(--space-sm);
-  padding: 10px 0;
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-3xs) 0 10px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
   text-decoration: none;
