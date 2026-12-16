@@ -39,18 +39,16 @@ describe('a confirmed recording’s cover', () => {
   } as unknown as Recording
   const debussy: ProposedRecording = { composer: 'Claude Debussy', work: 'La mer', conductor: 'Pierre Boulez', orchestra: 'The Cleveland Orchestra', soloists: [] }
 
-  it('opens the work in Spotify from the cover and from Spotify’s bar under the sleeve', () => {
-    const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} />)
-    // The sleeve (15 December 2026, choice Q): the cover, and a bar with Spotify's full logo and "Open Spotify".
-    const cover = getByRole('link', { name: 'Open in Spotify' })
-    expect(cover.getAttribute('href')).toContain('t1')
-    expect(cover.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
-    const bar = getByRole('link', { name: /Spotify.*Open Spotify/ })
-    expect(bar.getAttribute('href')).toContain('t1')
-    expect(container.textContent).not.toContain('or open in Spotify')
+  it('opens the work in Spotify from the cover and from Spotify’s icon at the row’s top right', () => {
+    const { container, getAllByRole, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} />)
+    // The cover and Spotify's icon (16 December 2026: the icon moved to the top right; the bar under the sleeve went).
+    const opens = getAllByRole('link', { name: 'Open in Spotify' })
+    expect(opens).toHaveLength(2)
+    for (const a of opens) expect(a.getAttribute('href')).toContain('t1')
+    expect(opens.some((a) => a.querySelector('img')?.getAttribute('src') === 'cover.jpg')).toBe(true)
+    expect(container.querySelectorAll('[class*="spotifyMark"]').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toContain('Open Spotify')
     expect(container.textContent).not.toContain('open in')
-    // Spotify's logo once, never its icon in a phrase.
-    expect(container.querySelectorAll('[aria-label="Spotify"]').length).toBe(1)
     // The names keep their own links, outside Spotify's.
     expect(getByRole('link', { name: 'Pierre Boulez' }).getAttribute('href')).toContain('performer')
   })

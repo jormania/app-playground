@@ -5,6 +5,7 @@ import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReje
 import { useServices } from '../app/services'
 import { messageOf } from './common'
 import { ListenBar, OpenInSpotify } from './ListenBar'
+import { SpotifyCorner } from './AlbumCover'
 import { Headphones } from 'lucide-react'
 import { playbackLine, usePlayback } from '../app/playback'
 import { Credits, insteadLine, performerLine } from '../components/Credits'
@@ -14,7 +15,6 @@ import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
 import { albumFacts, shortPhonographic } from './Credits'
-import { ExternalLink } from 'lucide-react'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
 export function spotifyQuery(p: ProposedRecording): string {
@@ -33,7 +33,7 @@ export function spotifyQuery(p: ProposedRecording): string {
  * connected is said once by the page, not under every recording.
  */
 export function RecordingBlock({
-  proposed, recording, character, onOpened, onFindAlternative, standInBelow = false, label = 'Recommended recording', durationAbove = false, listenAlong,
+  proposed, recording, character, onOpened, onFindAlternative, standInBelow = false, label = 'Recommended recording', head, durationAbove = false, listenAlong,
 }: {
   proposed: ProposedRecording
   recording?: Recording
@@ -45,6 +45,8 @@ export function RecordingBlock({
   standInBelow?: boolean
   /** Its heading; null where the page already heads it ("The recording"). */
   label?: string | null
+  /** The section's own heading (the programme's "The recording"), drawn here so Spotify's icon can sit at its right end. */
+  head?: string
   /** The work's heading already prints its length (the programme's item): not said twice. */
   durationAbove?: boolean
   /** The programme's Listen along: beside Play on its row, its note sharing a line with "Not this recording?". */
@@ -151,6 +153,7 @@ export function RecordingBlock({
   const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shortPhonographic(shown.phonographic)?.replace(/^℗ /, '')) : ''
   const albumTitle = shown ? withoutComposer(shown.albumName, proposed.composer) : ''
   const coverImg = shown?.imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={shown.imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
+  const corner = shown && (head || label) ? <SpotifyCorner albumId={shown.albumId} open={opens} /> : null
   const cover = coverImg && (opens ? <OpenInSpotify className={s.coverLink} {...opens} label="Open in Spotify">{coverImg}</OpenInSpotify> : coverImg)
   // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
   const doubt = !undo && sp && !sp.confirmedByListener
@@ -164,7 +167,12 @@ export function RecordingBlock({
 
   return (
     <div className={s.recording}>
-      {label && <div className={s.label}>{label}</div>}
+      {/* Spotify's icon at the right end of the heading line (16 December 2026, the owner's ask: top right, out of
+          the way; it replaced a bar with Spotify's full logo and "Open Spotify" under the sleeve). It opens what
+          the cover opens; for a near match, the album. */}
+      {head
+        ? <p className={s.workPartHead}>{head}{corner}</p>
+        : label && <div className={`${s.label} ${s.labelRow}`}>{label}{corner}</div>}
       {/* Names beside the sleeve, as a programme sets them (15 December 2026, the owner's choice): the cover, and
           under the names the album's line with "open in" Spotify, are one way into Spotify; the names keep their
           own links to the performers' pages. Nothing over the artwork (Spotify's guidelines). */}
@@ -180,19 +188,6 @@ export function RecordingBlock({
               </p>
             </div>
           </div>
-          {/* Spotify's full logo and one of its own phrasings, on a bar of their own (Design & Branding Guidelines:
-              the logo where there is room, never the icon inside a sentence). The bar opens what the cover opens. */}
-          {opens ? (
-            <OpenInSpotify className={s.spotifyBar} {...opens}>
-              <span className={s.spotifyLogo} role="img" aria-label="Spotify" />
-              <span className={s.spotifyBarText}>Open Spotify<ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" /></span>
-            </OpenInSpotify>
-          ) : (
-            <a className={s.spotifyBar} href={openUrl('album', shown.albumId)} target="_blank" rel="noopener noreferrer">
-              <span className={s.spotifyLogo} role="img" aria-label="Spotify" />
-              <span className={s.spotifyBarText}>Open Spotify<ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" /></span>
-            </a>
-          )}
         </>
       ) : credits}
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
