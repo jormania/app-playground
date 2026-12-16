@@ -105,7 +105,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
                 {line && <><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</>}
               </span>
             )}
-            {openAlt && (
+            {openAlt && !twin && (
               <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
                 or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
               </OpenInSpotify>
@@ -120,6 +120,16 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
           </>
         )}
       </div>
+      {/* With twin pills the grid holds two pills, or Play alone across it, or the movement steps across it:
+          "or open in Spotify" there took a column and halved Play (16 December 2026, Listen along's "Just the
+          music", where no cover opens Spotify). It goes under the row, quietly. */}
+      {openAlt && twin && spotify.connected && (
+        <p className={s.openAltLine}>
+          <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
+            or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
+          </OpenInSpotify>
+        </p>
+      )}
       {status === 'below' && spotify.connected && line && (
         <p className={`${s.playbackLine} ${s.leftLine}`} role="status" aria-live="polite">
           <span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}
