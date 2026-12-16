@@ -467,3 +467,18 @@ describe('Programme — a contested showing', () => {
     expect(container.querySelectorAll('.date__contested')).toHaveLength(0);
   });
 });
+
+describe('Programme — a partial read is warned about, and its shows stay', () => {
+  it('lists the venue in amber with the note, and still shows its show', () => {
+    const note = 'Only 3 events could be read, fewer than the 4 this venue normally lists — shown anyway.'
+    const partialScan = { ...scan, venues: [{ venue: 'Teatrul Metropolis', status: 'ok', kind: 'below-floor', detail: note, health: { verdict: 'partial', partial: true, note } }] }
+    const days = byDate(toProductions([event({ venue: 'Teatrul Metropolis', title: 'Club 27' })]))
+    const { container } = render(<Programme {...baseProps} scan={partialScan} days={days} venues={[{ name: 'Teatrul Metropolis', category: 'play' }]} />)
+    const row = container.querySelector('.trouble__row--partial')
+    expect(row).toBeTruthy()
+    expect(row.textContent).toContain('Teatrul Metropolis')
+    expect(row.textContent).toContain('shown anyway')
+    expect(container.querySelector('.trouble__row--parser-broken')).toBeNull()
+    expect(screen.getByText('Club 27')).toBeTruthy()
+  })
+})

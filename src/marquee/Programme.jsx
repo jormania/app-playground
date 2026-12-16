@@ -256,13 +256,19 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
  *  programme — a venue whose parser broke must not look like a venue with
  *  nothing on (MARQUEE.md §6). */
 function Trouble({ venues, checkedAt }) {
-  const trouble = venues.filter((v) => v.status !== 'ok' && v.status !== 'empty')
+  // A suspect partial read (health.js `judge`) is listed too, in the amber
+  // warning voice rather than red: its shows ARE in the programme below, and
+  // the row says why they may be fewer than they should be. Fewer than the
+  // reader's floor used to discard the read and show red (Teatrul Metropolis,
+  // 2026-12-16, three nights left before its winter break).
+  const partial = (v) => (v.status === 'ok' || v.status === 'empty') && v.health?.partial
+  const trouble = venues.filter((v) => (v.status !== 'ok' && v.status !== 'empty') || partial(v))
   if (trouble.length === 0) return null
   return (
     <section className="trouble" aria-label="Venues that could not be read">
       {trouble.map((v) => (
-        <p key={v.venue} className={`trouble__row trouble__row--${v.status}`}>
-          <strong>{v.venue}</strong> — {v.detail}
+        <p key={v.venue} className={`trouble__row trouble__row--${partial(v) ? 'partial' : v.status}`}>
+          <strong>{v.venue}</strong> — {partial(v) ? (v.health?.note ?? v.detail) : v.detail}
           {/* Dated, because this is a record of the last check rather than a
               live status. Without the date, a failure that has since been fixed
               reads as one that is still happening. */}

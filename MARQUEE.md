@@ -348,7 +348,12 @@ declares `minItems`, and the endpoint asserts, per venue:
 - `parse()` returned ≥ `minItems`, **and**
 - at least one item has a parseable date.
 
-Any failure returns `{ venue, status: 'parser-broken', detail }` and the app shows
+**Except fewer than `minItems` but more than none (§9.100):** those events are kept,
+the result is `ok` with `kind: 'below-floor'`, and the venue is judged a suspect
+partial read: shown with an amber warning above the programme, never taken as a
+full answer, so nothing it no longer lists is called cancelled.
+
+Any other failure returns `{ venue, status: 'parser-broken', detail }` and the app shows
 **"Excelsior's page changed — the parser needs updating"** in Settings. Never an
 empty list, never a silent no-op. With a handful of venues this is cheap to maintain, and
 it is the difference between a tool you can trust and one you stop believing.
@@ -5070,3 +5075,25 @@ ticked Attended reads **in Wanderlist · marked attended**: a listed night is to
 or ahead, so the tick is early, usually a slip (Filarmonica's *Concert de iarnă*,
 6 December, was the case). `wanderlistLabel` in `findings.js` writes all of it;
 `Programme.jsx` shows it. Radar-B shows the same "seen" chip (RADAR_B.md).
+
+## 9.100 Too few is a warning, not a failure (2026-12-16)
+
+Teatrul Metropolis read 3 events against its floor of 4 (`minItems`), mid-December,
+with the theatre a few nights from its winter break. The gate called that
+`parser-broken`: the venue showed red as "not readable" and **all three shows were
+thrown away**. A reader that is broken almost always reads nothing; three
+well-formed, dated rows looked far more like a short programme.
+
+Now a read below the floor, but above zero, goes on: `scan.js` returns it as `ok`
+(or `empty` if all of it is past) with `kind: 'below-floor'` and a detail that says
+both readings ("a short programme, or a reader that is starting to miss some").
+`health.js` `judge` makes that a `partial` verdict whatever the history says, which
+already meant (§9.98): shown, and not an answer, so `answeredVenues` leaves it out
+and its missing showings are carried rather than reported as cancelled. The
+programme's notice block lists partial reads too, in amber (`trouble__row--partial`),
+with the note, above the shows it kept. Zero events, a bot check or a failed status
+line are unchanged.
+
+This trades one thing knowingly: a reader breaking halfway now shows what it still
+reads plus an amber line, instead of a red line and nothing. The amber line is the
+same alarm, and the shows that did read were never wrong.

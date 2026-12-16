@@ -751,6 +751,10 @@ export async function scanVenue(venue, {
   const quality = inspectEvents(raw, events, { now })
 
   const verdict = assess(adapter, pages, events)
+  // Fewer events than the venue's floor, but some, each with a readable date:
+  // read on as a suspect partial read rather than thrown away (below), unless
+  // the page turns out to be a bot check or a failed status line first.
+  const belowFloor = verdict.kind === KIND.BELOW_FLOOR
   if (verdict.status !== STATUS.OK) {
     // Both of these say the same thing in different words: what came back was
     // not this venue's programme, so do not blame this venue's markup for it.
@@ -789,7 +793,13 @@ export async function scanVenue(venue, {
         events: [],
       })
     }
-    return finish({ ...base, kind: verdict.kind ?? KIND.PARSER, ...verdict, events: [], quality })
+    // Too few, not none. This used to throw the read away with the rest of the
+    // gate's failures, so a theatre with three nights left before its winter
+    // break (Teatrul Metropolis, 2026-12-16) lost all three AND showed a red
+    // "not readable". The events are kept now and the venue is warned about
+    // as a partial read (health.js `judge`): shown, flagged, and never taken
+    // as a full answer, so nothing it no longer lists is called cancelled.
+    if (!belowFloor) return finish({ ...base, kind: verdict.kind ?? KIND.PARSER, ...verdict, events: [], quality })
   }
 
   // Past showings and anything absurdly far out are dropped AFTER the health gate,
@@ -800,6 +810,20 @@ export async function scanVenue(venue, {
   const upcoming = events
     .filter((e) => validDate(e.date) && e.date >= todayKey && e.date <= horizon)
     .sort((a, b) => (a.date === b.date ? String(a.time).localeCompare(String(b.time)) : a.date.localeCompare(b.date)))
+
+  if (belowFloor) {
+    return finish({
+      ...base,
+      cache,
+      status: upcoming.length ? STATUS.OK : STATUS.EMPTY,
+      kind: KIND.BELOW_FLOOR,
+      parsed: events.length,
+      quality: inspectEvents(raw, upcoming, { now }),
+      detail: `Only ${events.length} event${events.length === 1 ? '' : 's'} could be read, fewer than the ${adapter.minItems} this venue normally lists — shown anyway. A short programme, or a reader that is starting to miss some.`,
+      ...(failed ? { servedStatus: failed.status } : {}),
+      events: upcoming,
+    })
+  }
 
   return finish({
     ...base,

@@ -262,6 +262,12 @@ export function judge(result, record) {
     return { verdict, note: null, partial: false }
   }
 
+  // Fewer than the reader's own floor (scan.js keeps them rather than failing
+  // the venue): a partial read by definition, whatever the history says.
+  if (kind === KIND.BELOW_FLOOR) {
+    return { verdict: VERDICT.PARTIAL, note: result?.detail ?? null, short: 'fewer events than usual — shown anyway', partial: true }
+  }
+
   const base = baselineOf(record)
   const usual = base.length >= MIN_BASELINE_SAMPLES ? median(base.map((e) => e.events)) : null
   const n = result?.events?.length ?? 0

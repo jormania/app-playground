@@ -407,3 +407,37 @@ describe('jsRendered is consulted only on pages, never on events', () => {
     expect(jsRendered([{ body: page }])).toBeNull()
   })
 })
+
+describe('fewer events than the floor: kept, and warned about (2026-12-16)', () => {
+  // Teatrul Metropolis had three nights left before its winter break, under its
+  // floor of four. The gate used to throw all three away and show the venue as
+  // "not readable"; now they are shown, and the venue is a suspect partial read.
+  const metropolis = { id: 'v4', name: 'Teatrul Metropolis', url: 'https://teatrulmetropolis.ro/program/', adapter: 'metropolis' }
+  const full = fixture('metropolis-program.html')
+  const marker = '<span class="cal-date">'
+  let cut = -1
+  for (let i = 0; i < 4; i++) cut = full.indexOf(marker, cut + 1)
+  const threeRows = full.slice(0, cut)
+
+  it('keeps the three it read, as an ok scan of kind below-floor', async () => {
+    const r = await scanVenue(metropolis, { now: AUG, fetchImpl: respond(200, threeRows), ...noEnrich })
+    expect(r.status).toBe(STATUS.OK)
+    expect(r.kind).toBe(KIND.BELOW_FLOOR)
+    expect(r.events).toHaveLength(3)
+    expect(r.detail).toMatch(/Only 3 events could be read, fewer than the 4 .* shown anyway/)
+  })
+
+  it('is judged a partial read, so nothing it no longer lists is called cancelled', async () => {
+    const r = await scanVenue(metropolis, { now: AUG, fetchImpl: respond(200, threeRows), ...noEnrich })
+    const h = judge(r, null)
+    expect(h.verdict).toBe(VERDICT.PARTIAL)
+    expect(h.partial).toBe(true)
+    expect(h.note).toBe(r.detail)
+  })
+
+  it('still fails a page that read to nothing at all', async () => {
+    const r = await scanVenue(metropolis, { now: AUG, fetchImpl: respond(200, `<html><body>${'<p>x</p>'.repeat(200)}</body></html>`), ...noEnrich })
+    expect(r.status).toBe(STATUS.PARSER_BROKEN)
+    expect(r.events).toEqual([])
+  })
+})
