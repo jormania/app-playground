@@ -2436,7 +2436,9 @@ has eight importers across four apps. Every other component under
 follow-up run, not this one. `src/ds/components/Modal.test.tsx` is the house style
 to copy — it already renders a nested dialog, so the harness is there.
 
-## R-034 — Lexi5's Settings test mocks the theme picker away entirely · `modernise` · `open`
+## R-034 — Lexi5's Settings test mocks the theme picker away entirely · `modernise` · `done 2026-12-17`
+
+**Done 2026-12-17:** the mock now renders each `options[]` entry; four tests pin the three values and order, `null` shown as System, light/dark stored as strings, and `system` stored as `null`.
 
 **Impact:** none visible. Closes a gap where the app's only theme control could
 lose an option, or stop mapping `system` to `null`, with the suite still green.

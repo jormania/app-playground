@@ -11,11 +11,11 @@ beforeAll(async () => { await loadGuesses() })
 // Mock the child components and external dependencies
 vi.mock('../../ds', () => ({
   Modal: ({ children, open }) => (open ? <div data-testid="modal">{children}</div> : null),
-  SegmentedControl: ({ value, onChange }) => (
+  // Renders the `options` it is given (value as text, since the real labels are icons), so
+  // a test can see what the theme picker offers and what its onChange receives.
+  SegmentedControl: ({ value, onChange, options }) => (
     <select data-testid="segmented-control" value={value} onChange={e => onChange(e.target.value)}>
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
+      {options.map(o => <option key={o.value} value={o.value}>{o.value}</option>)}
     </select>
   ),
   Button: ({ children, onClick, disabled }) => (
@@ -101,6 +101,45 @@ describe('Settings component', () => {
     const customOption = Array.from(select.options).find(opt => opt.value === 'custom')
     expect(customOption.disabled).toBe(true)
     expect(customOption.textContent).toContain('curate one below first')
+  })
+
+  describe('theme picker', () => {
+    const renderWith = (theme, updateConfig) => render(
+      <Settings
+        open={true}
+        onClose={() => {}}
+        config={{ ...defaultConfig, theme }}
+        updateConfig={updateConfig}
+        onDictionaryChange={mockOnDictionaryChange}
+        onResetStats={mockOnResetStats}
+        openToCurate={false}
+      />
+    )
+
+    it('offers system, light and dark, in that order', () => {
+      renderWith(null, vi.fn())
+      const values = Array.from(screen.getByTestId('segmented-control').options).map(o => o.value)
+      expect(values).toEqual(['system', 'light', 'dark'])
+    })
+
+    it('shows System while the stored theme is null', () => {
+      renderWith(null, vi.fn())
+      expect(screen.getByTestId('segmented-control').value).toBe('system')
+    })
+
+    it.each([['light', 'light'], ['dark', 'dark']])('stores %s as the string %s', (pick, stored) => {
+      const updateConfig = vi.fn()
+      renderWith(null, updateConfig)
+      fireEvent.change(screen.getByTestId('segmented-control'), { target: { value: pick } })
+      expect(updateConfig).toHaveBeenCalledWith({ theme: stored })
+    })
+
+    it('stores null, not the string "system", so the app follows the OS', () => {
+      const updateConfig = vi.fn()
+      renderWith('dark', updateConfig)
+      fireEvent.change(screen.getByTestId('segmented-control'), { target: { value: 'system' } })
+      expect(updateConfig).toHaveBeenCalledWith({ theme: null })
+    })
   })
 
   it('handles curation deduplication correctly', async () => {
