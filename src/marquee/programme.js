@@ -62,7 +62,13 @@ export function domIdFor(id) {
   return `prod-${fold(id).replace(/\s+/g, '-')}`
 }
 
-/** Drop today's showings whose start time has already passed.
+/** Drop showings that are over: any from an earlier day, always, and today's
+ *  whose start time has already passed, unless `keep` is set.
+ *
+ *  Earlier days matter because a check only runs when asked for: the programme
+ *  on screen is the last check's, and a check from yesterday still holds
+ *  yesterday's nights. Those are gone whatever the preference says — `keep` is
+ *  about today's evening only.
  *
  *  A scan keeps the whole of today (dropping it server-side would make "nothing on"
  *  depend on the hour a check happened to run), so the decision of whether a 19:00
@@ -70,10 +76,12 @@ export function domIdFor(id) {
  *  Undated-time showings always survive — a cinema that prints no time might mean
  *  anything, and guessing would hide a real option. */
 export function dropStarted(events, { now = new Date(), keep = false } = {}) {
-  if (keep) return events ?? []
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  return (events ?? []).filter((e) => !(e.date === today && e.time && e.time < clock))
+  return (events ?? []).filter((e) => {
+    if (e.date && e.date < today) return false
+    return keep || !(e.date === today && e.time && e.time < clock)
+  })
 }
 
 /** Group showings into productions, preserving date order within each and

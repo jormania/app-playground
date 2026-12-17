@@ -209,12 +209,16 @@ export default function App() {
   // Sorted, so the filter chips read in the same order as the Venues tab.
   const active = useMemo(() => sortVenues(scannable(venues)), [venues])
 
+  // Part of the memo's key so a page left open past midnight drops the
+  // evening's showings at its next render, not only at the next check.
+  const dayKey = new Date().toDateString()
   const productions = useMemo(
     () => annotateSaved(
       toProductions(dropStarted(scan?.events ?? [], { keep: prefs.keepToday })),
       findings,
     ),
-    [scan, prefs.keepToday, findings],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dayKey re-keys the memo; dropStarted reads the clock itself
+    [scan, prefs.keepToday, findings, dayKey],
   )
 
   // name → category, built once from the active venue list rather than every

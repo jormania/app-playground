@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  toProductions, byDate, domIdForDay, nextDayKeys, densityForDays,
+  toProductions, byDate, dropStarted, domIdForDay, nextDayKeys, densityForDays,
   categoryFor, categoriesInUse, venuesForCategory, visibleProductions, venueCategoryMap,
   cacheByVenue,
 } from './programme.js'
@@ -286,3 +286,25 @@ describe('cacheByVenue — what the last check did with each venue’s detail ca
     expect(cacheByVenue([]).size).toBe(0);
   });
 });
+
+describe('dropStarted', () => {
+  const now = new Date(2026, 11, 17, 11, 46) // Thu 17 Dec, local
+  const events = [
+    { id: 'wed', date: '2026-12-16', time: '17:30' },
+    { id: 'wed-untimed', date: '2026-12-16' },
+    { id: 'thu-morning', date: '2026-12-17', time: '10:00' },
+    { id: 'thu-evening', date: '2026-12-17', time: '19:00' },
+    { id: 'thu-untimed', date: '2026-12-17' },
+    { id: 'undated' },
+  ]
+  const ids = (list) => list.map((e) => e.id)
+
+  it("drops yesterday's showings left in a check from yesterday", () => {
+    expect(ids(dropStarted(events, { now }))).toEqual(['thu-evening', 'thu-untimed', 'undated'])
+  })
+
+  it('keeps today whole when asked to, but never an earlier day', () => {
+    expect(ids(dropStarted(events, { now, keep: true })))
+      .toEqual(['thu-morning', 'thu-evening', 'thu-untimed', 'undated'])
+  })
+})

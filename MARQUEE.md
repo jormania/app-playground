@@ -5097,3 +5097,14 @@ line are unchanged.
 This trades one thing knowingly: a reader breaking halfway now shows what it still
 reads plus an amber line, instead of a red line and nothing. The amber line is the
 same alarm, and the shows that did read were never wrong.
+
+## 9.101 Yesterday's nights leave with yesterday (2026-12-17)
+
+A check runs only when asked for, so the programme on screen is the last
+check's, and a check from yesterday still holds yesterday's showings. The
+client only dropped *today's* started showings, so the next morning opened on
+a "Wed 16 Dec" section under a week strip that already began on Thursday.
+`dropStarted` now drops every showing dated before today, always: the
+"keep today" preference covers today's evening only. Showings with no date
+still survive. The programme memo is keyed on the local day as well, so a
+page left open past midnight drops them at its next render.
