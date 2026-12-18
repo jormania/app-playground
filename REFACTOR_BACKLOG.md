@@ -3153,7 +3153,7 @@ one-line bullet that names the four families and points to `DEPLOY.md` for the
 rule. Docs only. Don't restate the subsetting rule in either place, because
 `DEPLOY.md` owns it.
 
-## R-055 — Click Deck spells its eight `localStorage` keys out as literals in five files · `refactor` · `open`
+## R-055 — Click Deck spells its eight `localStorage` keys out as literals in five files · `refactor` · `dropped 2026-12-18` — duplication nobody would notice: the literals are pinned by three tests, and a typo forks a setting, not the owner's Notion data
 
 **Impact:** none visible. A typo in one of twenty-four string literals stops being
 able to fork a setting silently between the Settings modal and the code that reads
