@@ -2462,7 +2462,9 @@ DS's control. The fix is to make it forward what it is given: render each
 that picks each of the three and asserts the resulting `updateConfig` call.
 Roughly a dozen lines, no production code touched.
 
-## R-035 — The service-worker `PROD` guard is a hard rule with no test · `modernise` · `open`
+## R-035 — The service-worker `PROD` guard is a hard rule with no test · `modernise` · `done 2026-12-19`
+
+**Done 2026-12-19:** `scripts/pwa-scope.test.js` now fails for any `src/` registration whose nearest preceding `if (` lacks `import.meta.env.PROD`; the `public/touch-grass*.html` pages are exempt by path. Mutation-checked by dropping the guard from `src/yoru/main.jsx`.
 
 **Impact:** none visible. Turns a broken dev server, which is how you find out
 today, into a red suite.

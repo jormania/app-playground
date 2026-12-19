@@ -73,6 +73,8 @@ describe('service worker registrations', () => {
       where: file.slice(REPO.length + 1),
       script: m[1],
       args: m[2],
+      // Everything from the nearest `if (` before the call to the call itself: the guard.
+      guard: text.slice(Math.max(0, text.lastIndexOf('if (', m.index)), m.index),
     }))
   })
 
@@ -83,6 +85,19 @@ describe('service worker registrations', () => {
   it('scopes every worker except the legacy shared root one', () => {
     const unscoped = calls.filter((c) => !ROOT_WORKERS.has(c.script) && !/scope\s*:/.test(c.args))
     expect(unscoped.map((c) => `${c.where}: ${c.script}`)).toEqual([])
+  })
+
+  // The three public/touch-grass*.html pages are served untransformed by Vite: there is no
+  // `import.meta.env` in them to test, so only the files under src/ are held to the guard.
+  const srcCalls = calls.filter((c) => c.where.startsWith('src/'))
+
+  it('checks the src/ registrations it is meant to', () => {
+    expect(srcCalls.length).toBeGreaterThan(15)
+  })
+
+  it('registers only when import.meta.env.PROD (a cache-first worker under vite dev serves stale files forever)', () => {
+    const unguarded = srcCalls.filter((c) => !/if \([^)]*import\.meta\.env\.PROD/.test(c.guard))
+    expect(unguarded.map((c) => `${c.where}: ${c.script}`)).toEqual([])
   })
 })
 
