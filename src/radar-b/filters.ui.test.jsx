@@ -34,7 +34,7 @@ describe('the filter sheet', () => {
     const count = () => sheet.querySelector('.filterCount').textContent
     const before = count()
     expect(before).toMatch(/în „Azi” cu aceste filtre/)
-    await userEvent.click(within(sheet).getByRole('button', { name: 'gratuit' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'gratuit' }))
     expect(count()).not.toBe(before)
   })
 
@@ -50,7 +50,7 @@ describe('the filter sheet', () => {
 describe('after the sheet closes', () => {
   test('a filter bar says what is on, and clears it', async () => {
     const sheet = await openFilters()
-    await userEvent.click(within(sheet).getByRole('button', { name: 'gratuit' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'gratuit' }))
     await userEvent.click(within(sheet).getByRole('button', { name: 'Gata' }))
     const bar = document.querySelector('.filterBar')
     expect(bar.textContent).toMatch(/Filtre:.*gratuit/)

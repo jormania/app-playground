@@ -844,7 +844,8 @@ body:has(.pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area-in
   color: var(--color-bg);
 }
 
-.chip .n { font-family: var(--font-mono); font-size: var(--text-xs); opacity: 0.55; margin-left: 4px; }
+.facetChips { margin-bottom: var(--space-md); }
+.facetChips .n { font-family: var(--font-mono); font-size: var(--text-xs); opacity: 0.55; margin-left: 4px; }
 
 .field { display: block; margin-bottom: var(--space-md); }
 .field > span {
