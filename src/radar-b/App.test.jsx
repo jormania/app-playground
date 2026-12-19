@@ -152,7 +152,7 @@ describe('Radar-B in demo mode', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     // A real ceiling (as opposed to "gratuit", which needs no caveat) explains
     // the exclusion rule right where you'd set it.
-    await userEvent.click(screen.getByRole('button', { name: 'până în 50 lei' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'până în 50 lei' }))
     expect(screen.getByText(/nu se încadrează automat/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Gata' }))
     const after = screen.getAllByRole('heading').filter((h) => h.className === 'cardName')
@@ -164,12 +164,12 @@ describe('Radar-B in demo mode', () => {
   test('clearing filters resets the price ceiling too', async () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
-    await userEvent.click(screen.getByRole('button', { name: 'gratuit' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'gratuit' }))
     // The filter bar behind the sheet has its own clear button; this is the sheet's.
     const clear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Șterge filtrele' })
     expect(clear.disabled).toBe(false)
     await userEvent.click(clear)
-    expect(screen.getByRole('button', { name: 'orice preț' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'orice preț' }).getAttribute('aria-checked')).toBe('true')
   })
 
   test('demo mode says so, rather than rendering the sentinel inside a sentence', async () => {
