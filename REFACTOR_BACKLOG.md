@@ -2496,7 +2496,9 @@ own regex uses `\s*`, which crosses the newline, and finds all 19 (checked with
 node on this read). The guard check therefore needs to look back across lines
 too, not just at the register call's own line.
 
-## R-036 — `src/shared/useWakeLock.ts` has no test, in four apps that keep a screen on with it · `modernise` · `open`
+## R-036 — `src/shared/useWakeLock.ts` has no test, in four apps that keep a screen on with it · `modernise` · `done 2026-12-20`
+
+**Done 2026-12-20:** `src/shared/useWakeLock.test.ts` (11 tests) pins request/no-request, release on unmount and on `active` false, re-acquire on visibility after an OS drop, the late-sentinel race, listener removal and a rejected request. Mutation-checked: removing the `cancelled` early-release, and the `release` listener, each fail one test.
 
 **Impact:** none visible. Coverage under the hook whose whole job is a promise
 the suite never checks: it re-takes the lock after the OS drops it, and it never
