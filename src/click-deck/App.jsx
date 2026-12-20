@@ -428,6 +428,9 @@ export function App() {
     // always pass the game's own current status.
     const nextRating = resolveRatingOnStatusChange(prevGame?.status, status, rating)
 
+    // Keep the card where it is for this view (see pinnedRef).
+    if (prevGame && prevGame.status !== status) pinnedRef.current.ids.add(id)
+
     const seq = beginWrite(id)
     setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}) } : g))
     try {
@@ -510,12 +513,24 @@ export function App() {
   // screen, so re-sorting live is never actually necessary except right
   // after sort/filter itself changes or the matching set changes shape.
   const sortOrderRef = useRef({ key: null, order: [] })
+  // Games whose status was changed with the quick-status buttons while the
+  // current filter/sort/search was active. They stay in the list (showing
+  // their new status) until that view changes, even if they no longer match
+  // the status filter. Without this, marking a card Completed in [PLAYING]
+  // removed it instantly and the next card slid up under the finger, so a
+  // repeated tap completed it too; found live 2026-12-20, when one tap
+  // meant for Norco completed all five Playing games in three seconds.
+  const pinnedRef = useRef({ key: null, ids: new Set() })
 
   const filteredGames = useMemo(() => {
     let result = [...baseFilteredGames]
 
+    const key = `${sortBy}|${statusFilter}|${searchQuery}|${activeTags.join(',')}`
+    if (pinnedRef.current.key !== key) pinnedRef.current = { key, ids: new Set() }
+    const pinned = pinnedRef.current.ids
+
     if (statusFilter !== 'All') {
-      result = result.filter(g => g.status === statusFilter)
+      result = result.filter(g => g.status === statusFilter || pinned.has(g.id))
     }
 
     const sortedFresh = [...result]
@@ -556,7 +571,6 @@ export function App() {
     // brought it into the current filter) in its freshly sorted relative
     // order rather than an arbitrary one. A genuine sort/filter change —
     // different key — always gets a full fresh sort.
-    const key = `${sortBy}|${statusFilter}|${searchQuery}|${activeTags.join(',')}`
     const gameMap = new Map(result.map(g => [g.id, g]))
     const prev = sortOrderRef.current
     let orderedIds

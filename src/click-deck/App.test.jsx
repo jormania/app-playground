@@ -81,6 +81,28 @@ describe('App', () => {
     })
   })
 
+  it('keeps a card in place when its quick-status moves it out of the status filter, so a repeat tap cannot hit the next card', async () => {
+    const { McpConnector } = await import('./lib/mcp-connector')
+    McpConnector.updateGameStatus.mockClear()
+    render(<App />)
+    await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
+
+    fireEvent.click(screen.getByText('[BACKLOG]'))
+    await waitFor(() => expect(screen.queryByText('Monkey Island')).toBeNull())
+
+    const card = screen.getByText('The Last Express').closest('.cd-game-card') || screen.getByText('The Last Express').parentElement.parentElement
+    fireEvent.click(within(card).getByRole('button', { name: 'Completed' }))
+
+    await waitFor(() => expect(McpConnector.updateGameStatus).toHaveBeenCalledTimes(1))
+    // Still on screen under [BACKLOG], now showing its new status.
+    expect(screen.getByText('The Last Express')).toBeTruthy()
+
+    // Leaving and re-entering the view drops the pin.
+    fireEvent.click(screen.getByText('[ALL]'))
+    fireEvent.click(screen.getByText('[BACKLOG]'))
+    await waitFor(() => expect(screen.queryByText('The Last Express')).toBeNull())
+  })
+
   it('shows the discount banner and opens the discount modal for on-sale games', async () => {
     render(<App />)
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
