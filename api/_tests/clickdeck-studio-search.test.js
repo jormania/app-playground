@@ -10,6 +10,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import handler from '../clickdeck-studio-search.js'
+import { appIdOfReviewUrl } from '../_lib/clickdeckReviews.js'
 
 function makeRes() {
   const res = { statusCode: null, body: null }
@@ -28,10 +29,19 @@ async function call({ method = 'POST', headers = {}, body = { studios: [{ name: 
   return res
 }
 
+// Review summaries come from IStoreBrowseService/GetItems (see _lib/clickdeckReviews.js).
+const REVIEW_PATH = '/IStoreBrowseService/GetItems/v1/'
+const storeItem = (url, reviews) =>
+  Response.json({ response: { store_items: [{ id: appIdOfReviewUrl(url), success: 1, reviews: { summary_filtered: reviews } }] } })
+const reviewCalls = (fetchMock, appId) =>
+  fetchMock.mock.calls.map(([u]) => String(u))
+    .filter((u) => new URL(u).pathname === REVIEW_PATH)
+    .filter((u) => appId === undefined || appIdOfReviewUrl(u) === appId)
+
 const searchHtml = (ids) => ids.map((id) => `<a data-ds-appid="${id}">`).join('')
 
 // Routes by URL. search: { [decoded term]: [appIds] }; details: { [appId]: appdetails `data` | null }.
-function steam({ search = {}, details = {}, reviews = { total_reviews: 100, total_positive: 90, review_score_desc: 'Very Positive' } } = {}) {
+function steam({ search = {}, details = {}, reviews = { review_count: 100, percent_positive: 90, review_score: 8, review_score_label: 'Very Positive' } } = {}) {
   return vi.fn(async (url) => {
     const u = new URL(url)
     if (u.pathname === '/search/') {
@@ -42,8 +52,8 @@ function steam({ search = {}, details = {}, reviews = { total_reviews: 100, tota
       const data = details[id]
       return Response.json({ [id]: data ? { success: true, data } : { success: false } })
     }
-    if (u.pathname.startsWith('/appreviews/')) {
-      return Response.json({ success: 1, query_summary: reviews })
+    if (u.pathname === REVIEW_PATH) {
+      return storeItem(url, reviews)
     }
     throw new Error(`unexpected url ${url}`)
   })
@@ -248,13 +258,13 @@ describe('verification', () => {
 
   it('fetches reviews for a released game only, leaving the fields undefined for Coming Soon', async () => {
     const soon = await run(game({ release_date: { coming_soon: true, date: 'Q4 2027' } }))
-    expect(urlsOf(fetchMock, '/appreviews/')).toHaveLength(0)
+    expect(reviewCalls(fetchMock)).toHaveLength(0)
     const c = soon.body.candidates[0]
     expect(c.steamReviewPercent).toBeUndefined()
     expect(c.steamReviewCount).toBeUndefined()
     expect(c.reviewCheckedAt).toBeUndefined()
     await run(game())
-    expect(urlsOf(fetchMock, '/appreviews/')).toHaveLength(1)
+    expect(reviewCalls(fetchMock)).toHaveLength(1)
   })
 })
 

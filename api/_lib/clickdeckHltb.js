@@ -5,27 +5,105 @@
 // cached before the move keeps fetching lengths.
 //
 // HowLongToBeat has no official API. Their search page does a two-step
-// handshake: GET /api/bleed/init (returns a token + a one-off {hpKey: hpVal}
-// pair bound to this request's IP/UA), then POST /api/bleed with that token
-// in headers AND the hpKey/hpVal pair echoed back as an extra top-level body
+// handshake: GET <searchPath>/init (returns a token + a one-off {key: val}
+// pair bound to this request's IP/UA), then POST <searchPath> with that token
+// in headers AND the key/val pair echoed back as an extra top-level body
 // property — both steps must happen from the same origin IP, which is
 // naturally true here since both run inside one function invocation.
-// Reverse-engineered from howlongtobeat.com's own JS bundle (2026-07-22) —
-// the single most likely thing to break if HLTB changes their bundle. Every
+// Reverse-engineered from howlongtobeat.com's own JS bundle (2026-07-22, as
+// /api/bleed); the path is discovered at runtime since 2026-12-20, after HLTB
+// moved it and every FETCH HLTB came back "init returned 404". Still the
+// single most likely thing to break if HLTB changes their bundle. Every
 // failure here is caught and surfaced as a clear error rather than thrown,
 // so a broken scrape degrades to "enter Length (hrs) manually in the
 // Editor" instead of taking anything else down with it.
 const HLTB_BASE = 'https://howlongtobeat.com'
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36'
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
-async function getSearchInit() {
-  const res = await fetch(`${HLTB_BASE}/api/bleed/init?t=${Date.now()}`, {
+// HLTB renames the search route every few months (/api/search → /api/bleed
+// → /api/s …). Since 2026-12 the path is discovered from their own Next.js
+// chunks the same way the open-source howlongtobeatpy library does (a
+// `fetch("/api/<path>…", { method: "POST" })` call in one of the
+// /_next/static/chunks/*.js files on the homepage), and cached per warm
+// function instance. When discovery fails (a bot challenge on the homepage,
+// a bundle shape change), the known paths below are tried in order, newest
+// first — so a rename that keeps one of these still works without a deploy.
+export const KNOWN_SEARCH_PATHS = ['/api/s', '/api/bleed']
+const DISCOVERY_TTL_MS = 60 * 60 * 1000
+let discovered = { path: null, at: 0 }
+
+const SEARCH_CALL = /fetch\s*\(\s*["'`]\/api\/([a-zA-Z0-9_/]+)[^"'`]*["'`]\s*,\s*\{[^}]*method:\s*["'`]POST["'`]/
+
+export function extractSearchPath(scriptText) {
+  const m = SEARCH_CALL.exec(scriptText || '')
+  if (!m) return null
+  const suffix = m[1].replace(/\/+$/, '')
+  // The init call shares the prefix; strip it if the regex landed on it.
+  return `/api/${suffix.replace(/\/init$/, '')}`
+}
+
+async function discoverSearchPath() {
+  if (discovered.path && Date.now() - discovered.at < DISCOVERY_TTL_MS) return discovered.path
+  try {
+    const home = await fetch(`${HLTB_BASE}/`, { headers: { 'User-Agent': UA } })
+    if (!home.ok) return null
+    const html = await home.text()
+    const chunks = [...html.matchAll(/src="([^"]*\/_next\/static\/chunks\/[^"]+\.js)"/g)].map(m => m[1])
+    for (const src of chunks) {
+      const res = await fetch(new URL(src, HLTB_BASE).toString(), { headers: { 'User-Agent': UA } })
+      if (!res.ok) continue
+      const path = extractSearchPath(await res.text())
+      if (path) {
+        discovered = { path, at: Date.now() }
+        return path
+      }
+    }
+  } catch (_err) {
+    // Discovery is best-effort; the known paths still get tried.
+  }
+  return null
+}
+
+// The init response's field names have drifted too (hpKey/hpVal today);
+// pick them by shape — anything with "key" / "val" in the name — like
+// howlongtobeatpy does, so a rename to e.g. authKey/authVal keeps working.
+export function readInit(data) {
+  if (!data || !data.token) return null
+  let hpKey = data.hpKey
+  let hpVal = data.hpVal
+  for (const [name, value] of Object.entries(data)) {
+    const lower = name.toLowerCase()
+    if (hpKey === undefined && lower.includes('key')) hpKey = value
+    else if (hpVal === undefined && lower.includes('val')) hpVal = value
+  }
+  if (!hpKey) return null
+  return { token: data.token, hpKey, hpVal }
+}
+
+async function getSearchInit(path) {
+  const res = await fetch(`${HLTB_BASE}${path}/init?t=${Date.now()}`, {
     headers: { 'User-Agent': UA, 'Referer': `${HLTB_BASE}/` }
   })
   if (!res.ok) throw new Error(`HLTB init returned ${res.status}`)
-  const data = await res.json()
-  if (!data || !data.token || !data.hpKey) throw new Error('HLTB init response missing token/hpKey — their search handshake likely changed.')
-  return data
+  const init = readInit(await res.json())
+  if (!init) throw new Error('HLTB init response missing token/key — their search handshake likely changed.')
+  return { ...init, path }
+}
+
+// Tries the discovered path first, then each known path, and returns the
+// first handshake that succeeds. The last error is what the caller sees.
+async function openSearch() {
+  const found = await discoverSearchPath()
+  const paths = [...new Set([found, ...KNOWN_SEARCH_PATHS].filter(Boolean))]
+  let lastErr = null
+  for (const path of paths) {
+    try {
+      return await getSearchInit(path)
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr || new Error('HLTB search unavailable')
 }
 
 async function searchHltb(term, init) {
@@ -50,7 +128,7 @@ async function searchHltb(term, init) {
     [init.hpKey]: init.hpVal
   }
 
-  const res = await fetch(`${HLTB_BASE}/api/bleed`, {
+  const res = await fetch(`${HLTB_BASE}${init.path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -78,7 +156,7 @@ async function searchHltb(term, init) {
  * any data at all.
  */
 export async function searchHltbItems(term) {
-  const init = await getSearchInit()
+  const init = await openSearch()
   const results = await searchHltb(term, init)
   return results
     .map(g => {

@@ -4,33 +4,63 @@
 // ?appId= mode, clickdeck-studio-search.js, and the flip-time enrichment in
 // clickdeckWatchlist.js.
 //
-// Deliberately its own request, not folded into the appdetails call those
-// sites already make — Steam's appdetails endpoint carries no review data at
-// all; review summaries live at a completely separate, undocumented endpoint
-// (confirmed live July 2026: /appreviews/<appid>?json=1).
+// Source: Steam's public IStoreBrowseService/GetItems API with
+// data_request.include_reviews — no key needed. `summary_filtered` is the
+// all-languages summary the store page shows (the old language=all number);
+// `summary_language_specific` would be English only.
+//
+// History: until 2026-12 this read store.steampowered.com/appreviews/<appid>?json=1.
+// Around 2026-10-20 Steam started 302-redirecting that endpoint to the store
+// front page for every client, so every check silently returned null and no
+// Review Checked At was stamped for two months (prices kept syncing, which hid
+// it). Found and switched 2026-12-20; verified live against both a released
+// title and an unreleased one.
 //
 // Every call site is expected to skip Coming Soon games entirely rather than
-// call this for them — verified live that an unreleased game's response is
-// `{"review_score_desc":"No user reviews","total_reviews":0}`, structurally
+// call this for them — verified live that an unreleased game comes back as
+// `{review_count: 0, review_score_label: "No user reviews"}`, structurally
 // identical to a released-but-genuinely-unreviewed indie. Calling it for
 // Coming Soon rows would be both a wasted request and a source of ambiguity
 // this module can't resolve on its own; the "never checked" vs "checked,
 // nothing there" distinction only works if callers hold up their end.
+const STORE_BROWSE_URL = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/'
+
+export function reviewSummaryUrl(appId) {
+  const input = {
+    ids: [{ appid: Number(appId) }],
+    context: { language: 'english', country_code: 'US' },
+    data_request: { include_reviews: true }
+  }
+  return `${STORE_BROWSE_URL}?input_json=${encodeURIComponent(JSON.stringify(input))}`
+}
+
+// Reads the App ID back out of a reviewSummaryUrl() — for tests and logs.
+export function appIdOfReviewUrl(url) {
+  try {
+    const input = JSON.parse(new URL(url).searchParams.get('input_json'))
+    return input?.ids?.[0]?.appid ?? null
+  } catch (_err) {
+    return null
+  }
+}
+
 export async function fetchReviewSummary(appId) {
   if (!appId) return null
   try {
-    const res = await fetch(`https://store.steampowered.com/appreviews/${appId}?json=1&language=all&purchase_type=all&num_per_page=0&l=english`)
+    const res = await fetch(reviewSummaryUrl(appId))
     if (!res.ok) return null
     const data = await res.json()
-    if (!data || data.success !== 1 || !data.query_summary) return null
+    const item = data?.response?.store_items?.[0]
+    // success: 1 is a found app; anything else (e.g. 15 for an unknown ID) is a failed lookup.
+    if (!item || item.success !== 1) return null
 
-    const { total_reviews, total_positive, review_score_desc } = data.query_summary
-    if (!total_reviews) {
+    const summary = item.reviews?.summary_filtered
+    if (!summary || !summary.review_count) {
       // A real, successful check that just found nothing — still a valid
       // result (not a failure), so callers still stamp Review Checked At.
-      return { percent: 0, count: 0, desc: review_score_desc || 'No user reviews' }
+      return { percent: 0, count: 0, desc: summary?.review_score_label || 'No user reviews' }
     }
-    return { percent: (total_positive / total_reviews) * 100, count: total_reviews, desc: review_score_desc || '' }
+    return { percent: summary.percent_positive, count: summary.review_count, desc: summary.review_score_label || '' }
   } catch (_err) {
     return null
   }

@@ -12,6 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import handler from '../steam-search.js'
+import { appIdOfReviewUrl } from '../_lib/clickdeckReviews.js'
 
 function makeRes() {
   const res = { statusCode: null, body: null, headers: {} }
@@ -32,7 +33,16 @@ async function call(query, { method = 'GET', headers = {}, ip } = {}) {
   return res
 }
 
-const REVIEWS = { total_reviews: 200, total_positive: 150, review_score_desc: 'Mostly Positive' }
+const REVIEWS = { review_count: 200, percent_positive: 75, review_score: 5, review_score_label: 'Mostly Positive' }
+// Review summaries come from IStoreBrowseService/GetItems (see _lib/clickdeckReviews.js).
+const REVIEW_PATH = '/IStoreBrowseService/GetItems/v1/'
+const storeItem = (url, reviews) =>
+  Response.json({ response: { store_items: [{ id: appIdOfReviewUrl(url), success: 1, reviews: { summary_filtered: reviews } }] } })
+const reviewCalls = (fetchMock, appId) =>
+  fetchMock.mock.calls.map(([u]) => String(u))
+    .filter((u) => new URL(u).pathname === REVIEW_PATH)
+    .filter((u) => appId === undefined || appIdOfReviewUrl(u) === appId)
+
 
 // Routes by URL. details: { [appId]: appdetails `data` | null (success:false) | 'http-500' }.
 function steam({ search = { status: 200, text: '{"total":1,"items":[{"id":1}]}' }, details = {}, reviews = REVIEWS } = {}) {
@@ -45,7 +55,7 @@ function steam({ search = { status: 200, text: '{"total":1,"items":[{"id":1}]}' 
       if (d === 'http-500') return new Response('oops', { status: 500 })
       return Response.json({ [id]: d ? { success: true, data: d } : { success: false } })
     }
-    if (u.pathname.startsWith('/appreviews/')) return Response.json({ success: 1, query_summary: reviews })
+    if (u.pathname === REVIEW_PATH) return storeItem(url, reviews)
     throw new Error(`unexpected url ${url}`)
   })
 }
@@ -156,7 +166,7 @@ describe('?appId= (cover and review summary)', () => {
       coverUrl: 'https://cdn.example/h.jpg',
       reviewSummary: { percent: 75, count: 200, desc: 'Mostly Positive' },
     })
-    expect(urlsOf(fetchMock, '/appreviews/620')).toHaveLength(1)
+    expect(reviewCalls(fetchMock, 620)).toHaveLength(1)
   })
 
   it('skips the review call for a game Steam confirms is Coming Soon', async () => {
@@ -164,7 +174,7 @@ describe('?appId= (cover and review summary)', () => {
     vi.stubGlobal('fetch', fetchMock)
     const res = await call({ appId: '9' })
     expect(res.body).toEqual({ coverUrl: 'https://cdn.example/s.jpg', reviewSummary: null })
-    expect(urlsOf(fetchMock, '/appreviews/')).toHaveLength(0)
+    expect(reviewCalls(fetchMock)).toHaveLength(0)
   })
 
   it('still fetches reviews when the release state is unclear', async () => {
@@ -185,12 +195,12 @@ describe('?appId= (cover and review summary)', () => {
     const res = await call({ appId: '5' })
     expect(res.body.coverUrl).toBe(fallback)
     // An unknown app is not known to be Coming Soon, so reviews are still asked for.
-    expect(urlsOf(fetchMock, '/appreviews/5')).toHaveLength(1)
+    expect(reviewCalls(fetchMock, 5)).toHaveLength(1)
   })
 
   it('returns a null review summary when the review call fails, without failing the request', async () => {
     fetchMock = vi.fn(async (url) => {
-      if (String(url).includes('/appreviews/')) throw new Error('down')
+      if (String(url).includes(REVIEW_PATH)) throw new Error('down')
       return Response.json({ 7: { success: true, data: released() } })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -243,7 +253,7 @@ describe('?appids= (appdetails map)', () => {
     expect(res.body['10']).toEqual({ success: true, data: released(), reviewSummary: { percent: 75, count: 200, desc: 'Mostly Positive' } })
     expect(res.body['20']).toEqual({ success: true, data: comingSoon() })
     expect(res.body['30']).toEqual({ success: false })
-    expect(urlsOf(fetchMock, '/appreviews/').map((u) => u.pathname)).toEqual(['/appreviews/10'])
+    expect(reviewCalls(fetchMock).map(appIdOfReviewUrl)).toEqual([10])
   })
 
   it('skips an id whose appdetails call is refused, keeping the rest', async () => {

@@ -1,13 +1,15 @@
 // Click Deck's HowLongToBeat search used to be its own function,
 // api/clickdeck-hltb.js. It moved into api/steam-search.js as `mode=hltb` so
 // The Long Listen could have the slot (Vercel Hobby caps a deployment at twelve).
-// These pin that the move kept the behaviour: the two-step handshake, the
+// These pin that the move kept the behaviour: the two-step handshake (and,
+// since 2026-12, finding the search path when HLTB renames it), the
 // comp_plus → comp_main fallback, the 400 on a missing term, and a failed
 // scrape coming back as a 502 with a message rather than a throw.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import handler from '../steam-search.js'
+import { extractSearchPath, readInit } from '../_lib/clickdeckHltb.js'
 
 function makeRes() {
   const res = { statusCode: null, body: null }
@@ -26,19 +28,30 @@ function call(query) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('steam-search mode=hltb', () => {
+  const HITS = { data: [
+    { game_id: 1, game_name: 'Obra Dinn', comp_plus: 36000, comp_main: 30000 },
+    { game_id: 2, game_name: 'Among Graves', comp_plus: 0, comp_main: 7200 },
+    { game_id: 3, game_name: 'Nothing', comp_plus: 0, comp_main: 0 },
+  ] }
+
+  // routes: { [pathname]: Response factory }; anything else 404s.
+  function hltb(routes) {
+    return vi.fn(async (url, init) => {
+      const u = new URL(url)
+      const route = routes[u.pathname]
+      return route ? route(init) : new Response('nope', { status: 404 })
+    })
+  }
+
   it('runs the handshake and reduces hits to hours, falling back to comp_main', async () => {
-    const fetchMock = vi.fn(async (url, init) => {
-      if (String(url).includes('/api/bleed/init')) {
-        return new Response(JSON.stringify({ token: 't', hpKey: 'hk', hpVal: 'hv' }))
-      }
-      const body = JSON.parse(init.body)
-      expect(body.hk).toBe('hv')
-      expect(init.headers['x-auth-token']).toBe('t')
-      return new Response(JSON.stringify({ data: [
-        { game_id: 1, game_name: 'Obra Dinn', comp_plus: 36000, comp_main: 30000 },
-        { game_id: 2, game_name: 'Among Graves', comp_plus: 0, comp_main: 7200 },
-        { game_id: 3, game_name: 'Nothing', comp_plus: 0, comp_main: 0 },
-      ] }))
+    const fetchMock = hltb({
+      '/api/s/init': () => new Response(JSON.stringify({ token: 't', hpKey: 'hk', hpVal: 'hv' })),
+      '/api/s': (init) => {
+        const body = JSON.parse(init.body)
+        expect(body.hk).toBe('hv')
+        expect(init.headers['x-auth-token']).toBe('t')
+        return new Response(JSON.stringify(HITS))
+      },
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -48,6 +61,29 @@ describe('steam-search mode=hltb', () => {
       { id: 1, name: 'Obra Dinn', hours: 10 },
       { id: 2, name: 'Among Graves', hours: 2 },
     ])
+  })
+
+  it('falls back to an older known path when the newest one is gone', async () => {
+    vi.stubGlobal('fetch', hltb({
+      '/api/bleed/init': () => new Response(JSON.stringify({ token: 't', hpKey: 'hk', hpVal: 'hv' })),
+      '/api/bleed': () => new Response(JSON.stringify(HITS)),
+    }))
+    const res = await call({ mode: 'hltb', term: 'obra dinn' })
+    expect(res.statusCode).toBe(200)
+    expect(res.body.items).toHaveLength(2)
+  })
+
+  it('reads a renamed search path out of the site bundle', () => {
+    const chunk = 'x=async()=>{await fetch("/api/finder/v2",{method:"POST",headers:h,body:b})}'
+    expect(extractSearchPath(chunk)).toBe('/api/finder/v2')
+    expect(extractSearchPath("fetch('/api/s/', { method: 'POST', body })")).toBe('/api/s')
+    expect(extractSearchPath('nothing here')).toBeNull()
+  })
+
+  it('accepts renamed key/value fields in the init response', () => {
+    expect(readInit({ token: 't', hpKey: 'a', hpVal: 'b' })).toEqual({ token: 't', hpKey: 'a', hpVal: 'b' })
+    expect(readInit({ token: 't', authKey: 'a', authVal: 'b' })).toEqual({ token: 't', hpKey: 'a', hpVal: 'b' })
+    expect(readInit({ hpKey: 'a' })).toBeNull()
   })
 
   it('wants a term', async () => {

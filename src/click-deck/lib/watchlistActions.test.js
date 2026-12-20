@@ -46,7 +46,7 @@ describe('candidateToNewGame', () => {
     expect(g.coverUrl).toBe('https://example.com/456.jpg')
     // No review data on an unreleased pick either — nothing to check yet,
     // and writing even a "0 reviews" result now would be a fake result for
-    // a title that was never actually queried against /appreviews/.
+    // a title that was never actually queried against Steam's review API.
     expect(g.steamReviewPercent).toBeUndefined()
     expect(g.steamReviewDesc).toBeUndefined()
     expect(g.steamReviewCount).toBeUndefined()

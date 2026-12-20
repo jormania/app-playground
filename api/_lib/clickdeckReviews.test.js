@@ -1,5 +1,18 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fetchReviewSummary, buildReviewPatchProperties, isReviewCheckStale, REVIEW_RECHECK_DAYS } from './clickdeckReviews.js'
+import { fetchReviewSummary, reviewSummaryUrl, appIdOfReviewUrl, buildReviewPatchProperties, isReviewCheckStale, REVIEW_RECHECK_DAYS } from './clickdeckReviews.js'
+
+const storeItems = (item) => ({ ok: true, json: async () => ({ response: { store_items: item ? [item] : [] } }) })
+
+describe('reviewSummaryUrl', () => {
+  it('asks IStoreBrowseService/GetItems for one app with reviews included', () => {
+    const url = new URL(reviewSummaryUrl(1395520))
+    expect(url.origin + url.pathname).toBe('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/')
+    const input = JSON.parse(url.searchParams.get('input_json'))
+    expect(input.ids).toEqual([{ appid: 1395520 }])
+    expect(input.data_request).toEqual({ include_reviews: true })
+    expect(appIdOfReviewUrl(url.toString())).toBe(1395520)
+  })
+})
 
 describe('fetchReviewSummary', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -16,8 +29,10 @@ describe('fetchReviewSummary', () => {
     expect(await fetchReviewSummary(4582880)).toBeNull()
   })
 
-  it('returns null when Steam reports success: 0 or a missing query_summary', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0 }) }))
+  it('returns null when Steam reports a failed lookup or no item at all', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(storeItems({ id: 4582880, success: 15 })))
+    expect(await fetchReviewSummary(4582880)).toBeNull()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(storeItems(null)))
     expect(await fetchReviewSummary(4582880)).toBeNull()
   })
 
@@ -27,23 +42,27 @@ describe('fetchReviewSummary', () => {
   })
 
   it('returns a real zero-review result (not null) for a genuinely unreviewed/unreleased game — this is a successful check, not a failure', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: 1, query_summary: { total_reviews: 0, total_positive: 0, review_score_desc: 'No user reviews' } })
-    }))
-    const summary = await fetchReviewSummary(4582880)
-    expect(summary).toEqual({ percent: 0, count: 0, desc: 'No user reviews' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(storeItems({
+      id: 4582880, success: 1,
+      reviews: { summary_filtered: { review_count: 0, percent_positive: 0, review_score: 0, review_score_label: 'No user reviews' } }
+    })))
+    expect(await fetchReviewSummary(4582880)).toEqual({ percent: 0, count: 0, desc: 'No user reviews' })
   })
 
-  it('computes percent from total_positive/total_reviews for a real result', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: 1, query_summary: { total_reviews: 9586, total_positive: 9119, total_negative: 467, review_score_desc: 'Overwhelmingly Positive' } })
-    }))
-    const summary = await fetchReviewSummary(1205520)
-    expect(summary.count).toBe(9586)
-    expect(summary.desc).toBe('Overwhelmingly Positive')
-    expect(summary.percent).toBeCloseTo((9119 / 9586) * 100, 5)
+  it('treats a found app with no reviews block as a checked zero, not a failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(storeItems({ id: 4582880, success: 1 })))
+    expect(await fetchReviewSummary(4582880)).toEqual({ percent: 0, count: 0, desc: 'No user reviews' })
+  })
+
+  it('reads the all-languages summary, not the English-only one', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(storeItems({
+      id: 1395520, success: 1,
+      reviews: {
+        summary_filtered: { review_count: 4068, percent_positive: 95, review_score: 9, review_score_label: 'Overwhelmingly Positive' },
+        summary_language_specific: { review_count: 3437, percent_positive: 94, review_score: 8, review_score_label: 'Very Positive' }
+      }
+    })))
+    expect(await fetchReviewSummary(1395520)).toEqual({ percent: 95, count: 4068, desc: 'Overwhelmingly Positive' })
   })
 })
 
