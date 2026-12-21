@@ -24,6 +24,7 @@ import styles from './challenges.module.css'
 import { con, Setting } from '../console/SetupConsole'
 import { GAME_LEVELS, useGameChoice } from './choices'
 import { TodayNext } from '../screens/TodayNext'
+import { useLater } from '../useLater'
 
 type Phase = 'setup' | 'run' | 'result'
 const FLASH_MS = 300
@@ -52,6 +53,7 @@ export function ChordCatchScreen() {
   const [together, setTogether] = useState(false)
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set())
+  const later = useLater()
   const [result, setResult] = useState<{ score: number; wrong: number; spread: number; best: boolean } | null>(null)
   const game = useRef<ChordCatch | null>(null)
   const startedAt = useRef(0)
@@ -117,7 +119,7 @@ export function ChordCatchScreen() {
     const outcome = g.press(pitch, at)
     if (outcome === 'wrong') {
       setWrong((w) => new Set(w).add(pitch))
-      setTimeout(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
+      later(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
     }
     if (outcome === 'spread') {
       setTogether(true)
@@ -129,7 +131,7 @@ export function ChordCatchScreen() {
       setCaught(true)
       setTogether(false)
     }
-  }, [])
+  }, [later])
 
   const release = useCallback((pitch: number) => {
     setHeld((h) => { const s = new Set(h); s.delete(pitch); return s })

@@ -45,6 +45,7 @@ import { saveFile } from '../studio/saveFile'
 import { TakeRepo } from '../studio/takes'
 import { useOnce } from '../useOnce'
 import { IntroRepo } from '../screens/IntroCard'
+import { useLater } from '../useLater'
 import { askedAlready, inviteDue, INVITE_STEP, markAsked, TimeInvite, type InviteAnswer } from './TimeInvite'
 
 type Phase = 'setup' | 'ready' | 'playing' | 'paused' | 'report' | 'loopBreak' | 'loopDone' | 'partDone'
@@ -157,6 +158,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
   const [pauseReason, setPauseReason] = useState<'disconnected' | 'hidden' | null>(null)
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set())
+  const later = useLater()
   /** Keys just played right, for a moment: the keyboard says yes. */
   const [right, setRight] = useState<ReadonlySet<number>>(new Set())
   const [targets, setTargets] = useState<ReadonlySet<number>>(new Set())
@@ -546,13 +548,13 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
         if (cue?.flashWrong !== undefined) {
           const p = cue.flashWrong
           setWrong((w) => new Set(w).add(p))
-          setTimeout(() => setWrong((w) => { const n = new Set(w); n.delete(p); return n }), WRONG_FLASH_MS)
+          later(() => setWrong((w) => { const n = new Set(w); n.delete(p); return n }), WRONG_FLASH_MS)
         }
         if (e.type === 'hit' || e.type === 'missed') outcomes.push([e.result.note.id, e.result.outcome])
         if (e.type === 'hit') {
           const p = e.result.note.pitch
           setRight((r) => new Set(r).add(p))
-          setTimeout(() => setRight((r) => { const n = new Set(r); n.delete(p); return n }), RIGHT_FLASH_MS)
+          later(() => setRight((r) => { const n = new Set(r); n.delete(p); return n }), RIGHT_FLASH_MS)
         }
         // "Wait for it": each step she plays lets the other hand carry on to her next one.
         if (e.type === 'advance' || (e.type === 'done' && judge.current?.mode === 'wait')) {
@@ -568,7 +570,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
       if (outcomes.length) setResults((r) => new Map([...r, ...outcomes]))
       if (events.some((e) => e.type === 'done')) morph(finish)
     },
-    [playSettings, finish, wrongKey],
+    [playSettings, finish, wrongKey, later],
   )
 
   /** Judge from now: the song, or its part, as chosen. */

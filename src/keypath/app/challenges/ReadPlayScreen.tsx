@@ -27,6 +27,7 @@ import songStyles from '../songs/songs.module.css'
 import { con, Setting } from '../console/SetupConsole'
 import { GAME_LEVELS, useGameChoice } from './choices'
 import { TodayNext } from '../screens/TodayNext'
+import { useLater } from '../useLater'
 
 type Phase = 'setup' | 'ready' | 'play' | 'between' | 'result'
 const MIDDLE_C = 60
@@ -55,6 +56,7 @@ export function ReadPlayScreen() {
   const [bar, setBar] = useState(0)
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set())
+  const later = useLater()
   const [right, setRight] = useState<ReadonlySet<number>>(new Set())
   const [hint, setHint] = useState<string | null>(null)
   const [result, setResult] = useState<{ score: number; wrong: number; best: boolean } | null>(null)
@@ -139,7 +141,7 @@ export function ReadPlayScreen() {
 
   const flashWrong = (pitch: number) => {
     setWrong((w) => new Set(w).add(pitch))
-    setTimeout(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
+    later(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
   }
 
   // A step is the notes asked for: a chord half played is still the same step, and stays lit once she was stuck.
@@ -155,7 +157,7 @@ export function ReadPlayScreen() {
         hits.push([e.result.note.id, 'hit'])
         const p = e.result.note.pitch
         setRight((s) => new Set(s).add(p))
-        setTimeout(() => setRight((s) => { const n = new Set(s); n.delete(p); return n }), 260)
+        later(() => setRight((s) => { const n = new Set(s); n.delete(p); return n }), 260)
       }
       if (e.type === 'wrong') {
         r.wrong++

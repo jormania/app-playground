@@ -26,6 +26,7 @@ import styles from './challenges.module.css'
 import { con, Setting } from '../console/SetupConsole'
 import { GAME_LEVELS, useGameChoice } from './choices'
 import { TodayNext } from '../screens/TodayNext'
+import { useLater } from '../useLater'
 
 type Phase = 'setup' | 'listen' | 'find' | 'result'
 const FLASH_MS = 350
@@ -49,6 +50,7 @@ export function EarScreen() {
   const [note, setNote] = useState<'hint-higher' | 'hint-lower' | 'right' | 'shown' | null>(null)
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set())
+  const later = useLater()
   const [shown, setShown] = useState<number | null>(null)
   const [result, setResult] = useState<{ score: number; wrong: number; best: boolean } | null>(null)
   const game = useRef<EarTrain | null>(null)
@@ -144,7 +146,7 @@ export function EarScreen() {
       if (outcome === 'wrong') {
         setNote(g.hint === 'higher' ? 'hint-higher' : 'hint-lower')
         setWrong((w) => new Set(w).add(pitch))
-        setTimeout(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
+        later(() => setWrong((w) => { const s = new Set(w); s.delete(pitch); return s }), FLASH_MS)
         return
       }
       if (outcome === 'missed') setWrong((w) => new Set(w).add(pitch))
@@ -163,7 +165,7 @@ export function EarScreen() {
         hear()
       }, RESOLVED_MS)
     },
-    [finish, hear],
+    [finish, hear, later],
   )
   pressRef.current = press
   const release = useCallback((pitch: number) => setHeld((h) => { const s = new Set(h); s.delete(pitch); return s }), [])

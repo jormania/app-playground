@@ -25,6 +25,7 @@ import { JOURNEY, stepById, type JourneyStep } from './steps'
 import { con } from '../console/SetupConsole'
 import styles from './journey.module.css'
 import { TodayNext } from '../screens/TodayNext'
+import { useLater } from '../useLater'
 
 type Mode = 'practice' | 'check'
 type Phase = 'intro' | 'gate' | 'run' | 'result'
@@ -64,6 +65,7 @@ function Step({ step, progress, onProgress, repo, profileId }: StepProps) {
   const [view, setView] = useState<ExerciseView | null>(null)
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set())
+  const later = useLater()
   const [note, setNote] = useState<string | null>(null)
   const [passed, setPassed] = useState<{ ok: boolean; testOut: boolean } | null>(null)
   const [played, setPlayed] = useState<ReadonlyMap<number, NoteResult['outcome']>>(new Map())
@@ -133,10 +135,10 @@ function Step({ step, progress, onProgress, repo, profileId }: StepProps) {
     })
   }, [mode, step, state, log, profileId, repo, onProgress])
 
-  const flashWrong = (p: number) => {
+  const flashWrong = useCallback((p: number) => {
     setWrong((w) => new Set(w).add(p))
-    setTimeout(() => setWrong((w) => { const s = new Set(w); s.delete(p); return s }), FLASH_MS)
-  }
+    later(() => setWrong((w) => { const s = new Set(w); s.delete(p); return s }), FLASH_MS)
+  }, [later])
 
   /** A key down, as drawn on screen (the octave shift already applied to the Yamaha's notes). */
   const press = useCallback(
@@ -180,7 +182,7 @@ function Step({ step, progress, onProgress, repo, profileId }: StepProps) {
       if (ex instanceof Tune) setPlayed(new Map([...ex.played()].map((id) => [id, 'hit' as const])))
       if (ex.finished) void finish()
     },
-    [t, label, finish],
+    [t, label, finish, flashWrong],
   )
   const release = useCallback((drawn: number) => {
     setHeld((h) => { const s = new Set(h); s.delete(drawn); return s })

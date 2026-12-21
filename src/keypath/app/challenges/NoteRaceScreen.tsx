@@ -24,6 +24,7 @@ import styles from './challenges.module.css'
 import { con, Setting } from '../console/SetupConsole'
 import { GAME_LEVELS, RACE_MODES, useGameChoice } from './choices'
 import { TodayNext } from '../screens/TodayNext'
+import { useLater } from '../useLater'
 
 type Phase = 'setup' | 'run' | 'result'
 const FLASH_MS = 300
@@ -43,6 +44,7 @@ export function NoteRaceScreen() {
   const [score, setScore] = useState(0)
   const [left, setLeft] = useState(0)
   const [flash, setFlash] = useState<{ right: ReadonlySet<number>; wrong: ReadonlySet<number> }>({ right: new Set(), wrong: new Set() })
+  const later = useLater()
   const [result, setResult] = useState<{ score: number; wrong: number; best: boolean } | null>(null)
   const race = useRef<NoteRace | null>(null)
   const startedAt = useRef(0)
@@ -97,10 +99,10 @@ export function NoteRaceScreen() {
     return () => clearInterval(id)
   }, [phase, finish])
 
-  const show = (kind: 'right' | 'wrong', p: number) => {
+  const show = useCallback((kind: 'right' | 'wrong', p: number) => {
     setFlash((f) => ({ ...f, [kind]: new Set(f[kind]).add(p) }))
-    setTimeout(() => setFlash((f) => { const s = new Set(f[kind]); s.delete(p); return { ...f, [kind]: s } }), FLASH_MS)
-  }
+    later(() => setFlash((f) => { const s = new Set(f[kind]); s.delete(p); return { ...f, [kind]: s } }), FLASH_MS)
+  }, [later])
   const press = useCallback((pitch: number, at: number) => {
     const r = race.current
     if (!r) return
@@ -109,7 +111,7 @@ export function NoteRaceScreen() {
     show(outcome, pitch)
     setScore(r.score)
     setPrompt(r.prompt)
-  }, [])
+  }, [show])
 
   const onMidi = useCallback(
     (e: MidiEvent) => {
