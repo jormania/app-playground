@@ -19,15 +19,12 @@
   text-align: center;
   padding: var(--space-lg) 0 var(--space-md);
 }
-/* Phones: the header is ornament the week pays for (86 px of an 870 px screen
-   even after the tagline went), so it leaves the screen and stays for screen
-   readers as the page's h1. The browser tab and the verb bar name the app. */
+/* Phones: the wordmark keeps its gold, the tagline steps aside, and the header
+   gives the week ~70 px back (it used 142 of a 740 px screen). It stays: the
+   owner wants it (2026-12-21); room comes from the toolbar hiding on scroll. */
 @media (max-width: 599px) {
-  .header {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
-  .main { padding-top: var(--space-xs); }
+  .header { padding: var(--space-sm) 0 var(--space-xs); }
+  .tagline { display: none; }
 }
 .rule {
   display: flex;

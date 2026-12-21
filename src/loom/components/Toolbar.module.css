@@ -92,9 +92,23 @@
 }
 
 /* Phones: a slimmer bar and less air under it, so the week starts higher.
-   40 px still clears WCAG 2.5.8's 24 px floor with room to spare. */
+   40 px still clears WCAG 2.5.8's 24 px floor with room to spare. The bar is
+   sticky and tucks away upward while you scroll down (Toolbar.jsx). */
 @media (max-width: 599px) {
-  .wrap { margin-bottom: var(--space-xs); }
+  .wrap {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    margin-bottom: var(--space-xs);
+    padding: 4px 0;
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .tucked { transform: translateY(calc(-100% - 2px)); pointer-events: none; }
   .search, .plan { min-height: 40px; }
   .wrap :global(button[aria-haspopup]) { min-height: 40px; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
+  .wrap { transition: transform 0.2s var(--ease); }
 }
