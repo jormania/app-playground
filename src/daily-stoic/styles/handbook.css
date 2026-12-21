@@ -1,0 +1,272 @@
+/* ── The handbook ───────────────────────────────────────────────────────────
+   The daily page set as a page of a printed handbook (DAILY_STOIC.md, "The page").
+   Order comes from type, space and hairlines; a part opens with its numeral, not
+   with a card. Ornament appears at the turning points only: a key band over the
+   page, a star between parts, the week's emblem, a laurel at the end.
+
+   Plain classes on purpose. Tailwind's opacity modifiers (`text-accent/80`) print
+   nothing for a colour held in a CSS variable, so every tint here is a color-mix. */
+
+:root {
+  --hb-serif: "Fraunces Variable", Fraunces, Georgia, serif;
+  --hb-rule: color-mix(in srgb, var(--color-text-secondary) 26%, transparent);
+  --hb-rule-strong: color-mix(in srgb, var(--color-text-secondary) 48%, transparent);
+  --hb-tint: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+
+.hb-page {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hb-rule);
+  border-radius: 6px;
+  background: var(--color-background-secondary);
+  padding: 0 1.25rem 2rem;
+}
+
+@media (min-width: 640px) {
+  .hb-page { padding: 0 3rem 3rem; }
+}
+
+/* The Greek key over the page, edge to edge. */
+.hb-key {
+  display: block;
+  width: calc(100% + 2.5rem);
+  height: 15px;
+  margin: 0 -1.25rem;
+  color: var(--color-accent);
+  opacity: 0.6;
+  border-bottom: 1px solid var(--hb-rule);
+}
+
+@media (min-width: 640px) {
+  .hb-key { width: calc(100% + 6rem); margin: 0 -3rem; }
+}
+
+/* ── The day, as a title page ── */
+.hb-day { padding: 1.75rem 0 1.25rem; text-align: center; }
+
+.hb-day h2 {
+  margin: 0;
+  font-size: clamp(2.1rem, 10vw, 3rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.hb-day-date {
+  margin: 0.45rem 0 0;
+  font-family: var(--hb-serif);
+  font-size: 1.05rem;
+  color: var(--color-text-primary);
+}
+
+.hb-day-roman { white-space: nowrap; color: var(--color-text-secondary); }
+
+.hb-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.hb-day .hb-label { margin-bottom: 0.7rem; }
+
+/* ── A part's head: numeral, name, and a rule that runs out ── */
+.hb-part { margin-top: 2.75rem; }
+
+.hb-part-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.hb-part-head::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  height: 1px;
+  background: linear-gradient(to right, var(--hb-rule-strong), transparent);
+}
+
+.hb-numeral { color: var(--color-accent); letter-spacing: 0.02em; }
+
+/* ── The reading ── */
+.hb-reading { margin: 0; }
+
+.hb-reading-title {
+  margin: 0 0 0.8rem;
+  font-family: var(--hb-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+.hb-reading-text {
+  margin: 0;
+  font-family: var(--hb-serif);
+  font-optical-sizing: auto;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+/* Three sizes by length: a line of six words is a carving, a paragraph is a page. */
+.hb-reading-text[data-length="short"] {
+  font-size: clamp(1.75rem, 7.4vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hb-reading-text[data-length="medium"] {
+  font-size: clamp(1.4rem, 5.9vw, 1.85rem);
+  font-weight: 450;
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+}
+.hb-reading-text[data-length="long"] {
+  font-size: clamp(1.2rem, 4.9vw, 1.45rem);
+  font-weight: 420;
+  line-height: 1.5;
+}
+.hb-reading-text[data-length="long"]::first-letter {
+  float: left;
+  padding: 0.05em 0.1em 0 0;
+  font-size: 3.35em;
+  font-weight: 500;
+  line-height: 0.76;
+  color: var(--color-accent);
+}
+
+.hb-reading-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.hb-cite { font-style: normal; font-size: 0.9rem; line-height: 1.45; color: var(--color-text-secondary); }
+.hb-cite strong { display: block; font-weight: 600; color: var(--color-text-primary); }
+
+.hb-actions { display: flex; flex: none; margin-right: -0.6rem; }
+
+.hb-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  transition: color var(--motion-base) var(--ease), background-color var(--motion-base) var(--ease);
+}
+.hb-icon:hover { color: var(--color-text-primary); background: var(--hb-tint); }
+.hb-icon[data-on="true"] { color: var(--color-accent); }
+
+/* ── The week: its emblem, its theme, its line ── */
+.hb-week {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1.1rem;
+  align-items: start;
+}
+.hb-emblem { width: 100%; color: var(--color-accent); }
+.hb-week-title {
+  margin: 0.25rem 0 0;
+  font-family: var(--hb-serif);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+.hb-week-line {
+  margin: 0.55rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* ── The exercise ── */
+.hb-exercise h4 {
+  margin: 0 0 0.35rem;
+  font-family: var(--hb-serif);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.hb-exercise p { margin: 0; line-height: 1.6; color: var(--color-text-primary); }
+.hb-exercise .hb-after { margin-top: 0.45rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+
+/* ── A life as a ruler ── */
+.hb-ruler { display: block; width: 100%; max-width: 27rem; height: auto; overflow: visible; }
+.hb-ruler .lived { stroke: var(--color-text-primary); }
+.hb-ruler .ahead { stroke: var(--hb-rule-strong); }
+.hb-ruler .now { stroke: var(--color-accent); }
+.hb-ruler text { font-family: "Inter Variable", Inter, sans-serif; font-size: 9px; fill: var(--color-text-secondary); }
+.hb-measure-line { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--color-text-secondary); }
+.hb-measure-line strong { color: var(--color-text-primary); }
+.hb-question {
+  margin: 0.6rem 0 0;
+  font-family: var(--hb-serif);
+  font-size: 1.15rem;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+/* ── The mosaic: the 28 days as laid stones ── */
+.hb-mosaic { display: grid; gap: 10px; max-width: 27rem; }
+.hb-course { display: grid; grid-template-columns: 5.6rem repeat(7, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.hb-course-name { font-size: 0.78rem; color: var(--color-text-secondary); }
+.hb-course[data-current="true"] .hb-course-name { font-weight: 600; color: var(--color-text-primary); }
+
+/* Lit from above, as on Lexi5's table: a laid stone stands up, with its darker side
+   showing below it; a day passed over is the bed cut for one; a day to come is only
+   marked out, dashed, as on Loom's cloth. */
+.hb-stone {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-background-tertiary) 75%, transparent);
+  box-shadow: inset 0 2px 3px color-mix(in srgb, #000 20%, transparent), inset 0 0 0 1px var(--hb-rule);
+}
+.hb-stone:disabled { background: none; box-shadow: none; border: 1px dashed var(--hb-rule-strong); }
+.hb-stone[data-laid="true"] {
+  background: linear-gradient(var(--cut), rgb(255 255 255 / 0.22), transparent 60%), var(--stone);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 3px 0 color-mix(in srgb, var(--stone) 62%, #000),
+    0 5px 6px rgb(0 0 0 / 0.2);
+}
+.hb-stone[data-today="true"] { outline: 1.5px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
+.hb-stone[aria-pressed="true"] { outline: 1.5px solid var(--color-text-primary); outline-offset: 4px; border-radius: 4px; }
+
+/* Today's stone turns over as it is laid, the way a Lexi5 tile does. */
+.hb-stone[data-today="true"][data-laid="true"] { animation: hb-lay 520ms var(--ease); }
+@keyframes hb-lay {
+  0% { transform: perspective(200px) rotateX(-180deg) translateY(-6px); }
+  70% { transform: perspective(200px) rotateX(8deg) translateY(-3px); }
+  100% { transform: none; }
+}
+
+.hb-stone-page { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--hb-rule); }
+.hb-stone-page p { margin: 0.4rem 0 0; line-height: 1.55; }
+.hb-stone-page .said { font-family: var(--hb-serif); color: var(--color-text-secondary); }
+
+/* ── The end of the page ── */
+.hb-close { margin-top: 2.75rem; text-align: center; color: var(--color-text-secondary); }
+.hb-close svg { width: 5.5rem; margin: 0 auto; color: var(--color-accent); }
+.hb-close p { margin: 0.5rem 0 0; font-family: var(--hb-serif); font-size: 1.15rem; color: var(--color-text-primary); }
+
+/* ── The Enchiridion, as a list of kept readings ── */
+.hb-kept { list-style: none; margin: 0; padding: 0; }
+.hb-kept > li { padding: 1.5rem 0; border-top: 1px solid var(--hb-rule); }
+.hb-kept .hb-reading-text { font-size: 1.15rem; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-stone[data-today="true"][data-laid="true"] { animation: none; }
+}

@@ -1,6 +1,6 @@
 import { Skull } from 'lucide-react';
 import { Button } from '../../ds';
-import { lifeProgress, questionForDay } from '../utils/lifetime';
+import { LIFETIME_YEARS, lifeProgress, questionForDay } from '../utils/lifetime';
 
 interface MementoMoriBarProps {
   birthDateString: string;
@@ -9,9 +9,9 @@ interface MementoMoriBarProps {
   onGoToSettings: () => void;
 }
 
-/** Memento Mori as a header band: the whole 80-year lifespan as one bar, the
- *  weeks lived, and a question that changes daily. Read-only by design — in
- *  Lite this frames the writing rather than being a step to walk through. */
+/** Memento Mori as a ruler: eighty years, a stroke for each, inked up to this one.
+ *  Under it a question that changes daily, and the weeks. Read-only by design — in
+ *  Lite this stands between the reading and the writing, not as a step. */
 export default function MementoMoriBar({ birthDateString, dayOfYear, onGoToSettings }: MementoMoriBarProps) {
   const progress = lifeProgress(birthDateString);
 
@@ -31,33 +31,44 @@ export default function MementoMoriBar({ birthDateString, dayOfYear, onGoToSetti
   }
 
   const { weeksLived, totalWeeks, percentage } = progress;
+  // 52 weeks to a year here, as in LIFETIME_WEEKS, so ruler and count agree.
+  const year = Math.min(LIFETIME_YEARS - 1, Math.floor(weeksLived / 52));
 
   return (
-    <section
-      className="rounded-xl border border-secondary bg-background-secondary px-4 py-4 sm:px-6 shadow-sm"
-      aria-label="Memento Mori"
-    >
-      <p className="flex items-center gap-2 text-sm text-text-secondary">
-        <Skull size={16} className="text-text-secondary" aria-hidden="true" />
-        <span>
-          <strong className="text-text-primary">{weeksLived.toLocaleString()}</strong> of{' '}
-          {totalWeeks.toLocaleString()} weeks lived
-          <span className="text-text-secondary"> · {percentage.toFixed(1)}%</span>
-        </span>
-      </p>
-
+    <section aria-label="Memento Mori">
       <div
-        className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-background-tertiary border border-tertiary"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={totalWeeks}
         aria-valuenow={weeksLived}
         aria-label="Lifespan elapsed"
       >
-        <div className="h-full rounded-full bg-text-primary" style={{ width: `${percentage}%` }} />
+        <svg className="hb-ruler" viewBox="0 0 320 42" aria-hidden="true">
+          {Array.from({ length: LIFETIME_YEARS }, (_, i) => {
+            const x = 2 + i * 4;
+            const decade = i % 10 === 0;
+            const now = i === year;
+            return (
+              <line
+                key={i}
+                className={now ? 'now' : i < year ? 'lived' : 'ahead'}
+                x1={x} x2={x}
+                y1={now ? 0 : decade ? 6 : 12} y2={26}
+                strokeWidth={now ? 2.4 : 1.4}
+              />
+            );
+          })}
+          {[10, 20, 30, 40, 50, 60, 70].map((n) => (
+            <text key={n} x={2 + n * 4} y={39} textAnchor="middle">{n}</text>
+          ))}
+        </svg>
       </div>
 
-      <p className="mt-3 text-sm italic text-text-secondary">{questionForDay(dayOfYear)}</p>
+      <p className="hb-question">{questionForDay(dayOfYear)}</p>
+      <p className="hb-measure-line">
+        <strong>{weeksLived.toLocaleString()}</strong> of {totalWeeks.toLocaleString()} weeks lived
+        <span> · {percentage.toFixed(1)}%</span>
+      </p>
     </section>
   );
 }

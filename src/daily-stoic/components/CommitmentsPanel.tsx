@@ -81,7 +81,7 @@ export default function CommitmentsPanel({ today, mode }: CommitmentsPanelProps)
   );
 
   return (
-    <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
+    <section className="border-t border-secondary pt-6">
       <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
         <Handshake size={20} className="text-text-secondary" />
         {mode === 'prepare' ? 'The Day’s Commitment' : 'Reckoning'}

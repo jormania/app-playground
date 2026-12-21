@@ -15,6 +15,7 @@ import { AVAILABLE_PASSIONS } from '../data/passions';
 import InsightPeriodFilter from './InsightPeriodFilter';
 import { getInsightPeriodRange, INSIGHT_PERIOD_OPTIONS } from '../utils/insightPeriod';
 import { useInsightPeriod } from '../lib/useInsightPeriod';
+import { passageByTitle } from '../data/passages';
 
 interface PassionsAnalyticsProps {
   reflections: ReflectionRecord[];
@@ -24,47 +25,47 @@ interface PassionsAnalyticsProps {
   onClose: () => void;
 }
 
+// The line under the advice is one of the checked readings (data/passages.ts).
+const line = (title: string) => {
+  const p = passageByTitle(title);
+  return { quote: p.text, author: p.author };
+};
+
 const VIRTUE_ADVICE: Record<string, { virtue: string; Icon: any; advice: string; quote: string; author: string }> = {
   impatience: {
     virtue: 'Temperance (Sophrosyne)',
     Icon: Scale,
-    quote: 'Keep this thought handy when you start to lose your temper: getting angry is not a manly quality. Passionate anger is a sign of weakness, not strength.',
-    author: 'Marcus Aurelius',
+    ...line('Of delay'),
     advice: 'Practice the Pause of Reason. When irritation strikes, wait 10 seconds before reacting. Remind yourself that external triggers cannot control your assent.'
   },
   anxiety: {
     virtue: 'Courage (Andreia)',
     Icon: ShieldCheck,
-    quote: 'We suffer more often in imagination than in reality.',
-    author: 'Seneca',
+    ...line('Of now'),
     advice: 'Practice Premeditatio Malorum. Write down the worst-case scenario and realize that even if it occurs, you have the inner resources to endure it.'
   },
   reputation: {
     virtue: 'Wisdom (Sophia)',
     Icon: BookOpen,
-    quote: 'I have often wondered how it is that every man loves himself more than all the rest of men, but yet sets less value on his own opinion of himself than on the opinion of others.',
-    author: 'Marcus Aurelius',
+    ...line('Of approval'),
     advice: 'Focus on the Citadel of Self-Worth. Remember that other people\'s opinions are Not Up to Me. Your character and intent are your only true good.'
   },
   discontent: {
     virtue: 'Wisdom (Sophia)',
     Icon: BookOpen,
-    quote: 'A noble mind is free from complaints and distress. It accepts fate and loves whatever happens.',
-    author: 'Seneca',
+    ...line('Of the thread'),
     advice: 'Focus on Amor Fati. Reframe your complaints as necessary training conditions. Ask yourself: "How can I use this obstacle to practice virtue?"'
   },
   pride: {
     virtue: 'Justice (Dikaiosyne)',
     Icon: Heart,
-    quote: 'If you want to improve, be content to be thought foolish and stupid.',
-    author: 'Epictetus',
+    ...line('Of seeming foolish'),
     advice: 'Practice Intellectual Humility. Remind yourself that you know very little, check your desire to impress others or feel superior, and treat others with kindness.'
   },
   craving: {
     virtue: 'Temperance (Sophrosyne)',
     Icon: Scale,
-    quote: 'Do not seek for things to happen the way you want them to; rather, wish that what happens happens the way it happens: then you will be happy.',
-    author: 'Epictetus',
+    ...line('Of wishing'),
     advice: 'Focus on Non-Attachment. Practice voluntary discomfort (eating simple foods, wearing plain clothes) to break dependencies on external outcomes.'
   }
 };

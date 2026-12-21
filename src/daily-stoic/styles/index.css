@@ -4,6 +4,7 @@
    scoped to this app and never touches the design-locked apps. */
 @import './tokens.css';
 @import './fonts.css';
+@import './handbook.css';
 
 @tailwind base;
 @tailwind components;

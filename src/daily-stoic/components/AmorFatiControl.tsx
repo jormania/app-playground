@@ -87,13 +87,13 @@ export default function AmorFatiControl({
       className={cn(
         lite
           ? 'pt-1'
-          : 'rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300'
+          : 'border-t border-secondary pt-6'
       )}
     >
       <h3
         className={cn(
           'font-display text-text-primary flex items-center gap-2',
-          lite ? 'text-base mb-2' : 'text-xl mb-3 border-b border-tertiary pb-3'
+          lite ? 'text-base mb-2' : 'text-xl mb-3'
         )}
       >
         <Heart size={lite ? 16 : 20} className="text-text-secondary" /> Amor Fati

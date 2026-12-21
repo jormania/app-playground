@@ -10,7 +10,8 @@
 // ancient Stoics (public domain) — never any modern book. See lib/curriculum.ts
 // for the accessors and lib/mentor.ts for how the mentor teaches from this.
 
-import { WeekVirtue } from '../utils/date';
+import type { WeekVirtue } from '../utils/date';
+import { passageByTitle } from './passages';
 
 export type Discipline = 'Desire' | 'Action' | 'Assent';
 
@@ -84,32 +85,19 @@ export const CURRICULUM: WeekCurriculum[] = [
   },
 ];
 
-// Contextual just-in-time wisdom (Enhance 3): the right ancient maxim for the
-// passion that is flaring. Keyed by the passion ids in data/passions.ts. Quotes
-// are ancient Stoics only (public domain), consistent with the rest of the app.
+// Contextual just-in-time wisdom (Enhance 3): the reading for the passion that is
+// flaring, keyed by the passion ids in data/passions.ts. Looked up in
+// data/passages.ts, so every line shown is one whose place in the text was checked.
+const wisdom = (title: string) => {
+  const p = passageByTitle(title);
+  return { maxim: p.text, author: p.author };
+};
+
 export const PASSION_WISDOM: Record<string, { maxim: string; author: string }> = {
-  impatience: {
-    maxim: 'How much more grievous are the consequences of anger than the causes of it.',
-    author: 'Marcus Aurelius',
-  },
-  anxiety: {
-    maxim: 'We suffer more often in imagination than in reality.',
-    author: 'Seneca',
-  },
-  reputation: {
-    maxim: 'If you are ever tempted to look for outside approval, realize that you have compromised your integrity.',
-    author: 'Epictetus',
-  },
-  discontent: {
-    maxim: 'He is a wise man who does not grieve for the things which he has not, but rejoices for those which he has.',
-    author: 'Epictetus',
-  },
-  pride: {
-    maxim: 'It is impossible for a man to learn what he thinks he already knows.',
-    author: 'Epictetus',
-  },
-  craving: {
-    maxim: 'Wealth consists not in having great possessions, but in having few wants.',
-    author: 'Epictetus',
-  },
+  impatience: wisdom('Of delay'),
+  anxiety: wisdom('Of now'),
+  reputation: wisdom('Of approval'),
+  discontent: wisdom('Of what you have'),
+  pride: wisdom('Of seeming foolish'),
+  craving: wisdom('Of freedom'),
 };
