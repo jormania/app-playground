@@ -39,8 +39,8 @@ just different groupings/readings of it — toggling never moves data between si
   of day-less threads — and a **Later: N** link for open threads dated after the
   shown week (`groupByWeek` returns `{columns, backlog, later}`; the distaff never
   shows another week's dated threads). The layout is sized to the screen in
-  `WeekView.module.css`: one day at ~88% width on phones with a weekday strip
-  above (tap a letter to jump; it tracks the scroll), three days per view from
+  `WeekView.module.css`: one day at ~88% width on phones, changed by swiping
+  the card's frame (one flick, one day; no weekday strip since 2026-12-21), three days per view from
   600 px, four from 900 px with a mirrored scrollbar above the columns
   (`.topScroll`, kept in lockstep with native `scroll` listeners and a
   `ResizeObserver`), and all seven side by side from 1200 px, where each row's
@@ -345,12 +345,13 @@ and Your data. Every Loom dialog goes through
   picker were retired; the toolbar is search + Plan + More (View folded into More in 2026-12), the bottom
   bar is the view switch + status + ⚙. On phones (under 600 px) the header is
   compact and the tagline hidden (the wordmark stays: the owner wants it), the
-  week arrows, day strip (day names only, no counts), day heading and thread
-  rows are tightened (rows 40 px, the knot's hit area still 44), and the toolbar
+  week arrows, day heading and thread rows are tightened (rows 40 px, the knot's hit area still 44), and the toolbar
   is sticky with headroom: it tucks away while you scroll down and slides back on
   any scroll up or at the top (`lib/headroom.js`; never while focused or while a
-  search is typed). It publishes `--loom-bar-h` so the sticky day strip sits
-  under it (2026-12-21, at the owner's ask).
+  search is typed). The day strip is gone: you change day by swiping
+  a card's frame (14 px side padding on phones, since a sideways swipe on a
+  thread weaves or unravels it), and `scroll-snap-stop: always` makes one flick
+  one day (2026-12-21, at the owner's ask).
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel
   · the Guild (all aliased to plain planner words by the Vocabulary toggle).
 

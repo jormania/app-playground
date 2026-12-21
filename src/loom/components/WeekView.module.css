@@ -132,8 +132,9 @@
 }
 
 /* The warp: seven day columns, sized so each screen shows a sensible span
-   (LOOM_AUDIT.md §6): one day and a peek on a phone (the day strip above jumps
-   between them), three on a portrait tablet, four on a small laptop, and the
+   (LOOM_AUDIT.md §6): one day and a peek on a phone (swipe the card's frame to
+   change day; the day strip was removed 2026-12-21 at the owner's ask), three
+   on a portrait tablet, four on a small laptop, and the
    whole week at once from 1200 px. Wherever it doesn't fit, the board scrolls
    inside itself and snaps to a day edge. */
 .warp {
@@ -149,7 +150,7 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
 }
-.warp > .day { scroll-snap-align: start; }
+.warp > .day { scroll-snap-align: start; scroll-snap-stop: always; } /* one flick, one day */
 
 .warp::-webkit-scrollbar { height: 8px; }
 .warp::-webkit-scrollbar-track { background: transparent; }
@@ -161,7 +162,7 @@
 
 /* Duplicate scrollbar, mirrored above the columns, for the widths where the
    week scrolls sideways AND a tall day pushes the native bar below the fold
-   (900–1199 px). Off on phones (the day strip does the job) and from 1200 px,
+   (900–1199 px). Off on phones (swiping the cards does the job) and from 1200 px,
    where all seven days fit and there is nothing to scroll. */
 .topScroll {
   display: none;
@@ -179,51 +180,11 @@
 }
 .topScroll::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-accent) 60%, transparent); }
 
-/* The day strip: M T W T F S S with each day's open count and a mark for
-   today. Tap to jump; the strip follows the board as it is swiped. Sticky so
-   it stays in reach on a long day. Phones and tablets only. */
-.dayStrip {
-  position: sticky;
-  /* Below the toolbar while it is slid in (Toolbar.jsx sets the variable). */
-  top: var(--loom-bar-h, 0px);
-  z-index: 5;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  padding: 4px;
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-.stripDay {
-  min-height: 44px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-muted);
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  padding: 2px 0;
-}
-.stripDay[aria-current="true"] { background: var(--color-surface-2); color: var(--color-ink); border-color: var(--color-border-2); }
-.stripToday { color: var(--color-accent); }
-.stripToday::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent); }
-
 @media (min-width: 600px) {
   .warp { grid-auto-columns: calc((100% - 2 * var(--space-sm)) / 3); }
 }
 @media (min-width: 900px) {
   .topScroll { display: block; }
-  .dayStrip { display: none; }
   .warp { grid-auto-columns: calc((100% - 3 * var(--space-sm)) / 4); }
 }
 @media (min-width: 1200px) {
@@ -239,7 +200,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .warp { scroll-behavior: smooth; }
-  .dayStrip { transition: top 0.2s var(--ease); }
 }
 
 .day {
@@ -355,15 +315,16 @@
 .lpDismiss:hover { color: var(--color-danger); }
 
 /* Phones: vertical room is the scarce thing, so everything above the first
-   thread is tightened — gaps, the week arrows, the day strip, the day heading.
+   thread is tightened — gaps, the week arrows, the day heading.
    Wider screens keep the roomier layout. */
 @media (max-width: 599px) {
   .view { gap: var(--space-xs); }
   .navBtn { width: 36px; height: 36px; font-size: var(--text-base); }
   .weekLabel { padding: 4px 12px; }
-  .dayStrip { padding: 2px; }
-  /* Day names only (the open counts went, 2026-12-21): one slim row. */
-  .stripDay { min-height: 32px; padding: 0; gap: 0; }
-  .day { padding: 6px; gap: 4px; min-height: 80px; }
+  /* The card's frame is the handle for changing day: a sideways swipe on a
+     thread weaves or unravels it (its touch-action is pan-y), so the board
+     only moves when the swipe starts on the frame, the heading or the next
+     card's peek. A wider side frame makes that easy to hit (2026-12-21). */
+  .day { padding: 6px 14px; gap: 4px; min-height: 80px; }
   .dayHead { padding: 0 4px 4px; }
 }

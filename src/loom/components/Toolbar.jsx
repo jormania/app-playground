@@ -16,8 +16,7 @@ import styles from './Toolbar.module.css'
 //
 // Phones: the bar is sticky and gets out of the way while you scroll down into
 // a day, and slides back on any scroll up or at the top (lib/headroom.js). It
-// publishes its visible height as --loom-bar-h so the sticky day strip sits
-// under it. It never hides while focus is inside it or a search is typed.
+// never hides while focus is inside it or a search is typed.
 const PHONE = '(max-width: 599px)'
 export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDrafts, hasRhythms, onRhythmHistory, onTrash }) {
   const { t } = useLexicon()
@@ -32,7 +31,6 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
     const wrap = wrapRef.current
     if (!wrap || typeof window === 'undefined' || !window.matchMedia) return undefined
     const mq = window.matchMedia(PHONE)
-    const root = document.documentElement
     let lastY = window.scrollY
     let isHidden = false
     let frame = 0
@@ -41,10 +39,6 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
       // The bar's place in the page when it is not stuck: its parent's top.
       const parent = wrap.parentElement
       naturalTop = parent ? parent.getBoundingClientRect().top + window.scrollY : 0
-    }
-    const publish = () => {
-      const h = mq.matches && !isHidden ? wrap.offsetHeight : 0
-      root.style.setProperty('--loom-bar-h', `${h}px`)
     }
     const decide = () => {
       frame = 0
@@ -56,13 +50,11 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
       if (next !== isHidden) {
         isHidden = next
         setHidden(next)
-        publish()
       }
     }
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(decide) }
-    const onChange = () => { measure(); decide(); publish() }
+    const onChange = () => { measure(); decide() }
     measure()
-    publish()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onChange)
     mq.addEventListener?.('change', onChange)
@@ -71,19 +63,12 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onChange)
       mq.removeEventListener?.('change', onChange)
-      root.style.removeProperty('--loom-bar-h')
     }
   }, [])
 
   // In use → back in view at once.
   useEffect(() => {
-    if (pinned && hidden) {
-      setHidden(false)
-      const wrap = wrapRef.current
-      if (wrap && window.matchMedia?.(PHONE).matches) {
-        document.documentElement.style.setProperty('--loom-bar-h', `${wrap.offsetHeight}px`)
-      }
-    }
+    if (pinned && hidden) setHidden(false)
   }, [pinned, hidden])
 
   const moreItems = [

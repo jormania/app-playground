@@ -39,7 +39,6 @@ export default function WeekView({
   const topScrollRef = useRef(null)
   const isSyncingRef = useRef(false) // breaks the scroll<->scroll feedback loop between the two bars
   const [warpScrollWidth, setWarpScrollWidth] = useState(0)
-  const [shownDay, setShownDay] = useState(0) // the day strip's current column (phones/tablets)
 
   // Snap the horizontally-scrolling Warp to today's column on open — both on
   // first mount and whenever the current week comes back into view (prev/next
@@ -102,36 +101,6 @@ export default function WeekView({
       topScroll.removeEventListener('scroll', onTopScroll)
     }
   }, [days])
-
-  // The day strip follows the board: whichever column's left edge is nearest
-  // the board's own left edge is the day "shown".
-  useEffect(() => {
-    const warp = warpRef.current
-    if (!warp) return undefined
-    const onScroll = () => {
-      const cols = [...warp.children]
-      if (!cols.length) return
-      const left = warp.getBoundingClientRect().left
-      let best = 0
-      let bestDist = Infinity
-      cols.forEach((c, i) => {
-        const d = Math.abs(c.getBoundingClientRect().left - left)
-        if (d < bestDist) { best = i; bestDist = d }
-      })
-      setShownDay(best)
-    }
-    onScroll()
-    warp.addEventListener('scroll', onScroll, { passive: true })
-    return () => warp.removeEventListener('scroll', onScroll)
-  }, [days])
-
-  const jumpToDay = useCallback((i) => {
-    const warp = warpRef.current
-    const col = warp?.children[i]
-    if (!warp || !col) return
-    warp.scrollLeft += col.getBoundingClientRect().left - warp.getBoundingClientRect().left
-    setShownDay(i)
-  }, [])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const repeats = useMemo(() => pendingRepeats(weekStartKey), [weekStartKey, castTick, outerCastTick])
@@ -297,27 +266,8 @@ export default function WeekView({
 
         {/* Mirrors the Warp's own bottom scrollbar — same width, same scroll
             position — so switching days doesn't require scrolling past a tall
-            column first. Desktop-only (see .topScroll's media query); mobile's
-            scroll-snap swipe already handles day-to-day navigation. */}
-        <nav className={styles.dayStrip} aria-label="Days of this week">
-          {columns.map((col, i) => {
-            const open = col.tasks.filter(th => !th.done).length
-            const isToday = col.key === todayKey
-            return (
-              <button
-                key={col.key}
-                type="button"
-                className={`${styles.stripDay} ${isToday ? styles.stripToday : ''}`}
-                aria-current={shownDay === i ? 'true' : undefined}
-                aria-label={`${col.label} ${col.dayNum}${isToday ? ', today' : ''}: ${open} open`}
-                onClick={() => jumpToDay(i)}
-              >
-                <span aria-hidden="true">{col.label.slice(0, 2)}</span>
-              </button>
-            )
-          })}
-        </nav>
-
+            column first. Desktop-only (see .topScroll's media query); on a
+            phone, swiping a card's frame moves a day (scroll-snap). */}
         <div className={styles.topScroll} ref={topScrollRef} aria-hidden="true">
           <div style={{ width: warpScrollWidth, height: 1 }} />
         </div>
