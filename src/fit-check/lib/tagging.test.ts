@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest'
-import { parseTagResponse, EMPTY_TAGS } from './tagging.ts'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { parseTagResponse, suggestTags, EMPTY_TAGS } from './tagging.ts'
+
+vi.mock('../../shared/photo.ts', () => ({ resizePhoto: async (b: Blob) => b }))
 import { CATEGORIES, COLOURS, STYLES, WARMTHS } from './vocabulary.ts'
 
 const good = JSON.stringify({
@@ -125,5 +127,27 @@ describe('parseTagResponse — never throws', () => {
     const a = parseTagResponse('nope')
     a.colours.push('navy')
     expect(parseTagResponse('nope').colours).toEqual([])
+  })
+})
+
+describe('suggestTags — the request it sends', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('posts to the Anthropic messages endpoint with the four browser-access headers', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: 'text', text: good }] })))
+    vi.stubGlobal('fetch', fetchMock)
+    const tags = await suggestTags('sk-test', new Blob(['x'], { type: 'image/jpeg' }))
+    expect(tags.name).toBe('Blue denim jacket')
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://api.anthropic.com/v1/messages')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({
+      'x-api-key': 'sk-test',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json',
+    })
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+    expect(JSON.parse(init.body as string).max_tokens).toBe(300)
   })
 })
