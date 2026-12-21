@@ -519,6 +519,32 @@ describe('Yoga With Adriene on YouTube', () => {
     expect(lib.find((x) => x.youtubeVideoId === 'vid00000005')).toMatchObject({ intensity: 4, durationMinutes: 40 })
   })
 
+  it('offers a series it doesn’t know, then puts its practices in place, library and import alike', async () => {
+    const today = new Date().toISOString()
+    // Day 1 was imported before the series existed.
+    await new MatDaysRepo(store).putSessions([{
+      id: 'yt-vid00000001', title: 'Rise - Day 1 - Open', instructor: 'Yoga With Adriene', youtubeUrl: 'https://www.youtube.com/watch?v=vid00000001',
+      youtubeVideoId: 'vid00000001', durationMinutes: 20, styles: [], intensity: 0, physicalFocus: [], objectives: [], energy: [],
+      experienceLevel: [], timeOfDay: [], equipment: [], tags: ['from-channel'], publishedDate: today.slice(0, 10),
+      classificationConfidence: 'low' as const, classificationSource: 'inferred' as const, dateAdded: 'x',
+    }])
+    stubChannel([{ videos: [{ ...vid(2, 'Rise - Day 2 - Ground'), publishedAt: today }, vid(1, 'Rise - Day 1 - Open')], next: null }])
+    const { user } = await start()
+    await go('#/settings')
+    await user.click(await screen.findByRole('button', { name: /Check for updates/ }))
+    const offer = await screen.findByRole('dialog', { name: 'A new series: Rise' })
+    // No title says how many practices, so it's yours to fill in, never guessed.
+    expect((within(offer).getByRole('button', { name: 'Create series' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.type(within(offer).getByLabelText('Number of practices'), '30')
+    await user.click(within(offer).getByRole('button', { name: 'Create series' }))
+    await user.click(await screen.findByRole('button', { name: 'Import 1 session' }))
+    await waitFor(async () => {
+      const lib = (await new MatDaysRepo(store).load()).sessions
+      expect(lib.find((x) => x.id === 'yt-vid00000001')).toMatchObject({ series: 'Rise', seriesDay: 1 })
+      expect(lib.find((x) => x.youtubeVideoId === 'vid00000002')).toMatchObject({ series: 'Rise', seriesDay: 2 })
+    })
+  })
+
   it('Check for updates also marks videos that no longer play, and they stop being suggested', async () => {
     await new MatDaysRepo(store).putSessions([2, 3].map((n) => ({
       id: `yt-vid0000000${n}`, title: `old ${n}`, instructor: 'Yoga With Adriene', youtubeUrl: `https://www.youtube.com/watch?v=vid0000000${n}`,

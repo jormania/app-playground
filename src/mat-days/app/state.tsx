@@ -10,7 +10,7 @@ import {
 } from '../domain/types'
 import { EMPTY_FILTERS, lastPractisedMap, type Filters, type SortKey, upgradeFilters } from '../lib/filter'
 import { openRepo, type Snapshot, type MatDaysRepo } from '../store/repo'
-import { demosToRemove, runMigrations, SERIES_READER_VERSION } from '../lib/migrations'
+import { demosToRemove, rereadChannelSeries, runMigrations, SERIES_READER_VERSION } from '../lib/migrations'
 
 /**
  * The app's one store. Everything lives in memory (a catalogue of a few
@@ -265,8 +265,17 @@ export function StateProvider({ children, repo: injected, seed = [] }: { childre
         write(repo.deleteProgress(seriesId))
       },
       saveSeriesDef: (d) => {
-        setSnap((s) => ({ ...s, customSeries: [...s.customSeries.filter((x) => x.id !== d.id), d].sort((a, b) => a.name.localeCompare(b.name)) }))
+        const mine = [...snap.customSeries.filter((x) => x.id !== d.id), d]
+        // Channel sessions already in the library join the series straight away.
+        const placed = rereadChannelSeries(snap.sessions, [...BUILT_IN_SERIES, ...mine])
+        const byNew = new Map(placed.map((x) => [x.id, x]))
+        setSnap((s) => ({
+          ...s,
+          customSeries: [...s.customSeries.filter((x) => x.id !== d.id), d].sort((a, b) => a.name.localeCompare(b.name)),
+          sessions: placed.length ? s.sessions.map((x) => byNew.get(x.id) ?? x) : s.sessions,
+        }))
         write(repo.putSeriesDef(d))
+        if (placed.length) write(repo.putSessions(placed))
       },
       deleteSeriesDef: (id) => {
         setSnap((s) => {

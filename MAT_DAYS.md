@@ -416,6 +416,24 @@ the last 30 days of history. Shared adjustments:
   `recommend.ts`); bulk edit and classification; optional
   YouTube Data API (env key, never required); instructor management UI.
 
+### Release 10 — 2026-12-21: a new January series
+
+A January journey is named only weeks before it starts, so it can't be in
+`data/series.ts` in time. Until now its videos came in with no series and no day.
+
+- **Your own series take their days from video titles**, as the built-in ones do
+  (`placeInSeries` in `lib/channel.ts`): on import, when you create the series, and on
+  every load. Built-in series win, so one you name "Flow" can't take FLOW's days. A series
+  set by hand still isn't touched.
+- **Checking the channel offers a series it doesn't know** (`lib/newSeries.ts`), before the
+  import review: from the announcement's title, a first practice, or two numbered ones, in
+  uploads of the last 120 days. The number of practices is filled in only when a title
+  states it; otherwise it's left for you. "Not now" imports without it, and the next check
+  asks again.
+- `newSeries.test.ts` replays every January since 2016 on the channel's real titles, and
+  checks that nothing is offered when every series is known.
+- Known limit: a new series that reuses an old name ("Flow" again) goes into the old one.
+
 ### After Release 9 — the series band on Today, a tappable calendar
 
 - Today's "Your next practice" is drawn as the series page draws its run: the
