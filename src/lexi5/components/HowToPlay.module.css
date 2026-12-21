@@ -43,46 +43,7 @@
 }
 
 .exampleRow {
-  display: flex;
-  gap: 4px;
-}
-
-/* Deliberately smaller than the real board so this reads as an illustration rather than a
-   playable row. Colours come from the same tokens, so it tracks High Contrast Mode. */
-.tile {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--border-subtle);
-  border-radius: 4px;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--text-base);
-}
-
-.correct {
-  background-color: var(--tile-correct);
-  border-color: var(--tile-correct);
-  color: var(--tile-correct-ink);
-}
-
-.present {
-  background-color: var(--tile-present);
-  border-color: var(--tile-present);
-  color: var(--tile-present-ink);
-}
-
-.absent {
-  background-color: var(--tile-absent);
-  border-color: var(--tile-absent);
-  color: var(--tile-absent-ink);
-}
-
-:global([data-theme="light"]) .absent {
-  background-color: var(--tile-absent-light);
-  border-color: var(--tile-absent-light);
+  padding: 2px 0 10px;
 }
 
 .actions {

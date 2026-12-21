@@ -34,11 +34,9 @@ why, so the next person doesn't re-litigate it from scratch.
   `React.memo` and its props are referentially stable across unrelated App re-renders, so
   the computation already only runs when it must. A `useMemo` would add indirection without
   changing when anything executes.
-- **Square tiles on short viewports.** The board sizes from its container rather than
-  `100dvh` arithmetic, so landscape went from unusable 4–8px tiles to ~66×36. When height
-  is the binding constraint the grid stretches rather than holding 5:6. Playable and
-  non-square beats square and invisible; a dedicated landscape layout would be better than
-  either.
+- **Square tiles on short viewports.** When height is the binding constraint the grid
+  stretches rather than holding 5:6. Playable and non-square beats square and invisible.
+  Landscape phones got their own side-by-side layout on 2026-12-21.
 - **Converting Lexi5's components to TypeScript.** `src/lexi5/lib` is typed and in
   `tsconfig.json` — the stats schema, config shape, scorer, Hard Mode and undo. The
   components stay JSX, matching the repo convention for non-strict apps. The typed half is

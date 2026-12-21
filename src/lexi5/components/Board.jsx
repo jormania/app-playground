@@ -31,6 +31,7 @@ export const Board = memo(function Board({ guesses, currentGuess, word, status, 
           guess={currentGuess}
           word={word}
           isSubmitted={false}
+          isActive={status === 'playing'}
           isInvalid={invalidGuess}
         />
       )}
@@ -41,7 +42,7 @@ export const Board = memo(function Board({ guesses, currentGuess, word, status, 
   )
 })
 
-function Row({ guess, word, isSubmitted, isInvalid, isWinningRow, rowNumber }) {
+function Row({ guess, word, isSubmitted, isActive, isInvalid, isWinningRow, rowNumber }) {
   const tiles = Array.from({ length: 5 })
 
   // Shared with the keyboard and the share card — see lib/score.js.
@@ -56,7 +57,7 @@ function Row({ guess, word, isSubmitted, isInvalid, isWinningRow, rowNumber }) {
 
   return (
     <div
-      className={`${styles.row} ${isInvalid ? styles.shake : ''} ${isWinningRow ? styles.dance : ''}`}
+      className={`${styles.row} ${isActive ? styles.active : ''} ${isInvalid ? styles.shake : ''} ${isWinningRow ? styles.dance : ''}`}
       role={isSubmitted ? 'group' : undefined}
       aria-label={rowLabel}
     >
@@ -71,13 +72,21 @@ function Row({ guess, word, isSubmitted, isInvalid, isWinningRow, rowNumber }) {
             // otherwise be read again as bare letters with no status.
             aria-hidden={isSubmitted ? 'true' : undefined}
             className={`${styles.tile} ${styles[tileStatus]} ${char && !isSubmitted ? styles.filled : ''}`}
-            style={{
-              animationDelay: isWinningRow
-                ? `${i * 0.25}s, ${1.6 + (i * 0.1)}s`
-                : (isSubmitted ? `${i * 0.25}s` : '0s')
-            }}
+            // Position in the row; the stylesheet staggers the reveal from it.
+            style={{ '--i': i }}
           >
-            {char}
+            {char && (
+              <span className={styles.block}>
+                {isSubmitted ? (
+                  <>
+                    <span className={`${styles.face} ${styles.front}`} data-letter={char} />
+                    <span className={`${styles.face} ${styles.back}`}>{char}</span>
+                  </>
+                ) : (
+                  <span className={`${styles.face} ${styles.front}`}>{char}</span>
+                )}
+              </span>
+            )}
           </div>
         )
       })}

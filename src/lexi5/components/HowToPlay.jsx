@@ -1,5 +1,6 @@
 import React from 'react'
 import { Modal, Button } from '../../ds'
+import { Tiles } from './Tiles'
 import styles from './HowToPlay.module.css'
 
 // A worked example beats a description of the rules. Same three states, in the order a
@@ -23,10 +24,8 @@ export function HowToPlay({ open, onClose, firstRun = false }) {
           <h3 className={styles.heading}>The colours</h3>
           {EXAMPLE.map(({ letters, statuses, note }) => (
             <div key={letters}>
-              <div className={styles.exampleRow} aria-hidden="true">
-                {letters.split('').map((letter, i) => (
-                  <div key={i} className={`${styles.tile} ${styles[statuses[i]]}`}>{letter}</div>
-                ))}
+              <div className={styles.exampleRow}>
+                <Tiles letters={letters} statuses={statuses} size="38px" />
               </div>
               <p className={styles.note}>{note} Everything else isn&rsquo;t in the word at all.</p>
             </div>

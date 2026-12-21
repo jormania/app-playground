@@ -175,11 +175,33 @@ deduped against what's showing/queued, so e.g. mashing Enter on an invalid guess
 up a run of identical toasts). The toast itself renders with `role="status" aria-live="polite"
 aria-atomic="true"` so screen readers announce it.
 
+## The look: letter tiles on a table (2026-12-21)
+Bone and jade tiles on a green table. The rules that hold it together:
+
+- **Light comes from above.** Raised things (tiles, keys, Play Again) carry a darker side
+  below them (`--*-edge`) and a cast shadow; the empty cells are wells, shaded along the top.
+- **A tile is a slab, not a card.** `Board.jsx` draws a scored tile as two faces 10px apart
+  with top and bottom edges, turned in 3D by CSS alone. The un-revealed face draws its letter
+  from `data-letter`, so each letter is in the DOM once. The edges are visible only while a
+  tile moves; at rest they make the browser split the faces and draw hairlines.
+- **Nothing gives the row away early.** The flip fills *backwards* as well as forwards, the
+  keys wait 1.4s to take their colour, and Play Again appears at 1.7s. All three used to
+  show the outcome the instant Enter was pressed. Retime the flip and they move with it.
+- **Cinzel 700** is cut into the tiles, the wordmark, headlines and dialog titles
+  (`fonts.css`); everything read as text, keys included, is Inter.
+- `components/Tiles.jsx` is the small static version: wordmark, the answer after a loss,
+  the How to play example.
+- **Landscape phones** get the board and keyboard side by side.
+- `lib/palette.test.js` measures every fill/ink pair in all four palettes, reading
+  `App.module.css` directly. Keep palette values as six-digit hex so it can.
+- The table colour is also written in `lib/config.ts` and `lexi5-react.html` (browser bar)
+  and in the manifest. Change them together.
+
 ## Theming gotcha: this app maps DS tokens onto its own palette
 `App.module.css`'s `:root` block re-maps several `--color-*` custom properties
 (`--color-surface`, `--color-ink`, `--color-border`, `--color-surface-2`, `--color-muted`) so
 that `src/ds/` components (Modal, SegmentedControl, Field, etc.) render in Lexi5's own
-black/white palette instead of the design system's default Solarized/Tokyo Night theme.
+palette instead of the design system's default Solarized/Tokyo Night theme.
 
 Two things to watch if you touch this:
 1. **Every mapping must be re-declared in the `:root[data-theme="dark"]` block too**, not just
@@ -188,13 +210,11 @@ Two things to watch if you touch this:
    left only in the light block gets silently overridden by DS's own dark value. This exact bug
    shipped once already (Modal titles and stat numbers briefly rendered in DS's lavender ink
    instead of white).
-2. **`--color-surface-2` is intentionally its own value, not an alias for `--surface-float`.** DS
+2. **`--color-surface-2` is intentionally its own value, not an alias for another token.** DS
    pairs `--color-surface-2` with `--color-muted` as a background/foreground combo
-   (SegmentedControl's track+inactive-label, Modal's close-button hover, IconButton). Lexi5's own
-   `--surface-float` and `--text-subtle` happen to be the *identical* hex value in dark mode
-   (`#818384`, used for unrelated things — the Keyboard's untried-key background vs. general
-   muted text) — aliasing `--color-surface-2` to `--surface-float` made muted text exactly the
-   same color as its own background, i.e. invisible. `main.jsx` also imports `../ds/tokens.css`
+   (SegmentedControl's track+inactive-label, Modal's close-button hover, IconButton). It was
+   once aliased to a gray identical to dark mode's `--text-subtle`, which made muted text
+   invisible. `main.jsx` also imports `../ds/tokens.css`
    *before* `./App` for the same reason — so Lexi5's own CSS loads later and wins same-specificity
    cascade ties (this matters for the light theme, where the DS/Lexi5 rules for these tokens are
    equally specific).
@@ -213,7 +233,7 @@ favicons** — those are not icons and must stay inline.
 ## Features & Polish
 - **Crown Mode vs Infinite**: The first game played each day is the "Crown" word, which tracks its own special streak separate from infinite practice mode. The UI now intelligently displays the global session streak by default, enabling players of endless custom games to track their active win streaks continuously.
 - **Smart Keyboard**: An optional setting that adds positional memory (small dots) to yellow keys, reminding you which positions you've already tried a letter in. The dots are decorative/`aria-hidden`; every key's actual Wordle status (correct/present/absent) is exposed to assistive tech via `aria-label` regardless of this setting, since color alone doesn't reach a screen reader.
-- **High Contrast Mode**: An optional blue/orange palette swap for the green/yellow tiles, for players with color vision deficiencies that make the default red/green-adjacent palette hard to distinguish.
+- **High Contrast Mode**: An optional blue/orange palette swap for the green/yellow tiles, for players with color vision deficiencies that make the default palette hard to distinguish. Set as `data-high-contrast` on `<html>` (`lib/config.ts`), because dialogs portal to `<body>` and never saw it while it sat on the app shell.
 - **Sharing**: One Share action (`lib/useShareResult.ts`), used identically by the result bar and
   the Statistics panel — a score, an emoji grid (`lib/share.ts`'s `buildShareText`), and a link to
   play the same word, never the answer. Used to be three: a rendered `html2canvas` image, a plain
@@ -225,7 +245,7 @@ favicons** — those are not icons and must stay inline.
   result bar's own path back to a new game was through its "Stats" button; dismissing the bar
   (its `X` only hides the summary text, not the game-over state) used to leave the board frozen
   with no visible next step short of remembering to reopen Stats.
-- **Animations & Haptics**: Full NYT-style animations including tile pops, invalid word shake, and a staggered victory dance. Includes mobile `navigator.vibrate` haptics and a confetti celebration upon beating the Crown word. The layout features `overscroll-behavior-y: none` to prevent native browser pull-to-refresh from squishing viewport elements.
+- **Animations & Haptics**: Letters are set down into their wells, guesses turn over tile by tile, an invalid word shakes, and a winning row is tossed and caught. Includes mobile `navigator.vibrate` haptics and tile-coloured confetti upon beating the Crown word. The layout features `overscroll-behavior-y: none` to prevent native browser pull-to-refresh from squishing viewport elements.
 - **Hard Mode**: Revealed hints must be used in subsequent guesses (and green letters must remain in their exact positions).
 - **Accessibility**: keyboard keys expose their Wordle status via `aria-label` (colour is
   otherwise the only signal); the toast is a `role="status"` live region; every animation
@@ -240,7 +260,7 @@ favicons** — those are not icons and must stay inline.
   Yoru re-export it from their old paths).
 - **Statistics Management**: In-progress games are automatically forfeited if left unfinished past midnight (recorded as a loss against the dictionary that game was playing), and users have the option to securely reset their statistics via a destructive confirmation modal. Guess distributions intelligently omit the "0" text for empty bars for a cleaner look.
 - **Daily Archive**: A modal accessible via the calendar icon allowing players to look up the past 14 days of Crown words for any dictionary. Built-in lists are derived (they never change); **Custom shows only days actually played**, recorded in `lexi5_served` — recomputing it against the current list meant re-curation made the Archive display words that were never that day's answer.
-- **Result bar**: When a game ends, a dismissible bar reports the outcome alongside the board with a Stats action, rather than the Stats modal opening itself over the finished board mid-animation.
+- **Result bar**: When a game ends, a dismissible card takes the keyboard's place and reports the outcome (with the answer in tiles after a loss) plus Share and Stats, so the board neither moves nor gets covered, rather than the Stats modal opening itself over the finished board mid-animation.
 - **Reveal link stays lowercase in the DOM**: The post-game "The word was: WORD" Wiktionary link
   displays uppercase via CSS (`text-transform: uppercase` on `.wordRevealWord`) but its actual text
   content — and the link's `href` — stay lowercase. English Wiktionary treats a capitalized title as

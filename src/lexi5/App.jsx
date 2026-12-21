@@ -17,6 +17,7 @@ import { Settings } from './components/Settings'
 import { Stats } from './components/Stats'
 import { Archive } from './components/Archive'
 import { HowToPlay } from './components/HowToPlay'
+import { Tiles } from './components/Tiles'
 import { IconButton, Modal, Button } from '../ds'
 import { HelpCircle, Flag, BarChart2, Settings as SettingsIcon, Share2, Calendar, X } from 'lucide-react'
 import styles from './App.module.css'
@@ -113,7 +114,10 @@ export function App() {
           // Loaded on demand so the confetti library stays off the initial bundle —
           // it can't be needed until a Crown game has actually been won.
           import('canvas-confetti').then(({ default: confetti }) => {
-            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
+            // Chips of the tiles themselves, whichever palette is on.
+            const css = getComputedStyle(document.documentElement)
+            const colors = ['--tile-correct', '--tile-present', '--bone'].map(t => css.getPropertyValue(t).trim())
+            confetti({ particleCount: 110, spread: 80, startVelocity: 38, scalar: 1.1, shapes: ['square'], colors, origin: { y: 0.5 } })
           }).catch(() => {})
         }
       }, 1500)
@@ -375,7 +379,7 @@ export function App() {
   }, [onEnter, onDelete, onChar, anyModalOpen])
 
   return (
-    <div className={styles.app} data-high-contrast={config.highContrast ? "true" : undefined}>
+    <div className={styles.app}>
       <header className={styles.header}>
         <div className={styles.leftActions}>
           <IconButton size="sm" onClick={() => setShowHowTo(true)} title="How to play">
@@ -391,7 +395,9 @@ export function App() {
           </IconButton>
         </div>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>Lexi5</h1>
+          <h1 className={styles.title} aria-label="Lexi5">
+            <Tiles letters="Lexi5" statuses={[null, null, null, null, 'correct']} size="var(--title-tile)" tumble />
+          </h1>
           {gameState.iteration > 0 && (
             <span className={styles.roundBadge}>
               Endless
@@ -426,32 +432,6 @@ export function App() {
         </div>
       )}
 
-      {showResultBar && !showStats && (
-        <div className={styles.resultBar}>
-          <span className={styles.resultText}>
-            {gameState.status === 'won'
-              ? `Solved in ${gameState.guesses.length} of 6 — the word was ${word.toUpperCase()}.`
-              : `Out of guesses — the word was ${word.toUpperCase()}.`}
-            {gameState.iteration === 0
-              ? <span className={styles.resultSub}>Next daily word in {countdown}. Play Again for unlimited practice rounds.</span>
-              : <span className={styles.resultSub}>
-                  {daySummary ? `${daySummary}. ` : ''}Only the first game each day counts toward your daily streak.
-                </span>}
-          </span>
-          <div className={styles.resultActions}>
-            {gameState.guesses.length > 0 && (
-              <Button size="sm" variant="secondary" onClick={handleShareResult} title="Share your result grid">
-                <Share2 size={14} style={{ marginRight: 4 }} />Share
-              </Button>
-            )}
-            <Button size="sm" onClick={() => setShowStats(true)}>Stats</Button>
-            <IconButton size="sm" onClick={() => setShowResultBar(false)} title="Dismiss">
-              <X size={16} />
-            </IconButton>
-          </div>
-        </div>
-      )}
-
       <main className={styles.main}>
         <div className={styles.boardContainer}>
           <div className={styles.boardSizer}>
@@ -465,17 +445,14 @@ export function App() {
           </div>
         </div>
         
+        <div className={styles.hintRow}>
         {gameState.status === 'playing' && gameState.guesses.length >= 4 && !hintUsed && (
-          <div className={styles.hintRow}>
-            <button type="button" className={styles.hintButton} onClick={handleHint}>
-              Stuck? Reveal a definition
-            </button>
-          </div>
+          <button type="button" className={styles.hintButton} onClick={handleHint}>
+            Stuck? Reveal a definition
+          </button>
         )}
-        {hintUsed && definition.word === word && definition.status === 'found' && (
-          <div className={styles.hintRow}>
-            <p className={styles.hintText}><b>Hint:</b> <i>{definition.text}</i></p>
-          </div>
+        {gameState.status === 'playing' && hintUsed && definition.word === word && definition.status === 'found' && (
+          <p className={styles.hintText}><b>Hint:</b> <i>{definition.text}</i></p>
         )}
 
         {/* Stays up regardless of the result bar above — dismissing that bar only hides
@@ -483,20 +460,58 @@ export function App() {
             went through the "Stats" button. Without this, dismissing it left the board
             frozen with nothing on screen to do next. */}
         {gameState.status !== 'playing' && (
-          <div className={styles.hintRow}>
-            <Button size="sm" onClick={handlePlayAgain}>Play Again</Button>
-          </div>
+          <Button className={styles.playAgain} onClick={handlePlayAgain}>Play Again</Button>
         )}
+        </div>
 
         <div className={styles.keyboardContainer}>
-          <Keyboard 
-            guesses={gameState.guesses}
-            word={word}
-            onChar={onChar}
-            onDelete={onDelete}
-            onEnter={onEnter}
-            smartKeyboard={config.smartKeyboard}
-          />
+          <div className={showResultBar ? styles.keysHidden : undefined}>
+            <Keyboard
+              guesses={gameState.guesses}
+              word={word}
+              onChar={onChar}
+              onDelete={onDelete}
+              onEnter={onEnter}
+              smartKeyboard={config.smartKeyboard}
+            />
+          </div>
+
+          {showResultBar && (
+            <section className={styles.resultBar} aria-label="Result">
+              <div className={styles.resultText}>
+                <span className={styles.resultHeadline}>
+                  {gameState.status === 'won' ? `Solved in ${gameState.guesses.length} of 6` : 'The word was'}
+                </span>
+                {/* On a win the answer is already the last row of the board. */}
+                {gameState.status === 'lost' && (
+                  <>
+                    <Tiles letters={word} statuses={Array(5).fill('correct')} size="30px" tumble />
+                    <span className={styles.srOnly}>{word.toUpperCase()}</span>
+                  </>
+                )}
+                {gameState.iteration === 0
+                  ? <span className={styles.resultSub}>Next daily word in {countdown}.<br />Play Again for unlimited practice rounds.</span>
+                  : <span className={styles.resultSub}>
+                      {daySummary ? `${daySummary}. ` : ''}Only the first game each day counts toward your daily streak.
+                    </span>}
+              </div>
+              <div className={styles.resultActions}>
+                {gameState.guesses.length > 0 && (
+                  <Button size="sm" variant="secondary" onClick={handleShareResult} title="Share your result grid">
+                    <Share2 size={14} />Share
+                  </Button>
+                )}
+                <Button size="sm" variant="secondary" onClick={() => setShowStats(true)}>
+                  <BarChart2 size={14} />Stats
+                </Button>
+              </div>
+              <span className={styles.resultDismiss}>
+                <IconButton size="sm" onClick={() => setShowResultBar(false)} title="Dismiss">
+                  <X size={16} />
+                </IconButton>
+              </span>
+            </section>
+          )}
         </div>
       </main>
 

@@ -1,0 +1,14 @@
+/* Cinzel 700, latin only — the letter cut into every tile, the wordmark and dialog titles.
+ *
+ * App.module.css named Cinzel for the wordmark from the start but nothing ever loaded it,
+ * so every device drew its own fallback serif. Declared by hand, woff2 only, because the
+ * fontsource entry points also emit the legacy .woff (DEPLOY.md, "Deployment Storage").
+ * Tiles only ever hold a-z, so latin-ext isn't needed. Loom already ships this exact file,
+ * so it adds nothing to the build. */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(@fontsource/cinzel/files/cinzel-latin-700-normal.woff2) format('woff2');
+}

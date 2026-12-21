@@ -14,14 +14,7 @@
   gap: 2px;
   flex: 1;
   min-width: 0;
-  padding: 8px 2px;
-  /* --surface-float reads as flat mid-gray in dark mode — not enough contrast
-     against light text (~2.6:1). Match .curateCard's proven pattern instead:
-     page background + a visible border, so text keeps the app's normal
-     (already-correct-contrast) foreground/background pairing. */
-  background: var(--surface-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  padding: 6px 2px;
 }
 
 .statDivider {
@@ -32,29 +25,29 @@
 }
 
 .statNum {
-  font-size: 1.5rem;
-  font-weight: bold;
+  font-family: "Cinzel", serif;
+  font-size: 1.7rem;
+  font-weight: 700;
   line-height: 1.1;
 }
 
 .statLabel {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   color: var(--text-subtle);
   text-align: center;
   white-space: nowrap;
 }
 
 .distTitle {
-  font-size: 1rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  margin-bottom: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 10px;
 }
 
 .distribution {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
   margin-bottom: 24px;
 }
 
@@ -73,7 +66,8 @@
   background-color: var(--surface-bg);
   border: 1px solid var(--border-subtle);
   color: var(--text-base);
-  padding: 1px 7px;
+  border-radius: 6px;
+  padding: 1px 8px;
   font-size: 0.875rem;
   font-weight: bold;
   display: flex;
@@ -90,9 +84,10 @@
 }
 
 .distBar.hasData {
-  background-color: var(--tile-correct);
-  border-color: var(--tile-correct);
+  background: var(--glaze), var(--tile-correct);
+  border-color: transparent;
   color: var(--tile-correct-ink);
+  box-shadow: 0 3px 0 var(--tile-correct-edge);
 }
 
 .footer {

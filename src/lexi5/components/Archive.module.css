@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 8px 16px;
 }
 
 .dictionarySection {
@@ -24,6 +23,7 @@
 
 .dropdown {
   flex: 1;
+  min-width: 0; /* or the longest option's text pushes the right edge out of the dialog */
   appearance: none;
   background-color: var(--surface-bg);
   border: 1px solid var(--border-subtle);

@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 // remaps --color-ink/--color-surface/etc. to its own tokens) loads after and wins
 // the cascade tie, instead of DS's Solarized-family ink bleeding through Modal text.
 import '../ds/tokens.css'
+import '../shared/fonts/inter.css'
+import './fonts.css'
 import { App } from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { watchInstalled } from '../shared/installFlag'

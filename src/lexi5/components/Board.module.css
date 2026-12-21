@@ -4,107 +4,177 @@
    in two ways: in landscape or split-screen the expression collapsed toward zero (tiles
    measured 4-8px), and it took no account of the conditional "list exhausted" banner, so
    the board sized itself as though the banner weren't there and overflowed upward into
-   it. `min-height: 0` on the flex parent lets this shrink honestly instead. */
+   it. `min-height: 0` on the flex parent lets this shrink honestly instead.
+
+   `container-type: size` lets the letters scale with the tiles (cqw/cqh below). */
 .board {
   display: grid;
   grid-template-rows: repeat(6, 1fr);
-  gap: 5px;
+  gap: 7px;
   width: 100%;
-  max-width: 350px;
+  max-width: 360px;
   max-height: 100%;
   aspect-ratio: 5/6;
   margin: 0 auto;
+  container-type: size;
 }
 
 .row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
+  gap: 7px;
+  min-height: 0;
 }
 
+/* The cell is a well carved into the table; the letter block sits in it. Each cell has its
+   own perspective so all five tiles turn identically instead of fanning out from the
+   middle of the board. */
 .tile {
-  width: 100%;
-  height: 100%;
-  border: 2px solid var(--border-subtle);
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 2rem;
-  line-height: 2rem;
-  font-weight: bold;
-  text-transform: uppercase;
+  position: relative;
+  min-height: 0;
+  border-radius: 9px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 5px var(--well-shade),
+    inset 0 0 0 1px var(--well-rim),
+    0 1px 0 var(--well-lip);
+  perspective: 520px;
   user-select: none;
-  border-radius: 4px;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+  transition: background-color 0.25s;
 }
 
-.empty {
-  border-color: var(--border-subtle);
+/* The row being typed into is lit a little, so the eye lands on it. */
+.active .tile {
+  background: var(--well-active);
 }
 
-.tbd {
-  border-color: var(--border-base);
-  color: var(--text-base);
+/* A slab 10px deep: two faces, plus the top and bottom edges as pseudo-elements, which
+   are what you see for the moment the tile stands on end. The 4px left at the bottom of
+   the well is where the resting tile's side shows (the faces' box-shadow). */
+.block {
+  --half: 5px;
+  position: absolute;
+  inset: 0 0 4px;
+  transform-style: preserve-3d;
 }
 
-.filled {
-  animation: pop 0.1s ease-in-out;
+.block::before,
+.block::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  height: calc(var(--half) * 2);
+  background: var(--edge, var(--bone-edge));
+  visibility: hidden;
 }
 
-@keyframes pop {
-  0% { transform: scale(0.8); opacity: 0; }
-  40% { transform: scale(1.1); opacity: 1; }
-  100% { transform: scale(1); }
+.block::before { top: 0; transform: translateY(-50%) rotateX(90deg); }
+.block::after { bottom: 0; transform: translateY(50%) rotateX(90deg); }
+
+/* The edges exist only while a tile is moving. Left in place at rest, they cross the
+   faces' planes and the browser splits the faces along them: hairlines, clipped shadows. */
+.correct .block::before, .correct .block::after,
+.present .block::before, .present .block::after,
+.absent .block::before, .absent .block::after {
+  animation: edge 0.6s calc(var(--i) * 0.25s);
 }
 
-@keyframes flip {
-  0% { 
-    transform: rotateX(0);
-    background-color: transparent;
-    border-color: var(--border-subtle);
-  }
-  49.99% { 
-    transform: rotateX(90deg);
-    background-color: transparent;
-    border-color: var(--border-subtle);
-  }
-  50% { 
-    transform: rotateX(90deg);
-    border-color: transparent;
-  }
-  100% { 
-    transform: rotateX(0);
-    border-color: transparent;
-  }
+.dance .block::before,
+.dance .block::after {
+  animation: edge 0.6s calc(var(--i) * 0.25s), edge 0.85s calc(1.6s + var(--i) * 0.1s);
+}
+
+@keyframes edge {
+  from, to { visibility: visible; }
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: min(11.5cqw, 9.6cqh);
+  line-height: 1;
+  padding-top: 0.08em; /* Cinzel's capitals sit high in their line box */
+  text-transform: uppercase;
+  backface-visibility: hidden;
+}
+
+.front {
+  transform: translateZ(var(--half));
+  background: var(--glaze), var(--bone);
+  color: var(--bone-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 var(--bone-edge),
+    0 8px 10px var(--cast);
+}
+
+/* The un-revealed letter is drawn from an attribute so a submitted tile still holds its
+   letter once in the DOM, not twice. */
+.front[data-letter]::before {
+  content: attr(data-letter);
+}
+
+.back {
+  transform: rotateX(180deg) translateZ(var(--half));
+  background: var(--glaze), var(--fill);
+  color: var(--ink);
+  text-shadow: var(--engrave, none);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 var(--edge),
+    0 8px 10px var(--cast);
 }
 
 .correct {
-  background-color: var(--tile-correct);
-  color: var(--tile-correct-ink);
-  border-color: var(--tile-correct);
-  box-shadow: inset 0 2px 4px rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.15);
-  animation: flip 0.6s ease-in forwards;
+  --fill: var(--tile-correct);
+  --ink: var(--tile-correct-ink);
+  --edge: var(--tile-correct-edge);
 }
 
 .present {
-  background-color: var(--tile-present);
-  color: var(--tile-present-ink);
-  border-color: var(--tile-present);
-  box-shadow: inset 0 2px 4px rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.15);
-  animation: flip 0.6s ease-in forwards;
+  --fill: var(--tile-present);
+  --ink: var(--tile-present-ink);
+  --edge: var(--tile-present-edge);
 }
 
 .absent {
-  background-color: var(--tile-absent);
-  color: var(--tile-absent-ink);
-  border-color: var(--tile-absent);
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 2px 6px rgba(0,0,0,0.15);
-  animation: flip 0.6s ease-in forwards;
+  --fill: var(--tile-absent);
+  --ink: var(--tile-absent-ink);
+  --edge: var(--tile-absent-edge);
 }
 
-:global([data-theme="light"]) .absent {
-  background-color: var(--tile-absent-light);
-  border-color: var(--tile-absent-light);
+/* A typed letter is set down from just above the table. */
+.filled .block {
+  animation: place 0.2s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+@keyframes place {
+  from { transform: translateY(-10px) translateZ(90px) rotateX(18deg); opacity: 0; }
+  50% { opacity: 1; }
+}
+
+/* Fill mode is `both`, and the "backwards" half matters: with `forwards` alone a tile
+   showed its final colour during its own delay, so the whole row was given away before the
+   first tile had turned. */
+.correct .block,
+.present .block,
+.absent .block {
+  animation: flip 0.6s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 0.25s);
+}
+
+@keyframes flip {
+  0% { transform: rotateX(0); }
+  50% { transform: translateZ(45px) rotateX(-90deg); }
+  100% { transform: rotateX(-180deg); }
 }
 
 /* Shake animation for invalid words */
@@ -119,29 +189,37 @@
   40%, 60% { transform: translateX(4px); }
 }
 
-/* Dance animation for winning */
-.dance .tile {
-  animation-name: flip, dance;
-  animation-duration: 0.6s, 0.6s;
-  animation-timing-function: ease-in, ease-in-out;
-  animation-fill-mode: forwards, none;
+/* Winning: once the row has turned, each tile is tossed and caught, left to right. Starts
+   and ends on the flip's final -180deg, so there is no jump at either end. */
+.dance .block {
+  animation-name: flip, toss;
+  animation-duration: 0.6s, 0.85s;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1), linear;
+  animation-fill-mode: both, none;
+  animation-delay: calc(var(--i) * 0.25s), calc(1.6s + var(--i) * 0.1s);
 }
 
-@keyframes dance {
-  0%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-20px); }
-  40% { transform: translateY(5px); }
-  60% { transform: translateY(-10px); }
-  80% { transform: translateY(2px); }
+.dance .tile {
+  z-index: 1;
+}
+
+@keyframes toss {
+  0% { transform: rotateX(-180deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  45% { transform: translateY(-34px) translateZ(70px) rotateX(-390deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  80% { transform: rotateX(-540deg); animation-timing-function: ease-out; }
+  90% { transform: translateY(-5px) rotateX(-540deg); animation-timing-function: ease-in; }
+  100% { transform: rotateX(-540deg); }
 }
 
 /* Respects the OS "reduce motion" setting. Lexi5's animations use literal durations
    rather than the DS --duration token, so the design system's own reduced-motion rule
    can't reach them — each stylesheet opts out explicitly. Final states are preserved
-   (animation-fill-mode: forwards on the tile flip), so tiles still end up coloured. */
+   (animation-fill-mode on the tile flip), so tiles still end up coloured. The delays go
+   too: with them, tiles would sit unrevealed and then snap over one at a time. */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }

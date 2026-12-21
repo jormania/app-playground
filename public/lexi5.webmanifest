@@ -7,8 +7,8 @@
   "scope": "/lexi5-react.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#121213",
-  "theme_color": "#538d4e",
+  "background_color": "#10251f",
+  "theme_color": "#10251f",
   "icons": [
     {
       "src": "/coneofcold-icon-192.png",

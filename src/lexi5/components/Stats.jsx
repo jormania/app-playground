@@ -126,7 +126,7 @@ export function Stats({
         </div>
       </div>
 
-      <h3 className={styles.distTitle}>Guess Distribution</h3>
+      <h3 className={styles.distTitle}>Guess distribution</h3>
       <div className={styles.distribution}>
         {[1, 2, 3, 4, 5, 6].map(num => {
           const count = dictStats.guesses[num] || 0

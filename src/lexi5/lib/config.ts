@@ -5,6 +5,10 @@ import { readJson, writeJson } from '../../shared/storage'
 
 const CONFIG_KEY = 'lexi5_config'
 
+// The table's colour, for the browser/OS bar above the app. Matches --table in
+// App.module.css and the pre-paint script in lexi5-react.html.
+const THEME_COLOR = { light: '#cfddd4', dark: '#10251f' }
+
 export type ThemeChoice = 'light' | 'dark' | null
 export type Difficulty = 'normal' | 'hard'
 export type DictionaryKey = 'lite' | 'standard' | 'expanded' | 'expert' | 'custom'
@@ -46,8 +50,12 @@ export function useConfig(): { config: Config; updateConfig: (updates: Partial<C
     const apply = () => {
       const dark = config.theme ? config.theme === 'dark' : query.matches
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[dark ? 'dark' : 'light'])
     }
     apply()
+    // On <html>, not the app shell: dialogs portal to <body> and need the palette too.
+    if (config.highContrast) document.documentElement.setAttribute('data-high-contrast', 'true')
+    else document.documentElement.removeAttribute('data-high-contrast')
 
     // With theme set to "system", the OS can flip underneath a running tab (phones
     // schedule dark mode at sunset). Reading matchMedia once left that tab on the old

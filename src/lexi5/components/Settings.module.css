@@ -5,14 +5,12 @@
 }
 
 .dictionarySection {
-  padding: 0 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .themeRow {
-  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,6 +41,7 @@
 
 .dropdown {
   flex: 1;
+  min-width: 0; /* or the longest option's text pushes the right edge out of the dialog */
   appearance: none;
   background-color: var(--surface-bg);
   border: 1px solid var(--border-subtle);

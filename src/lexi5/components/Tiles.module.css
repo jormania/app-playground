@@ -1,0 +1,59 @@
+.tiles {
+  --mini: 26px;
+  display: inline-flex;
+  gap: calc(var(--mini) * 0.1);
+  perspective: 400px;
+}
+
+.mini {
+  width: var(--mini);
+  height: calc(var(--mini) * 1.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--mini) * 0.18);
+  background: var(--glaze), var(--bone);
+  color: var(--bone-ink);
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: calc(var(--mini) * 0.66);
+  line-height: 1;
+  padding-top: 0.08em;
+  box-sizing: border-box;
+  text-transform: uppercase;
+  box-shadow:
+    0 calc(var(--mini) * 0.1) 0 var(--bone-edge),
+    0 calc(var(--mini) * 0.17) calc(var(--mini) * 0.24) var(--cast);
+}
+
+.correct {
+  background: var(--glaze), var(--tile-correct);
+  color: var(--tile-correct-ink);
+  box-shadow: 0 calc(var(--mini) * 0.1) 0 var(--tile-correct-edge), 0 calc(var(--mini) * 0.17) calc(var(--mini) * 0.24) var(--cast);
+}
+
+.present {
+  background: var(--glaze), var(--tile-present);
+  color: var(--tile-present-ink);
+  box-shadow: 0 calc(var(--mini) * 0.1) 0 var(--tile-present-edge), 0 calc(var(--mini) * 0.17) calc(var(--mini) * 0.24) var(--cast);
+}
+
+.absent {
+  background: var(--glaze), var(--tile-absent);
+  color: var(--tile-absent-ink);
+  box-shadow: 0 calc(var(--mini) * 0.1) 0 var(--tile-absent-edge), 0 calc(var(--mini) * 0.17) calc(var(--mini) * 0.24) var(--cast);
+}
+
+/* The wordmark is set down one tile at a time, once, when the app opens. */
+.tumble .mini {
+  animation: tumble 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes tumble {
+  from { transform: translateY(-14px) translateZ(60px) rotateX(-100deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tumble .mini { animation: none; }
+}
