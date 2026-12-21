@@ -6,6 +6,7 @@ import { getClient, isLive, loadPreset, savePreset, applyPreset, nextPreset, pre
 import { todayKey } from './dates.js'
 import { triage, filterByStatus, filterByFlags, filterBySearch } from './search.js'
 import MenuBar from './MenuBar.jsx'
+import FirstRunHint from './FirstRunHint.jsx'
 import ListView from './ListView.jsx'
 import CalendarView from './CalendarView.jsx'
 import EntryView from './EntryView.jsx'
@@ -246,6 +247,7 @@ export default function App() {
     setTicketsOnly(false)
     setView('list')
     setFocus(null)
+    showToast({ text: `Showing everything with “${value}” — close search to see all` })
   }
 
   async function handleSave({ photoAction, ticketsAction, ...entry }) {
@@ -304,6 +306,7 @@ export default function App() {
       refreshSync(client)
       setFocus({ kind: 'view', entry: fresh })
       if (note) setSaveError(note)
+      else showToast({ text: `${wasNew ? 'Added' : 'Saved'} — ${fresh.name || 'Untitled'}${saved.pending ? ' (on this device; it syncs when you’re online)' : ''}` })
     } catch (err) {
       setSaveError(err.message || 'Could not save — try again.')
       refreshSync(getClient())
@@ -335,12 +338,19 @@ export default function App() {
       return false
     }
   }
-  const toggleAttended = (entry) => updateFields(entry, { attended: !entry.attended })
-  const toggleGoing = (entry) => updateFields(entry, { going: !entry.going })
+  // Every quick toggle says what it did and offers Undo, wherever it was tapped.
+  // The toast shows at once (the row moves at once); a write that fails takes that
+  // toast back down, and the error note says why.
+  function quickToggle(entry, patch, text) {
+    const back = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
+    const mine = { text: `${text} — ${entry.name || 'Untitled'}`, undo: () => updateFields({ ...entry, ...patch }, back) }
+    showToast(mine)
+    updateFields(entry, patch).then(ok => { if (!ok) setToast(cur => (cur === mine ? null : cur)) })
+  }
+  const toggleAttended = (entry) => quickToggle(entry, { attended: !entry.attended }, entry.attended ? 'Back on the Backlog' : 'Marked attended')
+  const toggleGoing = (entry) => quickToggle(entry, { going: !entry.going }, entry.going ? 'Still deciding' : 'Going')
+  const toggleAttendedFromList = toggleAttended
 
-  // From the list (the ✓ rail or a swipe right), marking attended makes the row vanish
-  // off the Backlog — so it says so, with an Undo, rather than leaving you to wonder
-  // where it went. The detail view's button keeps its own visible on/off state instead.
   const toastTimer = useRef(null)
   function showToast(next) {
     window.clearTimeout(toastTimer.current)
@@ -349,16 +359,7 @@ export default function App() {
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
   toastRef.current = showToast
-  function toggleAttendedFromList(entry) {
-    const attended = !entry.attended
-    updateFields(entry, { attended })
-    if (attended) {
-      showToast({
-        text: `Marked attended — ${entry.name || 'Untitled'}`,
-        undo: () => updateFields({ ...entry, attended: true }, { attended: false }),
-      })
-    }
-  }
+
 
   // Leaving the editor. An existing item goes back to its own view, where Edit was
   // pressed (it used to drop you on the list); a new one goes back to the list. Unsaved
@@ -400,6 +401,7 @@ export default function App() {
           try {
             await client.restoreEntry(entry.id)
             setEntries(await client.listEntries())
+            showToast({ text: `Restored — ${entry.name || 'Untitled'}` })
           } catch (err) {
             setSaveError(err.message || 'Could not restore it — it is still in Notion’s trash.')
           }
@@ -416,12 +418,19 @@ export default function App() {
     const entry = planFor
     setPlanFor(null)
     if (!(await updateFields(entry, patch))) return
-    showToast({ text: patch.plannedDate ? `Planned — ${entry.name || 'Untitled'}` : `Plan cleared — ${entry.name || 'Untitled'}` })
+    // Undo puts back exactly the fields the sheet changed, as they were.
+    const before = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
+    showToast({
+      text: patch.plannedDate ? `Planned — ${entry.name || 'Untitled'}` : `Plan cleared — ${entry.name || 'Untitled'}`,
+      undo: () => updateFields({ ...entry, ...patch }, before),
+    })
   }
 
   function onSettingsChanged() {
-    setLive(isLive())
+    const now = isLive()
+    setLive(now)
     load()
+    showToast({ text: now ? 'Notion settings saved — loading your list' : 'Disconnected — showing the demo list' })
   }
 
   return (
@@ -459,7 +468,7 @@ export default function App() {
         onSettings={() => setShowSettings(true)}
         themeMode={modeOf(preset)}
         themeName={presetById(preset).name}
-        onCycleTheme={() => setPresetState(nextPreset(preset))}
+        onCycleTheme={() => { const next = nextPreset(preset); setPresetState(next); showToast({ text: `Theme: ${presetById(next).name}` }) }}
       />
 
       <main>
@@ -470,6 +479,7 @@ export default function App() {
               <button onClick={() => setShowSettings(true)}>Connect</button>
             </div>
           )}
+          {!focus && !loading && <FirstRunHint swipe={swipe} />}
           {live && !focus && (
             <SyncBanner sync={sync} offline={offline} onRetry={retrySync} onDiscard={discardChange} />
           )}

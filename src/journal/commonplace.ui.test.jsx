@@ -201,7 +201,7 @@ test('Export offers HTML, Markdown and JSON; the text ones download at once', as
   expect(clicked.names[0]).toMatch(/^journal-of-delights-\d{4}-\d{2}-\d{2}\.md$/)
   const text = await urls[0].text()
   expect(text).toContain('## the swifts again')
-  expect(screen.getByRole('status').textContent).toMatch(/Exported 6 delights as Markdown/)
+  expect(screen.getByText(/Exported 6 delights as Markdown/).closest('[role=status]')).toBeTruthy()
   await userEvent.click(screen.getAllByRole('button', { name: 'Export' })[0])
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /JSON/ }))
   expect(clicked.names[1]).toMatch(/\.json$/)
@@ -266,4 +266,29 @@ test('a recurring word becomes a tag on the delights chosen, and can be undone',
   vi.useRealTimers()
   await waitFor(() => expect(within(undo).getByRole('status').textContent).toMatch(/Took #lantern off 2 delights/))
   expect(stored().some(e => e.tags.includes('lantern'))).toBe(false)
+})
+
+test('writing today says it was added; Save draft says where the draft went', async () => {
+  await start()
+  await userEvent.click(screen.getByRole('button', { name: /Today/ }))
+  await userEvent.type(screen.getByLabelText(/Entry/), 'Light on the radiator.')
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  expect(await screen.findByText(/Kept as a draft/)).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: /Today/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Keep this delight' }))
+  expect(await screen.findByText('Delight added')).toBeTruthy()
+})
+
+test('a tag chip says what the list is now searching for', async () => {
+  await start()
+  const row = screen.getByText('bread', { selector: '.row-title' }).closest('.entry-row')
+  await userEvent.click(within(row).getByRole('button', { name: /food/ }))
+  expect(await screen.findByText(/Searching for #food/)).toBeTruthy()
+})
+
+test('the first-visit card shows until Got it', async () => {
+  await start()
+  await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
+  expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull()
+  expect(localStorage.getItem('jod_hint_seen')).toBe('1')
 })

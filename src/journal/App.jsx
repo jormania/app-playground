@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import './journal.css'
-import { getClient, isLive, clearDraft, saveDraft, listDrafts, discardDraft, markSeen, clearEditDraft, getSavedSearches, saveSearch, removeSavedSearch, isSavedSearch, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
+import { getClient, isLive, clearDraft, saveDraft, getDraft, listDrafts, discardDraft, markSeen, clearEditDraft, getSavedSearches, saveSearch, removeSavedSearch, isSavedSearch, loadPreset, savePreset, applyPreset, nextPreset, modeOf, presetById, THEME_KEY } from './store.js'
 import { writeReminderState, previewFromQuery } from './reminders.js'
 import { todayKey, findByDate, sortByDateDesc } from './dates.js'
 import { filterEntries, parseQuery, chipToken, addToken } from './search.js'
@@ -10,6 +10,7 @@ import { useConnectionIndex } from './useConnectionIndex.js'
 import { thread } from './rediscover.js'
 import { foldText } from '../shared/text'
 import MenuBar from './MenuBar.jsx'
+import FirstRunHint from './FirstRunHint.jsx'
 import ListView from './ListView.jsx'
 import CalendarView from './CalendarView.jsx'
 import YearView from './YearView.jsx'
@@ -35,6 +36,16 @@ export default function App() {
   const [focus, setFocus] = useState(null)      // null | {kind:'view', entry} | {kind:'edit', initial}
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  // The status line: one short sentence for what just happened, with Undo where it can
+  // be undone. A new one replaces the last (as in Wanderlist).
+  const [toast, setToast] = useState(null) // null | { text, undo? }
+  const toastTimer = useRef(null)
+  const showToast = useCallback((next) => {
+    window.clearTimeout(toastTimer.current)
+    setToast(next)
+    toastTimer.current = window.setTimeout(() => setToast(null), next.undo ? 6000 : 4000)
+  }, [])
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
   const [showSettings, setShowSettings] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [onThisDay, setOnThisDay] = useState(null) // null | dateKey
@@ -96,7 +107,9 @@ export default function App() {
     try {
       // Flush anything written while offline before reading, so a reconnect
       // reconciles first. No-op when the outbox is empty or we're still offline.
-      if (client.sync && navigator.onLine !== false) { try { await client.sync() } catch { /* stays queued */ } }
+      let synced = 0
+      if (client.sync && navigator.onLine !== false) { try { synced = (await client.sync()) || 0 } catch { /* stays queued */ } }
+      if (synced > 0) showToast({ text: `Synced ${synced} ${synced === 1 ? 'change' : 'changes'} to Notion` })
       const list = await client.listEntries()
       setEntries(list)
       setOffline(Boolean(client.offline))
@@ -108,7 +121,7 @@ export default function App() {
       setSync(client.status ? client.status() : null)
       setLoading(false)
     }
-  }, [])
+  }, [showToast])
 
   // A photo that fails to load is almost always an expired Notion link (they last about
   // an hour). One refresh brings fresh ones; throttled, since every thumbnail of a stale
@@ -193,8 +206,14 @@ export default function App() {
     openFocus({ kind: 'edit', initial: { date: dateKey } })
   }
   function removeDraft(dateKey) {
+    const kept = getDraft(dateKey)
     discardDraft(dateKey)
     setDraftTick(t => t + 1)
+    showToast({
+      text: 'Draft discarded',
+      // Only into an empty slot: a draft started since then is never overwritten.
+      undo: kept ? () => { if (!getDraft(dateKey)) saveDraft(dateKey, kept); setDraftTick(t => t + 1) } : undefined,
+    })
   }
 
   function chooseView(v) {
@@ -247,6 +266,7 @@ export default function App() {
     setView('list')
     listScrollRef.current = 0
     setFocus(null)
+    showToast({ text: `Searching for ${token} — clear the search to see every delight` })
   }
   // A plain query (Rediscover's motifs and observations).
   function searchFor(q) {
@@ -262,6 +282,10 @@ export default function App() {
   // decides whether it may go: `editorBackRef` holds its answer for the phone's Back —
   // a new delight is kept as a draft, changes to a saved one ask first.
   const editorBackRef = useRef(null)
+  function keepDraft(kept) {
+    closeEditor()
+    if (kept) showToast({ text: 'Kept as a draft — finish it from the list' })
+  }
   function closeEditor() {
     setSaveError('')
     setConflict(null)
@@ -310,6 +334,13 @@ export default function App() {
       setEntries(list)
       const fresh = findByDate(list, saved.date) || saved
       setFocus({ kind: 'view', entry: fresh })
+      showToast({
+        text: saved.pending
+          ? (photoAction
+            ? `Saved on this device without the photo — ${photoAction.type === 'remove' ? 'remove' : 'add'} it again once you’re online`
+            : 'Saved on this device — it syncs to Notion when you’re back online')
+          : entry.id ? 'Saved' : 'Delight added',
+      })
     } catch (err) {
       // Draft is still in localStorage, so nothing is lost — the Save button retries.
       if (err?.code === 'conflict') setConflict({ remote: err.remote })
@@ -327,11 +358,14 @@ export default function App() {
       if (client.sync) { try { await client.sync({ includeBlocked: true }) } catch { /* stays queued */ } }
       load()
     },
-    keepMine: (op) => { getClient().unblock?.(op.tempId, { force: true }); load() },
-    useTheirs: (op) => { getClient().withdraw?.(op.tempId); clearEditDraft(op.id); load() },
+    keepMine: (op) => { getClient().unblock?.(op.tempId, { force: true }); showToast({ text: 'Keeping your version — sending it to Notion' }); load() },
+    useTheirs: (op) => { getClient().withdraw?.(op.tempId); clearEditDraft(op.id); showToast({ text: 'Using the copy already in Notion' }); load() },
     keepAsDraft: (op) => {
       const taken = getClient().withdraw?.(op.tempId)
-      if (taken?.entry?.date) saveDraft(taken.entry.date, { id: null, ...taken.entry })
+      if (taken?.entry?.date) {
+        saveDraft(taken.entry.date, { id: null, ...taken.entry })
+        showToast({ text: 'Kept as a draft — finish it from the list' })
+      }
       setDraftTick(t => t + 1)
       load()
     },
@@ -350,7 +384,7 @@ export default function App() {
         mergeOp: op.tempId,
       })
     },
-    discard: (op) => { getClient().withdraw?.(op.tempId); load() },
+    discard: (op) => { getClient().withdraw?.(op.tempId); showToast({ text: 'Offline change discarded' }); load() },
   }
 
   // Export reads the photos afresh: Notion's links expire within the hour, so the list is
@@ -386,8 +420,10 @@ export default function App() {
   }
 
   function onSettingsChanged() {
-    setLive(isLive())
+    const now = isLive()
+    setLive(now)
     load()
+    showToast({ text: now ? 'Notion settings saved — loading your journal' : 'Disconnected — showing the demo journal' })
   }
 
   return (
@@ -417,7 +453,7 @@ export default function App() {
         onSettings={() => setShowSettings(true)}
         themeMode={modeOf(preset)}
         themeName={presetById(preset).name}
-        onCycleTheme={() => setPresetState(nextPreset(preset))}
+        onCycleTheme={() => { const next = nextPreset(preset); setPresetState(next); showToast({ text: `Theme: ${presetById(next).name}` }) }}
       />
 
       <main>
@@ -433,6 +469,7 @@ export default function App() {
               <span><b>Offline.</b> Showing your last synced delights — anything you write now saves here and syncs to Notion when you’re back.</span>
             </div>
           )}
+          {!focus && !loading && view === 'list' && !searching && <FirstRunHint />}
           {live && !focus && <SyncBanner status={sync} offline={offline} actions={syncActions} />}
           {exportStatus && !focus && (
             <div className="banner export-status" role="status">
@@ -445,8 +482,8 @@ export default function App() {
             <p className="search-hint">
               <code>#tag</code> <code>@person</code> <code>"exact phrase"</code> <code>-not</code> <code>year:2025</code> <code>after:2025-03</code> <code>before:2025-09</code> — combine freely
               {isSavedSearch(query, scope)
-                ? <button type="button" className="hint-btn" aria-pressed="true" onClick={() => setSaved(removeSavedSearch(query, scope))}>Saved · forget it</button>
-                : <button type="button" className="hint-btn" aria-pressed="false" onClick={() => setSaved(saveSearch(query, scope))}>Save this search</button>}
+                ? <button type="button" className="hint-btn" aria-pressed="true" onClick={() => { setSaved(removeSavedSearch(query, scope)); showToast({ text: 'Search forgotten' }) }}>Saved · forget it</button>
+                : <button type="button" className="hint-btn" aria-pressed="false" onClick={() => { setSaved(saveSearch(query, scope)); showToast({ text: 'Search saved — it’s above the list when the search is empty' }) }}>Save this search</button>}
             </p>
           )}
 
@@ -458,7 +495,7 @@ export default function App() {
               error={saveError}
               offline={offline}
               onSave={handleSave}
-              onSaveDraft={closeEditor}
+              onSaveDraft={keepDraft}
               onCancel={closeEditor}
               onOpenExisting={(e) => { setSaveError(''); setFocus({ kind: 'view', entry: e }) }}
               onOnThisDay={(key) => setOnThisDay(key)}
@@ -498,7 +535,7 @@ export default function App() {
             <div className="loading"><p>Gathering your delights…</p></div>
           ) : view === 'list' ? (
             <>
-            {!searching && <SavedSearches saved={saved} onRun={(s) => { setScope(s.scope || 'all'); setQuery(s.query); listScrollRef.current = 0 }} onRemove={(s) => setSaved(removeSavedSearch(s.query, s.scope))} />}
+            {!searching && <SavedSearches saved={saved} onRun={(s) => { setScope(s.scope || 'all'); setQuery(s.query); listScrollRef.current = 0 }} onRemove={(s) => { setSaved(removeSavedSearch(s.query, s.scope)); showToast({ text: 'Saved search removed', undo: () => setSaved(saveSearch(s.query, s.scope || 'all')) }) }} />}
             <ListView
               entries={filtered}
               total={entries.length}
@@ -556,6 +593,19 @@ export default function App() {
       {showExport && <ExportModal count={entries.length} onExport={handleExport} onClose={() => setShowExport(false)} />}
       {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={filterByChip} />}
       {onThisDay && <OnThisDayModal entries={entries} dateKey={onThisDay} onClose={() => setOnThisDay(null)} />}
+
+      {/* One live region for every status message, always mounted so a screen reader
+          hears the first one too. */}
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && (
+          <div className="toast">
+            <span>{toast.text}</span>
+            {toast.undo && (
+              <button type="button" className="toast-undo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>Undo</button>
+            )}
+          </div>
+        )}
+      </div>
     </>
   )
 }

@@ -234,7 +234,7 @@ button { font-family: inherit; cursor: pointer; }
 .view-switch { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; flex-shrink: 0; }
 .view-switch button {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 33px; height: 28px; border: none; background: none; color: var(--faint);
+  width: 36px; height: 32px; border: none; background: none; color: var(--faint);
   border-radius: 999px; font-size: 15px; transition: all 0.16s;
 }
 .view-switch button.active { background: var(--surface2); color: var(--blue); box-shadow: 0 1px 0 var(--shadow); }
@@ -288,7 +288,7 @@ button { font-family: inherit; cursor: pointer; }
 .pill-btn {
   display: inline-flex; align-items: center; gap: 8px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-  color: var(--ink); padding: 7px 13px; font-size: 0.78rem; white-space: nowrap;
+  color: var(--ink); padding: 0 13px; min-height: 36px; font-size: 0.78rem; white-space: nowrap;
   max-width: 40vw; overflow: hidden; text-overflow: ellipsis;
 }
 .pill-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -298,6 +298,9 @@ button { font-family: inherit; cursor: pointer; }
    glance at the closed pill hints "there's more narrowing it down than just the label". */
 .pill-btn.has-flags .caret { border-top-color: var(--blue); }
 .menu-divider { height: 1px; margin: 4px 6px; background: var(--border); flex: none; }
+/* A small caption over a group of menu items. */
+.menu-heading { padding: 8px 12px 2px; font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.menu-heading + * { margin-top: 0; }
 .more-menu.left { right: auto; left: 0; }
 .more-menu button.active, .more-menu a.active { color: var(--ink); background: var(--surface); }
 .more-scrim { position: fixed; inset: 0; z-index: 60; }
@@ -326,7 +329,7 @@ button { font-family: inherit; cursor: pointer; }
 .btn-today {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--blue); color: var(--on-accent); border: none;
-  font-size: 0.78rem; font-weight: 600; padding: 8px 15px; border-radius: 999px; transition: all 0.16s;
+  font-size: 0.78rem; font-weight: 600; padding: 0 15px; min-height: 36px; border-radius: 999px; transition: all 0.16s;
   margin-left: auto;
 }
 @media (hover: hover) { .btn-today:hover { filter: brightness(1.06); } }
@@ -344,7 +347,7 @@ main { padding: 26px 0 80px; }
 .banner b { color: var(--yellow); font-weight: 600; }
 .banner button {
   margin-left: auto; font-family: var(--mono); font-size: 0.6875rem; color: var(--muted);
-  background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 11px;
+  background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 14px; min-height: 36px;
 }
 @media (hover: hover) { .banner button:hover { color: var(--ink); border-color: var(--yellow); } }
 .banner.offline { background: color-mix(in srgb, var(--cyan) 9%, transparent); border-color: color-mix(in srgb, var(--cyan) 30%, transparent); }
@@ -456,7 +459,7 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
 
 /* ── List ── */
 .list { display: flex; flex-direction: column; gap: 12px; }
-.list-count { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); letter-spacing: 0.04em; }
+.list-count { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry-row {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
   text-align: left; width: 100%;
@@ -502,8 +505,8 @@ button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s;
   background: var(--bg2); color: var(--ink); border: 1px solid var(--border2); border-radius: 12px;
   padding: 10px 14px; font-family: var(--sans); font-size: 0.9rem; box-shadow: 0 10px 30px var(--shadow);
 }
-.toast > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toast-undo { flex-shrink: 0; background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.9rem; padding: 4px 2px; cursor: pointer; }
+.toast > span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.toast-undo { flex-shrink: 0; min-height: 44px; min-width: 44px; background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.9rem; padding: 4px 6px; cursor: pointer; }
 
 /* The card's primary action (ListView.jsx, CalendarView.jsx): a real button on the
    name, unstyled, whose ::after covers the whole card so a tap anywhere opens it. Every
@@ -1014,8 +1017,17 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .field.time-field { width: 100%; }
 }
 @media (max-width: 560px) {
-  .masthead { padding: 28px 0 14px; }
+  /* A phone gets the wordmark only: the eyebrow and blurb cost a screen-fifth of
+     scrolling before the first card. */
+  .masthead { padding: 14px 0 8px; }
+  .masthead .eyebrow, .masthead .blurb { display: none; }
   .container { padding: 0 18px; }
+  /* A list card's chips stay on one line (Category · Tags; the place has its own
+     line); the open item shows them all. */
+  .entry-row .meta.compact .meta-row:not(.place-row) { flex-wrap: nowrap; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .entry-row .meta.compact .meta-row:not(.place-row) > * { flex-shrink: 0; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   /* tighten the bar so view switcher + search + status + sort + add + ⋯ all fit one row.
      At 6px gaps and 12px padding it came out 2px too wide on a 360px phone and wrapped
@@ -1023,10 +1035,10 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .menubar-inner { padding: 8px 10px; gap: 6px; }
   .menu-actions { gap: 4px; }
   .view-switch { padding: 2px; }
-  .view-switch button { width: 30px; height: 28px; }
-  .pill-btn { padding: 7px 11px; }
+  .view-switch button { width: 30px; height: 34px; }
+  .pill-btn { padding: 0 11px; min-height: 36px; }
   .btn-today span { display: none; }
-  .btn-today { padding: 8px 10px; }
+  .btn-today { padding: 0 10px; min-height: 36px; }
   .search-wrap { max-width: none; }
   /* All four actions on one row, sharing it equally, with one-word labels (the full
      name stays in aria-label). Four full labels needed ~490px. */
@@ -1067,3 +1079,17 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .entry-row.compact .row-badges { margin-top: 6px; }
 .entry-row.compact .row-side { flex-direction: row; gap: 6px; }
 .list:has(.entry-row.compact) { gap: 8px; }
+
+/* ── First-run key (FirstRunHint.jsx) ── */
+.hint-card {
+  margin-bottom: 18px; padding: 12px 16px; border-radius: 12px;
+  background: color-mix(in srgb, var(--blue) 7%, var(--surface)); border: 1px solid var(--border2);
+  font-size: 0.875rem; color: var(--ink); line-height: 1.5;
+}
+.hint-title { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--blue); margin: 0 0 6px; }
+.hint-card ul { margin: 0; padding-left: 1.1em; }
+.hint-card li + li { margin-top: 3px; }
+.hint-ico { display: inline-flex; vertical-align: -2px; color: var(--muted); }
+.hint-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 8px; }
+.hint-actions a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+.hint-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--blue); color: var(--bg); font-weight: 600; }

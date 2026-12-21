@@ -482,6 +482,24 @@ marking an item attended doesn't shift the way forward. Moving replaces the item
 place, so Back still returns to the list in one step. Shared with Radar-B:
 `src/shared/useSwipePager.ts`.
 
+## Feedback and labels pass (2026-12-21)
+
+- **Every action says what it did** in the one toast (`showToast` in `App.jsx`):
+  added or saved (and "on this device" when queued offline), Going / Still deciding,
+  Marked attended / Back on the Backlog (from the list rail, a swipe or the open item),
+  Planned / Plan cleared, Deleted, Restored, a tag or place filter ("Showing everything
+  with …"), theme changes, Notion connected or disconnected, and offline changes
+  synced. Going, Attended, Plan and Delete carry **Undo**; Plan's Undo restores exactly
+  the fields the sheet changed. Messages may take two lines; Undo is a 44 px target.
+- **⋯ is grouped** under small captions: *See your list* (Map of your places, Stats),
+  *Appearance* (Next theme, naming the current one), *Help & settings* (How Wanderlist
+  works, Settings).
+- **First visit**: `FirstRunHint.jsx` (`wanderlist_hint_seen` in localStorage) explains
+  tap, the tag/place filters, the swipes and the right-hand icons, once.
+- **Phones**: the masthead is the wordmark alone; a list card's Category/Tags chips stay
+  on one line (fading at the edge; the open item shows them all); the count line never
+  wraps; toolbar controls are 34–36 px tall and still fit one row at 360 px.
+
 ## M5+ (parked)
 
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each

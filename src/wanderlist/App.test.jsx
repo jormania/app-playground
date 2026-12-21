@@ -225,3 +225,47 @@ describe('Wanderlist compact rows', () => {
     expect(await screen.findByText(desc)).toBeTruthy()
   })
 })
+
+describe('feedback on every quick action', () => {
+  const WALK = 'Guided walk — Bucharest’s Art Deco'
+
+  test('Going says what it did, and Undo turns it back', async () => {
+    await open()
+    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'Mark as going' }))
+    const toast = screen.getByRole('status')
+    expect(within(toast).getByText(/^Going — Guided walk/)).toBeTruthy()
+    await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+    expect(await within(rowFor(WALK)).findByRole('button', { name: 'Mark as going' })).toBeTruthy()
+  })
+
+  test('a Going write that fails takes its toast back down and says why', async () => {
+    await open()
+    const store = await import('./store.js')
+    const real = store.getClient()
+    vi.spyOn(store, 'getClient').mockReturnValue({ ...real, updateEntry: async () => { throw new Error('Notion said no') } })
+    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'Mark as going' }))
+    expect(await screen.findByText('Notion said no')).toBeTruthy()
+    expect(screen.queryByText(/^Going — Guided walk/)).toBeNull()
+  })
+
+  test('tapping a tag says what the list now shows', async () => {
+    await open()
+    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'walk' }))
+    expect(within(screen.getByRole('status')).getByText(/Showing everything with “walk”/)).toBeTruthy()
+  })
+
+  test('saving a new item says it was added', async () => {
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: /Add something/ }))
+    await userEvent.type(screen.getByLabelText(/^Name/), 'Night tram ride')
+    await userEvent.click(screen.getByRole('button', { name: 'Add to list' }))
+    expect(await within(screen.getByRole('status')).findByText(/Added — Night tram ride/)).toBeTruthy()
+  })
+
+  test('the first-visit key shows until Got it', async () => {
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull()
+    expect(localStorage.getItem('wanderlist_hint_seen')).toBe('1')
+  })
+})

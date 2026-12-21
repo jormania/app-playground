@@ -23,16 +23,18 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
   useBackToClose(viewOpen, () => setViewOpen(false))
   const dark = themeMode !== 'light'
 
+  // `group` puts a small caption over the items in the phone's ⋯ menu.
   const actions = [
-    { key: 'stats', Icon: StatsIcon, label: 'Stats', onClick: onStats, title: 'Stats' },
+    { key: 'stats', group: 'Your journal', Icon: StatsIcon, label: 'Stats', onClick: onStats, title: 'Stats' },
     { key: 'export', Icon: ExportIcon, label: 'Export', onClick: onExport, title: 'Export the journal' },
     // Cycles through the six palettes (each press flips light↔dark, so the sun/moon glyph — the mode
     // you'll switch TO — stays truthful); the title names the palette you're on.
-    { key: 'theme', Icon: dark ? SunIcon : MoonIcon, label: 'Theme', onClick: onCycleTheme, title: `${themeName} — tap to cycle themes` },
-    { key: 'guide', Icon: GuideIcon, label: 'Guide', href: GUIDE_URL, title: 'How to use this journal' },
-    { key: 'settings', Icon: GearIcon, label: 'Settings', onClick: onSettings, title: 'Connect to Notion' },
+    { key: 'theme', group: 'Appearance', Icon: dark ? SunIcon : MoonIcon, label: 'Theme', menuLabel: `Next theme (now ${themeName})`, onClick: onCycleTheme, title: `${themeName} — tap to cycle themes` },
+    { key: 'guide', group: 'Help & settings', Icon: GuideIcon, label: 'Guide', menuLabel: 'How the journal works', href: GUIDE_URL, title: 'How to use this journal' },
+    { key: 'settings', Icon: GearIcon, label: 'Settings', menuLabel: 'Settings — Notion, reminders', onClick: onSettings, title: 'Connect to Notion' },
   ]
-  const CurrentViewIcon = (VIEWS.find(v => v.id === view) || VIEWS[0]).Icon
+  const currentView = VIEWS.find(v => v.id === view) || VIEWS[0]
+  const CurrentViewIcon = currentView.Icon
 
   return (
     <nav className="menubar">
@@ -48,8 +50,8 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
 
         {/* Mobile: view collapses into a small menu */}
         <div className="view-overflow">
-          <button className="view-btn" onClick={() => setViewOpen(o => !o)} aria-haspopup="menu" aria-expanded={viewOpen} aria-label="Change view">
-            <CurrentViewIcon /><span className="caret" />
+          <button className="view-btn" onClick={() => setViewOpen(o => !o)} aria-haspopup="menu" aria-expanded={viewOpen} aria-label={`View: ${currentView.label} — change`}>
+            <CurrentViewIcon /><span className="view-name">{currentView.label}</span><span className="caret" />
           </button>
           {viewOpen && (
             <>
@@ -84,7 +86,7 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
         </div>
 
         <div className="menu-actions">
-          <button className="btn-today" onClick={onToday}><PlusIcon /> <span>Today</span></button>
+          <button className="btn-today" onClick={onToday} title="Write or open today’s delight" aria-label="Today’s delight"><PlusIcon /> <span>Today</span></button>
 
           {/* Desktop: actions inline */}
           <div className="actions-inline">
@@ -96,15 +98,17 @@ export default function MenuBar({ view, onView, query, scope, onQuery, onScope, 
 
           {/* Mobile: one ⋯ button opening a popover of the same actions */}
           <div className="actions-overflow">
-            <button className="icon-btn" onClick={() => setMoreOpen(o => !o)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More actions"><MoreIcon /></button>
+            <button className="icon-btn" onClick={() => setMoreOpen(o => !o)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More actions" title="Stats, export, theme, guide, settings"><MoreIcon /></button>
             {moreOpen && (
               <>
                 <div className="more-scrim" onClick={() => setMoreOpen(false)} />
                 <div className="more-menu" role="menu">
-                  {actions.map(a => a.href
-                    ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => setMoreOpen(false)}><a.Icon /> {a.label}</a>
-                    : <button key={a.key} role="menuitem" onClick={() => { setMoreOpen(false); a.onClick() }}><a.Icon /> {a.label}</button>
-                  )}
+                  {actions.map(a => [
+                    a.group && <div key={`h-${a.key}`} className="menu-heading" role="presentation">{a.group}</div>,
+                    a.href
+                      ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => setMoreOpen(false)}><a.Icon /> {a.menuLabel || a.label}</a>
+                      : <button key={a.key} role="menuitem" onClick={() => { setMoreOpen(false); a.onClick() }}><a.Icon /> {a.menuLabel || a.label}</button>,
+                  ])}
                 </div>
               </>
             )}

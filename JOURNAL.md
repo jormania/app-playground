@@ -202,6 +202,26 @@ echoes don't show. An index built for an older list is never used for a newer on
    would have frozen Vercel's unhashed analytics script at its first copy, and under
    `vite preview` stored the dev server's HTML fallback as a script.
 
+## Feedback and labels (2026-12-21)
+
+Brought in step with Wanderlist and Loom, without touching data flow or the schema:
+
+- **A status line** (`showToast` in `App.jsx`, one `role="status"` region always
+  mounted): Delight added / Saved (or "saved on this device" when queued offline),
+  Kept as a draft, Draft discarded (**Undo** puts the draft back), Searching for a
+  chip's `#tag`/person, Search saved / forgotten / removed (Undo), Synced N changes
+  (after a load flushes the outbox), each sync-banner choice (keep mine, use theirs,
+  keep as draft, discard), theme changes, Notion connected or disconnected. Export
+  keeps its own progress banner.
+- **The phone's ⋯ menu is grouped** under captions (*Your journal*: Stats, Export;
+  *Appearance*: Next theme, naming the current one; *Help & settings*: How the journal
+  works, Settings). The phone's view button names the view where there's room, and
+  **+ Today** keeps its word; the scope select and paddings tighten so search keeps
+  ~80 px at 360.
+- **First visit**: `FirstRunHint.jsx` (`jod_hint_seen` in localStorage) explains
+  Today, chips, the search operators and the swipe pager, once.
+- **Phones**: the masthead is the wordmark alone.
+
 ## Roadmap — what remains, in order
 
 | P | Item | Why | How / where | Cost · risk |

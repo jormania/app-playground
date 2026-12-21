@@ -90,7 +90,7 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
   function handleSaveDraft() {
     if (hasContent) saveDraft(date, { id: null, title, date, entry: text, tags, people })
     else clearDraft(date)
-    onSaveDraft()
+    onSaveDraft(Boolean(hasContent))
   }
 
   function handleCancel() {

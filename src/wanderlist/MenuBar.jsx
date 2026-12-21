@@ -81,12 +81,16 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
 
   useEffect(() => { if (searchActive) searchRef.current?.focus() }, [searchActive])
 
+  // Grouped under small captions, so the menu reads as three kinds of thing.
   const appActions = [
-    { key: 'map', Icon: MapIcon, label: 'Map', onClick: onMap, title: 'Map of your places' },
-    { key: 'stats', Icon: StatsIcon, label: 'Stats', onClick: onStats, title: 'Stats' },
-    { key: 'theme', Icon: dark ? SunIcon : MoonIcon, label: 'Theme', onClick: onCycleTheme, title: `${themeName} — tap to cycle themes` },
-    { key: 'guide', Icon: GuideIcon, label: 'Guide', href: GUIDE_URL, title: 'How to use Wanderlist' },
-    { key: 'settings', Icon: GearIcon, label: 'Settings', onClick: onSettings, title: 'Connect to Notion & reminders' },
+    { key: 'h-see', heading: 'See your list' },
+    { key: 'map', Icon: MapIcon, label: 'Map of your places', onClick: onMap },
+    { key: 'stats', Icon: StatsIcon, label: 'Stats', onClick: onStats },
+    { key: 'h-look', heading: 'Appearance' },
+    { key: 'theme', Icon: dark ? SunIcon : MoonIcon, label: `Next theme (now ${themeName})`, onClick: onCycleTheme },
+    { key: 'h-help', heading: 'Help & settings' },
+    { key: 'guide', Icon: GuideIcon, label: 'How Wanderlist works', href: GUIDE_URL },
+    { key: 'settings', Icon: GearIcon, label: 'Settings — Notion, reminders', onClick: onSettings },
   ]
 
   function closeSearch() { onQuery(''); setSearchOpen(false) }
@@ -176,16 +180,18 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
             </div>
           )}
 
-          <button className="btn-today" onClick={onAdd} title="Add something to your list"><PlusIcon /> <span>Add</span></button>
+          <button className="btn-today" onClick={onAdd} title="Add something to your list" aria-label="Add something to your list"><PlusIcon /> <span>Add</span></button>
 
           {/* ⋯ — theme, guide, settings */}
           <div className="actions-overflow">
-            <button ref={more.triggerRef} className="icon-btn" onClick={() => more.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={more.open} aria-label="More"><MoreIcon /></button>
+            <button ref={more.triggerRef} className="icon-btn" onClick={() => more.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={more.open} aria-label="More" title="Map, stats, theme, guide, settings"><MoreIcon /></button>
             {more.open && (
               <>
                 <div className="more-scrim" onClick={() => more.setOpen(false)} />
                 <div className="more-menu" role="menu" ref={more.menuRef}>
-                  {appActions.map(a => a.href
+                  {appActions.map(a => a.heading
+                    ? <div key={a.key} className="menu-heading" role="presentation">{a.heading}</div>
+                    : a.href
                     ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => more.setOpen(false)}><a.Icon /> {a.label}</a>
                     : <button key={a.key} role="menuitem" onClick={() => more.choose(a.onClick)}><a.Icon /> {a.label}</button>
                   )}
