@@ -41,4 +41,12 @@ describe('PlanRitual', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add 1 thread from “Studio week”/ }))
     expect(actions.castDraft).toHaveBeenCalled()
   })
+
+  it('says a draft whose threads sit in the distaff is not on a day', () => {
+    addDraft({ name: 'Backlog', items: [{ title: 'Eat well', dayIndex: null }, { title: 'Hygiene', dayIndex: null }] })
+    const threads = ['Eat well', 'Hygiene'].map((title, i) => ({ id: 'd' + i, title, skein: null, day: null, order: i, done: false }))
+    ui({ threads, rhythms: [], actions: {} })
+    expect(screen.getByText('All in the distaff, none on a day')).toBeTruthy()
+    expect(screen.queryByText('Already on the week')).toBeNull()
+  })
 })

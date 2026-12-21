@@ -322,6 +322,20 @@ export function newThreadsForDraftWeek(draft, weekStartDate, threads) {
   })
 }
 
+// How a fully-placed draft is placed, for the "nothing to add" line. A draft
+// saved with its distaff items matches threads waiting in the distaff, and
+// "Already on the week" then read as if they were on days when the week
+// itself was empty. Returns the wording; `distaff` is the lexicon's name for it.
+export function draftAlreadyLabel(draft, distaff, { thisWeek = false } = {}) {
+  const items = draft?.items || []
+  const dated = items.filter(it => typeof it.dayIndex === 'number').length
+  const undated = items.length - dated
+  if (items.length === 0) return 'Empty'
+  if (undated === 0) return thisWeek ? 'Already on this week' : 'Already on the week'
+  if (dated === 0) return `All in ${distaff}, none on a day`
+  return `Already here: ${dated} on days, ${undated} in ${distaff}`
+}
+
 // ── Rhythm (daily routine) ───────────────────────────────────────────────────
 // Multiple skeins can be flagged as rhythms. Each rhythm entry is { skeinName, days }
 // where `days` is a weekday-index mask (0=Mon…6=Sun, null = all seven days).

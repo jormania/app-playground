@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Modal } from './Modal.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
-import { rhythmThreadsForWeek, newThreadsForDraftWeek, weekDays } from '../lib/model.js'
+import { rhythmThreadsForWeek, newThreadsForDraftWeek, draftAlreadyLabel, weekDays } from '../lib/model.js'
 import { settleRhythmForWeek } from '../lib/rhythm.js'
 import { loadDrafts } from '../lib/drafts.js'
 import { tap } from '../lib/haptics.js'
@@ -101,7 +101,7 @@ export default function PlanRitual({
                         <span className={styles.draftName}>
                           {d.name}{d.repeat ? <span className={styles.repeat} title={t('repeatWeekly')}> ⟳<span className={styles.srOnly}> (repeats weekly)</span></span> : null}
                         </span>
-                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `${k} new` : 'Already on the week')}</span>
+                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `${k} new` : draftAlreadyLabel(d, t('distaff')))}</span>
                         {k > 0 && !done[d.id] && (
                           <button type="button" className={styles.actSmall} onClick={() => castDraft(d)} aria-label={`Add ${n(k, t('thread'), t('threads'))} from “${d.name}”`}>Add {k}</button>
                         )}
