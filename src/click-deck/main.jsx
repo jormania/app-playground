@@ -5,6 +5,7 @@ import './styles/theme.css'
 
 // Watch installed state for Cabinet handoff
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 watchInstalled('click-deck-react.html')
 
 // Scoped service worker (VitePWA generates click-deck-sw.js), registered ourselves so
@@ -18,6 +19,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <CrashScreen app="Click Deck">
+      <App />
+    </CrashScreen>
   </React.StrictMode>
 )

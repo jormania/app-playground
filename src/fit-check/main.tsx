@@ -5,6 +5,7 @@ import '../ds/tokens.css'
 import './index.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App.tsx'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('fit-check-react.html')
 
@@ -21,6 +22,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="Fit Check">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

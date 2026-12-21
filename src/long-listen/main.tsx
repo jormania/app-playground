@@ -6,6 +6,7 @@ import './styles/palette.css'
 import App from './App'
 import { watchInstalled } from '../shared/installFlag'
 import { askToKeepData } from './app/backup'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('long-listen-react.html')
 // The journey lives only here: ask the browser to keep it rather than clear it when space runs short.
@@ -21,6 +22,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="The Long Listen">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )
