@@ -46,10 +46,10 @@
 .batchBtn:hover { border-color: var(--color-accent); color: var(--color-ink); }
 
 .card {
-  background: var(--color-surface-2);
-  border: 1px solid var(--loom-gold-line);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
 }
 .cardTitle {
   margin: 0 0 6px;
@@ -61,25 +61,33 @@
 .untitled { color: var(--color-faint); font-style: italic; }
 .cardMeta { margin: 0; display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .skein {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-pill);
-  padding: 1px 9px;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
-.oldDate { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-faint); }
+.oldDate { font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); }
 
-.warpRow { display: flex; gap: 5px; justify-content: space-between; }
+.warpRow {
+  display: flex;
+  gap: 3px;
+  justify-content: space-between;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+}
 .dayDot {
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding: 8px 0;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  min-height: 44px;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  background: transparent;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: border-color var(--duration) var(--ease), background var(--duration) var(--ease);
@@ -96,14 +104,15 @@
   font-size: var(--text-sm);
   letter-spacing: 0.03em;
   color: var(--color-ink);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-md);
-  padding: 9px 10px;
+  background: color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  min-height: 44px;
+  padding: 0 12px;
   cursor: pointer;
 }
 .choice:hover { border-color: var(--color-accent); }
 .leave { color: var(--color-faint); }
 
 .tally { margin: 0; color: var(--color-muted); font-size: 0.9rem; text-align: center; }
-.rowLabel { margin: 10px 0 4px; font-size: 0.78rem; color: var(--color-muted); letter-spacing: 0.02em; }
+.rowLabel { margin: 4px 0 -8px; font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); }
