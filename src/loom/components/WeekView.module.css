@@ -324,7 +324,7 @@
   /* The card's frame is the handle for changing day: a sideways swipe on a
      thread weaves or unravels it (its touch-action is pan-y), so the board
      only moves when the swipe starts on the frame, the heading or the next
-     card's peek. A wider side frame makes that easy to hit (2026-12-21). */
-  .day { padding: 6px 14px; gap: 4px; min-height: 80px; }
+     card's peek. A wide side frame (20 px) makes that easy to hit (2026-12-21). */
+  .day { padding: 6px 20px; gap: 4px; min-height: 80px; }
   .dayHead { padding: 0 4px 4px; }
 }

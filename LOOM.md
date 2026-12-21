@@ -349,7 +349,7 @@ and Your data. Every Loom dialog goes through
   is sticky with headroom: it tucks away while you scroll down and slides back on
   any scroll up or at the top (`lib/headroom.js`; never while focused or while a
   search is typed). The day strip is gone: you change day by swiping
-  a card's frame (14 px side padding on phones, since a sideways swipe on a
+  a card's frame (20 px side padding on phones, since a sideways swipe on a
   thread weaves or unravels it), and `scroll-snap-stop: always` makes one flick
   one day (2026-12-21, at the owner's ask).
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel
