@@ -168,10 +168,13 @@ export default function App() {
 
   // A draft cast skips what the week already holds (same title, same day) and
   // settles a repeating draft's offer for that week, wherever it was cast from.
+  // Returns how many threads it added (0 when every one is already there).
   const castDraft = useCallback((draft, weekStartDate) => {
-    newThreadsForDraftWeek(draft, weekStartDate, loom.threads).forEach(th => loom.addThread(th))
+    const fresh = newThreadsForDraftWeek(draft, weekStartDate, loom.threads)
+    fresh.forEach(th => loom.addThread(th))
     settleForWeek(draft.id, dateKey(startOfWeek(weekStartDate)))
     setCastTick(n => n + 1)
+    return fresh.length
   }, [loom])
 
   // Cast all rhythms: place each rhythm skein's templates onto their allowed
@@ -319,6 +322,22 @@ export default function App() {
     const shown = startOfWeek(anchor)
     return dateKey(shown) >= thisMondayKey ? shown : startOfWeek(new Date())
   }, [anchor, thisMondayKey])
+
+  // Drafts sheet → "Add N threads to this week": add them, close the sheet and
+  // show the week they landed on, so the result is never out of sight (from
+  // Skeins it used to look as if nothing had happened).
+  const applyDraft = useCallback((draft) => {
+    const added = castDraft(draft, planWeek)
+    setDraftsOpen(false)
+    setAnchor(planWeek)
+    setView('loom')
+    toasts.push({
+      message: added > 0
+        ? `Added ${added} ${added === 1 ? t('thread') : t('threads')} from “${draft.name}” to ${weekLabel(planWeek)}.`
+        : `Everything in “${draft.name}” is already on ${weekLabel(planWeek)}.`,
+      duration: 4000,
+    })
+  }, [castDraft, planWeek, setView, toasts, t])
 
   const showToolbar = loom.status === 'ready' && prefs.view !== 'tapestry'
 
@@ -478,11 +497,10 @@ export default function App() {
         open={draftsOpen}
         onClose={() => setDraftsOpen(false)}
         threads={loom.threads}
-        days={days}
-        weekStartDate={days[0].date}
-        weekLabel={weekLabel(anchor)}
-        actions={actions}
+        weekStart={planWeek}
+        weekLabel={weekLabel(planWeek)}
         rhythmSkeinNames={rhythmSkeinNames}
+        onUse={applyDraft}
       />
 
       <RhythmHistoryModal

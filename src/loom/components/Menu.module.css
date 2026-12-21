@@ -72,7 +72,7 @@
 
 /* Narrow phones: the button shows its icon only (the label stays for screen
    readers), so search keeps its room. */
-@media (max-width: 400px) {
+@media (max-width: 520px) {
   .button { padding: 0 12px; }
   .button .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

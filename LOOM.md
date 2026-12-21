@@ -66,14 +66,18 @@ All of these sit on the same one thread array; none needs a Notion schema change
   weekday" (stacked in order per day) / "all → the distaff". It restarts at the
   first thread each time it opens.
 - **Drafts** — [`components/DraftsModal.jsx`](src/loom/components/DraftsModal.jsx)
-  + [`lib/drafts.js`](src/loom/lib/drafts.js). Saves this week's open **dated**
-  threads (opt in to include the distaff), rhythm skeins excluded
-  (`draftItemsFromWeek`). Casting goes through `newThreadsForDraftWeek`, which
-  skips any item already on that day with the same title, so a second cast adds
-  nothing. Drafts can be renamed, opened to drop single items, and deleted with
-  Undo (`restoreDraft`). A **repeat** draft is offered on each fresh week (the
+  + [`lib/drafts.js`](src/loom/lib/drafts.js). The sheet works on one week,
+  named at its top: the Warp's week, or this week when the Warp shows a past
+  one (`planWeek` in App.jsx). Each draft has a single button that states its
+  effect — "Add N threads to this week" (`newThreadsForDraftWeek`, which skips
+  any item already on that day with the same title) or a disabled "Already on
+  this week". Using it adds the threads, closes the sheet, switches to the Warp
+  on that week and says what was added (`applyDraft`). Rename, repeat, the
+  thread list and delete (with Undo) sit in each draft's ⋯ menu. "Save this
+  week" keeps its open **dated** threads, rhythm skeins excluded, distaff opt-in
+  (`draftItemsFromWeek`). A **repeat** draft is offered on each fresh week (the
   cast log stops it nagging). Stored in localStorage; synced between devices
-  only through the optional settings page (see "Config sync").
+  only through the optional settings page (see "Data").
 - **The Tapestry** — [`components/Tapestry.jsx`](src/loom/components/Tapestry.jsx),
   no chart library (Recharts was dropped). Range Week / 4w / 8w / 12w, remembered
   in `loom:tapestry-range`. The day grid's cells are numbered; each week row is a

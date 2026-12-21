@@ -1,48 +1,60 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Modal } from './Modal.jsx'
+import Menu from './Menu.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
-import { draftItemsFromWeek } from '../lib/model.js'
+import { draftItemsFromWeek, newThreadsForDraftWeek, weekDays } from '../lib/model.js'
 import { loadDrafts, addDraft, updateDraft, removeDraft, restoreDraft } from '../lib/drafts.js'
 import { tap } from '../lib/haptics.js'
 import styles from './DraftsModal.module.css'
 
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-// Drafts — recurring weaves. Save this week's open threads as a named set, then
-// weave any draft onto the shown week in one tap. Flag a draft to re-weave every
-// week and the week view will offer it on each fresh Monday. All device-local.
-export default function DraftsModal({ open, onClose, threads, days, weekStartDate, weekLabel, actions, rhythmSkeinNames }) {
+// Drafts: weeks you reuse. One job up top — put a draft on this week — with
+// one button per draft that says exactly what it will do ("Add 6 threads", or
+// "Already on this week" when every thread is there, which used to be a button
+// that silently did nothing). Saving the week is the second section; rename,
+// repeat, the thread list and delete live in each draft's ⋯ menu.
+// `weekStart` is the week it all applies to: the Warp's week, or this week if
+// the Warp is showing a past one (App.jsx, planWeek). Drafts are device-local.
+export default function DraftsModal({ open, onClose, threads, weekStart, weekLabel, rhythmSkeinNames, onUse }) {
   const { t } = useLexicon()
   const [drafts, setDrafts] = useState([])
   const [name, setName] = useState('')
   const [withDistaff, setWithDistaff] = useState(false)
   const [removed, setRemoved] = useState(null) // { draft, index } — for undo
   const [openId, setOpenId] = useState(null) // the draft whose threads are shown
+  const [renaming, setRenaming] = useState(null) // the draft being renamed
+  const [saved, setSaved] = useState('')
   const refresh = () => setDrafts(loadDrafts())
 
-  useEffect(() => { if (open) { refresh(); setName(''); setRemoved(null); setWithDistaff(false) } }, [open])
+  useEffect(() => {
+    if (open) { refresh(); setName(''); setRemoved(null); setWithDistaff(false); setOpenId(null); setRenaming(null); setSaved('') }
+  }, [open])
 
-  const snapshot = draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames, includeDistaff: withDistaff })
-  const distaffCount = draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames, includeDistaff: true }).length - draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames }).length
+  const days = useMemo(() => weekDays(weekStart), [weekStart])
+  const dated = draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames })
+  const snapshot = withDistaff ? draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames, includeDistaff: true }) : dated
+  const distaffCount = draftItemsFromWeek(threads, days, { excludeSkeins: rhythmSkeinNames, includeDistaff: true }).length - dated.length
+  const plural = n => (n === 1 ? t('thread') : t('threads'))
 
   function save() {
-    const items = snapshot
-    if (items.length === 0) return
-    addDraft({ name: name.trim() || 'Untitled week', items })
+    if (snapshot.length === 0) return
+    const draftName = name.trim() || `Week of ${weekLabel}`
+    addDraft({ name: draftName, items: snapshot })
     setName('')
+    setSaved(`Saved “${draftName}”.`)
     refresh()
     tap(10)
   }
-  function cast(draft) {
-    // castDraft skips threads already on the week and settles a repeating
-    // draft's offer for it, so the banner can't cast it a second time.
-    actions.castDraft(draft, weekStartDate)
+  function use(draft) {
     tap(10)
-    onClose()
+    onUse(draft)
   }
-  function rename(draft, name) {
-    const next = name.trim()
-    if (next && next !== draft.name) { updateDraft(draft.id, { name: next }); refresh() }
+  function rename(draft, value) {
+    const next = value.trim()
+    if (next && next !== draft.name) updateDraft(draft.id, { name: next })
+    setRenaming(null)
+    refresh()
   }
   function dropItem(draft, index) {
     updateDraft(draft.id, { items: (draft.items || []).filter((_, i) => i !== index) })
@@ -67,36 +79,7 @@ export default function DraftsModal({ open, onClose, threads, days, weekStartDat
   return (
     <Modal open={open} onClose={onClose} title={t('Drafts')}>
       <div className={styles.body}>
-        <p className={styles.lede}>{t('draftsLede')}</p>
-
-        <div className={styles.saveRow}>
-          <input
-            className={styles.name}
-            value={name}
-            placeholder={`Name this week (${weekLabel})…`}
-            aria-label="Name for the new draft"
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') save() }}
-          />
-          <button
-            type="button"
-            className={styles.save}
-            onClick={save}
-            disabled={snapshot.length === 0}
-            title={snapshot.length === 0 ? 'Nothing open on this week to save' : t('saveDraft')}
-          >{t('saveDraft')}</button>
-        </div>
-        <p className={styles.hint}>
-          {snapshot.length > 0
-            ? `Saves the ${snapshot.length} open ${snapshot.length === 1 ? t('thread') : t('threads')} on this week, each on its weekday.`
-            : `No open ${t('threads')} on this week yet.`}
-        </p>
-        {distaffCount > 0 && (
-          <label className={styles.hint}>
-            <input type="checkbox" checked={withDistaff} onChange={e => setWithDistaff(e.target.checked)} />{' '}
-            Include {distaffCount} from {t('distaff')}
-          </label>
-        )}
+        <p className={styles.week}>For the week of <b>{weekLabel}</b></p>
 
         {removed && (
           <p className={styles.removed} role="status">
@@ -106,52 +89,99 @@ export default function DraftsModal({ open, onClose, threads, days, weekStartDat
         )}
 
         {drafts.length === 0 ? (
-          <p className={styles.empty}>No {t('drafts')} yet — save a week above to make your first.</p>
+          <p className={styles.empty}>
+            No {t('drafts')} yet. Lay out a week you'll want again, then save it below.
+          </p>
         ) : (
           <ul className={styles.list}>
-            {drafts.map(d => (
-              <li key={d.id} className={styles.draft}>
-                <div className={styles.draftMain}>
-                  <input
-                    className={styles.draftName}
-                    defaultValue={d.name}
-                    aria-label={`Name of ${d.name}`}
-                    onBlur={e => rename(d, e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
-                  />
+            {drafts.map(d => {
+              const items = d.items || []
+              const adds = newThreadsForDraftWeek(d, weekStart, threads).length
+              const menu = [
+                { key: 'show', label: openId === d.id ? `Hide its ${t('threads')}` : `Show its ${t('threads')}`, onSelect: () => setOpenId(id => (id === d.id ? null : d.id)) },
+                { key: 'rename', label: 'Rename', onSelect: () => setRenaming(d.id) },
+                { key: 'repeat', label: t('repeatWeekly'), hint: 'Offered on each new week', checked: !!d.repeat, onSelect: () => toggleRepeat(d) },
+                { key: 'delete', label: 'Delete', onSelect: () => remove(d) },
+              ]
+              return (
+                <li key={d.id} className={styles.draft}>
+                  <div className={styles.draftHead}>
+                    <div className={styles.draftMain}>
+                      {renaming === d.id ? (
+                        <input
+                          className={styles.draftName}
+                          defaultValue={d.name}
+                          autoFocus
+                          aria-label={`New name for ${d.name}`}
+                          onBlur={e => rename(d, e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') e.currentTarget.blur()
+                            if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null) }
+                          }}
+                        />
+                      ) : (
+                        <span className={styles.draftTitle}>{d.name}</span>
+                      )}
+                      <span className={styles.draftMeta}>
+                        {items.length} {plural(items.length)}{d.repeat ? ' · repeats weekly' : ''}
+                      </span>
+                    </div>
+                    <Menu label={`More for ${d.name}`} icon={<span aria-hidden="true">⋯</span>} items={menu} buttonClassName={styles.more} />
+                  </div>
                   <button
                     type="button"
-                    className={styles.draftCount}
-                    aria-expanded={openId === d.id}
-                    onClick={() => setOpenId(id => (id === d.id ? null : d.id))}
-                  >{(d.items || []).length} {(d.items || []).length === 1 ? t('thread') : t('threads')} {openId === d.id ? '▴' : '▾'}</button>
-                </div>
-                <div className={styles.draftActions}>
-                  <button
-                    type="button"
-                    className={`${styles.repeat} ${d.repeat ? styles.repeatOn : ''}`}
-                    aria-pressed={!!d.repeat}
-                    onClick={() => toggleRepeat(d)}
-                    title={t('repeatWeekly')}
-                  >⟳</button>
-                  <button type="button" className={styles.cast} onClick={() => cast(d)}>{t('castDraft')}</button>
-                  <button type="button" className={styles.del} aria-label={`Delete ${d.name}`} onClick={() => remove(d)}>✕</button>
-                </div>
-                {openId === d.id && (
-                  <ul className={styles.items}>
-                    {(d.items || []).map((it, i) => (
-                      <li key={`${i}-${it.title}`} className={styles.item}>
-                        <span className={styles.itemDay}>{typeof it.dayIndex === 'number' ? DAY_SHORT[it.dayIndex] : '—'}</span>
-                        <span className={styles.itemTitle}>{it.title}{it.skein ? <span className={styles.itemSkein}> · {it.skein}</span> : null}</span>
-                        <button type="button" className={styles.itemDrop} aria-label={`Remove ${it.title} from ${d.name}`} onClick={() => dropItem(d, i)}>✕</button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
+                    className={styles.use}
+                    disabled={adds === 0}
+                    onClick={() => use(d)}
+                  >
+                    {adds === 0 ? 'Already on this week' : `Add ${adds} ${plural(adds)} to this week`}
+                  </button>
+                  {adds > 0 && adds < items.length && (
+                    <span className={styles.draftMeta}>{items.length - adds} already there, skipped</span>
+                  )}
+                  {openId === d.id && (
+                    <ul className={styles.items}>
+                      {items.map((it, i) => (
+                        <li key={`${i}-${it.title}`} className={styles.item}>
+                          <span className={styles.itemDay}>{typeof it.dayIndex === 'number' ? DAY_SHORT[it.dayIndex] : '—'}</span>
+                          <span className={styles.itemTitle}>{it.title}{it.skein ? <span className={styles.itemSkein}> · {it.skein}</span> : null}</span>
+                          <button type="button" className={styles.itemDrop} aria-label={`Remove ${it.title} from ${d.name}`} onClick={() => dropItem(d, i)}>✕</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
+
+        <section className={styles.saveBox} aria-label="Save this week as a draft">
+          <h3 className={styles.saveTitle}>Save this week</h3>
+          <p className={styles.hint}>
+            {snapshot.length > 0
+              ? `Keeps the ${snapshot.length} open ${plural(snapshot.length)} on ${weekLabel}, each on its weekday, to add to another week later.`
+              : `No open ${t('threads')} on ${weekLabel} to save yet.`}
+          </p>
+          {distaffCount > 0 && (
+            <label className={styles.check}>
+              <input type="checkbox" checked={withDistaff} onChange={e => setWithDistaff(e.target.checked)} />
+              Also keep the {distaffCount} on {t('distaff')}
+            </label>
+          )}
+          <div className={styles.saveRow}>
+            <input
+              className={styles.name}
+              value={name}
+              placeholder={`Week of ${weekLabel}`}
+              aria-label="Name for the new draft"
+              onChange={e => setName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') save() }}
+            />
+            <button type="button" className={styles.save} onClick={save} disabled={snapshot.length === 0}>Save</button>
+          </div>
+          {saved && <p className={styles.saved} role="status">{saved}</p>}
+        </section>
       </div>
     </Modal>
   )
