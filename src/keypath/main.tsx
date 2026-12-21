@@ -6,6 +6,7 @@ import './app/contrast.css'
 import { Shell } from './app/Shell'
 import { systemPrefersDark } from '../shared/theme'
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('keypath-react.html')
 // No full screen: Chrome's "to exit full screen" toast covers the keys, and the
@@ -33,6 +34,8 @@ try {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Shell />
+    <CrashScreen app="KeyPath">
+      <Shell />
+    </CrashScreen>
   </StrictMode>,
 )

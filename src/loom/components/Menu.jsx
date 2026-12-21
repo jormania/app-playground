@@ -36,9 +36,6 @@ export default function Menu({ label, icon, items, align = 'end', badge, buttonC
     }
   }, [open])
 
-  // A check column only where the menu has toggles, so plain menus aren't indented.
-  const checks = items.some(item => typeof item.checked === 'boolean')
-
   return (
     <div className={styles.wrap} ref={wrap}>
       <button
@@ -61,7 +58,6 @@ export default function Menu({ label, icon, items, align = 'end', badge, buttonC
             if (item.href) {
               return (
                 <a key={item.key} role="menuitem" className={styles.item} href={item.href} target={item.target} rel={item.target ? 'noopener' : undefined} onClick={() => setOpen(false)}>
-                  {checks && <span className={styles.check} aria-hidden="true" />}
                   <span className={styles.itemText}>
                     <span>{item.label}</span>
                     {item.hint && <span className={styles.hint}>{item.hint}</span>}
@@ -79,12 +75,15 @@ export default function Menu({ label, icon, items, align = 'end', badge, buttonC
                 className={styles.item}
                 onClick={() => { item.onSelect(); if (!toggle) setOpen(false) }}
               >
-                {checks && <span className={styles.check} aria-hidden="true">{toggle && item.checked ? '✓' : ''}</span>}
                 <span className={styles.itemText}>
                   <span>{item.label}</span>
                   {item.hint && <span className={styles.hint}>{item.hint}</span>}
                 </span>
                 {item.badge ? <span className={styles.itemBadge}>{item.badge}</span> : null}
+                {/* A toggle shows its state as a switch, on or off, always
+                    visible: a bare ✓ left an empty gap when off, and every
+                    other item was indented to make room for it. */}
+                {toggle && <span className={`${styles.switch} ${item.checked ? styles.switchOn : ''}`} aria-hidden="true" />}
               </button>
             )
           })}

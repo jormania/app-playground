@@ -6,14 +6,17 @@ import './touch-grass.css'
 import App from './App.jsx'
 import { WorldProvider } from './world.jsx'
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('touch-grass-react.html')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <WorldProvider>
-      <App />
-    </WorldProvider>
+    <CrashScreen app="Touch Grass">
+      <WorldProvider>
+        <App />
+      </WorldProvider>
+    </CrashScreen>
   </StrictMode>
 )
 

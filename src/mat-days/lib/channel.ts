@@ -231,6 +231,15 @@ export function seriesFromTitle(title: string, defs: SeriesDef[] = BUILT_IN_SERI
   return null
 }
 
+/**
+ * The same, over every series you have: the built-in ones first, then your own.
+ * Built-ins win, so a series you name "Flow" can't pull days out of FLOW 2024.
+ */
+export function placeInSeries(title: string, defs: SeriesDef[]): { series: string; day: number } | null {
+  return seriesFromTitle(title, defs.filter((d) => d.kind !== 'custom'))
+    ?? seriesFromTitle(title, defs.filter((d) => d.kind === 'custom'))
+}
+
 export interface TitleReading {
   styles: string[]
   physicalFocus: string[]
@@ -310,9 +319,9 @@ export function minutesFromTitle(title: string): number | null {
 }
 
 /** One channel video → a raw import record for importExport.normaliseRecord. */
-export function videoToRecord(v: ChannelVideo, instructor = YWA_CHANNEL.name): Record<string, unknown> {
+export function videoToRecord(v: ChannelVideo, instructor = YWA_CHANNEL.name, defs: SeriesDef[] = BUILT_IN_SERIES): Record<string, unknown> {
   const reading = readVideo(v.title, v.description)
-  const series = seriesFromTitle(v.title)
+  const series = placeInSeries(v.title, defs)
   const fromTitle = v.durationSeconds == null ? minutesFromTitle(v.title) : null
   const minutes = v.durationSeconds != null ? Math.max(1, Math.round(v.durationSeconds / 60)) : fromTitle
   return {

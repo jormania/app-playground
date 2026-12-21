@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, MonitorPlay, CloudDownload } from 'lucide-react'
-import { Button } from '../../ds'
+import { Button, Field, Modal, SegmentedControl } from '../../ds'
 import { useMatDays } from '../app/state'
-import { apiCheckIds, apiFetchPage, checkLibrary, isPractice, scanChannel, videoToRecord, YWA_CHANNEL, type CheckIds, type FetchPage } from '../lib/channel'
+import { apiCheckIds, apiFetchPage, checkLibrary, isPractice, scanChannel, videoToRecord, YWA_CHANNEL, type ChannelVideo, type CheckIds, type FetchPage } from '../lib/channel'
+import { findNewSeries, type SeriesOffer } from '../lib/newSeries'
+import { customSeries } from '../lib/series'
+import type { SeriesDef } from '../domain/types'
 import { applyAvailability, isUnavailable } from '../lib/today'
 import { previewImport, type ImportPreview } from '../lib/importExport'
 import { daysBetween } from '../lib/recommend'
@@ -14,15 +17,18 @@ import s from './screens.module.css'
  * Settings → Yoga With Adriene on YouTube. Only ever on request: nothing here
  * runs on its own. "Check for updates" reads the newest uploads until it meets
  * videos you already have; "Import the whole channel" reads everything. Both
- * end in the ordinary import review.
+ * end in the ordinary import review. A series the app doesn't know is offered
+ * first, so its days are placed as they come in.
  */
 export function ChannelSync({ fetchPage = apiFetchPage(), checkIds = apiCheckIds() }: { fetchPage?: FetchPage; checkIds?: CheckIds }) {
-  const { sessions, preferences, savePreferences, upsertSessions } = useMatDays()
+  const { sessions, seriesDefs, preferences, savePreferences, upsertSessions, saveSeriesDef, toast } = useMatDays()
   const [goneNote, setGoneNote] = useState('')
   const [busy, setBusy] = useState<null | 'updates' | 'all'>(null)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
   const [review, setReview] = useState<{ preview: ImportPreview; title: string; note: string } | null>(null)
+  /** Series to ask about, and what to review once each has been answered. */
+  const [offers, setOffers] = useState<{ list: SeriesOffer[]; mode: 'updates' | 'all'; chosen: ChannelVideo[]; note: string; defs: SeriesDef[] } | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
   const last = preferences.channelCheck
 
@@ -32,6 +38,31 @@ export function ChannelSync({ fetchPage = apiFetchPage(), checkIds = apiCheckIds
     window.addEventListener('offline', on)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on) }
   }, [])
+
+  const openReview = (mode: 'updates' | 'all', chosen: ChannelVideo[], note: string, defs: SeriesDef[]) => {
+    if (chosen.length === 0) {
+      setProgress(mode === 'updates' ? 'You’re up to date: nothing new on the channel.' : 'Nothing to import.')
+      return
+    }
+    setReview({
+      preview: previewImport(JSON.stringify(chosen.map((v) => videoToRecord(v, undefined, defs))), 'json', sessions, new Date().toISOString(), preferences.defaultInstructor),
+      title: mode === 'updates' ? `${chosen.length} new on ${YWA_CHANNEL.name}` : `${YWA_CHANNEL.name}: whole channel`,
+      note,
+    })
+  }
+
+  const answerOffer = (def: SeriesDef | null) => {
+    if (!offers) return
+    if (def) {
+      saveSeriesDef(def)
+      toast(`${def.name} is in your series`, 'success')
+    }
+    const defs = def ? [...offers.defs, def] : offers.defs
+    const list = offers.list.slice(1)
+    if (list.length) { setOffers({ ...offers, list, defs }); return }
+    setOffers(null)
+    openReview(offers.mode, offers.chosen, offers.note, defs)
+  }
 
   const run = async (mode: 'updates' | 'all') => {
     setBusy(mode)
@@ -75,16 +106,14 @@ export function ChannelSync({ fetchPage = apiFetchPage(), checkIds = apiCheckIds
         'Style, body area, intensity and series are read from each title and description, and marked as a guess until you check them.',
         scan.source === 'rss' ? 'Without a YouTube API key only the 15 newest uploads are visible, without durations.' : '',
       ].filter(Boolean).join(' ')
-      if (chosen.length === 0) {
-        setProgress(mode === 'updates' ? 'You’re up to date: nothing new on the channel.' : 'Nothing to import.')
-        return
-      }
       setProgress('')
-      setReview({
-        preview: previewImport(JSON.stringify(chosen.map((v) => videoToRecord(v))), 'json', sessions, now, preferences.defaultInstructor),
-        title: mode === 'updates' ? `${chosen.length} new on ${YWA_CHANNEL.name}` : `${YWA_CHANNEL.name}: whole channel`,
-        note: notes,
-      })
+      // Trailers count here though they're too short to import: they name the series and its length.
+      const list = findNewSeries([
+        ...scan.videos,
+        ...sessions.filter((x) => x.tags.includes('from-channel')).map((x) => ({ title: x.title, publishedAt: x.publishedDate })),
+      ], seriesDefs)
+      if (list.length) setOffers({ list, mode, chosen, note: notes, defs: seriesDefs })
+      else openReview(mode, chosen, notes, seriesDefs)
     } catch (e) {
       setProgress('')
       setError(e instanceof Error ? e.message : 'The channel could not be read.')
@@ -120,7 +149,42 @@ export function ChannelSync({ fetchPage = apiFetchPage(), checkIds = apiCheckIds
           Reading the whole channel needs a free YouTube Data API key set as YOUTUBE_API_KEY on the Vercel project. Without it, only the 15 newest videos are visible.
         </p>
       )}
+      {offers && <OfferSeries key={offers.list[0].name} offer={offers.list[0]} onAnswer={answerOffer} />}
       {review && <ImportReview preview={review.preview} title={review.title} note={review.note} onClose={() => setReview(null)} />}
     </section>
+  )
+}
+
+/** What the channel showed of a series Mat Days doesn't know, for you to check before it's created. */
+function OfferSeries({ offer, onAnswer }: { offer: SeriesOffer; onAnswer: (def: SeriesDef | null) => void }) {
+  const [name, setName] = useState(offer.name)
+  const [length, setLength] = useState(offer.length ? String(offer.length) : '')
+  const [unit, setUnit] = useState<'Day' | 'Week'>(offer.unit)
+  const n = Number(length)
+  const valid = name.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 90
+  const seen = offer.days.length
+  return (
+    <Modal open onClose={() => onAnswer(null)} title={`A new series: ${offer.name}`}>
+      <form className={s.stack} onSubmit={(e) => {
+        e.preventDefault()
+        if (valid) onAnswer(customSeries(name, n, unit, YWA_CHANNEL.name))
+      }}>
+        <p className={s.muted}>
+          {seen === 0 ? 'It’s announced on the channel, and its practices aren’t up yet.'
+            : `${seen} ${seen === 1 ? 'practice is' : 'practices are'} up so far.`}
+          {' '}Create it and each practice goes to its place as you import it.
+          {offer.length ? '' : ' The titles don’t say how many practices it has, so fill that in.'}
+        </p>
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} hint="As it’s written in the video titles" />
+        <div className={s.twoCol} style={{ alignItems: 'end' }}>
+          <Field label="Number of practices" type="number" inputMode="numeric" min={1} max={90} value={length} onChange={(e) => setLength(e.target.value)} />
+          <SegmentedControl label="One per" value={unit} onChange={(v) => setUnit(v as 'Day' | 'Week')} options={[{ value: 'Day', label: 'Day' }, { value: 'Week', label: 'Week' }]} />
+        </div>
+        <div className={s.row} style={{ justifyContent: 'flex-end' }}>
+          <Button variant="secondary" onClick={() => onAnswer(null)}>Not now</Button>
+          <Button type="submit" disabled={!valid}>Create series</Button>
+        </div>
+      </form>
+    </Modal>
   )
 }

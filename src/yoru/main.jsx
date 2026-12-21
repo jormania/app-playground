@@ -17,6 +17,7 @@ import '../ds/tokens.css'
 import './yoru.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('yoru-react.html')
 
@@ -32,6 +33,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="Yoru" dark>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

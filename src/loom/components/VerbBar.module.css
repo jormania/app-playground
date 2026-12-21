@@ -92,8 +92,14 @@
    waiting count, which matters) and drops the word; the word stays for screen
    readers and in the tooltip. */
 .count { font-variant-numeric: tabular-nums; }
+/* Phones: the three views share the row equally, so each is a wide, easy
+   target and the bar has no dead gap before ⚙. */
+@media (max-width: 699px) {
+  .seg { flex: 1 1 auto; }
+  .segBtn { flex: 1 1 0; min-width: 0; }
+}
 @media (max-width: 520px) {
-  .segBtn { padding: 0 10px; letter-spacing: 0.02em; }
+  .segBtn { padding: 0 8px; letter-spacing: 0.02em; }
   .status { padding: 0 4px; }
   .rowInner { gap: var(--space-xs); }
   /* All well (Demo / Notion): the chip gives way to the tabs; the same words

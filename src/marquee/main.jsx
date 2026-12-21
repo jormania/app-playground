@@ -6,6 +6,7 @@ import '../ds/tokens.css'
 import './marquee.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App.jsx'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('marquee-react.html')
 
@@ -20,6 +21,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="Marquee">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

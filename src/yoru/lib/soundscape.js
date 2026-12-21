@@ -46,6 +46,10 @@
 //      "weather" drift (§ weather), so a gust brightens the air, stirs the
 //      trees and pushes the rain together — but each keeps an independent drift
 //      of its own too, so the mix breathes as a place, not as one tremolo.
+//   5. NOTHING SITS AT ONE DISTANCE. Every event is placed near or far
+//      (§ placeAt), and the room answers from all around, wherever it came from.
+
+import { createClock } from './nightClock'
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
@@ -62,7 +66,20 @@ const lerp = (a, b, t) => a + (b - a) * t
 // a blended preset doesn't reshuffle too much.
 export const taper = (t, exp) => Math.pow(clamp01(t), exp)
 const VOLUME_TAPER = 1.9
-const LAYER_TAPER = 1.4
+export const LAYER_TAPER = 1.4
+
+// ── One scale for the sliders ───────────────────────────────────────────────
+// The same number should mean about the same loudness on every layer, and two
+// were far off: measured at 6 and weighted for the ear, Stream sat ~10dB under
+// Rain and Wind, and Drone ~12. A blend called "mountain brook" lost less than
+// 1dB when you took the brook out. These lift each one's output. Drone gets
+// half its gap back: it is a floor, not a voice.
+//
+// Applied inside the builders, not in resolveMix: `level` also sets how BUSY a
+// layer is, and that must stay 0..1. Changing a number here changes what a saved
+// mix sounds like, so it needs a MIX_VERSION step in storage.js to go with it.
+export const LAYER_TRIM_DB = { stream: 10, drone: 6 }
+const trim = (key) => Math.pow(10, (LAYER_TRIM_DB[key] ?? 0) / 20)
 
 // A struck chime's partials, as [ratio, relative amplitude]. Inharmonic on
 // purpose: a glassy, metallic quality rather than a clean musical one. Each
@@ -213,6 +230,37 @@ export function rainWashSwingDb(d = RAIN_DRIFT) {
   return 20 * Math.log10((gainTrough / gainCrest) * Math.sqrt(bwTrough / bwCrest))
 }
 
+// ── Rule 5: near and far ────────────────────────────────────────────────────
+// Every droplet, bubble and rustle used to get the same send into the room, so
+// they all landed on one ring around your head, spread left to right and nowhere
+// else. Distance is heard as three things together: the direct sound gets
+// quieter, it loses its top (air), and the ROOM stays as loud as it was, because
+// a diffuse field doesn't care where the drop fell. So `send` is exactly
+// 1/gain: the wet level is constant and only the dry one moves.
+//
+// 0 is at your feet, 1 the edge of hearing. `gain` is scaled so the average
+// power over a night is unchanged (asserted), which is what makes this a change
+// of place and not of level.
+export const randomDistance = () => Math.pow(Math.random(), 0.7) // more ground far away than close by
+const NEAR_FAR = 0.65 // the farthest is this much quieter, as a fraction
+const NEAR_GAIN = (() => {
+  let sum = 0
+  for (let i = 0; i < 1000; i++) sum += Math.pow(1 - NEAR_FAR * Math.pow((i + 0.5) / 1000, 0.7), 2)
+  return 1 / Math.sqrt(sum / 1000)
+})()
+export function placeAt(d) {
+  const x = clamp01(d)
+  const gain = NEAR_GAIN * (1 - NEAR_FAR * x)
+  return { gain, send: 1 / gain, air: 1 - 0.45 * x }
+}
+
+// Rain's three depths, as gains: the wash, and the drop field over it. The
+// single droplets nearby keep their own constant in buildRain. Set together so
+// the layer's overall level is what it was before the field existed.
+const RAIN_WASH = 0.033
+const RAIN_FIELD = 0.0155
+const STREAM_FIELD = 0.006
+
 const FADE_IN_SEC = 5
 
 // ── The ebb: how the night goes quiet ─────────────────────────────────────
@@ -259,9 +307,16 @@ export function driftStep(prev, pull = 0.6) {
 // of the time); this scales the peaks back up so replacing a sine LFO doesn't
 // read as "the soundscape got less alive", only as "it stopped repeating".
 const DRIFT_GAIN = 1.45
-const DRIFT_AHEAD = 14 // seconds of drift automation kept scheduled ahead
+const DRIFT_AHEAD = 90 // seconds of drift automation kept scheduled ahead
 // (>= the furthest any event scheduler looks, so driftValue is never asked
-// about a time the drift has not been scheduled through yet — Waves looks 12s)
+// about a time the drift has not been scheduled through yet)
+
+// How far ahead the slow layers (waves, rustles, chimes) are placed. Over a
+// minute, so that even a page whose timers run once a minute never runs dry.
+// They are a handful of events; droplets and bubbles are far too many for this,
+// which is what the drop fields and nightClock.js are for.
+const SLOW_AHEAD = 75
+const FAST_AHEAD = 3
 
 // ── Rule 3: a room ─────────────────────────────────────────────────────────
 // A synthetic impulse response: decaying noise, one-pole low-passed to a dark,
@@ -271,6 +326,7 @@ const DRIFT_AHEAD = 14 // seconds of drift automation kept scheduled ahead
 // Each channel is independently generated (an IR whose channels correlate would
 // collapse the very width it's meant to create), and each is normalised to unit
 // energy so the wet level means the same thing at any sample rate or length.
+// (The room's input is mono and feeds both, so buildRoom halves the power.)
 export function reverbImpulse(sampleRate, seconds = 2.0, preDelaySec = 0.018) {
   const len = Math.max(1, Math.floor(sampleRate * seconds))
   const pre = Math.min(len - 1, Math.floor(sampleRate * preDelaySec))
@@ -352,6 +408,88 @@ function sharedNoise(ctx) {
   }
 }
 
+// ── Drop fields ─────────────────────────────────────────────────────────────
+// Rain is thousands of drops, and at Rain 6 the scheduler places under two a
+// second: what was between them was steady hiss. The missing middle is all the
+// drops too far off to pick out, about a hundred a second, far too many to make
+// one node at a time. So they are drawn once into a stereo loop and played like
+// a bed, each drop with its own place, pitch and size. The drops wrap round the
+// loop's end, so it has no seam. A running brook has the same missing middle.
+//
+// Being a loop, it also needs no timers: whatever a phone does to the page in
+// the small hours, the rain still has drops in it.
+export const DROP_FIELDS = {
+  rain: { seconds: 13, perSec: 70, lo: 1300, hi: 4200, tau: [0.007, 0.018], tonal: 0 },
+  stream: { seconds: 11, perSec: 60, lo: 500, hi: 2200, tau: [0.012, 0.03], tonal: 0.3 },
+}
+
+export function dropField(sampleRate, { seconds, perSec, lo, hi, tau, tonal }) {
+  const len = Math.floor(sampleRate * seconds)
+  const out = [new Float32Array(len), new Float32Array(len)]
+  const top = Math.min(hi, sampleRate * 0.4)
+  for (let n = Math.round(seconds * perSec); n > 0; n--) {
+    const at = (Math.random() * len) | 0
+    // never close: the drops beside you are the scheduler's, one at a time
+    const place = placeAt(0.4 + 0.6 * randomDistance())
+    // most are faint, a few are not — the same power law the rustles use
+    const a = place.gain * (0.3 + Math.pow(Math.random(), 2.2))
+    const t = tau[0] + Math.random() * (tau[1] - tau[0])
+    const f = (lo + Math.random() * (top - lo)) * place.air
+    const pan = Math.random() * (Math.PI / 2)
+    const gl = Math.cos(pan) * a
+    const gr = Math.sin(pan) * a
+    const run = Math.min(len, Math.floor(sampleRate * t * 5))
+    const rise = Math.max(1, sampleRate * 0.005) // a plop, not a tick: a 1.5ms front made the field all ticks
+    const isTone = Math.random() < tonal
+    // a two-pole resonator, damped by the envelope itself
+    const w = (2 * Math.PI * f) / sampleRate
+    const r = 0.86
+    const c1 = 2 * r * Math.cos(w)
+    const c2 = -r * r
+    let y1 = 0
+    let y2 = 0
+    let phase = Math.random() * Math.PI * 2
+    const decay = Math.exp(-1 / (sampleRate * t))
+    let env = 1
+    for (let i = 0; i < run; i++) {
+      let x
+      if (isTone) {
+        phase += w * (1 + (0.25 * i) / run) // a bubble's pitch rises as it goes
+        x = Math.sin(phase) * 0.5
+      } else {
+        x = (Math.random() * 2 - 1) * (1 - r) + c1 * y1 + c2 * y2
+        y2 = y1
+        y1 = x
+      }
+      const v = x * env * (i < rise ? i / rise : 1)
+      const k = (at + i) % len
+      out[0][k] += v * gl
+      out[1][k] += v * gr
+      env *= decay
+    }
+  }
+  // unit RMS across the pair, so a level means the same at any rate
+  let e = 0
+  for (const ch of out) for (let i = 0; i < len; i++) e += ch[i] * ch[i]
+  const g = 1 / Math.sqrt(Math.max(e / (2 * len), 1e-12))
+  for (const ch of out) for (let i = 0; i < len; i++) ch[i] *= g
+  return out
+}
+
+const fieldBuffers = new Map()
+function sharedField(ctx, kind) {
+  const key = `${kind}@${ctx.sampleRate}`
+  let buf = fieldBuffers.get(key)
+  if (!buf) {
+    const [l, r] = dropField(ctx.sampleRate, DROP_FIELDS[kind])
+    buf = ctx.createBuffer(2, l.length, ctx.sampleRate)
+    buf.copyToChannel(l, 0)
+    buf.copyToChannel(r, 1)
+    fieldBuffers.set(key, buf)
+  }
+  return buf
+}
+
 function loopSource(ctx, buffer) {
   const src = ctx.createBufferSource()
   src.buffer = buffer
@@ -403,7 +541,7 @@ export function createNightSoundscape() {
   let bedGain = null
   let bedBase = 0
   let nodes = []
-  let timers = []
+  let clock = null
   let drifts = []
   let retiring = []
   let reverbIn = null // the send bus, or null when no layer wants a room
@@ -553,6 +691,8 @@ export function createNightSoundscape() {
     const conv = ctx.createConvolver()
     conv.normalize = false
     const [l, r] = reverbImpulse(ctx.sampleRate, 2.0)
+    // One mono input feeding both sides, so each carries half the power.
+    for (const ch of [l, r]) for (let i = 0; i < ch.length; i++) ch[i] *= Math.SQRT1_2
     const ir = ctx.createBuffer(2, l.length, ctx.sampleRate)
     ir.copyToChannel(l, 0)
     ir.copyToChannel(r, 1)
@@ -574,6 +714,13 @@ export function createNightSoundscape() {
     wet.gain.value = 0.75
     reverbIn = ctx.createGain()
     reverbIn.gain.value = 1
+    // Mono in, two independent tails out. A convolver given a stereo input runs
+    // left through the left tail and right through the right, so a chime on the
+    // left echoed ONLY on the left (measured: exactly nothing on the other side)
+    // and no sound was ever surrounded by its own room. A diffuse field arrives
+    // from everywhere, whatever made it.
+    reverbIn.channelCount = 1
+    reverbIn.channelCountMode = 'explicit'
     reverbIn.connect(conv)
     conv.connect(hp)
     hp.connect(lp)
@@ -600,7 +747,9 @@ export function createNightSoundscape() {
   const catchUp = (at) => (at < ctx.currentTime ? ctx.currentTime + 0.05 : at)
 
   // Send a node into the room at `amount` of its dry level. A no-op when no
-  // room was built (nothing in the blend asked for one).
+  // room was built (nothing in the blend asked for one). Give it the node BEFORE
+  // the panner: the room is mono in, and a panned pair loses up to 3dB there.
+  // A stereo bed loses ~4dB to that sum; its amounts below allow for it.
   function sendToRoom(node, amount) {
     if (!reverbIn) return
     const g = ctx.createGain()
@@ -611,7 +760,9 @@ export function createNightSoundscape() {
 
   // ── warmth: pink-noise floor, band-shaped, breathing with you ──
   function buildWarmth(pink, level, dest) {
-    const src = stereoNoise(pink, 1.0)
+    // wider than it was (0.6): this is the loudest bed in most mixes, so its width
+    // is the width of the whole scene
+    const src = stereoNoise(pink, 1.0, 0.75)
     const lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'
     lp.frequency.value = 900
@@ -640,7 +791,8 @@ export function createNightSoundscape() {
     hp.type = 'highpass'
     hp.frequency.value = voice.droneHp
     const g = ctx.createGain()
-    g.gain.value = level * 0.032
+    const out = level * trim('drone')
+    g.gain.value = out * 0.032
     hp.connect(lp)
     lp.connect(g)
     g.connect(dest)
@@ -661,7 +813,7 @@ export function createNightSoundscape() {
     })
     // A very slow amplitude breathing — small enough to read as alive over a
     // long session, not as a tremolo.
-    driftGain(g, level * 0.006, 0.011)
+    driftGain(g, out * 0.006, 0.011)
   }
 
   // A bed's noise source. With stereo on: a decorrelated pair — two loops of
@@ -713,7 +865,7 @@ export function createNightSoundscape() {
     // Levels here are deliberately restrained. Moving air is the layer with the
     // most continuous broadband energy in the whole file, and continuous
     // broadband energy is what reads as pressure rather than as calm.
-    const wind = stereoNoise(white, 1.0, 0.7)
+    const wind = stereoNoise(white, 1.0, 0.85)
     const bp = ctx.createBiquadFilter()
     bp.type = 'bandpass'
     bp.frequency.value = 480
@@ -735,6 +887,29 @@ export function createNightSoundscape() {
     }
   }
 
+  // A drop field (§ dropField) as a bed: two passes at different speeds.
+  function buildField(kind, level, dest) {
+    const g = ctx.createGain()
+    g.gain.value = level
+    if (!stereo) {
+      g.channelCount = 1 // summed to the centre, like every other bed
+      g.channelCountMode = 'explicit'
+    }
+    const buffer = sharedField(ctx, kind)
+    for (const [rate, amount] of [[1, 0.8], [0.79, 0.6]]) {
+      const src = loopSource(ctx, buffer)
+      src.playbackRate.value = rate
+      const a = ctx.createGain()
+      a.gain.value = amount
+      src.connect(a)
+      a.connect(g)
+      src.start(0, noiseOffset(buffer, 0))
+      nodes.push(src)
+    }
+    g.connect(dest)
+    return g
+  }
+
   // ── rain: soft high wash + stereo droplets, busier with level, faster w/ pace ──
   // The wash rides two drifts: `weather` (a gust drives the rain harder for a
   // few seconds — and brighter with it) and `shower`, a much slower one that
@@ -742,7 +917,7 @@ export function createNightSoundscape() {
   // synthesised one ever does. Droplet density reads the same two, so the
   // patter thickens with the wash instead of ticking along at its own rate.
   function buildRain(white, level, pace, dest, weather, shower) {
-    const rain = stereoNoise(white, 1.0)
+    const rain = stereoNoise(white, 1.0, 0.85) // it falls all round you, not in front
     // Downpour vs. droplets is a RATIO, and the wash was winning it by 10.5dB —
     // which is why the drops read as texture inside the hiss instead of as
     // drops. The wash comes down ~6dB and loses its harsh top octave (6.5k ->
@@ -755,12 +930,18 @@ export function createNightSoundscape() {
     lp.type = 'lowpass'
     lp.frequency.value = RAIN_DRIFT.lpBase
     const g = ctx.createGain()
-    const base = 0.055 * level
+    const base = RAIN_WASH * level
     g.gain.value = base
     rain.connect(hp)
     hp.connect(lp)
     lp.connect(g)
     g.connect(dest)
+    // The middle distance: the drops too many and too far to tell apart. Two
+    // passes of one loop at different speeds, so they never line up again, the
+    // slower one lower and therefore further off.
+    const field = buildField('rain', RAIN_FIELD * level, dest)
+    if (weather) link(weather, field.gain, RAIN_FIELD * level * RAIN_DRIFT.gainWeather)
+    if (shower) link(shower, field.gain, RAIN_FIELD * level * RAIN_DRIFT.gainShower)
     if (weather) {
       link(weather, g.gain, base * RAIN_DRIFT.gainWeather)
       link(weather, lp.frequency, RAIN_DRIFT.lpWeather)
@@ -771,10 +952,10 @@ export function createNightSoundscape() {
     }
 
     let nextAt = ctx.currentTime + 0.6
-    const t = setInterval(() => {
+    clock.every(400, () => {
       if (stopped) return
       nextAt = catchUp(nextAt)
-      const ahead = ctx.currentTime + 1.5
+      const ahead = ctx.currentTime + FAST_AHEAD
       while (nextAt < ahead) {
         const when = nextAt
         // how hard it is raining at that moment, 0.5 (a lull) .. 1.9 (a squall)
@@ -789,10 +970,11 @@ export function createNightSoundscape() {
         bp.type = 'bandpass'
         // lower and narrower than before: a drop with a bit of pitch to it
         // reads as one event, where a wide bright burst reads as a tick
-        bp.frequency.value = 1700 + Math.random() * 2200
+        const place = placeAt(randomDistance())
+        bp.frequency.value = (1700 + Math.random() * 2200) * place.air
         bp.Q.value = 1.4
         const dg = ctx.createGain()
-        const v = (0.045 + Math.random() * 0.05) * level
+        const v = (0.045 + Math.random() * 0.05) * level * place.gain
         dg.gain.setValueAtTime(0.0001, when)
         // 8-14ms, not 4: a softened attack is a plop rather than a tick, and
         // nothing in a sleep soundscape should have a click's onset
@@ -803,7 +985,7 @@ export function createNightSoundscape() {
         bp.connect(dg)
         dg.connect(p)
         p.connect(dest)
-        sendToRoom(p, 0.6)
+        sendToRoom(dg, 0.6 * place.send)
         src.start(when, noiseOffset(white, 0.4))
         src.stop(when + 0.4)
         // busier when louder, faster with pace, and busier still in a squall
@@ -811,8 +993,7 @@ export function createNightSoundscape() {
         // become the wash again
         nextAt += ((0.26 + Math.random() * 0.8) * (1.6 - level)) / (pace * heavier)
       }
-    }, 400)
-    timers.push(t)
+    })
   }
 
   // ── thunder: a distant rumble accenting Rain — rare, low, and scaled to how
@@ -838,7 +1019,7 @@ export function createNightSoundscape() {
   // multi-crest structure is the irregularity that drift was standing in for. ──
   function buildThunder(white, level, dest, shower) {
     let nextAt = ctx.currentTime + 25 + Math.random() * 50
-    const t = setInterval(() => {
+    clock.every(4000, () => {
       if (stopped || ctx.currentTime < nextAt) return
       // never past-dated: a roll whose crests all land in the same instant is
       // a crack, and this is the one layer loud enough for that to startle
@@ -855,7 +1036,7 @@ export function createNightSoundscape() {
       const p = panner(ctx, Math.random() * 1.6 - 0.8)
       out.connect(p)
       p.connect(dest)
-      sendToRoom(p, 1.25)
+      sendToRoom(out, 1.25)
 
       const crests = 3 + ((Math.random() * 4) | 0)
       for (let i = 0; i < crests; i++) {
@@ -887,8 +1068,7 @@ export function createNightSoundscape() {
       }
       // rare, and only slightly more frequent the heavier the rain
       nextAt = when + (260 + Math.random() * 340) / (0.55 + 0.45 * level) / heavy
-    }, 4000)
-    timers.push(t)
+    })
   }
 
   // ── waves: slow surf; level=loudness, motion=swell size, pace=speed ──
@@ -934,7 +1114,7 @@ export function createNightSoundscape() {
     bhp.connect(blp)
     blp.connect(bg)
     bg.connect(dest)
-    sendToRoom(bg, 0.25)
+    sendToRoom(bg, 0.4)
 
     // The foam chain runs continuously; each wave opens its own gain on it.
     // 700-2500Hz, not 850-4200. The upper half of that first range is the
@@ -994,14 +1174,14 @@ export function createNightSoundscape() {
     fahp.connect(falp)
     falp.connect(fag)
     fag.connect(dest)
-    sendToRoom(fag, 0.3)
+    sendToRoom(fag, 0.45)
     driftFilter(falp, 150, 0.02 * pace)
     driftGain(fag, 0.006 * level, 0.015 * pace) // a static bed is a hiss floor; let it breathe
 
     let nextAt = ctx.currentTime + 0.8
     bg.gain.setValueAtTime(trough, nextAt)
     blp.frequency.setValueAtTime(voice.wavesLp, nextAt)
-    const t = setInterval(() => {
+    clock.every(1000, () => {
       if (stopped) return
       if (nextAt < ctx.currentTime) {
         // the skipped backlog owned this param's timeline; put it back at the
@@ -1012,7 +1192,7 @@ export function createNightSoundscape() {
         blp.frequency.setValueAtTime(voice.wavesLp, ctx.currentTime)
       }
       nextAt = catchUp(nextAt)
-      const ahead = ctx.currentTime + 12
+      const ahead = ctx.currentTime + SLOW_AHEAD
       while (nextAt < ahead) {
         const t0 = nextAt
         // Sets: real swell arrives in groups, a few larger waves every few
@@ -1048,7 +1228,7 @@ export function createNightSoundscape() {
         // the same place along the shore
         const fp = panner(ctx, Math.random() * 1.1 - 0.55) // waves break along a front, not at one point
         fp.connect(dest)
-        sendToRoom(fp, 0.3)
+        sendToRoom(fp, 0.45)
         const fg = ctx.createGain()
         fg.gain.value = 0.0001
         flp.connect(fg)
@@ -1094,8 +1274,7 @@ export function createNightSoundscape() {
         // swell begins while the last one is still draining.
         nextAt = t0 + period * (0.9 + Math.random() * 0.14)
       }
-    }, 1000)
-    timers.push(t)
+    })
   }
 
   // ── leaves: a soft hush of wind through foliage + occasional rustles ──
@@ -1113,10 +1292,10 @@ export function createNightSoundscape() {
   function buildLeaves(white, level, motion, pace, dest, weather) {
     buildWind(white, level * 0.34, 940, motion, pace, dest, weather)
     let nextAt = ctx.currentTime + 2
-    const t = setInterval(() => {
+    clock.every(700, () => {
       if (stopped) return
       nextAt = catchUp(nextAt)
-      const ahead = ctx.currentTime + 4
+      const ahead = ctx.currentTime + SLOW_AHEAD
       while (nextAt < ahead) {
         const when = nextAt
         // The gust used to scale rustle loudness AND density by up to 1.9x at
@@ -1134,10 +1313,11 @@ export function createNightSoundscape() {
         // gates a different slice of the noise running underneath.
         const lhp = ctx.createBiquadFilter()
         lhp.type = 'highpass'
+        const place = placeAt(randomDistance())
         lhp.frequency.value = 500 + Math.random() * 300
         const llp = ctx.createBiquadFilter()
         llp.type = 'lowpass'
-        llp.frequency.value = 4200 + Math.random() * 2200
+        llp.frequency.value = (4200 + Math.random() * 2200) * place.air
         const g = ctx.createGain()
         g.gain.value = 0.0001
         // GRANULAR, not a swelled blob. A rustle is not one soft whoosh — it is
@@ -1155,7 +1335,7 @@ export function createNightSoundscape() {
         // shape costs (measured, not guessed): denser but much shorter ticks in
         // a wider band, with most of them quiet. Shape change, level unchanged —
         // getting this wrong is silent, since the diff looks like character.
-        const v = (0.16 + Math.random() * 0.18) * level * motion * gust
+        const v = (0.16 + Math.random() * 0.18) * level * motion * gust * place.gain
         // ~90-110 ticks a second, not ~27. Under about 50Hz a pulse train is
         // heard AS a train — flutter, buzz, an insect; past it the pulses fuse
         // into texture and you hear the material instead of the rhythm.
@@ -1182,13 +1362,12 @@ export function createNightSoundscape() {
         llp.connect(g)
         g.connect(p)
         p.connect(dest)
-        sendToRoom(p, 0.6)
+        sendToRoom(g, 0.6 * place.send)
         src.start(when, noiseOffset(white, dur + 0.2))
         src.stop(when + dur + 0.1)
         nextAt += (3 + Math.random() * 4.5) / (pace * gust)
       }
-    }, 700)
-    timers.push(t)
+    })
   }
 
   // ── stream: a continuous brook — steadier and higher than Waves (no big swell
@@ -1198,7 +1377,8 @@ export function createNightSoundscape() {
   // in a landscape, and coupling it to the wind is what would make the whole mix
   // breathe as one organism — the failure mode rule 4 is trying to avoid. ──
   function buildStream(white, level, motion, pace, dest) {
-    const src = stereoNoise(white, 1.0)
+    const loud = level * trim('stream') // `level` alone still sets how busy it is
+    const src = stereoNoise(white, 1.0, 0.75)
     // Same trade as rain: the wash was 9dB over its own bubbles. Down in level
     // and down in centre frequency — 1600Hz at Q0.6 is a wide bright band that
     // reads as hiss; water heard from a few metres away is darker than that.
@@ -1207,10 +1387,13 @@ export function createNightSoundscape() {
     bp.frequency.value = 1250
     bp.Q.value = 0.7
     const g = ctx.createGain()
-    g.gain.value = 0.036 * level
+    g.gain.value = 0.026 * loud
     src.connect(bp)
     bp.connect(g)
     g.connect(dest)
+
+    // the rest of the brook, up and down stream of the bubbles beside you
+    buildField('stream', STREAM_FIELD * loud, dest)
 
     // a slow drift on the wash's centre so it's never perfectly static, while
     // staying steadier than Waves (no swelling gain envelope). Motion scales
@@ -1219,17 +1402,18 @@ export function createNightSoundscape() {
 
     const busier = 1.5 - 0.6 * level // louder → more frequent bubbles
     let nextAt = ctx.currentTime + 0.3
-    const t = setInterval(() => {
+    clock.every(250, () => {
       if (stopped) return
       nextAt = catchUp(nextAt)
-      const ahead = ctx.currentTime + 1.2
+      const ahead = ctx.currentTime + FAST_AHEAD
       while (nextAt < ahead) {
         const when = nextAt
+        const place = placeAt(randomDistance())
         const p = panner(ctx, Math.random() * 1.6 - 0.8)
         p.connect(dest)
         // a light send only: at ~10 bubbles a second the tails overlap heavily,
         // and a stream's wash should come from the water, not from the room
-        sendToRoom(p, 0.2)
+        const wet = 0.2 * place.send
         if (Math.random() < 0.2) {
           // ── a RESONANT bubble, one in five ──
           // A bubble in water is a damped oscillator whose pitch RISES as it
@@ -1240,7 +1424,7 @@ export function createNightSoundscape() {
           // Only one in five, though. A brook is mostly broadband splash with
           // resonance as a minority voice, and a stream of pure tones would be
           // both wrong and — the thing that matters here — attention-grabbing.
-          const f0 = 800 + Math.random() * 1800
+          const f0 = (800 + Math.random() * 1800) * place.air
           const dur = 0.03 + Math.random() * 0.06
           const osc = ctx.createOscillator()
           osc.type = 'sine'
@@ -1250,12 +1434,13 @@ export function createNightSoundscape() {
           // x0.22, not the noise burst's own level: a sine keeps 0.707 of its
           // gain as RMS where that bandpassed burst keeps 0.121, so reusing the
           // constant would put the brook's events 15dB up in one commit.
-          const cv = (0.005 + Math.random() * 0.004) * level
+          const cv = (0.005 + Math.random() * 0.004) * loud * place.gain
           cg.gain.setValueAtTime(0.0001, when)
           cg.gain.exponentialRampToValueAtTime(cv, when + 0.004)
           cg.gain.exponentialRampToValueAtTime(0.0001, when + dur)
           osc.connect(cg)
           cg.connect(p)
+          sendToRoom(cg, wet)
           osc.start(when)
           osc.stop(when + dur + 0.05)
           // deliberately NOT pushed to `nodes` (as chime's oscillators aren't):
@@ -1266,24 +1451,24 @@ export function createNightSoundscape() {
           bubble.buffer = white
           const bbp = ctx.createBiquadFilter()
           bbp.type = 'bandpass'
-          bbp.frequency.value = 1450 + Math.random() * 1750
+          bbp.frequency.value = (1450 + Math.random() * 1750) * place.air
           bbp.Q.value = 2.2
           const dg = ctx.createGain()
-          const v = (0.022 + Math.random() * 0.028) * level
+          const v = (0.022 + Math.random() * 0.028) * loud * place.gain
           dg.gain.setValueAtTime(0.0001, when)
           dg.gain.exponentialRampToValueAtTime(v, when + 0.01)
           dg.gain.exponentialRampToValueAtTime(0.0001, when + 0.07 + Math.random() * 0.07)
           bubble.connect(bbp)
           bbp.connect(dg)
           dg.connect(p)
+          sendToRoom(dg, wet)
           bubble.start(when, noiseOffset(white, 0.3))
           bubble.stop(when + 0.3)
         }
         // continuous babble — much more frequent than rain's droplets
         nextAt += ((0.04 + Math.random() * 0.12) * busier) / pace
       }
-    }, 250)
-    timers.push(t)
+    })
   }
 
   // ── chime: a sparse furin (wind chime) / distant temple-bell accent — a
@@ -1300,11 +1485,15 @@ export function createNightSoundscape() {
   const CHIME_NOTES = [587.33, 659.25, 698.46, 783.99, 880.0, 987.77]
   function buildChime(white, level, pace, dest) {
     const busier = 1.6 - 0.7 * level // louder → a little more frequent
+    // A furin hangs in one place. It used to land somewhere new on every strike,
+    // which is a chime that walks around the garden.
+    const hangs = Math.random() < 0.5 ? -1 : 1
+    const pan = hangs * (0.3 + Math.random() * 0.35)
     let nextAt = ctx.currentTime + 6 + Math.random() * 8
-    const t = setInterval(() => {
+    clock.every(3000, () => {
       if (stopped) return
       nextAt = catchUp(nextAt)
-      const ahead = ctx.currentTime + 6
+      const ahead = ctx.currentTime + SLOW_AHEAD
       while (nextAt < ahead) {
         const when = nextAt
         const f = CHIME_NOTES[(Math.random() * CHIME_NOTES.length) | 0]
@@ -1313,9 +1502,12 @@ export function createNightSoundscape() {
         // after the strike is quieter because the top partials leave early.
         const v = (0.038 + Math.random() * 0.024) * level
         const ring = 2.2 + Math.random() * 1.2
-        const p = panner(ctx, Math.random() * 1.4 - 0.7)
+        const strike = ctx.createGain()
+        strike.gain.value = 1
+        const p = panner(ctx, pan)
+        strike.connect(p)
         p.connect(dest)
-        sendToRoom(p, 0.85)
+        sendToRoom(strike, 0.85)
 
         for (const [ratio, amp] of CHIME_PARTIALS) {
           const decay = ring / Math.pow(ratio, CHIME_DAMPING) // high partials die first
@@ -1323,7 +1515,7 @@ export function createNightSoundscape() {
           g.gain.setValueAtTime(0.0001, when)
           g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * amp), when + 0.015)
           g.gain.exponentialRampToValueAtTime(0.0001, when + decay)
-          g.connect(p)
+          g.connect(strike)
           // the fundamental gets a second, slightly detuned voice so it beats
           // slowly the way a hanging chime does
           const voices = ratio === 1 ? [-2.5, 2.5] : [0]
@@ -1355,14 +1547,13 @@ export function createNightSoundscape() {
         cg.gain.exponentialRampToValueAtTime(0.0001, when + 0.03)
         click.connect(cbp)
         cbp.connect(cg)
-        cg.connect(p)
+        cg.connect(strike)
         click.start(when, noiseOffset(white, 0.1))
         click.stop(when + 0.1)
 
         nextAt += ((8 + Math.random() * 17) * busier) / pace
       }
-    }, 3000)
-    timers.push(t)
+    })
   }
 
   async function start({
@@ -1397,6 +1588,7 @@ export function createNightSoundscape() {
     }
     if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
     stopped = false
+    clock = createClock()
 
     // Belt-and-suspenders alongside resume() (called on visibilitychange):
     // some background/screen-lock paths suspend the context without ever
@@ -1404,11 +1596,9 @@ export function createNightSoundscape() {
     // enough — see the Media Session note in Session.jsx — that a stray
     // suspension goes unnoticed for a while). Poll and self-heal directly
     // rather than depending solely on that one signal.
-    timers.push(
-      setInterval(() => {
-        if (!stopped && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
-      }, 3000),
-    )
+    clock.every(3000, () => {
+      if (!stopped && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
+    })
 
     master = ctx.createGain()
     master.gain.value = 0.0001
@@ -1472,7 +1662,7 @@ export function createNightSoundscape() {
     const shower = p.rain > 0 ? createDrift(0.003 * p.pace) : null
     // the slow grouping of swell into sets
     const swellSets = p.waves > 0 ? createDrift(0.005 * p.pace) : null
-    timers.push(setInterval(tick, 1000))
+    clock.every(1000, tick)
 
     if (p.warmth > 0) buildWarmth(pink, p.warmth, tone)
     if (p.drone > 0) buildDrone(p.drone, tone)
@@ -1507,8 +1697,8 @@ export function createNightSoundscape() {
   function stop(release = 1.8) {
     if (stopped) return
     stopped = true
-    timers.forEach(clearInterval)
-    timers = []
+    clock?.stop()
+    clock = null
     drifts = []
     retiring = []
     reverbIn = null

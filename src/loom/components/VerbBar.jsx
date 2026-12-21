@@ -33,7 +33,11 @@ export default function VerbBar({ view, onView, mode, offline = false, queued = 
               role="tab"
               aria-selected={view === v.id}
               className={`${styles.segBtn} ${view === v.id ? styles.segOn : ''}`}
-              onClick={() => onView(v.id)}
+              onClick={() => {
+                // Tapping the view you're on takes you back to its top.
+                if (view === v.id) window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+                else onView(v.id)
+              }}
             >{v.label}</button>
           ))}
         </div>

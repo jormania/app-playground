@@ -5,6 +5,7 @@ import '../ds/tokens.css'
 import './styles/palette.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App.tsx'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('inflow-react.html')
 
@@ -20,6 +21,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="InFlow">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

@@ -78,7 +78,7 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
       ? [{ key: 'fold', label: t('foldWoven'), hint: t('foldWovenHint'), checked: !!filters.collapseWoven, onSelect: () => setFilter('collapseWoven', !filters.collapseWoven) }]
       : []),
     { key: 'h-plan', heading: 'Plan ahead' },
-    { key: 'drafts', label: t('Drafts'), hint: t('draftsLede').split('.')[0], onSelect: onDrafts },
+    { key: 'drafts', label: t('Drafts'), hint: 'Weeks you saved, to lay down again', onSelect: onDrafts },
     ...(hasRhythms ? [{ key: 'history', label: t('rhythmHistory'), hint: 'The last seven days', onSelect: onRhythmHistory }] : []),
     ...(onTrash ? [
       { key: 'h-recover', heading: 'Recover' },

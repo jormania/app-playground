@@ -47,6 +47,20 @@ just different groupings/readings of it — toggling never moves data between si
   trailing controls become a hover overlay so titles keep their width.
 - **The Tapestry** (History view) — a descriptive read *across all weeks* (see
   below). It ignores the live search/focus filters by design.
+- **Skeins as cards** (2026-12-21, in the Tapestry's style): each skein is a
+  card on the distaff's surface with a small-caps gold title and its count in
+  words ("5 threads"; a rhythm skein counts the threads you listed, not every
+  daily copy). A rhythm's day picker is a segmented track (Every day /
+  Weekdays / Weekends) over seven equal day cells, so no day is cut off.
+- **Day cards** (2026-12-21) share the Skeins/Tapestry card heading: the day
+  in small gold capitals ("MON 21"), "today" beside it when it is, and the
+  count in words on the right ("8 threads"). The distaff's title matches.
+- **Bars and menus** (2026-12-21): on phones the three views share the bottom
+  row equally (no dead gap before ⚙), and tapping the view you're on scrolls
+  to its top. Menu toggles show a switch, on or off (a bare ✓ left a gap when
+  off and indented every other item); menus open with a short fade, scroll if
+  tall, and show a focus ring. Away from this week, the week label says
+  "↺ back to this week" under the dates (a tooltip never shows on a phone).
 - **The ground** (`loom.css`): the vignette and warp/weft lines sit on a fixed
   `body::before` layer. As a body background the vignette repeated every screen
   height and drew a seam down long pages. The verb bar's backing runs edge to

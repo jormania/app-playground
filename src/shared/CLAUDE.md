@@ -131,6 +131,13 @@ first app's tests prove the move was behaviour-preserving.
   `lib/requestQueue.ts` re-exports it). **Journal of Delights keeps its own retry in
   its Notion client**: it retries per call without pacing, and its outbox replay has
   its own "not now / no" rules; folding it in is not a mechanical change.
+- [`CrashScreen.tsx`](CrashScreen.tsx) — the root error boundary: a render that throws
+  shows Reload and *Copy details* instead of a blank page. Styled inline in the
+  browser's system colours so it works when an app's CSS is what failed, and so legacy
+  apps can use it. `dark` keeps it dark (Yoru). **Lexi5 and Daily Stoic keep their
+  own**: Lexi5's can clear its saved data, Daily Stoic's is in the app's look. KeyPath
+  has both: its own per screen, this one around the shell. It catches errors thrown
+  while drawing, not ones in event handlers or failed requests.
 - [`text.ts`](text.ts) — `foldText` (lowercase, diacritics stripped, for search) and
   `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
   `sections.js` re-export them); Journal of Delights' search and entry view use them.
