@@ -1,6 +1,10 @@
+import { Fragment } from 'react'
 import { Download } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Notice } from '../components/Notice'
+import { Entry, Ledger, Loading, PageHead, Part, StarRule } from '../components/Page'
+import { Sky } from '../components/Sky'
+import { journeyPoints } from '../lib/chart'
 import { useSettings } from '../lib/settingsContext'
 import { isConfigured } from '../lib/settings'
 import { useOdysseyArchive } from '../lib/useOdysseyArchive'
@@ -19,7 +23,7 @@ export function StatsPage({ navigate }: { navigate: (to: string) => void }) {
   if (!isConfigured(settings)) {
     return <Notice title="Connect Notion first" body="Add your token and database links in Settings." actionLabel="Open Settings" onAction={() => navigate('/settings')} />
   }
-  if (archive.isPending) return <p className="font-sans text-text-secondary">Loading…</p>
+  if (archive.isPending) return <Loading />
   if (archive.isError) {
     return <Notice title="Couldn’t load your Odysseys" body={archive.error.message} actionLabel="Open Settings" onAction={() => navigate('/settings')} />
   }
@@ -29,7 +33,7 @@ export function StatsPage({ navigate }: { navigate: (to: string) => void }) {
 
   if (past.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="so-page">
         <StatHeader count={0} />
         <Notice
           titleAs="h3"
@@ -40,78 +44,80 @@ export function StatsPage({ navigate }: { navigate: (to: string) => void }) {
     )
   }
 
+  // Oldest first on the sky, so the line runs the way the journeys did.
+  const inOrder = [...past].sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="so-page">
       <StatHeader count={past.length} />
 
-      <div className="flex flex-col gap-3">
-        {past.map((o) => (
-          <BecomeCard key={o.id} odyssey={o} />
-        ))}
-      </div>
+      <Sky>
+        <Journeys odysseys={inOrder} />
+      </Sky>
 
-      <div>
-        <Button variant="secondary" onClick={() => downloadSynopsis(past)}>
+      {past.map((o, i) => (
+        <Fragment key={o.id}>
+          {i > 0 && <StarRule />}
+          <Journey odyssey={o} />
+        </Fragment>
+      ))}
+
+      <Part title="A keepsake">
+        <p className="so-say">A self-contained page of these journeys — yours to keep, print, or share.</p>
+        <Button variant="secondary" className="mt-4" onClick={() => downloadSynopsis(past)}>
           <Download size={18} aria-hidden />
           Save as a page
         </Button>
-        <p className="mt-2 font-sans text-sm text-text-secondary">
-          A self-contained HTML keepsake of these journeys — yours to keep, print, or share.
-        </p>
-      </div>
+      </Part>
     </div>
   )
 }
 
 function StatHeader({ count }: { count: number }) {
   return (
-    <header className="flex flex-col gap-1">
-      <span className="font-mono text-xs uppercase tracking-wide text-accent">Looking back</span>
-      <h2 className="font-display text-2xl">Who you’ve become</h2>
-      {count > 0 && (
-        <p className="font-sans text-text-secondary">
-          {count} {count === 1 ? 'Odyssey' : 'Odysseys'} practised into being.
-        </p>
-      )}
-    </header>
+    <PageHead label="Looking back" title="Who you’ve become">
+      {count > 0 ? `${count} ${count === 1 ? 'Odyssey' : 'Odysseys'} practised into being.` : undefined}
+    </PageHead>
+  )
+}
+
+/** A star for each completed Odyssey, joined in the order they were sailed. All the same size: it
+ *  counts journeys and says nothing about how well they went. */
+function Journeys({ odysseys }: { odysseys: OdysseyDetail[] }) {
+  const pts = journeyPoints(odysseys.length)
+  return (
+    <svg className="so-journeys" viewBox="0 0 400 130" role="img" aria-label={`${odysseys.length} completed ${odysseys.length === 1 ? 'Odyssey' : 'Odysseys'}`}>
+      <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="currentColor" strokeOpacity="0.55" />
+      {pts.map((p, i) => (
+        <g key={odysseys[i]!.id} transform={`translate(${p.x} ${p.y})`}>
+          <path d="M0 -11 1.9 -1.9 11 0 1.9 1.9 0 11 -1.9 1.9 -11 0 -1.9 -1.9Z" fill="currentColor" />
+          {odysseys.length <= 14 && (
+            <text y={27} textAnchor="middle">
+              {odysseys[i]!.number ?? i + 1}
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
   )
 }
 
 /** One completed Odyssey, identity first. */
-function BecomeCard({ odyssey }: { odyssey: OdysseyDetail }) {
+function Journey({ odyssey }: { odyssey: OdysseyDetail }) {
   const identity = odyssey.identity.trim() ? identitySentence(odyssey.identity) : odyssey.behaviour.trim()
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-tertiary bg-background-secondary p-5">
-      <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-xs uppercase tracking-wide text-text-secondary">{odyssey.title}</span>
-        <OutcomeTag value={odyssey.outcome || odyssey.status} />
-      </div>
-      {identity && <p className="font-display text-xl italic leading-snug">{identity}</p>}
-      <dl className="flex flex-col gap-3">
-        <Line label="Practised" value={odyssey.tinyVersion || odyssey.behaviour} />
-        <Line label="Why it mattered" value={odyssey.whyValue} />
-        <Line label="What installed" value={odyssey.notes} />
-      </dl>
+    <article className="so-journey">
+      <p className="so-label">
+        {odyssey.title}
+        {odyssey.outcome && <span className="text-accent"> · {odyssey.outcome}</span>}
+      </p>
+      <h3>{identity}</h3>
+      <Ledger>
+        <Entry label="Practised" value={odyssey.tinyVersion || odyssey.behaviour} />
+        <Entry label="Why it mattered" value={odyssey.whyValue} />
+        <Entry label="Pictured" value={odyssey.outcomePicture} />
+        <Entry label="What installed" value={odyssey.notes} />
+      </Ledger>
     </article>
-  )
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  if (!value) return null
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-xs uppercase tracking-wide text-text-secondary">{label}</span>
-      <p className="font-sans text-text-primary">{value}</p>
-    </div>
-  )
-}
-
-/** A quiet descriptive pill — what you decided, never a verdict on you. */
-function OutcomeTag({ value }: { value: string }) {
-  if (!value) return null
-  return (
-    <span className="shrink-0 rounded-pill bg-accent-soft px-2.5 py-0.5 font-mono text-xs text-accent">
-      {value}
-    </span>
   )
 }

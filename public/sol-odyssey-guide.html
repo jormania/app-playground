@@ -25,10 +25,11 @@
 <style>
   :root{
     --bg:#F7F7FC; --surface:#EEEEF7; --surface2:#E3E2F2;
-    --ink:#1F1B4D; --muted:#5C5891; --faint:#8d8ab5;
+    --ink:#1F1B4D; --muted:#5C5891; 
     --border:#C2BFE3; --border2:#D6D4EE; --hair:#E8E7F5;
     --accent:#4B45C6; --accent-soft:#E7E5FA; --energy:#6D63F0;
-    --success:#2E8B73; --caution:#C2873A;
+    --rule:color-mix(in srgb,var(--muted) 26%,transparent);
+    --sky:#1B1850; --sky-low:#322C82; --star:#FFDE9A; --sky-ink:#F4F2FF; --sky-muted:#BDB8EC;
     --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
   }
   /* Dark theme — same Deep Indigo night palette as the app. Screen only: the guide always PRINTS
@@ -37,10 +38,10 @@
     html[data-theme='dark']{
       color-scheme:dark;
       --bg:#121127; --surface:#1B1940; --surface2:#262350;
-      --ink:#ECEBF8; --muted:#A7A3D4; --faint:#7E7AB0;
+      --ink:#ECEBF8; --muted:#A7A3D4; 
       --border:#3B3770; --border2:#322E5E; --hair:#28254C;
       --accent:#9A93F5; --accent-soft:#2B2960; --energy:#8E86FF;
-      --success:#4FB89A; --caution:#D9A34D;
+      --sky:#0A0919; --sky-low:#221F52; --star:#FFDE9A; --sky-ink:#F4F2FF; --sky-muted:#ABA6DB;
     }
   }
   /* Theme toggle — fixed top-right, hidden in print. */
@@ -57,72 +58,89 @@
   a{color:var(--accent);text-decoration:none;}
   a:hover{text-decoration:underline;}
 
+  /* The guide is set in the app's style: type, space and hairlines, with one night sky, over the
+     cover. The app's own copy is src/sol-odyssey/styles/chart.css; this page carries its own so it
+     stays a single file. */
+
   /* cover */
-  .cover{display:flex;flex-direction:column;justify-content:center;gap:22px;padding:56px 0 44px;}
-  .cover .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--accent);}
-  .cover h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.6rem,8vw,4rem);line-height:1.02;margin:18px 0 10px;}
-  .cover .sub{font-family:var(--serif);font-style:italic;font-size:clamp(1.05rem,3.4vw,1.4rem);color:var(--muted);}
-  .cover .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 24px;border-top:1px solid var(--border);padding-top:20px;}
-  .cover .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--faint);}
-  .cover .meta dd{font-family:var(--serif);font-size:0.98rem;margin-top:3px;}
-  @media (max-width:560px){.cover .meta{grid-template-columns:repeat(2,1fr);}}
+  .cover{position:relative;overflow:hidden;margin:0 calc(50% - 50vw);padding:88px max(24px,calc(50vw - 336px)) 44px;
+    color:var(--sky-ink);background:linear-gradient(var(--sky) 30%,var(--sky-low));}
+  .cover .eyebrow{color:var(--sky-muted);}
+  .cover h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.7rem,11vw,4.6rem);line-height:1.02;letter-spacing:-0.03em;margin:14px 0 16px;}
+  .cover .sub{font-family:var(--serif);font-style:italic;font-size:clamp(1.1rem,3.6vw,1.35rem);line-height:1.45;color:var(--sky-muted);margin:0;}
+  .cover svg{display:block;width:100%;height:auto;margin-top:44px;color:var(--star);}
 
   /* sections */
-  section{padding:40px 0;border-top:1px solid var(--hair);}
-  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);}
-  h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,5vw,2.2rem);line-height:1.1;margin:6px 0 4px;}
-  h2 .n{font-family:var(--mono);font-weight:400;font-size:0.95rem;color:var(--accent);margin-right:12px;vertical-align:middle;}
-  h3{font-family:var(--serif);font-weight:600;font-size:1.15rem;margin:24px 0 6px;}
-  .lede{color:var(--muted);max-width:60ch;margin:8px 0 0;}
-  p{margin:12px 0;max-width:64ch;}
+  section{padding:56px 0 8px;}
+  .eyebrow{font-family:var(--mono);font-size:13px;color:var(--accent);}
+  h2{font-family:var(--serif);font-weight:500;font-size:clamp(1.9rem,6.6vw,2.5rem);line-height:1.1;letter-spacing:-0.02em;margin:4px 0 6px;text-wrap:balance;}
+  h2 .n{display:none;}
+  h3{display:flex;align-items:baseline;gap:10px;font-family:var(--serif);font-weight:500;font-size:1.25rem;line-height:1.3;margin:34px 0 10px;}
+  h3::after{content:"";flex:1;align-self:center;min-width:16px;height:1px;background:repeating-linear-gradient(to right,var(--border) 0 6px,transparent 6px 11px);
+    -webkit-mask-image:linear-gradient(to right,#000,transparent);mask-image:linear-gradient(to right,#000,transparent);}
+  .lede{font-family:var(--serif);font-size:1.12rem;line-height:1.55;color:var(--muted);max-width:60ch;margin:10px 0 0;}
+  p{margin:12px 0;max-width:66ch;}
   p strong,li strong{font-weight:600;}
   em{font-style:italic;}
   .muted{color:var(--muted);}
 
-  ul.laws{list-style:none;display:grid;gap:14px;margin:18px 0;}
-  ul.laws li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;}
-  ul.laws .num{font-family:var(--serif);font-size:1.4rem;color:var(--accent);line-height:1;}
-  ul.laws .t{font-weight:600;}
+  ul.laws{list-style:none;margin:22px 0;padding:0;}
+  ul.laws li{display:grid;grid-template-columns:28px 1fr;gap:10px;margin:0;padding:16px 0;border-top:1px solid var(--rule);}
+  ul.laws li:first-child{border-top:0;}
+  ul.laws .num{font-family:var(--mono);font-size:0.95rem;line-height:1.9;color:var(--accent);}
+  ul.laws .t{display:block;font-family:var(--serif);font-size:1.2rem;font-weight:500;line-height:1.4;color:var(--ink);}
   ul{margin:12px 0 12px 2px;padding-left:18px;}
-  li{margin:7px 0;color:var(--muted);}
+  li{margin:8px 0;color:var(--muted);}
+  li::marker{color:var(--accent);}
   li strong{color:var(--ink);}
 
-  .card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:22px 24px;margin:18px 0;}
+  .card{margin:24px 0;}
   .card h3:first-child{margin-top:0;}
-  .inapp{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 12px 12px 0;padding:14px 18px;margin:16px 0;}
-  .inapp .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);}
+  /* A voice that isn't the page's own: what the app does about it. */
+  .inapp{border-left:2px solid var(--accent);padding:2px 0 2px 18px;margin:26px 0;}
+  .inapp .tag{font-family:var(--mono);font-size:12.5px;color:var(--accent);}
   .inapp p{margin:6px 0 0;color:var(--ink);}
-  .note{border-left:2px solid var(--border2);padding-left:14px;color:var(--faint);font-size:0.92rem;margin:14px 0;}
-  .pill{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-family:var(--mono);font-size:0.72rem;}
+  .note{font-family:var(--serif);font-style:italic;font-size:1.08rem;line-height:1.55;color:var(--muted);margin:20px 0;}
+  .pill{font-family:var(--mono);font-size:0.78rem;color:var(--accent);}
 
-  dl.fill{display:grid;gap:12px;margin:14px 0;}
-  dl.fill dt{font-family:var(--mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);}
-  dl.fill dd{margin-top:2px;}
+  dl.fill{margin:14px 0;}
+  dl.fill>div{padding:13px 0;border-top:1px solid var(--rule);}
+  dl.fill>div:first-child{border-top:0;padding-top:0;}
+  dl.fill dt{font-family:var(--mono);font-size:12.5px;color:var(--accent);}
+  dl.fill dd{margin-top:3px;}
 
-  ol.steps{counter-reset:s;list-style:none;display:grid;gap:12px;margin:16px 0;padding:0;}
-  ol.steps li{counter-increment:s;position:relative;padding-left:38px;color:var(--muted);}
-  ol.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-size:12px;display:flex;align-items:center;justify-content:center;}
-  ol.steps li strong{color:var(--ink);}
+  ol.steps{counter-reset:s;list-style:none;margin:18px 0;padding:0;}
+  ol.steps li{counter-increment:s;position:relative;margin:0;padding:14px 0 14px 34px;border-top:1px solid var(--rule);}
+  ol.steps li:first-child{border-top:0;}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:14px;font-family:var(--mono);font-size:0.95rem;color:var(--accent);}
 
-  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:0.92rem;}
-  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:top;}
-  th{font-family:var(--mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--faint);font-weight:400;}
-  td:first-child{font-family:var(--mono);font-size:0.8rem;color:var(--accent);white-space:nowrap;}
+  table{width:100%;border-collapse:collapse;margin:20px 0;}
+  th,td{text-align:left;padding:14px 12px 14px 0;border-bottom:1px solid var(--rule);vertical-align:top;}
+  tr:last-child td{border-bottom:0;}
+  th{font-family:var(--mono);font-size:12.5px;color:var(--muted);font-weight:400;border-bottom-color:var(--border);}
+  td:first-child{width:9.5rem;font-family:var(--mono);font-size:0.82rem;color:var(--accent);}
+  td svg.fig{display:block;width:72px;height:auto;margin-top:6px;}
+  td strong{display:block;font-family:var(--serif);font-size:1.12rem;font-weight:500;line-height:1.4;}
+  td .muted strong,td em strong{display:inline;}
+  @media (max-width:480px){td:first-child{width:6.6rem;}}
 
-  .tmpl{border:1px dashed var(--border);border-radius:14px;padding:20px 22px;margin:16px 0;}
-  .tmpl .line{border-bottom:1px solid var(--border2);height:1.7em;margin:8px 0;}
-  .tmpl h3{margin-top:0;font-family:var(--mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);}
+  .tmpl{border:1px dashed var(--border);border-radius:12px;padding:20px 22px;margin:22px 0;}
+  .tmpl .line{border-bottom:1px solid var(--border);height:1.7em;margin:8px 0;}
+  .tmpl h3{margin-top:0;}
 
-  .loop{display:block;margin:18px auto;max-width:300px;}
+  .loop{display:block;margin:26px auto;max-width:320px;}
 
-  footer{border-top:1px solid var(--border);padding:28px 0 48px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--faint);}
+  footer{padding:36px 0 56px;text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--muted);}
+  footer svg{display:block;margin:0 auto 14px;color:var(--accent);}
 
   @page{size:A4;margin:18mm 16mm;}
   @media print{
     body{background:#fff;}
     .wrap{max-width:none;padding:0;}
-    .cover{min-height:auto;page-break-after:always;}
-    section{break-before:page;border-top:none;padding:0 0 8px;}
+    .cover{margin:0;padding:0;color:var(--ink);background:none;page-break-after:always;}
+    .cover .eyebrow,.cover .sub{color:var(--muted);}
+    .cover svg{color:var(--accent);}
+    section{break-before:page;padding:0 0 8px;}
     .card,.tmpl,table,ul.laws li{break-inside:avoid;}
     a{color:var(--ink);text-decoration:none;}
     .noprint{display:none;}
@@ -136,14 +154,10 @@
 
   <!-- ───────────────── COVER ───────────────── -->
   <header class="cover">
-    <div>
-      <div class="eyebrow">Sol Odyssey · Field Guide · v1 · 2026</div>
-    </div>
-    <div>
-      <div class="eyebrow">A self-run system for becoming</div>
-      <h1>How to Run<br>Your Own Odyssey</h1>
-      <p class="sub">Six weeks. One behaviour. A method you keep for life — and the app that carries it.</p>
-    </div>
+    <div class="eyebrow">Sol Odyssey · field guide</div>
+    <h1>How to Run<br>Your Own Odyssey</h1>
+    <p class="sub">Six weeks. One behaviour. A method you keep for life — and the app that carries it.</p>
+    <svg viewBox="0 0 680 92" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-opacity=".5" points="10,64 26,62 42,48 58,57 74,39 90,45 107,20 123,45 139,20 155,42 171,70 187,45 203,20 219,45 235,20 251,33 268,54 284,73 300,54 316,33 332,20 348,23 364,39 380,26 396,48 412,39 429,67 445,57 461,70 477,39 493,21 509,33 525,21 541,39 557,70 573,73 590,67 606,51 622,54 638,39 654,33 670,15"/><circle cx="10" cy="64" r="1.8" fill="currentColor"/><circle cx="26" cy="62" r="1.8" fill="currentColor"/><circle cx="42" cy="48" r="1.8" fill="currentColor"/><circle cx="58" cy="57" r="1.8" fill="currentColor"/><circle cx="74" cy="39" r="1.8" fill="currentColor"/><circle cx="90" cy="45" r="1.8" fill="currentColor"/><path transform="translate(107 20)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/><circle cx="123" cy="45" r="1.8" fill="currentColor"/><circle cx="139" cy="20" r="1.8" fill="currentColor"/><circle cx="155" cy="42" r="1.8" fill="currentColor"/><circle cx="171" cy="70" r="1.8" fill="currentColor"/><circle cx="187" cy="45" r="1.8" fill="currentColor"/><circle cx="203" cy="20" r="1.8" fill="currentColor"/><path transform="translate(219 45)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/><circle cx="235" cy="20" r="1.8" fill="currentColor"/><circle cx="251" cy="33" r="1.8" fill="currentColor"/><circle cx="268" cy="54" r="1.8" fill="currentColor"/><circle cx="284" cy="73" r="1.8" fill="currentColor"/><circle cx="300" cy="54" r="1.8" fill="currentColor"/><circle cx="316" cy="33" r="1.8" fill="currentColor"/><path transform="translate(332 20)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/><circle cx="348" cy="23" r="1.8" fill="currentColor"/><circle cx="364" cy="39" r="1.8" fill="currentColor"/><circle cx="380" cy="26" r="1.8" fill="currentColor"/><circle cx="396" cy="48" r="1.8" fill="currentColor"/><circle cx="412" cy="39" r="1.8" fill="currentColor"/><circle cx="429" cy="67" r="1.8" fill="currentColor"/><path transform="translate(445 57)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/><circle cx="461" cy="70" r="1.8" fill="currentColor"/><circle cx="477" cy="39" r="1.8" fill="currentColor"/><circle cx="493" cy="21" r="1.8" fill="currentColor"/><circle cx="509" cy="33" r="1.8" fill="currentColor"/><circle cx="525" cy="21" r="1.8" fill="currentColor"/><circle cx="541" cy="39" r="1.8" fill="currentColor"/><path transform="translate(557 70)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/><circle cx="573" cy="73" r="1.8" fill="currentColor"/><circle cx="590" cy="67" r="1.8" fill="currentColor"/><circle cx="606" cy="51" r="1.8" fill="currentColor"/><circle cx="622" cy="54" r="1.8" fill="currentColor"/><circle cx="638" cy="39" r="1.8" fill="currentColor"/><circle cx="654" cy="33" r="1.8" fill="currentColor"/><path transform="translate(670 15)" fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/></svg>
   </header>
 
   <!-- ───────────────── THE IDEA ───────────────── -->
@@ -160,7 +174,7 @@
         <li><strong>2 · The Engine</strong> — the daily and weekly loop the app drives</li>
         <li><strong>3 · Before you start</strong> — connect your own Notion</li>
         <li><strong>4 · The Charter</strong> — turning a wish into one un-missable action</li>
-        <li><strong>5 · The Daily Loop &amp; Tracker</strong> — Today, and the 42-day grid</li>
+        <li><strong>5 · The Daily Loop &amp; Tracker</strong> — Today, and the 42-day chart</li>
         <li><strong>6 · The Weekly Reflection</strong> — the five questions</li>
         <li><strong>7 · The Six-Week Ascent</strong> — each week's job</li>
         <li><strong>8 · The Buddy</strong> — the second cylinder</li>
@@ -191,13 +205,13 @@
     <h2><span class="n">§</span>The Engine</h2>
     <p class="lede">The whole Odyssey is one small loop, turned every day, plus a longer loop turned once a week. Learn the shape and the rest is just repetition.</p>
 
-    <svg class="loop" viewBox="0 0 300 200" role="img" aria-label="The daily and weekly loop">
+    <svg class="loop" viewBox="40 0 220 200" role="img" aria-label="The daily and weekly loop">
       <circle cx="150" cy="100" r="74" fill="none" stroke="var(--border)" stroke-width="2"/>
       <g font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink)" text-anchor="middle">
-        <circle cx="150" cy="26" r="15" fill="var(--accent)"/><text x="150" y="30" fill="#fff" font-size="9">DO</text>
-        <circle cx="224" cy="100" r="15" fill="var(--accent)"/><text x="224" y="104" fill="#fff" font-size="8">LOG</text>
-        <circle cx="150" cy="174" r="15" fill="var(--energy)"/><text x="150" y="178" fill="#fff" font-size="7">REFLECT</text>
-        <circle cx="76" cy="100" r="15" fill="var(--accent)"/><text x="76" y="104" fill="#fff" font-size="7">ADJUST</text>
+        <circle cx="150" cy="26" r="23" fill="var(--accent)"/><text x="150" y="30" fill="var(--bg)" font-size="9">DO</text>
+        <circle cx="224" cy="100" r="23" fill="var(--accent)"/><text x="224" y="104" fill="var(--bg)" font-size="9">LOG</text>
+        <circle cx="150" cy="174" r="23" fill="var(--energy)"/><text x="150" y="178" fill="var(--bg)" font-size="9">REFLECT</text>
+        <circle cx="76" cy="100" r="23" fill="var(--accent)"/><text x="76" y="104" fill="var(--bg)" font-size="9">ADJUST</text>
         <text x="150" y="96" fill="var(--muted)" font-size="9">DAILY ×6</text>
         <text x="150" y="110" fill="var(--muted)" font-size="9">WEEKLY ×1</text>
       </g>
@@ -296,9 +310,9 @@
     </div>
 
     <h3>The 42-day tracker</h3>
-    <p>A 6×7 grid — six weeks of days. A <strong>filled</strong> square is a done day; an <strong>open</strong> one is a miss — no crosses, no guilt. It shows your current and best streak, but the streak isn't the point.</p>
+    <p>Six weeks of days on a night sky, one row to a week, each week with its own figure. A <strong>star</strong> is a day you did it; an <strong>open ring</strong> is a day that passed without it — no crosses, no guilt. A second, smaller star beside a day means you told your buddy. Tap any day that has passed to read, edit or back-fill it, and read your one-lines together in the log underneath. It shows your current and best streak, but the streak isn't the point.</p>
     <div class="inapp">
-      <span class="tag">The one rule of the grid</span>
+      <span class="tag">The one rule of the chart</span>
       <p>Never skip two days running. One gap is an accident; two in a row is the start of a new habit pointed the wrong way. After a single gap the app surfaces a warm reminder — never a scolding; and if you do drift for a few days, <strong>Today</strong> meets you with a gentle way back (shrink the version, do that one thing) rather than a telling-off. Tap any day that's already passed to read, edit, or <strong>back-fill</strong> it — handy when you did the thing but forgot to log (it's kept honest as "logged late"). A small check marks the days you sent to your buddy; a <strong>temperature</strong> line appears once you've logged weekly reflections.</p>
     </div>
     <p class="note">A miss is data, not a verdict. Note the friction, rejoin tomorrow. Streaks motivate; broken streaks teach. Neither is a reason to stop.</p>
@@ -338,12 +352,12 @@
     <table>
       <tr><th>Week</th><th>Its job</th></tr>
       <tr><td>W0 · Base</td><td><strong>Provision.</strong> Write the charter, choose your buddy, connect Notion, set the times. Nothing to perform yet — just rig the system.</td></tr>
-      <tr><td>W1 · Ignition</td><td><strong>Just arrive.</strong> Do the tiny version, mark it, tell your buddy. Don't chase more — you're proving the loop turns.</td></tr>
-      <tr><td>W2 · Rhythm</td><td><strong>Notice.</strong> Same job, plus attention: when does it flow, where's the friction, is the anchor holding? Gather, don't change.</td></tr>
-      <tr><td>W3 · Recalibrate</td><td><strong>Re-size.</strong> The mid-point camp — adjust deliberately, almost always smaller or better-anchored. The most important week.</td></tr>
-      <tr><td>W4 · Deepen</td><td><strong>Let it grow.</strong> The floor stays tiny, but on good days allow it to expand on its own. Capacity, never obligation.</td></tr>
-      <tr><td>W5 · Identity</td><td><strong>Become.</strong> Watch the language shift from "I'm doing this" to "I'm someone who does this." That sentence is the real cargo.</td></tr>
-      <tr><td>W6 · Summit</td><td><strong>Harvest.</strong> Name what installed. Keep, grow, or retire it — and choose the one behaviour for the next Odyssey.</td></tr>
+      <tr><td>W1 · Ignition<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,28.4 16,27.8 26,21.4 36,25.6 46,17.2 56,20.0 66,8.8" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="28.4" r="1.9" fill="currentColor"/><circle cx="16" cy="27.8" r="1.9" fill="currentColor"/><circle cx="26" cy="21.4" r="1.9" fill="currentColor"/><circle cx="36" cy="25.6" r="1.9" fill="currentColor"/><circle cx="46" cy="17.2" r="1.9" fill="currentColor"/><circle cx="56" cy="20.0" r="1.9" fill="currentColor"/><circle cx="66" cy="8.8" r="3" fill="currentColor"/></svg></td><td><strong>Just arrive.</strong> Do the tiny version, mark it, tell your buddy. Don't chase more — you're proving the loop turns.</td></tr>
+      <tr><td>W2 · Rhythm<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,20.0 16,8.8 26,18.6 36,31.2 46,20.0 56,8.8 66,20.0" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="20.0" r="1.9" fill="currentColor"/><circle cx="16" cy="8.8" r="1.9" fill="currentColor"/><circle cx="26" cy="18.6" r="1.9" fill="currentColor"/><circle cx="36" cy="31.2" r="1.9" fill="currentColor"/><circle cx="46" cy="20.0" r="1.9" fill="currentColor"/><circle cx="56" cy="8.8" r="1.9" fill="currentColor"/><circle cx="66" cy="20.0" r="3" fill="currentColor"/></svg></td><td><strong>Notice.</strong> Same job, plus attention: when does it flow, where's the friction, is the anchor holding? Gather, don't change.</td></tr>
+      <tr><td>W3 · Recalibrate<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,8.8 16,14.4 26,24.2 36,32.6 46,24.2 56,14.4 66,8.8" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="8.8" r="1.9" fill="currentColor"/><circle cx="16" cy="14.4" r="1.9" fill="currentColor"/><circle cx="26" cy="24.2" r="1.9" fill="currentColor"/><circle cx="36" cy="32.6" r="1.9" fill="currentColor"/><circle cx="46" cy="24.2" r="1.9" fill="currentColor"/><circle cx="56" cy="14.4" r="1.9" fill="currentColor"/><circle cx="66" cy="8.8" r="3" fill="currentColor"/></svg></td><td><strong>Re-size.</strong> The mid-point camp — adjust deliberately, almost always smaller or better-anchored. The most important week.</td></tr>
+      <tr><td>W4 · Deepen<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,10.2 16,17.2 26,11.6 36,21.4 46,17.2 56,29.8 66,25.6" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="10.2" r="1.9" fill="currentColor"/><circle cx="16" cy="17.2" r="1.9" fill="currentColor"/><circle cx="26" cy="11.6" r="1.9" fill="currentColor"/><circle cx="36" cy="21.4" r="1.9" fill="currentColor"/><circle cx="46" cy="17.2" r="1.9" fill="currentColor"/><circle cx="56" cy="29.8" r="1.9" fill="currentColor"/><circle cx="66" cy="25.6" r="3" fill="currentColor"/></svg></td><td><strong>Let it grow.</strong> The floor stays tiny, but on good days allow it to expand on its own. Capacity, never obligation.</td></tr>
+      <tr><td>W5 · Identity<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,31.2 16,17.2 26,9.4 36,14.4 46,9.4 56,17.2 66,31.2" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="31.2" r="1.9" fill="currentColor"/><circle cx="16" cy="17.2" r="1.9" fill="currentColor"/><circle cx="26" cy="9.4" r="1.9" fill="currentColor"/><circle cx="36" cy="14.4" r="1.9" fill="currentColor"/><circle cx="46" cy="9.4" r="1.9" fill="currentColor"/><circle cx="56" cy="17.2" r="1.9" fill="currentColor"/><circle cx="66" cy="31.2" r="3" fill="currentColor"/></svg></td><td><strong>Become.</strong> Watch the language shift from "I'm doing this" to "I'm someone who does this." That sentence is the real cargo.</td></tr>
+      <tr><td>W6 · Summit<svg class="fig" viewBox="0 0 72 40" fill="none" aria-hidden="true"><polyline points="6,32.6 16,29.8 26,22.8 36,24.2 46,17.2 56,14.4 66,6.6" stroke="currentColor" stroke-opacity=".55"/><circle cx="6" cy="32.6" r="1.9" fill="currentColor"/><circle cx="16" cy="29.8" r="1.9" fill="currentColor"/><circle cx="26" cy="22.8" r="1.9" fill="currentColor"/><circle cx="36" cy="24.2" r="1.9" fill="currentColor"/><circle cx="46" cy="17.2" r="1.9" fill="currentColor"/><circle cx="56" cy="14.4" r="1.9" fill="currentColor"/><circle cx="66" cy="6.6" r="3" fill="currentColor"/></svg></td><td><strong>Harvest.</strong> Name what installed. Keep, grow, or retire it — and choose the one behaviour for the next Odyssey.</td></tr>
     </table>
   </section>
 
@@ -413,7 +427,7 @@
       <li>Set the start date — Day 1, the coming Monday.</li>
       <li>Day 1: do the tiny version, mark it, write your line, tell your buddy. <strong>Your Odyssey has begun.</strong></li>
     </ol>
-    <p class="muted">The Odyssey begins the moment you mark the first square.</p>
+    <p class="muted">The Odyssey begins the moment you light the first star.</p>
   </section>
 
   <!-- ───────────────── APPENDIX ───────────────── -->
@@ -451,6 +465,7 @@
   </section>
 
   <footer>
+    <svg width="16" height="16" viewBox="-7 -7 14 14" aria-hidden="true"><path fill="currentColor" d="M0 -7 1.2 -1.2 7 0 1.2 1.2 0 7 -1.2 1.2 -7 0 -1.2 -1.2Z"/></svg>
     Sol Odyssey · you practise it into being · One behaviour · 42 days · witnessed
   </footer>
 

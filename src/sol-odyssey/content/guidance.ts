@@ -75,8 +75,8 @@ export const GUIDANCE = {
 
   // ── Tracker ──────────────────────────────────────────────────────────────────────────────
   trackerLegend: {
-    summary: 'Reading the grid',
-    body: 'Filled = a done day. Open = a miss — no crosses, no guilt. Tap any day that has already happened to read, edit, or back-fill it (handy when you did the thing but forgot to log — it’s marked logged-late, kept honest). A small check on a cell marks a day you sent to your buddy. At a glance, the groove forms — and seeing it form is the whole point of the grid.',
+    summary: 'Reading the chart',
+    body: 'A star is a day you did it. An open ring is a day that passed without it — no crosses, no guilt. Each row is a week, and each week has its own figure. Tap any day that has already happened to read, edit, or back-fill it (handy when you did the thing but forgot to log — it’s marked logged-late, kept honest). A second, smaller star beside a day means you told your buddy. Night by night the line joins up — and seeing it join is the whole point of the chart.',
   },
   flexibleStreak: {
     summary: 'About the streak',

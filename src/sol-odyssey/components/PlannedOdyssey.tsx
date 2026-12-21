@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CalendarClock, Loader2, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from './Button'
+import { Entry, Ledger, PageHead, Part } from './Page'
 import { Modal } from './Modal'
 import { SupportingNote } from './SupportingNote'
 import { BuddyEmailButton } from './BuddyEmailButton'
@@ -13,15 +14,16 @@ import {
 } from '../lib/usePlanningOdyssey'
 import { useNextOdysseyNumber } from '../lib/useNextOdysseyNumber'
 import { parseDraftToCharter } from '../lib/charter'
+import { longDate } from '../lib/dates'
 import type { OdysseyDetail } from '../lib/notion'
 
 /** How a draft's start date reads, and whether it's ready to begin now. */
 function startState(draft: OdysseyDetail): { label: string; ready: boolean } {
   if (!draft.startDate) return { label: 'No start date set yet', ready: true }
   const day = computeDayIndex(draft.startDate)
-  if (day >= 1) return { label: `Start date reached · ${draft.startDate}`, ready: true }
+  if (day >= 1) return { label: `Start date reached · ${longDate(draft.startDate)}`, ready: true }
   const days = 1 - day
-  return { label: `Starts ${draft.startDate} · in ${days} day${days === 1 ? '' : 's'}`, ready: false }
+  return { label: `${longDate(draft.startDate)} · in ${days} day${days === 1 ? '' : 's'}`, ready: false }
 }
 
 /** Full card for the "a draft is prepared and nothing is Active" state — the planned Odyssey is
@@ -47,28 +49,23 @@ export function PlannedOdysseyCard({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-accent">
-          <CalendarClock size={14} aria-hidden />
-          Planned · not yet begun
-        </span>
-        <h2 className="font-display text-2xl">
-          {nextNumber ? `Odyssey ${nextNumber} — ${draft.title || 'Planned Odyssey'}` : draft.title || 'Planned Odyssey'}
-        </h2>
-        {draft.identity && (
-          <p className="font-display text-lg text-text-secondary">{identitySentence(draft.identity)}</p>
-        )}
-      </header>
+    <div className="so-page">
+      <div>
+        <PageHead
+          label="Planned · not yet begun"
+          title={nextNumber ? `Odyssey ${nextNumber} — ${draft.title || 'Planned Odyssey'}` : draft.title || 'Planned Odyssey'}
+        />
+        {draft.identity && <p className="so-identity">{identitySentence(draft.identity)}</p>}
+      </div>
 
-      <dl className="grid gap-3">
-        <Readout label="Tiny version" value={draft.tinyVersion} />
-        <Readout label="Anchor" value={draft.anchor} />
-        <Readout label="Daily success" value={draft.dailySuccess} />
-        <Readout label="Departure" value={label} />
-      </dl>
+      <Ledger>
+        <Entry label="Tiny version" value={draft.tinyVersion} />
+        <Entry label="Anchor" value={draft.anchor} />
+        <Entry label="Daily success" value={draft.dailySuccess} />
+        <Entry label="Departure" value={label} />
+      </Ledger>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="so-row">
         <Button onClick={begin} disabled={activate.isPending}>
           {activate.isPending ? (
             <Loader2 size={18} className="animate-spin" aria-hidden />
@@ -85,19 +82,19 @@ export function PlannedOdysseyCard({
       </div>
 
       {!ready && (
-        <p className="font-sans text-sm text-text-secondary">
+        <p className="so-note">
           You can begin before the start date — the daily loop will simply count down to Day 1.
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="so-row">
         <BuddyEmailButton email={kickoffBuddyMail(settings.buddyName, settings.userName, draft)} navigate={navigate} />
       </div>
 
       <SupportingNote note="plannedOdyssey" />
 
       {activate.isError && (
-        <p role="alert" className="font-sans text-sm text-caution">
+        <p role="alert" className="so-alert">
           {activate.error.message}
         </p>
       )}
@@ -117,25 +114,17 @@ export function PlannedOdysseyStrip({
   const history = useNextOdysseyNumber()
   const nextNumber = history.data?.nextNumber
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-tertiary bg-background-secondary p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-text-secondary">
-          <CalendarClock size={14} aria-hidden />
-          {nextNumber ? `Odyssey ${nextNumber} · lined up for next` : 'Lined up for next'}
-        </span>
-        <p className="font-sans text-text-primary">{draft.title || 'A planned Odyssey'}</p>
-        <p className="font-sans text-sm text-text-secondary">
-          You can begin it once you harvest your current Odyssey.
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
+    <Part title="Next on the horizon" aside={nextNumber ? `Odyssey ${nextNumber}` : undefined}>
+      <p className="so-bearing">{draft.title || 'A planned Odyssey'}</p>
+      <p className="so-note mt-2">You can begin it once you harvest your current Odyssey.</p>
+      <div className="so-row mt-4">
         <Button variant="secondary" onClick={() => navigate('/charter')}>
           <Pencil size={18} aria-hidden />
           Continue editing
         </Button>
         <DiscardButton draftId={draft.id} />
       </div>
-    </div>
+    </Part>
   )
 }
 
@@ -150,11 +139,11 @@ function DiscardButton({ draftId }: { draftId: string }) {
         Discard
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Discard this planned Odyssey?">
-        <p className="font-sans text-sm text-text-secondary">
+        <p className="so-note">
           The draft moves to your Notion Trash (recoverable for 30 days). Nothing else is affected.
         </p>
         {discard.isError && (
-          <p role="alert" className="mt-3 font-sans text-sm text-caution">
+          <p role="alert" className="so-alert mt-3">
             {discard.error.message}
           </p>
         )}
@@ -172,15 +161,5 @@ function DiscardButton({ draftId }: { draftId: string }) {
         </div>
       </Modal>
     </>
-  )
-}
-
-function Readout({ label, value }: { label: string; value: string }) {
-  if (!value) return null
-  return (
-    <div className="flex flex-col gap-0.5 rounded-md border border-tertiary bg-background-secondary p-4">
-      <dt className="font-mono text-xs uppercase tracking-wide text-text-secondary">{label}</dt>
-      <dd className="font-sans text-text-primary">{value}</dd>
-    </div>
   )
 }

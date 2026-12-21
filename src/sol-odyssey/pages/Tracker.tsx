@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Save } from 'lucide-react'
+import { Loader2, Save } from 'lucide-react'
 import { Notice } from '../components/Notice'
 import { SupportingNote } from '../components/SupportingNote'
 import { Sparkline } from '../components/Sparkline'
@@ -21,18 +21,15 @@ import {
   shouldWarnDontSkipTwice,
   EMPTY_CHECKIN,
   type CheckinDraft,
-  type CheckinRecord,
 } from '../lib/checkins'
-import { cn } from '../lib/cn'
+import { shortDate, longDate } from '../lib/dates'
+import { Callout, Loading, PageHead, Part } from '../components/Page'
+import { ChartKey, StarChart } from '../components/StarChart'
+import { Sky } from '../components/Sky'
+import { Star } from '../components/Star'
 
-type CellState = 'done' | 'miss' | 'today' | 'future'
-
-interface CellInfo {
-  state: CellState
-  rec?: CheckinRecord
-  hasEntry: boolean
-  editable: boolean
-}
+/** How many log entries show before you ask for the rest. */
+const LOG_FIRST = 7
 
 export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings } = useSettings()
@@ -42,6 +39,7 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
   const reflections = useReflections(odyssey?.id)
   const upsert = useUpsertCheckin(odyssey?.id)
   const [openDay, setOpenDay] = useState<number | null>(null)
+  const [wholeLog, setWholeLog] = useState(false)
   const [form, setForm] = useState<CheckinDraft>(EMPTY_CHECKIN)
 
   // Seed the editor when a day is opened. Declared here — before the early
@@ -65,14 +63,13 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
   if (!isConfigured(settings)) {
     return <Notice title="Connect Notion first" body="Add your token and database links in Settings." actionLabel="Open Settings" onAction={() => navigate('/settings')} />
   }
-  if (active.isPending) return <p className="font-sans text-text-secondary">Loading…</p>
+  if (active.isPending) return <Loading />
   if (!odyssey || !odyssey.startDate) {
     return <Notice title="No Odyssey under way" body="Start one to see its tracker." actionLabel="Start an Odyssey" onAction={() => navigate('/charter')} />
   }
 
   const start = odyssey.startDate
   const records = checkins.data ?? []
-  const recordByDate = new Map(records.map((r) => [r.date, r]))
   const cycle = cycleState(start)
   const today = todayISO()
 
@@ -84,27 +81,8 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
     .filter((r) => r.temperature >= 1)
     .map((r) => ({ week: r.weekIndex, temperature: r.temperature }))
 
-  // Days that have already happened (day 1 … today) can be opened to view, edit, or back-fill.
-  const lastOccurredDay = cycle.dayIndex >= 1 ? Math.min(cycle.dayIndex, CYCLE_DAYS) : 0
-
-  function cellInfo(dayIndex: number): CellInfo {
-    const date = isoAddDays(start, dayIndex - 1)
-    const rec = recordByDate.get(date)
-    let state: CellState
-    if (rec?.done) state = 'done'
-    else if (dayIndex === cycle.dayIndex) state = 'today'
-    else if (dayIndex < cycle.dayIndex) state = 'miss'
-    else state = 'future'
-    return {
-      state,
-      rec,
-      hasEntry: Boolean(rec && (rec.oneLine.trim() || rec.friction.trim())),
-      editable: dayIndex <= lastOccurredDay,
-    }
-  }
-
   const openDate = openDay != null ? isoAddDays(start, openDay - 1) : ''
-  const openRec = openDay != null ? recordByDate.get(openDate) : undefined
+  const openRec = openDay != null ? records.find((r) => r.date === openDate) : undefined
 
   function saveDay() {
     if (openDay == null || !odyssey) return
@@ -123,78 +101,90 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
     )
   }
 
-  const columnLabels = Array.from({ length: 7 }, (_, i) =>
-    new Date(`${isoAddDays(start, i)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' }),
-  )
+  const label =
+    cycle.phase === 'before'
+      ? `Starts in ${cycle.daysUntilStart} day${cycle.daysUntilStart === 1 ? '' : 's'}`
+      : cycle.phase === 'after'
+        ? '42 days complete'
+        : toSummit === 0
+          ? 'Day 42 · the summit'
+          : `${toSummit} day${toSummit === 1 ? '' : 's'} to the summit`
+  const written = [...records].reverse().filter((r) => r.oneLine.trim() || r.friction.trim())
+  const shown = wholeLog ? written : written.slice(0, LOG_FIRST)
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <span className="font-mono text-xs uppercase tracking-wide text-accent">
-          {cycle.phase === 'before'
-            ? `Starts in ${cycle.daysUntilStart} day${cycle.daysUntilStart === 1 ? '' : 's'}`
-            : cycle.phase === 'after'
-              ? '42 days complete'
-              : `${toSummit} day${toSummit === 1 ? '' : 's'} to the summit`}
-        </span>
-        <h2 className="font-display text-2xl">Tracker</h2>
-      </header>
+    <div className="so-page">
+      <PageHead label={label} title="Tracker" />
 
-      <div className="flex gap-3">
-        <Stat label="Current streak" value={current} />
-        <Stat label="Best streak" value={best} />
-      </div>
+      <Sky bare>
+        <StarChart startISO={start} records={records} todayIndex={cycle.dayIndex} onOpen={setOpenDay} />
+        <ChartKey />
+      </Sky>
 
       {warn && (
-        <div role="status" className="rounded-md border border-caution/40 bg-background-secondary p-4">
-          <p className="font-sans text-sm text-text-primary">
-            Yesterday slipped — no harm done. The one rule of the grid is simple: never skip two days
-            running. A small step today keeps the groove.
-          </p>
-        </div>
+        <Callout tone="caution" role="status">
+          Yesterday slipped — no harm done. The one rule of the chart is simple: never skip two days
+          running. A small step today keeps the groove.
+        </Callout>
       )}
 
-      <div className="rounded-lg border border-tertiary bg-background-secondary p-5">
-        <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-1.5">
-          <span />
-          {columnLabels.map((l, i) => (
-            <span key={i} className="text-center font-mono text-xs text-text-secondary">
-              {l}
-            </span>
-          ))}
-          {Array.from({ length: 6 }, (_, w) => (
-            <Week key={w} week={w + 1} cellInfo={cellInfo} onOpen={setOpenDay} />
-          ))}
-        </div>
+      <div className="so-figures">
+        <Streak label="Current streak" value={current} />
+        <Streak label="Best streak" value={best} />
+      </div>
+
+      <div>
+        <SupportingNote note="trackerLegend" />
+        <SupportingNote note="flexibleStreak" />
+        <SupportingNote note="selfCompassion" />
       </div>
 
       {temps.length > 0 && (
-        <div className="rounded-lg border border-tertiary bg-background-secondary p-5">
-          <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">
-            Temperature · how installed it feels
-          </p>
-          <div className="mt-3">
-            {temps.length === 1 ? (
-              <p className="font-sans text-text-primary">
-                Week {temps[0].week} · <span className="font-mono">{temps[0].temperature}/10</span>{' '}
-                <span className="text-sm text-text-secondary">— the trend line appears from week 2.</span>
-              </p>
-            ) : (
-              <Sparkline points={temps} />
-            )}
-          </div>
-        </div>
+        <Part title="Temperature" aside="how installed it feels">
+          {temps.length === 1 ? (
+            <p className="so-say">
+              Week {temps[0].week}: {temps[0].temperature} out of 10.{' '}
+              <span className="text-text-secondary">The line appears from week 2.</span>
+            </p>
+          ) : (
+            <Sparkline points={temps} />
+          )}
+        </Part>
       )}
 
-      <SupportingNote note="trackerLegend" />
-      <SupportingNote note="flexibleStreak" />
-      <SupportingNote note="selfCompassion" />
+      {written.length > 0 && (
+        <Part title="The log so far">
+          <ol className="so-log">
+            {shown.map((r) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => setOpenDay(r.dayIndex)}>
+                  <span className="so-log-mark">
+                    {r.done ? <Star size={13} /> : <span className="so-log-ring" />}
+                    <span className="sr-only">{r.done ? 'Done' : 'Not done'}</span>
+                  </span>
+                  <span className="so-label">
+                    Day {r.dayIndex} · {shortDate(r.date)}
+                    {r.loggedLate ? ' · logged late' : ''}
+                  </span>
+                  <span className="so-log-line">{r.oneLine || r.friction}</span>
+                  {r.oneLine && r.friction && <span className="so-log-friction">Friction: {r.friction}</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {written.length > LOG_FIRST && (
+            <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => setWholeLog((v) => !v)}>
+              {wholeLog ? 'Show the latest only' : `Read all ${written.length} days`}
+            </Button>
+          )}
+        </Part>
+      )}
 
       <Modal open={openDay != null} onClose={() => setOpenDay(null)} title={`Day ${openDay ?? ''}`}>
-        <div className="flex flex-col gap-4">
+        <div className="so-stack">
           {openDate && openDate !== today && (
-            <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">
-              {openDate} · catching up on a past day{openRec?.loggedLate ? ' · logged late' : ''}
+            <p className="so-label">
+              {longDate(openDate)} · catching up on a past day{openRec?.loggedLate ? ' · logged late' : ''}
             </p>
           )}
           <Switch
@@ -221,7 +211,7 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
             checked={form.sentToBuddy}
             onCheckedChange={(v) => setForm((f) => ({ ...f, sentToBuddy: v }))}
           />
-          {upsert.isError && <p role="alert" className="font-sans text-sm text-caution">{upsert.error.message}</p>}
+          {upsert.isError && <p role="alert" className="so-alert">{upsert.error.message}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpenDay(null)} disabled={upsert.isPending}>
               Cancel
@@ -237,59 +227,13 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
   )
 }
 
-function Week({
-  week,
-  cellInfo,
-  onOpen,
-}: {
-  week: number
-  cellInfo: (day: number) => CellInfo
-  onOpen: (day: number) => void
-}) {
+function Streak({ label, value }: { label: string; value: number }) {
   return (
-    <>
-      <span className="flex items-center font-mono text-xs text-text-secondary">W{week}</span>
-      {Array.from({ length: 7 }, (_, d) => {
-        const dayIndex = (week - 1) * 7 + d + 1
-        const { state, rec, editable } = cellInfo(dayIndex)
-        const classes = cn(
-          'relative aspect-square rounded-md border transition-colors duration-fast',
-          state === 'done' && 'border-accent bg-accent',
-          state === 'miss' && 'border-secondary bg-background-primary',
-          state === 'today' && 'border-accent bg-accent-soft ring-1 ring-accent',
-          state === 'future' && 'border-tertiary bg-background-tertiary/40',
-          editable && 'cursor-pointer hover:opacity-80 focus-visible:outline-none',
-        )
-        const sentMark = rec?.sentToBuddy ? (
-          <Check
-            size={11}
-            aria-hidden
-            className={cn(
-              'absolute bottom-0 right-0.5',
-              state === 'done' ? 'text-accent-contrast' : 'text-accent',
-            )}
-          />
-        ) : null
-
-        return editable ? (
-          <button key={d} type="button" title={`Day ${dayIndex} — view or edit`} onClick={() => onOpen(dayIndex)} className={classes}>
-            {sentMark}
-          </button>
-        ) : (
-          <span key={d} title={`Day ${dayIndex}`} className={classes}>
-            {sentMark}
-          </span>
-        )
-      })}
-    </>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-1 flex-col gap-0.5 rounded-md border border-tertiary bg-background-secondary p-4">
-      <span className="font-display text-2xl text-text-primary">{value}</span>
-      <span className="font-mono text-xs uppercase tracking-wide text-text-secondary">{label}</span>
+    <div>
+      <b>
+        {value} <small>{value === 1 ? 'day' : 'days'}</small>
+      </b>
+      <span className="so-label">{label}</span>
     </div>
   )
 }

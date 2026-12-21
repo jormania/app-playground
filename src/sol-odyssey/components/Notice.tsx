@@ -1,7 +1,8 @@
-import { Button } from './Button'
+import { Sky } from './Sky'
+import { WeekFigure } from './WeekFigure'
 
-/** A calm full-width message card with an optional action — used for empty / not-connected /
- *  error states across the home screens. */
+/** A whole page with one thing to say — empty, not connected, or an error — under the sky, with an
+ *  optional way on. */
 export function Notice({
   title,
   body,
@@ -17,14 +18,17 @@ export function Notice({
   titleAs?: 'h2' | 'h3'
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-      <TitleTag className="font-display text-2xl">{title}</TitleTag>
-      <p className="max-w-prose font-sans text-text-secondary">{body}</p>
-      {actionLabel && onAction && (
-        <div>
-          <Button onClick={onAction}>{actionLabel}</Button>
-        </div>
-      )}
-    </div>
+    <Sky>
+      <div className="so-empty">
+        <WeekFigure week={1} />
+        <TitleTag>{title}</TitleTag>
+        <p>{body}</p>
+        {actionLabel && onAction && (
+          <button type="button" onClick={onAction} className="so-sky-action">
+            {actionLabel}
+          </button>
+        )}
+      </div>
+    </Sky>
   )
 }

@@ -67,7 +67,7 @@ src/sol-odyssey/
   lib/richText.ts                ← every rich_text write; chunks at Notion's 2000-char element cap
   lib/cn.ts                      ← clsx + tailwind-merge helper
   components/{Button,Field}.tsx  ← token-styled primitives
-  styles/{tokens,fonts,index}.css
+  styles/{tokens,fonts,chart,index}.css
   *.test.ts                      ← Vitest (node env)
 ```
 

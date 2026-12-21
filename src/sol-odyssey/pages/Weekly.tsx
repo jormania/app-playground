@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Lock, MessageCircleHeart, Save, Sun } from 'lucide-react'
+import { Check, ChevronRight, Loader2, Lock, Save, Sun } from 'lucide-react'
 import { ActionPrompt } from '../components/ActionPrompt'
 import { Button } from '../components/Button'
-import { Field } from '../components/Field'
 import { Textarea } from '../components/Textarea'
-import { Select } from '../components/Select'
 import { Switch } from '../components/Switch'
 import { Notice } from '../components/Notice'
 import { SupportingNote } from '../components/SupportingNote'
-import { cn } from '../lib/cn'
+import { Choices, Loading, PageHead, Part } from '../components/Page'
+import { Leg } from '../components/Leg'
+import { WeekFigure } from '../components/WeekFigure'
 import { useSettings } from '../lib/settingsContext'
 import { isConfigured, companionActive } from '../lib/settings'
-import { CompanionPanel } from '../components/CompanionPanel'
+import { CompanionHint, CompanionPanel } from '../components/CompanionPanel'
 import { BuddyEmailButton } from '../components/BuddyEmailButton'
 import { buildWeeklyCompanionPrompt } from '../lib/companion'
 import { weeklyBuddyMail } from '../lib/buddyMail'
 import { useActiveOdysseys, useUpdateTinyVersion } from '../lib/useActiveOdysseys'
 import { useCheckins } from '../lib/useCheckins'
 import { useReflections, useUpsertReflection } from '../lib/useReflections'
-import { cycleState } from '../lib/checkins'
+import { cycleState, weekIndexFromDay } from '../lib/checkins'
 import { todayISO } from '../lib/charter'
 import { isNetworkError } from '../lib/sync'
 import {
@@ -31,9 +31,12 @@ import {
   reflectableWeeks,
   reflectionErrors,
   weekStatus,
-  type Fit,
   type ReflectionDraft,
 } from '../lib/reflections'
+
+const DAYS = Array.from({ length: 8 }, (_, n) => ({ value: n, label: String(n) }))
+const TEMPERATURES = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))
+const FITS = FIT_OPTIONS.map((f) => ({ value: f, label: f }))
 
 export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings } = useSettings()
@@ -88,12 +91,15 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
   if (!isConfigured(settings)) {
     return <Notice title="Connect Notion first" body="Add your token and database links in Settings." actionLabel="Open Settings" onAction={() => navigate('/settings')} />
   }
-  if (active.isPending) return <p className="font-sans text-text-secondary">Loading…</p>
+  if (active.isPending) return <Loading />
   if (!odyssey) {
     return <Notice title="No Odyssey under way" body="Start one to begin its weekly reflections." actionLabel="Start an Odyssey" onAction={() => navigate('/charter')} />
   }
 
   const errors = reflectionErrors(form)
+  const weekLines = (checkins.data ?? []).filter(
+    (r) => selectedWeek != null && weekIndexFromDay(r.dayIndex) === selectedWeek && (r.oneLine.trim() || r.friction.trim()),
+  )
   const selectedStatus = selectedWeek != null ? weekStatus(selectedWeek, dayIndex, Boolean(recordFor(selectedWeek))) : 'locked'
   const editable = selectedStatus !== 'locked'
   // Cross-prompt: while reflecting, nudge to log today if the daily check-in is still pending.
@@ -117,11 +123,8 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <span className="font-mono text-xs uppercase tracking-wide text-accent">Weekly reflection · the five questions</span>
-        <h2 className="font-display text-2xl">Read the week. Change one thing.</h2>
-      </header>
+    <div className="so-page">
+      <PageHead label="Weekly reflection · the five questions" title="Read the week. Change one thing." />
 
       {cycleActive && !todayLogged && (
         <ActionPrompt icon={Sun} cta="Log today" onAction={() => navigate('/')}>
@@ -129,28 +132,27 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
         </ActionPrompt>
       )}
 
-      {/* Week rail */}
-      <div className="flex flex-wrap gap-2">
+      {/* The six weeks, each by its figure */}
+      <div className="so-weeks" role="group" aria-label="Week">
         {Array.from({ length: WEEKS }, (_, i) => {
           const week = i + 1
           const status = weekStatus(week, dayIndex, Boolean(recordFor(week)))
-          const isSelected = week === selectedWeek
           return (
             <button
               key={week}
+              type="button"
               disabled={status === 'locked'}
+              aria-pressed={week === selectedWeek}
+              aria-label={`Week ${week}, ${status === 'done' ? 'reflected' : status === 'due' ? 'ready to reflect on' : 'not finished yet'}`}
+              data-status={status}
               onClick={() => setSelectedWeek(week)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-pill border px-3 py-1.5 font-sans text-sm transition-colors duration-fast',
-                status === 'locked' && 'cursor-not-allowed border-tertiary text-text-secondary/60',
-                status === 'due' && !isSelected && 'border-secondary text-text-primary hover:bg-background-secondary',
-                status === 'done' && !isSelected && 'border-secondary text-text-secondary hover:bg-background-secondary',
-                isSelected && 'border-accent bg-accent-soft text-accent',
-              )}
             >
-              {status === 'locked' && <Lock size={13} aria-hidden />}
-              {status === 'done' && <Check size={13} aria-hidden />}
-              Week {week}
+              <WeekFigure week={week} />
+              <span>
+                {status === 'locked' && <Lock size={11} aria-hidden />}
+                {status === 'done' && <Check size={13} aria-hidden />}
+                {week}
+              </span>
             </button>
           )
         })}
@@ -169,23 +171,43 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
       )}
 
       {editable && selectedWeek != null && (
-        <section className="flex flex-col gap-5">
+        <section className="so-page">
+          <Leg week={selectedWeek} />
+          {weekLines.length > 0 && (
+            <details className="so-why">
+              <summary>
+                <ChevronRight size={14} aria-hidden />
+                What you wrote that week
+              </summary>
+              <ol className="so-log mt-1">
+                {weekLines.map((r) => (
+                  <li key={r.id} className="py-3">
+                    <span className="so-label block">
+                      Day {r.dayIndex} · {r.done ? 'done' : 'not done'}
+                    </span>
+                    <span className="so-log-line block">{r.oneLine || '—'}</span>
+                    {r.friction && <span className="so-log-friction block">Friction: {r.friction}</span>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
           {recordFor(selectedWeek) && (
-            <p className="font-sans text-sm text-text-secondary">
+            <p className="so-note">
               You’ve reflected on week {selectedWeek} — edits update it.
             </p>
           )}
 
           <Question n={1} title="The data" imperative="Count, don’t judge.">
-            <Field
-              label="How many of the seven days did the tiny version happen?"
-              type="number"
-              min={0}
-              max={7}
-              value={String(form.daysDone)}
-              onChange={(e) => setForm((f) => ({ ...f, daysDone: clampInt(e.target.value, 0, 7) }))}
+            <p className="so-ask">How many of the seven days did the tiny version happen?</p>
+            <Choices
+              even
+              label="Days the tiny version happened"
+              options={DAYS}
+              value={form.daysDone}
+              onChange={(n) => setForm((f) => ({ ...f, daysDone: n }))}
             />
-            {errors.daysDone && <p className="font-sans text-sm text-caution">{errors.daysDone}</p>}
+            {errors.daysDone && <p className="so-alert">{errors.daysDone}</p>}
           </Question>
 
           <Question n={2} title="The break points" imperative="Find the pattern beneath the miss.">
@@ -197,18 +219,18 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
               value={form.breakPoints}
               onChange={(e) => setForm((f) => ({ ...f, breakPoints: e.target.value }))}
             />
-            {errors.breakPoints && <p className="font-sans text-sm text-caution">{errors.breakPoints}</p>}
+            {errors.breakPoints && <p className="so-alert">{errors.breakPoints}</p>}
           </Question>
 
           <Question n={3} title="The fit" imperative="Size is a dial, not a failure.">
-            <Select
-              label="Was the behaviour…"
-              placeholder="Choose…"
-              value={form.fit}
-              options={FIT_OPTIONS.map((f) => ({ value: f, label: f }))}
-              onChange={(e) => setForm((fm) => ({ ...fm, fit: e.target.value as Fit | '' }))}
+            <p className="so-ask">Was the behaviour…</p>
+            <Choices
+              label="Was the behaviour too big, too vague or about right"
+              options={FITS}
+              value={form.fit || null}
+              onChange={(fit) => setForm((fm) => ({ ...fm, fit }))}
             />
-            {errors.fit && <p className="font-sans text-sm text-caution">{errors.fit}</p>}
+            {errors.fit && <p className="so-alert">{errors.fit}</p>}
           </Question>
 
           <Question n={4} title="The adjustment" imperative="One lever only.">
@@ -219,11 +241,11 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
               value={form.oneAdjustment}
               onChange={(e) => setForm((f) => ({ ...f, oneAdjustment: e.target.value }))}
             />
-            {errors.oneAdjustment && <p className="font-sans text-sm text-caution">{errors.oneAdjustment}</p>}
-            <div className="mt-2"><SupportingNote note="oneLever" /></div>
+            {errors.oneAdjustment && <p className="so-alert">{errors.oneAdjustment}</p>}
+            <SupportingNote note="oneLever" />
 
             {/* Make the adjustment real: optionally update the tiny version the daily loop shows. */}
-            <div className="mt-3 flex flex-col gap-3 rounded-md border border-dashed border-tertiary bg-background-secondary p-4">
+            <div className="so-stack mt-1">
               <Switch
                 label="Make this my new tiny version"
                 description="Update what the daily loop reminds you to do, from now on."
@@ -243,24 +265,30 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
           </Question>
 
           <Question n={5} title="The temperature" imperative="Track the shift toward automatic.">
-            <p className="font-sans text-sm text-text-secondary">How installed does this feel? (1–10)</p>
-            <TemperatureScale value={form.temperature} onChange={(t) => setForm((f) => ({ ...f, temperature: t }))} />
-            {errors.temperature && <p className="font-sans text-sm text-caution">{errors.temperature}</p>}
-            <div className="mt-2"><SupportingNote note="temperature" /></div>
+            <p className="so-ask">How installed does this feel?</p>
+            <Choices
+              even
+              label="How installed it feels, 1 to 10"
+              options={TEMPERATURES}
+              value={form.temperature || null}
+              onChange={(t) => setForm((f) => ({ ...f, temperature: t }))}
+            />
+            <p className="so-ends" aria-hidden>
+              <span>All effort</span>
+              <span>Automatic</span>
+            </p>
+            {errors.temperature && <p className="so-alert">{errors.temperature}</p>}
+            <SupportingNote note="temperature" />
           </Question>
 
-          <section className="flex flex-col gap-2 rounded-lg border border-dashed border-tertiary bg-background-secondary p-5">
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-xs uppercase tracking-wide text-text-secondary">Optional</span>
-              <h3 className="font-display text-lg">Riskiest moment next week</h3>
-            </div>
+          <Part title="The risk ahead" aside="optional">
             <Textarea
               label="Name the riskiest moment next week + your coping plan"
               rows={2}
               value={form.riskPlan}
               onChange={(e) => setForm((f) => ({ ...f, riskPlan: e.target.value }))}
             />
-          </section>
+          </Part>
 
           <Switch
             label="Reflected with my buddy"
@@ -268,7 +296,7 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
             checked={form.buddyReflected}
             onCheckedChange={(v) => setForm((f) => ({ ...f, buddyReflected: v }))}
           />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="so-row">
             <BuddyEmailButton
               email={weeklyBuddyMail(
                 settings.buddyName,
@@ -290,28 +318,25 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
             (form.oneAdjustment.trim() || form.breakPoints.trim() ? (
               <CompanionPanel prompt={buildWeeklyCompanionPrompt(odyssey, form, selectedWeek)} />
             ) : (
-              <p className="flex items-center gap-2 rounded-md border border-accent/20 bg-accent-soft px-4 py-3 font-sans text-sm text-text-secondary">
-                <MessageCircleHeart size={16} className="shrink-0 text-accent" aria-hidden />
-                Answer the questions above, then your companion can reflect on your week here.
-              </p>
+              <CompanionHint>Answer the questions above, then your companion can reflect on your week here.</CompanionHint>
             ))}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="so-row">
             <Button onClick={save} disabled={!canSubmit(form) || upsert.isPending}>
               {upsert.isPending ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Save size={18} aria-hidden />}
               {recordFor(selectedWeek) ? 'Update week ' + selectedWeek : 'Save week ' + selectedWeek}
             </Button>
             {upsert.isSuccess && !upsert.isPending && (
-              <span className="font-sans text-sm text-text-secondary">
+              <span className="so-note" role="status">
                 {upsert.data?.queued ? 'Saved · will sync' : 'Saved.'}
                 {updateTiny.isSuccess ? ' Tiny version updated.' : ''}
               </span>
             )}
           </div>
 
-          {upsert.isError && <p role="alert" className="font-sans text-sm text-caution">{upsert.error.message}</p>}
+          {upsert.isError && <p role="alert" className="so-alert">{upsert.error.message}</p>}
           {updateTiny.isError && (
-            <p role="alert" className="font-sans text-sm text-caution">
+            <p role="alert" className="so-alert">
               Couldn’t update the tiny version: {updateTiny.error.message}
               {isNetworkError(updateTiny.error)
                 ? ' Unlike the reflection itself, this doesn’t queue for later — re-apply it once you’re back online.'
@@ -326,44 +351,9 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
 
 function Question({ n, title, imperative, children }: { n: number; title: string; imperative: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-tertiary bg-background-secondary p-5">
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-lg text-accent">{n}</span>
-        <h3 className="font-display text-lg">{title}</h3>
-      </div>
-      <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">{imperative}</p>
-      <div className="mt-1 flex flex-col gap-1">{children}</div>
-    </section>
+    <Part n={n} title={title}>
+      <p className="so-imperative">{imperative}</p>
+      <div className="so-stack-tight">{children}</div>
+    </Part>
   )
-}
-
-function TemperatureScale({ value, onChange }: { value: number; onChange: (t: number) => void }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {Array.from({ length: 10 }, (_, i) => {
-        const t = i + 1
-        const on = value === t
-        return (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(t)}
-            className={cn(
-              'h-9 w-9 rounded-md border font-mono text-sm transition-colors duration-fast',
-              on ? 'border-accent bg-accent text-accent-contrast' : 'border-secondary text-text-primary hover:bg-background-tertiary',
-            )}
-          >
-            {t}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function clampInt(raw: string, min: number, max: number): number {
-  const n = Math.round(Number(raw))
-  if (!Number.isFinite(n)) return min
-  return Math.min(max, Math.max(min, n))
 }

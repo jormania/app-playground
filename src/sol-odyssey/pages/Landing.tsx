@@ -1,30 +1,38 @@
-import { Compass, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '../components/Button'
+import { Legs } from '../components/Leg'
+import { Logo } from '../components/Logo'
+import { Part } from '../components/Page'
+import { Sky } from '../components/Sky'
 
 // The intro screen shown to a genuine first-timer (and again after the databases are emptied for
 // a fresh start). Generic, attribution-free language only — see CLAUDE.md.
 export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col items-start gap-3">
-        <Compass size={40} className="text-accent" aria-hidden />
-        <h2 className="font-display text-2xl">Run your own Odyssey</h2>
-        <p className="max-w-prose font-sans text-text-secondary">
-          An Odyssey is six weeks spent installing <strong>one</strong> small behaviour by practising
-          it daily — in the smallest honest version — witnessed by one other person. You don’t study
-          change; you practise it into being.
-        </p>
-        <p className="max-w-prose font-sans text-text-secondary">
-          Transformation isn’t an act of information or motivation. It’s the residue of what you do,
-          quietly, on ordinary days. So this app holds the structure — the charter, the daily loop,
-          the weekly look — and asks only that you keep showing up at low power. Forty-two
-          unremarkable days change a person more than three perfect ones.
-        </p>
-      </div>
+    <div className="so-page so-landing">
+      <Sky>
+        <Logo size={56} onSky />
+        <h2>Run your own Odyssey</h2>
+        <div className="so-lede">
+          <p>
+            An Odyssey is six weeks spent installing <strong>one</strong> small behaviour by
+            practising it daily — in the smallest honest version — witnessed by one other person. You
+            don’t study change; you practise it into being.
+          </p>
+        </div>
+        <button type="button" className="so-sky-action" onClick={() => navigate('/charter')}>
+          Start your first Odyssey
+          <ArrowRight size={18} aria-hidden />
+        </button>
+      </Sky>
 
-      <div className="flex flex-col gap-3">
-        <h3 className="font-display text-lg">How it works</h3>
-        <ol className="flex max-w-prose flex-col gap-3 font-sans text-sm text-text-primary">
+      <p className="so-bearing">
+        Transformation is the residue of what you do, quietly, on ordinary days. This app holds the
+        structure and asks only that you keep showing up at low power.
+      </p>
+
+      <Part title="How it works">
+        <ol className="so-numbered">
           <Step n="1" title="Write the charter">
             Turn a wish into one tiny, anchored, un-missable daily action — small enough that you
             could do it on your worst day, in about two minutes.
@@ -42,28 +50,31 @@ export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
             point the same method at the next thing. Learn it once; run it for life.
           </Step>
         </ol>
-      </div>
+      </Part>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-tertiary bg-background-secondary p-5">
-        <h3 className="font-display text-lg">A few things to know</h3>
-        <ul className="flex flex-col gap-2 font-sans text-sm text-text-secondary">
-          <li>
-            <strong className="font-medium text-text-primary">One behaviour at a time.</strong> Focus
-            is the whole advantage — spend it on one thing and it compounds.
+      <Part title="The six weeks">
+        <Legs day={0} />
+      </Part>
+
+      <Part title="Three things to know">
+        <ul className="so-stack">
+          <li className="so-note">
+            <strong>One behaviour at a time.</strong> Focus is the whole advantage — spend it on one
+            thing and it compounds.
           </li>
-          <li>
-            <strong className="font-medium text-text-primary">A miss is never a failure.</strong> A
-            lapse is data, met warmly. The only rule that matters is: don’t skip two days running.
+          <li className="so-note">
+            <strong>A miss is never a failure.</strong> A lapse is data, met warmly. The only rule
+            that matters is: don’t skip two days running.
           </li>
-          <li>
-            <strong className="font-medium text-text-primary">Never alone.</strong> One human buddy —
-            just a name and an email here — who knows what you’re attempting. Being witnessed beats
-            willpower; you arrange contact with them off-app.
+          <li className="so-note">
+            <strong>Never alone.</strong> One human buddy — just a name and an email here — who knows
+            what you’re attempting. Being witnessed beats willpower; you arrange contact with them
+            off-app.
           </li>
         </ul>
-      </div>
+      </Part>
 
-      <p className="max-w-prose font-sans text-sm text-text-secondary">
+      <p className="so-note">
         New to this? Keep the gentle background notes on (Settings → Guidance) for a quiet hand along
         the way. Once it’s second nature, switch them — and this page — off.
       </p>
@@ -80,10 +91,11 @@ export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
 
 function Step({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-md border border-tertiary bg-background-secondary p-4">
-      <span className="font-mono text-sm font-medium text-accent">{n}</span>
+    <li>
+      <span aria-hidden>{n}</span>
       <span>
-        <strong className="font-medium">{title}.</strong> {children}
+        <strong>{title}</strong>
+        {children}
       </span>
     </li>
   )

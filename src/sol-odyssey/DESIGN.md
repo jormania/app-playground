@@ -19,6 +19,44 @@ The chosen preset lives in a shared `localStorage` key (`sol-odyssey:theme`, see
 [`lib/theme.ts`](lib/theme.ts) / [`themeContext.tsx`](lib/themeContext.tsx)); a `storage` listener
 keeps open pages in sync and a pre-paint inline script in the entry HTML avoids any flash.
 
+## The page
+
+*(2026-12-22.)* Every screen is set as a page of a ship's log kept under a night sky. The style is
+plain classes, prefixed `so-`, in [`styles/chart.css`](styles/chart.css); the pieces are in
+[`components/Page.tsx`](components/Page.tsx). Daily Stoic had the same rebuild first
+([`DAILY_STOIC.md`](../../DAILY_STOIC.md), "The page"). The two share principles and no code: that
+one is a printed handbook with a Greek key, this one is a chart.
+
+- **Order comes from type, space and hairlines, not cards.** A part opens with its name and a dashed
+  course running out from it. Parts are numbered only where the order is real (the five questions,
+  the harvest).
+- **One sky to a page** (`Sky`), in the light palettes too. It holds what matters most there: today's
+  tiny version, the forty-two days, a finished journey, or the one thing an empty page has to say.
+  On a phone it runs to both edges. Use `bare` under the chart, where a stray dot could be read as a
+  day.
+- **A box means one of two other things:** the tinted panel is the companion, the dashed one is the
+  private state check-in. Nothing else gets a box, so the two stay recognisable.
+- **An edge is for a voice that isn't the page's own:** `Callout` in plain, amber or green.
+- **The chart** (`StarChart`) is the 42 days, a row to a week. A star is a day kept, a ring a day that
+  passed, a double ring today, a dot a day ahead; a small second star means the buddy was told. Solid
+  line between two days kept, dashed otherwise. Each week's seven heights are in
+  [`content/voyage.ts`](content/voyage.ts), and the same points draw that week's emblem
+  (`WeekFigure`), so the emblem *is* the constellation. No crosses, no red, no percentages.
+- **The scale** (`CourseScale`) under a title is the voyage in 42 divisions, with a star at today.
+- **Choices look pressed** through `aria-pressed` (`Choices`): the days done, the fit, the
+  temperature, the state words.
+- **Mono is for labels and readings, in sentence case**; Fraunces for anything a person wrote or
+  should dwell on; Inter for the rest. No all-caps.
+- **Never a Tailwind opacity modifier** (`border-accent/30`): the colours are CSS variables, so it
+  prints nothing. Use a `color-mix` in `chart.css`. `lib/chart.test.ts` fails on one.
+
+### The voyage's words
+
+[`content/voyage.ts`](content/voyage.ts) holds the six weeks' names and jobs (from section 7 of the
+field guide; keep them in step) and `BEARINGS`, one line for each of the 42 days. The lines were
+written for this app and carry no name because they have none. Don't replace one with a borrowed
+saying: the no-attribution rule forbids it. They show with the background notes and go with them.
+
 ## Presets
 
 Eight palettes, in **cycle order** — the header button (top-right, `Sun`/`Moon`) steps through
@@ -37,14 +75,20 @@ Default **Deep Indigo · Light**.
 | 8 | `spectrum` | Monokai Pro · Spectrum | dark |
 
 **One mapping discipline across all eight** keeps them a single system: **accent** = the palette's
-violet/purple (brand continuity), **energy** = its pink/magenta (the celebration beat), **success**
-= green, **caution** = orange/amber (**never red**), body text = `--color-text-primary` (never the
+violet/purple (brand continuity), **energy** = its pink/magenta (the temperature line), **star** =
+its yellow, on its own **sky**, **success** = green, **caution** = orange/amber (**never red**), body text = `--color-text-primary` (never the
 accent). Dark palettes flip the accent lighter with a **dark** `--color-accent-contrast`, so accent
 reads as text on the dark canvas and accent-filled buttons stay legible.
 
+`success-ink` and `caution-ink` are those two signals as words. Every ink pair in every palette
+reads at 4.5:1 or better, on the page and on the sky; `lib/chart.test.ts` checks it, and that each
+Settings swatch matches its palette. Solarized Light's inks and violet, and Quiet Light's grey, are a
+step deeper than their originals for that reason.
+
 The **field guide** keeps its own Deep Indigo look and only follows the active preset's **mode**
 (any dark preset id → its dark palette). It always **prints light** — dark rules are `@media
-screen` only.
+screen` only. Its style is its own copy of `chart.css`'s, so it stays one file; the same goes
+for the "Save as a page" keepsake (`lib/exportSynopsis.ts`).
 
 ## Anchor palette — Deep Indigo (light)
 
@@ -54,7 +98,7 @@ new palettes' exact hexes live in [`styles/tokens.css`](styles/tokens.css)).
 | Token | Hex | Use |
 |---|---|---|
 | `--color-background-primary` | `#F7F7FC` | app canvas |
-| `--color-background-secondary` | `#EEEEF7` | cards / surfaces |
+| `--color-background-secondary` | `#EEEEF7` | field fills / hover |
 | `--color-background-tertiary` | `#E3E2F2` | insets / hover |
 | `--color-text-primary` | `#1F1B4D` | deep-indigo ink (body, headings) |
 | `--color-text-secondary` | `#5C5891` | muted indigo |
@@ -65,9 +109,13 @@ new palettes' exact hexes live in [`styles/tokens.css`](styles/tokens.css)).
 | `--color-accent-hover` | `#3E38B0` | hover / pressed |
 | `--color-accent-contrast` | `#FFFFFF` | text / icon on accent |
 | `--color-accent-soft` | `#E7E5FA` | accent-tinted chips / fills |
-| `--color-energy` | `#6D63F0` | violet momentum — the celebration beat |
+| `--color-energy` | `#6D63F0` | violet momentum — the temperature line |
 | `--color-success` | `#2E8B73` | calm green — "done" |
 | `--color-caution` | `#C2873A` | gentle amber — "missed" (**never red**) |
+| `--color-success-ink` / `--color-caution-ink` | `#1F6B58` / `#8A5A17` | the same signals, as text |
+| `--color-sky` → `--color-sky-low` | `#1B1850` → `#322C82` | the night sky, overhead to horizon |
+| `--color-star` | `#FFDE9A` | a day kept; the one action on a sky |
+| `--color-sky-ink` / `--color-sky-muted` | `#F4F2FF` / `#BDB8EC` | words on the sky |
 
 **Contrast rule:** body text uses `--color-text-primary`, never the accent.
 
@@ -85,12 +133,12 @@ Self-hosting keeps the PWA fully offline and removes third-party requests.
 
 Tokenized durations — `--motion-fast` 120ms, `--motion-base` 200ms, `--motion-slow` 360ms
 (Tailwind `duration-fast/base/slow`). All collapse to ~0 under `prefers-reduced-motion`. Used by
-the celebration beat (`.sol-celebrate` keyframe in `styles/index.css`), wizard/page transitions,
-and tracker fills.
+today's star as it rises when the day is first marked done (`so-rise` in `styles/chart.css`), and
+small colour changes.
 
 ## Radius & elevation
 
-`--radius-sm/md/lg/pill` and soft indigo `--shadow-sm/md/lg`. Use the tokens, not raw px.
+`--radius-sm/md/lg/pill` (4 / 7 / 12px) and soft indigo `--shadow-sm/md/lg`. Use the tokens, not raw px.
 
 ## Components ([`components/`](components/))
 
@@ -99,22 +147,27 @@ from these rather than hand-rolling markup.
 
 | Component | Role |
 |---|---|
+| `Page` | `PageHead`, `CourseScale`, `Part`, `Ledger`/`Entry`, `StarRule`, `Callout`, `Choices`, `Loading`: what screens are set from. |
+| `Sky` | the night-sky panel, once to a page. |
+| `StarChart` | the 42 days; `ChartWeek` is one row of it (Today), `ChartKey` how to read it. Logic in `lib/chart.ts`. |
+| `Leg`, `WeekFigure` | a week's name, job and figure; `Legs` lists all six. |
+| `Star` | the four-pointed star. |
 | `Button` | cva variants `primary` / `secondary` / `ghost`, sizes `sm` / `md`. The action affordance. |
 | `Field` | labelled text input (+ `required`, `hint`). Inputs stay ≥16px so mobile Safari never zooms. |
 | `Textarea` | labelled multi-line input (+ `required`, `hint`) for rich-text fields. |
 | `Select` | token-styled native `<select>` (+ chevron) — accessible, no extra dep. |
 | `Switch` | `role="switch"` toggle (Done, sent-to-buddy, Settings guidance toggles). |
-| `Modal` | small pop-up; closes on backdrop / × / Esc. Used for the Tracker day note, Harvest confirm, and discard-draft confirm. |
-| `Notice` | calm full-width message card with an optional action — empty / not-connected / error states. |
+| `Modal` | small pop-up; closes on backdrop / × / Esc, keeps focus inside and gives it back. Not the shared `useDialog`: its history step would undo a hash navigation made in the same click. Used for the Tracker day note, Harvest confirm, and discard-draft confirm. |
+| `Notice` | one thing to say, on the sky, with an optional action — empty / not-connected / error states. |
 | `PageLink` | the **only** affordance for lateral navigation between screens (`Tracker →`, `← back`). |
 | `SupportingNote` | optional companion-guidance twisty; renders nothing when guidance is off. |
 | `Sparkline` | hand-rolled SVG line (temperature trend) — no charting dependency. |
 | `PlannedOdyssey` | `PlannedOdysseyCard` (full draft state) + `PlannedOdysseyStrip` (compact "lined up for next"). |
-| `CompanionPanel` | the optional AI reflective companion — quiet `accent-soft` card, visually distinct from buddy elements. |
+| `CompanionPanel` | the optional AI reflective companion — quiet `accent-soft` panel, visually distinct from buddy elements. `CompanionHint` is the line before there's anything to reflect on. |
 | `StateCheckin` | the optional, ephemeral pre-check-in state ritual — dashed-border card, distinct from both the real check-in and the companion. |
 | `CommitmentCard` | set/edit the optional forfeit-on-lapse contract (commitment device) on an Odyssey. |
 | `BuddyEmailButton` | one consistent "copy this email → open Gmail" affordance (rich clipboard) used at every contact point + the welcome package. |
-| `ActionPrompt` | calm-but-clear "do something elsewhere" nudge — icon in a softly-pulsing ring + CTA; `soft`/`solid`. |
+| `ActionPrompt` | calm-but-clear "do something elsewhere" nudge — a line between two rules, its CTA at the end. |
 
 **Buttons vs links:** buttons are for **actions** (Save, Begin, Harvest); **`PageLink`** (text +
 arrow) is for **moving between screens**. Don't mix the two for the same job.
@@ -144,7 +197,7 @@ entry IS the practice**, optional **where it's genuinely conditional**.
 
 - Mark a required field with the `required` prop on `Field`/`Textarea` → a small accent `*`.
 - Gate the submit button (`disabled`) on a pure validator (`canSaveCheckin`, `canSubmit`,
-  `canActivate`) and show an inline `text-caution` message when empty.
+  `canActivate`) and show an inline `so-alert` message when empty.
 - **Required:** the daily *One line*; the Weekly five questions; the Harvest verdict; all Charter
   fields (+ shrink gate). **Conditional:** Weekly *Break Points* (required only if a day was
   missed). **Optional:** *Friction*, *Pairing*, *Risk + Plan*.
@@ -287,5 +340,5 @@ How it works:
 
 ## Hand-rolled visuals
 
-Charts/progress visuals are hand-rolled SVG (no charting dependency) — currently the temperature
-`Sparkline`. The six-week ascent/progress profile can follow the same approach when added.
+Charts/progress visuals are hand-rolled SVG (no charting dependency) — the temperature
+`Sparkline`, the star chart, the week figures and the look-back sky on Stats.

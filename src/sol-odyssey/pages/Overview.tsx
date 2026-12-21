@@ -6,13 +6,16 @@ import { computeDayIndex, CYCLE_DAYS, identitySentence } from '../lib/charter'
 import { isConfigured } from '../lib/settings'
 import { Notice } from '../components/Notice'
 import { Button } from '../components/Button'
+import { CourseScale, Entry, Ledger, Loading, PageHead, Part } from '../components/Page'
+import { Legs } from '../components/Leg'
+import { longDate } from '../lib/dates'
 import { PlannedOdysseyCard, PlannedOdysseyStrip } from '../components/PlannedOdyssey'
 import { CommitmentCard } from '../components/CommitmentCard'
 import { Pencil, Sprout } from 'lucide-react'
 import type { OdysseyDetail } from '../lib/notion'
 
-/** Home when an Odyssey is Active: a calm, read-only charter readout — the seed of the spec's
- *  "Odyssey overview" screen. The daily loop / tracker arrive in M3. */
+/** The charter once an Odyssey is Active: what was agreed, what each week is for, the safety line,
+ *  and the way to close it out. */
 export function OverviewPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings } = useSettings()
   const active = useActiveOdysseys()
@@ -31,7 +34,7 @@ export function OverviewPage({ navigate }: { navigate: (to: string) => void }) {
     )
   }
   if (active.isPending) {
-    return <p className="font-sans text-text-secondary">Loading…</p>
+    return <Loading />
   }
   if (active.isError) {
     return (
@@ -70,74 +73,62 @@ function OdysseyReadout({
   draft: OdysseyDetail | null
 }) {
   const day = odyssey.startDate ? computeDayIndex(odyssey.startDate) : null
+  const daysOut = day == null ? 0 : 1 - day
   const dayLabel =
-    day == null ? '' : day < 1 ? `Starts in ${1 - day} day(s)` : `Day ${Math.min(day, CYCLE_DAYS)} of ${CYCLE_DAYS}`
+    day == null
+      ? undefined
+      : day < 1
+        ? `Starts in ${daysOut} day${daysOut === 1 ? '' : 's'}`
+        : `Day ${Math.min(day, CYCLE_DAYS)} of ${CYCLE_DAYS}`
   const notStarted = day != null && day < 1
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs uppercase tracking-wide text-accent">{dayLabel}</span>
-          {notStarted && (
-            <button
-              type="button"
-              onClick={() => navigate('/charter/edit')}
-              className="flex items-center gap-1.5 rounded-md px-2 py-1 font-sans text-xs text-text-secondary transition-colors duration-fast hover:bg-background-secondary hover:text-text-primary"
-            >
-              <Pencil size={14} aria-hidden />
-              Edit before Day 1
-            </button>
+    <div className="so-page">
+      <div>
+        <PageHead label={dayLabel} title={odyssey.title} />
+        {odyssey.identity && <p className="so-identity">{identitySentence(odyssey.identity)}</p>}
+      </div>
+      {day != null && <CourseScale day={day} />}
+
+      <Part title="The charter">
+        <Ledger>
+          <Entry label="Tiny version" value={odyssey.tinyVersion} />
+          <Entry label="Anchor" value={odyssey.anchor} />
+          <Entry label="If-then" value={odyssey.ifThen} />
+          <Entry label="Paired with" value={odyssey.pairing} />
+          <Entry label="Daily success" value={odyssey.dailySuccess} />
+          <Entry label="The picture" value={odyssey.outcomePicture} />
+          <Entry label="Why it matters" value={odyssey.whyValue} />
+          {odyssey.startDate && (
+            <Entry label="Runs" value={`${longDate(odyssey.startDate)} to ${longDate(odyssey.endDate)}`} />
           )}
-        </div>
-        <h2 className="font-display text-2xl">{odyssey.title}</h2>
-        {odyssey.identity && (
-          <p className="font-display text-lg text-text-secondary">{identitySentence(odyssey.identity)}</p>
+        </Ledger>
+        {notStarted && (
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => navigate('/charter/edit')}>
+            <Pencil size={16} aria-hidden />
+            Edit before Day 1
+          </Button>
         )}
-      </header>
+      </Part>
 
-      <dl className="grid gap-3">
-        <Readout label="Tiny version" value={odyssey.tinyVersion} />
-        <Readout label="Anchor" value={odyssey.anchor} />
-        <Readout label="If-then" value={odyssey.ifThen} />
-        <Readout label="Daily success" value={odyssey.dailySuccess} />
-        <Readout label="Why it matters" value={odyssey.whyValue} />
-        {odyssey.startDate && (
-          <Readout label="Runs" value={`${odyssey.startDate} → ${odyssey.endDate} · 42 days`} />
-        )}
-      </dl>
-
-      <p className="font-sans text-sm text-text-secondary">
-        Your charter at a glance — it governs the whole six weeks.
-      </p>
+      <Part title="The six weeks">
+        <Legs day={day ?? 0} />
+      </Part>
 
       <CommitmentCard odyssey={odyssey} cycleActive={day != null && day >= 1} />
 
-      {/* One prominent, clearly-labelled close-out — the same Harvest flow in every phase. */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border-primary bg-background-secondary p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-0.5">
-          <h3 className="font-display text-lg">Harvest this Odyssey</h3>
-          <p className="font-sans text-sm text-text-secondary">
-            When you’re ready to close out — name what installed, then keep · grow · retire.
-          </p>
-        </div>
-        <Button onClick={() => navigate('/harvest')} className="shrink-0">
+      {/* One clearly-labelled close-out — the same Harvest flow in every phase. */}
+      <Part title="Harvest">
+        <p className="so-say">
+          When you’re ready to close out, name what installed, then keep, grow or retire it.
+        </p>
+        <Button variant={day != null && day >= CYCLE_DAYS ? 'primary' : 'secondary'} onClick={() => navigate('/harvest')} className="mt-4">
           <Sprout size={18} aria-hidden />
-          Harvest
+          Harvest this Odyssey
         </Button>
-      </div>
+      </Part>
 
       {draft && <PlannedOdysseyStrip draft={draft} navigate={navigate} />}
-    </div>
-  )
-}
-
-function Readout({ label, value }: { label: string; value: string }) {
-  if (!value) return null
-  return (
-    <div className="flex flex-col gap-0.5 rounded-md border border-tertiary bg-background-secondary p-4">
-      <dt className="font-mono text-xs uppercase tracking-wide text-text-secondary">{label}</dt>
-      <dd className="font-sans text-text-primary">{value}</dd>
     </div>
   )
 }

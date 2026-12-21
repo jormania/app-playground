@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Check, Wind } from 'lucide-react'
-import { cn } from '../lib/cn'
+import { Wind } from 'lucide-react'
+import { Choices } from './Page'
 import { SupportingNote } from './SupportingNote'
 import {
   STATE_WORDS,
@@ -12,34 +12,7 @@ import {
   type Intensity,
 } from '../lib/stateCheckin'
 
-function Pill<T extends string>({
-  value,
-  label,
-  selected,
-  onSelect,
-}: {
-  value: T
-  label: string
-  selected: boolean
-  onSelect: (value: T) => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelect(value)}
-      className={cn(
-        'flex items-center gap-1.5 rounded-pill border px-3 py-1.5 font-sans text-sm transition-colors duration-fast',
-        selected
-          ? 'border-accent bg-accent-soft text-accent'
-          : 'border-secondary text-text-primary hover:bg-background-tertiary',
-      )}
-    >
-      {selected && <Check size={13} aria-hidden />}
-      {label}
-    </button>
-  )
-}
+const WORDS = STATE_WORDS.map((w) => ({ value: w, label: w }))
 
 /** A private, on-device-only moment before the daily check-in: name what's here, gauge it, then
  *  choose what you'd rather feel. No props, no persistence — local state only, gone on remount. */
@@ -49,84 +22,48 @@ export function StateCheckin() {
   const hasAny = selection.named || selection.intensity || selection.desired
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-dashed border-tertiary bg-background-secondary p-5">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <Wind size={16} className="text-text-secondary" aria-hidden />
-          <h3 className="font-display text-base">A moment, first</h3>
-        </div>
-        <p className="font-sans text-sm text-text-secondary">
+    <section className="so-private">
+      <div>
+        <h3>
+          <Wind size={17} className="text-text-secondary" aria-hidden />
+          A moment, first
+        </h3>
+        <p className="so-note mt-1">
           Before you log, thirty seconds to notice where you are — nothing here is saved.
         </p>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">Name what's here</p>
-        <div className="flex flex-wrap gap-1.5">
-          {STATE_WORDS.map((word) => (
-            <Pill<StateWord>
-              key={word}
-              value={word}
-              label={word}
-              selected={selection.named === word}
-              onSelect={(v) => setSelection((s) => ({ ...s, named: v }))}
-            />
-          ))}
-        </div>
+      <div className="so-stack-tight">
+        <p className="so-label">Name what’s here</p>
+        <Choices<StateWord> label="Name what’s here" options={WORDS} value={selection.named} onChange={(v) => setSelection((s) => ({ ...s, named: v }))} />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">How strong</p>
-        <div className="flex flex-wrap gap-1.5">
-          {INTENSITY_LEVELS.map((level) => (
-            <Pill<Intensity>
-              key={level.value}
-              value={level.value}
-              label={level.label}
-              selected={selection.intensity === level.value}
-              onSelect={(v) => setSelection((s) => ({ ...s, intensity: v }))}
-            />
-          ))}
-        </div>
+      <div className="so-stack-tight">
+        <p className="so-label">How strong</p>
+        <Choices<Intensity> label="How strong" options={INTENSITY_LEVELS} value={selection.intensity} onChange={(v) => setSelection((s) => ({ ...s, intensity: v }))} />
       </div>
 
-      <p className="font-sans text-sm text-text-secondary">
+      <p className="so-note">
         Take a slow breath. Notice it in your body too, without needing to change it yet.
       </p>
 
-      <div className="flex flex-col gap-1.5">
-        <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">Choose instead</p>
-        <div className="flex flex-wrap gap-1.5">
-          {STATE_WORDS.map((word) => (
-            <Pill<StateWord>
-              key={word}
-              value={word}
-              label={word}
-              selected={selection.desired === word}
-              onSelect={(v) => setSelection((s) => ({ ...s, desired: v }))}
-            />
-          ))}
-        </div>
+      <div className="so-stack-tight">
+        <p className="so-label">Choose instead</p>
+        <Choices<StateWord> label="Choose instead" options={WORDS} value={selection.desired} onChange={(v) => setSelection((s) => ({ ...s, desired: v }))} />
       </div>
 
-      {line && <p className="font-sans text-sm font-medium text-text-primary">{line}</p>}
+      {line && <p className="so-bearing" role="status">{line}</p>}
 
       <div className="flex items-center justify-between gap-3">
-        {hasAny ? (
-          <button
-            type="button"
-            onClick={() => setSelection(EMPTY_STATE_CHECKIN_SELECTION)}
-            className="font-sans text-sm text-text-secondary underline underline-offset-2 hover:text-text-primary"
-          >
+        <span className="so-label">Not saved — just for now.</span>
+        {hasAny && (
+          <button type="button" onClick={() => setSelection(EMPTY_STATE_CHECKIN_SELECTION)} className="so-link min-h-[36px] text-sm">
             Clear
           </button>
-        ) : (
-          <span />
         )}
-        <span className="font-mono text-xs text-text-secondary">Not saved — just for now.</span>
       </div>
 
       <SupportingNote note="stateCheckin" />
-    </div>
+    </section>
   )
 }

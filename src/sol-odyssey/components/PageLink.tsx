@@ -19,7 +19,7 @@ export function PageLink({
     <button
       onClick={() => navigate(to)}
       className={cn(
-        'font-sans text-sm text-accent transition-colors duration-fast hover:underline',
+        'so-link min-h-[36px] text-sm',
         className,
       )}
     >

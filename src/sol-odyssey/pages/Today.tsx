@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, MessageCircleHeart, NotebookPen, PartyPopper, Save, Sprout } from 'lucide-react'
+import { CheckCircle2, Loader2, NotebookPen, Save, Sprout } from 'lucide-react'
 import { ActionPrompt } from '../components/ActionPrompt'
 import { Button } from '../components/Button'
 import { Switch } from '../components/Switch'
@@ -9,7 +9,7 @@ import { SupportingNote } from '../components/SupportingNote'
 import { StateCheckin } from '../components/StateCheckin'
 import { useSettings } from '../lib/settingsContext'
 import { isConfigured, companionActive } from '../lib/settings'
-import { CompanionPanel } from '../components/CompanionPanel'
+import { CompanionHint, CompanionPanel } from '../components/CompanionPanel'
 import { CommitmentCard } from '../components/CommitmentCard'
 import { BuddyEmailButton } from '../components/BuddyEmailButton'
 import { buildDailyCompanionPrompt, buildLapseCompanionPrompt } from '../lib/companion'
@@ -22,8 +22,17 @@ import { PlannedOdysseyCard, PlannedOdysseyStrip } from '../components/PlannedOd
 import { useCheckins, useUpsertCheckin } from '../lib/useCheckins'
 import { useReflections } from '../lib/useReflections'
 import { CYCLE_DAYS, todayISO } from '../lib/charter'
-import { canSaveCheckin, checkinErrors, cycleState, forfeitDue, shouldWarnDontSkipTwice, EMPTY_CHECKIN, type CheckinDraft } from '../lib/checkins'
+import { canSaveCheckin, checkinErrors, cycleState, forfeitDue, shouldWarnDontSkipTwice, weekIndexFromDay, EMPTY_CHECKIN, type CheckinDraft } from '../lib/checkins'
 import { reflectableWeeks } from '../lib/reflections'
+import { chartDays, type ChartDay } from '../lib/chart'
+import { dayAndDate, longDate } from '../lib/dates'
+import { bearingFor } from '../content/voyage'
+import { Callout, CourseScale, Loading, PageHead, Part } from '../components/Page'
+import { ChartWeek, StarChart } from '../components/StarChart'
+import { Leg } from '../components/Leg'
+import { PageLink } from '../components/PageLink'
+import { Sky } from '../components/Sky'
+import { Star } from '../components/Star'
 
 export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings } = useSettings()
@@ -93,7 +102,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
       />
     )
   }
-  if (active.isPending) return <p className="font-sans text-text-secondary">Loading…</p>
+  if (active.isPending) return <Loading />
   if (active.isError) {
     return <Notice title="Couldn’t load your Odyssey" body={active.error.message} actionLabel="Open Settings" onAction={() => navigate('/settings')} />
   }
@@ -117,20 +126,29 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   }
 
   const cycle = odyssey.startDate ? cycleState(odyssey.startDate) : null
-  const weekday = new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' })
 
   // ── Pre-start ──
   if (cycle?.phase === 'before') {
+    const out = cycle.daysUntilStart
     return (
-      <div className="flex flex-col gap-6">
-        <Header title={odyssey.title} sub={`Starts in ${cycle.daysUntilStart} day${cycle.daysUntilStart === 1 ? '' : 's'} · ${odyssey.startDate}`} />
+      <div className="so-page">
+        <PageHead label={`Starts in ${out} day${out === 1 ? '' : 's'} · ${longDate(odyssey.startDate)}`} title={odyssey.title} />
+        <CourseScale day={0} />
         <Notice
           titleAs="h3"
           title="Not yet — and that’s right"
           body="Your Odyssey hasn’t begun. Rig the system, tell your buddy, and rest until Day 1. The departure is fixed; nothing to perform yet."
         />
-        {odyssey.tinyVersion && <TinyReminder value={odyssey.tinyVersion} />}
-        <div className="flex flex-wrap items-center gap-3">
+        {odyssey.tinyVersion && (
+          <Part title="What you’ll do">
+            <p className="so-bearing">{odyssey.tinyVersion}</p>
+            {odyssey.anchor && <p className="so-note mt-2">{odyssey.anchor}</p>}
+          </Part>
+        )}
+        <Part title="The first week">
+          <Leg week={1} />
+        </Part>
+        <div className="so-row">
           <BuddyEmailButton email={kickoffBuddyMail(settings.buddyName, settings.userName, odyssey)} navigate={navigate} />
         </div>
         <CommitmentCard odyssey={odyssey} cycleActive={false} />
@@ -141,15 +159,20 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   // ── Past day 42 ──
   if (cycle?.phase === 'after') {
     return (
-      <div className="flex flex-col gap-6">
-        <Header title={odyssey.title} sub="Your 42 days are complete" />
-        <Notice
-          titleAs="h3"
-          title="You reached the summit"
-          body="The cycle is done. Harvest what installed — name it, decide keep / grow / retire — and choose what comes next."
-          actionLabel="Harvest this Odyssey"
-          onAction={() => navigate('/harvest')}
-        />
+      <div className="so-page">
+        <PageHead label="Your 42 days are complete" title={odyssey.title} />
+        <Sky bare>
+          <StarChart startISO={odyssey.startDate} records={checkins.data ?? []} todayIndex={cycle.dayIndex} />
+          <h3 className="so-tiny" data-length="medium">You reached the summit</h3>
+          <div className="so-lede">
+            The cycle is done. Harvest what installed — name it, decide keep / grow / retire — and
+            choose what comes next.
+          </div>
+          <button type="button" className="so-sky-action" onClick={() => navigate('/harvest')}>
+            <Sprout size={18} aria-hidden />
+            Harvest this Odyssey
+          </button>
+        </Sky>
         {draft && <PlannedOdysseyStrip draft={draft} navigate={navigate} />}
       </div>
     )
@@ -157,6 +180,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
 
   // ── Active day ──
   const dayIndex = cycle?.dayIndex ?? 1
+  const weekIndex = weekIndexFromDay(dayIndex)
   const pendingWeek = reflectableWeeks(dayIndex).find(
     (w) => !(reflections.data?.some((r) => r.weekIndex === w)),
   )
@@ -164,6 +188,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   // A real lapse (two missed days after the practice was under way) → a gentle recovery card. A
   // single fresh gap → a preventive nudge. The commitment pledge, if any, rides along.
   const records = checkins.data ?? []
+  const week = chartDays(odyssey.startDate, records, dayIndex).slice((weekIndex - 1) * 7, weekIndex * 7)
   const hasContract = odyssey.commitment.trim().length > 0
   const inLapse = forfeitDue(records, today)
   const oneGap = !inLapse && shouldWarnDontSkipTwice(records, today)
@@ -191,20 +216,14 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Header title={odyssey.title} sub={`Day ${dayIndex} of ${CYCLE_DAYS} · ${weekday}`} />
+    <div className="so-page">
+      <PageHead label={`Day ${dayIndex} of ${CYCLE_DAYS} · ${dayAndDate(today)}`} title={odyssey.title} />
+      <CourseScale day={dayIndex} />
 
       {dayIndex >= CYCLE_DAYS && (
-        <ActionPrompt variant="solid" icon={Sprout} cta="Harvest" onAction={() => navigate('/harvest')}>
+        <ActionPrompt icon={Sprout} cta="Harvest" onAction={() => navigate('/harvest')}>
           You’ve reached the summit — name what installed and choose what’s next.
         </ActionPrompt>
-      )}
-
-      {celebrate && (
-        <div className="sol-celebrate flex items-center gap-2 rounded-md border border-energy/40 bg-accent-soft p-4">
-          <PartyPopper size={20} className="text-energy" aria-hidden />
-          <p className="font-sans text-sm font-medium text-text-primary">Day {dayIndex}, done. That’s the whole job today.</p>
-        </div>
       )}
 
       {pendingWeek && (
@@ -222,33 +241,45 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
         />
       )}
       {oneGap && (
-        <div role="status" className="rounded-md border border-caution/40 bg-background-secondary p-4">
-          <p className="font-sans text-sm text-text-primary">
-            A day slipped — close the gap before a second forms.{' '}
-            {hasContract ? (
-              <>
-                You set this line: <span className="font-medium">“{odyssey.commitment}”</span>. Don’t
-                let it come due — do the tiny version now.
-              </>
-            ) : (
-              'Do the tiny version now — one gap is an accident, two in a row is a new habit.'
-            )}
-          </p>
-        </div>
+        <Callout tone="caution" role="status">
+          A day slipped — close the gap before a second forms.{' '}
+          {hasContract ? (
+            <>
+              You set this line: <strong>“{odyssey.commitment}”</strong>. Don’t let it come due — do
+              the tiny version now.
+            </>
+          ) : (
+            'Do the tiny version now — one gap is an accident, two in a row is a new habit.'
+          )}
+        </Callout>
       )}
 
-      {odyssey.tinyVersion && <TinyReminder value={odyssey.tinyVersion} />}
+      <TodaySky
+        tiny={odyssey.tinyVersion}
+        anchor={odyssey.anchor}
+        days={week}
+        week={weekIndex}
+        done={todayRecord?.done ?? false}
+        lit={celebrate}
+        dayIndex={dayIndex}
+        onChart={() => navigate('/tracker')}
+      />
+
+      {settings.showGuidance && <p className="so-bearing">{bearingFor(dayIndex)}</p>}
 
       {settings.stateCheckinEnabled && <StateCheckin key={today} />}
 
-      <section className="flex flex-col gap-5 rounded-lg border border-tertiary bg-background-secondary p-6">
+      <Part title="Today’s log">
+       <div className="so-stack">
+        <div className="so-did">
         <Switch
           label="I did the tiny version today"
           description="Done counts. Perfect is irrelevant."
           checked={form.done}
           onCheckedChange={(v) => updateForm({ done: v })}
         />
-        <div className="flex flex-col gap-1">
+        </div>
+        <div className="so-stack-tight">
           <Textarea
             label="One line"
             required
@@ -258,7 +289,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             onChange={(e) => updateForm({ oneLine: e.target.value })}
           />
           {checkinErrors(form).oneLine && (
-            <p className="font-sans text-sm text-caution">{checkinErrors(form).oneLine}</p>
+            <p className="so-alert">{checkinErrors(form).oneLine}</p>
           )}
           <SupportingNote note="selfMonitor" />
         </div>
@@ -276,7 +307,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             checked={form.sentToBuddy}
             onCheckedChange={(v) => updateForm({ sentToBuddy: v })}
           />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="so-row">
             <BuddyEmailButton
               email={dailyBuddyMail(settings.buddyName, settings.userName, odyssey, form, dayIndex)}
               navigate={navigate}
@@ -285,7 +316,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
         </div>
         <SupportingNote note="sentToBuddy" />
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="so-row">
           <Button onClick={save} disabled={!canSaveCheckin(form) || upsert.isPending}>
             {upsert.isPending ? (
               <Loader2 size={18} className="animate-spin" aria-hidden />
@@ -297,18 +328,19 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             {todayRecord ? 'Update today' : 'Save today'}
           </Button>
           {upsert.isSuccess && !upsert.isPending && (
-            <span className="font-sans text-sm text-text-secondary">
+            <span className="so-note" role="status">
               {upsert.data?.queued ? 'Saved · will sync' : 'Saved.'}
             </span>
           )}
         </div>
 
         {upsert.isError && (
-          <p role="alert" className="font-sans text-sm text-caution">
+          <p role="alert" className="so-alert">
             {upsert.error.message}
           </p>
         )}
-      </section>
+       </div>
+      </Part>
 
       {/* Optional reflective companion — appears once today's check-in has words to reflect on; a
           quiet hint before that so it's discoverable. */}
@@ -316,11 +348,12 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
         (todayRecord?.oneLine?.trim() ? (
           <CompanionPanel prompt={buildDailyCompanionPrompt(odyssey, todayRecord)} />
         ) : (
-          <p className="flex items-center gap-2 rounded-md border border-accent/20 bg-accent-soft px-4 py-3 font-sans text-sm text-text-secondary">
-            <MessageCircleHeart size={16} className="shrink-0 text-accent" aria-hidden />
-            Log today’s check-in above, then your companion can reflect on it here.
-          </p>
+          <CompanionHint>Log today’s check-in above, then your companion can reflect on it here.</CompanionHint>
         ))}
+
+      <Part title="This week">
+        <Leg week={weekIndex} />
+      </Part>
 
       {draft && <PlannedOdysseyStrip draft={draft} navigate={navigate} />}
     </div>
@@ -340,16 +373,17 @@ function LapseRecovery({
   const updateTiny = useUpdateTinyVersion()
   const [shrink, setShrink] = useState<string | null>(null)
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-accent/30 bg-accent-soft p-5">
-      <p className="font-display text-lg">It’s been a couple of days — come back gently.</p>
-      <p className="font-sans text-sm text-text-secondary">
+    <Part title="It’s been a couple of days">
+     <div className="so-stack">
+      <p className="so-bearing">Come back gently.</p>
+      <p className="so-note">
         No catching up to do, and no shame. Shrink today’s version until it’s impossible to miss, then
         just do that one small thing. The ship is still sailing.
       </p>
       {hasContract && (
-        <p className="rounded-md border-l-2 border-accent/40 bg-background-primary px-3 py-2 font-sans text-sm text-text-primary">
-          You set this line: “{odyssey.commitment}”
-        </p>
+        <Callout>
+          You set this line: <strong>“{odyssey.commitment}”</strong>
+        </Callout>
       )}
       {shrink == null ? (
         <div>
@@ -358,7 +392,7 @@ function LapseRecovery({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="so-stack-tight">
           <Textarea
             label="A smaller tiny version"
             hint="Halve it again if you’re unsure — make it laughably easy."
@@ -378,29 +412,56 @@ function LapseRecovery({
               Cancel
             </Button>
           </div>
-          {updateTiny.isError && <p role="alert" className="font-sans text-sm text-caution">{updateTiny.error.message}</p>}
+          {updateTiny.isError && <p role="alert" className="so-alert">{updateTiny.error.message}</p>}
         </div>
       )}
       {showCompanion && <CompanionPanel prompt={buildLapseCompanionPrompt(odyssey, odyssey.commitment)} />}
-    </div>
+     </div>
+    </Part>
   )
 }
 
-function Header({ title, sub }: { title: string; sub: string }) {
+/** The day's one job, large, over the week's seven stars. */
+function TodaySky({
+  tiny,
+  anchor,
+  days,
+  week,
+  done,
+  lit,
+  dayIndex,
+  onChart,
+}: {
+  tiny: string
+  anchor: string
+  days: ChartDay[]
+  week: number
+  done: boolean
+  /** True for the moment after the day is first marked done: its star rises. */
+  lit: boolean
+  dayIndex: number
+  onChart: () => void
+}) {
+  const length = tiny.length <= 44 ? 'short' : tiny.length <= 110 ? 'medium' : 'long'
   return (
-    <header className="flex flex-col gap-1">
-      <span className="font-mono text-xs uppercase tracking-wide text-accent">{sub}</span>
-      <h2 className="font-display text-2xl">{title}</h2>
-    </header>
+    <Sky bare className={lit ? 'so-lit' : undefined}>
+      <p className="so-label">Today’s tiny version</p>
+      <p className="so-tiny" data-length={length}>{tiny || 'The smallest honest version'}</p>
+      {anchor && <p className="so-tiny-anchor">{anchor}</p>}
+      <div className="so-tiny-week">
+        <ChartWeek days={days} week={week} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4" aria-live="polite">
+        {done ? (
+          <p className="so-tiny-said" style={{ margin: 0 }}>
+            <Star size={14} />
+            Day {dayIndex}, done. That’s the whole job today.
+          </p>
+        ) : (
+          <p className="so-label">Week {week}</p>
+        )}
+        <PageLink label="The whole chart" to="/tracker" navigate={onChart} />
+      </div>
+    </Sky>
   )
 }
-
-function TinyReminder({ value }: { value: string }) {
-  return (
-    <div className="rounded-md border border-tertiary bg-background-secondary p-4">
-      <p className="font-mono text-xs uppercase tracking-wide text-text-secondary">Today’s tiny version</p>
-      <p className="mt-1 font-sans text-text-primary">{value}</p>
-    </div>
-  )
-}
-

@@ -14,8 +14,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const inputId = id ?? autoId
     const hintId = hint ? `${inputId}-hint` : undefined
     return (
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="font-sans text-sm font-medium text-text-primary">
+      <div className="so-field">
+        <label htmlFor={inputId}>
           {label}
           {required && <span className="text-accent" aria-hidden> *</span>}
         </label>
@@ -25,16 +25,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           rows={rows}
           aria-required={required || undefined}
           aria-describedby={hintId}
-          className={cn(
-            'rounded-md border border-secondary bg-background-primary px-3 py-2 text-base text-text-primary',
-            'placeholder:text-text-secondary/60 transition-colors duration-fast',
-            'focus-visible:border-accent focus-visible:outline-none resize-y',
-            className,
-          )}
+          className={cn('so-input', className)}
           {...props}
         />
         {hint && (
-          <p id={hintId} className="font-sans text-sm text-text-secondary">
+          <p id={hintId} className="so-note">
             {hint}
           </p>
         )}

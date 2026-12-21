@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { SettingsPage } from './pages/Settings'
 import { CharterPage } from './pages/Charter'
 import { LandingPage } from './pages/Landing'
@@ -18,7 +19,6 @@ import { useReminderSync } from './lib/useReminderSync'
 import { useSyncStatus } from './lib/syncContext'
 import { useTheme } from './lib/themeContext'
 import { isConfigured } from './lib/settings'
-import { cn } from './lib/cn'
 import {
   CloudOff,
   RefreshCw,
@@ -37,6 +37,11 @@ import {
 export default function App() {
   const { settings } = useSettings()
   const { route, navigate } = useHashRoute()
+  // Each screen opens at its top, not wherever the last one was scrolled to.
+  // (Braces matter: in newer Chrome scrollTo returns a promise, which an effect may not.)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
   const active = useActiveOdysseys()
   const completed = useHasCompleted()
   // Keep the reminders snapshot fresh on every route (not just Today/Weekly) so enabling reminders
@@ -51,25 +56,20 @@ export default function App() {
   return (
     <GuidanceProvider show={settings.showGuidance}>
       <div className="min-h-screen bg-background-primary">
-        <header className="sticky top-0 z-20 border-b border-tertiary bg-background-primary/95 backdrop-blur">
-          <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-5">
+        <header className="so-bar">
+          <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-1 sm:gap-3 sm:px-5">
             <button
-              className="flex items-center gap-3"
+              className="flex min-h-[44px] items-center gap-3"
               onClick={() => navigate('/')}
               aria-label="Sol Odyssey home"
             >
-              <Logo size={36} />
-              {/* Wordmark drops on narrow phones so the nav fits; returns on ≥sm. */}
-              <span className="hidden flex-col items-start sm:flex">
-                <span className="font-display text-lg leading-none">Sol Odyssey</span>
-                <span className="font-mono text-xs text-text-secondary">
-                  one behaviour · 42 days · witnessed
-                </span>
-              </span>
+              <Logo size={32} />
+              {/* The wordmark drops on phones so the nav fits. */}
+              <span className="hidden font-display text-lg leading-none sm:inline">Sol Odyssey</span>
             </button>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
               <SyncPill />
-              <nav className="flex items-center gap-0.5 sm:gap-1">
+              <nav className="flex items-center">
                 <NavLink current={route} to="/overview" label="Charter" onClick={navigate} icon={CharterIcon} />
                 {hasActive && (
                   <>
@@ -87,7 +87,7 @@ export default function App() {
                   rel="noopener"
                   aria-label="Field guide"
                   title="Field guide"
-                  className="rounded-md p-2 text-text-secondary transition-colors duration-fast hover:bg-background-secondary"
+                  className="so-tab"
                 >
                   <GuideIcon size={18} aria-hidden />
                 </a>
@@ -160,7 +160,7 @@ function ThemeToggle() {
       onClick={cycle}
       aria-label={`Theme: ${current.name}. Tap to cycle to the next palette.`}
       title={`${current.name} — tap to cycle`}
-      className="rounded-md p-2 text-text-secondary transition-colors duration-fast hover:bg-background-secondary"
+      className="so-tab"
     >
       {dark ? <LightIcon size={18} aria-hidden /> : <DarkIcon size={18} aria-hidden />}
     </button>
@@ -172,12 +172,9 @@ function SyncPill() {
   if (online && pending === 0) return null
   return (
     <span
-      className={cn(
-        'flex items-center gap-1.5 rounded-pill border px-2.5 py-1 font-mono text-xs',
-        !online
-          ? 'border-caution/40 bg-background-secondary text-caution'
-          : 'border-accent/30 bg-accent-soft text-accent',
-      )}
+      className="so-sync"
+      data-offline={!online || undefined}
+      role="status"
       title={!online ? 'Offline — changes are saved on this device and will sync' : `${pending} change(s) waiting to sync`}
     >
       {!online ? <CloudOff size={13} aria-hidden /> : <RefreshCw size={13} aria-hidden />}
@@ -211,11 +208,7 @@ function NavLink({
       aria-current={activeRoute ? 'page' : undefined}
       aria-label={label}
       title={label}
-      className={cn(
-        'rounded-md font-sans text-sm transition-colors duration-fast',
-        iconOnly ? 'p-2' : 'p-2 sm:px-3 sm:py-1.5',
-        activeRoute ? 'bg-accent-soft text-accent' : 'text-text-secondary hover:bg-background-secondary',
-      )}
+      className="so-tab"
     >
       {iconOnly ? (
         <Icon size={18} aria-hidden />

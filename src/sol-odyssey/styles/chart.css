@@ -1,0 +1,389 @@
+/* ── The chart ──────────────────────────────────────────────────────────────
+   Every screen set as a page of a ship's log, kept under a night sky (DESIGN.md,
+   "The page"). Order comes from type, space and hairlines. There is one drawn
+   panel, the sky, once to a page; the rest is ink.
+
+   Plain classes on purpose. Tailwind's opacity modifiers (`border-accent/30`) print
+   nothing for a colour held in a CSS variable, so every tint here is a color-mix. */
+
+:root {
+  --so-serif: "Fraunces Variable", Fraunces, Georgia, serif;
+  --so-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --so-rule: color-mix(in srgb, var(--color-text-secondary) 26%, transparent);
+  --so-rule-strong: color-mix(in srgb, var(--color-text-secondary) 50%, transparent);
+  --so-tint: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+
+.so-page { display: flex; flex-direction: column; gap: 1.75rem; }
+
+.so-label {
+  margin: 0;
+  font-family: var(--so-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.so-label-accent { color: var(--color-accent); }
+
+/* ── The header ── */
+.so-bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--color-background-primary) 94%, transparent); border-bottom: 1px solid var(--so-rule); backdrop-filter: blur(8px); }
+.so-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0 0.4rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  transition: color var(--motion-fast) var(--ease);
+}
+.so-tab:hover { color: var(--color-text-primary); }
+.so-tab[aria-current="page"] { color: var(--color-accent); }
+/* The current page is marked on the bar's own line, as today is on the scale. */
+.so-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--color-accent);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+}
+@media (min-width: 640px) { .so-tab { min-width: 44px; padding: 0 0.7rem; } }
+@media (max-width: 379px) { .so-tab { min-width: 33px; padding: 0 0.3rem; } }
+
+.so-sync { display: flex; align-items: center; gap: 0.4rem; font-family: var(--so-mono); font-size: 0.75rem; color: var(--color-accent); }
+.so-sync[data-offline="true"] { color: var(--color-caution-ink); }
+
+/* ── A page's head ── */
+.so-head h2 {
+  margin: 0.3rem 0 0;
+  font-size: clamp(1.85rem, 7.6vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.so-lede { margin-top: 0.7rem; max-width: 60ch; line-height: 1.6; color: var(--color-text-secondary); }
+.so-lede strong { font-weight: 600; color: var(--color-text-primary); }
+.so-lede p { margin: 0 0 0.75rem; }
+.so-identity { margin: 0.6rem 0 0; font-family: var(--so-serif); font-size: 1.2rem; font-style: italic; line-height: 1.4; color: var(--color-text-secondary); text-wrap: pretty; }
+
+.so-scale { display: block; width: 100%; height: auto; margin-top: -0.5rem; overflow: visible; }
+.so-scale line { vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.so-scale .ahead { stroke: var(--so-rule-strong); }
+.so-scale .behind { stroke: var(--color-accent); }
+.so-scale .here { fill: var(--color-accent); stroke: var(--color-background-primary); stroke-width: 4px; paint-order: stroke; }
+
+/* ── A part ── */
+.so-part { margin-top: 0.9rem; }
+.so-part-head {
+  text-wrap: balance;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 1.1rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+/* A course laid off, running out past the title. */
+.so-part-head::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  min-width: 1rem;
+  height: 1px;
+  background: repeating-linear-gradient(to right, var(--so-rule-strong) 0 6px, transparent 6px 11px);
+  mask-image: linear-gradient(to right, #000, transparent);
+}
+.so-part-n { font-family: var(--so-mono); font-size: 0.95rem; color: var(--color-accent); }
+.so-part-aside { order: 1; white-space: nowrap; font-family: var(--so-mono); font-size: 0.75rem; font-weight: 400; color: var(--color-text-secondary); }
+.so-stack { display: flex; flex-direction: column; gap: 1.25rem; }
+.so-stack-tight { display: flex; flex-direction: column; gap: 0.6rem; }
+.so-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.so-note { margin: 0; font-size: 0.875rem; line-height: 1.55; color: var(--color-text-secondary); }
+.so-note strong { font-weight: 600; color: var(--color-text-primary); }
+.so-say { margin: 0; line-height: 1.6; color: var(--color-text-primary); }
+.so-alert { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-caution-ink); }
+.so-wait { padding: 3.5rem 0; text-align: center; font-family: var(--so-serif); font-size: 1.1rem; font-style: italic; color: var(--color-text-secondary); }
+.so-link { font-weight: 500; color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.so-star-rule { display: flex; align-items: center; gap: 0.9rem; color: var(--color-accent); }
+.so-star-rule::before, .so-star-rule::after { content: ""; flex: 1; height: 1px; background: var(--so-rule); }
+
+/* ── The line for the day ── */
+.so-bearing { margin: 0; font-family: var(--so-serif); font-size: clamp(1.3rem, 5.4vw, 1.6rem); font-weight: 420; line-height: 1.36; letter-spacing: -0.01em; color: var(--color-text-primary); text-wrap: pretty; }
+
+/* ── The sky ── */
+.so-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.25rem;
+  color: var(--color-sky-ink);
+  background: linear-gradient(to bottom, var(--color-sky) 25%, var(--color-sky-low));
+}
+[data-theme="indigo-dark"] .so-sky, [data-theme="octagon"] .so-sky, [data-theme="ristretto"] .so-sky, [data-theme="spectrum"] .so-sky { box-shadow: inset 0 0 0 1px var(--so-rule); }
+@media (min-width: 640px) { .so-sky { padding: 2rem 2.25rem; } }
+/* On a phone the sky runs to both edges of the screen. */
+@media (max-width: 639px) { .so-sky { margin-inline: -1.25rem; border-radius: 0; box-shadow: none !important; } }
+.so-sky-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; color: var(--color-sky-ink); opacity: 0.32; }
+.so-sky h1, .so-sky h2, .so-sky h3 { color: var(--color-sky-ink); }
+.so-sky .so-label { color: var(--color-sky-muted); }
+.so-sky .so-lede { color: var(--color-sky-muted); }
+.so-sky .so-lede strong { color: var(--color-sky-ink); }
+.so-sky :focus-visible { outline-color: var(--color-star); }
+
+.so-tiny { margin: 0.5rem 0 0; font-family: var(--so-serif); color: var(--color-sky-ink); text-wrap: balance; overflow-wrap: break-word; }
+.so-tiny[data-length="short"] { font-size: clamp(1.9rem, 8.4vw, 2.75rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; }
+.so-tiny[data-length="medium"] { font-size: clamp(1.5rem, 6.4vw, 2rem); font-weight: 460; line-height: 1.25; letter-spacing: -0.012em; }
+.so-tiny[data-length="long"] { font-size: 1.2rem; line-height: 1.45; text-wrap: pretty; }
+.so-tiny-anchor { margin: 0.7rem 0 0; font-family: var(--so-serif); font-size: 1.02rem; font-style: italic; color: var(--color-sky-muted); }
+.so-tiny-week { margin: 1.4rem 0 0; }
+.so-tiny-said { display: flex; align-items: center; gap: 0.6rem; margin: 1.1rem 0 0; font-weight: 500; color: var(--color-star); }
+
+.so-sky-action { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-top: 1.25rem; padding: 0 1.15rem; border-radius: var(--radius-md); font-weight: 600; color: var(--color-sky); background: var(--color-star); }
+.so-sky-action:hover { background: color-mix(in srgb, var(--color-star) 86%, #fff); }
+
+/* ── The forty-two days ── */
+.so-chart { max-width: 34rem; margin: 0 auto; }
+.so-chart-names, .so-chart-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.so-chart-names { margin-left: 1.5rem; text-align: center; font-family: var(--so-mono); font-size: 0.75rem; color: var(--color-sky-muted); }
+.so-chart-row { display: grid; grid-template-columns: 1.5rem 1fr; align-items: center; }
+.so-chart-n { font-family: var(--so-mono); font-size: 0.75rem; color: var(--color-sky-muted); }
+.so-chart-row[data-now="true"] .so-chart-n { font-weight: 600; color: var(--color-star); }
+.so-chart-week { position: relative; height: 58px; }
+@media (min-width: 640px) { .so-chart-week { height: 70px; } }
+.so-chart-week > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.so-chart-week line { vector-effect: non-scaling-stroke; stroke: var(--color-sky-muted); }
+.so-chart-week line.kept { stroke: var(--color-star); stroke-width: 1.25px; opacity: 0.75; }
+.so-chart-week line.crossed { stroke-dasharray: 3 4; opacity: 0.6; }
+.so-chart-week line.ahead { opacity: 0.16; }
+.so-day { position: relative; display: block; min-width: 0; border-radius: var(--radius-sm); }
+button.so-day:hover { background: color-mix(in srgb, var(--color-sky-ink) 9%, transparent); }
+
+.so-mark { position: absolute; left: 50%; display: grid; place-items: center; width: 22px; height: 22px; transform: translate(-50%, -50%); }
+.so-mark::before { content: ""; border-radius: 999px; }
+.so-mark[data-state="done"] { color: var(--color-star); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-star) 55%, transparent)); }
+.so-mark[data-state="done"]::before { display: none; }
+.so-mark[data-state="open"]::before { width: 10px; height: 10px; border: 1.5px solid var(--color-sky-muted); background: var(--color-sky); }
+.so-mark[data-state="ahead"]::before { width: 3px; height: 3px; background: var(--color-sky-muted); }
+.so-mark[data-state="today"]::before { width: 18px; height: 18px; border: 1.5px solid var(--color-star); background: radial-gradient(circle, var(--color-star) 0 2px, var(--color-sky) 2.6px); }
+.so-mark[data-state="done"][data-today="true"]::after { content: ""; position: absolute; inset: -5px; border: 1.5px solid var(--color-star); border-radius: 999px; }
+.so-mark-twin { position: absolute; top: -3px; right: -5px; color: var(--color-sky-ink); }
+
+.so-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.25rem; margin: 1.1rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--color-sky-muted); }
+.so-key li { display: flex; align-items: center; gap: 0.45rem; }
+.so-key .so-mark { position: static; transform: none; width: 18px; height: 18px; filter: none; }
+.so-key-twin { color: var(--color-sky-ink); }
+
+/* Today's star, as it lights. */
+@keyframes so-rise { 0% { transform: translate(-50%, -50%) scale(0.2) rotate(-90deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.35) rotate(6deg); opacity: 1; } 100% { transform: translate(-50%, -50%); } }
+.so-lit .so-mark[data-today="true"][data-state="done"] { animation: so-rise 720ms var(--ease) both; }
+
+/* ── The week's job ── */
+.so-leg { display: grid; grid-template-columns: 5rem 1fr; gap: 1.1rem; align-items: start; }
+.so-figure { width: 100%; color: var(--color-accent); }
+.so-leg h4 { margin: 0; font-family: var(--so-serif); font-size: 1.15rem; font-weight: 500; line-height: 1.3; color: var(--color-text-primary); }
+.so-leg p:not(.so-label) { margin: 0.35rem 0 0; font-size: 0.9375rem; line-height: 1.55; color: var(--color-text-secondary); }
+.so-legs { margin: 0; padding: 0; list-style: none; }
+.so-legs > li { padding: 1rem 0; border-top: 1px solid var(--so-rule); }
+.so-legs > li:first-child { border-top: 0; padding-top: 0; }
+.so-legs > li[data-past="true"] .so-figure { opacity: 0.5; }
+.so-legs > li[aria-current="step"] h4 { font-weight: 600; }
+
+/* ── What was written ── */
+.so-ledger { margin: 0; }
+.so-ledger > div { padding: 0.85rem 0; border-top: 1px solid var(--so-rule); }
+.so-ledger > div:first-child { border-top: 0; padding-top: 0; }
+.so-ledger dt { font-family: var(--so-mono); font-size: 0.75rem; line-height: 1.6; color: var(--color-text-secondary); }
+.so-ledger dd { margin: 0.1rem 0 0; font-family: var(--so-serif); font-size: 1.1rem; line-height: 1.45; color: var(--color-text-primary); overflow-wrap: break-word; }
+@media (min-width: 640px) { .so-ledger > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; align-items: baseline; } }
+
+/* ── The log ── */
+.so-log { margin: 0; padding: 0; list-style: none; }
+.so-log > li { border-top: 1px solid var(--so-rule); }
+.so-log > li:first-child { border-top: 0; }
+.so-log button { display: grid; grid-template-columns: 1.1rem 1fr; gap: 0.15rem 0.7rem; width: 100%; padding: 0.9rem 0; text-align: left; }
+.so-log button:hover .so-log-line { color: var(--color-accent); }
+.so-log-mark { grid-row: span 3; margin-top: 0.3rem; color: var(--color-accent); }
+.so-log-ring { display: block; width: 11px; height: 11px; border: 1.5px solid var(--color-text-secondary); border-radius: 999px; }
+.so-log-line { font-family: var(--so-serif); font-size: 1.08rem; line-height: 1.45; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.so-log-friction { font-size: 0.875rem; color: var(--color-text-secondary); }
+
+/* ── Two figures ── */
+.so-figures { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--so-rule-strong); border-bottom: 1px solid var(--so-rule-strong); }
+.so-figures > div { padding: 0.9rem 0; }
+.so-figures > div + div { padding-left: 1.1rem; border-left: 1px solid var(--so-rule); }
+.so-figures b { display: block; font-family: var(--so-serif); font-size: 2rem; font-weight: 400; line-height: 1.1; color: var(--color-text-primary); }
+.so-figures b small { font-family: var(--so-serif); font-size: 1rem; color: var(--color-text-secondary); }
+
+/* ── Six weeks to choose from ── */
+.so-weeks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--so-rule-strong); }
+.so-weeks button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 64px;
+  padding: 0.4rem 0.25rem 0.55rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat 0 100% / 0 2px;
+  transition: background-size var(--motion-base) var(--ease);
+}
+.so-weeks svg.so-figure { max-width: 3.6rem; color: inherit; }
+.so-weeks button span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.so-weeks button[data-status="due"] { color: var(--color-text-primary); }
+.so-weeks button[aria-pressed="true"] { font-weight: 600; color: var(--color-accent); background-size: 100% 2px; }
+.so-weeks button:disabled { cursor: not-allowed; }
+.so-weeks button:disabled svg.so-figure { opacity: 0.35; }
+
+/* ── Choices look pressed ── */
+.so-choices { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.so-choices button {
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--so-rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
+}
+.so-choices button:hover { background: var(--so-tint); }
+.so-choices button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-contrast); background: var(--color-accent); }
+.so-choices[data-even="true"] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; max-width: 30rem; border: 1px solid var(--so-rule-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.so-choices[data-even="true"] button { min-height: 44px; padding: 0; border: 0; border-left: 1px solid var(--so-rule); border-radius: 0; font-family: var(--so-mono); }
+.so-choices[data-even="true"] button:first-child { border-left: 0; }
+.so-choices[data-even="true"] button:focus-visible { outline-offset: -3px; }
+.so-ends { display: flex; justify-content: space-between; max-width: 30rem; margin: 0.35rem 0 0; font-size: 0.8125rem; color: var(--color-text-secondary); }
+
+.so-options { display: flex; flex-direction: column; }
+.so-options button { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.1rem 0.7rem; padding: 0.95rem 0.5rem 0.95rem 0; border-top: 1px solid var(--so-rule); text-align: left; }
+.so-options button:first-child { border-top: 0; }
+.so-options .mark { grid-row: span 2; width: 13px; height: 13px; margin-top: 0.45rem; border: 1.5px solid var(--so-rule-strong); border-radius: 999px; color: var(--color-accent); }
+.so-options button[aria-pressed="true"] .mark { width: 17px; height: 17px; margin: 0.33rem 0 0 -2px; border: 0; border-radius: 0; background: var(--color-accent); clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%); }
+.so-options b { font-family: var(--so-serif); font-size: 1.2rem; font-weight: 500; color: var(--color-text-primary); }
+.so-options button[aria-pressed="true"] b { color: var(--color-accent); }
+.so-options b + span { font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-secondary); }
+
+/* ── Fields ── */
+.so-field { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.so-field label { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; color: var(--color-text-primary); }
+.so-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--so-rule-strong);
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-background-secondary) 55%, var(--color-background-primary));
+  transition: border-color var(--motion-fast) var(--ease);
+}
+textarea.so-input { font-family: var(--so-serif); font-size: 1.06rem; line-height: 1.5; resize: vertical; }
+.so-input::placeholder { color: var(--color-text-secondary); opacity: 0.85; }
+.so-input:focus-visible { border-color: var(--color-accent); outline: 1px solid var(--color-accent); outline-offset: 0; border-radius: var(--radius-md); }
+
+.so-switch { position: relative; flex: none; width: 46px; height: 26px; margin-top: 1px; border: 1px solid var(--so-rule-strong); border-radius: 999px; background: var(--color-background-tertiary); transition: background-color var(--motion-fast) var(--ease); }
+.so-switch::after { content: ""; position: absolute; inset: -9px 0; }
+.so-switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: var(--color-text-secondary); transition: transform var(--motion-fast) var(--ease); }
+.so-switch[aria-checked="true"] { border-color: var(--color-accent); background: var(--color-accent); }
+.so-switch[aria-checked="true"] i { transform: translateX(20px); background: var(--color-accent-contrast); }
+
+/* The day's one real question, set larger than the settings switches. */
+.so-did label { font-family: var(--so-serif); font-size: 1.2rem; font-weight: 500; }
+
+/* ── A note behind a question ── */
+.so-why summary { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; cursor: pointer; list-style: none; font-size: 0.875rem; color: var(--color-text-secondary); }
+.so-why summary::-webkit-details-marker { display: none; }
+.so-why summary:hover { color: var(--color-text-primary); }
+.so-why summary svg { transition: transform var(--motion-fast) var(--ease); }
+.so-why[open] summary svg { transform: rotate(90deg); }
+.so-why p { margin: 0.2rem 0 0.6rem; padding-left: 1.2rem; max-width: 62ch; font-family: var(--so-serif); font-size: 1rem; line-height: 1.6; color: var(--color-text-primary); }
+
+/* ── Edges ── */
+.so-callout { padding: 0.2rem 0 0.2rem 1rem; border-left: 2px solid var(--so-rule-strong); font-size: 0.9375rem; line-height: 1.6; color: var(--color-text-primary); }
+.so-callout[data-tone="caution"] { border-color: var(--color-caution); }
+.so-callout[data-tone="success"] { border-color: var(--color-success); }
+.so-callout p { margin: 0; }
+.so-callout ul { margin: 0.4rem 0 0; padding-left: 1.1rem; list-style: disc; font-size: 0.875rem; color: var(--color-text-secondary); }
+
+.so-prompt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.85rem; width: 100%; min-height: 56px; padding: 0.8rem 0; border-top: 1px solid var(--so-rule-strong); border-bottom: 1px solid var(--so-rule-strong); text-align: left; font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-primary); }
+.so-prompt > svg { color: var(--color-accent); }
+.so-prompt-cta { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; color: var(--color-accent); }
+.so-prompt-cta svg { transition: transform var(--motion-fast) var(--ease); }
+.so-prompt:hover .so-prompt-cta svg { transform: translateX(3px); }
+
+/* The companion is never the page's own voice, nor the buddy's: it keeps its tinted panel. */
+.so-companion { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.15rem 1.25rem; border-radius: var(--radius-lg); background: var(--color-accent-soft); }
+.so-companion .so-note { color: color-mix(in srgb, var(--color-text-secondary) 70%, var(--color-text-primary)); }
+.so-companion h3 { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-size: 1.12rem; font-weight: 500; }
+.so-companion blockquote { margin: 0; padding-left: 1rem; border-left: 2px solid var(--color-accent); font-family: var(--so-serif); font-size: 1.1rem; line-height: 1.55; color: var(--color-text-primary); }
+.so-companion-hint { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-text-secondary); }
+.so-companion-hint svg { flex: none; color: var(--color-accent); }
+
+/* Dashed: private, kept nowhere. */
+.so-private { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.15rem 1.25rem; border: 1px dashed var(--so-rule-strong); border-radius: var(--radius-lg); }
+.so-private h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.12rem; font-weight: 500; }
+.so-private .so-choices button { min-height: 38px; padding: 0 0.7rem; }
+
+/* ── Nothing here yet ── */
+.so-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
+.so-empty .so-figure { width: 6.5rem; color: var(--color-star); }
+.so-empty h2, .so-empty h3 { margin: 0; font-size: clamp(1.6rem, 6.6vw, 2.1rem); font-weight: 500; line-height: 1.15; letter-spacing: -0.015em; }
+.so-empty p { margin: 0; max-width: 52ch; line-height: 1.6; color: var(--color-sky-muted); }
+.so-empty .so-sky-action { margin-top: 0.5rem; }
+
+/* ── Dialogs ── */
+.so-dialog { position: relative; z-index: 1; width: 100%; max-width: 26rem; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.25rem; border: 1px solid var(--so-rule-strong); border-radius: var(--radius-lg); background: var(--color-background-primary); box-shadow: var(--shadow-lg); }
+.so-dialog h3 { margin: 0; padding-top: 0.6rem; font-size: 1.25rem; font-weight: 500; }
+.so-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-text-secondary); }
+.so-icon:hover { color: var(--color-text-primary); background: var(--so-tint); }
+
+/* ── The charter, a step at a time ── */
+.so-steps { display: flex; gap: 4px; margin-top: 0.7rem; }
+.so-steps i { flex: 1; height: 3px; background: var(--so-rule); }
+.so-steps i[data-on="true"] { background: var(--color-accent); }
+.so-step textarea.so-input { font-size: 1.25rem; line-height: 1.45; }
+.so-foot { display: flex; flex-direction: column-reverse; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--so-rule); }
+@media (min-width: 640px) { .so-foot { flex-direction: row; align-items: center; justify-content: space-between; } }
+@media (max-width: 639px) { .so-foot button { width: 100%; } }
+
+/* ── First landing ── */
+.so-landing h2 { margin: 0.6rem 0 0.8rem; font-size: clamp(2.3rem, 10.5vw, 3.4rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.03em; }
+.so-numbered { margin: 0; padding: 0; list-style: none; }
+.so-numbered > li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.6rem; padding: 1rem 0; border-top: 1px solid var(--so-rule); line-height: 1.6; color: var(--color-text-secondary); }
+.so-numbered > li:first-child { border-top: 0; padding-top: 0; }
+.so-numbered > li > span:first-child { font-family: var(--so-mono); font-size: 0.9rem; line-height: 1.8; color: var(--color-accent); }
+.so-numbered strong { display: block; font-family: var(--so-serif); font-size: 1.15rem; font-weight: 500; color: var(--color-text-primary); }
+
+/* ── Journeys, looking back ── */
+.so-journey h3 { margin: 0.45rem 0 1.1rem; font-size: clamp(1.45rem, 6vw, 1.9rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+.so-journeys { display: block; width: 100%; height: auto; max-height: 170px; color: var(--color-star); }
+.so-journeys text { font-family: var(--so-mono); font-size: 11px; fill: var(--color-sky-muted); }
+
+/* ── Palettes, each a small night over its own page ── */
+.so-palettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 640px) { .so-palettes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.so-palette { min-width: 0; text-align: left; font-size: 0.875rem; line-height: 1.35; color: var(--color-text-secondary); }
+.so-palette svg { display: block; width: 100%; height: auto; margin-bottom: 0.45rem; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--so-rule-strong); }
+.so-palette:hover { color: var(--color-text-primary); }
+.so-palette[aria-pressed="true"] { font-weight: 600; color: var(--color-text-primary); }
+.so-palette[aria-pressed="true"] svg { box-shadow: 0 0 0 2px var(--color-background-primary), 0 0 0 4px var(--color-accent); }
+
+.so-diag { font-family: var(--so-mono); font-size: 0.75rem; line-height: 1.7; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.so-diag p { margin: 0; }
+
+.so-temp { display: block; width: 100%; max-width: 34rem; height: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .so-lit .so-mark { animation: none !important; }
+}
+
+.so-ask { margin: 0; font-size: 0.9375rem; font-weight: 500; line-height: 1.4; color: var(--color-text-primary); }
+.so-imperative { margin: -0.7rem 0 0.9rem; font-family: var(--so-serif); font-size: 1.05rem; font-style: italic; color: var(--color-text-secondary); }
+.so-sky .so-link { color: var(--color-sky-ink); }

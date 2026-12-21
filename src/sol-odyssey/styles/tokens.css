@@ -17,7 +17,8 @@
 
    ONE mapping discipline across all eight so they read as a single system:
      accent  = the palette's violet/purple  (brand continuity)
-     energy  = its pink/magenta             (the celebration beat)
+     energy  = its pink/magenta             (the temperature line)
+     star    = its yellow, on the night sky (a day kept; the celebration)
      success = green   ·   caution = orange/amber (NEVER red)
      body text = --color-text-primary, NEVER the accent.
    Dark palettes flip the accent LIGHTER with a DARK --color-accent-contrast, so
@@ -53,14 +54,27 @@
   --color-success: #2E8B73; /* calm green — "done" */
   --color-caution: #C2873A; /* gentle amber — "missed" (NEVER red) */
 
+  /* The same two signals as words: dark enough to read at body size (4.5:1). */
+  --color-success-ink: #1F6B58;
+  --color-caution-ink: #8A5A17;
+
+  /* ── The night sky ─────────────────────────────────────────────────────────
+     One panel in every palette, the light ones included: the chart, today's
+     action, a journey's name. Only sky-ink / sky-muted / star are read on it. */
+  --color-sky:       #1B1850; /* overhead */
+  --color-sky-low:   #322C82; /* toward the horizon */
+  --color-star:      #FFDE9A; /* a day kept */
+  --color-sky-ink:   #F4F2FF; /* words on the sky */
+  --color-sky-muted: #BDB8EC; /* labels, course lines, days ahead */
+
   /* Derived translucent fills adapt automatically if accents change. */
   --color-ring:  color-mix(in srgb, var(--color-accent) 35%, transparent);
   --color-scrim: color-mix(in srgb, var(--color-text-primary) 45%, transparent);
 
   /* ── Radius ───────────────────────────────────────────────────────────── */
-  --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   18px;
+  --radius-sm:   4px;
+  --radius-md:   7px;
+  --radius-lg:   12px;
   --radius-pill: 999px;
 
   /* ── Elevation (soft indigo shadows) ──────────────────────────────────── */
@@ -105,6 +119,13 @@
   --color-energy:  #6D63F0;
   --color-success: #2E8B73;
   --color-caution: #C2873A;
+  --color-sky:         #1B1850;
+  --color-sky-low:     #322C82;
+  --color-star:        #FFDE9A;
+  --color-sky-ink:     #F4F2FF;
+  --color-sky-muted:   #BDB8EC;
+  --color-success-ink: #1F6B58;
+  --color-caution-ink: #8A5A17;
 }
 
 /* ── indigo-dark — Deep Indigo night ───────────────────────────────────────── */
@@ -124,6 +145,13 @@
   --color-energy:  #8E86FF;
   --color-success: #4FB89A;
   --color-caution: #D9A34D;
+  --color-sky:         #0A0919;
+  --color-sky-low:     #221F52;
+  --color-star:        #FFDE9A;
+  --color-sky-ink:     #F4F2FF;
+  --color-sky-muted:   #ABA6DB;
+  --color-success-ink: #4FB89A;
+  --color-caution-ink: #D9A34D;
 }
 
 /* ── quiet-light — VS Code Quiet Light (soft, cool-neutral) ─────────────────── */
@@ -132,7 +160,7 @@
   --color-background-secondary: #EDEDF5;
   --color-background-tertiary:  #E2E2EA;
   --color-text-primary:   #333333;
-  --color-text-secondary: #6B6B70;
+  --color-text-secondary: #5F5F66;
   --color-border-primary:   #C9C7D2;
   --color-border-secondary: #D9D8E0;
   --color-border-tertiary:  #E7E6EC;
@@ -143,6 +171,13 @@
   --color-energy:  #9769DC;
   --color-success: #448C27;
   --color-caution: #9C5D27;
+  --color-sky:         #2B2440;
+  --color-sky-low:     #4A3D69;
+  --color-star:        #F3D79B;
+  --color-sky-ink:     #F6F3FA;
+  --color-sky-muted:   #C6BCD9;
+  --color-success-ink: #356E1D;
+  --color-caution-ink: #8A4F1E;
 }
 
 /* ── octagon — Monokai Pro Octagon (bluish night) ──────────────────────────── */
@@ -162,6 +197,13 @@
   --color-energy:  #FF657A;
   --color-success: #BAD761;
   --color-caution: #FF9B5E;
+  --color-sky:         #14151E;
+  --color-sky-low:     #2D2C44;
+  --color-star:        #FFD76D;
+  --color-sky-ink:     #EAF2F1;
+  --color-sky-muted:   #A7AEB8;
+  --color-success-ink: #BAD761;
+  --color-caution-ink: #FF9B5E;
 }
 
 /* ── filter-sun — Monokai Pro Light (Sun) — warm cream ─────────────────────── */
@@ -181,6 +223,13 @@
   --color-energy:  #E14775;
   --color-success: #269D69;
   --color-caution: #E16032;
+  --color-sky:         #2F2342;
+  --color-sky-low:     #574078;
+  --color-star:        #FFD28A;
+  --color-sky-ink:     #FBF4F6;
+  --color-sky-muted:   #CDBEDB;
+  --color-success-ink: #1A7049;
+  --color-caution-ink: #AD4119;
 }
 
 /* ── ristretto — Monokai Pro Ristretto (warm brown night) ──────────────────── */
@@ -200,25 +249,39 @@
   --color-energy:  #FD6883;
   --color-success: #ADDA78;
   --color-caution: #F38D70;
+  --color-sky:         #161111;
+  --color-sky-low:     #3A2C33;
+  --color-star:        #F9CC6C;
+  --color-sky-ink:     #FFF1F3;
+  --color-sky-muted:   #B6ABAB;
+  --color-success-ink: #ADDA78;
+  --color-caution-ink: #F38D70;
 }
 
-/* ── solarized-light — Solarized Light (canonical, warm) ───────────────────── */
+/* ── solarized-light — Solarized Light (warm; ink + violet deepened to read at 4.5:1) ───────────────────── */
 [data-theme='solarized-light'] {
   --color-background-primary:   #FDF6E3;
   --color-background-secondary: #F5EEDB;
   --color-background-tertiary:  #EEE8D5;
-  --color-text-primary:   #586E75;
-  --color-text-secondary: #657B83;
+  --color-text-primary:   #3F545B;
+  --color-text-secondary: #566B72;
   --color-border-primary:   #D9CFB4;
   --color-border-secondary: #E4DDC8;
   --color-border-tertiary:  #EEE8D5;
-  --color-accent:          #6C71C4;
-  --color-accent-hover:    #565BB0;
+  --color-accent:          #5559AE;
+  --color-accent-hover:    #464A98;
   --color-accent-contrast: #FFFFFF;
   --color-accent-soft:     #E8E5F0;
   --color-energy:  #D33682;
   --color-success: #859900;
   --color-caution: #CB4B16;
+  --color-sky:         #002B36;
+  --color-sky-low:     #0F4A58;
+  --color-star:        #E9BE4A;
+  --color-sky-ink:     #FDF6E3;
+  --color-sky-muted:   #A3B5B5;
+  --color-success-ink: #566300;
+  --color-caution-ink: #A83C10;
 }
 
 /* ── spectrum — Monokai Pro Spectrum (neutral night) ───────────────────────── */
@@ -238,6 +301,13 @@
   --color-energy:  #FC618D;
   --color-success: #7BD88F;
   --color-caution: #FD9353;
+  --color-sky:         #0F0F10;
+  --color-sky-low:     #2B2838;
+  --color-star:        #FCE566;
+  --color-sky-ink:     #F7F1FF;
+  --color-sky-muted:   #B0ACB6;
+  --color-success-ink: #7BD88F;
+  --color-caution-ink: #FD9353;
 }
 
 @media (prefers-reduced-motion: reduce) {

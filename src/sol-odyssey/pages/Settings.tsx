@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { CheckCircle2, AlertCircle, Loader2, MessageCircleHeart, PlugZap, Save, Trash2, X } from 'lucide-react'
+import { Loader2, MessageCircleHeart, PlugZap, Save, Trash2, X } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Field } from '../components/Field'
 import { Select } from '../components/Select'
@@ -12,8 +12,8 @@ import { buddyWelcomeEmail } from '../lib/buddyMail'
 import { clearSettings, isConfigured, isValidEmail, type Settings } from '../lib/settings'
 import { useSettings } from '../lib/settingsContext'
 import { useTheme } from '../lib/themeContext'
-import { PRESETS, type PresetId } from '../lib/theme'
-import { cn } from '../lib/cn'
+import { PRESETS, type Preset, type PresetId } from '../lib/theme'
+import { Callout, PageHead, Part } from '../components/Page'
 import { normalizeNotionId, runConnectionTest, type ConnectionTest } from '../lib/notion'
 import { verifyAnthropicKey } from '../lib/companion'
 import { capabilities, enableReminders, notificationPermission, unregisterPeriodicSync, parseDailyTime, parseWeeklySlot, REMINDERS_DB } from '../lib/reminders'
@@ -74,7 +74,7 @@ function composeSlot(day: string, time: string): string {
 function LinkCaution({ value }: { value: string }) {
   if (!value.trim() || normalizeNotionId(value)) return null
   return (
-    <p className="font-sans text-sm text-caution">
+    <p className="so-alert">
       That doesn’t look like a Notion link or ID — paste the database URL, or its 32-character ID.
     </p>
   )
@@ -159,41 +159,31 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-2xl">Settings</h2>
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Close settings"
-            className="rounded-md p-1.5 text-text-secondary transition-colors duration-fast hover:bg-background-secondary"
-          >
-            <X size={20} aria-hidden />
-          </button>
-        </div>
-        <p className="max-w-prose font-sans text-text-secondary">
-          Everything Sol Odyssey needs is set here — your <strong>Notion</strong> connection (where
-          your records live), <strong>you and your buddy</strong>, <strong>reminders</strong> and{' '}
-          <strong>appearance</strong>, the <strong>guidance</strong> you see, and an optional{' '}
-          <strong>AI companion</strong>. Every value, including tokens and keys, is stored{' '}
-          <strong>only in this browser</strong> — never on a server or baked into the app.
-        </p>
-      </section>
+    <div className="so-page">
+      <div className="flex items-start justify-between gap-3">
+        <PageHead title="Settings" />
+        <button type="button" onClick={() => navigate('/')} aria-label="Close settings" className="so-icon -mr-2">
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+      <p className="so-say">
+        Everything here, tokens and keys included, is stored <strong>only in this browser</strong> —
+        never on a server or baked into the app.
+      </p>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">Notion connection</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="Notion connection"><div className="so-stack">
+        <p className="so-note">
           New here?{' '}
           <a
             href="https://app.notion.com/p/Sol-Odyssey-Starter-Template-38fd3e6d60db8194b97ce4a920572617"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-accent underline"
+            className="so-link"
           >
             Duplicate the Starter Template
           </a>{' '}
           to get all three databases pre-built, then paste each link below. The{' '}
-          <a href="/sol-odyssey-guide.html" className="font-medium text-accent underline">
+          <a href="/sol-odyssey-guide.html" className="so-link">
             field guide
           </a>{' '}
           walks through the whole setup.
@@ -208,7 +198,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           value={form.token}
           onChange={set('token')}
         />
-        <div className="flex flex-col gap-1.5">
+        <div className="so-stack-tight">
           <Field
             label="Odysseys — database link"
             autoComplete="off"
@@ -219,7 +209,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           />
           <LinkCaution value={form.dsOdysseys} />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="so-stack-tight">
           <Field
             label="Check-ins — database link"
             autoComplete="off"
@@ -230,7 +220,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           />
           <LinkCaution value={form.dsCheckins} />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="so-stack-tight">
           <Field
             label="Weekly Reflections — database link"
             autoComplete="off"
@@ -242,7 +232,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           <LinkCaution value={form.dsReflections} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="so-row">
           <Button
             variant="secondary"
             onClick={() => {
@@ -259,73 +249,58 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             Test Notion connection
           </Button>
           {!ready && (
-            <span className="font-sans text-sm text-text-secondary">
+            <span className="so-note">
               Enter the token and all three database links to test.
             </span>
           )}
         </div>
 
         {test.isError && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-md border border-caution/40 bg-background-primary p-4"
-          >
-            <AlertCircle size={20} className="mt-0.5 shrink-0 text-caution" aria-hidden />
-            <p className="font-sans text-sm text-text-primary">{test.error.message}</p>
-          </div>
+          <Callout tone="caution" role="alert">{test.error.message}</Callout>
         )}
 
         {test.isSuccess && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2 rounded-md border border-success/40 bg-background-primary p-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={20} className="text-success" aria-hidden />
-                <p className="font-sans text-sm font-medium text-text-primary">
+          <div className="so-stack">
+            <Callout tone="success" role="status">
+              <p>
                   Connected — {test.data.odysseys.length} active{' '}
                   {test.data.odysseys.length === 1 ? 'Odyssey' : 'Odysseys'} found.
                 </p>
-              </div>
               {test.data.odysseys.length > 0 && (
-                <ul className="ml-7 list-disc font-mono text-sm text-text-secondary">
+                <ul>
                   {test.data.odysseys.map((o) => (
                     <li key={o.id}>{o.title}</li>
                   ))}
                 </ul>
               )}
               {test.data.odysseys.length === 0 && test.data.issues.length === 0 && test.data.unreachable.length === 0 && (
-                <p className="ml-7 font-sans text-sm text-text-secondary">
+                <p className="so-note">
                   The wiring works. No Odyssey is Active yet — that’s expected before you’ve started one.
                 </p>
               )}
-            </div>
+            </Callout>
 
             {test.data.unreachable.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-md border border-caution/40 bg-background-primary p-4">
-                <div className="flex items-center gap-2">
-                  <AlertCircle size={20} className="text-caution" aria-hidden />
-                  <p className="font-sans text-sm font-medium text-text-primary">
+              <Callout tone="caution">
+                <p>
                     These databases couldn’t be reached — check the link and that it’s shared with your integration:
                   </p>
-                </div>
-                <ul className="ml-7 flex flex-col gap-1 font-sans text-sm text-text-secondary">
+                <ul>
                   {test.data.unreachable.map((u) => (
                     <li key={u.db}>
                       <strong className="text-text-primary">{u.db}</strong>: {u.message}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Callout>
             )}
 
             {test.data.issues.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-md border border-caution/40 bg-background-primary p-4">
-                <div className="flex items-center gap-2">
-                  <AlertCircle size={20} className="text-caution" aria-hidden />
-                  <p className="font-sans text-sm font-medium text-text-primary">
+              <Callout tone="caution">
+                <p>
                     Your databases are missing some properties — add these so saving works:
                   </p>
-                </div>
-                <ul className="ml-7 flex flex-col gap-1 font-sans text-sm text-text-secondary">
+                <ul>
                   {test.data.issues.map((iss) => (
                     <li key={`${iss.db}-${iss.property}`}>
                       In <strong className="text-text-primary">{iss.db}</strong>: add a{' '}
@@ -335,22 +310,21 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Callout>
             )}
           </div>
         )}
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">You &amp; your buddy</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="You & your buddy"><div className="so-stack">
+        <p className="so-note">
           The emails you draft are signed from <strong>you</strong> and sent to one{' '}
           <strong>buddy</strong> — the person who knows what you’re attempting and checks in.
           Recorded here only; Sol Odyssey doesn’t message anyone.
         </p>
 
-        <div className="flex flex-col gap-3">
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-text-secondary">You</p>
+        <div className="so-stack">
+          <p className="so-label">You</p>
           <Field
             label="Your name"
             hint="Shown in the subject of the emails you draft, so your buddy sees who they’re from."
@@ -359,13 +333,13 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-text-secondary">
+        <div className="so-stack">
+          <p className="so-label">
             Your buddy
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Buddy name" value={form.buddyName} onChange={set('buddyName')} />
-            <div className="flex flex-col gap-1.5">
+            <div className="so-stack-tight">
               <Field
                 label="Buddy email"
                 type="email"
@@ -374,7 +348,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
                 onChange={set('buddyEmail')}
               />
               {form.buddyEmail.trim() && !isValidEmail(form.buddyEmail) && (
-                <p className="font-sans text-sm text-caution">
+                <p className="so-alert">
                   That email looks off — check it so you can actually reach your buddy.
                 </p>
               )}
@@ -420,9 +394,9 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           onChange={(e) => update({ mailProvider: e.target.value })}
         />
 
-        <div className="flex flex-col gap-2 rounded-md border border-dashed border-tertiary bg-background-primary p-4">
-          <p className="font-sans text-sm font-medium text-text-primary">Welcome package</p>
-          <p className="font-sans text-sm text-text-secondary">
+        <div className="so-stack-tight">
+          <h4 className="font-display text-lg" style={{ fontWeight: 500 }}>Welcome package</h4>
+          <p className="so-note">
             Send this once when you ask someone to be your buddy. It explains the whole Odyssey — what
             it is, what they’ll receive, what’s asked of them, and how to read your notes — so the
             daily and weekly emails can stay short. It copies the note to your clipboard and opens your
@@ -437,20 +411,17 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             />
           </div>
         </div>
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">Appearance</h3>
-        <p className="font-sans text-sm text-text-secondary">
-          Pick a palette — four light, four dark. The header{' '}
-          <span className="font-medium text-text-primary">◐</span> button cycles through them in
-          order, and the field guide follows your choice.
+      <Part title="Appearance"><div className="so-stack">
+        <p className="so-note">
+          Pick a palette — four light, four dark. The sun or
+          moon in the header cycles through them in order, and the field guide follows light or dark.
         </p>
         <ThemePicker preset={preset} setPreset={setPreset} />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">New Odysseys</h3>
+      <Part title="New Odysseys"><div className="so-stack">
         <Select
           label="Default start day"
           hint="What a new Charter's Day 1 defaults to (you can always change it in the wizard)."
@@ -467,17 +438,16 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           ]}
           onChange={(e) => update({ defaultStart: e.target.value })}
         />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">Guidance</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="Guidance"><div className="so-stack">
+        <p className="so-note">
           New here? Keep these on for gentle background notes along the way. Switch them off once
           the method is second nature.
         </p>
         <Switch
           label="Show gentle background notes"
-          description="Optional “why this?” twisties tucked beside the practical fields."
+          description="The “why this?” notes beside the practical fields, and the line for the day on Today."
           checked={settings.showGuidance}
           onCheckedChange={(v) => update({ showGuidance: v })}
         />
@@ -487,11 +457,10 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           checked={settings.showLanding}
           onCheckedChange={(v) => update({ showLanding: v })}
         />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">State check-in (optional)</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="State check-in" aside="optional"><div className="so-stack">
+        <p className="so-note">
           A private, thirty-second moment on Today to name what's here before you log — nothing
           about it is saved anywhere, in the app or in Notion.
         </p>
@@ -502,11 +471,10 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           onCheckedChange={(v) => update({ stateCheckinEnabled: v })}
         />
         <SupportingNote note="stateCheckin" />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">AI companion (optional)</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="AI companion" aside="optional"><div className="so-stack">
+        <p className="so-note">
           A gentle reflective witness for the in-between — it mirrors back what you write on a
           check-in or weekly reflection. It’s optional and never replaces your human buddy, who
           stays the heart of the process. Add your own Anthropic key to enable it; the key lives
@@ -529,7 +497,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           onCheckedChange={(v) => update({ companionEnabled: v })}
         />
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="so-row">
           <Button
             variant="secondary"
             onClick={() => testKey.mutate()}
@@ -543,34 +511,24 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             Test AI companion key
           </Button>
           {!form.anthropicKey.trim() && (
-            <span className="font-sans text-sm text-text-secondary">Add a key to test it.</span>
+            <span className="so-note">Add a key to test it.</span>
           )}
         </div>
 
         {testKey.isError && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-md border border-caution/40 bg-background-primary p-4"
-          >
-            <AlertCircle size={20} className="mt-0.5 shrink-0 text-caution" aria-hidden />
-            <p className="font-sans text-sm text-text-primary">{testKey.error.message}</p>
-          </div>
+          <Callout tone="caution" role="alert">{testKey.error.message}</Callout>
         )}
 
         {testKey.isSuccess && (
-          <div className="flex items-center gap-2 rounded-md border border-success/40 bg-background-primary p-4">
-            <CheckCircle2 size={20} className="text-success" aria-hidden />
-            <p className="font-sans text-sm font-medium text-text-primary">
+          <Callout tone="success" role="status">
               Key works — the companion is ready.
-            </p>
-          </div>
+            </Callout>
         )}
         <SupportingNote note="aiCompanion" />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg select-none" onClick={handleReminderHeadingTap}>Reminders (optional)</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="Reminders" aside="optional" onTitleClick={handleReminderHeadingTap}><div className="so-stack">
+        <p className="so-note">
           Gentle nudges: a <strong>daily</strong> reminder to log (at your Daily check-in time) and a
           <strong> weekly</strong> one to reflect (at your Weekly call slot), plus when a{' '}
           <strong>planned Odyssey’s start</strong> arrives and when you reach the{' '}
@@ -584,38 +542,38 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           onCheckedChange={toggleReminders}
         />
         {settings.remindersEnabled && (
-          <div className="flex flex-col gap-3 border-l-2 border-tertiary pl-4">
+          <div className="so-stack pl-4">
             <Switch label="Daily check-in" checked={settings.remindersDaily} onCheckedChange={(v) => update({ remindersDaily: v })} />
             <Switch label="Weekly reflection" checked={settings.remindersWeekly} onCheckedChange={(v) => update({ remindersWeekly: v })} />
             <Switch label="A planned Odyssey’s start" checked={settings.remindersStart} onCheckedChange={(v) => update({ remindersStart: v })} />
             <Switch label="Reaching the summit (harvest)" checked={settings.remindersHarvest} onCheckedChange={(v) => update({ remindersHarvest: v })} />
           </div>
         )}
-        <p className="font-sans text-xs text-text-secondary">
+        <p className="so-note">
           {caps.supported
             ? 'Background reminders work best in an installed app on Android or desktop Chrome. On iPhone they can’t run in the background — you’ll still see reminders inside the app.'
             : 'This browser can’t run background reminders — you’ll still see them inside the app when you open it.'}
         </p>
         {settings.remindersEnabled && notificationPermission() === 'denied' && (
-          <p className="font-sans text-sm text-caution">
+          <p className="so-alert">
             Notifications are blocked in your browser — reminders can’t show until you allow them in
             your browser’s site settings.
           </p>
         )}
         {settings.remindersEnabled && parseDailyTime(form.dailyTime) == null && (
-          <p className="font-sans text-sm text-caution">
+          <p className="so-alert">
             Set a <strong>Daily check-in time</strong> above for the daily reminder to fire.
           </p>
         )}
         {settings.remindersEnabled && form.weeklySlot.trim() && !parseWeeklySlot(form.weeklySlot) && (
-          <p className="font-sans text-sm text-caution">
+          <p className="so-alert">
             Pick <strong>both a day and a time</strong> for the weekly call slot so the weekly reminder
             can fire.
           </p>
         )}
-        {reminderMsg && <p className="font-sans text-sm text-caution">{reminderMsg}</p>}
+        {reminderMsg && <p className="so-alert">{reminderMsg}</p>}
         {reminderDiag && (
-          <div className="flex flex-col gap-1 rounded-lg border border-tertiary bg-background-primary p-4 font-mono text-xs text-text-secondary">
+          <div className="so-diag">
             <p>permission: {reminderDiag.permission}</p>
             <p>periodicSync: {reminderDiag.periodicSyncTags.length ? reminderDiag.periodicSyncTags.join(', ') : 'not registered'}</p>
             <p>state: {reminderDiag.values.state ? JSON.stringify(reminderDiag.values.state) : 'none'}</p>
@@ -626,11 +584,10 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           </div>
         )}
         <SupportingNote note="reminders" />
-      </section>
+      </div></Part>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-tertiary bg-background-secondary p-6">
-        <h3 className="font-display text-lg">This device</h3>
-        <p className="font-sans text-sm text-text-secondary">
+      <Part title="This device"><div className="so-stack">
+        <p className="so-note">
           Everything above is stored only in this browser. Clearing it removes your token, keys, and
           buddy from this device — your Notion records are untouched.
         </p>
@@ -640,18 +597,18 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             Clear data on this device
           </Button>
         </div>
-      </section>
+      </div></Part>
 
-      <section className="flex flex-wrap items-center gap-3">
+      <section className="so-row">
         <Button onClick={handleSave}>
           <Save size={18} aria-hidden />
           Save to this device
         </Button>
-        {saved && <span className="font-sans text-sm text-text-secondary">Saved.</span>}
+        {saved && <span className="so-note" role="status">Saved.</span>}
       </section>
 
       <Modal open={clearing} onClose={() => setClearing(false)} title="Clear data on this device?">
-        <p className="font-sans text-sm text-text-secondary">
+        <p className="so-note">
           This removes your Notion token, any keys, and your buddy from <strong>this browser</strong>.
           Your Notion records aren’t touched — re-enter your details anytime to reconnect.
         </p>
@@ -681,47 +638,36 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
  *  the same way a colour picker must show its colours. */
 function ThemePicker({ preset, setPreset }: { preset: PresetId; setPreset: (id: PresetId) => void }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="so-stack">
       {(['light', 'dark'] as const).map((mode) => (
-        <div key={mode} className="flex flex-col gap-2">
-          <p className="font-mono text-xs uppercase tracking-wider text-text-secondary">{mode}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {PRESETS.filter((p) => p.mode === mode).map((p) => {
-              const selected = p.id === preset
-              const [canvas, accent, text] = p.swatch
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPreset(p.id)}
-                  aria-pressed={selected}
-                  className={cn(
-                    'flex items-center gap-3 rounded-md border p-2.5 text-left transition-colors duration-fast',
-                    selected
-                      ? 'border-accent bg-accent-soft ring-1 ring-accent'
-                      : 'border-secondary bg-background-primary hover:border-primary',
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className="flex h-8 w-8 flex-none items-center justify-center gap-0.5 rounded border border-tertiary"
-                    style={{ background: canvas }}
-                  >
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: accent }} />
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: text }} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-sans text-sm font-medium text-text-primary">
-                      {p.name}
-                    </span>
-                  </span>
-                  {selected && <CheckCircle2 size={16} aria-hidden className="flex-none text-accent" />}
-                </button>
-              )
-            })}
+        <div key={mode} className="so-stack-tight">
+          <p className="so-label">{mode === 'light' ? 'By day' : 'By night'}</p>
+          <div className="so-palettes">
+            {PRESETS.filter((p) => p.mode === mode).map((p) => (
+              <button key={p.id} type="button" onClick={() => setPreset(p.id)} aria-pressed={p.id === preset} className="so-palette">
+                <Swatch colours={p.swatch} />
+                {p.name}
+              </button>
+            ))}
           </div>
         </div>
       ))}
     </div>
+  )
+}
+
+/** A palette in miniature: its sky and star over its page, ink and accent. */
+function Swatch({ colours: [canvas, accent, text, sky, star] }: { colours: Preset['swatch'] }) {
+  return (
+    <svg viewBox="0 0 120 74" aria-hidden>
+      <rect width="120" height="74" fill={canvas} />
+      <rect width="120" height="38" fill={sky} />
+      <polyline points="16,26 38,14 60,22 82,10 104,18" fill="none" stroke={star} strokeOpacity="0.6" />
+      {[[16, 26], [38, 14], [60, 22], [82, 10], [104, 18]].map(([x, y]) => (
+        <path key={x} transform={`translate(${x} ${y})`} d="M0 -5 .9 -.9 5 0 .9 .9 0 5 -.9 .9 -5 0 -.9 -.9Z" fill={star} />
+      ))}
+      <rect x="12" y="48" width="58" height="4" fill={text} />
+      <rect x="12" y="58" width="36" height="4" fill={accent} />
+    </svg>
   )
 }

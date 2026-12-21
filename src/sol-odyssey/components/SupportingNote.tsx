@@ -9,14 +9,12 @@ export function SupportingNote({ note }: { note: GuidanceKey }) {
   if (!show) return null
   const entry = GUIDANCE[note]
   return (
-    <details className="group rounded-md border border-tertiary bg-background-secondary/60 px-3 py-2 [&_svg]:open:rotate-90">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 font-sans text-sm text-text-secondary marker:hidden">
-        <ChevronRight size={14} className="shrink-0 transition-transform duration-fast" aria-hidden />
+    <details className="so-why">
+      <summary>
+        <ChevronRight size={14} aria-hidden />
         {entry.summary}
       </summary>
-      <p className="mt-2 pl-[22px] font-sans text-sm leading-relaxed text-text-secondary">
-        {entry.body}
-      </p>
+      <p>{entry.body}</p>
     </details>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Anchor, CheckCircle2, Loader2, Save } from 'lucide-react'
+import { CheckCircle2, Loader2, Save } from 'lucide-react'
 import { Button } from './Button'
+import { Part } from './Page'
 import { Textarea } from './Textarea'
 import { CompanionPanel } from './CompanionPanel'
 import { SupportingNote } from './SupportingNote'
@@ -25,12 +26,9 @@ export function CommitmentCard({
   const dirty = text.trim() !== odyssey.commitment.trim()
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-tertiary bg-background-secondary p-5">
-      <header className="flex items-center gap-2">
-        <Anchor size={18} className="text-accent" aria-hidden />
-        <h3 className="font-display text-lg">Your safety line (optional)</h3>
-      </header>
-      <p className="font-sans text-sm text-text-secondary">
+    <Part title="Your safety line" aside="optional">
+     <div className="so-stack">
+      <p className="so-note">
         A commitment device: name <strong>one consequence you’ll honour</strong> if you ever miss two
         days running. Sol Odyssey holds your word and shows it back the moment a gap opens — it
         enforces nothing; the keeping is yours (and your buddy’s).
@@ -45,14 +43,14 @@ export function CommitmentCard({
       />
 
       {cycleActive && (
-        <p className="font-sans text-xs text-text-secondary">
+        <p className="so-note">
           Changing your safety line mid-Odyssey loosens it — set it before Day 1 and let it hold.
         </p>
       )}
 
       <SupportingNote note="commitmentDevice" />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="so-row">
         <Button
           variant="secondary"
           onClick={() => write.mutate({ odysseyId: odyssey.id, contract: text })}
@@ -68,12 +66,12 @@ export function CommitmentCard({
           {odyssey.commitment.trim() ? 'Update safety line' : 'Set safety line'}
         </Button>
         {write.isSuccess && !dirty && (
-          <span className="font-sans text-sm text-text-secondary">Saved.</span>
+          <span className="so-note" role="status">Saved.</span>
         )}
       </div>
 
       {write.isError && (
-        <p role="alert" className="font-sans text-sm text-caution">
+        <p role="alert" className="so-alert">
           {write.error.message}
         </p>
       )}
@@ -82,6 +80,7 @@ export function CommitmentCard({
       {companionActive(settings) && text.trim() && (
         <CompanionPanel prompt={buildContractCompanionPrompt(odyssey, text)} />
       )}
-    </section>
+     </div>
+    </Part>
   )
 }

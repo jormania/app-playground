@@ -2,8 +2,9 @@
  *  The structure rides `--color-accent` (via currentColor), the north point + centre hub-dot use
  *  `--color-energy` (the accent/energy pairing used everywhere else), and the hub reads as the page
  *  canvas (`--color-background-primary`). The standalone /public SVG file stays fixed indigo — it's
- *  the favicon + PWA icon source, which live outside the themed surface. Keep the two in visual step. */
-export function Logo({ size = 36 }: { size?: number }) {
+ *  the favicon + PWA icon source, which live outside the themed surface. Keep the two in visual step.
+ *  `onSky` sets it in the sky's own ink, for the landing page. */
+export function Logo({ size = 36, onSky = false }: { size?: number; onSky?: boolean }) {
   return (
     <svg
       width={size}
@@ -11,7 +12,7 @@ export function Logo({ size = 36 }: { size?: number }) {
       viewBox="0 0 512 512"
       fill="none"
       aria-hidden
-      style={{ color: 'var(--color-accent)' }}
+      style={{ color: onSky ? 'var(--color-sky-ink)' : 'var(--color-accent)' }}
     >
       {/* outer ring */}
       <circle cx="256" cy="256" r="236" stroke="currentColor" strokeWidth="14" fill="none" />
@@ -35,17 +36,17 @@ export function Logo({ size = 36 }: { size?: number }) {
       {/* vertical compass diamond (N–S), the stronger axis */}
       <polygon points="256,58 274,256 256,454 238,256" fill="currentColor" opacity="0.9" />
       {/* north point — the bright beat */}
-      <polygon points="256,58 274,256 238,256" style={{ fill: 'var(--color-energy)' }} />
+      <polygon points="256,58 274,256 238,256" style={{ fill: onSky ? 'var(--color-star)' : 'var(--color-energy)' }} />
       {/* centre hub — fill matches the page so it reads as a clean hole */}
       <circle
         cx="256"
         cy="256"
         r="26"
-        style={{ fill: 'var(--color-background-primary)' }}
+        style={{ fill: onSky ? 'var(--color-sky)' : 'var(--color-background-primary)' }}
         stroke="currentColor"
         strokeWidth="8"
       />
-      <circle cx="256" cy="256" r="9" style={{ fill: 'var(--color-energy)' }} />
+      <circle cx="256" cy="256" r="9" style={{ fill: onSky ? 'var(--color-star)' : 'var(--color-energy)' }} />
     </svg>
   )
 }

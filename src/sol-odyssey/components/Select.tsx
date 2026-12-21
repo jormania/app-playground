@@ -16,8 +16,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const selectId = id ?? autoId
     const hintId = hint ? `${selectId}-hint` : undefined
     return (
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={selectId} className="font-sans text-sm font-medium text-text-primary">
+      <div className="so-field">
+        <label htmlFor={selectId}>
           {label}
         </label>
         <div className="relative">
@@ -25,11 +25,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             id={selectId}
             aria-describedby={hintId}
-            className={cn(
-              'h-11 w-full appearance-none rounded-md border border-secondary bg-background-primary px-3 pr-9 text-base text-text-primary',
-              'transition-colors duration-fast focus-visible:border-accent focus-visible:outline-none',
-              className,
-            )}
+            className={cn('so-input appearance-none pr-9', className)}
             {...props}
           >
             {placeholder && <option value="">{placeholder}</option>}
@@ -46,7 +42,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           />
         </div>
         {hint && (
-          <p id={hintId} className="font-sans text-sm text-text-secondary">
+          <p id={hintId} className="so-note">
             {hint}
           </p>
         )}

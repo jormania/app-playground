@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Loader2, Save, Sparkles } from 'lucide-react'
 import { Button } from '../components/Button'
+import { Callout, Entry, Ledger, PageHead, Part } from '../components/Page'
+import { longDate } from '../lib/dates'
 import { Field } from '../components/Field'
 import { Textarea } from '../components/Textarea'
 import { Switch } from '../components/Switch'
@@ -187,23 +189,22 @@ export function CharterPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <span className="font-mono text-xs text-text-secondary">
+    <div className="so-page">
+      <div>
+        <p className="so-label">
           Charter · step {step + 1} of {TOTAL_STEPS}
           {editActive ? ' · editing before Day 1' : draftId ? ' · resuming a draft' : ''}
-        </span>
-        <div className="h-1.5 overflow-hidden rounded-pill bg-background-tertiary">
-          <div
-            className="h-full rounded-pill bg-accent transition-all duration-base"
-            style={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
-          />
+        </p>
+        <div className="so-steps" aria-hidden>
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+            <i key={i} data-on={i <= step || undefined} />
+          ))}
         </div>
-      </header>
+      </div>
 
       {current && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-2xl">{current.title}</h2>
+        <section className="so-step so-stack">
+          <PageHead title={current.title} />
           {current.kind === 'date' ? (
             <Field
               label={current.label}
@@ -223,65 +224,57 @@ export function CharterPage({
             />
           )}
           {errors[current.key] && !current.optional && (
-            <p className="font-sans text-sm text-caution">{errors[current.key]}</p>
+            <p className="so-alert">{errors[current.key]}</p>
           )}
           {current.note && <SupportingNote note={current.note} />}
         </section>
       )}
 
       {onReview && (
-        <section className="flex flex-col gap-4">
-          <h2 className="font-display text-2xl">Before you depart</h2>
-          <div className="rounded-lg border border-tertiary bg-background-secondary p-5">
-            <p className="font-display text-lg">{draft.behaviour}</p>
-            <dl className="mt-3 grid gap-2 font-sans text-sm">
-              <Row label="I am someone who" value={draft.identity} />
-              <Row label="Tiny version" value={draft.tinyVersion} />
-              <Row label="Anchor" value={draft.anchor} />
-              <Row label="If-then" value={draft.ifThen} />
-              <Row label="Daily success" value={draft.dailySuccess} />
-              <Row label="Runs" value={`${draft.startDate} → ${computeEndDate(draft.startDate)} (42 days)`} />
-            </dl>
+        <section className="so-page">
+          <PageHead label="Before you depart" title={draft.behaviour || 'Your charter'} />
+          <div>
+            <Ledger>
+              <Entry always label="I am someone who" value={draft.identity} />
+              <Entry always label="Tiny version" value={draft.tinyVersion} />
+              <Entry always label="Anchor" value={draft.anchor} />
+              <Entry always label="If-then" value={draft.ifThen} />
+              <Entry always label="Daily success" value={draft.dailySuccess} />
+              <Entry always label="Runs" value={draft.startDate ? `${longDate(draft.startDate)} to ${longDate(computeEndDate(draft.startDate))}` : ''} />
+            </Ledger>
           </div>
 
-          <div className="rounded-lg border border-tertiary bg-background-secondary p-5">
+          <Part title="The shrink test">
             <Switch
               label="Would you bet €50 you’ll do this every single day for 42 days?"
               description="If not, it’s still too big — go back and shrink the tiny version."
               checked={draft.confirmedShrink}
               onCheckedChange={(v) => setDraft((d) => ({ ...d, confirmedShrink: v }))}
             />
-            <div className="mt-3">
-              <SupportingNote note="shrinkTest" />
-            </div>
-          </div>
+            <SupportingNote note="shrinkTest" />
+          </Part>
 
           {/* When an Odyssey is already running you can prepare this one, but not begin it yet. */}
           {!editActive && hasActive && (
-            <div className="rounded-md border border-tertiary bg-background-secondary p-4">
-              <p className="font-sans text-sm text-text-primary">
+            <Callout>
                 You already have an Odyssey under way, so save this as a planned Odyssey. You’ll be
                 able to begin it once you harvest your current one.
-              </p>
-            </div>
+              </Callout>
           )}
 
           {editActive && (
-            <div className="rounded-md border border-tertiary bg-background-secondary p-4">
-              <p className="font-sans text-sm text-text-primary">
+            <Callout>
                 This edits your Odyssey in place — it hasn’t reached Day 1 yet, so nothing here has
                 started counting.
-              </p>
-            </div>
+              </Callout>
           )}
 
           {!editActive && !hasActive && !buddyReady && (
-            <div className="rounded-md border border-caution/40 bg-background-secondary p-4">
-              <p className="font-sans text-sm text-text-primary">
+            <Callout tone="caution">
                 <strong>Strongly recommended:</strong> one human buddy. Being witnessed beats willpower —
                 starting without one is the weakest version of the method. Add their name and email in{' '}
                 <button
-                  className="font-medium text-accent underline disabled:opacity-60"
+                  className="so-link disabled:opacity-60"
                   onClick={goToSettingsKeepingDraft}
                   disabled={busy}
                 >
@@ -289,22 +282,18 @@ export function CharterPage({
                 </button>
                 {save.isPending ? ' (saving your charter…)' : ''} — we’ll keep this charter as a draft so
                 it’s waiting when you return. You can still begin now and add a witness this week.
-              </p>
-            </div>
+              </Callout>
           )}
 
           {actionError && (
-            <div role="alert" className="rounded-md border border-caution/40 bg-background-secondary p-4">
-              <p className="font-sans text-sm text-text-primary">{actionError.message}</p>
-            </div>
+            <Callout tone="caution" role="alert">{actionError.message}</Callout>
           )}
         </section>
       )}
 
-      <footer className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="so-foot">
         <Button
           variant="ghost"
-          className="w-full sm:w-auto"
           onClick={() => (step === 0 ? navigate('/') : setStep((s) => s - 1))}
           disabled={busy}
         >
@@ -314,7 +303,7 @@ export function CharterPage({
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {editActive ? (
-            <Button className="w-full sm:w-auto" onClick={saveActiveEdits} disabled={busy}>
+            <Button onClick={saveActiveEdits} disabled={busy}>
               {updateActive.isPending ? (
                 <Loader2 size={18} className="animate-spin" aria-hidden />
               ) : (
@@ -326,7 +315,7 @@ export function CharterPage({
             <>
               {/* Save progress and leave — available throughout, partial drafts allowed. */}
               {!(onReview && !hasActive) && (
-                <Button variant="secondary" className="w-full sm:w-auto" onClick={saveDraft} disabled={busy}>
+                <Button variant="secondary" onClick={saveDraft} disabled={busy}>
                   {save.isPending ? (
                     <Loader2 size={18} className="animate-spin" aria-hidden />
                   ) : (
@@ -338,11 +327,11 @@ export function CharterPage({
 
               {onReview && !hasActive && (
                 <>
-                  <Button variant="secondary" className="w-full sm:w-auto" onClick={saveDraft} disabled={busy}>
+                  <Button variant="secondary" onClick={saveDraft} disabled={busy}>
                     {save.isPending ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Save size={18} aria-hidden />}
                     Save as planned
                   </Button>
-                  <Button className="w-full sm:w-auto" onClick={begin} disabled={!canActivate(draft) || busy}>
+                  <Button onClick={begin} disabled={!canActivate(draft) || busy}>
                     {activate.isPending || create.isPending ? (
                       <Loader2 size={18} className="animate-spin" aria-hidden />
                     ) : (
@@ -356,22 +345,13 @@ export function CharterPage({
           )}
 
           {!onReview && (
-            <Button className="w-full sm:w-auto" onClick={() => setStep((s) => s + 1)} disabled={stepInvalid || busy}>
+            <Button onClick={() => setStep((s) => s + 1)} disabled={stepInvalid || busy}>
               Next
               <ArrowRight size={18} aria-hidden />
             </Button>
           )}
         </div>
       </footer>
-    </div>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 border-t border-tertiary pt-2 first:border-0 first:pt-0">
-      <dt className="font-mono text-xs uppercase tracking-wide text-text-secondary">{label}</dt>
-      <dd className="text-text-primary">{value || <span className="text-text-secondary">—</span>}</dd>
     </div>
   )
 }

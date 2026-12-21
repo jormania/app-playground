@@ -145,17 +145,17 @@ export function BuddyEmailButton({
 
   if (!ready) {
     return inSettings ? (
-      <p className="font-sans text-sm text-text-secondary">
+      <p className="so-note">
         <Mail size={15} className="mr-1.5 inline align-text-bottom" aria-hidden />
         Add a valid <strong>buddy email</strong> above to copy the welcome note.
       </p>
     ) : (
-      <p className="font-sans text-sm text-text-secondary">
-        <Mail size={15} className="mr-1.5 inline align-text-bottom text-text-secondary" aria-hidden />
+      <p className="so-note">
+        <Mail size={15} className="mr-1.5 inline align-text-bottom" aria-hidden />
         Add your buddy’s email in{' '}
         <button
           type="button"
-          className="font-medium text-accent underline"
+          className="so-link"
           onClick={() => navigate?.('/settings')}
         >
           Settings
@@ -192,16 +192,16 @@ export function BuddyEmailButton({
       </div>
 
       {copied && (
-        <p className="font-sans text-sm text-text-secondary">
-          ✅ Copied to your clipboard. In the email that opens, <strong>paste</strong> (Ctrl/⌘+V) to
+        <p className="so-note" role="status">
+          Copied to your clipboard. In the email that opens, <strong>paste</strong> (Ctrl/⌘+V) to
           drop in the formatted note — it works in any email app, so if a different one opens you can
           still paste it there.
         </p>
       )}
       {blockedUrl && (
-        <p className="font-sans text-sm text-caution">
+        <p className="so-alert">
           Your browser blocked the new tab — the note is still copied, so{' '}
-          <a href={blockedUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline">
+          <a href={blockedUrl} target="_blank" rel="noopener noreferrer" className="so-link">
             open your email <ExternalLink size={13} className="inline align-text-top" aria-hidden />
           </a>{' '}
           and paste.
