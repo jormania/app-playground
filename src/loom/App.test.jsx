@@ -145,4 +145,27 @@ describe('editing a title', () => {
     fireEvent.click(within(li).getByRole('button', { name: /distaff \(no day\)/i }))
     await waitFor(() => expect(stored()[0]).toMatchObject({ title: 'Buy merino wool', day: null }))
   })
+
+  it('a mark typed in an open row acts once, not again on the next pick or on Done', async () => {
+    localStorage.setItem('loom_threads', JSON.stringify([
+      { id: 'b', title: 'Buy wool', skein: 'Home', day: null, order: 0, done: false },
+      { id: 'c', title: 'Read', skein: 'Study', day: null, order: 0, done: false },
+      { id: 'd', title: 'Stretch', skein: 'Body', day: null, order: 0, done: false },
+    ]))
+    localStorage.setItem('loom_view_prefs', JSON.stringify({ view: 'loom' }))
+    mount()
+    const row = title => screen.getAllByText(title)[0].closest('li')
+    await screen.findAllByText('Buy wool')
+    fireEvent.click(row('Buy wool').querySelector('[aria-expanded]'))
+    const input = within(row('Buy wool')).getByLabelText(/text$/)
+    fireEvent.change(input, { target: { value: 'Buy merino #Study' } })
+    // The typed skein is saved first, then the pick overrides it.
+    fireEvent.change(within(row('Buy wool')).getByRole('combobox'), { target: { value: 'Body' } })
+    await waitFor(() => expect(stored().find(t => t.id === 'b')).toMatchObject({ title: 'Buy merino', skein: 'Body' }))
+    const done = within(row('Buy merino')).queryByRole('button', { name: 'Done' })
+    expect(done).toBeTruthy()
+    fireEvent.click(done)
+    await new Promise(r => setTimeout(r, 50))
+    expect(stored().find(t => t.id === 'b')).toMatchObject({ title: 'Buy merino', skein: 'Body' })
+  })
 })

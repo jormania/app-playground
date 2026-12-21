@@ -373,10 +373,11 @@ export default function App() {
     return id
   }, [loom, notify, t])
 
-  // Editing a thread's text: the same #skein / @day marks move it.
+  // Editing a thread's text: the same #skein / @day marks move it. Returns the
+  // title as saved, without the marks it used.
   const editThread = useCallback((id, text) => {
     const th = loom.threads.find(x => x.id === id)
-    if (!th) return
+    if (!th) return undefined
     // Only marks typed in this edit act: a title that already said "#React" or
     // "@mon" (typed in Notion, say) keeps it as text when a typo is fixed.
     const marks = str => (` ${str || ''} `.match(/\s[#@][^\s]+(?=\s)/g) || []).map(m => m.trim())
@@ -393,11 +394,12 @@ export default function App() {
         if ('skein' in p) move.skein = p.skein
         if ('day' in p) move.day = p.day
         if (Object.keys(move).length) moveThread(id, move)
-        return
+        return title
       }
     }
     loom.patchThread(id, { title: text })
     notify(`Renamed to “${clip(text)}”`, () => loom.patchThread(id, { title: th.title }))
+    return text
   }, [loom, moveThread, notify])
 
   // A thread handed in by link or share sheet (lib/capture.js, sharedText). Taken

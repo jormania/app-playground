@@ -293,12 +293,12 @@ details[open] > .groupHead .groupChevron {
 
 .avatarGrid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-xs);
 }
 .avatarChoice {
   font-size: 2rem;
-  padding: var(--space-xs);
+  padding: var(--space-xs) 0;
   border-radius: var(--radius-md);
   border: 2px solid transparent;
   background: var(--color-bg-sunken);

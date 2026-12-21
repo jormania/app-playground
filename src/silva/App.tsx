@@ -290,6 +290,8 @@ export default function App() {
    */
   const realIdByDraft = useRef(new Map<string, string>())
   const liveId = useCallback((id: string) => realIdByDraft.current.get(id) ?? id, [])
+  /** Paths removed while their create was still on its way: archived once it lands. */
+  const removedDraftPaths = useRef(new Set<string>())
   const isDraft = useCallback((id: string) => liveId(id).startsWith(DRAFT_PREFIX), [liveId])
 
   /**
@@ -1862,6 +1864,7 @@ export default function App() {
         })
         realIdByDraft.current.set(draft.id, path.id)
         setPaths((prev) => prev.map((p) => (p.id === draft.id ? path : p)))
+        if (removedDraftPaths.current.delete(draft.id)) await store.archivePath(path.id)
       },
       'That path could not be walked',
     )
@@ -1892,7 +1895,10 @@ export default function App() {
     const index = paths.findIndex((p) => p.id === pathId)
     write(
       () => setPaths((prev) => prev.filter((p) => p.id !== pathId)),
-      async () => { if (!isDraft(pathId)) await store.archivePath(liveId(pathId)) },
+      async () => {
+        if (isDraft(pathId)) removedDraftPaths.current.add(pathId)
+        else await store.archivePath(liveId(pathId))
+      },
       'That path could not be removed',
     )
     if (gone) {
@@ -1908,7 +1914,10 @@ export default function App() {
               next.splice(Math.min(index, next.length), 0, back)
               return next
             }),
-            async () => { if (!isDraft(back.id)) await store.unarchivePath(back) },
+            async () => {
+              if (isDraft(back.id)) removedDraftPaths.current.delete(back.id)
+              else await store.unarchivePath(back)
+            },
             'That path could not be put back',
           )
         },

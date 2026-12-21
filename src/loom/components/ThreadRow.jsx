@@ -116,9 +116,13 @@ export default function ThreadRow({
   }
   // Save typed text before a Day or Skein pick moves the row away (it may
   // unmount in its new column, taking an unsaved draft with it).
+  // The row can also stay open, so the draft takes the title as it was saved:
+  // a "@mon" left in it would be acted on again by the next pick or by Done.
   function saveDraft() {
     const next = draft.trim()
-    if (next && next !== thread.title) onEdit(next)
+    if (!next || next === thread.title) return
+    const saved = onEdit(next)
+    setDraft(typeof saved === 'string' ? saved : next)
   }
   function cancelEdit() {
     setDraft(thread.title)

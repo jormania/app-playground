@@ -47,10 +47,10 @@ export default function Toolbar({ filters, setFilter, carryCount, onPlan, onDraf
         ? nextBarHidden({ y, lastY, naturalTop, hidden: isHidden, pinned: pinnedRef.current })
         : false
       lastY = y
-      if (next !== isHidden) {
-        isHidden = next
-        setHidden(next)
-      }
+      // Always handed over: the bar may have been shown by `pinned` meanwhile,
+      // and a comparison with the old value here would leave it stuck in view.
+      isHidden = next
+      setHidden(next)
     }
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(decide) }
     const onChange = () => { measure(); decide() }
