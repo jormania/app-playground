@@ -25,3 +25,12 @@ describe('works still waiting (December 2026)', () => {
     expect(stillWaiting(ps, [ev('b-r-w1', 'listening')], [], new Set(['b']), '2026-W49').map((x) => x.workId)).toEqual(['w2'])
   })
 })
+
+describe('a work with nowhere to play it', () => {
+  it('is not brought back as waiting, while one not yet looked up is', () => {
+    const p = prog('p1', '2026-W51', ['vieru', 'enescu'])
+    const recs = new Map([['p1-r-vieru', { verification: 'not-found' as const }]])
+    const out = stillWaiting([p], [], [], new Set(), '2026-W52', recs)
+    expect(out.map((x) => x.workId)).toEqual(['enescu'])
+  })
+})

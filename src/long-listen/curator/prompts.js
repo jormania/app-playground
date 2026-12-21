@@ -222,7 +222,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-11.2',
+  version: 'programme@2026-12-21.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -290,7 +290,7 @@ For each item:
 - album: "" for a work as concert programmes list it. Only when the work IS a whole album as released (an album made as one piece, or a film's score as its composer released it): that album's title as Spotify bills it, with the album's artist in ensemble (or the composer's own name, when they play it themselves).
 - workTitle: as recordings bill it. A numbered genre work in English with its number and key ("Piano Concerto No. 5 in E-flat major", "String Quartet No. 14 in D minor"); a work with a title of its own, that title as the composer gave it ("Prélude à l'après-midi d'un faune", "Quattro pezzi su una nota sola", "Atmosphères"). catalogue: its catalogue number whenever it has one ("Op. 73", "D. 810", "L. 86", "BWV 1048"), else "". Spotify is searched with these.
 - Name each performer as their recordings credit them, and every performer of the work on that recording: a recording you are unsure of, change; never combine performers from two recordings on one album.
-- Choose recordings the listener can play today, in print and streaming (they listen on Spotify): one that lives only on a deleted LP, a broadcast or a boxed set long out of print can't be heard, however fine. Between two that serve equally, take the one in a major label's current catalogue.
+- Choose recordings the listener can play today, in print and streaming (they listen on Spotify): one that lives only on a deleted LP, a broadcast or a boxed set long out of print can't be heard, however fine. Between two that serve equally, take the one in a major label's current catalogue. The same holds for the works themselves: choose only a work with a commercial recording you are confident is streaming today. A week about rarely recorded music (a country's lesser-known composers, a forgotten school) keeps to the works of it that have been recorded on international labels; a fine work known only from a radio archive or a regional LP is left out, however well it fits the theme.
 - revisitReason: "" normally. If you deliberately return to a work the thread already covered, or one in alreadyProgrammed, say why (e.g. a new interpretation of it); otherwise do not repeat them.
 - alreadyKnown lists works the listener knew before the app suggested them. Don't present one of them as a discovery. Use one only where a known work earns its place — an anchor to hear something new against, or a recording that changes how it sounds — and then say so in "why".
 - year: the recording year only if you are certain, else "".

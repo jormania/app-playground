@@ -1,4 +1,4 @@
-import type { Comparison, Feedback, ListeningEvent, ProgrammeItem, ProposedRecording } from './types'
+import type { Comparison, Feedback, ListeningEvent, ProgrammeItem, ProposedRecording, Recording } from './types'
 import { latestFeedback } from './listening'
 
 /**
@@ -23,6 +23,15 @@ export function standInsOf(comparisons: Comparison[]): Map<string, string> {
 export function heardAs(item: Pick<ProgrammeItem, 'id' | 'recordingId'>, programmeId: string, standIns: Map<string, string>): string[] {
   const standIn = standIns.get(`cmp:${programmeId}:${item.id}`)
   return standIn && standIn !== item.recordingId ? [item.recordingId, standIn] : [item.recordingId]
+}
+
+/**
+ * Nowhere to play it (21 December 2026): Spotify lacks every recording it could be heard through, the curator's
+ * and its stand-in's. Such a work isn't brought back as waiting anywhere: it can't reach Listen along.
+ * Not yet looked up counts as playable.
+ */
+export function nowhereToPlay(ids: string[], recordings: ReadonlyMap<string, Pick<Recording, 'verification'>>): boolean {
+  return ids.length > 0 && ids.every((id) => recordings.get(id)?.verification === 'not-found')
 }
 
 /** `latestFeedback` over several targets read as one — the curator's recording and its stand-in. */
