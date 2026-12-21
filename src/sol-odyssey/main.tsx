@@ -9,6 +9,7 @@ import { loadSettings } from './lib/settings'
 import { registerPeriodicSync } from './lib/reminders'
 import { watchInstalled } from '../shared/installFlag'
 import './styles/index.css'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('sol-odysseys-react.html')
 
@@ -33,14 +34,16 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <SettingsProvider>
-          <SyncProvider>
-            <App />
-          </SyncProvider>
-        </SettingsProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <CrashScreen app="Sol Odyssey">
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <SettingsProvider>
+            <SyncProvider>
+              <App />
+            </SyncProvider>
+          </SettingsProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </CrashScreen>
   </StrictMode>,
 )

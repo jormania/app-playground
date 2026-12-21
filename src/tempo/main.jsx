@@ -8,6 +8,7 @@ import { ThemeProvider } from './lib/themeContext'
 import { PreferencesProvider } from './lib/preferencesContext'
 import { watchInstalled } from '../shared/installFlag'
 import './tempo.css'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('tempo-react.html')
 
@@ -22,10 +23,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider>
-      <PreferencesProvider>
-        <App />
-      </PreferencesProvider>
-    </ThemeProvider>
+    <CrashScreen app="Tempo">
+      <ThemeProvider>
+        <PreferencesProvider>
+          <App />
+        </PreferencesProvider>
+      </ThemeProvider>
+    </CrashScreen>
   </StrictMode>,
 )

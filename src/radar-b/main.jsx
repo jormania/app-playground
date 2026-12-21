@@ -7,6 +7,7 @@ import '../ds/tokens.css'
 import './radar-b.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App.jsx'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('radar-b-react.html')
 
@@ -21,6 +22,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="Radar-B">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

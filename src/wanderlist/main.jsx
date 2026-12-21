@@ -5,12 +5,15 @@ import '../shared/fonts/inter.css'
 import '../shared/fonts/jetbrains-mono.css'
 import App from './App.jsx'
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('wanderlist-react.html')
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <CrashScreen app="Wanderlist">
+      <App />
+    </CrashScreen>
   </React.StrictMode>
 )
 

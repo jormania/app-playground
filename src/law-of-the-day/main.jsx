@@ -6,6 +6,7 @@ import './palette.css'
 import { ThemeProvider } from './lib/themeContext'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('law-of-the-day-react.html')
 
@@ -19,8 +20,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
+    <CrashScreen app="Law of the Day">
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    </CrashScreen>
   </StrictMode>,
 )

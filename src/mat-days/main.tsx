@@ -7,6 +7,7 @@ import './styles/palette.css'
 import './styles/app.css'
 import App from './App.tsx'
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('mat-days-react.html')
 
@@ -22,6 +23,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="Mat Days">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

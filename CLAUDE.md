@@ -67,7 +67,7 @@ rather than copying an app's local copy.** Today it has: `notify/`, `installFlag
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
 `findings`, `share`, `anthropic`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
-`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`. Several apps deliberately
+`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`. Several apps deliberately
 keep their own version of one of these, so read
 [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) before promoting, re-exporting or
 reconciling anything. Rules that apply from any app:
@@ -78,6 +78,9 @@ reconciling anything. Rules that apply from any app:
   it there, in WANDERLIST.md and in the `wanderlist` skill, or in none of them.
 - Every `react-vite` app calls `watchInstalled('<file>.html')` from
   `src/shared/installFlag.ts` once at startup.
+- Every `react-vite` app wraps its root in `<CrashScreen app="…">` from
+  `src/shared/CrashScreen.tsx` (Lexi5 and Daily Stoic have their own);
+  `CrashScreen.test.tsx` fails on an entry without one.
 
 ## Service workers
 

@@ -7,6 +7,7 @@ import { watchInstalled } from '../shared/installFlag'
 import App from './App'
 import { readJson } from './lib/storage'
 import { registerPeriodicSync } from './lib/reminders'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('where-it-went-react.html')
 
@@ -28,6 +29,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <CrashScreen app="WhereItWent">
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

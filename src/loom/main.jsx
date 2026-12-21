@@ -12,6 +12,7 @@ import { watchInstalled } from '../shared/installFlag'
 import { ThemeProvider } from './lib/themeContext'
 import { LexiconProvider } from './lib/lexiconContext'
 import App from './App.jsx'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('loom-react.html')
 
@@ -25,10 +26,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider>
-      <LexiconProvider>
-        <App />
-      </LexiconProvider>
-    </ThemeProvider>
+    <CrashScreen app="Loom">
+      <ThemeProvider>
+        <LexiconProvider>
+          <App />
+        </LexiconProvider>
+      </ThemeProvider>
+    </CrashScreen>
   </StrictMode>,
 )

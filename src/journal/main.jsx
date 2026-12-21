@@ -4,12 +4,15 @@ import App from './App.jsx'
 import { getRemindersEnabled } from './store.js'
 import { registerPeriodicSync } from './reminders.js'
 import { watchInstalled } from '../shared/installFlag'
+import { CrashScreen } from '../shared/CrashScreen'
 
 watchInstalled('journal-of-delights-react.html')
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <CrashScreen app="Journal of Delights">
+      <App />
+    </CrashScreen>
   </React.StrictMode>
 )
 
