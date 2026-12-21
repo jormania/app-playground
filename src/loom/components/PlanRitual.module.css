@@ -55,8 +55,11 @@
 .done { align-self: flex-end; }
 
 .drafts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.draft { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; }
-.draftName { flex: 1 1 auto; min-width: 0; font-family: var(--loom-thread); color: var(--color-ink); overflow-wrap: anywhere; }
+/* Name over its status, button to the right: the status is a sentence, and
+   squeezed into a side column it broke into ragged two-word lines. */
+.draft { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 4px 0; }
+.draftText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.draftName { font-family: var(--loom-thread); color: var(--color-ink); overflow-wrap: anywhere; }
 .repeat { color: var(--color-accent); }
 
 .link {

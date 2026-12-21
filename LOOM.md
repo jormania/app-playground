@@ -56,6 +56,10 @@ All of these sit on the same one thread array; none needs a Notion schema change
   the toolbar's one labelled ritual button (badge = loose ends). Four optional
   steps in one sheet: loose ends (→ Re-warp), rhythms (cast this week), drafts
   (cast one, with the number of new threads it would add) and the distaff count.
+  Every line says what is true of the week in plain, friendly words: the
+  rhythms step names the rhythm skeins, a draft's status sits under its name,
+  and a draft that rhythms already cover says so and that it can be deleted
+  (copy reworked 2026-12-21 at the owner's ask).
   It replaces four separate banners/buttons as the way in; the Warp's own rhythm
   and draft banners still appear on this and later weeks, never on past ones.
 - **Re-warp (carry-over)** —

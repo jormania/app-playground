@@ -328,9 +328,8 @@ export function newThreadsForDraftWeek(draft, weekStartDate, threads) {
 // distaff shows. So "in the distaff" is said only of threads you can see there;
 // a seed reads as kept by your rhythms (those are on the days already), and a
 // woven one as woven. `words` = { distaff, rhythms, woven } from the lexicon.
-export function draftAlreadyLabel(draft, threads, rhythmSkeins, words, { thisWeek = false } = {}) {
+export function draftPlacement(draft, threads, rhythmSkeins) {
   const items = draft?.items || []
-  if (items.length === 0) return 'Empty'
   const rhythmSet = rhythmSkeins instanceof Set ? rhythmSkeins : new Set(rhythmSkeins || [])
   const counts = { dated: 0, distaff: 0, rhythm: 0, woven: 0 }
   for (const it of items) {
@@ -340,10 +339,16 @@ export function draftAlreadyLabel(draft, threads, rhythmSkeins, words, { thisWee
     else if (same.some(t => rhythmSet.has(t.skein))) counts.rhythm++
     else counts.woven++
   }
+  return counts
+}
+
+export function draftAlreadyLabel(draft, threads, rhythmSkeins, words, { thisWeek = false } = {}) {
+  if ((draft?.items || []).length === 0) return 'Empty'
+  const counts = draftPlacement(draft, threads, rhythmSkeins)
   const kinds = Object.keys(counts).filter(k => counts[k] > 0)
   if (kinds.length === 1) {
     if (kinds[0] === 'dated') return thisWeek ? 'Already on this week' : 'Already on the week'
-    if (kinds[0] === 'distaff') return `All in ${words.distaff}, none on a day`
+    if (kinds[0] === 'distaff') return `Already waiting in ${words.distaff}`
     if (kinds[0] === 'rhythm') return `Covered by your ${words.rhythms}`
     return `All ${words.woven} already`
   }

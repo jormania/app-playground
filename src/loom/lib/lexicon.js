@@ -188,7 +188,7 @@ const TERMS = {
   moreMenu: { loom: 'More', plain: 'More' },
   planWeek: { loom: 'Plan', plain: 'Plan' },
   planTitle: { loom: 'Set the warp for the week', plain: 'Plan the week' },
-  planLede: { loom: 'Five minutes, top to bottom: settle last week’s loose ends, cast your rhythms, lay down a draft. Each step is optional.', plain: 'Five minutes, top to bottom: deal with last week’s leftovers, add your routines, apply a template. Each step is optional.' },
+  planLede: { loom: 'A few quiet minutes to set up the week. Go top to bottom, or skip whatever you like: every step is optional.', plain: 'A few quiet minutes to set up the week. Go top to bottom, or skip whatever you like: every step is optional.' },
   onLoom: { loom: 'on the loom', plain: 'open' },
 
   // ── Empty / status sentences ──
