@@ -71,7 +71,8 @@ All of these sit on the same one thread array; none needs a Notion schema change
   one (`planWeek` in App.jsx). Each draft has a single button that states its
   effect — "Add N threads to this week" (`newThreadsForDraftWeek`, which skips
   any item already on that day with the same title) or a disabled "Already on
-  this week". Using it adds the threads, closes the sheet, switches to the Warp
+  this week" (or "All in the distaff, none on a day" when the draft's
+  threads are distaff items: `draftAlreadyLabel`). Using it adds the threads, closes the sheet, switches to the Warp
   on that week and says what was added (`applyDraft`). Rename, repeat, the
   thread list and delete (with Undo) sit in each draft's ⋯ menu. "Save this
   week" keeps its open **dated** threads, rhythm skeins excluded, distaff opt-in
@@ -331,8 +332,11 @@ and Your data. Every Loom dialog goes through
   the views); Alegreya for thread text; Inter for small UI and numbers.
 - **One interface style.** The floating-pill and icon-tab variants and their
   picker were retired; the toolbar is search + Plan + More (View folded into More in 2026-12), the bottom
-  bar is the view switch + status + ⚙. On phones the header is compact and the
-  tagline hidden.
+  bar is the view switch + status + ⚙. On phones (under 600 px) the wordmark
+  header is visually hidden (kept as the h1 for screen readers), and the toolbar,
+  week arrows, day strip, day heading and thread rows are tightened (rows 40 px,
+  the knot's hit area still 44): the first thread starts ~135 px higher and about
+  twice as many show (2026-12-21, at the owner's ask).
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel
   · the Guild (all aliased to plain planner words by the Vocabulary toggle).
 

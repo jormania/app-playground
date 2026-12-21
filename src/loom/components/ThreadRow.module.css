@@ -276,3 +276,11 @@
 .done { background: var(--color-accent-strong); border: none; color: var(--color-on-accent); }
 .done:hover { background: var(--color-accent-strong-hover); }
 .choice:focus-visible, .select:focus-visible, .delete:focus-visible, .done:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+
+/* Phones: a shorter row fits roughly a fifth more threads on screen. The
+   knot's hit area is set apart (::after), so it stays 44 px. */
+@media (max-width: 599px) {
+  .body { min-height: 40px; padding: 0 var(--space-xs) 0 0; }
+  .title, .grip { min-height: 38px; }
+  .title { padding: 2px; }
+}

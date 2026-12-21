@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Modal } from './Modal.jsx'
 import Menu from './Menu.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
-import { draftItemsFromWeek, newThreadsForDraftWeek, weekDays } from '../lib/model.js'
+import { draftItemsFromWeek, newThreadsForDraftWeek, draftAlreadyLabel, weekDays } from '../lib/model.js'
 import { loadDrafts, addDraft, updateDraft, removeDraft, restoreDraft } from '../lib/drafts.js'
 import { tap } from '../lib/haptics.js'
 import styles from './DraftsModal.module.css'
@@ -11,7 +11,8 @@ const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Drafts: weeks you reuse. One job up top — put a draft on this week — with
 // one button per draft that says exactly what it will do ("Add 6 threads", or
-// "Already on this week" when every thread is there, which used to be a button
+// "Already on this week" when every thread is there — or "All in the distaff,
+// none on a day" when that is where they are — which used to be a button
 // that silently did nothing). Saving the week is the second section; rename,
 // repeat, the thread list and delete live in each draft's ⋯ menu.
 // `weekStart` is the week it all applies to: the Warp's week, or this week if
@@ -134,7 +135,7 @@ export default function DraftsModal({ open, onClose, threads, weekStart, weekLab
                     disabled={adds === 0}
                     onClick={() => use(d)}
                   >
-                    {adds === 0 ? 'Already on this week' : `Add ${adds} ${plural(adds)} to this week`}
+                    {adds === 0 ? draftAlreadyLabel(d, t('distaff'), { thisWeek: true }) : `Add ${adds} ${plural(adds)} to this week`}
                   </button>
                   {adds > 0 && adds < items.length && (
                     <span className={styles.draftMeta}>{items.length - adds} already there, skipped</span>

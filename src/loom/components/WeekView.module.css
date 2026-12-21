@@ -352,3 +352,16 @@
   border-radius: var(--radius-sm);
 }
 .lpDismiss:hover { color: var(--color-danger); }
+
+/* Phones: vertical room is the scarce thing, so everything above the first
+   thread is tightened — gaps, the week arrows, the day strip, the day heading.
+   Wider screens keep the roomier layout. */
+@media (max-width: 599px) {
+  .view { gap: var(--space-xs); }
+  .navBtn { width: 36px; height: 36px; font-size: var(--text-base); }
+  .weekLabel { padding: 4px 12px; }
+  .dayStrip { padding: 2px; }
+  .stripDay { min-height: 38px; padding: 1px 0; gap: 0; }
+  .day { padding: 6px; gap: 4px; min-height: 80px; }
+  .dayHead { padding: 0 4px 4px; }
+}

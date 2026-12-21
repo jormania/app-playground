@@ -90,3 +90,11 @@
 @media (max-width: 520px) {
   .plan { padding: 0 12px; }
 }
+
+/* Phones: a slimmer bar and less air under it, so the week starts higher.
+   40 px still clears WCAG 2.5.8's 24 px floor with room to spare. */
+@media (max-width: 599px) {
+  .wrap { margin-bottom: var(--space-xs); }
+  .search, .plan { min-height: 40px; }
+  .wrap :global(button[aria-haspopup]) { min-height: 40px; }
+}
