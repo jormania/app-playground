@@ -22,7 +22,7 @@ describe('scroll on navigation', () => {
     Object.defineProperty(window, 'scrollY', { value: 900, configurable: true })
     window.dispatchEvent(new Event('scroll'))
     await hashChange(() => window.history.pushState(null, '', '#/explore'))
-    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 })
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 }))
 
     // Back to Today: the place is kept.
     Object.defineProperty(window, 'scrollY', { value: 300, configurable: true })
@@ -30,11 +30,11 @@ describe('scroll on navigation', () => {
     await new Promise<void>((r) => { window.addEventListener('popstate', () => r(), { once: true }); window.history.back() })
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await frames()
-    expect(scrollTo).toHaveBeenLastCalledWith({ top: 900 })
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ top: 900 }))
 
     // Today again, but from a link rather than Back: a new entry, so the top.
     await hashChange(() => window.history.pushState(null, '', '#/explore'))
     await hashChange(() => window.history.pushState(null, '', '#/'))
-    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 })
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 }))
   })
 })
