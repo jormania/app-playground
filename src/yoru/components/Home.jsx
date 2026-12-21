@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { Button } from '../../ds'
 import Settings from './Settings'
 import MoonGlyph from './MoonGlyph'
+import Horizon from './Horizon'
 import styles from './Home.module.css'
 
 // The home is as close to empty as it gets: the glyph, a line, and Begin.
 // Everything configurable lives behind the glyph itself — tap 夜 to adjust — so
-// nothing else clutters the screen at bedtime.
+// nothing else clutters the screen at bedtime. Behind it, just visible, the
+// mountain.
 export default function Home({ settings, onChange, onBegin }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -22,6 +24,7 @@ export default function Home({ settings, onChange, onBegin }) {
 
   return (
     <main className={styles.home}>
+      <Horizon />
       <span className={styles.heroWrap}>
         <button
           type="button"

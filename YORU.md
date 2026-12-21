@@ -25,7 +25,9 @@ Three **atmospheres** (the palette toggle), all dark, applied app-wide via
 ## Home + Settings behind the glyph
 
 Home is bare: the pulsing 夜 (title *and* the way in — tap it), a line, and
-Begin. Settings ([`components/Settings.jsx`](src/yoru/components/Settings.jsx))
+Begin. Behind it, just visible, Fuji's summit and a few stars
+([`components/Horizon.jsx`](src/yoru/components/Horizon.jsx)), a still picture painted after
+the page is up. Settings ([`components/Settings.jsx`](src/yoru/components/Settings.jsx))
 is a dark full-screen sheet: **your name**, **session length** (`15'–90'`),
 **soundscape** (a quick-pick preset), the **audio tuner** (→ the Mixer),
 **display mode**, **atmosphere**, and — only when the screen stays lit —
@@ -610,40 +612,43 @@ released so the display can power down.
 
 ## The night sky (Go dark)
 
-[`components/NightSky.jsx`](src/yoru/components/NightSky.jsx) +
-[`lib/sky.js`](src/yoru/lib/sky.js), all on one dim canvas:
+[`components/NightSky.jsx`](src/yoru/components/NightSky.jsx) runs it.
+[`lib/sky.js`](src/yoru/lib/sky.js) says what is up there and where;
+[`lib/scenery.js`](src/yoru/lib/scenery.js) says what it looks like. Repainted
+2026-12-21.
 
-- **Generic drifting stars** (no constellations/zodiac, unlike Touch Grass),
-  fading into the horizon as real ones do (atmospheric extinction) over a sky
-  that is faintly darkest at the zenith.
-- **The real moon** at tonight's true phase, placed by the device location where
-  granted (via `suncalc`; degrades to a gentle default). Rendered as a body, not
-  a plate — the **real near-side maria**
-  (the man in the moon), **Tycho**'s ray splash fading in only near full, limb
-  darkening, a photometric lit face, a soft terminator, a barely-visible
-  earthshine dark side. It **leans** the way it really does: the bright limb
-  points at the sun, tilting through the night (`moonBrightLimb` — needs a
-  location, so without one the moon stays upright). Low down it **reddens** and
-  its glow spreads, as anything seen through a long slant of air does.
-- **Mount Fuji** — a static, dim silhouette rising from the lower centre:
-  concave slopes, a flat summit with a crater notch, a snow cap with soft
-  tongues, radial ridges, a veil of haze pooled at its foot, and a faint scatter
-  of light around its rim. Unchanged across seasons. The **Hōei crater** swells
-  one flank — Fuji's one famous asymmetry, and the thing that stops a cone
-  reading as a pictogram (it sits higher up the slope than it really does,
-  because the cone is wider than the frame and its true height is cropped off).
-  **Shaded for real, by the moon itself**: direction from where the moon sits
-  across the frame, elevation from its true altitude, strength from its
-  illuminated fraction × presence. One light source, and the mountain obeys it
-  exactly as the moon's own face does — the moon-facing flank takes the light,
-  the far one falls away, and the terminator between them moves as the moon
-  crosses the sky. A moon on the horizon rakes across and models it hard; one at
-  mid-arc has culminated in the south, *behind* Fuji, and rims it. Under it all
-  sits a **starlight floor** that the moon doesn't scale — a real landscape is
-  never black, and the sky dome is a dim source of its own favouring whatever
-  faces up — so at a new moon, or with the moon down, Fuji keeps its **slopes**
-  and not just a snow cap floating in the dark. At its brightest it is still no
-  brighter than the flat fill it replaced: the point is form, not glare.
+**How it is drawn.** Everything with texture is painted pixel by pixel once, into its own
+canvas, and after that only moved. The pieces are painted one to a frame behind the dark
+(it takes a second or two on a phone, just as Begin is starting the sound) and the sky fades
+up when it is whole. They are kept for the life of the page (`painted`), so a peek brings
+back the same sky, the same stars included. Fuji is repainted a few times an hour as the
+moon moves, fading in over the old one. At rest it runs at 30 frames a second; a touch or a
+meteor gets the full rate. Every painter dithers: 8 bits of a very dark gradient show as
+rings on an OLED.
+
+- **The sky** is indigo, darkest overhead, and pales with the moon. Stars are steeply
+  skewed to faint and twinkle more the lower they are, no constellations or zodiac (unlike
+  Touch Grass). The **Milky Way** has its dark lanes; moonlight washes it out and a dark
+  night gives it the sky.
+- **The real moon** at tonight's true phase, placed by the device location where granted
+  (via `suncalc`; degrades to a gentle default). Its seas are the real ones; craters show
+  along the terminator and vanish at full, when nothing up there throws a shadow; a full
+  moon is a flat coin, not a shaded ball (Lommel–Seeliger); a crescent carries earthshine;
+  **Tycho**'s rays come only near full. It **leans** the way it really does
+  (`moonBrightLimb`), and low down it reddens. Height on screen follows the sine of the
+  altitude, so a high winter arc is a dome; it used to stop dead at 60°.
+- **The light round the moon** is a halo on an exponential falloff, plus **cirrus** crossing
+  it (`paintCirrus`), added as light in the moon's own colour. Keep it in threads: the first
+  version was a blurred cloud laid over as grey, and read as a fault beside the moon.
+- **Mount Fuji** is a cone cut by gullies, and the gullies do the work: snow lies further
+  down inside them, and each has a side that faces the moon, so the whole texture turns over
+  as the moon crosses. One light source, as before: a low moon rakes one flank, and one at
+  mid-arc stands behind it. With no moon it keeps its slopes by starlight. A low moon goes
+  down **behind** the flank. **The snow follows the season** (`SNOWLINE`): deep in winter,
+  a cap in spring, first snow in autumn, bare rock in summer.
+- **Fuji stands by itself**, its foot below the screen so the slope fills the bottom of the frame. A lake with the mountain mirrored in it, a boat and grass were
+  built and taken out before release: the owner wants the mountain alone.
+- **Twilight**: amber through rose to violet, only when the sun really is near the horizon.
 - **Meteors** — rare, quiet sporadics as always, but on the **real shower
   nights** (`meteorShower`: Perseids, Geminids, Quadrantids, …) they come several
   times more often and stream away from the shower's true **radiant**, which
@@ -658,8 +663,7 @@ released so the display can power down.
 on screen to advertise it and no way to get stuck:
 
 - **Hold and stir.** Rest a finger on the sky and the field swells and turns
-  under your hand like still water round a spoon, rings pushing out from it. Lift
-  and it settles back. The displacement is render-time only, so it always returns
+  under your hand like still water round a spoon, rings pushing out from it. Lift and it settles back. The displacement is render-time only, so it always returns
   exactly where it started.
 - **Pinch to lean in** toward the moon, which glides to the centre as its maria
   come up. Let go and it drifts home. One uniform transform over the whole scene,

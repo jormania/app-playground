@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import {
   skyToScreen,
+  moonPlacement,
   twilight,
   starPosition,
   meteorShower,
@@ -127,12 +128,31 @@ describe('dayOfYear', () => {
   })
 })
 
+describe('the stand-in moon', () => {
+  it('hangs clear of the mountain when there is no location to place the real one', () => {
+    const { y, presence } = moonPlacement(null)
+    expect(presence).toBeGreaterThan(0.5)
+    expect(y).toBeLessThan(0.45) // Fuji's summit is at about 0.65
+  })
+})
+
+describe('height on screen', () => {
+  it('keeps climbing all the way to the zenith, with no flat roof on a high arc', () => {
+    let last = Infinity
+    for (let altitude = 0; altitude <= 90; altitude += 5) {
+      const { y } = skyToScreen({ azimuth: 180, altitude })
+      expect(y).toBeLessThan(last)
+      last = y
+    }
+  })
+})
+
 describe('extinction', () => {
   it('leaves the upper sky alone and fades stars into the horizon', () => {
     expect(extinction(0.1)).toBe(1)
-    expect(extinction(0.5)).toBe(1)
-    expect(extinction(1)).toBeLessThan(0.5)
-    expect(extinction(0.8)).toBeLessThan(extinction(0.7))
+    expect(extinction(0.45)).toBe(1)
+    expect(extinction(0.9)).toBeLessThan(0.5) // the horizon
+    expect(extinction(0.75)).toBeLessThan(extinction(0.6))
   })
 })
 

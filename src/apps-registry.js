@@ -439,7 +439,7 @@ export const APPS = [
       "Optional breathwork: a breathing orb that slows as the night goes (a lengthening exhale, or 4·7·8) — or leave it off for sound alone",
       "The sound breathes with you and ebbs to true silence by the finish — it always flows out, never cuts",
       "Three display modes: stay lit, go dark to a night sky, or truly turn the screen off to save power (and wake back to lit)",
-      "The 'go dark' sky is alive: drifting stars, Mount Fuji, the moon at tonight's real phase and place, and season-aware drift — sakura, fireflies, momiji or snow",
+      "The 'go dark' sky is alive: Mount Fuji by moonlight, the moon at tonight's real phase and place, and season-aware drift — sakura, fireflies, momiji or snow",
       "Set down a single thought for tomorrow — write it, let it out of sight, and it's discarded when the night ends; greets you by name at the close",
       "Resumes within the same night, starts fresh on a new one — all on this device, no account",
     ],
