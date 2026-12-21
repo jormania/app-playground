@@ -272,7 +272,7 @@ details[open] > .groupHead .groupChevron {
   transform: scale(0.98);
 }
 .avatar {
-  font-size: 3.5rem;
+  font-size: 5rem;
   line-height: 1;
 }
 .profileName {
@@ -297,16 +297,21 @@ details[open] > .groupHead .groupChevron {
   gap: var(--space-xs);
 }
 .avatarChoice {
-  font-size: 2rem;
-  padding: var(--space-xs) 0;
-  border-radius: var(--radius-md);
-  border: 2px solid transparent;
-  background: var(--color-bg-sunken);
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: none;
   cursor: pointer;
+}
+.avatarChoice > svg {
+  width: 100%;
+  height: auto;
+  max-width: 4.5rem;
 }
 .avatarChosen {
   border-color: var(--color-accent);
-  background: var(--color-glow);
 }
 
 /* ── Home ── */
@@ -370,7 +375,8 @@ details[open] > .groupHead .groupChevron {
   color: var(--color-muted);
 }
 .avatarSmall {
-  font-size: 2rem;
+  flex: none;
+  font-size: 3rem;
   line-height: 1;
 }
 .nudge {
@@ -475,7 +481,7 @@ details[open] > .groupHead .groupChevron {
 .todayItem {
   width: 100%;
   display: grid;
-  grid-template-columns: 1.75rem 1fr;
+  grid-template-columns: 1.75rem 1fr auto;
   align-items: center;
   gap: var(--space-sm);
   min-height: 44px;
@@ -508,6 +514,12 @@ details[open] > .groupHead .groupChevron {
 .todayItem[data-done] .todayWhat {
   color: var(--color-muted);
 }
+.todayIcon {
+  font-size: 2rem;
+}
+.todayItem[data-done] .todayIcon {
+  opacity: 0.55;
+}
 .todayText {
   display: grid;
   min-width: 0;
@@ -532,22 +544,23 @@ details[open] > .groupHead .groupChevron {
   height: 2.75rem;
   display: grid;
   place-items: center;
+  padding: 0;
   border-radius: var(--radius-pill);
   border: 2px dashed var(--color-border-2);
   background: var(--color-bg);
-  font-size: 1.35rem;
+  font-size: 2.3rem;
   cursor: pointer;
 }
-.sticker > span {
+.sticker > svg {
   filter: grayscale(1);
-  opacity: 0.25;
+  opacity: 0.3;
 }
 .sticker[data-earned] {
   border-style: solid;
   border-color: var(--kp-challenges);
   background: var(--color-surface);
 }
-.sticker[data-earned] > span {
+.sticker[data-earned] > svg {
   filter: none;
   opacity: 1;
 }
@@ -580,6 +593,10 @@ details[open] > .groupHead .groupChevron {
 
 /* A phone on its side: Home on the full width, Today's four in one row, one line each. */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* The title needs the width more than the picture does. */
+  .todayIcon {
+    display: none;
+  }
   .homeScreen {
     max-width: none;
     padding: var(--space-xs) var(--space-md);
@@ -644,7 +661,7 @@ details[open] > .groupHead .groupChevron {
   animation: introRise 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 .introIcon {
-  font-size: 1.75rem;
+  font-size: 3rem;
   line-height: 1;
 }
 .introTitle {
@@ -710,7 +727,7 @@ details[open] > .groupHead .groupChevron {
     padding: var(--space-sm) var(--space-md);
   }
   .introIcon {
-    font-size: 1.4rem;
+    font-size: 2rem;
   }
   .introTitle {
     font-size: var(--text-lg);

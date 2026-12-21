@@ -1,0 +1,13 @@
+/* A medallion in a line of words: a little taller than the letters, sitting on their middle. */
+.inline {
+  display: inline-block;
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.42em;
+}
+/* After the words instead of before them. */
+.inline[data-after] {
+  margin-inline: 0.4em 0;
+}

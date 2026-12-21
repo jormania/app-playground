@@ -47,6 +47,8 @@ import { useOnce } from '../useOnce'
 import { IntroRepo } from '../screens/IntroCard'
 import { useLater } from '../useLater'
 import { askedAlready, inviteDue, INVITE_STEP, markAsked, TimeInvite, type InviteAnswer } from './TimeInvite'
+import { Avatar } from '../Avatar'
+import { Emblem } from '../Emblem'
 
 type Phase = 'setup' | 'ready' | 'playing' | 'paused' | 'report' | 'loopBreak' | 'loopDone' | 'partDone'
 /** The phases after a run, when nothing is asked of her. */
@@ -1062,9 +1064,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
         <section className={con.setup} aria-label={t('setupLabel')}>
           {stuckBar !== null && (
             <div className={styles.stuckOffer} role="status">
-              <span className={styles.stuckIcon} aria-hidden>
-                🔁
-              </span>
+              <Emblem name="loop" className={styles.stuckIcon} />
               <span className={styles.stuckText}>
                 <strong>{t('stuckTitle', { bar: barName(song, stuckBar) })}</strong>
                 <span>{t('stuckLine')}</span>
@@ -1097,7 +1097,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
                 />
                 {practice !== 'both' && (
                   <button type="button" className={con.chip} aria-pressed={otherHand} aria-label={t('otherHandFull')} onClick={() => chooseOtherHand(!otherHand)}>
-                    🎹 {t('otherHand')}
+                    <Emblem inline name="piano" />{t('otherHand')}
                   </button>
                 )}
               </Setting>
@@ -1110,7 +1110,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
                   </button>
                   {partners.map((p) => (
                     <button key={p.id} type="button" className={con.chip} aria-pressed={mate?.id === p.id} onClick={() => setDuo({ partnerId: p.id, mine: duo?.mine ?? 'right' })}>
-                      {p.avatar} {p.name}
+                      <Avatar inline of={p.avatar} />{p.name}
                     </button>
                   ))}
                 </div>
@@ -1182,7 +1182,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
             <p className={con.note}>{t('partMode', { bars: barSpan(song, span.from, span.to) })}</p>
           ) : (
             <p className={con.note}>
-              <span>{written ? t('writtenMode') : songInTime ? t('inTimeSong', { timing: t(TIMING_LABEL[settings.timing]) }) : t('playMode', { mode: t(ON_WRONG_LABEL[settings.onWrong]), timing: t(TIMING_LABEL[settings.timing]) })}</span>
+              <span>{written ? t('writtenMode') : songInTime ? <><Emblem inline name="train" />{t('inTimeSong', { timing: t(TIMING_LABEL[settings.timing]) })}</> : t('playMode', { mode: t(ON_WRONG_LABEL[settings.onWrong]), timing: t(TIMING_LABEL[settings.timing]) })}</span>
               {/* In time on this song alone: the way back is here, not in Settings, where her setting still waits. */}
               {!written && songInTime && (
                 <button type="button" className={con.link} onClick={backToWait}>
@@ -1308,7 +1308,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
       {loop && phase === 'playing' && (
         <div className={styles.prompt} role="status">
           <strong>
-            🔁 {loop.to - loop.bar > 1 ? t('loopBars', { bars: barSpan(song, loop.bar, loop.to) }) : t('loopBar', { bar: barName(song, loop.bar) })}
+            <Emblem inline name="loop" />{loop.to - loop.bar > 1 ? t('loopBars', { bars: barSpan(song, loop.bar, loop.to) }) : t('loopBar', { bar: barName(song, loop.bar) })}
             {viewSettings.onWrong !== 'wait' && ` · ${Math.round(tempoOf(loop) * 100)}%`}
           </strong>
           <span>
@@ -1358,7 +1358,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
 
       {loop && phase === 'loopDone' && (
         <div className={styles.prompt} role="status">
-          <strong>🎉 {loop.to - loop.bar > 1 ? t('loopDoneBars', { bars: barSpan(song, loop.bar, loop.to) }) : t('loopDone', { bar: barName(song, loop.bar) })}</strong>
+          <strong><Emblem inline name="party" />{loop.to - loop.bar > 1 ? t('loopDoneBars', { bars: barSpan(song, loop.bar, loop.to) }) : t('loopDone', { bar: barName(song, loop.bar) })}</strong>
           <span>{t('loopDoneHint')}</span>
           <div className={styles.actions}>
             <Button size="sm" onClick={wholeSong}>
@@ -1376,7 +1376,7 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
         {countIn !== null && phase === 'playing' && <div className={styles.countIn}>{countIn}</div>}
         {phase === 'playing' && streak >= STREAK_SHOWN && (
           <div key={streak} className={styles.streak} data-big={streak % 10 === 0 || undefined} aria-live="polite">
-            🔥 {t('streakChip', { count: streak })}
+            <Emblem inline name="flame" />{t('streakChip', { count: streak })}
           </div>
         )}
         {written && (

@@ -10,28 +10,35 @@ import { SongLibrary } from '../songs/library'
 import { WARMUP_ID } from '../../engine/starterPack'
 import { isDone, planToday, todayFor, type TodayItem, type TodayPlan } from './today'
 import styles from '../app.module.css'
+import { Emblem, type EmblemName } from '../Emblem'
 
-const GAME: Record<'race' | 'echo' | 'chord' | 'ear' | 'read', { icon: string; title: StringKey }> = {
-  race: { icon: '🏁', title: 'raceTitle' },
-  echo: { icon: '🥁', title: 'echoTitle' },
-  chord: { icon: '🎹', title: 'chordTitle' },
-  ear: { icon: '👂', title: 'earTitle' },
-  read: { icon: '📖', title: 'readTitle' },
+const GAME: Record<'race' | 'echo' | 'chord' | 'ear' | 'read', { icon: EmblemName; title: StringKey }> = {
+  race: { icon: 'flag', title: 'raceTitle' },
+  echo: { icon: 'drum', title: 'echoTitle' },
+  chord: { icon: 'piano', title: 'chordTitle' },
+  ear: { icon: 'ear', title: 'earTitle' },
+  read: { icon: 'book', title: 'readTitle' },
 }
 type Translate = KeyPathApp['t']
 
 const KIND: Record<TodayItem['kind'], StringKey> = { warmup: 'todayWarmup', song: 'todaySong', journey: 'todayJourney', game: 'todayGame' }
 const DOOR: Record<TodayItem['kind'], Door> = { warmup: 'songs', song: 'songs', journey: 'journey', game: 'challenges' }
 
-/** What a Today item is called on the card: its icon and name, or null for a song no longer on the phone. */
-export function todayLabel(i: TodayItem, t: Translate, titles: ReadonlyMap<string, string>): string | null {
-  if (i.kind === 'warmup') return titles.has(WARMUP_ID) ? `🤲 ${titles.get(WARMUP_ID)}` : null
-  if (i.kind === 'song') return titles.has(i.songId) ? `🎵 ${titles.get(i.songId)}` : null
+export interface TodayLabel {
+  icon: EmblemName
+  name: string
+}
+
+/** What a Today item is called on the card: its picture and name, or null for a song no longer on the phone. */
+export function todayLabel(i: TodayItem, t: Translate, titles: ReadonlyMap<string, string>): TodayLabel | null {
+  const song = (id: string, icon: EmblemName) => (titles.has(id) ? { icon, name: titles.get(id)! } : null)
+  if (i.kind === 'warmup') return song(WARMUP_ID, 'hands')
+  if (i.kind === 'song') return song(i.songId, 'note')
   if (i.kind === 'journey') {
     const step = stepById(i.step)
-    return step ? `🗺️ ${t(step.title)}` : null
+    return step ? { icon: 'map', name: t(step.title) } : null
   }
-  return `${GAME[i.game].icon} ${t(GAME[i.game].title)}`
+  return { icon: GAME[i.game].icon, name: t(GAME[i.game].title) }
 }
 
 /** Go to a Today item, counted as opening its door. */
@@ -88,7 +95,7 @@ export function TodayCard() {
 
   if (!profile || !today) return null
   // A song taken off the phone since the morning simply drops out.
-  const shown = today.plan.items.map((item, i) => ({ item, done: today.done[i], label: todayLabel(item, t, today.titles) })).filter((x) => x.label)
+  const shown = today.plan.items.map((item, i) => ({ item, done: today.done[i], label: todayLabel(item, t, today.titles) })).flatMap((x) => (x.label ? [{ ...x, label: x.label }] : []))
   const allDone = shown.every((x) => x.done)
   const open = (i: TodayItem) => openToday(i, log, profile.id)
 
@@ -96,21 +103,22 @@ export function TodayCard() {
     <section className={styles.today} aria-labelledby="today-title" data-all-done={allDone || undefined}>
       <div className={styles.todayHead}>
         <h2 id="today-title" className={styles.todayTitle}>
-          ☀️ {t('todayTitle')}
+          <Emblem inline name="sun" />{t('todayTitle')}
         </h2>
         <span className={styles.todayHint}>{allDone ? t('todayAllDone') : t('todayHint')}</span>
       </div>
       <ul className={styles.todayItems}>
         {shown.map(({ item, done, label }) => (
           <li key={item.kind}>
-            <button type="button" className={styles.todayItem} data-done={done || undefined} aria-label={`${t(KIND[item.kind])}: ${label}${done ? ` · ${t('todayDone')}` : ''}`} onClick={() => open(item)}>
+            <button type="button" className={styles.todayItem} data-done={done || undefined} aria-label={`${t(KIND[item.kind])}: ${label.name}${done ? ` · ${t('todayDone')}` : ''}`} onClick={() => open(item)}>
               <span className={styles.todayCheck} aria-hidden>
                 {done ? '✓' : ''}
               </span>
               <span className={styles.todayText}>
                 <span className={styles.todayKind}>{t(KIND[item.kind])}</span>
-                <span className={styles.todayWhat}>{label}</span>
+                <span className={styles.todayWhat}>{label.name}</span>
               </span>
+              <Emblem name={label.icon} className={styles.todayIcon} />
             </button>
           </li>
         ))}

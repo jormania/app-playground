@@ -27,6 +27,7 @@ import { con, Setting } from '../console/SetupConsole'
 import { GAME_LEVELS, useGameChoice } from './choices'
 import { TodayNext } from '../screens/TodayNext'
 import { useLater } from '../useLater'
+import { Emblem } from '../Emblem'
 
 type Phase = 'setup' | 'listen' | 'find' | 'result'
 const FLASH_MS = 350
@@ -230,7 +231,7 @@ export function EarScreen() {
         <section className={styles.race} role="status" aria-live="polite">
           <span className={styles.raceFind}>{t('earQuestion', { n: number })}</span>
           <span key={number + phase} className={styles.raceNote} data-caught={note === 'right' || undefined}>
-            {phase === 'listen' ? '🎧' : note === 'right' ? '✓' : '?'}
+            {phase === 'listen' ? <Emblem name="headphones" /> : note === 'right' ? '✓' : '?'}
           </span>
           <span className={styles.chordNotes}>
             {phase === 'listen'

@@ -49,15 +49,15 @@ describe('Journey', () => {
     await screen.findByText('Find middle C')
     expect(stops()).toEqual([
       'open: 1Find middle CThe key everything starts from.',
-      'locked: 🔒Finger numbersI can do this already',
-      'locked: 🔒C, D, EI can do this already',
-      'locked: 🔒A five-finger tuneI can do this already',
-      'locked: 🔒Your first chordI can do this already',
-      'locked: 🔒Both handsI can do this already',
-      'locked: 🔒Reading musicI can do this already',
-      'locked: 🔒Left handI can do this already',
-      'locked: 🔒The black keysI can do this already',
-      'locked: 🔒Reading higherI can do this already',
+      'locked: Finger numbersI can do this already',
+      'locked: C, D, EI can do this already',
+      'locked: A five-finger tuneI can do this already',
+      'locked: Your first chordI can do this already',
+      'locked: Both handsI can do this already',
+      'locked: Reading musicI can do this already',
+      'locked: Left handI can do this already',
+      'locked: The black keysI can do this already',
+      'locked: Reading higherI can do this already',
     ])
   })
 

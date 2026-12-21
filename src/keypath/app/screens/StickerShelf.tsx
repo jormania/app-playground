@@ -5,6 +5,7 @@ import { SongLibrary } from '../songs/library'
 import { levelOf } from '../songs/level'
 import { earnedStickers, markSeen, seenStickers, STICKERS } from './stickers'
 import styles from '../app.module.css'
+import { Emblem } from '../Emblem'
 
 /** Home's stickers: every one there is, the earned ones in colour. A new one is announced once. */
 export function StickerShelf() {
@@ -59,7 +60,7 @@ export function StickerShelf() {
               aria-label={`${t(s.title)}${earned.has(s.id) ? '' : ` · ${t('stickerNotYetShort')}`}`}
               onClick={() => setChosen((c) => (c === s.id ? null : s.id))}
             >
-              <span aria-hidden>{s.icon}</span>
+              <Emblem name={s.icon} />
             </button>
           </li>
         ))}

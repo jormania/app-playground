@@ -3,6 +3,7 @@ import { useApp } from '../context'
 import { readAiKey } from '../ai'
 import { askCoach, coachFacts, COACH_TIMEOUT_MS, type FactsInput } from './coach'
 import styles from './songs.module.css'
+import { Emblem } from '../Emblem'
 
 /**
  * The coach's note under the report: asked for once per attempt, shown when it
@@ -35,7 +36,7 @@ export function CoachNote({ input }: { input: FactsInput }) {
   if (state.kind === 'none') return null
   return (
     <aside className={styles.coach} aria-live="polite" aria-busy={state.kind === 'asking'}>
-      <span className={styles.coachLabel}>🧑‍🏫 {t('coachTitle')}</span>
+      <span className={styles.coachLabel}><Emblem inline name="coach" />{t('coachTitle')}</span>
       {state.kind === 'asking' ? <p className={styles.coachWaiting}>{t('coachWriting')}</p> : <p className={styles.coachText}>{state.text}</p>}
     </aside>
   )

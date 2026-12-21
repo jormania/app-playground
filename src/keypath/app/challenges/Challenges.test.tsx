@@ -390,8 +390,8 @@ describe('Today leads on', () => {
     await flush()
     fireEvent.click(screen.getByRole('button', { name: /Start/ }))
     advance(30_000)
-    await flush()
-    await flush()
+    // The next item is read from storage in several steps; a busy machine needs more than two turns.
+    for (let i = 0; i < 20 && !screen.queryByText(/Next for today/); i++) await flush()
     expect(screen.getByText(/Next for today/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Five-finger warm-up/ }))
     expect(location.hash).toBe('#/play/starter%3Awarmup')

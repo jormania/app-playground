@@ -6,6 +6,7 @@ import { IntroCard, IntroLink, useIntro } from '../screens/IntroCard'
 import { JourneyRepo, stateOf, type JourneyProgress } from './progress'
 import { JOURNEY } from './steps'
 import styles from './journey.module.css'
+import { Lock } from 'lucide-react'
 
 /** The Journey door: its steps on a path. Every one can be opened; the locked ones offer a test-out. */
 export function JourneyHome() {
@@ -34,7 +35,7 @@ export function JourneyHome() {
             <li key={s.id} className={styles.stop} data-state={state} style={{ '--i': i } as React.CSSProperties}>
               <button type="button" className={styles.stopButton} onClick={() => navigate({ name: 'journeyStep', step: s.id })}>
                 <span className={styles.stopBadge} aria-hidden>
-                  {state === 'done' ? '✓' : state === 'locked' ? '🔒' : i + 1}
+                  {state === 'done' ? '✓' : state === 'locked' ? <Lock size={18} /> : i + 1}
                 </span>
                 <span className={styles.stopText}>
                   <span className={styles.stopTitle}>{t(s.title)}</span>

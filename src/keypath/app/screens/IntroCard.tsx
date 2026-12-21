@@ -5,6 +5,7 @@ import { useApp } from '../context'
 import type { StringKey } from '../i18n'
 import { K, update } from '../store'
 import styles from '../app.module.css'
+import { Emblem, type EmblemName } from '../Emblem'
 
 // A first look at a game or the Journey (KEYPATH_TUTOR.md §9, "Release 5"):
 // half a screen on what it is and how to play, the first time it is opened
@@ -16,13 +17,13 @@ export type IntroId = 'journey' | 'race' | 'echo' | 'chord' | 'ear' | 'read'
 /** What else is kept with them: the play-in-time invitation at a song's start (songs/TimeInvite.tsx), and Home's first-visit card. */
 export type DismissId = IntroId | 'inTime' | 'home'
 
-export const INTROS: Record<IntroId, { icon: string; title: StringKey; lines: StringKey[] }> = {
-  journey: { icon: '🧭', title: 'doorJourney', lines: ['introJourney1', 'introJourney2', 'introJourney3'] },
-  race: { icon: '🏁', title: 'raceTitle', lines: ['introRace1', 'introRace2', 'introRace3'] },
-  echo: { icon: '🥁', title: 'echoTitle', lines: ['introEcho1', 'introEcho2', 'introEcho3'] },
-  chord: { icon: '🎹', title: 'chordTitle', lines: ['introChord1', 'introChord2', 'introChord3'] },
-  ear: { icon: '👂', title: 'earTitle', lines: ['introEar1', 'introEar2', 'introEar3'] },
-  read: { icon: '📖', title: 'readTitle', lines: ['introRead1', 'introRead2', 'introRead3'] },
+export const INTROS: Record<IntroId, { icon: EmblemName; title: StringKey; lines: StringKey[] }> = {
+  journey: { icon: 'compass', title: 'doorJourney', lines: ['introJourney1', 'introJourney2', 'introJourney3'] },
+  race: { icon: 'flag', title: 'raceTitle', lines: ['introRace1', 'introRace2', 'introRace3'] },
+  echo: { icon: 'drum', title: 'echoTitle', lines: ['introEcho1', 'introEcho2', 'introEcho3'] },
+  chord: { icon: 'piano', title: 'chordTitle', lines: ['introChord1', 'introChord2', 'introChord3'] },
+  ear: { icon: 'ear', title: 'earTitle', lines: ['introEar1', 'introEar2', 'introEar3'] },
+  read: { icon: 'book', title: 'readTitle', lines: ['introRead1', 'introRead2', 'introRead3'] },
 }
 
 /** Which intros this player has asked not to see again. */
@@ -78,9 +79,7 @@ export function IntroCard({ id, open, onClose, onNever }: { id: IntroId; open: b
   return createPortal(
     <div className={styles.introBackdrop} onClick={onClose}>
       <section className={styles.introCard} role="dialog" aria-modal="true" aria-labelledby={`intro-${id}`} onClick={(e) => e.stopPropagation()}>
-        <span className={styles.introIcon} aria-hidden>
-          {intro.icon}
-        </span>
+        <Emblem name={intro.icon} className={styles.introIcon} />
         <h2 id={`intro-${id}`} className={styles.introTitle}>
           {t(intro.title)}
         </h2>

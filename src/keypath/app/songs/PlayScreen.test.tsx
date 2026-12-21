@@ -267,19 +267,19 @@ describe('Play screen', () => {
     }
     expect(await screen.findByText('Bar 1 is worth another go.')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '🔁 Practise bar 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Practise bar 1' }))
     // No middle C again: the octave is already known. In "Wait for it" one clean pass does it.
     expect(await screen.findByText('Play it clean: every note, no wrong key.')).toBeTruthy()
     for (const pitch of [60, 62, 64]) {
       await waitFor(() => expect(target()?.getAttribute('aria-label')).toBe({ 60: 'C', 62: 'D', 64: 'E' }[pitch]))
       act(() => tap(target()!))
     }
-    expect(await screen.findByText('🎉 Bar 1 is clean!')).toBeTruthy()
+    expect(await screen.findByText('Bar 1 is clean!')).toBeTruthy()
     await waitFor(async () => expect((await events(store, profileId)).at(-1)).toMatchObject({ type: 'song_loop', bar: 1, passes: 1, done: true, tempo: 1 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to how it went' }))
     expect(await screen.findByText('How it went')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '🔁 Practise bar 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Practise bar 1' }))
     expect(await screen.findByText('Play it clean: every note, no wrong key.')).toBeTruthy()
     // Stopping part-way goes back to the report too, logged as not done.
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
@@ -297,7 +297,7 @@ describe('Play screen', () => {
       await waitFor(() => expect(target()?.getAttribute('aria-label')).toBe({ 60: 'C', 62: 'D', 64: 'E' }[pitch]))
       act(() => tap(target()!))
     }
-    fireEvent.click(await screen.findByRole('button', { name: '🔁 Practise bar 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Practise bar 1' }))
     await screen.findByText('Play it clean: every note, no wrong key.')
     await waitFor(() => expect(target()?.getAttribute('aria-label')).toBe('C'))
     act(() => tap(screen.getByRole('button', { name: 'G' })))
@@ -538,7 +538,7 @@ describe('Play screen: practice tools', () => {
       await aria(l)
       act(() => tap(target()!))
     }
-    expect(await screen.findByText('🎉 Bar 1 is clean!')).toBeTruthy()
+    expect(await screen.findByText('Bar 1 is clean!')).toBeTruthy()
     await waitFor(async () => expect((await events(store, profileId)).at(-1)).toMatchObject({ type: 'song_loop', bar: 1, done: true }))
     // No report to go back to: the setup.
     fireEvent.click(screen.getByRole('button', { name: 'Change speed' }))
@@ -579,12 +579,12 @@ describe('Play screen: practice tools', () => {
     expect((screen.getByRole('button', { name: 'End a bar later' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Loop it' }))
     tap(target()!) // middle C
-    expect(await screen.findByText('🔁 Bars 1–2')).toBeTruthy()
+    expect(await screen.findByText('Bars 1–2')).toBeTruthy()
     for (const p of pitches) {
       await aria(({ 60: 'C', 62: 'D', 64: 'E', 67: 'G', 69: 'A', 71: 'B' } as Record<number, string>)[p])
       act(() => tap(target()!))
     }
-    expect(await screen.findByText('🎉 Bars 1–2 are clean!')).toBeTruthy()
+    expect(await screen.findByText('Bars 1–2 are clean!')).toBeTruthy()
     await waitFor(async () => expect((await events(store, profileId)).at(-1)).toMatchObject({ type: 'song_loop', bar: 1, to: 2, passes: 1, done: true }))
   })
 

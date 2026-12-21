@@ -15,6 +15,8 @@ import { StickerShelf } from './StickerShelf'
 import { TodayCard } from './TodayCard'
 import { HomeDayChain } from '../progress/DayChain'
 import styles from '../app.module.css'
+import { Avatar } from '../Avatar'
+import { Emblem } from '../Emblem'
 
 /** KeyPath's user's guide: a shared doc (Claude Docs), opened in a new tab. Only people it is shared with can open it. */
 export const GUIDE_URL = 'https://claude.ai/code/artifact/2cf64f1e-a27f-4a69-b305-4eeb0ec8c5dd'
@@ -48,9 +50,7 @@ export function Home() {
   return (
     <main className={`${styles.screen} ${styles.homeScreen}`}>
       <header className={styles.homeHeader}>
-        <span className={styles.avatarSmall} aria-hidden>
-          {profile.avatar}
-        </span>
+        <Avatar of={profile.avatar} className={styles.avatarSmall} />
         <div className={styles.homeHello}>
           <h1 className={styles.hero}>{t('hello', { name: profile.name })}</h1>
           <p className={styles.sub}>{t('whereToday')}</p>
@@ -66,7 +66,7 @@ export function Home() {
       </header>
       {!keyboard.checking && knownKeyboard === false && !keyboard.connected ? (
         <button type="button" className={connectStyles.card} onClick={() => navigate({ name: 'connect' })}>
-          <span className={connectStyles.cardTitle}>🎹 {t('connectCardTitle')}</span>
+          <span className={connectStyles.cardTitle}><Emblem inline name="piano" />{t('connectCardTitle')}</span>
           <span className={connectStyles.cardBody}>{t('connectCardBody')}</span>
         </button>
       ) : (

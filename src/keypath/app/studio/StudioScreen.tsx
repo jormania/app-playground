@@ -28,6 +28,7 @@ import { answerLine, answerRecording, answerSong, askAnswer, callOf, type Answer
 import styles from './studio.module.css'
 import { Play, Square, Timer } from 'lucide-react'
 import { con, Setting } from '../console/SetupConsole'
+import { Emblem } from '../Emblem'
 
 const LOW = 60
 const HIGH = 84
@@ -616,7 +617,7 @@ export function StudioScreen({ songId }: { songId?: string }) {
                   <div className={styles.actions}>
                     {readAiKey() && take.notes.length >= 3 && (
                       <Button size="sm" variant="outline" disabled={answers[take.id]?.state === 'asking'} onClick={() => void answerTake(take)}>
-                        🎶 {t('studioAnswer')}
+                        <Emblem inline name="notes" />{t('studioAnswer')}
                       </Button>
                     )}
                     <Button size="sm" variant="outline" disabled={sendingId === take.id} onClick={() => void sendTake(take)}>
@@ -642,7 +643,7 @@ export function StudioScreen({ songId }: { songId?: string }) {
                     const id = `answer:${take.id}`
                     return (
                       <>
-                        <span className={styles.answerLabel}>🎶 {t('studioAnswerFrom')}</span>
+                        <span className={styles.answerLabel}><Emblem inline name="notes" />{t('studioAnswerFrom')}</span>
                         {a.answer.idea && <p>{a.answer.idea}</p>}
                         <p className={styles.tune} aria-label={t('studioTune')}>
                           {answerLine(a.answer, label)}

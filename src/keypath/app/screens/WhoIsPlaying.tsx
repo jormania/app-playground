@@ -6,6 +6,8 @@ import { translate, type StringKey } from '../i18n'
 import { AVATARS, DEFAULT_PROFILE_SETTINGS, PIN_LENGTH, type Language, type Profile } from '../profiles'
 import { requestPersistence } from '../store'
 import styles from '../app.module.css'
+import { Avatar } from '../Avatar'
+import { AvatarPicker } from './AvatarPicker'
 
 export function WhoIsPlaying({ onChosen }: { onChosen: () => void }) {
   const { profiles, log, choose } = useApp()
@@ -80,7 +82,7 @@ export function WhoIsPlaying({ onChosen }: { onChosen: () => void }) {
           }}
         >
           <h2 className={styles.h2}>
-            <span aria-hidden>{asking.avatar}</span> {t('pinFor', { name: asking.name })}
+            <Avatar inline of={asking.avatar} />{t('pinFor', { name: asking.name })}
           </h2>
           <Field
             label={t('pinLabel')}
@@ -128,9 +130,7 @@ export function WhoIsPlaying({ onChosen }: { onChosen: () => void }) {
           <div className={styles.profileGrid}>
             {list.map((p) => (
               <button key={p.id} type="button" className={styles.profileCard} onClick={() => pick(p)}>
-                <span className={styles.avatar} aria-hidden>
-                  {p.avatar}
-                </span>
+                <Avatar of={p.avatar} className={styles.avatar} />
                 <span className={styles.profileName}>{p.name}</span>
               </button>
             ))}
@@ -159,23 +159,7 @@ export function WhoIsPlaying({ onChosen }: { onChosen: () => void }) {
             />
           </div>
           <Field label={t('name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus required />
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.label}>{t('pickFace')}</legend>
-            <div className={styles.avatarGrid} role="radiogroup">
-              {AVATARS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  role="radio"
-                  aria-checked={avatar === a}
-                  className={`${styles.avatarChoice} ${avatar === a ? styles.avatarChosen : ''}`}
-                  onClick={() => setAvatar(a)}
-                >
-                  {a}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <AvatarPicker value={avatar} onChange={setAvatar} />
           <div className={styles.actions}>
             <Button type="submit" disabled={!name.trim()}>
               {t('create')}

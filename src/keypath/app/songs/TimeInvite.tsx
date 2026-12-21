@@ -5,6 +5,8 @@ import { useApp } from '../context'
 import type { LogRecord } from '../log'
 import { localDate } from '../progress/summary'
 import styles from './timeInvite.module.css'
+import { Avatar } from '../Avatar'
+import { Emblem } from '../Emblem'
 
 // "Play along with the music?", asked at the start of a song she already plays
 // with three stars while she is still in Wait for it (KEYPATH_TUTOR.md, "Asked at
@@ -79,9 +81,7 @@ export function TimeInvite({ open, onAnswer }: { open: boolean; onAnswer: (a: In
   return createPortal(
     <div className={styles.backdrop} data-invite>
       <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="invite-title" aria-describedby="invite-ways">
-        <span className={styles.icon} aria-hidden>
-          🎶
-        </span>
+        <Emblem name="notes" className={styles.icon} />
         <h2 id="invite-title" className={styles.title}>
           {t('inviteTitle')}
         </h2>
@@ -90,14 +90,14 @@ export function TimeInvite({ open, onAnswer }: { open: boolean; onAnswer: (a: In
           <figure className={styles.way} data-way="wait">
             <Lane />
             <figcaption>
-              <strong>🐢 {t('inviteWaitName')}</strong>
+              <strong><Avatar inline of="🐢" />{t('inviteWaitName')}</strong>
               <span>{t('inviteWaitLine')}</span>
             </figcaption>
           </figure>
           <figure className={styles.way} data-way="time">
             <Lane />
             <figcaption>
-              <strong>🚂 {t('inviteTimeName')}</strong>
+              <strong><Emblem inline name="train" />{t('inviteTimeName')}</strong>
               <span>{t('inviteTimeLine')}</span>
             </figcaption>
           </figure>
@@ -106,6 +106,7 @@ export function TimeInvite({ open, onAnswer }: { open: boolean; onAnswer: (a: In
         <div className={styles.actions}>
           <Button ref={yes} onClick={() => onAnswer('yes')}>
             {t('inviteYes')}
+            <Emblem inline="after" name="party" />
           </Button>
           <Button variant="outline" onClick={() => onAnswer('notNow')}>
             {t('inviteNotNow')}

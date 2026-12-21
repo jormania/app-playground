@@ -5,8 +5,9 @@ import { localDate } from '../progress/summary'
 import { SongLibrary } from '../songs/library'
 import { K } from '../store'
 import { isDone, sameTodayItem, type TodayItem, type TodayPlan } from './today'
-import { openToday, todayLabel } from './TodayCard'
+import { openToday, todayLabel, type TodayLabel } from './TodayCard'
 import styles from '../app.module.css'
+import { Emblem } from '../Emblem'
 
 /**
  * At the end of something Today asked for (a song, a step, a game), the next
@@ -16,7 +17,7 @@ import styles from '../app.module.css'
  */
 export function TodayNext({ current }: { current: TodayItem }) {
   const { t, store, log, profile, settings } = useApp()
-  const [next, setNext] = useState<{ item: TodayItem; label: string } | null>(null)
+  const [next, setNext] = useState<{ item: TodayItem; label: TodayLabel } | null>(null)
   const key = JSON.stringify(current)
 
   useEffect(() => {
@@ -46,9 +47,10 @@ export function TodayNext({ current }: { current: TodayItem }) {
   if (!next || !profile) return null
   return (
     <div className={styles.todayNext}>
-      <span className={styles.todayNextLabel}>☀️ {t('todayNext')}</span>
+      <span className={styles.todayNextLabel}><Emblem inline name="sun" />{t('todayNext')}</span>
       <Button size="sm" variant="outline" onClick={() => openToday(next.item, log, profile.id)}>
-        {next.label}
+        <Emblem inline name={next.label.icon} />
+        {next.label.name}
       </Button>
     </div>
   )

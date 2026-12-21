@@ -1176,6 +1176,15 @@ and `#/settings/backup` opens Backup.
 **Songs.** Her own songs first with Add beside the heading; the starter songs under
 Easy, Medium and Harder.
 
+**Its own pictures (2026-12-21).** The avatars, doors, badges, games, Today and
+Progress used the phone's emoji, which look different on every phone. They are now
+drawn for KeyPath in one style: a picture on a round ground, lit from the upper
+left (`app/Medallion.tsx`), with the ten avatars in `app/Avatar.tsx` and the
+rest in `app/Emblem.tsx`. A profile still stores its emoji, as the key to the
+portrait, so existing players and old backups keep their animal. A new avatar needs
+an entry in `AVATARS`, a portrait and a name in both languages; `pictures.test.tsx`
+checks the portraits. Plain controls (repeat, a lock) stay Lucide's line icons.
+
 ### In time, song by song, and Progress that adds up (2026-12-01)
 
 Her third log (27 Nov to 1 Dec). She said yes to playing in time, and the setting was back on Wait

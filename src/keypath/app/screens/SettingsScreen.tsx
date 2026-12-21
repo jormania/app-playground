@@ -4,7 +4,7 @@ import { Button, Field, SegmentedControl, SettingsToggle } from '../../../ds'
 import { SelectField } from '../../../ds/components/SelectField'
 import { BackupError, exportBackup, lastBackup, restoreBackup } from '../backup'
 import { useApp } from '../context'
-import { AVATARS, PIN_LENGTH, type Language, type NoteNames, type ProfileSettings } from '../profiles'
+import { PIN_LENGTH, type Language, type NoteNames, type ProfileSettings } from '../profiles'
 import { navigate } from '../router'
 import { persistenceState, type Persistence } from '../store'
 import type { OnWrong, ReportDepth, Timing } from '../../engine'
@@ -16,6 +16,8 @@ import type { StringKey } from '../i18n'
 import { loadOutputLevel, saveOutputLevel, withLevel } from '../../probe/outputLevel'
 import { setKeyboardLevel } from '../../probe/audioContext'
 import styles from '../app.module.css'
+import { Avatar } from '../Avatar'
+import { AvatarPicker } from './AvatarPicker'
 
 const KEY_CHECK: Record<KeyCheck, StringKey> = {
   ok: 'coachTestOk',
@@ -39,7 +41,7 @@ const keyHint = (key: string) => `${key.slice(0, 7)}…${key.slice(-4)}`
 const opened = new Set<StringKey>()
 
 /** A group of settings, folded to its heading and what it is set to now. */
-function Section({ title, icon: Icon, now, start, children }: { title: StringKey; icon: LucideIcon; now?: string; start?: boolean; children: React.ReactNode }) {
+function Section({ title, icon: Icon, now, start, children }: { title: StringKey; icon: LucideIcon; now?: React.ReactNode; start?: boolean; children: React.ReactNode }) {
   const { t } = useApp()
   const [initial] = useState(() => start || opened.has(title))
   return (
@@ -206,7 +208,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       <TopBar title={t('settingsFor', { name: profile.name })} />
 
       {/* Who's playing: name and avatar, another player, or this one gone. */}
-      <Section title="settingsPlayer" icon={UserRound} now={`${profile.avatar} ${profile.name}`} start>
+      <Section title="settingsPlayer" icon={UserRound} now={<><Avatar inline of={profile.avatar} />{profile.name}</>} start>
         {editing ? (
           <form
             className={styles.row}
@@ -216,23 +218,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
             }}
           >
             <Field label={t('name')} value={editing.name} maxLength={40} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-            <fieldset className={styles.fieldset}>
-              <legend className={styles.label}>{t('pickFace')}</legend>
-              <div className={styles.avatarGrid} role="radiogroup">
-                {AVATARS.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    role="radio"
-                    aria-checked={editing.avatar === a}
-                    className={`${styles.avatarChoice} ${editing.avatar === a ? styles.avatarChosen : ''}`}
-                    onClick={() => setEditing({ ...editing, avatar: a })}
-                  >
-                    {a}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <AvatarPicker value={editing.avatar} onChange={(avatar) => setEditing({ ...editing, avatar })} />
             <div className={styles.actions}>
               <Button type="submit" disabled={!editing.name.trim()}>
                 {t('savePlayer')}

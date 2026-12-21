@@ -69,14 +69,7 @@
 .gameIcon {
   grid-row: 1 / 4;
   align-self: start;
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--kp-challenges) 20%, transparent);
-  font-size: 1.75rem;
-  line-height: 1;
+  font-size: 3.25rem;
 }
 .gameTitle {
   font: var(--weight-bold) var(--text-lg) / 1.2 var(--font-display);

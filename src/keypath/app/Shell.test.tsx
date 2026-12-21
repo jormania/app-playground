@@ -22,7 +22,7 @@ async function start(store: KeyValueStore = memoryStore()) {
 
 async function createPlayer(name: string) {
   fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: name } })
-  fireEvent.click(screen.getByRole('radio', { name: '🦊' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Fox' }))
   fireEvent.click(screen.getByRole('button', { name: 'Create' }))
   await screen.findByText(`Hi, ${name}!`)
 }
@@ -173,7 +173,7 @@ describe('KeyPath shell, after the audit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Edit name and avatar' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Nora B.' } })
-    fireEvent.click(screen.getByRole('radio', { name: '🦉' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Owl' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Settings for Nora B.')).toBeTruthy()
     expect((await new ProfileRepo(store).list())[0]).toMatchObject({ name: 'Nora B.', avatar: '🦉' })
@@ -316,8 +316,8 @@ describe('KeyPath shell, after the audit', () => {
     await start(store)
     const today = within(await screen.findByRole('region', { name: /Today/ }))
     // Finished today with two stars: still the one to play, and already ticked off.
-    const song = today.getByRole('button', { name: /^A song: 🎵 Ode to Joy · done$/ })
-    expect(today.getByRole('button', { name: /^A Journey step: 🗺️ Find middle C$/ })).toBeTruthy()
+    const song = today.getByRole('button', { name: /^A song: Ode to Joy · done$/ })
+    expect(today.getByRole('button', { name: /^A Journey step: Find middle C$/ })).toBeTruthy()
     expect(today.getByRole('button', { name: /^A quick game:/ })).toBeTruthy()
     fireEvent.click(song)
     await waitFor(async () => expect((await log.read(p.id)).at(-1)).toMatchObject({ type: 'door_opened', door: 'songs' }))

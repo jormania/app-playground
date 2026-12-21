@@ -1,4 +1,5 @@
 import { WARMUP_ID } from '../../engine/starterPack'
+import type { EmblemName } from '../Emblem'
 import type { StringKey } from '../i18n'
 import { JOURNEY } from '../journey/steps'
 import { PRACTICE_TYPES, type LogRecord } from '../log'
@@ -30,7 +31,7 @@ export interface So {
 
 export interface Sticker {
   id: string
-  icon: string
+  icon: EmblemName
   title: StringKey
   /** The record that earns it, given everything before it (and it). */
   earns: (r: LogRecord, so: So) => boolean
@@ -60,30 +61,30 @@ const ECHO_ROUND = 5
 
 // Roughly in the order she'll meet them: first steps, then songs, then the longer haul.
 export const STICKERS: Sticker[] = [
-  { id: 'firstSong', icon: '🎵', title: 'stFirstSong', earns: (r) => r.type === 'song_finished' },
-  { id: 'fingers', icon: '✋', title: 'stFingers', earns: (r) => r.type === 'journey_finished' && r.step === 'fingers' && r.mode === 'check' && r.passed },
-  { id: 'cleanStep', icon: '🗺️', title: 'stCleanStep', earns: (r) => r.type === 'journey_finished' && r.mode === 'check' && r.passed && r.wrong === 0 },
-  { id: 'reading', icon: '🎼', title: 'stReading', earns: (r) => r.type === 'journey_finished' && r.step === 'notation' && r.mode === 'check' && r.passed },
-  { id: 'threeStars', icon: '⭐', title: 'stThreeStars', earns: (r) => r.type === 'song_finished' && r.stars === 3 },
-  { id: 'part', icon: '🧩', title: 'stPart', earns: (r) => r.type === 'song_part' && r.passed && r.part !== 'whole' },
-  { id: 'wholeInParts', icon: '🏅', title: 'stWholeInParts', earns: (r, so) => r.type === 'song_part' && r.part === 'whole' && r.passed && so.partLearnt.has(r.songId) },
-  { id: 'cleanBar', icon: '🔁', title: 'stCleanBar', earns: (r) => r.type === 'song_loop' && r.done },
-  { id: 'bothHands', icon: '🙌', title: 'stBothHands', earns: (r) => r.type === 'song_finished' && r.practice === 'both' },
-  { id: 'inTime', icon: '⏱️', title: 'stInTime', earns: (r, so) => r.type === 'song_finished' && so.startedAs.get(r.songId) === 'running' },
-  { id: 'fiveSongs', icon: '🎶', title: 'stFiveSongs', earns: (r, so) => r.type === 'song_finished' && so.finished.size >= 5 },
-  { id: 'harder', icon: '🏔️', title: 'stHarder', earns: (r, so) => r.type === 'song_finished' && so.level(r.songId) === 3 },
-  { id: 'journeyDone', icon: '🏁', title: 'stJourneyDone', earns: (r, so) => r.type === 'journey_finished' && JOURNEY.every((s) => so.stepsPassed.has(s.id)) },
-  { id: 'newBest', icon: '⚡', title: 'stNewBest', earns: (r) => r.type === 'challenge_finished' && r.best },
-  { id: 'echoAll', icon: '🥁', title: 'stEchoAll', earns: (r) => r.type === 'challenge_finished' && r.game === 'echo' && r.score >= ECHO_ROUND },
-  { id: 'recording', icon: '🎨', title: 'stRecording', earns: (r) => r.type === 'studio_kept' },
-  { id: 'ownSong', icon: '📥', title: 'stOwnSong', earns: (r) => r.type === 'song_added' },
-  { id: 'today', icon: '☀️', title: 'stToday', earns: (r) => r.type === 'today_done' },
-  { id: 'week', icon: '📅', title: 'stWeek', earns: (r, so) => PRACTICE.has(r.type) && so.days.size >= WEEK_DAYS },
-  { id: 'month', icon: '🗓️', title: 'stMonth', earns: (r, so) => PRACTICE.has(r.type) && so.days.size >= MONTH_DAYS },
+  { id: 'firstSong', icon: 'note', title: 'stFirstSong', earns: (r) => r.type === 'song_finished' },
+  { id: 'fingers', icon: 'hand', title: 'stFingers', earns: (r) => r.type === 'journey_finished' && r.step === 'fingers' && r.mode === 'check' && r.passed },
+  { id: 'cleanStep', icon: 'map', title: 'stCleanStep', earns: (r) => r.type === 'journey_finished' && r.mode === 'check' && r.passed && r.wrong === 0 },
+  { id: 'reading', icon: 'score', title: 'stReading', earns: (r) => r.type === 'journey_finished' && r.step === 'notation' && r.mode === 'check' && r.passed },
+  { id: 'threeStars', icon: 'star', title: 'stThreeStars', earns: (r) => r.type === 'song_finished' && r.stars === 3 },
+  { id: 'part', icon: 'puzzle', title: 'stPart', earns: (r) => r.type === 'song_part' && r.passed && r.part !== 'whole' },
+  { id: 'wholeInParts', icon: 'medal', title: 'stWholeInParts', earns: (r, so) => r.type === 'song_part' && r.part === 'whole' && r.passed && so.partLearnt.has(r.songId) },
+  { id: 'cleanBar', icon: 'loop', title: 'stCleanBar', earns: (r) => r.type === 'song_loop' && r.done },
+  { id: 'bothHands', icon: 'hands', title: 'stBothHands', earns: (r) => r.type === 'song_finished' && r.practice === 'both' },
+  { id: 'inTime', icon: 'stopwatch', title: 'stInTime', earns: (r, so) => r.type === 'song_finished' && so.startedAs.get(r.songId) === 'running' },
+  { id: 'fiveSongs', icon: 'notes', title: 'stFiveSongs', earns: (r, so) => r.type === 'song_finished' && so.finished.size >= 5 },
+  { id: 'harder', icon: 'mountain', title: 'stHarder', earns: (r, so) => r.type === 'song_finished' && so.level(r.songId) === 3 },
+  { id: 'journeyDone', icon: 'flag', title: 'stJourneyDone', earns: (r, so) => r.type === 'journey_finished' && JOURNEY.every((s) => so.stepsPassed.has(s.id)) },
+  { id: 'newBest', icon: 'bolt', title: 'stNewBest', earns: (r) => r.type === 'challenge_finished' && r.best },
+  { id: 'echoAll', icon: 'drum', title: 'stEchoAll', earns: (r) => r.type === 'challenge_finished' && r.game === 'echo' && r.score >= ECHO_ROUND },
+  { id: 'recording', icon: 'palette', title: 'stRecording', earns: (r) => r.type === 'studio_kept' },
+  { id: 'ownSong', icon: 'tray', title: 'stOwnSong', earns: (r) => r.type === 'song_added' },
+  { id: 'today', icon: 'sun', title: 'stToday', earns: (r) => r.type === 'today_done' },
+  { id: 'week', icon: 'week', title: 'stWeek', earns: (r, so) => PRACTICE.has(r.type) && so.days.size >= WEEK_DAYS },
+  { id: 'month', icon: 'month', title: 'stMonth', earns: (r, so) => PRACTICE.has(r.type) && so.days.size >= MONTH_DAYS },
   // How long she has kept at it, in calendar time from her first practice day.
-  { id: 'threeMonths', icon: '🌿', title: 'stThreeMonths', earns: keptAt(3) },
-  { id: 'sixMonths', icon: '🌳', title: 'stSixMonths', earns: keptAt(6) },
-  { id: 'year', icon: '🏆', title: 'stYear', earns: keptAt(12) },
+  { id: 'threeMonths', icon: 'sprig', title: 'stThreeMonths', earns: keptAt(3) },
+  { id: 'sixMonths', icon: 'tree', title: 'stSixMonths', earns: keptAt(6) },
+  { id: 'year', icon: 'trophy', title: 'stYear', earns: keptAt(12) },
 ]
 
 /** The stickers for time kept at it, which any practice can earn: the warm-up included. */

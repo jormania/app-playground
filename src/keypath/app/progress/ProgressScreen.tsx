@@ -19,6 +19,8 @@ import { SETUP_STEP_TITLE } from '../connect/setup'
 import { CHORD_LEVEL_NAME, EAR_LEVEL_NAME, ECHO_LEVEL_NAME, RACE_LEVEL_NAME, READ_LEVEL_NAME, STAFF_LEVEL_NAME } from '../challenges/ChallengesHome'
 import { localDate, summarise, type ProgressSummary } from './summary'
 import styles from './progress.module.css'
+import { Avatar } from '../Avatar'
+import { Emblem } from '../Emblem'
 
 const DOOR_TITLE: Record<Door, StringKey> = { songs: 'doorSongs', journey: 'doorJourney', challenges: 'doorChallenges', studio: 'doorStudio' }
 
@@ -184,7 +186,7 @@ export function ProgressScreen() {
     <main className={styles.screen}>
       <TopBar title={t('progress')} />
       {players.length > 1 && (
-        <SegmentedControl wrap size="sm" value={who ?? ''} onChange={setWho} options={players.map((p) => ({ value: p.id, label: `${p.avatar} ${p.name}` }))} />
+        <SegmentedControl wrap size="sm" value={who ?? ''} onChange={setWho} options={players.map((p) => ({ value: p.id, label: <><Avatar inline of={p.avatar} />{p.name}</> }))} />
       )}
 
       {data && s && s.sessions === 0 && <p className={styles.hint}>{t('pNoData', { name: data.profile.name })}</p>}
@@ -192,9 +194,7 @@ export function ProgressScreen() {
       {data && s && s.sessions > 0 && (
         <>
           <div className={styles.who}>
-            <span className={styles.whoFace} aria-hidden>
-              {data.profile.avatar}
-            </span>
+            <Avatar of={data.profile.avatar} className={styles.whoFace} />
             <span className={styles.whoName}>{data.profile.name}</span>
             <span className={styles.whoWhen}>{s.from === s.to ? day(s.from) : t('pRange', { from: day(s.from), to: day(s.to) })}</span>
           </div>
@@ -202,9 +202,7 @@ export function ProgressScreen() {
           <WeeklyNote key={data.profile.id} player={data.profile} records={data.records} titles={data.titles} levels={data.levels} />
           <section className={styles.panel}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                ✨
-              </span>
+              <Emblem name="sparkles" className={styles.icon} />
               {t('pGlance')}
             </h2>
             <Tiles
@@ -219,9 +217,7 @@ export function ProgressScreen() {
 
           <section className={styles.panel}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                🚪
-              </span>
+              <Emblem name="door" className={styles.icon} />
               {t('pDoors')}
             </h2>
             <ul className={styles.rows}>
@@ -245,9 +241,7 @@ export function ProgressScreen() {
 
           <section className={`${styles.panel} ${styles.songs}`}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                🎵
-              </span>
+              <Emblem name="note" className={styles.icon} />
               {t('pSongs')}
             </h2>
             <Tiles
@@ -303,9 +297,7 @@ export function ProgressScreen() {
 
           <section className={`${styles.panel} ${styles.journey}`}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                🗺️
-              </span>
+              <Emblem name="map" className={styles.icon} />
               {t('pJourney')}
             </h2>
             <div className={styles.meterRow}>
@@ -329,9 +321,7 @@ export function ProgressScreen() {
 
           <section className={`${styles.panel} ${styles.challenges}`}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                ⚡
-              </span>
+              <Emblem name="bolt" className={styles.icon} />
               {t('pChallenges')}
             </h2>
             {played.length > 0 && (
@@ -367,9 +357,7 @@ export function ProgressScreen() {
 
           <section className={`${styles.panel} ${styles.studio}`}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                🎨
-              </span>
+              <Emblem name="palette" className={styles.icon} />
               {t('pStudio')}
             </h2>
             {s.studio.recorded + data.keptTakes + s.studio.played > 0 ? (
@@ -388,9 +376,7 @@ export function ProgressScreen() {
           {s.keyboard.setupsDone + s.keyboard.setupsLeft + s.keyboard.lostMidSong > 0 && (
             <section className={styles.panel}>
               <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                🎹
-              </span>
+              <Emblem name="piano" className={styles.icon} />
               {t('pKeyboardTitle')}
             </h2>
               <dl className={styles.pairs}>
@@ -427,9 +413,7 @@ export function ProgressScreen() {
 
           <section className={styles.panel}>
             <h2 className={styles.h2}>
-              <span className={styles.icon} aria-hidden>
-                ⚙️
-              </span>
+              <Emblem name="gear" className={styles.icon} />
               {t('pSettingsTitle')}
             </h2>
             <dl className={styles.pairs}>

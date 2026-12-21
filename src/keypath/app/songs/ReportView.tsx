@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../../../ds'
-import { Headphones, Play, Send, Star } from 'lucide-react'
+import { Headphones, Play, Repeat, Send, Star } from 'lucide-react'
 import type { Highlight, OnWrong, Report, Timing } from '../../engine'
 import { celebrate } from '../celebrate/celebrate'
 import { useCountUp } from '../celebrate/useCountUp'
@@ -12,6 +12,8 @@ import { CoachNote } from './CoachNote'
 import { MAX_KEPT } from '../studio/takes'
 import type { TodayItem } from '../screens/today'
 import { TodayNext } from '../screens/TodayNext'
+import { Avatar } from '../Avatar'
+import { Emblem } from '../Emblem'
 
 /**
  * The next step up, said as what changes rather than by the setting's name:
@@ -127,7 +129,7 @@ export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeI
           </Button>
           {report.stars > 0 && (
             <Button variant="outline" onClick={onMakeItYours}>
-              🎨 {t('makeItYours')}
+              <Emblem inline name="palette" />{t('makeItYours')}
             </Button>
           )}
         </div>
@@ -151,7 +153,7 @@ export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeI
           <ul className={styles.highlights} aria-label={t('together')}>
             {together.map((p) => (
               <li key={p.hand}>
-                {p.avatar} {t('togetherResult', { name: p.name, hand: t(p.hand === 'right' ? 'handRight' : 'handLeft').toLowerCase(), stars: '★'.repeat(p.stars) + '☆'.repeat(3 - p.stars) })}
+                <Avatar inline of={p.avatar} />{t('togetherResult', { name: p.name, hand: t(p.hand === 'right' ? 'handRight' : 'handLeft').toLowerCase(), stars: '★'.repeat(p.stars) + '☆'.repeat(3 - p.stars) })}
               </li>
             ))}
           </ul>
@@ -162,7 +164,8 @@ export function ReportView({ report, songId, onPlayAgain, onAnotherSong, onMakeI
             <p className={styles.hint}>{t('workOnBar', { bar: barLabel(b.bar) })}</p>
             {onPractiseBar && (
               <Button size="sm" variant="outline" onClick={() => onPractiseBar(b.bar)}>
-                🔁 {t('practiseBar', { bar: barLabel(b.bar) })}
+                <Repeat className={styles.btnIcon} size={16} aria-hidden />
+                {t('practiseBar', { bar: barLabel(b.bar) })}
               </Button>
             )}
           </div>
