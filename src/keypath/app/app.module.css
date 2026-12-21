@@ -76,14 +76,78 @@
   font-weight: var(--weight-medium);
   color: var(--color-danger, #c0392b);
 }
-/* A settings group's heading: small and quiet, so the settings read first. */
-.sectionTitle {
+/* ── Settings: groups folded to a heading and what they are set to ── */
+.settingsScreen {
+  gap: var(--space-xs);
+}
+.settingsScreen > .topBar {
+  margin-bottom: var(--space-xs);
+}
+.settingsGroup {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 3.75rem;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  list-style: none;
+}
+.groupHead::-webkit-details-marker {
+  display: none;
+}
+.groupHead:focus-visible,
+.fold > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.groupIcon,
+.groupChevron {
+  flex: none;
+  color: var(--color-accent);
+}
+.groupChevron {
+  color: var(--color-faint);
+  transition: transform 180ms ease;
+}
+details[open] > .groupHead .groupChevron {
+  transform: rotate(180deg);
+}
+.groupWords {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.groupTitle {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: var(--weight-bold) var(--text-base) / 1.25 var(--font-display);
+}
+.groupNow {
   color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.groupBody {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-md) var(--space-md);
+}
+.fold > summary {
+  min-height: 2.75rem;
+  padding: var(--space-xs) 0;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .groupChevron {
+    transition: none;
+  }
 }
 
 /* ── Top bar ── */
@@ -227,18 +291,6 @@
   padding: 0;
 }
 
-/* Settings: the player at the top, with Edit. */
-.playerRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-.playerName {
-  flex: 1;
-  min-width: 0;
-  font: var(--weight-bold) var(--text-lg) / var(--leading-tight) var(--font-display);
-  overflow-wrap: anywhere;
-}
 .avatarGrid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -263,104 +315,76 @@
   align-items: center;
   gap: var(--space-md);
 }
-.guideLink {
-  /* Top right of Home, across from her face. */
-  margin-left: auto;
-  align-self: flex-start;
+.homeHello {
+  flex: 1;
+  min-width: 0;
+}
+.homeHello > .hero {
+  font-size: clamp(1.375rem, 6.5vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.homeHello > .sub {
+  font-size: var(--text-base);
+}
+/* Guide and Settings: an icon with its word under it. */
+.homeTool {
   flex: none;
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 3.25rem;
+  min-height: 3.25rem;
+  padding: 0 var(--space-3xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--color-accent);
-}
-.guideLink:active {
-  transform: scale(0.96);
-}
-.meButton {
-  position: relative;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  font: var(--weight-medium) 0.75rem / 1 var(--font-sans);
+  text-decoration: none;
   cursor: pointer;
+}
+.homeTool:active {
+  background: var(--color-glow);
+}
+.firstVisit {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.firstVisitList {
+  margin: 0;
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.firstVisitList dt {
+  font-weight: var(--weight-bold);
+}
+.firstVisitList dd {
+  margin: 0;
+  color: var(--color-muted);
 }
 .avatarSmall {
   font-size: 2rem;
   line-height: 1;
 }
-.gear {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  font-size: 0.9rem;
-  background: var(--color-surface);
-  border-radius: var(--radius-pill);
-  padding: 1px 3px;
-  color: var(--color-muted);
-}
 .nudge {
   text-align: left;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  border: 1px dashed var(--color-warning);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
-  cursor: pointer;
-}
-.doors {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--space-sm);
-}
-.door {
-  display: grid;
-  /* A fixed icon column, so every title lines up whatever the emoji's width. */
-  grid-template-columns: 3rem 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-md);
-  row-gap: var(--space-3xs);
-  align-items: center;
-  text-align: left;
-  min-height: 7rem;
-  padding: var(--space-md);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
-  cursor: pointer;
-  border-left-width: 6px;
-}
-.door:active {
-  transform: scale(0.99);
-}
-.songs { border-left-color: #e0795b; }
-.journey { border-left-color: #4f9d8a; }
-.challenges { border-left-color: #d9a520; }
-.studio { border-left-color: #8a6fd1; }
-.doorIcon {
-  grid-row: 1 / 3;
-  justify-self: center;
-  font-size: 2.5rem;
-  line-height: 1;
-}
-.doorTitle {
-  font: var(--weight-bold) var(--text-xl) / 1.2 var(--font-display);
-}
-.doorBlurb {
-  color: var(--color-muted);
+  border: 1px solid var(--color-warning);
   font-size: var(--text-sm);
   line-height: 1.4;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: inherit;
+  cursor: pointer;
 }
-
-
 .diagnosticsBar {
   max-width: 960px;
   margin: 0 auto;
@@ -380,7 +404,7 @@
   line-height: var(--leading-body);
 }
 
-/* ── Motion: soft screen changes, doors that rise in, a floating avatar ── */
+/* ── Motion: soft screen changes, cards that rise in, a floating avatar ── */
 .view {
   animation: viewIn 240ms ease-out both;
 }
@@ -390,11 +414,7 @@
     transform: translateY(6px);
   }
 }
-.door {
-  animation: doorIn 420ms ease-out both;
-  animation-delay: calc(120ms + var(--i) * 80ms);
-}
-@keyframes doorIn {
+@keyframes riseIn {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.98);
@@ -412,7 +432,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .view,
-  .door,
   .avatarSmall {
     animation: none;
   }
@@ -427,10 +446,7 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  animation: doorIn 420ms ease-out both;
-}
-.today {
-  border-top: 4px solid #d9a520;
+  animation: riseIn 420ms ease-out both;
 }
 .todayHead {
   display: flex;
@@ -528,7 +544,7 @@
 }
 .sticker[data-earned] {
   border-style: solid;
-  border-color: #d9a520;
+  border-color: var(--kp-challenges);
   background: var(--color-surface);
 }
 .sticker[data-earned] > span {
@@ -562,31 +578,31 @@
   }
 }
 
-/* A phone on its side: the four doors side by side, so all of Home fits without scrolling.
-   The same sizes as in portrait; the icon moves above the title to make room. */
+/* A phone on its side: Home on the full width, Today's four in one row, one line each. */
 @media (orientation: landscape) and (max-height: 560px) {
   .homeScreen {
     max-width: none;
-    padding: var(--space-sm) var(--space-md);
+    padding: var(--space-xs) var(--space-md);
     gap: var(--space-sm);
   }
-  .doors {
+  .homeHello {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+  .homeHello > .hero {
+    font-size: var(--text-xl);
+  }
+  .firstVisitList {
+    grid-template-columns: 1fr 1fr;
+  }
+  .todayItems {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  /* Today in one row above the doors, its three items side by side; the
-     stickers wait below the doors, a scroll away. */
-  .todayItems {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .sticker {
-    width: 2.25rem;
-    height: 2.25rem;
-    font-size: 1.1rem;
-  }
-  /* One line an item: what it is shows in its icon. */
   .todayItem {
-    min-height: 2.25rem;
-    padding: 2px var(--space-sm);
+    min-height: 44px;
+    padding: 2px var(--space-xs);
+    gap: var(--space-xs);
   }
   .todayKind {
     display: none;
@@ -594,26 +610,6 @@
   .todayCheck {
     width: 1.25rem;
     height: 1.25rem;
-  }
-  /* The doors keep their titles; the blurbs are for a first look, in portrait. */
-  .doorBlurb {
-    display: none;
-  }
-  .sticker {
-    width: 2.25rem;
-    height: 2.25rem;
-    font-size: 1.1rem;
-  }
-  .door {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    min-height: 0;
-    padding: var(--space-sm) var(--space-md);
-  }
-  .doorIcon {
-    grid-row: auto;
-    justify-self: start;
   }
 }
 

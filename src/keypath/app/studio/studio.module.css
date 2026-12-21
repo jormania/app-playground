@@ -129,25 +129,24 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-xs);
 }
 .take {
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  border-left: 5px solid #8a6fd1;
-  background: var(--color-bg);
+  padding: var(--space-xs) 0;
+}
+.take + .take {
+  border-top: 1px solid var(--color-border);
 }
 .playButton {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-pill);
   border: 0;
-  background: #8a6fd1;
+  /* Studio's violet, a shade down so white reads on it. */
+  background: #7558c4;
   color: #fff;
   font-size: var(--text-base);
   cursor: pointer;
@@ -170,7 +169,7 @@
   height: 2.75rem;
   border: 0;
   background: none;
-  color: #d9a520;
+  color: var(--kp-star);
   font-size: 1.5rem;
   cursor: pointer;
 }
@@ -202,7 +201,7 @@
   cursor: pointer;
 }
 .more[aria-expanded='true'] {
-  background: var(--color-surface);
+  background: var(--color-surface-2);
 }
 .takeMore {
   grid-column: 1 / -1;
@@ -238,7 +237,6 @@
   gap: var(--space-2xs);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  border-left: 3px solid #8a6fd1;
   background: var(--color-surface-2, var(--color-bg));
 }
 .answer p {

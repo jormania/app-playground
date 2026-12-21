@@ -26,6 +26,7 @@ import { ChordCatchScreen } from './challenges/ChordCatchScreen'
 import { EarScreen } from './challenges/EarScreen'
 import { ReadPlayScreen } from './challenges/ReadPlayScreen'
 import { ProgressScreen } from './progress/ProgressScreen'
+import { Notice, useNotice } from './Notice'
 import styles from './app.module.css'
 
 /** The door a screen belongs to, for Progress's time per door; null for Home, Settings and the like. */
@@ -142,7 +143,13 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
   const language = settings.language
   const t = useCallback<KeyPathApp['t']>((key, vars) => translate(language, key, vars), [language])
 
+  const { notice, notify, dismiss, dropUndo } = useNotice()
+  const href = hrefOf(route)
+  useEffect(() => dropUndo(), [href, dropUndo])
+
   const app: KeyPathApp = {
+    notify,
+    dropUndo,
     store,
     profiles,
     log,
@@ -190,7 +197,7 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
   return (
     <AppContext.Provider value={app}>
       <div className={styles.app}>
-        <div key={hrefOf(route)} className={styles.view}>
+        <div key={href} className={styles.view}>
         <ErrorBoundary title={app.t('crashTitle')} body={app.t('crashBody')} home={app.t('crashHome')} reload={app.t('crashReload')} onHome={() => navigate({ name: 'home' }, { replace: true })}>
         {effective === 'who' && <WhoIsPlaying onChosen={() => navigate({ name: 'home' }, { replace: true })} />}
         {effective === 'home' && <Home />}
@@ -209,6 +216,7 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
         {effective === 'journeyStep' && route.name === 'journeyStep' && <StepScreen stepId={route.step} />}
         </ErrorBoundary>
         </div>
+        <Notice notice={notice} dismiss={dismiss} top={effective === 'play' || effective === 'challenge' || effective === 'journeyStep'} />
       </div>
     </AppContext.Provider>
   )

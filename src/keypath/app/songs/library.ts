@@ -94,12 +94,21 @@ export class SongLibrary {
   /**
    * Take an added song off the phone, for every player. Their logs keep its
    * plays (Progress shows the id where the title is gone); the starter pack
-   * can't be removed.
+   * can't be removed. Returns what went, for an Undo.
    */
-  async remove(id: string): Promise<void> {
-    await update<Song[]>(this.store, SONGS_KEY, (imported = []) =>
-      imported.filter((s) => s.id !== id),
-    )
+  async remove(id: string): Promise<{ song: Song; at: number } | null> {
+    let gone: { song: Song; at: number } | null = null
+    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => {
+      const at = imported.findIndex((s) => s.id === id)
+      gone = at < 0 ? null : { song: imported[at], at }
+      return imported.filter((s) => s.id !== id)
+    })
+    return gone
+  }
+
+  /** Undo a removal: the song as it was stored, back in its place. */
+  async restore({ song, at }: { song: Song; at: number }): Promise<void> {
+    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => (imported.some((s) => s.id === song.id) ? imported : [...imported.slice(0, at), song, ...imported.slice(at)]))
   }
 }
 

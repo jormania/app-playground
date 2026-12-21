@@ -94,4 +94,9 @@ export class TakeRepo {
       all.filter((t) => t.id !== id),
     )
   }
+
+  /** Undo a deletion: the take as it was. (The list sorts by date, so its place comes with it.) */
+  async restore(profileId: string, take: Take): Promise<void> {
+    await update<Take[]>(this.store, K.studio(profileId), (all = []) => (all.some((t) => t.id === take.id) ? all : [...all, take]))
+  }
 }

@@ -54,19 +54,18 @@ describe('Songs, for everyday use', () => {
     ;(await setUp('#/door/songs')).go()
     await screen.findByText('Twinkle, Twinkle, Little Star')
     const rows = [...document.querySelectorAll('[class*="songTitle"]')].map((e) => e.textContent)
-    // The level-1 songs come first, the Minuet in G last.
-    expect(rows.slice(0, 6)).toEqual(['Twinkle, Twinkle, Little Star', 'Ode to Joy', 'Au clair de la lune', 'Hot Cross Buns', 'Mary Had a Little Lamb', 'When the Saints Go Marching In'])
-    expect(rows[14]).toBe('Minuet in G')
-    // Six starter songs, and the added three-note one, worked out from its notes.
-    // (Each is also a choice in the filter above the list.)
-    expect(screen.getAllByText('Easy').length).toBe(7 + 1)
-    expect(screen.getAllByText('Harder').length).toBe(3 + 1)
+    // Her own song first, then the level-1 songs, the Minuet in G last.
+    expect(rows.slice(0, 7)).toEqual(['Three notes', 'Twinkle, Twinkle, Little Star', 'Ode to Joy', 'Au clair de la lune', 'Hot Cross Buns', 'Mary Had a Little Lamb', 'When the Saints Go Marching In'])
+    expect(rows[15]).toBe('Minuet in G')
+    // The starter songs stand under their level; an added song says its own on its row.
+    const under = (level: string) => [...screen.getByRole('heading', { name: level }).parentElement!.querySelectorAll('[class*="songTitle"]')].length
+    expect(['Easy', 'Medium', 'Harder'].map(under)).toEqual([6, 6, 3])
+    expect(screen.getByRole('button', { name: /^Three notes/ }).textContent).toContain('Easy')
   })
 
-  it('says for each song how hard, one hand or two, and how long', async () => {
+  it('says for each song one hand or two, and how long', async () => {
     ;(await setUp('#/door/songs')).go()
     const twinkle = await screen.findByRole('button', { name: /Twinkle/ })
-    expect(twinkle.textContent).toContain('Easy')
     expect(twinkle.textContent).toContain('Two hands')
     expect(twinkle.textContent).toContain('0:32')
     expect(screen.getByRole('button', { name: /Frère Jacques/ }).textContent).toContain('One hand')
@@ -113,7 +112,7 @@ describe('Songs, for everyday use', () => {
     const titles = () => [...document.querySelectorAll('[class*="songTitle"]')].map((e) => e.textContent)
     fireEvent.change(await screen.findByLabelText('Find a song'), { target: { value: 'elise' } })
     await waitFor(() => expect(titles()).toEqual(['Für Elise (opening)']))
-    expect(screen.getByText('1 songs')).toBeTruthy()
+    expect(screen.getByText('1 song')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
     await waitFor(() => expect(titles().length).toBeGreaterThan(14))
     fireEvent.click(screen.getByRole('radio', { name: 'Harder' }))
@@ -149,6 +148,11 @@ describe('Songs, for everyday use', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sure? Remove it' }))
     await waitFor(() => expect(screen.queryByText('Nora’s tune')).toBeNull())
     expect(await new SongLibrary(store).get(SHORT.id, 'en')).toBeNull()
+    // Said in the status line, and Undo brings it back whole.
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Nora’s tune')).toBeTruthy()
+    expect((await new SongLibrary(store).get(SHORT.id, 'en'))?.notes).toHaveLength(3)
+    expect(screen.getByText('Put back.')).toBeTruthy()
     const types = (await new EngagementLog(store).read(profileId)).map((e) => e.type)
     expect(types).toEqual(expect.arrayContaining(['song_renamed', 'song_removed']))
   })

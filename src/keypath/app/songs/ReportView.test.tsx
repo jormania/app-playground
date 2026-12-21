@@ -43,6 +43,8 @@ function renderReport(language: 'en' | 'ro' = 'en') {
     t: (key, vars) => translate(language, key, vars),
     updateSetting,
     choose: async () => {},
+    notify: () => {},
+    dropUndo: () => {},
     removeProfile: async () => {},
     reload: async () => {},
   } as KeyPathApp

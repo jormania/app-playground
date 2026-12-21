@@ -1147,6 +1147,35 @@ the notes already had time limits; "Connect" on the setup screens reads 4 px wid
 only because of its larger tap area. A sweep of every screen above, after the fixes: no sideways
 scroll, no hidden option, no page or console error.
 
+### Its own face, and it says what it did (2026-12-21)
+
+The same pass Lexi5, Loom, Silva and the others had.
+
+**A palette of its own**, from the icon: midnight blue, piano ivory, the coral of
+the path, the gold of the star (`app/contrast.css`). `palette.test.ts` measures every
+text colour on every background in both themes. The four doors' colours are the
+`--kp-songs/journey/challenges/studio` tokens; use those, not the hex. Text in gold is
+`--kp-gold` (4.5:1), a star is `--kp-star` (3:1). Inter was named and never loaded; it
+now ships with the app (`shared/fonts/inter.css`). The keyboard, the falling notes and
+the engraved score keep their colours.
+
+**Home.** The doors are four piano keys (`screens/Doors.tsx`) and come first, so all
+four and Today fit on a phone. Guide and Settings are labelled buttons; the avatar only
+changes player. A new player gets one card on how KeyPath works, once
+(`useIntro('home')`).
+
+**One status line** (`Notice.tsx`, `useApp().notify`). A song or take renamed, removed,
+kept or discarded is said there, with Undo where there is something to undo: the row
+goes back where it was. Undo lasts 8 seconds, or until she leaves the screen or a new
+recording replaces the take. On the playing screens the line stands at the top, clear
+of the keyboard.
+
+**Settings fold.** Each group shows its current value while closed; Player starts open,
+and `#/settings/backup` opens Backup.
+
+**Songs.** Her own songs first with Add beside the heading; the starter songs under
+Easy, Medium and Harder.
+
 ### In time, song by song, and Progress that adds up (2026-12-01)
 
 Her third log (27 Nov to 1 Dec). She said yes to playing in time, and the setting was back on Wait

@@ -60,6 +60,10 @@ describe('KeyPath shell', () => {
     await createPlayer('Nora')
     const doors = within(screen.getByRole('navigation'))
     for (const door of ['Songs', 'Journey', 'Challenges', 'Studio']) expect(doors.getByRole('button', { name: new RegExp(door) })).toBeTruthy()
+    // What each holds is said once, until she has it.
+    expect(await screen.findByText('How KeyPath works')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(screen.queryByText('How KeyPath works')).toBeNull()
     fireEvent.click(doors.getByRole('button', { name: /Challenges/ }))
     expect(await screen.findByText('Note race')).toBeTruthy()
     const [p] = await new ProfileRepo(store).list()

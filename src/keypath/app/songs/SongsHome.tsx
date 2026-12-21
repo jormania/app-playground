@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ChevronRight, Plus, Search } from 'lucide-react'
 import { Button, Field, SegmentedControl } from '../../../ds'
 import { useApp } from '../context'
 import { navigate } from '../router'
@@ -15,7 +16,7 @@ import styles from './songs.module.css'
 
 /** The Songs door: the starter pack, then the family's own songs, then "Add a song". Each with her stars and when she last played it. */
 export function SongsHome() {
-  const { t, store, settings, profile, log } = useApp()
+  const { t, store, settings, profile, log, notify } = useApp()
   const library = useMemo(() => new SongLibrary(store), [store])
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null)
   const [progress, setProgress] = useState<ReadonlyMap<string, SongProgress>>(new Map())
@@ -64,10 +65,18 @@ export function SongsHome() {
     setDraft(e.song.title)
     setOpen((o) => (o === e.song.id ? null : e.song.id))
   }
+  const refresh = async () => setEntries(await library.list(settings.language))
   const rename = async (id: string) => {
+    const before = entries.find((e) => e.song.id === id)?.song.title ?? ''
     await library.rename(id, draft)
-    setEntries(await library.list(settings.language))
+    const now = await library.list(settings.language)
+    setEntries(now)
     setOpen(null)
+    const after = now.find((e) => e.song.id === id)?.song.title ?? ''
+    if (after !== before)
+      notify(t('noticeNamed', { name: after }), () => {
+        void library.rename(id, before).then(refresh)
+      })
     if (profile) void log.add(profile.id, { type: 'song_renamed', songId: id })
   }
   const refit = async (id: string, mode: FitMode) => {
@@ -88,10 +97,17 @@ export function SongsHome() {
   }
   const remove = async (id: string) => {
     if (!sure) return setSure(true)
-    await library.remove(id)
-    setEntries(await library.list(settings.language))
+    const gone = await library.remove(id)
+    await refresh()
     setOpen(null)
     setSure(false)
+    if (gone)
+      notify(t('noticeSongRemoved', { name: gone.song.title }), () => {
+        void library
+          .restore(gone)
+          .then(refresh)
+          .then(() => notify(t('noticeBack')))
+      })
     if (profile) void log.add(profile.id, { type: 'song_removed', songId: id })
   }
 
@@ -105,6 +121,7 @@ export function SongsHome() {
   }
 
   const item = (e: LibraryEntry, editable: boolean) => {
+    // The starter songs stand under their level; her own say it on the row.
     const p = progress.get(e.song.id)
     const pp = partsOf.get(e.song.id)
     return (
@@ -112,7 +129,7 @@ export function SongsHome() {
         <button type="button" className={styles.songItem} onClick={() => navigate({ name: 'play', songId: e.song.id })}>
           <span className={styles.songText}>
             <span className={styles.songTitle}>{e.song.title}</span>
-            <SongFacts song={e.song} />
+            <SongFacts song={e.song} showLevel={editable} />
             {p && (
               <span className={styles.songProgress}>
                 {p.bestStars !== null && (
@@ -133,6 +150,7 @@ export function SongsHome() {
               </span>
             )}
           </span>
+          <ChevronRight className={styles.songGo} size={18} aria-hidden />
         </button>
         {editable && (
           <button type="button" className={styles.songMoreButton} aria-expanded={open === e.song.id} aria-label={t('songMore', { title: e.song.title })} onClick={() => toggle(e)}>
@@ -172,13 +190,30 @@ export function SongsHome() {
   return (
     <main className={styles.screen}>
       <TopBar title={t('doorSongs')} />
+      {/* Her own songs first: they are the ones she chose. */}
+      {(own.length > 0 || !(filtering && isFiltering(filter))) && (
+        <section className={styles.panel}>
+          <div className={styles.listHead}>
+            <h2 className={styles.h2}>{t('yourSongs')}</h2>
+            <Button size="sm" variant="outline" onClick={() => navigate({ name: 'songImport' })}>
+              <Plus className={styles.btnIcon} size={16} aria-hidden />
+              {t('addSong')}
+            </Button>
+          </div>
+          {own.length > 0 ? <ul className={styles.songList}>{own.map((e) => item(e, true))}</ul> : <p className={styles.hint}>{t('addSongHint')}</p>}
+        </section>
+      )}
       {filtering && (
-        <section className={styles.panel} aria-label={t('songFilter')}>
-          <Field label={t('songFind')} type="search" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} maxLength={MAX_TITLE} />
+        <section className={styles.filters} aria-label={t('songFilter')}>
+          <div className={styles.search}>
+            <Search size={18} aria-hidden />
+            <input type="search" aria-label={t('songFind')} placeholder={t('songFind')} value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} maxLength={MAX_TITLE} />
+          </div>
           <div className={styles.filterRow}>
             <SegmentedControl
               wrap
               size="sm"
+              label={t('level')}
               value={String(filter.level)}
               onChange={(v) => setFilter({ ...filter, level: v === 'any' ? 'any' : (Number(v) as Level) })}
               options={[{ value: 'any', label: t('filterAnyLevel') }, ...([1, 2, 3] as const).map((l) => ({ value: String(l), label: t(LEVEL_NAME[l]) }))]}
@@ -186,6 +221,7 @@ export function SongsHome() {
             <SegmentedControl
               wrap
               size="sm"
+              label={t('hands')}
               value={String(filter.hands)}
               onChange={(v) => setFilter({ ...filter, hands: v === 'any' ? 'any' : (Number(v) as 1 | 2) })}
               options={[
@@ -208,19 +244,20 @@ export function SongsHome() {
       {starters.length > 0 && (
         <section className={styles.panel}>
           <h2 className={styles.h2}>{t('starterSongs')}</h2>
-          <ul className={styles.songList}>{starters.map((e) => item(e, false))}</ul>
+          {([1, 2, 3] as const).map((l) => {
+            const group = starters.filter((e) => levelOf(e.song) === l)
+            if (group.length === 0) return null
+            return (
+              <div key={l}>
+                <h3 className={styles.levelHead} data-level={l}>
+                  {t(LEVEL_NAME[l])}
+                </h3>
+                <ul className={styles.songList}>{group.map((e) => item(e, false))}</ul>
+              </div>
+            )
+          })}
         </section>
       )}
-      <section className={styles.panel}>
-        <h2 className={styles.h2}>{t('yourSongs')}</h2>
-        {own.length > 0 && <ul className={styles.songList}>{own.map((e) => item(e, true))}</ul>}
-        <div>
-          <Button variant="outline" onClick={() => navigate({ name: 'songImport' })}>
-            {t('addSong')}
-          </Button>
-        </div>
-        <p className={styles.hint}>{t('addSongHint')}</p>
-      </section>
     </main>
   )
 }

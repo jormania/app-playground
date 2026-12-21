@@ -241,7 +241,7 @@ export const en = {
   songFind: 'Find a song',
   filterAnyLevel: 'Any level',
   filterAnyHands: 'Any hands',
-  filterCount: '{count} songs',
+  filterCount: '{count|# song|# songs}',
   filterNone: 'No song matches.',
   filterClear: 'Show all',
   easyTitle: 'Play it',
@@ -753,6 +753,24 @@ export const en = {
   // Parts learnt, in the song list.
   songParts: '{done} of {total} parts',
   songPartsAll: 'All {total} parts learnt',
+  // The status line, and Home's first visit.
+  undo: 'Undo',
+  dismiss: 'Dismiss',
+  guideShort: 'Guide',
+  firstVisitTitle: 'How KeyPath works',
+  firstVisitOk: 'Got it',
+  noticeBack: 'Put back.',
+  noticeTakeKept: 'Kept in My takes as “{name}”.',
+  noticeTakeDiscarded: 'Take thrown away.',
+  noticeDeleted: '“{name}” deleted.',
+  noticeNamed: 'Now called “{name}”.',
+  noticeSongAdded: '“{name}” is in your songs.',
+  noticeSongRemoved: '“{name}” removed.',
+  noticePlayerSaved: 'Saved.',
+  noticePlayerDeleted: '{name} was deleted from this phone.',
+  studioCountInCaption: 'Count-in, beats a minute',
+  settingsSound: 'Sound {level}',
+  settingsPinTitle: 'PIN',
 } as const
 
 export type StringKey = keyof typeof en

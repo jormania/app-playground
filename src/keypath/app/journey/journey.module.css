@@ -79,7 +79,7 @@
   width: 4px;
   height: calc((100% - 3rem) * var(--done));
   border-radius: 2px;
-  background: linear-gradient(#4f9d8a, var(--color-success));
+  background: linear-gradient(var(--kp-journey), var(--color-success));
   transform-origin: top;
   animation: pathGrow 900ms 300ms ease-out both;
 }
@@ -125,8 +125,8 @@
   transform: scale(0.99);
 }
 .stop[data-state='open'] .stopButton {
-  border-color: #4f9d8a;
-  box-shadow: 0 0 0 1px #4f9d8a;
+  border-color: var(--kp-journey);
+  box-shadow: 0 0 0 1px var(--kp-journey);
 }
 .stop[data-state='locked'] .stopButton {
   background: var(--color-bg);
@@ -143,7 +143,7 @@
   color: var(--color-muted);
 }
 .stop[data-state='open'] .stopBadge {
-  background: #4f9d8a;
+  background: var(--kp-journey);
   color: #fff;
 }
 .stop[data-state='done'] .stopBadge {

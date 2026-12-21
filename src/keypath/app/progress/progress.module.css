@@ -80,20 +80,14 @@
 }
 .meter {
   height: 8px;
-  background: color-mix(in srgb, var(--accent) 14%, var(--color-bg-sunken));
+  background: color-mix(in srgb, var(--accent) 18%, var(--color-border));
 }
 
-/* The doors' colours, the same as on Home: a section's edge, its bars, its tiles. */
-.songs { --accent: #e0795b; }
-.journey { --accent: #4f9d8a; }
-.challenges { --accent: #d9a520; }
-.studio { --accent: #8a6fd1; }
-.panel.songs,
-.panel.journey,
-.panel.challenges,
-.panel.studio {
-  border-left: 4px solid var(--accent);
-}
+/* The doors' colours, the same as on Home: a section's icon, its bars, its tiles. */
+.songs { --accent: var(--kp-songs); }
+.journey { --accent: var(--kp-journey); }
+.challenges { --accent: var(--kp-challenges); }
+.studio { --accent: var(--kp-studio); }
 
 /* Whose progress, and over which days. */
 .who {
@@ -130,7 +124,7 @@
 .steps > span {
   height: 10px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 14%, var(--color-bg-sunken));
+  background: color-mix(in srgb, var(--accent) 18%, var(--color-border));
 }
 .steps > span[data-done] {
   background: var(--accent);
@@ -255,7 +249,7 @@
 }
 .stars {
   white-space: nowrap;
-  color: var(--kp-gold);
+  color: var(--kp-star);
   letter-spacing: 1px;
 }
 .best {
@@ -324,7 +318,7 @@
 
 /* The weekly note (WeeklyNote.tsx): Claude's few sentences, above the numbers. */
 .weekly {
-  border-left: 3px solid #8a6fd1;
+  background: color-mix(in srgb, var(--kp-studio) 8%, var(--color-surface));
 }
 .weeklyText {
   margin: 0;

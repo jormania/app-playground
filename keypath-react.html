@@ -8,14 +8,14 @@
   <!-- Listed in the apps registry, but a family tool: search engines are asked to leave it alone. -->
   <meta name="robots" content="noindex" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#eee8d5" />
+  <meta name="theme-color" content="#eceef7" />
   <script>
     // Follows the phone's light/dark setting, applied before first paint; the
     // browser bar's colour follows too (main.tsx keeps both in step after).
     try {
       var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#1a1b26' : '#eee8d5');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#13152d' : '#eceef7');
     } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="/keypath-logo.svg" />

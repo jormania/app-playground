@@ -7,18 +7,14 @@ import connectStyles from '../connect/connect.module.css'
 import { useApp } from '../context'
 import type { Door } from '../log'
 import { navigate } from '../router'
-import type { StringKey } from '../i18n'
+import { BookOpen, Settings } from 'lucide-react'
+import { DOORS, Doors } from './Doors'
+import { useIntro } from './IntroCard'
+import { Button } from '../../../ds'
 import { StickerShelf } from './StickerShelf'
 import { TodayCard } from './TodayCard'
 import { HomeDayChain } from '../progress/DayChain'
 import styles from '../app.module.css'
-
-const DOORS: { door: Door; icon: string; title: StringKey; blurb: StringKey }[] = [
-  { door: 'songs', icon: '🎵', title: 'doorSongs', blurb: 'doorSongsBlurb' },
-  { door: 'journey', icon: '🗺️', title: 'doorJourney', blurb: 'doorJourneyBlurb' },
-  { door: 'challenges', icon: '⚡', title: 'doorChallenges', blurb: 'doorChallengesBlurb' },
-  { door: 'studio', icon: '🎨', title: 'doorStudio', blurb: 'doorStudioBlurb' },
-]
 
 /** KeyPath's user's guide: a shared doc (Claude Docs), opened in a new tab. Only people it is shared with can open it. */
 export const GUIDE_URL = 'https://claude.ai/code/artifact/2cf64f1e-a27f-4a69-b305-4eeb0ec8c5dd'
@@ -52,25 +48,21 @@ export function Home() {
   return (
     <main className={`${styles.screen} ${styles.homeScreen}`}>
       <header className={styles.homeHeader}>
-        <button type="button" className={styles.meButton} onClick={() => navigate({ name: 'settings' })} aria-label={t('settings')}>
-          <span className={styles.avatarSmall} aria-hidden>
-            {profile.avatar}
-          </span>
-          <span className={styles.gear} aria-hidden>
-            ⚙
-          </span>
-        </button>
-        <div>
+        <span className={styles.avatarSmall} aria-hidden>
+          {profile.avatar}
+        </span>
+        <div className={styles.homeHello}>
           <h1 className={styles.hero}>{t('hello', { name: profile.name })}</h1>
           <p className={styles.sub}>{t('whereToday')}</p>
         </div>
-        <a className={styles.guideLink} href={GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label={t('userGuide')} title={t('userGuide')}>
-          {/* An open book. */}
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M2 5.5c2.8-1.2 6-1.2 10 1v13c-4-2.2-7.2-2.2-10-1z" />
-            <path d="M22 5.5c-2.8-1.2-6-1.2-10 1v13c4-2.2 7.2-2.2 10-1z" />
-          </svg>
+        <a className={styles.homeTool} href={GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label={t('userGuide')}>
+          <BookOpen size={22} aria-hidden />
+          <span aria-hidden>{t('guideShort')}</span>
         </a>
+        <button type="button" className={styles.homeTool} onClick={() => navigate({ name: 'settings' })}>
+          <Settings size={22} aria-hidden />
+          <span>{t('settings')}</span>
+        </button>
       </header>
       {!keyboard.checking && knownKeyboard === false && !keyboard.connected ? (
         <button type="button" className={connectStyles.card} onClick={() => navigate({ name: 'connect' })}>
@@ -80,6 +72,8 @@ export function Home() {
       ) : (
         <KeyboardStatus status={keyboard} />
       )}
+      <Doors onOpen={open} />
+      <FirstVisit />
       {nudge && (
         <button type="button" className={styles.nudge} onClick={() => navigate({ name: 'settings', at: 'backup' })}>
           {t(nudge)}
@@ -87,18 +81,34 @@ export function Home() {
       )}
       <TodayCard />
       <HomeDayChain />
-      <nav className={styles.doors}>
-        {DOORS.map((d, i) => (
-          <button key={d.door} type="button" className={`${styles.door} ${styles[d.door]}`} style={{ '--i': i } as React.CSSProperties} onClick={() => open(d.door)}>
-            <span className={styles.doorIcon} aria-hidden>
-              {d.icon}
-            </span>
-            <span className={styles.doorTitle}>{t(d.title)}</span>
-            <span className={styles.doorBlurb}>{t(d.blurb)}</span>
-          </button>
-        ))}
-      </nav>
       <StickerShelf />
     </main>
+  )
+}
+
+/** What each door holds, in a line each, until she says she has it: the keys themselves only have room for a name. */
+function FirstVisit() {
+  const { t } = useApp()
+  const { open, never } = useIntro('home')
+  if (!open) return null
+  return (
+    <aside className={styles.firstVisit} aria-labelledby="first-visit">
+      <h2 id="first-visit" className={styles.todayTitle}>
+        {t('firstVisitTitle')}
+      </h2>
+      <dl className={styles.firstVisitList}>
+        {DOORS.map((d) => (
+          <div key={d.door}>
+            <dt>{t(d.title)}</dt>
+            <dd>{t(d.blurb)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <Button size="sm" onClick={never}>
+          {t('firstVisitOk')}
+        </Button>
+      </div>
+    </aside>
   )
 }

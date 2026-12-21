@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '../shared/fonts/inter.css'
 import '../ds/tokens.css'
 import './app/contrast.css'
 import { Shell } from './app/Shell'
@@ -23,7 +24,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 const applyTheme = () => {
   const dark = systemPrefersDark()
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a1b26' : '#eee8d5')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#13152d' : '#eceef7')
 }
 applyTheme()
 try {

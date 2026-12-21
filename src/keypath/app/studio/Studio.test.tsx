@@ -121,6 +121,44 @@ describe('Studio', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sure?' }))
     await waitFor(async () => expect(await new TakeRepo(store).list(profileId)).toHaveLength(0))
     expect(await screen.findByText('Takes you keep appear here.')).toBeTruthy()
+
+    // Undo brings it back as it was, favourite and all.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Take 1')).toBeTruthy()
+    expect((await new TakeRepo(store).list(profileId))[0]).toMatchObject({ n: 1, favourite: true })
+  })
+
+  it('a take thrown away can be taken back, until a new one is recorded or she leaves', async () => {
+    const { store, profileId } = await open('#/door/studio')
+    await screen.findByText(/KeyPath records what you play, not the Style/)
+    await act(async () => {})
+    const record = async () => {
+      fireEvent.click(screen.getByRole('button', { name: '● Record' }))
+      kb.emit({ type: 'noteon', note: 60 })
+      kb.emit({ type: 'noteoff', note: 60 })
+      fireEvent.click(screen.getByRole('button', { name: '■ Stop' }))
+      await screen.findByText(/New take/)
+    }
+    await record()
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByText(/New take/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText(/New take/)).toBeTruthy()
+    await waitFor(async () => expect((await new TakeRepo(store).draft(profileId))?.notes).toHaveLength(1))
+
+    // A new recording over it: the old one is gone, and so is its Undo.
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    await record()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+    act(() => {
+      history.replaceState(null, '', '#/home')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await screen.findByText('Hi, Nora!')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 
   it('counts in four clicks, starts the take on the next beat, and remembers the tempo', async () => {

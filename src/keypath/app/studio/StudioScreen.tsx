@@ -47,7 +47,7 @@ const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms 
  * "Make it yours", with that song's tune as a reminder.
  */
 export function StudioScreen({ songId }: { songId?: string }) {
-  const { t, store, profile, log, settings } = useApp()
+  const { t, store, profile, log, settings, notify, dropUndo } = useApp()
   const repo = useMemo(() => new TakeRepo(store), [store])
   const library = useMemo(() => new SongLibrary(store), [store])
   const [takes, setTakes] = useState<Take[] | null>(null)
@@ -224,6 +224,8 @@ export function StudioScreen({ songId }: { songId?: string }) {
 
   const startRecording = () => {
     stopPlayback()
+    // A new take is on its way: the one thrown away can't come back over it.
+    dropUndo()
     setPending(null)
     setMessage(null)
     setSaved(null)
@@ -305,12 +307,19 @@ export function StudioScreen({ songId }: { songId?: string }) {
     void repo.clearDraft(profileId)
     setTakes(await repo.list(profileId))
     void log.add(profileId, { type: 'studio_kept', takeId: take.id })
+    notify(t('noticeTakeKept', { name: nameOf(take) }))
   })
   const discard = () => {
     if (playingId === 'new') stopPlayback()
     setPending(null)
     setOverwrite(false)
     if (profileId) void repo.clearDraft(profileId)
+    const thrown = pending
+    if (thrown)
+      notify(t('noticeTakeDiscarded'), () => {
+        setPending(thrown)
+        if (profileId) void repo.saveDraft(profileId, thrown)
+      })
   }
   const toggleFavourite = async (take: Take) => {
     if (!profileId) return
@@ -331,8 +340,17 @@ export function StudioScreen({ songId }: { songId?: string }) {
   const rename = async (take: Take) => {
     if (!profileId) return
     await repo.rename(profileId, take.id, draft)
-    setTakes(await repo.list(profileId))
+    const now = await repo.list(profileId)
+    setTakes(now)
     setOpen(null)
+    const renamed = now.find((x) => x.id === take.id)
+    if (renamed && nameOf(renamed) !== nameOf(take))
+      notify(t('noticeNamed', { name: nameOf(renamed) }), () => {
+        void repo
+          .rename(profileId, take.id, take.name ?? '')
+          .then(() => repo.list(profileId))
+          .then(setTakes)
+      })
     void log.add(profileId, { type: 'studio_renamed', takeId: take.id })
   }
   const exportTake = async (take: Take) => {
@@ -371,6 +389,13 @@ export function StudioScreen({ songId }: { songId?: string }) {
     setOpen(null)
     setTakes(await repo.list(profileId))
     void log.add(profileId, { type: 'studio_deleted', takeId: take.id })
+    notify(t('noticeDeleted', { name: nameOf(take) }), () => {
+      void repo
+        .restore(profileId, take)
+        .then(() => repo.list(profileId))
+        .then(setTakes)
+        .then(() => notify(t('noticeBack')))
+    })
   }
 
   /** Long enough for a slow connection; then the answer is given up on. */
@@ -456,7 +481,7 @@ export function StudioScreen({ songId }: { songId?: string }) {
           )}
           {!recording && counting === null && (
             <div className={con.settings}>
-              <Setting icon={Timer}>
+              <Setting icon={Timer} caption={t('studioCountInCaption')}>
                 <SegmentedControl
                   wrap
                   size="sm"

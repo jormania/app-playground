@@ -3,6 +3,7 @@ import type { EngagementLog } from './log'
 import type { Profile, ProfileRepo, ProfileSettings } from './profiles'
 import type { KeyValueStore } from './store'
 import type { StringKey } from './i18n'
+import type { Notify } from './Notice'
 
 export interface KeyPathApp {
   store: KeyValueStore
@@ -19,6 +20,10 @@ export interface KeyPathApp {
   removeProfile: (profile: Profile) => Promise<void>
   /** Reload profiles and settings after a restore. */
   reload: () => Promise<void>
+  /** Say what just happened, in the one status line; with `undo`, offer to put it back. */
+  notify: Notify
+  /** Take back an Undo that no longer applies (a new recording begun over it). */
+  dropUndo: () => void
 }
 
 export const AppContext = createContext<KeyPathApp | null>(null)

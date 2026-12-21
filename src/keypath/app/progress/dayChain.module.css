@@ -76,7 +76,8 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 3px;
+  /* Clear of the ring around today. */
+  gap: 8px;
 }
 .dot {
   position: relative;

@@ -1,24 +1,60 @@
 /*
- * KeyPath's text at 4.5:1 or better (WCAG AA) on all three of its light
- * backgrounds: the shared Solarized tones read at 3.4–4.4:1 here, from muted
- * lines to the blue of a selected option (audit, 2026-10-28). Each is the
- * same hue, darkened only as far as it takes. Unlayered, so it wins over the
- * design system's `@layer ds` tokens, and only on KeyPath's own page: the
- * other apps keep the palette as it is.
+ * KeyPath's own palette, taken from its icon: midnight blue, piano ivory, the
+ * coral of the path and the gold of the star. It sets the design system's
+ * tokens on KeyPath's page only; unlayered, so it wins over `@layer ds`.
+ * Every text colour reads at 4.5:1 or better on every background it is used
+ * on, in both themes: palette.test.ts measures it. The keyboard, the falling
+ * notes and the engraved score keep their own colours, the same in both.
  */
+:root {
+  /* Shipped with the app (shared/fonts/inter.css), not left to what the phone has. */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* The four doors, wherever they appear: Home's keys, Progress, a list's marks. */
+  --kp-songs: #e0795b;
+  --kp-journey: #4f9d8a;
+  --kp-challenges: #d9a520;
+  --kp-studio: #8a6fd1;
+}
 :root[data-theme='light'] {
-  --color-ink: #50656b;
-  --color-muted: #52646b;
-  --color-accent: #1c669b;
-  --color-accent-hover: #1c6b65;
-  --color-success: #5a6800;
-  --color-warning: #aa3e12;
-  --color-danger: #b82927;
+  --color-bg: #eceef7;
+  --color-bg-sunken: #dfe2f0;
+  --color-surface: #fdfdfa;
+  --color-surface-2: #e8eaf5;
+  --color-border: #cdd1e4;
+  --color-border-2: #7f86ab;
+  --color-ink: #1f2347;
+  --color-muted: #4d5379;
+  --color-faint: #7f86ab;
+  --color-accent: #3b46a6;
+  --color-accent-hover: #2d3687;
+  --color-on-accent: #ffffff;
+  --color-success: #28694a;
+  --color-warning: #9c4313;
+  --color-danger: #ad2733;
   /* A record, a best score: their own colours, set per theme. */
-  --kp-gold: #7e5b0b;
-  --kp-record: #ab3c31;
+  --kp-gold: #76540a;
+  /* The star itself: a shape, not a text, so 3:1 is enough and it stays gold. */
+  --kp-star: #a87600;
+  --kp-record: #a82f3a;
 }
 :root[data-theme='dark'] {
-  --kp-gold: #e0af68;
-  --kp-record: #f7768e;
+  --color-bg: #13152d;
+  --color-bg-sunken: #0d0f22;
+  --color-surface: #1f2347;
+  --color-surface-2: #292e58;
+  --color-border: #3b4175;
+  --color-border-2: #6f77b0;
+  --color-ink: #f1f0ea;
+  --color-muted: #b0b6de;
+  --color-faint: #8890c2;
+  --color-accent: #a9b5ff;
+  --color-accent-hover: #c3cbff;
+  --color-on-accent: #13152d;
+  --color-success: #86d3a0;
+  --color-warning: #f2b872;
+  --color-danger: #ff95a0;
+  --kp-gold: #f2c14e;
+  --kp-star: #f2c14e;
+  --kp-record: #ff95a0;
 }

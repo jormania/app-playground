@@ -56,6 +56,12 @@
   gap: var(--space-2xs) var(--space-xs);
   min-width: 0;
 }
+.caption {
+  flex: 1 1 100%;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+}
 /* A segmented control never hides an option behind a scroll. It takes the width
    its options want; where that and a companion chip (the other hand) don't fit,
    the chip wraps under it; where the options alone don't fit (a 320 px phone,
@@ -351,6 +357,10 @@
   .icon,
   .setting[data-chips] > .icon {
     margin-top: 0;
+  }
+  .caption {
+    flex: 0 1 auto;
+    max-width: 7.5rem;
   }
   .control > [role='radiogroup'],
   .control > .track {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Bell, ChevronDown, HardDrive, Languages, Music, Piano, Sparkles, UserRound, type LucideIcon } from 'lucide-react'
 import { Button, Field, SegmentedControl, SettingsToggle } from '../../../ds'
 import { SelectField } from '../../../ds/components/SelectField'
 import { BackupError, exportBackup, lastBackup, restoreBackup } from '../backup'
@@ -26,15 +27,34 @@ const KEY_CHECK: Record<KeyCheck, StringKey> = {
   error: 'coachTestError',
 }
 
+// What a group is set to, in the words its own controls use.
+const NOTE_NAMES: Record<NoteNames, StringKey> = { auto: 'noteNamesAuto', letters: 'noteNamesLetters', solfege: 'noteNamesSolfege', both: 'noteNamesBoth' }
+const ON_WRONG: Record<OnWrong, StringKey> = { wait: 'onWrongWait', show: 'onWrongShow', keepGoing: 'onWrongKeepGoing' }
+const TIMING: Record<Timing, StringKey> = { relaxed: 'timingRelaxed', normal: 'timingNormal', strict: 'timingStrict' }
+
 /** A saved key, shown only by its ends: sk-ant-…a1B2. */
 const keyHint = (key: string) => `${key.slice(0, 7)}…${key.slice(-4)}`
 
-/** A group of settings under its heading. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** Which groups are open, kept while KeyPath is: Diagnostics or Progress and back finds Settings as it was. */
+const opened = new Set<StringKey>()
+
+/** A group of settings, folded to its heading and what it is set to now. */
+function Section({ title, icon: Icon, now, start, children }: { title: StringKey; icon: LucideIcon; now?: string; start?: boolean; children: React.ReactNode }) {
+  const { t } = useApp()
+  const [initial] = useState(() => start || opened.has(title))
   return (
-    <section className={styles.panel} aria-label={title}>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      {children}
+    <section className={styles.settingsGroup} aria-label={t(title)}>
+      <details open={initial} onToggle={(e) => (e.currentTarget.open ? opened.add(title) : opened.delete(title))}>
+        <summary className={styles.groupHead}>
+          <Icon className={styles.groupIcon} size={22} aria-hidden />
+          <span className={styles.groupWords}>
+            <h2 className={styles.groupTitle}>{t(title)}</h2>
+            {now && <span className={styles.groupNow}>{now}</span>}
+          </span>
+          <ChevronDown className={styles.groupChevron} size={20} aria-hidden />
+        </summary>
+        <div className={styles.groupBody}>{children}</div>
+      </details>
     </section>
   )
 }
@@ -51,7 +71,7 @@ function Row({ label, hint, id, children }: { label: string; hint?: string; id?:
 
 /** `at`: open at a section, such as Backup from Home's nudge. */
 export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
-  const { profile, profiles, settings, t, updateSetting, choose, removeProfile, store, reload, log } = useApp()
+  const { profile, profiles, settings, t, updateSetting, choose, removeProfile, store, reload, log, notify } = useApp()
   const [persisted, setPersisted] = useState<Persistence>('unknown')
   /** KeyPath's own sound through the keyboard's speakers, 0–100: the phone-wide level Diagnostics also sets. */
   const [sound, setSound] = useState(loadOutputLevel)
@@ -175,14 +195,18 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
     await profiles.update(profile.id, editing)
     await reload()
     setEditing(null)
+    notify(t('noticePlayerSaved'))
   }
 
+  const backupNow =
+    last === undefined ? undefined : last ? t('backupLast', { date: new Date(last).toLocaleDateString(settings.language === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }) : t('backupNone')
+
   return (
-    <main className={styles.screen}>
+    <main className={`${styles.screen} ${styles.settingsScreen}`}>
       <TopBar title={t('settingsFor', { name: profile.name })} />
 
       {/* Who's playing: name and avatar, another player, or this one gone. */}
-      <Section title={t('settingsPlayer')}>
+      <Section title="settingsPlayer" icon={UserRound} now={`${profile.avatar} ${profile.name}`} start>
         {editing ? (
           <form
             className={styles.row}
@@ -218,14 +242,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
               </Button>
             </div>
           </form>
-        ) : (
-          <div className={styles.playerRow}>
-            <span className={styles.avatarSmall} aria-hidden>
-              {profile.avatar}
-            </span>
-            <span className={styles.playerName}>{profile.name}</span>
-          </div>
-        )}
+        ) : null}
         {!editing && (
           <div className={styles.actions}>
             <Button size="sm" variant="outline" onClick={() => setEditing({ name: profile.name, avatar: profile.avatar })}>
@@ -250,6 +267,8 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         )}
         {/* A PIN, so one player isn't opened by another by mistake. */}
         {!editing && (
+          <details className={styles.fold}>
+            <summary>{`${t('settingsPinTitle')}: ${t(profile.pin ? 'pSettingOn' : 'pSettingOff')}`}</summary>
           <form
             className={styles.row}
             onSubmit={(e) => {
@@ -286,6 +305,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
               </p>
             )}
           </form>
+          </details>
         )}
         {confirmDelete && (
           <div className={styles.confirm} role="alertdialog" aria-label={t('deletePlayerConfirm', { name: profile.name })}>
@@ -296,6 +316,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
                 onClick={async () => {
                   await removeProfile(profile)
                   navigate({ name: 'who' }, { replace: true })
+                  notify(t('noticePlayerDeleted', { name: profile.name }))
                 }}
               >
                 {t('deletePlayerYes', { name: profile.name })}
@@ -309,7 +330,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* What she reads: the language, the notes' names, and what's printed on keys and notes. */}
-      <Section title={t('settingsNames')}>
+      <Section title="settingsNames" icon={Languages} now={`${settings.language === 'ro' ? 'Română' : 'English'} · ${t(NOTE_NAMES[settings.noteNames])}`}>
         <Row label={t('language')}>
           <SegmentedControl
             wrap
@@ -342,7 +363,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* How a song is judged, and what the end of it shows. */}
-      <Section title={t('settingsPlaying')}>
+      <Section title="settingsPlaying" icon={Music} now={`${t(ON_WRONG[settings.onWrong])} · ${t(TIMING[settings.timing])}`}>
         <Row label={t('onWrong')} hint={t('onWrongHint')}>
           <SegmentedControl
             wrap
@@ -391,7 +412,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* The coach's note: on or off for this player; the key is the phone's. */}
-      <Section title={t('settingsCoach')}>
+      <Section title="settingsCoach" icon={Sparkles} now={savedKey ? `${t('coachToggle')}: ${t(settings.coach ? 'pSettingOn' : 'pSettingOff')}` : t('coachKeyNone')}>
         <SettingsToggle label={t('coachToggle')} hint={t('coachToggleHint')} checked={settings.coach} onChange={(e) => void updateSetting('coach', e.target.checked)} />
         <form
           className={styles.row}
@@ -413,7 +434,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
               setKeyCheck(null)
             }}
           />
-          <p className={styles.muted}>{savedKey ? t('coachKeySaved', { hint: keyHint(savedKey) }) : t('coachKeyNone')}</p>
+          {savedKey && <p className={styles.muted}>{t('coachKeySaved', { hint: keyHint(savedKey) })}</p>}
           <div className={styles.actions}>
             <Button type="submit" size="sm" disabled={!keyDraft.trim()}>
               {t('coachKeySave')}
@@ -436,7 +457,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* A nudge at a set time, if nobody has practised yet: the phone's, not one player's. */}
-      <Section title={t('settingsReminder')}>
+      <Section title="settingsReminder" icon={Bell} now={reminder.enabled ? `${Math.round(reminder.minutes / 60)}:00` : t('soundOff')}>
         <SettingsToggle label={t('reminderToggle')} hint={t('reminderHint')} checked={reminder.enabled} onChange={(e) => void toggleReminder(e.target.checked)} />
         {reminder.enabled && (
           <>
@@ -462,7 +483,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* What's on this phone: the family's progress, and keeping it safe. */}
-      <Section title={t('settingsPhone')}>
+      <Section title="settingsPhone" icon={HardDrive} now={backupNow} start={at === 'backup'}>
         <div className={styles.row}>
           <div>
             <Button variant="outline" onClick={() => navigate({ name: 'progress' })}>
@@ -472,9 +493,6 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
           <p className={styles.hint}>{t('progressHint')}</p>
         </div>
         <Row label={t('backup')} hint={t('backupHint')} id="settings-backup">
-          {last !== undefined && (
-            <span className={styles.muted}>{last ? t('backupLast', { date: new Date(last).toLocaleDateString(settings.language === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }) : t('backupNone')}</span>
-          )}
           <div className={styles.actions}>
             <Button onClick={saveBackup}>{t('backupSave')}</Button>
             <Button variant="outline" onClick={() => fileInput.current?.click()}>
@@ -519,7 +537,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* The Yamaha: its connection and the hardware tests. */}
-      <Section title={t('settingsKeyboard')}>
+      <Section title="settingsKeyboard" icon={Piano} now={t('settingsSound', { level: sound.level === 0 ? t('soundOff').toLowerCase() : sound.level })}>
         <Row label={t('soundLevel')} hint={t('soundLevelHint')} id="settings-sound">
           <div className={styles.soundRow}>
             <input type="range" min={0} max={100} step={5} value={sound.level} onChange={(e) => changeSound(Number(e.target.value))} aria-label={t('soundLevel')} className={styles.soundSlider} />

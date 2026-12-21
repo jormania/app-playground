@@ -20,7 +20,7 @@
   gap: var(--space-sm);
   justify-items: center;
   text-align: center;
-  padding: var(--space-md) var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--space-md) 0;
   border-radius: var(--radius-lg, 16px);
   background: var(--color-surface);
   color: var(--color-ink);
@@ -43,7 +43,7 @@
 .ways {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: var(--space-sm);
 }
 .way {
@@ -58,10 +58,10 @@
   border: 2px solid color-mix(in srgb, var(--way) 45%, transparent);
 }
 .way[data-way='wait'] {
-  --way: #4f9d8a;
+  --way: var(--kp-journey);
 }
 .way[data-way='time'] {
-  --way: #e0795b;
+  --way: var(--kp-songs);
 }
 .way figcaption {
   display: grid;
@@ -124,10 +124,32 @@
   color: var(--color-muted);
 }
 .actions {
+  /* Always in reach: on a short screen the explanation scrolls and the answers stay. */
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  padding: var(--space-xs) 0 var(--space-md);
+  background: var(--color-surface);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-xs);
+}
+/* A phone on its side: each way beside its drawing, so all of it fits. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .icon,
+  .small {
+    display: none;
+  }
+  .card {
+    width: min(42rem, 100%);
+    gap: var(--space-xs);
+  }
+  .way {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    text-align: left;
+  }
 }
 @keyframes through {
   from {

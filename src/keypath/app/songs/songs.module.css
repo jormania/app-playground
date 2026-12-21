@@ -53,12 +53,11 @@
 }
 
 /* ── Song lists ── */
+/* Rows on one card, a hairline between them: the whole starter pack in a couple of screens. */
 .songList {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-xs);
 }
 .songItem {
   width: 100%;
@@ -66,19 +65,82 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  min-height: 3.25rem;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  border-left: 5px solid #e0795b;
-  background: var(--color-bg);
+  min-height: 3.5rem;
+  padding: var(--space-xs) 0;
+  border: 0;
+  background: none;
   color: var(--color-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .songItem:active {
-  transform: scale(0.99);
+  background: var(--color-glow);
+}
+.songItem:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.songGo {
+  flex: none;
+  color: var(--color-faint);
+}
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.levelHead {
+  margin: 0;
+  padding-bottom: var(--space-2xs);
+  border-bottom: 2px solid currentColor;
+  color: var(--color-muted);
+  font: var(--weight-bold) var(--text-sm) / 1.3 var(--font-sans);
+}
+.levelHead[data-level='1'] {
+  color: var(--color-success);
+}
+.levelHead[data-level='3'] {
+  color: var(--color-warning);
+}
+.filters {
+  display: grid;
+  gap: var(--space-xs);
+}
+.filters [role='radiogroup'] {
+  background: var(--color-bg-sunken);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-left: var(--space-sm);
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+.search:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.search > input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm) 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+}
+.search > input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 .songTitle {
   font-weight: var(--weight-bold);
@@ -167,6 +229,9 @@
   align-items: center;
   gap: var(--space-2xs) var(--space-xs);
 }
+.songRow + .songRow {
+  border-top: 1px solid var(--color-border);
+}
 .songRow > .songItem:only-child {
   grid-column: 1 / -1;
 }
@@ -183,7 +248,7 @@
   font-size: var(--text-sm);
 }
 .songStars {
-  color: #d9a520;
+  color: var(--kp-star);
   letter-spacing: 1px;
 }
 .songMoreButton {
@@ -388,11 +453,11 @@
   margin-top: auto;
 }
 .noteRight {
-  --note-bg: #e0795b;
+  --note-bg: var(--kp-songs);
   background: var(--note-bg);
 }
 .noteLeft {
-  --note-bg: #4f9d8a;
+  --note-bg: var(--kp-journey);
   background: var(--note-bg);
 }
 /* A black key's note: a shade deeper, as its key is, and drawn over the white keys' notes it
@@ -775,7 +840,7 @@
   width: 1.6rem;
   height: 1.6rem;
   border-radius: var(--radius-pill);
-  background: #e0795b;
+  background: var(--kp-songs);
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 800;
@@ -783,7 +848,7 @@
   pointer-events: none;
 }
 .keyBadge[data-hand='left'] {
-  background: #4f9d8a;
+  background: var(--kp-journey);
 }
 .placeLine {
   font-size: var(--text-sm);
@@ -841,7 +906,7 @@
   color: var(--color-border-2);
 }
 .stars [data-lit] {
-  color: #d9a520;
+  color: var(--kp-star);
   display: inline-block;
   animation: starPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: calc(250ms + var(--i) * 320ms);
@@ -856,7 +921,7 @@
   }
   100% {
     transform: scale(1) rotate(0);
-    color: #d9a520;
+    color: var(--kp-star);
   }
 }
 .highlights li {
@@ -903,7 +968,7 @@
   padding: var(--space-3xs) var(--space-sm);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  border: 1px solid #e0795b;
+  border: 1px solid var(--kp-songs);
   color: var(--color-ink);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -912,7 +977,7 @@
   pointer-events: none;
 }
 .streak[data-big] {
-  background: #e0795b;
+  background: var(--kp-songs);
   color: #fff;
   animation: streakBig 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -1003,7 +1068,6 @@
   gap: var(--space-3xs);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  border-left: 3px solid #8a6fd1;
   background: var(--color-surface-2, var(--color-bg));
 }
 .coachLabel {
@@ -1153,8 +1217,8 @@
   margin-bottom: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md, 12px);
-  border: 2px solid color-mix(in srgb, #4f9d8a 50%, transparent);
-  background: color-mix(in srgb, #4f9d8a 9%, var(--color-surface));
+  border: 2px solid color-mix(in srgb, var(--kp-journey) 50%, transparent);
+  background: color-mix(in srgb, var(--kp-journey) 9%, var(--color-surface));
   animation: stuckIn 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 .stuckIcon {
@@ -1203,8 +1267,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #4f9d8a;
+  background: var(--kp-journey);
 }
 .songParts[data-all] .songPartsBar > span {
-  background: #d9a520;
+  background: var(--kp-star);
 }

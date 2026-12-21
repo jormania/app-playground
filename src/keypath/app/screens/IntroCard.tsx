@@ -13,8 +13,8 @@ import styles from '../app.module.css'
 
 export type IntroId = 'journey' | 'race' | 'echo' | 'chord' | 'ear' | 'read'
 
-/** What else is kept with them: the play-in-time invitation at a song's start (songs/TimeInvite.tsx). */
-export type DismissId = IntroId | 'inTime'
+/** What else is kept with them: the play-in-time invitation at a song's start (songs/TimeInvite.tsx), and Home's first-visit card. */
+export type DismissId = IntroId | 'inTime' | 'home'
 
 export const INTROS: Record<IntroId, { icon: string; title: StringKey; lines: StringKey[] }> = {
   journey: { icon: '🧭', title: 'doorJourney', lines: ['introJourney1', 'introJourney2', 'introJourney3'] },
@@ -37,7 +37,7 @@ export class IntroRepo {
 }
 
 /** Whether the intro is showing, and the ways to close it: for now, for good, or to see it again. */
-export function useIntro(id: IntroId) {
+export function useIntro(id: IntroId | 'home') {
   const { store, profile } = useApp()
   const [open, setOpen] = useState(false)
   const profileId = profile?.id ?? null

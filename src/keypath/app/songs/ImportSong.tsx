@@ -17,7 +17,7 @@ const PROBLEM_TEXT = { 'not-midi': 'importNotMidi', unsupported: 'importUnsuppor
 
 /** "Add a song": pick a MIDI file, confirm which part is which hand, save it to this phone. */
 export function ImportSong() {
-  const { t, store, log, profile, settings } = useApp()
+  const { t, store, log, profile, settings, notify } = useApp()
   const library = useMemo(() => new SongLibrary(store), [store])
   const fileInput = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<ImportDraft | null>(null)
@@ -63,6 +63,7 @@ export function ImportSong() {
     await library.add(level !== null && level !== rated ? { ...preview.song, level } : preview.song)
     if (profile) await log.add(profile.id, { type: 'song_added' })
     navigate({ name: 'play', songId: preview.song.id }, { replace: true })
+    notify(t('noticeSongAdded', { name: preview.song.title }))
   })
 
   const rated = preview ? ratedLevel(preview.song) : 1
