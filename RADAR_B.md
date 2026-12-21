@@ -1501,3 +1501,26 @@ not attended says nothing. Marquee's "seen" chip is the same idea (MARQUEE.md §
 - `navigator.onLine` only knows about the device's link; a captive portal reads as
   online and surfaces as a failed refresh instead.
 - An `uncertain` event can't be exported, even when its date happens to be right.
+
+## 31. Feedback and labels pass (2026-12-21)
+
+The same pass Loom, Wanderlist and Journal of Delights had: say what happened, name
+every control, group them, and keep the phone layout on one line.
+
+- **One status line, always mounted** (`.toastRegion`, `role="status"`), so a screen
+  reader is listening before a message lands. Messages now name the event: hidden
+  everywhere / on this device, brought back (or brought back here only, if the Radar row
+  couldn't be written), saved to Wanderlist. New ones: filters cleared (with Undo),
+  "Ce e nou" dismissed (with Undo), a manual refresh's result (N events, partial, or
+  demo), calendar file downloaded, Settings saved. Background refreshes stay quiet; a
+  failed one still speaks through the error notice, not the toast.
+- **Masthead**: two named groups, *Caută și filtrează* and *Ghid și setări*, with a
+  hairline between them; 40px targets (36px under 400px); each button's name visible
+  from 640px. Filters is a funnel now — three bars sat beside Settings' sliders and
+  read as the same glyph — and carries a count badge and the label "Filtre (N active)"
+  when any are on.
+- **Lenses** are 34px pills, and the row fades at its right edge so it reads as one
+  that scrolls. Chips are 36px and never wrap.
+- **First visit**: `FirstRunHint.jsx` (key `radar_b_hint_seen`) explains tap, swipe
+  (only if swipe is on), lenses and funnel, and ↻.
+- Tests: `feedback.ui.test.jsx`.

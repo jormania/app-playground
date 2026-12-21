@@ -75,6 +75,12 @@ export function createNotionClient(token, { venuesDatabaseId = VENUES_DATABASE_I
       return { id, archived: true }
     },
 
+    /** Undo for `removeVenue`: the row comes back out of Notion's trash as it was. */
+    async restoreVenue(id) {
+      const page = await call(`pages/${id}`, 'PATCH', { archived: false })
+      return fromVenuePage(page)
+    },
+
     async recordScan(id, { checkedAt, result }) {
       const page = await call(`pages/${id}`, 'PATCH', { properties: scanResultProps({ checkedAt, result }) })
       return fromVenuePage(page)

@@ -179,17 +179,18 @@ function VenueRow({ venue, busy, scanned, record, cache, onTogglePause, onEdit, 
           </button>
         )}
         {!active && onHandCheck && (
-          <button type="button" className="linkbtn" disabled={busy} onClick={() => onHandCheck(venue)} title="Record that you looked at its programme yourself today">
+          <button type="button" className="linkbtn" disabled={busy} onClick={() => onHandCheck(venue)} title="Record that you looked at its programme yourself today" aria-label={`Checked today: ${venue.name}`}>
             Checked today
           </button>
         )}
-        <button type="button" className="linkbtn" disabled={busy} onClick={() => onTogglePause(venue)}>
+        <button type="button" className="linkbtn" disabled={busy} onClick={() => onTogglePause(venue)}
+          aria-label={`${active ? 'Pause' : 'Resume'} ${venue.name}`} title={active ? 'Stop reading it on each check' : 'Read it again on each check'}>
           {active ? 'Pause' : 'Resume'}
         </button>
-        <button type="button" className="linkbtn" disabled={busy} onClick={() => onEdit(venue)}>
+        <button type="button" className="linkbtn" disabled={busy} onClick={() => onEdit(venue)} aria-label={`Edit ${venue.name}`}>
           Edit
         </button>
-        <button type="button" className="linkbtn linkbtn--danger" disabled={busy} onClick={() => onRemove(venue)}>
+        <button type="button" className="linkbtn linkbtn--danger" disabled={busy} onClick={() => onRemove(venue)} aria-label={`Remove ${venue.name}`}>
           Remove
         </button>
       </div>

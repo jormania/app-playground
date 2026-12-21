@@ -17,6 +17,7 @@ import { FilterSheet } from './FilterSheet.jsx'
 import { SaveSheet } from './SaveSheet.jsx'
 import { SettingsModal } from './SettingsModal.jsx'
 import { Changes } from './Changes.jsx'
+import { FirstRunHint } from './FirstRunHint.jsx'
 import { SearchIcon, FilterIcon, SettingsIcon, GuideIcon, CloseIcon, RadarIcon, UndoIcon, RefreshIcon, BeeMark } from './icons.jsx'
 import { useT, LangProvider } from './i18n.js'
 import {
@@ -87,6 +88,9 @@ function RadarB({ prefs, setPrefs }) {
     setLoading(true)
     setError(null)
     const client = getClient()
+    // What the refresh achieved, for the manual refresh's own toast: how many
+    // sources failed (0–3) and how many events the Radar now holds.
+    let outcome = { failed: 3, events: 0 }
     try {
       // Each source settles independently, so one failing never takes the others
       // down. A source that isn't configured already answers empty on its own (see
@@ -112,6 +116,7 @@ function RadarB({ prefs, setPrefs }) {
         fetchedAt: nextFetchedAt(prev, ok, Date.now()),
       }
       setLastResult(failed.length === 0 ? 'ok' : failed.length === 3 ? 'failed' : 'partial')
+      outcome = { failed: failed.length, events: poolFrom(next).length }
       // Nothing read: the cache already holds exactly this; rewriting it would
       // only move its timestamp.
       if (failed.length < 3) {
@@ -121,7 +126,7 @@ function RadarB({ prefs, setPrefs }) {
       if (failed.length) setError({ key: 'app.refreshFailed', vars: { error: failed[0].reason?.message ?? '' } })
       // A diff against data that failed to load would be fiction — leave the last
       // "What's new" standing until a refresh that actually read Radar and Wanderlist.
-      if (events.status === 'rejected' || saved.status === 'rejected') return
+      if (events.status === 'rejected' || saved.status === 'rejected') return outcome
 
       // "What's new" — see changes.js. Computed here, once per actual refresh,
       // rather than reactively off `pool`: saving or dismissing an event changes
@@ -144,6 +149,7 @@ function RadarB({ prefs, setPrefs }) {
       setLoading(false)
       setNow(new Date())
     }
+    return outcome
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -240,6 +246,7 @@ function RadarB({ prefs, setPrefs }) {
   // What's narrowing the stream, said in one line, so an empty or thin lens is
   // explained where you're looking rather than inside a closed sheet.
   const filtersOn = hasActiveFilters(filters)
+  const filterCount = filters.categories.length + filters.areas.length + filters.signals.length + (filters.maxCost != null ? 1 : 0)
   const searchOn = Boolean(filters.query.trim())
   const filterSummary = [
     ...filters.categories,
@@ -247,7 +254,13 @@ function RadarB({ prefs, setPrefs }) {
     ...filters.signals.map((s) => signalLabel(s, t)),
     filters.maxCost === 0 ? t('filters.free') : filters.maxCost ? t('filters.maxCost', { n: filters.maxCost }) : null,
   ].filter(Boolean).join(' · ')
-  const clearAllFilters = () => setFilters(emptyFilters())
+  // Clearing is one tap and the filters took several to set, so it carries Undo.
+  const clearFilters = (keepQuery) => {
+    const before = filters
+    setFilters((f) => ({ ...emptyFilters(), query: keepQuery ? f.query : '' }))
+    setToast({ text: t('toast.filtersCleared'), undo: () => setFilters((f) => ({ ...before, query: keepQuery ? f.query : before.query })) })
+  }
+  const clearAllFilters = () => clearFilters(false)
   // Where else there is something, for an empty lens: a way forward instead of
   // a dead end. Counted with the same filters, so the numbers are honest.
   const elsewhere = VIEWS.filter((v) => v !== prefs.view && counts[v] > 0)
@@ -260,9 +273,14 @@ function RadarB({ prefs, setPrefs }) {
   )
 
   function dismissChanges() {
+    const before = dismissedChangeKeys
     const signatures = (changesResult?.changes ?? []).map(changeSignature)
     setDismissedChangeKeys(signatures)
     saveDismissedChanges(signatures)
+    setToast({
+      text: t('toast.changesDismissed'),
+      undo: () => { setDismissedChangeKeys(before); saveDismissedChanges(before) },
+    })
   }
 
   function openChange(change) {
@@ -310,13 +328,18 @@ function RadarB({ prefs, setPrefs }) {
   async function dismiss(event) {
     setOpen(null)
     const res = await setDismissedState(event, true)
+    const name = event.name
     setToast({
       text: res.synced
-        ? t('toast.hiddenEverywhere')
+        ? t('toast.hiddenEverywhere', { name })
         : res.error
-          ? t('toast.hiddenHereError', { error: res.error })
-          : t('toast.hiddenHere'),
-      undo: () => { setDismissedState(event, false); setToast({ text: t('toast.restored') }) },
+          ? t('toast.hiddenHereError', { name, error: res.error })
+          : t('toast.hiddenHere', { name }),
+      undo: async () => {
+        const back = await setDismissedState(event, false)
+        // A Radar row that couldn't be written stays hidden on every other device.
+        setToast({ text: back.error ? t('toast.restoredHereOnly', { name, error: back.error }) : t('toast.restored', { name }) })
+      },
     })
   }
 
@@ -336,7 +359,7 @@ function RadarB({ prefs, setPrefs }) {
       setData((d) => ({ ...d, saved: [...d.saved, entry] }))
       setSaving(null)
       setOpen(null)
-      setToast({ text: t('toast.saved') })
+      setToast({ text: t('toast.saved', { name: draft.name || saving?.name || '' }) })
     } catch (err) {
       setSaveError(err.message)
     } finally {
@@ -348,6 +371,20 @@ function RadarB({ prefs, setPrefs }) {
     const text = toBrief(stream, prefs.view, t)
     const res = await shareNative({ name: 'Radar-B', description: text }, 'Radar-B')
     setToast(res.copied ? { text: t('toast.copied') } : res.shared ? null : { text: t('toast.copyFailed') })
+  }
+
+  // The masthead's tap-to-refresh says what it found. Background refreshes
+  // (startup, coming back online, returning to the tab) stay quiet.
+  async function refresh() {
+    const res = await load()
+    if (!res || res.failed === 3) return // the error notice already says so
+    setToast({
+      text: !isLive()
+        ? t('toast.refreshedDemo')
+        : res.failed
+          ? t('toast.refreshedPartial')
+          : t('toast.refreshed', { n: res.events }),
+    })
   }
 
   useEffect(() => {
@@ -445,7 +482,7 @@ function RadarB({ prefs, setPrefs }) {
           <button
             type="button"
             className="mastheadMeta"
-            onClick={load}
+            onClick={refresh}
             disabled={loading}
             aria-label={t('app.refresh')}
             title={t('app.refresh')}
@@ -455,19 +492,36 @@ function RadarB({ prefs, setPrefs }) {
             <RefreshIcon className={`mastheadMetaIcon${loading ? ' spinning' : ''}`} aria-hidden="true" />
             <span className="mastheadMetaText">{loading ? t('app.refreshing') : refreshedLine}</span>
           </button>
+          {/* Two groups: finding things (search, filters) and the app itself (guide,
+              settings). Each button names itself beside its icon where the width
+              allows, and always to assistive tech and on hover. */}
           <div className="mastheadActions">
-            <button type="button" className="iconBtn" aria-label={t('app.search')} onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>
-              {searching ? <CloseIcon /> : <SearchIcon />}
-            </button>
-            <button type="button" className="iconBtn" aria-label={t('app.filters')} onClick={() => setShowFilters(true)} style={hasActiveFilters(filters) ? { color: 'var(--signal)' } : undefined}>
-              <FilterIcon />
-            </button>
-            <a className="iconBtn" href="/radar-b-guide.html" target="_blank" rel="noopener" aria-label={t('app.guide')} title={t('app.guideTitle')}>
-              <GuideIcon />
-            </a>
-            <button type="button" className="iconBtn" aria-label={t('app.settings')} onClick={() => setShowSettings(true)}>
-              <SettingsIcon />
-            </button>
+            <div className="actionGroup" role="group" aria-label={t('app.findGroup')}>
+              <button type="button" className="iconBtn" aria-label={searching ? t('app.closeSearch') : t('app.search')} title={searching ? t('app.closeSearch') : t('app.search')} aria-expanded={searching}
+                onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>
+                {searching ? <CloseIcon /> : <SearchIcon />}
+                <span className="iconBtnLabel" aria-hidden="true">{t('app.search')}</span>
+              </button>
+              <button type="button" className={`iconBtn${filterCount ? ' iconBtn--on' : ''}`}
+                aria-label={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
+                title={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
+                onClick={() => setShowFilters(true)}>
+                <FilterIcon />
+                <span className="iconBtnLabel" aria-hidden="true">{t('app.filters')}</span>
+                {filterCount > 0 && <span className="iconBadge" aria-hidden="true">{filterCount}</span>}
+              </button>
+            </div>
+            <span className="actionSep" aria-hidden="true" />
+            <div className="actionGroup" role="group" aria-label={t('app.appGroup')}>
+              <a className="iconBtn" href="/radar-b-guide.html" target="_blank" rel="noopener" aria-label={t('app.guide')} title={t('app.guideTitle')}>
+                <GuideIcon />
+                <span className="iconBtnLabel" aria-hidden="true">{t('app.guide')}</span>
+              </a>
+              <button type="button" className="iconBtn" aria-label={t('app.settings')} title={t('app.settings')} onClick={() => setShowSettings(true)}>
+                <SettingsIcon />
+                <span className="iconBtnLabel" aria-hidden="true">{t('app.settings')}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -509,10 +563,12 @@ function RadarB({ prefs, setPrefs }) {
           onOpen={openChange}
         />
 
+        {!loading && pool.length > 0 && <FirstRunHint swipe={prefs.swipe !== false} />}
+
         {filtersOn && (
           <div className="filterBar">
             <span className="filterBarText">{t('filters.active', { list: filterSummary })}</span>
-            <button type="button" className="chip" onClick={() => setFilters((f) => ({ ...emptyFilters(), query: f.query }))}>{t('filters.clear')}</button>
+            <button type="button" className="chip" onClick={() => clearFilters(true)}>{t('filters.clear')}</button>
           </div>
         )}
 
@@ -611,16 +667,19 @@ function RadarB({ prefs, setPrefs }) {
         )}
       </main>
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          <span>{toast.text}</span>
-          {toast.undo && (
-            <button type="button" className="toastUndo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>
-              <UndoIcon /> {t('app.undo')}
-            </button>
-          )}
-        </div>
-      )}
+      {/* Always mounted, so a screen reader is already listening when a message lands. */}
+      <div className="toastRegion" role="status" aria-live="polite">
+        {toast && (
+          <div className="toast">
+            <span className="toastText">{toast.text}</span>
+            {toast.undo && (
+              <button type="button" className="toastUndo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>
+                <UndoIcon /> {t('app.undo')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {open && (
         <EventDetail
@@ -635,6 +694,7 @@ function RadarB({ prefs, setPrefs }) {
           onClose={() => setOpen(null)}
           onSave={startSave}
           onDismiss={dismiss}
+          onCalendar={() => setToast({ text: t('toast.calendar') })}
           saving={saveBusy}
         />
       )}
@@ -673,7 +733,7 @@ function RadarB({ prefs, setPrefs }) {
           onIntake={(intake) => setPrefs((p) => ({ ...p, intake }))}
           hiddenCounts={hiddenCounts}
           onClose={() => setShowSettings(false)}
-          onSaved={() => { setShowSettings(false); load() }}
+          onSaved={() => { setShowSettings(false); setToast({ text: t('toast.settingsSaved') }); load() }}
         />
       )}
     </div>

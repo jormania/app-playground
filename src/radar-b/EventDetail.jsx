@@ -148,7 +148,7 @@ function Differs({ onShow }) {
  * stream behind it `inert`, Escape and Back close it (App), and focus returns
  * to the card that opened it.
  */
-export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, prev, next, position, count, onGo, paging = true }) {
+export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, prev, next, position, count, onGo, paging = true, onCalendar }) {
   const t = useT()
   const headingRef = useRef(null)
   const provRef = useRef(null)
@@ -261,7 +261,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
               {exportable && (
                 <div>
                   {/* A real anchor carrying the file — no script in the tap (§19). */}
-                  <a className="detailLink" href={icsHref(event, now)} download={icsFilename(event)}>
+                  <a className="detailLink" href={icsHref(event, now)} download={icsFilename(event)} onClick={() => onCalendar?.()}>
                     <CalendarIcon /> {t('detail.addToCalendar')}
                   </a>
                 </div>

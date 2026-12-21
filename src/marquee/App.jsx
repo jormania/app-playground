@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ConfirmModal, IconButton, ToastStack, useToastStack } from '../ds'
 import {
   Settings as SettingsIcon, Search as SearchIcon, X as ClearIcon,
@@ -14,7 +14,8 @@ import FilterCascade from './FilterCascade.jsx'
 import WeekStrip from './WeekStrip.jsx'
 import KeepSheet from './KeepSheet.jsx'
 import SettingsModal from './SettingsModal.jsx'
-import { sortVenues, scannable, togglePaused, searchVenues } from './venues.js'
+import FirstRunHint from './FirstRunHint.jsx'
+import { sortVenues, scannable, togglePaused, searchVenues, isActive } from './venues.js'
 import {
   toProductions, byDate, visibleProductions, searchProductions, dropStarted, productionId, domIdFor,
   changedKeyMap, TRIAGE, venueCategoryMap, categoryFor, categoriesInUse, venuesForCategory, hallsInUse, nextDayKeys, densityForDays,
@@ -105,7 +106,17 @@ export default function App() {
   const [findings, setFindings] = useState(EMPTY_INDEX)
   const [findingsError, setFindingsError] = useState(null)
   const [prefs, setPrefs] = useState(() => loadPrefs())
-  const { toasts, push: pushToast, dismiss: dismissToast } = useToastStack()
+  const { toasts, push: pushStack, dismiss: dismissToast } = useToastStack()
+  // One line at a time: a new message replaces the last rather than stacking,
+  // so the newest answer is always the one under your thumb. An Undo stays
+  // longer — after a swipe the thumb is on the far side of the screen.
+  const lastToast = useRef(null)
+  const pushToast = useCallback((toast) => {
+    if (lastToast.current) dismissToast(lastToast.current)
+    const id = pushStack({ duration: toast.actionLabel ? 7000 : 4000, ...toast })
+    lastToast.current = id
+    return id
+  }, [pushStack, dismissToast])
 
   const load = useCallback(async (c) => {
     setLoading(true)
@@ -446,9 +457,31 @@ export default function App() {
       saveWatchlist(next)
       return next
     })
-    if (!forget && !watchlist[id]) {
-      pushToast({ message: `Watching “${production.title}” — you’ll see it here if it comes back.` })
+    const before = watchlist[id]
+    if (!forget && !before) {
+      pushToast({
+        message: `Watching “${production.title}” — you’ll see it here if it comes back.`,
+        actionLabel: 'Undo',
+        onAction: () => restoreWatch(id, null),
+      })
+    } else if (before) {
+      pushToast({
+        message: `Stopped watching “${before.title}”.`,
+        actionLabel: 'Undo',
+        onAction: () => restoreWatch(id, before),
+      })
     }
+  }
+
+  /** Undo for a watch or an unwatch: put that one entry back exactly as it was. */
+  function restoreWatch(id, entry) {
+    setWatchlistState((current) => {
+      const next = { ...current }
+      if (entry) next[id] = entry
+      else delete next[id]
+      saveWatchlist(next)
+      return next
+    })
   }
 
   /** Watched productions with nothing currently listed anywhere in this scan
@@ -543,10 +576,16 @@ export default function App() {
 
   const handleDismissChanges = () => {
     const signatures = visibleChanges.map(changeSignature)
+    const before = dismissedKeys
     setDismissedKeys((current) => {
       const next = Array.from(new Set([...current, ...signatures]))
       saveDismissedChanges(next)
       return next
+    })
+    pushToast({
+      message: `Put away ${signatures.length} change${signatures.length === 1 ? '' : 's'} — they won’t come back for this scan.`,
+      actionLabel: 'Undo',
+      onAction: () => { setDismissedKeys(before); saveDismissedChanges(before) },
     })
   }
 
@@ -563,6 +602,21 @@ export default function App() {
       else delete next[id]
       saveTriage(next)
       return next
+    })
+  }
+
+  // Ignoring hides a whole production from the programme, so it says so — and
+  // offers the way back, since the row it came from has just disappeared.
+  function handleIgnore(production) {
+    const was = triage[production.id] ?? null
+    const ignoring = was !== TRIAGE.IGNORED
+    setTriage(production.id, ignoring ? TRIAGE.IGNORED : null)
+    pushToast({
+      message: ignoring
+        ? `Ignored “${production.title}” — hidden from the programme.`
+        : `“${production.title}” is back in the programme.`,
+      actionLabel: 'Undo',
+      onAction: () => setTriage(production.id, was),
     })
   }
 
@@ -590,6 +644,16 @@ export default function App() {
       setScan(result)
       setScanStale(false)
       setTab('programme')
+      {
+        const read = result.venues.filter(wasRead).length
+        const failed = result.venues.length - read
+        const shows = dropStarted(result.events ?? [], { keep: prefs.keepToday }).length
+        pushToast({
+          message: `Checked ${read} venue${read === 1 ? '' : 's'} — ${shows} showing${shows === 1 ? '' : 's'}`
+            + (failed ? `, ${failed} couldn’t be read (see Venues).` : '.'),
+          tone: failed ? 'neutral' : 'success',
+        })
+      }
       // Write each venue's outcome back to its Notion row, so Settings can show
       // when it was last read without a fresh scan. Best-effort: a failed
       // bookkeeping write must not look like a failed scan.
@@ -616,6 +680,7 @@ export default function App() {
     const saved = venue.id ? await client.updateVenue(venue) : await client.addVenue(venue)
     setVenues((list) => (venue.id ? list.map((v) => (v.id === saved.id ? saved : v)) : [...list, saved]))
     if (scan) setScanStale(true)
+    pushToast({ message: venue.id ? `Saved ${saved.name}.` : `Added ${saved.name} — it’s read on the next check.`, tone: 'success' })
   }
 
   const handleTogglePause = (venue) =>
@@ -624,6 +689,15 @@ export default function App() {
       const saved = await client.setStatus(venue.id, next.status)
       setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
       if (scan) setScanStale(true)
+      const paused = !isActive(saved)
+      pushToast({
+        message: paused ? `Paused ${venue.name} — skipped on each check.` : `Resumed ${venue.name} — read on the next check.`,
+        actionLabel: 'Undo',
+        onAction: () => withBusy(venue.id, async () => {
+          const back = await client.setStatus(venue.id, isActive(venue) ? 'active' : 'paused')
+          setVenues((list) => list.map((v) => (v.id === back.id ? back : v)))
+        }),
+      })
     })
 
   // A paused venue someone looked at by hand: dated in its Last Result, which
@@ -633,14 +707,26 @@ export default function App() {
     withBusy(venue.id, async () => {
       const saved = await client.recordScan(venue.id, { checkedAt: null, result: handCheckNote(localDay()) })
       setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
+      pushToast({ message: `Noted: you checked ${venue.name} by hand today.` })
     })
 
   const handleRemove = () =>
     withBusy(removing.id, async () => {
-      await client.removeVenue(removing.id)
-      setVenues((list) => list.filter((v) => v.id !== removing.id))
+      const gone = removing
+      await client.removeVenue(gone.id)
+      setVenues((list) => list.filter((v) => v.id !== gone.id))
       setRemoving(null)
       if (scan) setScanStale(true)
+      pushToast({
+        message: `Removed ${gone.name}.`,
+        actionLabel: 'Undo',
+        onAction: () => withBusy(gone.id, async () => {
+          const back = await client.restoreVenue(gone.id)
+          setVenues((list) => (list.some((v) => v.id === back.id) ? list : [...list, back]))
+          if (scan) setScanStale(true)
+          pushToast({ message: `${back.name} is back.`, tone: 'success' })
+        }),
+      })
     })
 
   const handleKeep = async (draft) => {
@@ -660,6 +746,7 @@ export default function App() {
         try {
           await client.unsaveFromWanderlist(saved.id)
           await loadFindings(client)
+          pushToast({ message: `Took “${draft.name}” back out of Wanderlist.` })
         } catch {
           pushToast({ message: 'Could not undo — the row is still in Wanderlist.', tone: 'danger' })
         }
@@ -728,16 +815,22 @@ export default function App() {
               background/foreground tokens `Check venues` used as a text
               Button, carried over rather than reinvented, so the primary
               action still reads as the one with weight even icon-only. */}
-          <IconButton
+          {/* A real labelled button now, not a filled icon: the one action
+              the app exists for should say what it does (feedback pass,
+              2026-12-21). "Check" alone under 400px so the row never wraps;
+              the full name stays the accessible one. */}
+          <Button
             size="sm"
-            selected
+            className="topbar__scan"
             aria-label={scanning ? 'Checking venues…' : 'Check venues'}
-            title={scanning ? 'Checking venues…' : 'Check venues'}
+            title={active.length === 0 ? 'Every venue is paused — nothing to check' : 'Read every active venue’s programme now'}
             onClick={handleScan}
             disabled={scanning || loading || active.length === 0}
           >
-            <RefreshIcon size={18} className={scanning ? 'topbar__scan-icon--spinning' : ''} />
-          </IconButton>
+            <RefreshIcon size={16} aria-hidden="true" className={scanning ? 'topbar__scan-icon--spinning' : ''} />
+            <span className="topbar__scan-long" aria-hidden="true">{scanning ? 'Checking…' : 'Check venues'}</span>
+            <span className="topbar__scan-short" aria-hidden="true">{scanning ? 'Checking…' : 'Check'}</span>
+          </Button>
           {/* A deliberately different, still theme-native colour (--color-success,
               already this palette's "positive" token) from Check venues' accent
               fill — distinct at a glance in the same row, never a third raw
@@ -762,7 +855,7 @@ export default function App() {
                 : <PostersIcon size={18} className="topbar__view-icon" />}
             </IconButton>
           )}
-          <IconButton size="sm" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+          <IconButton size="sm" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
             <SettingsIcon size={18} />
           </IconButton>
         </div>
@@ -879,12 +972,12 @@ export default function App() {
       <main className={`main ${prefs.compactList ? 'main--compact' : ''}`}>
         {client.mode === 'demo' && (
           <p className="banner">
-            Demo mode: real Bucharest venues, held in memory. Checking them really does read
-            their pages, but venue edits and anything you keep never reach Notion.
+            Demo: real venues, read live. Edits and keeps stay on this page, not in Notion.
           </p>
         )}
 
         {error && <p className="warn warn--stop" role="alert">{error}</p>}
+        {!loading && <FirstRunHint swipe={prefs.swipeEnabled !== false} />}
         {findingsError && <p className="warn">{findingsError}</p>}
 
         {tab === 'programme' ? (
@@ -907,8 +1000,7 @@ export default function App() {
               viewMode={prefs.viewMode}
               swipeEnabled={prefs.swipeEnabled}
               onKeep={(showing, production) => setKeeping({ showing, production })}
-              onIgnore={(production) =>
-                setTriage(production.id, triage[production.id] === TRIAGE.IGNORED ? null : TRIAGE.IGNORED)}
+              onIgnore={handleIgnore}
               watchlist={watchlist}
               onWatch={handleWatch}
               // Only when you're actually looking at the watchlist: the
@@ -990,7 +1082,11 @@ export default function App() {
         onPrefs={setPrefs}
         counts={counts}
         onClose={() => setSettingsOpen(false)}
-        onChanged={() => setClient(getClient())}
+        onChanged={() => {
+          const next = getClient()
+          setClient(next)
+          pushToast({ message: next.mode === 'demo' ? 'Disconnected — back to the demo venues.' : 'Notion settings saved — reading your venues.' })
+        }}
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />

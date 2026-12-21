@@ -233,6 +233,7 @@ export function createFixtureClient() {
   let venues = DEMO_VENUES.map((v) => ({ ...v }))
   let findings = DEMO_FINDINGS.map((f) => ({ ...f }))
   let counter = 0
+  const removed = new Map()
 
   return {
     mode: 'demo',
@@ -260,8 +261,19 @@ export function createFixtureClient() {
     },
 
     async removeVenue(id) {
+      const gone = venues.find((v) => v.id === id)
+      if (gone) removed.set(id, gone)
       venues = venues.filter((v) => v.id !== id)
       return { id, archived: true }
+    },
+
+    /** Undo for `removeVenue`: the demo's own trash, held for the session. */
+    async restoreVenue(id) {
+      const back = removed.get(id)
+      if (!back) throw new Error('That venue is no longer in the trash.')
+      removed.delete(id)
+      venues = [...venues, back]
+      return { ...back }
     },
 
     async recordScan(id, { checkedAt, result }) {

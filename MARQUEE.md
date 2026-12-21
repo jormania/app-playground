@@ -5108,3 +5108,29 @@ a "Wed 16 Dec" section under a week strip that already began on Thursday.
 "keep today" preference covers today's evening only. Showings with no date
 still survive. The programme memo is keyed on the local day as well, so a
 page left open past midnight drops them at its next render.
+
+## 9.102 Feedback and labels pass (2026-12-21)
+
+UI only; no adapter, scan or Notion schema change. The same pass Loom, Wanderlist,
+Journal of Delights and Radar-B had.
+
+- **One message at a time.** `pushToast` in `App.jsx` wraps the DS `useToastStack`:
+  it dismisses the previous toast before pushing, and gives an Undo 7 s (plain 4 s).
+- **New messages**: a check's result (venues read, showings, how many failed); venue
+  added / saved / paused / resumed (Undo) / removed (Undo) / checked by hand; a
+  production ignored or un-ignored (Undo); watching gained an Undo, and un-watching now
+  says so (Undo); "what changed" put away (Undo); Settings saved or disconnected; a keep
+  taken back says so.
+- **Remove has an Undo.** `restoreVenue(id)` on both clients: Notion PATCHes
+  `archived: false` on the same page; the demo keeps removed venues in a session map.
+  The ConfirmModal stays: Undo is a second chance, not a replacement for the first.
+- **Check venues is a labelled button** (DS `Button`, "Check" under 400px). As a
+  `selected` `IconButton` it was announced as a pressed toggle. Settings keeps its gear,
+  with a title.
+- **Venue rows** name their venue: "Pause Teatrul Excelsior", "Edit …", "Remove …",
+  "Checked today: …", so a screen reader's button list is usable.
+- **Layout**: tabs 40px, search 34px, filter and facet chips 32px and never wrapping;
+  chip tracks fade at the right edge; the subtitle ellipsises instead of wrapping at
+  360px; the demo banner is one sentence.
+- **First visit**: `FirstRunHint.jsx` (key `marquee_hint_seen`).
+- Tests: `feedback.ui.test.jsx`.

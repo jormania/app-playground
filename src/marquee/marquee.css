@@ -1649,3 +1649,54 @@ button { color: inherit; font: inherit; }
 
 .banner--stale { border-left-color: var(--color-warning); color: var(--color-warning); }
 .trouble__when { opacity: 0.75; font-style: italic; }
+
+/* ── Feedback and labels pass (2026-12-21) ─────────────────────────────────
+   Check venues names itself; tabs and filter chips are thumb-sized; the chip
+   tracks fade at the right edge so a row that continues reads as one. */
+.topbar__scan { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; min-height: 36px; }
+.topbar__scan-short { display: none; }
+@media (max-width: 400px) {
+  .topbar__scan-long { display: none; }
+  .topbar__scan-short { display: inline; }
+}
+.topbar__actions .topbar__scan + * { margin-left: 0.25rem; }
+
+.tab { min-height: 40px; display: inline-flex; align-items: flex-end; white-space: nowrap; }
+.search { margin-top: 0.15rem; min-height: 34px; }
+.cascade__chip, .facet { min-height: 32px; white-space: nowrap; }
+.cascade__track, .facets__track {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  padding-right: 24px;
+}
+
+/* First visit only. */
+.hint {
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  padding: 0.75rem 0.9rem;
+}
+.hint__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+.hint__list { margin: 0 0 0.6rem; padding-left: 1.1em; font-size: 0.85rem; line-height: 1.55; color: var(--color-muted); }
+.hint__actions { display: flex; align-items: center; gap: 1rem; }
+.hint__ok {
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.hint__guide { font-size: 0.85rem; color: var(--color-accent); }
+.topbar__sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

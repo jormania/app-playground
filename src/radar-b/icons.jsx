@@ -5,8 +5,10 @@ const base = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke
 export const SearchIcon = (p) => (
   <svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 )
+// A funnel, not three bars: bars sat right beside Settings' sliders and the two
+// read as one glyph twice (feedback pass, 2026-12-21).
 export const FilterIcon = (p) => (
-  <svg {...base} {...p}><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+  <svg {...base} {...p}><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" /></svg>
 )
 export const CloseIcon = (p) => (
   <svg {...base} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>

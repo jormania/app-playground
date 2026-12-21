@@ -205,7 +205,7 @@ describe('VenueList — the operational dashboard (§9.98)', () => {
   it('offers "Checked today" only on venues that are not checked automatically', () => {
     const onHandCheck = vi.fn();
     render(<VenueList {...props} onHandCheck={onHandCheck} venues={[venue(), venue({ id: 'v2', name: 'TNB', status: 'paused' })]} />);
-    const buttons = screen.getAllByRole('button', { name: 'Checked today' });
+    const buttons = screen.getAllByRole('button', { name: /^Checked today/ });
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
     expect(onHandCheck).toHaveBeenCalledWith(expect.objectContaining({ name: 'TNB' }));

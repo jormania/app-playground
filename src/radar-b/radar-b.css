@@ -1034,3 +1034,90 @@ body:has(.pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area-in
   accent-color: var(--color-accent);
   cursor: pointer;
 }
+
+/* ── Feedback and labels pass (2026-12-21) ─────────────────────────────────
+   Masthead buttons are real 40px targets in two groups — find (search, filters)
+   and app (guide, settings) — and name themselves beside the icon wherever the
+   width allows. */
+.mastheadTop { align-items: center; }
+.mastheadActions { gap: var(--space-2xs); flex: 0 0 auto; }
+.actionGroup { display: flex; align-items: center; gap: 2px; }
+.actionSep { width: 1px; height: 20px; background: var(--color-border); }
+.iconBtn {
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1;
+  text-decoration: none;
+}
+.iconBtn::after { inset: -2px -1px; }
+.iconBtnLabel { display: none; font-size: var(--text-sm); white-space: nowrap; }
+@media (min-width: 640px) {
+  .iconBtnLabel { display: inline; }
+  .iconBtn { padding-inline: var(--space-xs); }
+}
+.iconBtn--on { color: var(--signal, var(--color-accent)); }
+.iconBadge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--signal, var(--color-accent));
+  color: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+@media (min-width: 640px) { .iconBadge { position: static; } }
+
+/* Lenses: taller pills, and a fade at the right edge that says the row goes on. */
+.lens { min-height: 34px; padding: 0 var(--space-sm); display: inline-flex; align-items: center; }
+.lens::after { inset: -5px -2px; }
+.lenses {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.chip { min-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.chip--primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
+
+/* The status region stays mounted; the pill inside it comes and goes. */
+.toastRegion { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 60; }
+.toastText {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.toastUndo { min-height: 36px; }
+
+/* First visit only. */
+.hintCard {
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.hintTitle {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-faint);
+}
+.hintList { margin: 0 0 var(--space-sm); padding-left: 1.1em; font-size: var(--text-sm); color: var(--color-muted); line-height: var(--leading-body); }
+.hintActions { display: flex; align-items: center; gap: var(--space-md); }
+.hintGuide { font-size: var(--text-sm); color: var(--color-accent); }
+@media (max-width: 400px) {
+  .iconBtn { min-width: 36px; }
+  .actionGroup { gap: 0; }
+}

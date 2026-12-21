@@ -107,7 +107,7 @@ describe('Radar-B in demo mode', () => {
     expect(screen.getByDisplayValue(/Cinema Elvire Popesco, Bd. Dacia 77, București/)).toBeTruthy()
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvează' }))
-    expect(await screen.findByText('Salvat în Wanderlist.')).toBeTruthy()
+    expect(await screen.findByText(/^Salvat în Wanderlist: Retrospectivă Agnès Varda/)).toBeTruthy()
   })
 
   test('dismissing an event removes it from the stream', async () => {
@@ -374,7 +374,7 @@ describe('Radar-B in demo mode', () => {
     expect(within(sheet).getByDisplayValue(/Lumin/)).toBeTruthy()
     // Only the draft — the trailing click didn't also open the detail underneath.
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(screen.queryByText('Salvat în Wanderlist.')).toBeNull()
+    expect(screen.queryByText(/^Salvat în Wanderlist/)).toBeNull()
   })
 
   test('an event already in Wanderlist has no swipe-right save', async () => {
