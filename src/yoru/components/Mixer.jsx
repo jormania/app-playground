@@ -27,7 +27,9 @@ const SHAPERS = [
 // can call the axis-lock touch hook itself; see axisLockSlider.js for why a
 // native touch-action alone isn't enough to stop a scroll gesture nudging it.
 function SliderControl({ label, hint, value, onChange, scrollRef }) {
-  const pct = (value / MIX_MAX) * 100
+  // A converted mix can hold a fraction (rescaleV2); the thumb sits on whole
+  // steps, so the fill goes to where the thumb is and the number says the truth.
+  const pct = (Math.round(value) / MIX_MAX) * 100
   const drag = useAxisLockSlider({ min: 0, max: MIX_MAX, step: 1, onValue: onChange, scrollRef })
   return (
     <label className={styles.row}>

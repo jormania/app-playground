@@ -19,6 +19,10 @@ import {
   ebbStartSec,
   ebbLevel,
   EBB_DEPTH_DB,
+  placeAt,
+  randomDistance,
+  dropField,
+  DROP_FIELDS,
 } from './soundscape'
 
 // Yoru's eight blendable layers (it keeps `drone`, unlike Touch Grass).
@@ -177,6 +181,8 @@ function stubAudio() {
   const clock = { t: 0 } // a getter on the context, so tests can move time forward
   const ramps = { count: 0 }
   const gains = []
+  const convolvers = []
+  const gainNodes = []
   const param = () => ({
     value: 0,
     setValueAtTime() {},
@@ -213,7 +219,10 @@ function stubAudio() {
           gains.push(x)
         },
       })
-      return node({ gain: g })
+      const n = node({ gain: g })
+      n.connect = (to) => { n.to = to }
+      gainNodes.push(n)
+      return n
     }
     createBiquadFilter() { return filter() }
     createStereoPanner() { return node({ pan: param() }) }
@@ -224,7 +233,11 @@ function stubAudio() {
       return node({ type: '', frequency: param(), detune: param(), start() {}, stop() {} })
     }
     createConstantSource() { return node({ offset: param(), start() {}, stop() {} }) }
-    createConvolver() { return node({ normalize: true, buffer: null }) }
+    createConvolver() {
+      const c = node({ normalize: true, buffer: null })
+      convolvers.push(c)
+      return c
+    }
     createBufferSource() {
       return node({
         buffer: null,
@@ -252,6 +265,8 @@ function stubAudio() {
     swept,
     ramps,
     gains,
+    convolvers,
+    gainNodes,
     advance: (sec) => {
       clock.t += sec
     },
@@ -644,7 +659,7 @@ describe('the new options, wired through the engine', () => {
     expect(started.length).toBeGreaterThan(0)
   })
 
-  // Waves' body send (0.25) is set at build time, so it is the one place the
+  // Waves' body send (0.4) is set at build time, so it is the one place the
   // distance scaling can be observed directly rather than inferred.
   it.each([2, 5, 10])('scales the room send by distance at brightness %i', async (brightness) => {
     const audio = stubAudio()
@@ -653,7 +668,7 @@ describe('the new options, wired through the engine', () => {
       totalSec: 900,
       mix: { volume: 8, brightness, motion: 5, pace: 5, waves: 6 },
     })
-    const want = 0.25 * distanceSend(brightness / 10)
+    const want = 0.4 * distanceSend(brightness / 10)
     expect(audio.gains.some((g) => Math.abs(g - want) < 1e-9)).toBe(true)
   })
 })
@@ -696,7 +711,7 @@ describe('a throttled tick', () => {
     audio.advance(60) // a minute of throttling, context still running
     vi.advanceTimersByTime(1000) // the tick that arrives late
     const scheduled = audio.started.length - before
-    // one lookahead's worth (~1.2s at ~10/s), not a minute's worth (~600)
+    // one lookahead's worth (~3s at ~10/s), not a minute's worth (~600)
     expect(scheduled).toBeLessThan(60)
     expect(scheduled).toBeGreaterThan(0) // still running, just not catching up
   })
@@ -756,5 +771,96 @@ describe('the ebb', () => {
       expect(l).toBeLessThanOrEqual(prev)
       prev = l
     }
+  })
+})
+
+describe('near and far', () => {
+  it('moves a sound without changing how loud the night is', () => {
+    let sum = 0
+    const n = 200000
+    for (let i = 0; i < n; i++) sum += placeAt(randomDistance()).gain ** 2
+    expect(sum / n).toBeCloseTo(1, 1)
+  })
+
+  it('farther is quieter and duller, under a room that stays as loud', () => {
+    let last = placeAt(0)
+    for (let d = 0.1; d <= 1; d += 0.1) {
+      const p = placeAt(d)
+      expect(p.gain).toBeLessThan(last.gain)
+      expect(p.air).toBeLessThan(last.air)
+      expect(p.gain * p.send).toBeCloseTo(1, 9)
+      last = p
+    }
+  })
+
+  it('nothing lands so close that it startles', () => {
+    expect(20 * Math.log10(placeAt(0).gain)).toBeLessThan(6)
+  })
+})
+
+describe.each(Object.keys(DROP_FIELDS))('the %s drop field', (kind) => {
+  const rate = 16000
+  const field = dropField(rate, DROP_FIELDS[kind])
+  const [l, r] = field
+
+  it('is level-matched and wide', () => {
+    let e = 0
+    let lr = 0
+    for (let i = 0; i < l.length; i++) { e += l[i] ** 2 + r[i] ** 2; lr += l[i] * r[i] }
+    expect(e / (2 * l.length)).toBeCloseTo(1, 3)
+    expect((2 * lr) / e).toBeLessThan(0.8)
+  })
+
+  // Steady noise has a kurtosis of 3. This is the difference between hearing
+  // drops and hearing hiss, and it is why the field exists.
+  it('is made of drops, not hiss', () => {
+    let m2 = 0
+    let m4 = 0
+    for (const x of l) { m2 += x * x; m4 += x ** 4 }
+    expect((m4 / l.length) / (m2 / l.length) ** 2).toBeGreaterThan(5)
+  })
+
+  it('has no hole anywhere, the loop point included', () => {
+    const w = rate / 2
+    const all = []
+    for (let i = 0; i + w <= l.length; i += w) {
+      let e = 0
+      for (let k = i; k < i + w; k++) e += l[k] ** 2 + r[k] ** 2
+      all.push(e / w / 2)
+    }
+    expect(Math.min(...all)).toBeGreaterThan(0.1)
+  })
+})
+
+describe('the room', () => {
+  let sound = null
+  afterEach(() => {
+    sound?.stop(0)
+    sound = null
+    delete window.AudioContext
+  })
+
+  // A convolver fed a stereo pair keeps the sides apart: a chime on the left
+  // echoed only on the left. Mono in, two tails out, is what surrounds you.
+  it('takes one mono input, whatever side a sound came from', async () => {
+    const audio = stubAudio()
+    sound = createNightSoundscape()
+    await sound.start({ totalSec: 900, mix: { ...DEFAULT_MIX, rain: 6 } })
+    expect(audio.convolvers).toHaveLength(1)
+    const bus = audio.gainNodes.find((g) => g.to === audio.convolvers[0])
+    expect(bus.channelCount).toBe(1)
+    expect(bus.channelCountMode).toBe('explicit')
+  })
+})
+
+describe('stereo off', () => {
+  it('sums the drop field to the centre too', async () => {
+    const audio = stubAudio()
+    const sound = createNightSoundscape()
+    await sound.start({ totalSec: 900, mix: { volume: 8, brightness: 8, motion: 5, pace: 5, rain: 6 }, stereo: false })
+    // the room's input, and the field
+    expect(audio.gainNodes.filter((g) => g.channelCount === 1)).toHaveLength(2)
+    sound.stop(0)
+    delete window.AudioContext
   })
 })

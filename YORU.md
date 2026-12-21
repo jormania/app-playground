@@ -167,7 +167,7 @@ as far away rather than overhead. Every blend also has to keep a floor under it
 Steady-state levels sit within a 4.8 dB spread, so moving between them in the
 preview doesn't lurch.
 
-### The four rules that keep it from sounding synthetic
+### The five rules that keep it from sounding synthetic
 
 Filters and levels decide what a layer *is*; these decide whether the ear files
 it under "outside" or under "a machine". They are stated at the top of
@@ -207,8 +207,45 @@ it under "outside" or under "a machine". They are stated at the top of
    in a landscape, and coupling it is what would tip the whole mix into
    breathing as a single organism.
 
+5. **Nothing sits at one distance.** See the depth release, next.
+
 Missing browser support for `ConstantSourceNode` or `ConvolverNode` costs the
 drift or the room, never the night's sound — both degrade, neither throws.
+
+### The depth release (2026-12-21)
+
+The layers were good and the space around them was flat. Five changes, each found by
+rendering the engine offline and measuring it, not by ear:
+
+1. **The room surrounds you.** A `ConvolverNode` given a stereo input runs left through
+   the left tail and right through the right, so a chime on the left echoed only on the
+   left: the other side measured exactly zero. The send bus is now mono in, two
+   independent tails out, and events are sent from *before* their panner.
+2. **Near and far** (`placeAt`). Every droplet, bubble and rustle had the same send, so
+   all of them landed on one ring around the head. Each now has a distance: farther is
+   quieter and duller, while the room stays as loud, because a diffuse field doesn't care
+   where the drop fell. Average power is unchanged, asserted. The furin hangs in one place
+   for the night; it used to move on every strike.
+3. **Drop fields** (`dropField`). At Rain 6 the scheduler places under two drops a second,
+   and between them was steady hiss (kurtosis 2.8, where plain noise is 3). About a hundred
+   and twenty distant drops a second are now drawn into a seamless stereo loop, played at
+   two speeds that never line up again; kurtosis is 5.4 at the same loudness. Stream has
+   one too. Drops there take 5 ms to rise: at 1.5 ms the field was all ticks.
+4. **One scale for the sliders** (`LAYER_TRIM_DB`). At the same number Stream sat 10 dB
+   under Rain and Wind, and Drone 12; "mountain brook" lost under 1 dB when the brook was
+   taken out. Stream is up 10 dB and Drone 6. `MIX_VERSION` 3 **converts** older mixes
+   (`rescaleV2`), yours and a night in progress included, to the numbers that sound as they
+   did, which is why a slider can read 2.6. The built-in Stream blends keep their numbers,
+   so there the brook now leads; every other built-in blend is within 1 dB of what it was.
+5. **The night no longer runs on the page's timers** (`nightClock.js`). Chrome spares a
+   hidden page's timers while it is audible, but its threshold is about −72 dBFS, so the
+   last minutes of the ebb, or a very low Volume, count as silence. Timers then drop to one
+   a minute and the drops stop. Checked in desktop Chrome with a hidden, silent tab: in 165 s
+   the page's own timer ran 3 times and the worker's 330. Waves, rustles and chimes are
+   also placed 75 s ahead, and the drop fields need no timers at all.
+
+**Not checked:** a phone. Android can also freeze a hidden page outright, which stops
+workers too; Media Session is what guards against that.
 
 The two noise beds are generated **once per sample rate and shared across
 contexts** (`sharedNoise`). Settings rebuilds the entire soundscape on every
@@ -239,17 +276,19 @@ forest blend carried two wind beds with the rustles buried under both.
 
 If a layer needs nudging, these are the numbers — all in
 [`soundscape.js`](src/yoru/lib/soundscape.js), all per-layer, none of them
-touching the mixer's meaning (so **don't** bump `MIX_VERSION` for a retune —
-that would wipe saved custom mixes):
+touching the mixer's meaning (so **don't** bump `MIX_VERSION` for a retune). The
+exception is `LAYER_TRIM_DB`, which needs a conversion step like `rescaleV2`:
 
 | To change | Touch |
 |---|---|
 | how wet the room is | `wet.gain.value` in `buildRoomUnsafe` (0.75), then a layer's own `sendToRoom` amount |
 | how big the room is | `reverbImpulse(..., 2.0)` — unit-energy, so length costs no loudness |
-| rain: downpour vs. droplets | wash `base = 0.055 * level` against droplet `v = (0.045 + …)` |
+| rain: hiss, patter, single drops | `RAIN_WASH`, `RAIN_FIELD`, and droplet `v = (0.045 + …)` |
+| how far away far is | `NEAR_FAR` (0.65) |
+| patter: density, pitch, softness | `DROP_FIELDS` and `rise` in `dropField` |
 | rain: harshness | the wash's low-pass (4500) |
 | droplets more distinct | droplet `bp.Q` (1.4) and the `nextAt` interval |
-| stream: hiss vs. babble | wash `g.gain` (0.036) and `bp.frequency` (1250) against bubble `v` |
+| stream: hiss vs. babble | wash `g.gain` (0.026), `STREAM_FIELD`, and `bp.frequency` (1250) against bubble `v` |
 | forest weight | `buildWind(white, level * 0.34, 940, …)` inside `buildLeaves` |
 | wind pressure | `0.27 * p.wind` at the call site, and the gust depth `level * 0.36 * motion` |
 | gusts too squally | the `gust` clamp in `buildLeaves` (`1 + 0.5 * w`, capped 1.55) |
@@ -493,7 +532,8 @@ jumps to wherever the backlog ended, heard as a sharp drop in volume — and a
 past-dated thunder roll fires all its crests together, which is a startle rather
 than a roll.
 
-`catchUp()` skips the backlog rather than playing it, on all five event layers;
+Since the depth release the timers come from a worker, so this should be rare; the guard
+stays for the fallback and for a page that was frozen. `catchUp()` skips the backlog rather than playing it, on all five event layers;
 Waves additionally puts its envelope back to the trough, since the backlog it
 just skipped owned that param's timeline. The drifts had this guard from the
 start (`advanceDrift`); the event layers never did.
