@@ -5,6 +5,7 @@ import type {
 import { inLanguage } from '../domain/types'
 import { creditLine, fold, newId, sameWork } from '../domain/identity'
 import { bakedDefinition, termMark } from '../domain/glossary'
+import { pathKey } from '../domain/openPaths'
 import { forgetPlaceBefore, setAside, takeBack } from '../app/place'
 import { AlreadyKept, ConcertRefused, PREPARE_DAYS, goingKey, whenWords, type Going } from '../domain/going'
 import { stillWaiting } from '../domain/leftovers'
@@ -975,6 +976,12 @@ export class Journey {
       const o = await this.repo.options.get(id)
       if (o && o.status === 'offered') await this.repo.options.put({ ...o, status: 'open' })
     }
+    // The same direction offered again in other weeks and left open there is taken with it (21 December 2026),
+    // so no copy of it comes back as a path to take.
+    const key = pathKey(option.title)
+    for (const o of await this.repo.options.all()) {
+      if (o.id !== option.id && o.status === 'open' && pathKey(o.title) === key) await this.repo.options.put({ ...o, status: 'taken-later', takenInWeek: week.weekKey })
+    }
     // Read once more for the write itself: a mood set during the writes above stays.
     await this.updateWeek(week.weekKey, (latest = current) => ({ ...latest, setAsideProgrammeIds, chosenOptionId: option.id, chosenAt: now, programmeId: programme.id }))
     return programme
@@ -1730,7 +1737,7 @@ export class Journey {
   }
 
   /** A second interpretation of an item's work, set beside the one in the programme. */
-  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; replace?: boolean; replaceOf?: string } = {}): Promise<Comparison> {
+  compare(programmeId: string, itemId: string, opts: { mustBeOnSpotify?: boolean; replace?: boolean; replaceOf?: string; fresh?: boolean } = {}): Promise<Comparison> {
     const id = `cmp:${programmeId}:${itemId}`
     return this.once(id, async () => {
       const cached = await this.repo.comparisons.get(id)
@@ -1740,7 +1747,10 @@ export class Journey {
       // up, by a fresh list (the ones tried are "already heard"), up to MAX_STAND_INS in all: settle for a
       // recording that plays rather than show one that doesn't (28 November 2026, ranked 10 December 2026).
       // With replaceOf, only while the stand-in is still the one the caller saw lost: one chosen since is never replaced unseen.
-      const replacing = Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS && (!opts.replaceOf || cached.perspectives[1]?.recordingId === opts.replaceOf))
+      // Asked again by the listener once every stand-in missed (21 December 2026): a fresh list, with every one
+      // tried ruled out, and the count begun again, whatever the cap had reached.
+      const fresh = Boolean(opts.fresh && opts.mustBeOnSpotify && cached?.standIn)
+      const replacing = fresh || Boolean(opts.replace && cached?.standIn && (cached.standInTries ?? 1) < MAX_STAND_INS && (!opts.replaceOf || cached.perspectives[1]?.recordingId === opts.replaceOf))
       if (cached && !replacing && (!opts.mustBeOnSpotify || cached.standIn)) return cached
       const generation = this.repo.generation
       const p = await this.repo.programmes.require(programmeId)
@@ -1748,7 +1758,7 @@ export class Journey {
       if (!item) throw new Error('No such item.')
       // The stand-in Spotify lacked, kept so that no later list offers it again.
       const tried = replacing && cached?.perspectives[1] ? [...(cached.standInTried ?? []), cached.perspectives[1].proposed] : cached?.standInTried
-      const next = replacing ? cached?.standInQueue?.[0] : undefined
+      const next = replacing && !fresh ? cached?.standInQueue?.[0] : undefined
       if (replacing && cached && next) {
         const { framing, ...performers } = next
         const ingest = await new Ingest(this.repo).load()
@@ -1809,7 +1819,7 @@ export class Journey {
       const stored: Comparison = {
         ...cmp, id,
         ...(opts.mustBeOnSpotify ? {
-          standIn: true, ...(res.framing ? { standInNote: res.framing } : {}), ...(replacing ? { standInTries: (cached?.standInTries ?? 1) + 1 } : {}),
+          standIn: true, ...(res.framing ? { standInNote: res.framing } : {}), ...(fresh ? { standInTries: 1 } : replacing ? { standInTries: (cached?.standInTries ?? 1) + 1 } : {}),
           ...(res.alternatives?.length ? { standInQueue: res.alternatives } : {}), ...(tried?.length ? { standInTried: tried } : {}),
         } : {}),
       }

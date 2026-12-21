@@ -33,6 +33,7 @@ import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf, madeWords, webUrl } from '../components/common'
 import { SittingCard } from '../components/SittingCard'
 import { OpenPaths } from '../components/OpenPaths'
+import { openPathsOf } from '../domain/openPaths'
 import { Twisty } from '../components/Twisty'
 import { ChoiceChips, ChoiceGroup, ConfirmModal, HintedAction } from '../../ds'
 import { archiveNotebook } from '../notion/mirror'
@@ -119,9 +120,8 @@ async function loadBundle(repo: Repo, id: string): Promise<Bundle> {
   const root = programme.extends ? allProgrammes.find((x) => x.id === programme.extends) : undefined
   const extensions = allProgrammes.filter((x) => x.extends === rootId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   // The same paths, in the same order, as This week lists them.
-  const openPaths = (await repo.options.all())
-    .filter((o) => o.status === 'open' && o.weekKey < programme.weekKey)
-    .sort((a, b) => b.weekKey.localeCompare(a.weekKey))
+  const weekOptions = week ? await repo.options.many([...week.optionIds, ...(week.earlierOptionIds ?? []), ...(week.chosenOptionId ? [week.chosenOptionId] : [])]) : []
+  const openPaths = openPathsOf(await repo.options.all(), programme.weekKey, [programme.title, ...(theme ? [theme.title] : []), ...weekOptions.map((o) => o.title)])
   return {
     programme, theme, exploration, week, otherOptions, comparisons, standIns: standInsOf(comparisons), recordings, works, events, feedback,
     firstExploration: explorations.sort((a, b) => a.weekKey.localeCompare(b.weekKey))[0],
@@ -795,7 +795,7 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
         listenAlong={standInShown && standIn?.perspectives[1] ? undefined : listenAlong}
       />
       {(comparing || lookingNow) && missing && <Waiting inline>Finding a recording of this work that Spotify has…</Waiting>}
-      {standInShown && standIn && <StandInView c={standIn} b={b} listenAlong={listenAlong} />}
+      {standInShown && standIn && <StandInView c={standIn} b={b} itemId={item.id} listenAlong={listenAlong} />}
       {/* Read once: open the first time, then one line that still says who and why. */}
       {/* About the curator's recording: while a stand-in plays in its place, the stand-in's own framing speaks instead. */}
       {item.whyThisRecording && !standInShown && (
@@ -1025,18 +1025,38 @@ function AlsoThisWeek({ extensions, members, current, isCurrent, timeZone }: { e
  * curator's original choice stays above it, as written; this is the one to
  * press play on, chosen from Spotify's own list of recordings of the work.
  */
-function StandInView({ c, b, listenAlong }: { c: Comparison; b: Bundle; listenAlong?: { href: string; playable: boolean } }) {
-  const { journey, bump, say } = useServices()
+function StandInView({ c, b, itemId, listenAlong }: { c: Comparison; b: Bundle; itemId: string; listenAlong?: { href: string; playable: boolean } }) {
+  const { journey, bump, say, repo, spotify, curatorReady } = useServices()
+  const [asking, setAsking] = useState(false)
   const pv = c.perspectives[1]
   if (!pv) return null
+  const rec = b.recordings.get(pv.recordingId)
+  // Every stand-in missed: the curator is asked afresh, with each one tried ruled out (21 December 2026),
+  // and the new list is looked up on Spotify as the first one was.
+  async function askAgain() {
+    setAsking(true)
+    try {
+      await journey.compare(b.programme.id, itemId, { mustBeOnSpotify: true, fresh: true })
+      bump()
+      await standInPass(repo, spotify, journey, b.programme.id, bump)
+    } catch (e) {
+      say(messageOf(e), 'danger')
+    } finally {
+      setAsking(false)
+      bump()
+    }
+  }
+  const missed = rec?.verification === 'not-found'  && curatorReady && spotify.connected
   return (
     <div className={`${s.block} ${s.standInBlock}`}>
       <RecordingBlock
         label="On Spotify instead"
         proposed={pv.proposed}
-        recording={b.recordings.get(pv.recordingId)}
+        recording={rec}
         character={pv.character}
         listenAlong={listenAlong}
+        notFound={{ note: asking ? 'The curator is choosing again…' : 'Spotify doesn’t carry this one either.', ask: 'Ask the curator again' }}
+        onFindAlternative={missed && !asking ? () => void askAgain() : undefined}
         onOpened={(how) => { void journey.markListening({ recordingId: pv.recordingId, workId: c.workId }, how, b.programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }}
       />
       {/* Its line, about this recording alone. An older stand-in's framing compared it with the curator's,
