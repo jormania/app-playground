@@ -709,6 +709,9 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
               </p>
             </div>
             <button
+              type="button"
+              className="wiw-key"
+              aria-pressed={excludeTripSpend}
               onClick={() => setExcludeTripSpend(v => !v)}
               title={excludeTripSpend ? 'Trip spend is excluded — click to include it' : 'Click to exclude trip-linked transactions from budgets'}
               style={{

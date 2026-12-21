@@ -1758,3 +1758,23 @@ looked different on every device and beside the redrawn Nora.
   picture, so they carry no emoji. Marks such as ✓ and ✂ stay text.
 - "Use Lucide Icons" still swaps category and account icons for line glyphs. The
   empty states' float hook is unchanged and animates the drawing.
+
+## Depth (2026-12-21)
+
+Lexi5's rule, on every screen: light comes from above. What you type into is a
+**well** (shaded along the top), what you press is a **key** (lit top edge, darker
+side, goes down under the finger), what carries content is a **slab**. All of it is
+the "Depth" section at the end of `index.css`.
+
+- The classes `wiw-depth` and `wiw-press` go on `<html>`, set by `App.jsx`: dialogs
+  are portalled to `<body>`, out of reach of the `flair-*` classes on the app's div.
+- Settings → "3D Depth" (`flairDepth`, on by default) turns it off and leaves the flat
+  look; "Tactile Press States" governs only the movement.
+- Shared components are matched by role or `data-variant` (added to the `src/ds` Button
+  for this), never by hashed class name. Hand-built controls opt in with `.wiw-well`,
+  `.wiw-key` (`.wiw-key-on` when chosen) or `.wiw-slab`: use these in new screens.
+- Shadows only, no sizes: the Add and Subscription forms are measured to fit a phone
+  without a scrollbar.
+- Found on the way: the phone rule for `[class*="-container"]` also matched
+  `.nav-brand-container` and had been clipping the Add button out of the header.
+  Below 440px the logo now gives way to it.

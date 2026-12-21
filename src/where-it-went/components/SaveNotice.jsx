@@ -73,6 +73,7 @@ export default function SaveNotice({ notice, categories = [], accounts = [], tri
         // watching this corner of the screen would otherwise never get it.
         role="status"
         aria-live="polite"
+        className="wiw-slab"
         style={{
           position: 'fixed',
           left: '50%',
@@ -107,6 +108,7 @@ export default function SaveNotice({ notice, categories = [], accounts = [], tri
         {id && onChange && (
           <button
             type="button"
+            className="wiw-key"
             onClick={() => onChange(id)}
             style={{ flexShrink: 0, padding: '6px 12px', border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-ink)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 'var(--text-sm)' }}
           >

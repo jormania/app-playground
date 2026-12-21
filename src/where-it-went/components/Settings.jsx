@@ -122,6 +122,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
     upcoming: baseFeatures.upcoming ?? true,
     quickTemplates: baseFeatures.quickTemplates ?? false,
     flairMaster: baseFeatures.flairMaster ?? true,
+    flairDepth: baseFeatures.flairDepth ?? true,
     flairTactile: baseFeatures.flairTactile ?? true,
     flairPulse: baseFeatures.flairPulse ?? true,
     flairEmpty: baseFeatures.flairEmpty ?? true,
@@ -314,6 +315,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
           </p>
         </div>
         <button
+          className="wiw-key"
           onClick={() => handleThemeToggle(theme === 'dark' ? 'light' : 'dark')}
           style={{
             background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
@@ -433,6 +435,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
               const next = {
                 ...features,
                 flairMaster: on,
+                flairDepth: on,
                 flairTactile: on,
                 flairPulse: on,
                 flairEmpty: on,
@@ -457,8 +460,15 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
             onChange={e => handleFeatureToggle('flairLucideIcons', e.target.checked)}
           />
           <SettingsToggle
+            label="3D Depth"
+            hint="Buttons stand up as keys, fields are set into the page, and cards sit on it as slabs."
+            checked={features.flairDepth && features.flairMaster !== false}
+            disabled={features.flairMaster === false}
+            onChange={e => handleFeatureToggle('flairDepth', e.target.checked)}
+          />
+          <SettingsToggle
             label="Tactile Press States"
-            hint="Interactive elements physically scale down when pressed."
+            hint="Buttons go down when you press them."
             checked={features.flairTactile && features.flairMaster !== false}
             disabled={features.flairMaster === false}
             onChange={e => handleFeatureToggle('flairTactile', e.target.checked)}

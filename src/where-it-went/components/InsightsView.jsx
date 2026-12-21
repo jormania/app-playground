@@ -164,7 +164,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
               // for WCAG AA); token-colour-on-surface reliably clears that bar.
               const tone = alert.type === 'warning' ? 'var(--color-warning)' : 'var(--color-success)';
               return (
-                <div key={idx} style={{
+                <div key={idx} className="wiw-slab" style={{
                   display: 'flex', gap: 'var(--space-md)', alignItems: 'center', padding: 'var(--space-md)',
                   backgroundColor: `color-mix(in srgb, ${tone} 12%, var(--color-surface))`,
                   color: tone, border: `1px solid color-mix(in srgb, ${tone} 40%, transparent)`,

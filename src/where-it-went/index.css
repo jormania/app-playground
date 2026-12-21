@@ -178,6 +178,14 @@ select option {
   }
 }
 
+/* Logo, Add, four tabs, filter and period need about 430px. Below that the logo
+   gives way: it only repeats what the first tab does. */
+@media (max-width: 440px) {
+  .nav-logo {
+    display: none;
+  }
+}
+
 @media (max-width: 650px) {
   .mobile-nav-header {
     padding-left: var(--space-xs) !important;
@@ -192,6 +200,11 @@ select option {
   }
   .nav-add-text {
     display: none;
+  }
+  /* The rule above used to match .nav-brand-container too, which clipped the
+     Add button (and half the logo) out of the header on every phone. */
+  .nav-logo {
+    margin-right: 0 !important;
   }
   .nav-tab-text {
     display: none;
@@ -209,7 +222,7 @@ select option {
   .trend-chart-container {
     height: 250px !important;
   }
-  .insights-view, .dashboard-container, [class*="-view"], [class*="-container"] {
+  .insights-view, .dashboard-container, [class*="-view"], [class*="-container"]:not(.nav-brand-container) {
     padding-left: var(--space-md) !important;
     padding-right: var(--space-md) !important;
     box-sizing: border-box !important;
@@ -911,7 +924,8 @@ select option {
 /* Budget Widget Redesign */
 .budget-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, …): "Entertainment" otherwise widens its column off the card. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
 }
 @media (min-width: 600px) {
@@ -943,6 +957,12 @@ select option {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+/* Two cards abreast on a narrow phone: the long names need the room. */
+@media (max-width: 400px) {
+  .budget-grid { gap: var(--space-xs); }
+  .budget-mini-card { padding: 10px; }
+  .budget-mini-card > div > div:first-child > span { font-size: 0.8rem; }
 }
 @media (hover: hover) {
   .budget-mini-card:hover {
@@ -986,4 +1006,163 @@ select option {
     bottom: 24px; /* desktop: nav is a sidebar, so bottom is free */
     right: 24px;
   }
+}
+
+
+/* ==========================================================================
+   Depth (2026-12-21; "3D Depth" in Settings, on unless switched off)
+   ==========================================================================
+   One idea on every screen, taken from Lexi5's tiles: light comes from above,
+   so the shading says what a thing is for.
+
+     well  you type into it, or it holds a choice: shaded along the top
+     key   you press it: a lit top edge, a darker side below, a cast shadow,
+           and it goes down under your finger
+     slab  it carries content: the same side and shadow, but it doesn't move
+
+   The classes sit on <html> (App.jsx) because dialogs are portalled to <body>.
+   Shared components are reached by what they are (role, data-variant), never by
+   their hashed class names; anything hand-built opts in with .wiw-well,
+   .wiw-key (.wiw-key-on when chosen) or .wiw-slab. Shadows only: nothing here
+   changes a size, so the forms measured to fit a phone still fit. */
+:root {
+  --wiw-lip: rgba(255, 255, 255, 0.75);
+  --wiw-side: #c3b798;
+  --wiw-cast: rgba(74, 58, 20, 0.2);
+  --wiw-shade: rgba(74, 58, 20, 0.2);
+  --wiw-well: #fbf3de;
+  --wiw-key: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%);
+}
+:root[data-theme="dark"] {
+  --wiw-lip: rgba(255, 255, 255, 0.09);
+  --wiw-side: #0c0d14;
+  --wiw-cast: rgba(0, 0, 0, 0.5);
+  --wiw-shade: rgba(0, 0, 0, 0.45);
+  --wiw-well: #1c1e2c;
+  --wiw-key: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%);
+}
+
+/* Wells */
+.wiw-depth :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):not(:focus-visible) {
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 1px 0 var(--wiw-lip) !important;
+}
+.wiw-depth :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea) {
+  background-color: var(--wiw-well) !important;
+}
+.wiw-depth :is(.wiw-well, [role="radiogroup"]) {
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 1px 0 var(--wiw-lip) !important;
+}
+.wiw-depth :is(.wiw-well, .smart-text-entry) {
+  background-color: var(--wiw-well) !important;
+}
+/* An input inside a well is part of it, not a second hole. */
+.wiw-depth .wiw-well input:not([type="checkbox"], [type="radio"], [type="range"]) {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+.wiw-depth .wiw-well:focus-within:has(input:focus-visible) {
+  border-color: var(--color-accent) !important;
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 0 0 3px var(--color-ring) !important;
+}
+
+/* Keys. --side is the colour of the edge under the key. */
+.wiw-depth :is(
+  [data-variant="primary"], [data-variant="secondary"], [data-variant="outline"], [data-variant="danger"],
+  select, .wiw-key, .action-pill-btn, .settings-row,
+  .nav-filter-btn, .nav-period-btn, [role="radio"][aria-checked="true"]
+) {
+  --side: var(--wiw-side);
+  --glaze: var(--wiw-key);
+  background-image: var(--glaze) !important;
+  box-shadow: inset 0 1px 0 var(--lip, var(--wiw-lip)), 0 2px 0 var(--side), 0 4px 7px var(--wiw-cast) !important;
+}
+.wiw-depth :is([data-variant="primary"], [role="radio"][aria-checked="true"], .wiw-key-on) {
+  --side: color-mix(in srgb, var(--color-accent) 62%, black);
+  --glaze: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
+  --lip: rgba(255, 255, 255, 0.35);
+}
+.wiw-depth [data-variant="danger"] {
+  --side: color-mix(in srgb, var(--color-danger) 62%, black);
+  --glaze: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%);
+  --lip: rgba(255, 255, 255, 0.3);
+}
+/* See-through fills would show the shadow's colour through the key. */
+.wiw-depth [data-variant="secondary"] {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface));
+}
+.wiw-depth .action-pill-btn:not(.danger) {
+  background-color: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+}
+.wiw-depth .action-pill-btn.danger {
+  background-color: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+}
+/* A key that is switched on, but keeps its own colours, stays down. */
+.wiw-depth .wiw-key[aria-pressed="true"]:not(.wiw-key-on) {
+  background-image: none !important;
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 1px 0 var(--wiw-lip) !important;
+}
+.wiw-depth :is(button, select):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Pressing. !important because .flair-tactile, which shrinks what you press,
+   has it; anything that isn't a key still shrinks. */
+.wiw-depth.wiw-press :is(
+  [data-variant="primary"], [data-variant="secondary"], [data-variant="outline"], [data-variant="danger"],
+  .wiw-key, .action-pill-btn, .settings-row, .nav-filter-btn, .nav-period-btn
+):active:not(:disabled) {
+  transform: translateY(2px) !important;
+  box-shadow: inset 0 1px 0 var(--lip, var(--wiw-lip)), 0 0 0 var(--side), 0 1px 2px var(--wiw-cast) !important;
+  transition-duration: 0.05s !important;
+}
+
+/* The tab you are on is a key held down. */
+.wiw-depth .nav-tab-btn.active {
+  background: var(--wiw-well);
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 1px 0 var(--wiw-lip);
+}
+
+/* Slabs */
+.wiw-depth :is(.card-container, .budget-hero-card, .wiw-slab, .action-toast) {
+  box-shadow: inset 0 1px 0 var(--wiw-lip), 0 3px 0 var(--wiw-side), 0 14px 14px -8px var(--wiw-cast) !important;
+}
+.wiw-depth :is(.kpi-card, .budget-mini-card) {
+  box-shadow: inset 0 1px 0 var(--wiw-lip), 0 2px 0 var(--wiw-side), 0 4px 6px var(--wiw-cast) !important;
+}
+.wiw-depth [role="dialog"] {
+  box-shadow: inset 0 1px 0 var(--wiw-lip), 0 4px 0 var(--wiw-side), 0 24px 48px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Bars and switches: a groove, with something solid in it. */
+.wiw-depth :is(.budget-bar-wrapper, .budget-bar-wrapper-large) {
+  box-shadow: inset 0 1px 3px var(--wiw-shade), 0 1px 0 var(--wiw-lip);
+}
+.wiw-depth :is(.budget-bar-wrapper, .budget-bar-wrapper-large) > div {
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+.wiw-depth label > input[type="checkbox"] + span:empty {
+  box-shadow: inset 0 2px 4px var(--wiw-shade), 0 1px 0 var(--wiw-lip);
+}
+.wiw-depth label > input[type="checkbox"] + span:empty::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Room for the side and shadow where a scrolling box would clip them. */
+.wiw-depth [role="dialog"] form { padding-bottom: 6px; }
+.wiw-depth :is(.quick-tx-container, .tx-bottom-bar-actions) { padding-bottom: 7px; }
+
+/* The button's line-height of 1 cropped the g in "Housing". */
+[data-variant] > span[style*="ellipsis"],
+[data-variant] > span span[style*="ellipsis"] { line-height: 1.4; }
+
+/* The picture of what you just picked turns over into place, as Lexi5's tiles
+   do. It is keyed by the choice, so it plays once per change. */
+.wiw-turn { display: inline-flex; }
+@media (prefers-reduced-motion: no-preference) {
+  .wiw-depth .wiw-turn { animation: wiwTurn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+}
+@keyframes wiwTurn {
+  from { transform: perspective(160px) rotateX(-100deg); }
 }

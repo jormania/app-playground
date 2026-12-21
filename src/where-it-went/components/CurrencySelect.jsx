@@ -43,6 +43,7 @@ export function CurrencySelect({ id, value, onChange, currencies, style, disable
             <button
               key={code}
               type="button"
+              className={code === value ? 'wiw-key wiw-key-on' : 'wiw-key'}
               onClick={() => {
                 onChange({ target: { value: code } });
                 setOpen(false);
@@ -56,6 +57,7 @@ export function CurrencySelect({ id, value, onChange, currencies, style, disable
                 backgroundColor: code === value ? 'var(--color-accent)' : 'var(--color-surface)',
                 color: code === value ? 'var(--color-on-accent)' : 'var(--color-ink)',
                 cursor: 'pointer',
+                fontFamily: 'inherit',
                 textAlign: 'left'
               }}
             >

@@ -225,7 +225,7 @@ export default function SubscriptionEditorModal({ isOpen, onClose, sub, data, on
           <label htmlFor={amountId} style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>
             Amount <span style={{ color: 'var(--color-danger)' }}>*</span>
           </label>
-          <div style={{
+          <div className="wiw-well" style={{
             display: 'flex', alignItems: 'stretch', minWidth: 0, height: '44px',
             border: '1px solid var(--color-border-2)', borderRadius: 'var(--radius-md)',
             backgroundColor: 'var(--color-surface)', overflow: 'hidden', boxSizing: 'border-box'
@@ -299,12 +299,12 @@ export default function SubscriptionEditorModal({ isOpen, onClose, sub, data, on
             (~650-700px tall). But neither SegmentedControl compresses (fixed
             options, nowrap text), so forcing a strict 2-up grid clipped
             "Income" and "Yearly" mid-word on a real phone, where the dialog
-            itself is only ~295px of content wide — nowhere near the ~170px
+            itself is only ~295px of content wide — nowhere near the ~210px
             each control actually needs at `size="sm"`. `auto-fit` with a
-            minmax matched to that real minimum falls back to one column per
-            row (the original, safe layout) below ~425px of dialog width, and
+            minmax matched to the wider one's real minimum (Weekly/Monthly/Yearly;
+            170px cut "Yearly" off at 412px) falls back to one column per row, and
             only pairs them once there's genuinely room. */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '6px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '6px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
             <label style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>Type</label>
             <SegmentedControl

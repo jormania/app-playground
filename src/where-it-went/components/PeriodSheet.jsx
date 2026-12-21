@@ -100,30 +100,30 @@ export default function PeriodSheet({ isOpen, onClose, period, onPeriodChange })
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', marginBottom: 'var(--space-xl)' }}>
         
         {/* Month Picker */}
-        <div style={{ 
+        <div className="wiw-well" style={{ 
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
           padding: 'var(--space-sm)', border: '1px solid var(--color-border)', 
           borderRadius: 'var(--radius-sm)', 
           backgroundColor: selectedPeriod === getMonthString(pickerDate) ? 'var(--color-surface-2)' : 'transparent'
         }}>
-          <button onClick={() => shiftMonth(-1)} style={{ background: 'none', border: 'none', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&lt;</button>
+          <button type="button" className="wiw-key" aria-label="Previous month" onClick={() => shiftMonth(-1)} style={{ background: 'var(--color-surface)', border: 'none', borderRadius: 'var(--radius-sm)', minWidth: '36px', minHeight: '32px', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&lt;</button>
           <span 
             style={{ fontWeight: 'var(--weight-medium)', cursor: 'pointer', flex: 1, textAlign: 'center' }}
             onClick={() => setSelectedPeriod(getMonthString(pickerDate))}
           >
             {pickerDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
           </span>
-          <button onClick={() => shiftMonth(1)} style={{ background: 'none', border: 'none', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&gt;</button>
+          <button type="button" className="wiw-key" aria-label="Next month" onClick={() => shiftMonth(1)} style={{ background: 'var(--color-surface)', border: 'none', borderRadius: 'var(--radius-sm)', minWidth: '36px', minHeight: '32px', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&gt;</button>
         </div>
 
         {/* Year Picker */}
-        <div style={{ 
+        <div className="wiw-well" style={{ 
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
           padding: 'var(--space-sm)', border: '1px solid var(--color-border)', 
           borderRadius: 'var(--radius-sm)',
           backgroundColor: selectedPeriod === pickerDate.getFullYear().toString() ? 'var(--color-surface-2)' : 'transparent'
         }}>
-          <button onClick={() => shiftYear(-1)} style={{ background: 'none', border: 'none', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&lt;</button>
+          <button type="button" className="wiw-key" aria-label="Previous year" onClick={() => shiftYear(-1)} style={{ background: 'var(--color-surface)', border: 'none', borderRadius: 'var(--radius-sm)', minWidth: '36px', minHeight: '32px', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&lt;</button>
           <div 
             style={{ display: 'flex', gap: '8px', alignItems: 'center', cursor: 'pointer', flex: 1, justifyContent: 'center' }}
             onClick={() => setSelectedPeriod(pickerDate.getFullYear().toString())}
@@ -131,7 +131,7 @@ export default function PeriodSheet({ isOpen, onClose, period, onPeriodChange })
             <Calendar size={16} />
             <span style={{ fontWeight: 'var(--weight-medium)' }}>{pickerDate.getFullYear()}</span>
           </div>
-          <button onClick={() => shiftYear(1)} style={{ background: 'none', border: 'none', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&gt;</button>
+          <button type="button" className="wiw-key" aria-label="Next year" onClick={() => shiftYear(1)} style={{ background: 'var(--color-surface)', border: 'none', borderRadius: 'var(--radius-sm)', minWidth: '36px', minHeight: '32px', color: 'var(--color-ink)', cursor: 'pointer', padding: '0 8px' }}>&gt;</button>
         </div>
       </div>
 

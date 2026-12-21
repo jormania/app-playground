@@ -382,7 +382,7 @@ export default function TransactionForm({ transactions = [], categories, account
           <label htmlFor={amountId} style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>
             Amount <span style={{ color: 'var(--color-danger)' }}>*</span>
           </label>
-          <div style={{
+          <div className="wiw-well" style={{
             display: 'flex', alignItems: 'stretch', minWidth: 0, height: '44px',
             border: '1px solid var(--color-border-2)', borderRadius: 'var(--radius-md)',
             backgroundColor: 'var(--color-surface)', overflow: 'hidden', boxSizing: 'border-box'

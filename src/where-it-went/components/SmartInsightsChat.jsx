@@ -89,6 +89,7 @@ export default function SmartInsightsChat({ transactions, categories, config }) 
     }}>
       <form
         onSubmit={handleSubmit}
+        className="wiw-well"
         style={{
           display: 'flex',
           alignItems: 'center',

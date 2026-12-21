@@ -514,6 +514,18 @@ export default function App() {
     (config?.features?.flairMaster !== false && config?.features?.flairTab !== false) ? 'flair-tab' : '',
     (config?.features?.mobileSwipe !== false) ? 'swipe-enabled' : ''
   ].filter(Boolean).join(' ');
+  // On <html> rather than the div below: dialogs are portalled to <body>, so a
+  // class on the app's own div never reaches the forms (index.css, "Depth").
+  const flairOn = config?.features?.flairMaster !== false;
+  const depth = flairOn && config?.features?.flairDepth !== false;
+  const press = depth && config?.features?.flairTactile !== false;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('wiw-depth', depth);
+    root.classList.toggle('wiw-press', press);
+    return () => root.classList.remove('wiw-depth', 'wiw-press');
+  }, [depth, press]);
+
   return (
     <FeaturesContext.Provider value={config?.features || {}}>
     <div className={flairClasses} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -527,6 +539,8 @@ export default function App() {
             Sample data — nothing here is yours, and nothing you change is saved to Notion.
           </span>
           <button
+            className="wiw-key"
+            className="wiw-key"
             style={{ padding: '4px 10px', fontSize: 'var(--text-xs)', background: 'var(--color-bg)', color: 'var(--color-ink)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontWeight: 'var(--weight-bold)', flex: 'none' }}
             onClick={() => (hasNotionConfig
               ? handleConfigSave({ ...config, demoMode: false })

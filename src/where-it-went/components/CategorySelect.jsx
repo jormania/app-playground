@@ -45,7 +45,7 @@ export function CategorySelect({ id, value, onChange, categories, label, require
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-          {selectedCat && <CategoryIcon category={selectedCat} style={{ marginRight: '8px' }} />}
+          {selectedCat && <span key={selectedCat.id} className="wiw-turn"><CategoryIcon category={selectedCat} style={{ marginRight: '8px' }} /></span>}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {selectedCat ? selectedCat.name : 'Select…'}
           </span>
@@ -55,7 +55,7 @@ export function CategorySelect({ id, value, onChange, categories, label, require
 
 
       <Modal open={open} onClose={() => setOpen(false)} title="Select Category">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '12px', maxHeight: '60vh', overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '12px', maxHeight: '60vh', overflowY: 'auto' }}>
           {categories.map(cat => (
             <Button
               key={cat.id}

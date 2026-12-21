@@ -46,7 +46,7 @@ export function AccountSelect({ id, value, onChange, accounts, label, required, 
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-          {selectedAcc && <AccountIcon account={selectedAcc} style={{ marginRight: '8px' }} />}
+          {selectedAcc && <span key={selectedAcc.id} className="wiw-turn"><AccountIcon account={selectedAcc} style={{ marginRight: '8px' }} /></span>}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {selectedAcc ? formatAccountLabel(selectedAcc) : 'Select…'}
           </span>
@@ -56,7 +56,7 @@ export function AccountSelect({ id, value, onChange, accounts, label, required, 
 
 
       <Modal open={open} onClose={() => setOpen(false)} title="Select Account">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '4px', padding: '12px', maxHeight: '60vh', overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '8px', padding: '12px', maxHeight: '60vh', overflowY: 'auto' }}>
           {accounts.map(acc => (
             <Button
               key={acc.id}

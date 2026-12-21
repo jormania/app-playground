@@ -116,7 +116,7 @@ export default function SplitTransactionModal({ isOpen, onClose, transaction, ca
     cursor: "pointer",
     transition: "all 0.18s",
     backgroundColor: active ? "var(--color-accent)" : "transparent",
-    color: active ? "#fff" : "var(--color-muted)",
+    color: active ? "var(--color-on-accent)" : "var(--color-muted)",
   });
 
   const chipStyle = (active) => ({
@@ -149,11 +149,11 @@ export default function SplitTransactionModal({ isOpen, onClose, transaction, ca
         </div>
 
         {/* Mode toggle */}
-        <div style={{ display: "flex", gap: "2px", backgroundColor: "var(--color-surface-2)", borderRadius: "var(--radius-sm)", padding: "3px", border: "1px solid var(--color-border)" }}>
-          <button type="button" style={toggleStyle(mode === "amount")} onClick={() => setMode("amount")}>
+        <div className="wiw-well" style={{ display: "flex", gap: "2px", backgroundColor: "var(--color-surface-2)", borderRadius: "var(--radius-sm)", padding: "3px", border: "1px solid var(--color-border)" }}>
+          <button type="button" className={mode === "amount" ? "wiw-key wiw-key-on" : undefined} aria-pressed={mode === "amount"} style={toggleStyle(mode === "amount")} onClick={() => setMode("amount")}>
             Amount (RON)
           </button>
-          <button type="button" style={toggleStyle(mode === "percent")} onClick={() => setMode("percent")}>
+          <button type="button" className={mode === "percent" ? "wiw-key wiw-key-on" : undefined} aria-pressed={mode === "percent"} style={toggleStyle(mode === "percent")} onClick={() => setMode("percent")}>
             Percentage %
           </button>
         </div>
@@ -179,6 +179,8 @@ export default function SplitTransactionModal({ isOpen, onClose, transaction, ca
                   <button
                     key={p}
                     type="button"
+                    className="wiw-key"
+                    aria-pressed={Number(splitPct) === p}
                     style={chipStyle(Number(splitPct) === p)}
                     onClick={() => setSplitPct(String(p))}
                   >

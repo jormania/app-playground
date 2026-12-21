@@ -239,7 +239,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
         marginBottom: 'var(--space-xl)',
         transition: 'border-color 0.2s, box-shadow 0.2s',
       }}
-      className="smart-text-entry"
+      className="smart-text-entry wiw-well"
     >
       {isParsing ? (
         <Loader2 size={20} color="var(--color-accent)" style={{ marginRight: '12px', flexShrink: 0, animation: 'spin 1s linear infinite' }} />
@@ -314,7 +314,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
       )}
 
       {detectedSubscription && (
-        <div style={{
+        <div className="wiw-slab" style={{
           position: 'absolute',
           top: '100%',
           left: 0,
@@ -345,6 +345,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
             </button>
             <button
               type="button"
+              className="wiw-key wiw-key-on"
               onClick={async () => {
                 if (onAddSubscription) {
                   await onAddSubscription({

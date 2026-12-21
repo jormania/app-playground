@@ -48,3 +48,36 @@ describe('App — Transfers toggle clears a stale Transfer filter', () => {
     expect(screen.queryByRole('radio', { name: 'Transfers' })).toBeNull();
   });
 });
+
+describe('App — 3D depth', () => {
+  const root = document.documentElement;
+  const start = (features) => {
+    localStorage.setItem('whereItWent_config', JSON.stringify({ demoMode: true, theme: 'light', features }));
+    localStorage.setItem('whereItWent_ui_state', JSON.stringify({ activeTab: 'settings', period: 'this_month', filterType: 'All', categoryFilter: 'All' }));
+    return render(<App />);
+  };
+
+  // On <html>, because dialogs are portalled out of the app's own div.
+  it('is on for a config saved before the setting existed, and leaves with the app', () => {
+    const { unmount } = start({ budgeting: true });
+    expect(root.classList.contains('wiw-depth')).toBe(true);
+    expect(root.classList.contains('wiw-press')).toBe(true);
+    unmount();
+    expect(root.classList.contains('wiw-depth')).toBe(false);
+  });
+
+  it('turns off from Settings', async () => {
+    start({ budgeting: true });
+    fireEvent.click(await screen.findByLabelText('3D Depth'));
+    await waitFor(() => expect(root.classList.contains('wiw-depth')).toBe(false));
+  });
+
+  it('keeps the depth but not the movement without Tactile, and neither without the master', () => {
+    start({ flairTactile: false });
+    expect(root.className).toContain('wiw-depth');
+    expect(root.className).not.toContain('wiw-press');
+    cleanup();
+    start({ flairMaster: false });
+    expect(root.className).not.toContain('wiw-depth');
+  });
+});
