@@ -7,13 +7,9 @@ import {
   moonArc,
   moonOnArc,
   twilight,
-  drawMoon,
   drawMoonArc,
-  drawSkyBackdrop,
   drawTwilight,
   extinction,
-  makeFuji,
-  drawFuji,
   makeMilkyWay,
   drawMilkyWay,
   meteorShower,
@@ -22,15 +18,27 @@ import {
   starColor,
   season,
 } from '../lib/sky'
+import {
+  HORIZON,
+  paintSky,
+  paintMilkyWay,
+  paintCloud,
+  paintCirrus,
+  makeFuji,
+  paintFuji,
+  paintMoon,
+  painted,
+  isPainted,
+} from '../lib/scenery'
 import styles from './NightSky.module.css'
 
 // The "Go dark" backdrop: a near-black sky with slowly drifting, realistically
 // coloured and sized GENERIC stars (no constellations), a wispy Milky Way band
 // — the sky's main "space filler," giving it weight even when the moon isn't
-// up — the real moon at tonight's true phase, place and tilt, Mount Fuji rising
-// from the lower centre, meteors that follow the real shower calendar, and
-// season-aware drifting elements — sakura (spring), fireflies (summer), momiji
-// (autumn), snow (winter). Deliberately very dim.
+// up — the real moon at tonight's true phase, place and tilt, Mount Fuji
+// lit by it, meteors that follow the real shower calendar, and season-aware drifting elements — sakura (spring), fireflies
+// (summer), momiji (autumn), snow (winter). Deliberately dim. What is textured
+// is painted once in scenery.js; this moves it.
 //
 // It also answers to touch, on one rule: THE SKY OPENS TOWARD YOU. Rest a
 // finger on it and the field swells and stirs under your hand; pinch and it
@@ -73,28 +81,67 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     if (!canvas) return undefined
     const ctx = canvas.getContext('2d')
     const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const which = season()
     let w = 0
     let h = 0
 
     let fuji = null
     let milkyWay = null
+    let galaxy = null
+    let backdrop = null // { key, canvas }
+    let mountain = null // { key, layer }, and the one it is fading from
+    let lastMountain = null
+    let mountainAt = 0
+    let face = null // the moon's, { key, canvas }
+    let cirrus = null
+    let mist = null
+    // Painting it all takes a second or two on a phone, just as Begin is also
+    // starting the sound. So it is done a piece at a time, one to a frame, behind
+    // the dark, and the sky fades up when it is whole.
+    let toPaint = []
+    // Fuji is the costliest thing here to paint, and it is miles off in haze:
+    // one and a half pixels to the point is as sharp as it should look.
+    const paintDpr = Math.min(1.5, dpr)
     let rect = canvas.getBoundingClientRect() // cached: pointermove must not re-measure
     const resize = () => {
+      if (w === canvas.clientWidth && h === canvas.clientHeight) return
       w = canvas.clientWidth
       h = canvas.clientHeight
       canvas.width = Math.floor(w * dpr)
       canvas.height = Math.floor(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       fuji = makeFuji(w, h)
-      milkyWay = makeMilkyWay(w, h)
+      milkyWay = painted(`milky way ${w}x${h}`, () => makeMilkyWay(w, h))
+      const size = `${w}x${h}`
+      toPaint = [
+        () => { cirrus = painted('cirrus', () => paintCirrus()) },
+        () => { mist = painted('mist', () => paintCloud(256, true)) },
+        () => { galaxy = painted(`galaxy ${size}`, () => paintMilkyWay(w, h, milkyWay.angle)) },
+      ]
+      backdrop = null
+      mountain = null
+      lastMountain = null
       rect = canvas.getBoundingClientRect()
     }
     resize()
     window.addEventListener('resize', resize)
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const which = season()
+    // Repaint only when the light has really moved: a handful of times an hour.
+    // The new mountain then fades in over the old, so it is never seen to change.
+    const MOUNTAIN_FADE = 6
+    let busy = false // this frame has already painted something big
+    const relight = (now, light) => {
+      const key = light.light < 0.03 ? 'dark' : `${Math.round(light.xFrac * 20)}|${Math.round((light.altitude ?? 25) / 5)}|${Math.round(light.light * 8)}`
+      if (mountain?.key === key) return
+      const id = `fuji ${w}x${h} ${which} ${key}`
+      if (!isPainted(id)) busy = true
+      const layer = painted(id, () => paintFuji(fuji, paintDpr, light, which))
+      lastMountain = mountain
+      mountain = { key, layer }
+      mountainAt = now
+    }
 
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     // ── Stars ────────────────────────────────────────────────────────────
     // A realistic population where size, brightness AND colour all follow one
     // magnitude, so each star stays physically coherent: bright ⇒ bigger and
@@ -106,15 +153,18 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     const NEUTRAL = 224 // the colourless grey that faint stars settle toward
     const makeStar = (opts = {}) => {
       const [cr, cg, cb] = starColor()
-      const mag = opts.mag ?? Math.random() ** 1.7 // 0..1, skewed faint
+      // 0..1 and steeply faint, as the sky is: for every star you'd notice there
+      // are dozens you only see as texture. (At ** 1.7 with a floor of 0.05 they
+      // came out all much the same dot.)
+      const mag = opts.mag ?? Math.random() ** 3
       const sat = opts.sat ?? Math.max(0, (mag - 0.55) / 0.45) ** 1.4
       const mix = (c) => Math.round(NEUTRAL + (c - NEUTRAL) * sat)
       return {
         x: opts.x ?? Math.random(),
         y: opts.y ?? Math.random(),
-        r: opts.r ?? 0.3 + mag * 1.5,
+        r: opts.r ?? 0.32 + mag * 0.85,
         color: `${mix(cr)},${mix(cg)},${mix(cb)}`,
-        base: opts.base ?? 0.05 + mag * 0.2,
+        base: opts.base ?? 0.09 + mag * 0.36,
         phase: Math.random() * Math.PI * 2,
         speed: opts.speed ?? 0.3 + Math.random() * 0.6,
         drift: opts.drift ?? 0.0018 + Math.random() * 0.0028,
@@ -122,27 +172,32 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
       }
     }
 
-    const stars = Array.from({ length: 160 }, () => makeStar())
+    // One sky a night: kept across a peek, so the stars you were looking at are
+    // the ones you come back to.
+    const stars = painted('stars', () => {
+      const stars = Array.from({ length: 280 }, () => makeStar({ y: Math.random() * HORIZON }))
 
-    // A few first-magnitude "anchor" stars: markedly brighter, fully coloured
-    // (bright enough for the eye to actually see the tint), each wrapped in a
-    // soft atmospheric halo. They give the gaze somewhere to land and rest —
-    // the settling stare that helps sleep — without adding clutter. Kept to the
-    // upper sky, off the very edges and clear of the Fuji band lower down.
-    stars.push(
-      ...Array.from({ length: 5 }, () =>
-        makeStar({
-          x: 0.12 + Math.random() * 0.76,
-          y: 0.05 + Math.random() * 0.45,
-          r: 1.5 + Math.random() * 0.8,
-          base: 0.45 + Math.random() * 0.27,
-          sat: 0.85 + Math.random() * 0.15, // clearly coloured, a hint of white
-          speed: 0.25 + Math.random() * 0.3, // slow, stately twinkle
-          drift: 0.0014 + Math.random() * 0.0012,
-          halo: 4 + Math.random() * 2.5,
-        }),
-      ),
-    )
+      // A few first-magnitude "anchor" stars: markedly brighter, fully coloured
+      // (bright enough for the eye to actually see the tint), each wrapped in a
+      // soft atmospheric halo. They give the gaze somewhere to land and rest —
+      // the settling stare that helps sleep — without adding clutter. Kept to the
+      // upper sky, off the very edges and clear of the Fuji band lower down.
+      stars.push(
+        ...Array.from({ length: 5 }, () =>
+          makeStar({
+            x: 0.12 + Math.random() * 0.76,
+            y: 0.05 + Math.random() * 0.45,
+            r: 0.95 + Math.random() * 0.4,
+            base: 0.45 + Math.random() * 0.27,
+            sat: 0.85 + Math.random() * 0.15, // clearly coloured, a hint of white
+            speed: 0.25 + Math.random() * 0.3, // slow, stately twinkle
+            drift: 0.0014 + Math.random() * 0.0012,
+            halo: 7 + Math.random() * 4,
+          }),
+        ),
+      )
+      return stars
+    })
 
     // ── Touch: how the sky answers ───────────────────────────────────────
     // One field, sampled by everything that hangs in the sky — the ordinary
@@ -335,12 +390,35 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     let lastSpawn = 0
     const SPAWN = { spring: 2600, autumn: 1700, winter: 360 }
     const MAX = { spring: 5, autumn: 8, winter: 48 }
+    // A maple leaf's five points and a cherry petal's notch, at size `s`.
+    const leafShape = (s) => {
+      const p = new Path2D()
+      const tips = [[-2.5, 0.72], [-1.95, 0.95], [-1.571, 1.12], [-1.19, 0.95], [-0.64, 0.72]]
+      p.moveTo(0, s * 0.55)
+      tips.forEach(([a, r], i) => {
+        p.lineTo(Math.cos(a) * s * r * 1.1, Math.sin(a) * s * r)
+        const b = i < 4 ? (a + tips[i + 1][0]) / 2 : 0
+        if (i < 4) p.lineTo(Math.cos(b) * s * 0.42, Math.sin(b) * s * 0.42)
+      })
+      p.closePath()
+      p.rect(-0.35, s * 0.3, 0.7, s * 0.6)
+      return p
+    }
+    const petalShape = (s) => {
+      const p = new Path2D()
+      p.moveTo(0, s)
+      p.bezierCurveTo(-s * 0.95, s * 0.2, -s * 0.62, -s * 0.85, -s * 0.16, -s * 0.92)
+      p.lineTo(0, -s * 0.68)
+      p.lineTo(s * 0.16, -s * 0.92)
+      p.bezierCurveTo(s * 0.62, -s * 0.85, s * 0.95, s * 0.2, 0, s)
+      return p
+    }
     const AUTUMN = ['#c65b3c', '#d98a3a', '#c7a03c']
 
     const spawnFalling = () => {
       const x = Math.random() * w
       if (which === 'winter') {
-        return { kind: 'snow', x, y: -10, vx: 0, vy: 18 + Math.random() * 22, size: 1.3 + Math.random() * 1.3, phase: Math.random() * Math.PI * 2, sway: 8 + Math.random() * 10, alpha: 0.3 + Math.random() * 0.35 }
+        return { kind: 'snow', x, y: -10, vx: 0, vy: 18 + Math.random() * 22, size: 0.6 + Math.random() ** 2 * 1.3, phase: Math.random() * Math.PI * 2, sway: 8 + Math.random() * 10, alpha: 0.3 + Math.random() * 0.35 }
       }
       if (which === 'autumn') {
         return { kind: 'leaf', x, y: -16, vx: -8 - Math.random() * 12, vy: 14 + Math.random() * 14, size: 5 + Math.random() * 4, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 2, color: AUTUMN[(Math.random() * AUTUMN.length) | 0], alpha: 0.2 + Math.random() * 0.16 }
@@ -352,15 +430,14 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     // Summer — a fixed population of blinking fireflies (hotaru) that hover and
     // wander near a home point, rather than travel anywhere — real hotaru drift
     // and loop in place over the grass, they don't climb or take flight. Kept
-    // low, around Fuji's silhouette — a bit below its snow-capped top down to
-    // near its base — never up among the stars. Only four: unlike the other
+    // low, over the mountain's foot, never up among the stars. Only four: unlike the other
     // seasons' elements (which fall through the whole frame and leave), these
     // stay on screen the entire session AND are confined to a much smaller
-    // area (just the Fuji band, not the full width and height) — so the same
+    // area (just the foot of the frame, not the full width and height) — so the same
     // raw count reads as far denser per unit of area than it would spread out.
     if (which === 'summer' && !reduced) {
-      const fireflyMinY = fuji.peakY + h * 0.03
-      const fireflyMaxY = fuji.baseY - h * 0.04
+      const fireflyMinY = h * 0.8
+      const fireflyMaxY = h * 0.96
       for (let i = 0; i < 4; i++) {
         const homeX = Math.random() * w
         const homeY = fireflyMinY + Math.random() * (fireflyMaxY - fireflyMinY)
@@ -420,7 +497,7 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     // usually left the frame entirely before the terminal flare fired, which
     // meant the best moment of it was reliably drawn where nobody could see it.
     const METEOR_MARGIN = 6
-    const BASE_Y = 0.88 // no meteors down in Fuji's band
+    const BASE_Y = 0.66 // no meteors down behind the mountain
     const inFrame = (x, y) => x > METEOR_MARGIN && x < w - METEOR_MARGIN && y > METEOR_MARGIN && y < h * BASE_Y
 
     const makeMeteor = (x, y, angle, speed, maxLife, len) => ({
@@ -479,8 +556,75 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
         angle,
         speed,
         maxLife,
-        50 + Math.random() * 40,
+        80 + Math.random() * 70,
       )
+    }
+
+    // The light around the moon: a tight bright aureole in the air just in front of
+    // it, and a wide one that the whole sky takes. Wider and warmer when it's low.
+    const drawMoonlight = (c, x, y, r, power, warm, reveal) => {
+      const rgb = `${Math.round(178 + 52 * warm)},${Math.round(188 - 18 * warm)},${Math.round(232 - 108 * warm)}`
+      c.save()
+      c.globalCompositeOperation = 'lighter'
+      const wide = r * (7 + 2 * warm + 2 * reveal)
+      const g = c.createRadialGradient(x, y, r * 0.9, x, y, wide)
+      const a = power * (0.2 + 0.08 * reveal)
+      // an exponential falloff, in enough steps that no ring shows in it
+      for (let k = 0; k <= 12; k++) {
+        const d = k / 12
+        g.addColorStop(d, `rgba(${rgb},${(a * (0.8 * Math.exp(-13 * d) + 0.2 * Math.exp(-3.2 * d)) * (1 - d)).toFixed(4)})`)
+      }
+      c.fillStyle = g
+      c.fillRect(x - wide, y - wide, wide * 2, wide * 2)
+      c.restore()
+    }
+
+    // High cloud crossing the moon, seen only where the moon lights it: brightest
+    // right against the disc and gone a few widths out, on a falloff with no edge.
+    // It is added as light, in the moon's own colour. Laid over as grey it dulled
+    // the sky behind it instead of glowing.
+    const VEIL = 384
+    const veil = document.createElement('canvas')
+    veil.width = VEIL
+    veil.height = VEIL
+    const vc = veil.getContext('2d')
+    const drawVeil = (c, x, y, r, sec, power, warm) => {
+      if (power < 0.05) return
+      vc.globalCompositeOperation = 'source-over'
+      vc.clearRect(0, 0, VEIL, VEIL)
+      const span = 1024
+      const slide = (sec * 2.2) % span
+      vc.drawImage(cirrus, -slide, 0)
+      vc.drawImage(cirrus, span - slide, 0)
+      vc.globalCompositeOperation = 'source-in'
+      const rgb = `${Math.round(176 + 60 * warm)},${Math.round(188 - 14 * warm)},${Math.round(236 - 100 * warm)}`
+      const m = vc.createRadialGradient(VEIL / 2, VEIL / 2, 0, VEIL / 2, VEIL / 2, VEIL / 2)
+      for (let k = 0; k <= 8; k++) {
+        const d = k / 8
+        m.addColorStop(d, `rgba(${rgb},${(Math.exp(-5 * d * d) * (1 - d ** 4)).toFixed(3)})`)
+      }
+      vc.fillStyle = m
+      vc.fillRect(0, 0, VEIL, VEIL)
+      const R = r * 5
+      c.save()
+      c.globalCompositeOperation = 'lighter'
+      c.globalAlpha = 0.28 * power
+      c.drawImage(veil, x - R, y - R, R * 2, R * 2)
+      c.restore()
+    }
+
+    // Mist along the foot of the mountain, two sheets passing each other.
+    const drawMist = (c, sec, power) => {
+      const y = h * HORIZON
+      c.save()
+      for (const [speed, tall, up, a] of [[1.6, 0.09, 0.03, 0.2], [-1.1, 0.13, 0.11, 0.16]]) {
+        const span = w * 2.4
+        const slide = (((sec * speed) % span) + span) % span
+        c.globalAlpha = a * (0.45 + 0.75 * power)
+        c.drawImage(mist, -slide, y - h * up, span, h * tall)
+        c.drawImage(mist, span - slide, y - h * up, span, h * tall)
+      }
+      c.restore()
     }
 
     let raf = 0
@@ -492,7 +636,8 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     // that fade. PEAK is the extra brightness multiplier at the crest (so a
     // resting 0.2-alpha star briefly blazes near full), deliberately strong so
     // the greeting is unmistakable, then it decays away over SETTLE_S.
-    const startTime = performance.now()
+    let startTime = performance.now()
+    let shown = false
     const RISE_S = 3.5
     const SETTLE_S = 34
     const PEAK = 2.8
@@ -500,6 +645,17 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
     let lastArcAt = 0
 
     const frame = (now) => {
+      // Nothing here moves fast enough to need sixty frames a second except a
+      // hand or a meteor. Half that is hours of battery on a bedside phone.
+      if (now - last < 30 && !pointers.size && !meteor && stirEnergy <= 0 && zoom < 1.01) {
+        raf = requestAnimationFrame(frame)
+        return
+      }
+      if (toPaint.length) {
+        toPaint.shift()()
+        raf = requestAnimationFrame(frame)
+        return
+      }
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
 
@@ -547,6 +703,7 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
         showerInfo = meteorShower(now2)
       }
 
+      const mr = Math.min(w, h) * 0.1
       const { phase, fraction } = moonPhase(now2)
       const mpos = moonPosition(now2, coordsRef.current)
       const place = moonOnArc(now2, coordsRef.current, moonArcData) || moonPlacement(mpos)
@@ -567,8 +724,33 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
       }
 
       // ── draw ───────────────────────────────────────────────────────────
-      ctx.clearRect(0, 0, w, h)
-      drawSkyBackdrop(ctx, w, h) // untransformed: it must cover the frame at any zoom
+      // The sky pales with the moon. Stepped, because it only matters over hours.
+      const skyKey = Math.round(moonlight * 5)
+      busy = false
+      if (backdrop?.key !== skyKey) {
+        const id = `sky ${w}x${h} ${skyKey}`
+        busy = !isPainted(id)
+        backdrop = { key: skyKey, canvas: painted(id, () => paintSky(w, h, dpr, skyKey / 5)) }
+      }
+      if (!busy) relight(now, { xFrac: place.x, altitude: mpos ? mpos.altitude : null, light: moonlight })
+      const faceKey = `${Math.round(phase * 90)} ${Math.round(warm * 8)} ${mr.toFixed(1)}`
+      if (!busy && place.presence > 0.02 && face?.key !== faceKey) {
+        // painted big enough to survive a pinch
+        face = { key: faceKey, canvas: painted(`moon ${faceKey}`, () => paintMoon(Math.min(260, mr * dpr * 1.8), phase, Math.round(warm * 8) / 8)) }
+      }
+      if (!mountain || (place.presence > 0.02 && !face)) {
+        raf = requestAnimationFrame(frame) // not whole yet
+        return
+      }
+      if (!shown) {
+        shown = true
+        startTime = now
+        canvas.style.opacity = 1
+      }
+      ctx.globalAlpha = 1
+      ctx.drawImage(backdrop.canvas, 0, 0, w, h) // untransformed: it must cover the frame at any zoom
+      const seconds = reduced ? 0 : (now - startTime) / 1000
+      const dusk = twilight(now2, coordsRef.current)
 
       ctx.save()
       applyView()
@@ -577,16 +759,21 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
       // sits behind absolutely everything else (stars, Milky Way, the moon and
       // its arc all layer over it undimmed). Cheap enough (one trig call, no
       // scan) to compute fresh every frame, same as the moon's own phase below.
-      drawTwilight(ctx, twilight(now2, coordsRef.current), w, h)
+      drawTwilight(ctx, dusk, w, h)
 
       // the Milky Way — a soft backdrop texture, stars scattered on top of it
-      if (milkyWay) drawMilkyWay(ctx, milkyWay, h, field, zoom)
+      // Moonlight washes it out, as it does; on a dark night it owns the sky.
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = Math.min(1, (0.85 - 0.6 * moonlight) * (1 + attention * 0.6))
+      ctx.drawImage(galaxy, 0, 0, w, h)
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'source-over'
+      drawMilkyWay(ctx, milkyWay, h, field, zoom)
 
       // the moon's arc — drawn here so it sits IN FRONT OF the Milky Way but
       // BEHIND the stars and the moon: a faint guide in the deep sky, not a
       // foreground mark. The moon, being opaque, covers the stretch of it that
       // runs behind the disc.
-      const mr = Math.min(w, h) * 0.11
       if (showMoonPathRef.current) drawMoonArc(ctx, moonArcData, w, h)
 
       // stars. `boost` is the settle: the field swells from rest up to 1+PEAK
@@ -607,9 +794,11 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
         if (!reduced) {
           s.phase += s.speed * dt
           s.y += s.drift * dt
-          if (s.y > 1.05) s.y -= 1.1
+          if (s.y > HORIZON) s.y -= HORIZON + 0.02
         }
-        const tw = reduced ? 1 : 0.55 + 0.45 * Math.sin(s.phase)
+        // low stars twinkle hard and high ones hardly at all: it is the air
+        const air = 0.16 + 0.34 * Math.min(1, s.y / HORIZON)
+        const tw = reduced ? 1 : 1 - air + air * Math.sin(s.phase)
         const t = field.sample(s.x * w, s.y * h)
         const px = s.x * w + t.ox
         const py = s.y * h + t.oy
@@ -625,7 +814,8 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
           const hr = r * s.halo
           ctx.globalAlpha = 1
           const g = ctx.createRadialGradient(px, py, 0, px, py, hr)
-          g.addColorStop(0, `rgba(${s.color},${alpha * 0.45})`)
+          g.addColorStop(0, `rgba(${s.color},${alpha * 0.5})`)
+          g.addColorStop(0.22, `rgba(${s.color},${alpha * 0.13})`)
           g.addColorStop(1, `rgba(${s.color},0)`)
           ctx.fillStyle = g
           ctx.beginPath()
@@ -664,18 +854,25 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
             const speed = Math.hypot(meteor.vx, meteor.vy)
             const ux = meteor.vx / speed
             const uy = meteor.vy / speed
-            const tx = meteor.x - ux * meteor.len
-            const ty = meteor.y - uy * meteor.len
-            const a = Math.sin(Math.PI * t) * 0.7
+            // Up fast, down slow. The head is white-hot, the wake behind it the
+            // green of oxygen, thinning to nothing: a tapered blade, not a line.
+            const a = Math.min(1, t / 0.25) * (1 - Math.max(0, (t - 0.6) / 0.4) ** 2) * 0.85
+            const reach = Math.min(meteor.len, meteor.life * speed)
+            const tx = meteor.x - ux * reach
+            const ty = meteor.y - uy * reach
             const grad = ctx.createLinearGradient(tx, ty, meteor.x, meteor.y)
-            grad.addColorStop(0, 'rgba(238,240,255,0)')
-            grad.addColorStop(1, `rgba(238,240,255,${a})`)
-            ctx.strokeStyle = grad
-            ctx.lineWidth = 1.3
+            grad.addColorStop(0, 'rgba(120,190,200,0)')
+            grad.addColorStop(0.55, `rgba(142,214,206,${a * 0.28})`)
+            grad.addColorStop(0.88, `rgba(214,238,240,${a * 0.75})`)
+            grad.addColorStop(1, `rgba(255,252,244,${a})`)
+            ctx.fillStyle = grad
+            const half = (0.75 + meteor.flare * 0.55) / zoom
             ctx.beginPath()
             ctx.moveTo(tx, ty)
-            ctx.lineTo(meteor.x, meteor.y)
-            ctx.stroke()
+            ctx.lineTo(meteor.x - uy * half, meteor.y + ux * half)
+            ctx.arc(meteor.x, meteor.y, half, Math.atan2(ux, -uy), Math.atan2(-ux, uy), true)
+            ctx.closePath()
+            ctx.fill()
             // the terminal flare — brightest as it breaks up, just before it goes
             const flare = meteor.flare * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.55) / 0.45)))
             if (flare > 0.01) {
@@ -717,15 +914,40 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
       // actually has. When it's up and we have its arc it sits exactly ON that
       // arc; otherwise the plain placement (the no-location decorative moon, or
       // an invisible below-horizon one).
-      drawMoon(ctx, place.x * w, place.y * h, mr, phase, 0.5 * place.presence, { limbAngle, warm, reveal })
-
-      // Mount Fuji — a static, dim silhouette rising from the lower centre, lit
-      // by the moon itself: where it sits across the frame gives the light's
-      // direction, its real altitude gives the light's elevation, and what it
-      // has to give gives the strength.
-      if (fuji) {
-        drawFuji(ctx, fuji, { xFrac: place.x, altitude: mpos ? mpos.altitude : null, light: moonlight })
+      const mx = place.x * w
+      const my = place.y * h
+      if (place.presence > 0.02) {
+        drawMoonlight(ctx, mx, my, mr, moonlight, warm, reveal)
+        ctx.save()
+        ctx.translate(mx, my)
+        // The figure has its lit edge to the right when waxing (left when waning),
+        // a bright limb of ∓90° from up; turn it by the difference. ctx.rotate is
+        // clockwise-positive and limbAngle the other way, hence the sign.
+        if (limbAngle != null) ctx.rotate(-(limbAngle - (phase <= 0.5 ? -Math.PI / 2 : Math.PI / 2)))
+        // It occludes: rock, not light. Never darker than the sky it hangs in,
+        // though, or a thin crescent comes with a black hole in it.
+        ctx.fillStyle = 'rgb(9,11,24)'
+        ctx.beginPath()
+        ctx.arc(0, 0, mr * 0.985, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = 0.72 * place.presence
+        const size = mr * 2 * (face.canvas.width / (face.canvas.width - 2))
+        ctx.drawImage(face.canvas, -size / 2, -size / 2, size, size)
+        ctx.restore()
+        if (!reduced) drawVeil(ctx, mx, my, mr, seconds, moonlight, warm)
       }
+
+      // Mount Fuji, lit by that same moon: where it sits across the frame gives
+      // the light's direction, its real altitude the light's elevation, and what
+      // it has to give the strength. A low moon goes down behind the flank.
+      const blend = lastMountain ? Math.min(1, (now - mountainAt) / 1000 / MOUNTAIN_FADE) : 1
+      const { layer } = mountain
+      if (blend < 1) ctx.drawImage(lastMountain.layer.canvas, layer.x, layer.y, layer.w, layer.h)
+      else lastMountain = null
+      ctx.globalAlpha = blend
+      ctx.drawImage(layer.canvas, layer.x, layer.y, layer.w, layer.h)
+      ctx.globalAlpha = 1
+      drawMist(ctx, seconds, moonlight)
 
       // season elements, in front of the landscape
       if (which !== 'summer' && !reduced && now - lastSpawn > SPAWN[which] && parts.length < MAX[which]) {
@@ -768,10 +990,18 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
         if (p.kind === 'snow') {
           p.phase += dt
           const sx = p.x + Math.sin(p.phase) * p.sway
-          ctx.globalAlpha = p.alpha
-          ctx.fillStyle = '#dfe4f2'
+          // Soft, and gone in front of the moon: a hard pale dot there reads as a
+          // star shining through it.
+          const off = Math.min(1, Math.max(0, (Math.hypot(sx - mx, p.y - my) - mr) / 24))
+          if (off <= 0) continue
+          const R = p.size * 1.6
+          const g = ctx.createRadialGradient(sx, p.y, 0, sx, p.y, R)
+          g.addColorStop(0, `rgba(216,222,242,${p.alpha * off})`)
+          g.addColorStop(0.5, `rgba(216,222,242,${p.alpha * off * 0.85})`)
+          g.addColorStop(1, 'rgba(216,222,242,0)')
+          ctx.fillStyle = g
           ctx.beginPath()
-          ctx.arc(sx, p.y, p.size, 0, Math.PI * 2)
+          ctx.arc(sx, p.y, R, 0, Math.PI * 2)
           ctx.fill()
           continue
         }
@@ -781,23 +1011,10 @@ export default function NightSky({ coords, moonPath: showMoonPath = true, starRe
         ctx.translate(p.x, p.y)
         ctx.rotate(p.rot)
         ctx.globalAlpha = p.alpha
-        if (p.kind === 'leaf') {
-          ctx.fillStyle = p.color
-          ctx.beginPath()
-          ctx.ellipse(0, 0, p.size * 0.42, p.size, 0, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.strokeStyle = 'rgba(0,0,0,0.18)'
-          ctx.lineWidth = 0.6
-          ctx.beginPath()
-          ctx.moveTo(0, -p.size)
-          ctx.lineTo(0, p.size)
-          ctx.stroke()
-        } else {
-          ctx.fillStyle = '#f4a8c4'
-          ctx.beginPath()
-          ctx.ellipse(0, 0, p.size * 0.55, p.size, 0, 0, Math.PI * 2)
-          ctx.fill()
-        }
+        // it turns over as it falls, so it is sometimes edge-on
+        ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.rot * 1.7)), 1)
+        ctx.fillStyle = p.kind === 'leaf' ? p.color : '#f0aac4'
+        ctx.fill(p.kind === 'leaf' ? leafShape(p.size) : petalShape(p.size))
         ctx.restore()
       }
       ctx.globalAlpha = 1
