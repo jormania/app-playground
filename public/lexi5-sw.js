@@ -4,7 +4,7 @@
 // the app and opens it offline before any successful online visit still gets a game —
 // previously the cache was populated purely at runtime, so that first run showed nothing.
 
-var CACHE = 'lexi5-cache-v2';
+var CACHE = 'lexi5-cache-v3';
 var CACHE_PREFIX = 'lexi5-';
 
 // The entry document plus the icons the manifest references. Hashed JS/CSS can't be named
@@ -13,6 +13,7 @@ var CACHE_PREFIX = 'lexi5-';
 var PRECACHE_URLS = [
   '/lexi5-react.html',
   '/lexi5.webmanifest',
+  '/lexi5-logo.svg',
   '/lexi5-icon-192.png',
   '/lexi5-icon-512.png'
 ];

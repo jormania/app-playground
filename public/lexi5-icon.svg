@@ -1,4 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="24" fill="#6366f1"/>
-  <text x="60" y="85" font-family="Inter, sans-serif" font-weight="bold" font-size="72" fill="#ffffff" text-anchor="middle">L</text>
+<!-- The L is Cinzel 700's own outline, so it draws the same with no font installed.
+     PNGs come from scripts/generate-lexi5-icons.mjs. -->
+  <defs>
+    <linearGradient id="glaze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4ede6"/>
+      <stop offset="1" stop-color="#b9cbc0"/>
+    </linearGradient>
+    <filter id="cast" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="url(#table)"/>
+  <rect x="25" y="33" width="70" height="70" rx="13" fill="#0d2c20" opacity=".38" filter="url(#cast)"/>
+  <rect x="24" y="29" width="72" height="70" rx="14" fill="#0e4a32"/>
+  <rect x="24" y="22" width="72" height="71" rx="14" fill="#1c7551"/>
+  <rect x="24" y="22" width="72" height="71" rx="14" fill="url(#glaze)"/>
+  <path fill="#fbf7ea" d="M56.9 37.5V77.5H48.3V37.5ZM71.9 75 73.3 77.5H56.7V75ZM76.1 65.8 73.5 77.5H62.3L64.3 75Q67.2 75 69.4 73.9Q71.5 72.8 73.1 70.7Q74.6 68.6 75.5 65.8ZM48.5 73.3V77.5H43.9V76.9Q43.9 76.9 44.3 76.9Q44.6 76.9 44.6 76.9Q46.1 76.9 47.2 75.9Q48.2 74.8 48.3 73.3ZM48.5 41.7H48.3Q48.2 40.2 47.2 39.1Q46.1 38.1 44.6 38.1Q44.6 38.1 44.3 38.1Q43.9 38.1 43.9 38.1V37.5H48.5ZM56.7 41.7V37.5H61.3V38.1Q61.2 38.1 60.9 38.1Q60.5 38.1 60.5 38.1Q59 38.1 58 39.1Q56.9 40.2 56.9 41.7Z"/>
 </svg>

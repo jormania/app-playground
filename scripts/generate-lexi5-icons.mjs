@@ -8,11 +8,12 @@ const pub = resolve(here, '..', 'public')
 const iconSvg = await readFile(resolve(pub, 'lexi5-icon.svg'))
 const logoSvg = await readFile(resolve(pub, 'lexi5-logo.svg'))
 
-const FIELD = '#6366f1'
-
 async function tile(size, name, { squareOff = false } = {}) {
-  let pipeline = sharp(iconSvg, { density: 384 }).resize(size, size)
-  if (squareOff) pipeline = pipeline.flatten({ background: FIELD })
+  // Maskable icons bleed to the edge and are cropped by the launcher, so the table's own
+  // rounded corners come off.
+  const svg = squareOff ? Buffer.from(iconSvg.toString().replace(' rx="24"', '')) : iconSvg
+  let pipeline = sharp(svg, { density: 384 }).resize(size, size)
+  if (squareOff) pipeline = pipeline.removeAlpha()
   await writeFile(resolve(pub, name), await pipeline.png().toBuffer())
   console.log('  ✓', name)
 }

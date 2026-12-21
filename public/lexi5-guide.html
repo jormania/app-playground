@@ -5,100 +5,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Lexi5 — Guide</title>
 <meta name="description" content="How to play Lexi5, what the different dictionaries mean, and how statistics work." />
-<link rel="icon" type="image/svg+xml" href="/lexi5-icon-192.png" />
-<meta name="theme-color" content="#538d4e" />
+<link rel="icon" type="image/svg+xml" href="/lexi5-logo.svg" />
+<meta name="theme-color" content="#cfddd4" />
+<script>
+  // Follow the theme chosen in Lexi5's own Settings, else the device's.
+  (function () {
+    var theme = null;
+    try { theme = (JSON.parse(localStorage.getItem('lexi5_config') || 'null') || {}).theme; } catch (e) {}
+    var dark = theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#10251f');
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
+  /* Palette copied from src/lexi5/App.module.css; change them together. */
   :root {
-    --bg: #eee8d5; --bg2: #e6dfcb; --surface: #fdf6e3; --surface2: #eee8d5;
-    --border: #d5ccb7; --border2: #93a1a1;
-    --ink: #586e75; --muted: #657b83; --faint: #93a1a1;
-    --accent: #538d4e; --accent2: #4a7d45; --on-accent: #fffafd;
-    --success: #859900;
-    --display: 'Fraunces', Georgia, serif;
+    color-scheme: light;
+    --table: #cfddd4; --table-light: #e4ede6; --table-deep: #b9cbc0;
+    --surface: #f4f8f4; --border: #c3d2c8;
+    --ink: #12241d; --muted: #3f5249; --focus: #14603f;
+    --bone: #fbf7ea; --bone-ink: #1d2b24; --bone-edge: #cbbf9c;
+    --jade: #1c7551; --jade-edge: #0e4a32;
+    --amber: #e3aa3c; --amber-ink: #2b1c02; --amber-edge: #a06f16;
+    --slate: #5d6f66; --slate-ink: #ffffff; --slate-edge: #3d4c45;
+    --cast: rgba(13, 44, 32, 0.26);
+    --glaze: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
+    --display: 'Cinzel', Georgia, serif;
     --sans: 'Inter', system-ui, -apple-system, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121213; --bg2: #1a1a1b; --surface: #272729; --surface2: #3a3a3c;
-      --border: #3a3a3c; --border2: #565f89;
-      --ink: #d7dadc; --muted: #818384; --faint: #565f89;
-      --accent: #538d4e; --accent2: #4a7d45; --on-accent: #ffffff;
-      --success: #538d4e;
-    }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --table: #10251f; --table-light: #1b3a31; --table-deep: #0a1814;
+    --surface: #17302a; --border: #2d4c43;
+    --ink: #eef5f0; --muted: #9db5aa; --focus: #7fd0ab;
+    --bone: #ece4cd; --bone-edge: #a4976f;
+    --jade: #1f7a54; --jade-edge: #114a32; --amber-edge: #8d6212;
+    --slate: #3b4c45; --slate-ink: #dbe6e0; --slate-edge: #24312c;
+    --cast: rgba(0, 0, 0, 0.42);
   }
   * { box-sizing: border-box; }
+  html { background: var(--table-deep); }
   body {
     margin: 0;
     font-family: var(--sans);
     line-height: 1.65;
     color: var(--ink);
-    background: var(--bg2);
+    background: radial-gradient(120% 44rem at 50% 0, var(--table-light), transparent), linear-gradient(var(--table), var(--table-deep));
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 42rem; margin: 0 auto; padding: 2.75rem 1.25rem 5rem; }
+  .wrap { max-width: 42rem; margin: 0 auto; padding: 3.25rem 1.25rem 5rem; }
 
-  header.brand { text-align: center; margin-bottom: 2.25rem; }
-  .mark { width: 64px; height: 64px; margin: 0 auto 0.75rem; display: block; border-radius: 12px; }
-  h1 {
-    font-family: var(--display); font-weight: 600;
-    font-size: clamp(2.2rem, 9vw, 3rem); letter-spacing: -0.01em;
-    margin: 0; color: var(--accent);
+  .tile {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: var(--s, 40px); height: calc(var(--s, 40px) * 1.06);
+    padding-top: 0.08em; border-radius: calc(var(--s, 40px) * 0.18);
+    font: 700 calc(var(--s, 40px) * 0.64)/1 var(--display);
+    background: var(--glaze), var(--bone); color: var(--bone-ink);
+    --edge: var(--bone-edge);
+    box-shadow: 0 calc(var(--s, 40px) * 0.09) 0 var(--edge), 0 calc(var(--s, 40px) * 0.16) calc(var(--s, 40px) * 0.22) var(--cast);
   }
-  .tagline { font-family: var(--display); font-style: italic; font-weight: 500; font-size: 1.1rem; color: var(--muted); margin: 0.4rem 0 0; }
+  .correct { background: var(--glaze), var(--jade); color: #fff; --edge: var(--jade-edge); }
+  .present { background: var(--glaze), var(--amber); color: var(--amber-ink); --edge: var(--amber-edge); }
+  .absent { background: var(--glaze), var(--slate); color: var(--slate-ink); --edge: var(--slate-edge); }
 
-  h2 {
-    font-family: var(--display); font-weight: 600;
-    font-size: 1.5rem; margin: 2.5rem 0 0.7rem; color: var(--ink);
-  }
-  h3 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin: 1.4rem 0 0.4rem; color: var(--ink); }
+  header.brand { text-align: center; margin-bottom: 2.5rem; }
+  h1 { --s: clamp(46px, 14vw, 64px); display: flex; justify-content: center; gap: 6px; margin: 0; }
+  .tagline { font-size: 1.05rem; color: var(--muted); margin: 1.5rem 0 0; }
+
+  h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.25; }
+  h2 { font-size: 1.45rem; margin: 2.75rem 0 0.7rem; }
+  h3 { font-size: 1.1rem; margin: 1.8rem 0 0.4rem; }
   p { margin: 0.6rem 0; color: var(--muted); }
   p.lede { font-size: 1.08rem; color: var(--ink); }
-  ul, ol { margin: 0.6rem 0; padding-left: 1.3rem; color: var(--muted); }
+  ul { margin: 0.6rem 0; padding-left: 1.3rem; color: var(--muted); }
   li { margin: 0.45rem 0; }
-  li b, li strong, p strong { color: var(--ink); font-weight: 600; }
-  a { color: var(--accent2); }
-  
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    padding: 1rem 1.25rem; margin: 1rem 0;
-  }
-  
-  .tile-demo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    font-weight: bold;
-    color: white;
-    margin-right: 8px;
-    vertical-align: middle;
-  }
-  .tile-correct { background-color: #538d4e; border: 1px solid #538d4e; }
-  .tile-present { background-color: #b59f3b; border: 1px solid #b59f3b; }
-  .tile-absent { background-color: #3a3a3c; border: 1px solid #3a3a3c; }
+  b, strong { color: var(--ink); font-weight: 600; }
 
-  .rule { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0 0; }
-  .muted { color: var(--faint); font-size: 0.9rem; }
-  footer { margin-top: 3rem; text-align: center; }
-  .backlink {
-    display: inline-block; margin-top: 0.5rem; padding: 0.7rem 1.4rem;
-    background: var(--accent); color: var(--on-accent); border-radius: 999px;
-    text-decoration: none; font-weight: 700; font-family: var(--display);
+  .card {
+    background: var(--surface); border-radius: 20px;
+    padding: 1.1rem 1.25rem 1.3rem; margin: 1rem 0;
+    box-shadow: 0 5px 0 var(--border), 0 14px 28px var(--cast);
   }
-  .backlink:hover { background: var(--accent2); }
+  .card p { display: flex; align-items: center; gap: 1rem; margin: 0; }
+  .card p + p { margin-top: 1.1rem; }
+
+  footer { margin-top: 3.5rem; text-align: center; }
+  .backlink {
+    display: inline-block; padding: 0.75rem 1.6rem;
+    background: var(--glaze), var(--jade); color: #fff; border-radius: 12px;
+    box-shadow: 0 4px 0 var(--jade-edge), 0 8px 12px var(--cast);
+    text-decoration: none; font-weight: 600;
+  }
+  .backlink:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--jade-edge); }
+  .backlink:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header class="brand">
-    <img class="mark" src="/lexi5-icon-192.png" alt="" />
-    <h1>Lexi5</h1>
-    <p class="tagline">five letters, six chances.</p>
+    <h1 aria-label="Lexi5"><span class="tile" aria-hidden="true">L</span><span class="tile" aria-hidden="true">E</span><span class="tile" aria-hidden="true">X</span><span class="tile" aria-hidden="true">I</span><span class="tile correct" aria-hidden="true">5</span></h1>
+    <p class="tagline">Five letters, six chances.</p>
   </header>
 
   <p class="lede">
@@ -108,12 +118,12 @@
 
   <h2>How to play</h2>
   <div class="card">
-    <p><span class="tile-demo tile-correct">W</span> <strong>Green</strong>: The letter is in the word and in the correct spot.</p>
-    <p><span class="tile-demo tile-present">E</span> <strong>Yellow</strong>: The letter is in the word but in the wrong spot.</p>
-    <p><span class="tile-demo tile-absent">A</span> <strong>Gray</strong>: The letter is not in the word in any spot.</p>
+    <p><span class="tile correct" aria-hidden="true">W</span><span><strong>Green</strong>: The letter is in the word and in the correct spot.</span></p>
+    <p><span class="tile present" aria-hidden="true">E</span><span><strong>Yellow</strong>: The letter is in the word but in the wrong spot.</span></p>
+    <p><span class="tile absent" aria-hidden="true">A</span><span><strong>Gray</strong>: The letter is not in the word in any spot.</span></p>
   </div>
 
-  <h2>Dictionaries & Difficulty</h2>
+  <h2>Dictionaries &amp; Difficulty</h2>
   <p>
     Lexi5 comes with several dictionary tiers that drastically change the difficulty and vocabulary pool,
     from easiest to hardest. You can switch between them any time in the <b>Settings</b> menu — switching
@@ -153,7 +163,7 @@
     It stops you from throwing out a completely unrelated word just to eliminate vowels. <b>Note:</b> To prevent accidental cheating, Hard Mode can only be toggled before you make your first guess in a game.
   </p>
 
-  <h2>Stats & Unlimited Play</h2>
+  <h2>Stats &amp; Unlimited Play</h2>
   <p>
     Your statistics (games played, win percentage, and guess distribution) are tracked separately for each dictionary. 
     A 100% win rate on Standard won't be ruined if you experiment with Expert mode!
@@ -162,13 +172,11 @@
   <p>
     Unlike the original game, once you finish the daily word, you can tap <b>Play Again</b> to keep going. 
     Lexi5 deterministically creates a new word for every game you play in a day, meaning you can play infinitely without ever running out. 
-    You can use the <b>Share Image</b> button to send a beautiful screenshot of your current grid to a friend, or use the <b>Share Stats</b> button to copy your lifetime performance to the clipboard.
+    When a game ends, <b>Share</b> sends your score, an emoji grid and a link to the same word, never the answer.
   </p>
   <p>
     <b>Note:</b> If you start a game and leave it unfinished when midnight rolls around, that abandoned game will automatically be recorded as a loss to prevent cheating the streak!
   </p>
-
-  <hr class="rule" />
 
   <footer>
     <a class="backlink" href="/lexi5-react.html">Open Lexi5 →</a>

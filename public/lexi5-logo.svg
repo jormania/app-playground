@@ -1,3 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <text x="60" y="85" font-family="Inter, sans-serif" font-weight="bold" font-size="72" fill="#6366f1" text-anchor="middle">L</text>
+<!-- The L is Cinzel 700's own outline, so it draws the same with no font installed.
+     PNGs come from scripts/generate-lexi5-icons.mjs. -->
+  <defs>
+    <linearGradient id="glaze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="16" width="112" height="102" rx="22" fill="#0e4a32"/>
+  <rect x="4" y="2" width="112" height="106" rx="22" fill="#1c7551"/>
+  <rect x="4" y="2" width="112" height="106" rx="22" fill="url(#glaze)"/>
+  <path fill="#fbf7ea" d="M54.8 22V88H40.7V22ZM79.7 83.9 82 88H54.5V83.9ZM86.6 68.7 82.3 88H63.8L67.2 83.9Q71.9 83.9 75.5 82.1Q79 80.3 81.6 76.8Q84.1 73.4 85.6 68.7ZM41 81.1V88H33.4V87.1Q33.4 87.1 34 87.1Q34.6 87.1 34.6 87.1Q37.1 87.1 38.8 85.3Q40.6 83.6 40.7 81.1ZM41 28.9H40.7Q40.6 26.4 38.8 24.7Q37.1 22.9 34.6 22.9Q34.6 22.9 34 22.9Q33.4 22.9 33.4 22.9V22H41ZM54.5 28.9V22H62.1V22.9Q62 22.9 61.4 22.9Q60.8 22.9 60.8 22.9Q58.4 22.9 56.7 24.7Q54.9 26.4 54.8 28.9Z"/>
 </svg>

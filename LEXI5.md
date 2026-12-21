@@ -194,6 +194,10 @@ Bone and jade tiles on a green table. The rules that hold it together:
 - **Landscape phones** get the board and keyboard side by side.
 - `lib/palette.test.js` measures every fill/ink pair in all four palettes, reading
   `App.module.css` directly. Keep palette values as six-digit hex so it can.
+- **The icon** is a jade tile (`public/lexi5-icon.svg`, `lexi5-logo.svg` for the tab), with
+  the L as an outline; rebuild the PNGs with `node scripts/generate-lexi5-icons.mjs`. The
+  installed app keeps the shared snowflake (CLAUDE.md, "PWA icon").
+- `public/lexi5-guide.html` carries a copy of the palette and follows the app's theme.
 - The table colour is also written in `lib/config.ts` and `lexi5-react.html` (browser bar)
   and in the manifest. Change them together.
 

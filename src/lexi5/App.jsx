@@ -129,11 +129,11 @@ export function App() {
     const link = document.querySelector('link[rel="icon"]')
     if (link) {
       if (gameState.status === 'won') {
-        link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%23538d4e"/></svg>'
+        link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231c7551"/></svg>'
       } else if (gameState.status === 'lost') {
-        link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%233a3a3c"/></svg>'
+        link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%235d6f66"/></svg>'
       } else {
-        link.href = '/lexi5-icon-192.png'
+        link.href = '/lexi5-logo.svg'
       }
     }
   }, [gameState.status])
