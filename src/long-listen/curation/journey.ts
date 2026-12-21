@@ -648,7 +648,8 @@ export class Journey {
     const programmes = every.filter((p) => !off.has(p.id))
     const events = await ownListeningOf(this.repo)
     const out: { label: string; words: string }[] = []
-    const waiting = stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), lw.key)[0]
+    const recordings = new Map((await this.repo.recordings.all()).map((r) => [r.id, r]))
+    const waiting = stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), lw.key, recordings)[0]
     if (waiting) out.push({ label: 'the work still waiting', words: `${waiting.composer}'s ${waiting.work}, still waiting from an earlier week` })
     const since = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000).toISOString()
     const loved = feedback.filter((f) => f.reaction === 'loved' && f.at >= since && (f.target.type === 'work' || f.target.type === 'recording')).sort((a, b) => b.at.localeCompare(a.at))

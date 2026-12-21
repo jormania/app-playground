@@ -258,7 +258,8 @@ export async function buildContext(
     // From the listener's own marks, with no lengths: Spotify's are Spotify Content (curation/ownListening.ts). How
     // much of a long work is finished, the curator reads from the works marked heard or skipped.
     habits: listeningHabits(events, [], timeZone)?.lines,
-    stillWaiting: stillWaiting([...programmes.values()], events, comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key)
+    // A work Spotify has no recording of isn't passed on as waiting; nothing about Spotify is said (III.14).
+    stillWaiting: stillWaiting([...programmes.values()], events, comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key, new Map((await repo.recordings.all()).map((r) => [r.id, r])))
       .slice(0, 6)
       .map((x) => ({ composer: x.composer, work: x.work, weeksAgo: weeksBetween(x.weekKey, week.key) })),
   }

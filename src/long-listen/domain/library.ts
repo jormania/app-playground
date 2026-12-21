@@ -2,7 +2,7 @@ import type { Comparison, Concert, Feedback, ListeningEvent, ListeningState, Pro
 import { displaySurname, fold } from './identity'
 import { groupByComposer } from './composerGroups'
 import { listeningState } from './listening'
-import { feedbackOnAny, heardAs, itemFeedback, standInPlayersOf, standInsOf } from './standIns'
+import { feedbackOnAny, heardAs, itemFeedback, nowhereToPlay, standInPlayersOf, standInsOf } from './standIns'
 import type { LibraryEntry, LibraryWork } from './librarySearch'
 
 /** One recording as the Library shows it: the one that played, where it came from, where you stand with it and what you said. */
@@ -23,6 +23,8 @@ export interface LibraryRecording {
   note?: string
   /** When it was first met, for the order within a work. */
   at: string
+  /** Spotify lacks every recording it could play through (domain/standIns.ts): never *Still to hear*. */
+  nowhere?: boolean
   /** The week of the programme it came from: *Still to hear* gathers the earlier weeks', as This week counts them. */
   weekKey?: string
 }
@@ -88,6 +90,7 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
       rows.push({
         recordingId, rec: recById.get(recordingId), proposed: through?.proposed ?? item.proposed, ids,
         programmeId: p.id, programmeTitle: p.title, itemId: item.id, at: p.createdAt, weekKey: p.weekKey, workId: item.workId, composer: item.proposed.composer, fromItem: true,
+        ...(nowhereToPlay(ids, recById) ? { nowhere: true } : {}),
         ...(through ? { note: whose ? `on Spotify instead of ${whose}’s recording` : 'on Spotify instead' } : {}),
       })
     }
@@ -212,7 +215,7 @@ export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisW
   if (view === 'tohear') {
     // Not begun in any recording, not heard live, not set aside as skipped: still waiting — from an earlier
     // week. A work on this week's programme is on This week, not left behind (domain/leftovers.ts counts the same).
-    const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started')
+    const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started') && !w.recordings.every((r) => r.nowhere)
       && !(thisWeek && w.recordings.some((r) => r.weekKey !== undefined && r.weekKey >= thisWeek))
     const offered = (w: LibraryWorkEntry) => w.recordings.map((r) => r.at).sort().pop() ?? ''
     return entries
