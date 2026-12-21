@@ -47,6 +47,10 @@ just different groupings/readings of it — toggling never moves data between si
   trailing controls become a hover overlay so titles keep their width.
 - **The Tapestry** (History view) — a descriptive read *across all weeks* (see
   below). It ignores the live search/focus filters by design.
+- **The ground** (`loom.css`): the vignette and warp/weft lines sit on a fixed
+  `body::before` layer. As a body background the vignette repeated every screen
+  height and drew a seam down long pages. The verb bar's backing runs edge to
+  edge (2026-12-21).
 
 ## Beyond the core loop (added features)
 
@@ -85,13 +89,19 @@ All of these sit on the same one thread array; none needs a Notion schema change
   cast log stops it nagging). Stored in localStorage; synced between devices
   only through the optional settings page (see "Data").
 - **The Tapestry** — [`components/Tapestry.jsx`](src/loom/components/Tapestry.jsx),
-  no chart library (Recharts was dropped). Range Week / 4w / 8w / 12w, remembered
-  in `loom:tapestry-range`. The day grid's cells are numbered; each week row is a
-  button that opens what was woven that week. Figures are a plain ledger: threads
-  woven of total, **routine threads counted apart** (`tapestryStats` takes
-  `routineSkeins`), busiest skein, fullest weekday, unwoven from past weeks
-  (routines excluded). The weekly bars stack routine and other work and print
-  their values. No rate, no red, no streaks.
+  no chart library. Restyled 2026-12-21: a segmented range (This week / 4 / 8 /
+  12 weeks, remembered in `loom:tapestry-range`; the old `week` value reads as
+  1), a summary card in words (threads woven, other work vs. **routine threads
+  counted apart** per rhythm skein, then still open · busiest skein · best day,
+  and a note when past weeks left threads unwoven), the cloth, and the open
+  week. **Only days that have come count** (`soFar` in `tapestryStats`): an
+  upcoming day is drawn dashed and never gets the "still open" dot, and busiest
+  skein / best day are ranked by what was *woven* (an untouched Tuesday full of
+  future rhythm threads used to be "fullest weekday"). Weeks before the first
+  one holding any thread are left out (`firstUsedRow`). Each week row ends in
+  its woven total and opens that week: other work listed by name, rhythms as
+  one line per day ("Body 5 · Focus 3"). The weekly bar chart was dropped: the
+  row totals say the same in less room. No rate, no red, no streaks.
 - **Find & focus** — the search field (`matchesQuery`, title + skein; Esc
   clears) and one **More** menu in captioned groups — Show (show woven, fold
   woven — [`WovenFold.jsx`](src/loom/components/WovenFold.jsx)), Plan ahead

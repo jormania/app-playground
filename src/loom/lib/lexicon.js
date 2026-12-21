@@ -207,8 +207,8 @@ const TERMS = {
   // actually shows; the hint line underneath now spells out the color encoding.
   clothWoven: { loom: 'The days you\'ve woven', plain: 'Days completed' },
   clothWovenHint: {
-    loom: 'Each cell is a day — the deeper the dye, the more you wove that day; a dot marks anything still on the loom.',
-    plain: 'Each cell is a day — the darker it is, the more you completed that day; a dot marks anything still open.',
+    loom: 'Each cell is a day: the number is what you wove, the deeper the dye the more; a dot marks anything still on the loom; dashed days are still to come.',
+    plain: 'Each cell is a day: the number is what you completed, the darker the more; a dot marks anything still open; dashed days are still to come.',
   },
   tapestryEmpty: {
     loom: 'No woven cloth yet — this fills in as you weave your warps.',

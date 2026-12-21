@@ -111,6 +111,10 @@
    full width and hugs its own content, and the outer .rowBar's
    justify-content:center centers that tight, cohesive cluster. ── */
 .rowBar {
+  /* Edge to edge: the shell's side padding used to leave a lighter strip
+     floating short of the screen's edges. */
+  margin-left: calc(-1 * var(--space-md));
+  margin-right: calc(-1 * var(--space-md));
   display: flex;
   justify-content: center;
   padding: var(--space-xs) var(--space-md) calc(var(--space-xs) + env(safe-area-inset-bottom));

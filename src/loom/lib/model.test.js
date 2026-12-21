@@ -605,6 +605,33 @@ describe('tapestryStats: routines and weeks', () => {
   })
 })
 
+describe('tapestryStats: only days that have come count (2026-12-21)', () => {
+  const now = new Date(2026, 11, 21, 15) // Monday
+  const routineSkeins = new Set(['Body'])
+  const threads = [
+    { id: 'a', title: 'Stretch', skein: 'Body', day: '2026-12-21', done: true },
+    { id: 'b', title: 'Walk', skein: 'Body', day: '2026-12-21', done: false },
+    // Tuesday onward: planned, not behind
+    ...['2026-12-22', '2026-12-22', '2026-12-23'].map((day, i) => ({ id: 'f' + i, title: 'Stretch', skein: 'Body', day, done: false })),
+  ]
+  const s = tapestryStats(threads, { weeks: 4, now, routineSkeins })
+
+  it('leaves upcoming days out of "so far"', () => {
+    expect(s.soFar).toEqual({ total: 2, woven: 1, routine: 1, work: 0, open: 1 })
+  })
+  it('ranks the best day and busiest skein by what was woven', () => {
+    expect(s.busiestWeekday.index).toBe(0) // Monday, not the fuller Tuesday
+    expect(s.hottestSkein.skein).toBe('Body')
+  })
+  it('marks future days and today, counts rhythms per skein, and skips weeks before first use', () => {
+    const week = s.rows[3]
+    expect(week.days[0]).toMatchObject({ today: true, future: false })
+    expect(week.days[1].future).toBe(true)
+    expect(s.routineBySkein).toEqual([{ skein: 'Body', woven: 1 }])
+    expect(s.firstUsedRow).toBe(3)
+  })
+})
+
 describe('moveRanks (M4: worn-out gaps and tied ranks)', () => {
   it('is a single write while the gap is healthy', () => {
     const g = [{ id: 'a', order: 0 }, { id: 'b', order: 1000 }, { id: 'c', order: 2000 }]

@@ -582,13 +582,15 @@ export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSke
   const firstMonday = addDays(thisMonday, -7 * (weeks - 1))
   const windowStartKey = dateKey(firstMonday)
   const windowEndKey = dateKey(addDays(thisMonday, 6))
+  const todayKey = dateKey(now)
 
   const rows = []
   const cellByKey = new Map()
   for (let w = 0; w < weeks; w++) {
     const monday = addDays(firstMonday, 7 * w)
     const dayCells = WEEKDAY_LABELS.map((label, i) => {
-      const cell = { key: dateKey(addDays(monday, i)), dayIndex: i, total: 0, woven: 0 }
+      const key = dateKey(addDays(monday, i))
+      const cell = { key, dayIndex: i, total: 0, woven: 0, future: key > todayKey, today: key === todayKey }
       cellByKey.set(cell.key, cell)
       return cell
     })
@@ -600,8 +602,12 @@ export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSke
   let woven = 0
   const routine = { total: 0, woven: 0 }
   const work = { total: 0, woven: 0 }
+  // "So far": threads on days that have come (today included). Upcoming days
+  // aren't behind on anything, so they stay out of every "of N" and "open".
+  const soFar = { total: 0, woven: 0, routine: 0, work: 0, open: 0 }
   const bySkein = new Map()
   const byWeekday = new Array(7).fill(0)
+  const routineBySkein = new Map()
   for (const t of threads) {
     if (!t.day || t.day < windowStartKey || t.day > windowEndKey) continue
     total++
@@ -610,6 +616,16 @@ export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSke
     if (cell) { cell.total++; if (t.done) cell.woven++ }
     const bucket = isRoutine(t) ? routine : work
     bucket.total++; if (t.done) bucket.woven++
+    if (t.day <= todayKey || t.done) {
+      soFar.total++
+      if (t.done) {
+        soFar.woven++
+        if (isRoutine(t)) {
+          soFar.routine++
+          routineBySkein.set(t.skein, (routineBySkein.get(t.skein) || 0) + 1)
+        } else soFar.work++
+      } else soFar.open++
+    }
     const row = rowByKey.get(dateKey(startOfWeek(parseDayKey(t.day))))
     if (row) {
       row.total++
@@ -623,12 +639,14 @@ export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSke
     const rec = bySkein.get(sk) || { skein: sk, total: 0, woven: 0 }
     rec.total++; if (t.done) rec.woven++
     bySkein.set(sk, rec)
-    byWeekday[weekdayIndex(t.day)]++
+    // What was woven, not what was planned: an untouched Tuesday full of
+    // future rhythm threads used to win "fullest weekday".
+    if (t.done) byWeekday[weekdayIndex(t.day)]++
   }
 
   let hottestSkein = null
   for (const rec of bySkein.values()) {
-    if (!hottestSkein || rec.total > hottestSkein.total) hottestSkein = rec
+    if (rec.woven > 0 && (!hottestSkein || rec.woven > hottestSkein.woven)) hottestSkein = rec
   }
   let busyIdx = -1
   let busyMax = 0
@@ -651,6 +669,12 @@ export function tapestryStats(threads, { weeks = 8, now = new Date(), routineSke
     maxWoven,
     routine,
     work,
+    soFar,
+    // Rhythm skeins by how many of their threads were woven, most first.
+    routineBySkein: [...routineBySkein.entries()].map(([skein, n]) => ({ skein, woven: n })).sort((a, b) => b.woven - a.woven),
+    // The first week that holds anything: the weeks before it are empty
+    // because Loom wasn't in use yet, not because nothing was done.
+    firstUsedRow: Math.max(0, rows.findIndex(r => r.total > 0)),
   }
 }
 

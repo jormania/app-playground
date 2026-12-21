@@ -1,13 +1,17 @@
+/* The Tapestry, restyled 2026-12-21: a heading, one segmented range control
+   (the same pill track as the verb bar's view switch), a summary in words, the
+   cloth, and the open week. Cards share the distaff's surface so the three
+   views read as one app. */
 .view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   max-width: 640px;
   margin: 0 auto;
   width: 100%;
 }
 
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
 .title {
   margin: 0;
   font-family: var(--font-display);
@@ -15,147 +19,164 @@
   letter-spacing: 0.06em;
   color: var(--color-accent);
 }
-.range { display: flex; gap: 4px; }
-.rangeBtn {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  padding: 0 12px;
-  min-height: 36px;
-  cursor: pointer;
-}
-.rangeBtn:hover { color: var(--color-ink); border-color: var(--color-border-2); }
-.rangeOn { color: var(--color-on-accent); background: var(--color-accent-strong); border-color: var(--color-accent-strong); }
-
-/* Facts: plain figures in a ruled list, the way a ledger reads. No tiles, no
-   red, no rate. */
-.facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  border-top: 1px solid var(--color-border);
-}
-.fact {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-xs);
-  border-bottom: 1px solid var(--color-border);
-}
-.factValue {
+.span {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.4rem;
-  color: var(--color-ink);
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
 }
-.factText { font-family: var(--loom-thread); font-size: 1.15rem; }
-.factLabel { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-muted); }
 
-.cloth { display: flex; flex-direction: column; }
+/* Range: one pill track, four equal segments. */
+.range {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+  border-radius: var(--radius-pill);
+}
+.rangeBtn {
+  min-height: 36px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rangeBtn:hover { color: var(--color-ink); }
+.rangeBtn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.rangeOn, .rangeOn:hover { color: var(--color-on-accent); background: var(--color-accent-strong); }
 
+/* Cards: the distaff's surface. */
 .card {
-  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-md);
 }
 .cardTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
   margin: 0 0 var(--space-sm);
   font-family: var(--font-display);
   font-size: var(--text-sm);
-  letter-spacing: 0.05em;
-  color: var(--color-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
-/* A one-line caption right under a card title that needs a touch more context
-   than its name alone gives (what the heatmap's cells/dots actually mean). */
-.cardHint {
-  margin: -6px 0 var(--space-sm);
-  font-family: var(--loom-thread);
-  font-style: italic;
-  font-size: var(--text-xs);
-  color: var(--color-faint);
+.cardCount { font-family: var(--loom-thread); font-size: var(--text-sm); text-transform: none; letter-spacing: 0; color: var(--color-muted); }
+
+/* Summary: the number first, then what it was made of. */
+.summary { display: flex; flex-direction: column; gap: var(--space-xs); }
+.big { margin: 0; font-family: var(--loom-thread); font-size: 1.15rem; color: var(--color-ink); }
+.bigNum { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; color: var(--color-accent); margin-right: 4px; }
+.lede { margin: 0; font-family: var(--loom-thread); font-size: var(--text-base); line-height: 1.45; color: var(--color-muted); }
+.note { margin: 0; font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); color: var(--color-muted); }
+.figures {
+  margin: var(--space-xs) 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
 }
-/* Weekly bars: values printed, routines stacked under other work in a
-   quieter tone. Every bar is a button that opens its week. */
-.bars { display: flex; align-items: stretch; gap: 4px; height: 150px; }
-.barCol {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 0;
+.figure { display: flex; flex-direction: column-reverse; gap: 2px; padding: var(--space-sm) var(--space-xs) 0 0; min-width: 0; }
+.figure + .figure { padding-left: var(--space-sm); border-left: 1px solid var(--color-border); }
+.figValue { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.15; color: var(--color-ink); overflow-wrap: anywhere; }
+.figText { font-family: var(--loom-thread); font-size: 1.05rem; }
+.figLabel { font-family: var(--font-sans); font-size: 11px; line-height: 1.3; color: var(--color-muted); }
+
+/* The cloth: weeks down, days across, the week's woven total at the end. */
+.cloth { display: flex; flex-direction: column; gap: 4px; }
+.clothHead, .week {
+  display: grid;
+  grid-template-columns: 46px repeat(7, minmax(0, 1fr)) 24px;
+  gap: 4px;
+  align-items: center;
+}
+.clothHead span { text-align: center; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.06em; color: var(--color-faint); }
+.week {
+  width: 100%;
+  margin: 0;
+  padding: 3px 0;
   border: none;
   border-radius: var(--radius-sm);
   background: none;
-  cursor: pointer;
-}
-.barCol:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
-.barVal { font-family: var(--font-sans); font-size: 11px; color: var(--color-muted); text-align: center; min-height: 1.2em; }
-.barTrack { flex: 1 1 auto; display: flex; flex-direction: column-reverse; border-bottom: 1px solid var(--color-border); }
-.barWork { display: block; background: color-mix(in srgb, var(--color-accent) 75%, transparent); border-radius: 3px 3px 0 0; }
-.barRoutine { display: block; background: color-mix(in srgb, var(--color-accent) 32%, transparent); }
-.barWork + .barRoutine, .barRoutine:only-child { border-radius: 3px 3px 0 0; }
-.barOn .barWork { background: var(--color-accent); }
-.barOn .barVal { color: var(--color-ink); }
-.barLabel { font-family: var(--font-sans); font-size: 10px; color: var(--color-faint); text-align: center; white-space: nowrap; overflow: hidden; }
-
-/* Heatmap — weeks down, weekdays across. */
-.heatmap { display: flex; flex-direction: column; gap: 3px; }
-.hmHeadRow, .hmRow { display: grid; grid-template-columns: 52px repeat(7, 1fr); gap: 3px; align-items: center; }
-.hmRow {
-  width: 100%;
-  padding: 2px;
-  margin: 0 -2px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  cursor: pointer;
+  color: inherit;
   text-align: left;
+  cursor: pointer;
 }
-.hmRow:hover { border-color: var(--color-border); }
-.hmRowOn { border-color: var(--loom-gold-line); }
-.hmRow:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
-.hmNum { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-family: var(--font-sans); font-size: 10px; color: var(--color-ink); }
-.hmDow { text-align: center; font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-faint); }
-.hmWeekLabel { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-faint); }
-.hmCell {
+.week:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.weekOn { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.weekLabel { font-family: var(--font-sans); font-size: 11px; color: var(--color-muted); white-space: nowrap; padding-left: 2px; }
+.weekTotal { font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--color-accent); text-align: right; padding-right: 2px; }
+
+.cell {
   position: relative;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+  aspect-ratio: 1;
+  max-height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
   border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-accent) var(--depth, 0%), color-mix(in srgb, var(--color-bg-sunken) 55%, transparent));
 }
-.hmOpen {
+.num { font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--color-ink); }
+.deep .num { color: var(--color-on-accent); }
+/* Days still to come: a faint dashed outline, nothing owed. */
+.future { background: none; border-style: dashed; opacity: 0.55; }
+.today { box-shadow: 0 0 0 2px var(--loom-gold-line); }
+/* Something still open on a day that has come. */
+.open {
   position: absolute;
-  right: 3px;
   bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 5px;
   height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--color-warning);
+  border-radius: 50%;
+  background: var(--color-accent);
 }
-.legend { margin: var(--space-sm) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-faint); display: flex; align-items: center; gap: 5px; }
-.legendSwatch {
-  display: inline-block; width: 11px; height: 11px; border-radius: 3px;
-  background: color-mix(in srgb, var(--color-accent) 70%, transparent);
-  vertical-align: middle;
+.cell .num + .open { bottom: 2px; }
+
+/* The legend draws the same marks the cloth uses. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-md);
+  margin: var(--space-sm) 0 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--color-muted);
 }
-.legendOpen { background: var(--color-warning); }
-.legendRoutine { background: color-mix(in srgb, var(--color-accent) 32%, transparent); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.keyCell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-sunken) 55%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+}
+.keyWoven { background: color-mix(in srgb, var(--color-accent) 55%, transparent); color: var(--color-ink); }
+.tip { margin: var(--space-xs) 0 0; font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); color: var(--color-faint); }
 
 /* The open week: what was woven, day by day. */
-.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-xs); }
-.dayItem { display: flex; gap: var(--space-sm); }
-.dayName { flex: 0 0 34px; font-family: var(--font-display); font-size: var(--text-xs); letter-spacing: 0.06em; color: var(--color-accent); padding-top: 3px; }
+.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.day { display: flex; gap: var(--space-sm); padding: 6px 0; border-top: 1px solid var(--color-border); }
+.day:first-child { border-top: none; padding-top: 0; }
+.dayName { flex: 0 0 38px; font-family: var(--font-display); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); padding-top: 3px; }
 .dayList { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.wovenItem { font-family: var(--loom-thread); color: var(--color-ink); overflow-wrap: anywhere; }
-.wovenSkein, .wovenRoutine { color: var(--color-faint); font-style: italic; font-size: var(--text-sm); }
-
-.empty { text-align: center; font-family: var(--loom-thread); font-style: italic; color: var(--color-faint); margin: 0; }
+.item { font-family: var(--loom-thread); color: var(--color-ink); overflow-wrap: anywhere; }
+.itemSkein { color: var(--color-faint); font-style: italic; font-size: var(--text-sm); }
+.itemRhythm { font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); }

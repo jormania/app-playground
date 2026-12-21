@@ -129,13 +129,25 @@
    adapts. Deliberately very low-contrast. */
 body {
   background-color: var(--color-bg);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The ground sits on its own fixed layer behind everything. As a body
+   background the vignette was sized to one screen height and repeated,
+   drawing a hard horizontal seam wherever a page ran longer than the screen
+   (the Tapestry, a full day, the distaff). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background-image:
     repeating-linear-gradient(90deg, var(--loom-warp-line) 0 1px, transparent 1px 7px),
     repeating-linear-gradient(0deg,  var(--loom-weft-line) 0 1px, transparent 1px 7px),
     var(--loom-vignette);
-  color: var(--color-ink);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  pointer-events: none;
 }
 
 ::selection { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: var(--color-ink); }
