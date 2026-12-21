@@ -62,6 +62,9 @@ just different groupings/readings of it — toggling never moves data between si
   the same style, the name in small gold capitals with what it holds beneath.
   A draft with nothing to add says so as a plain italic line, not a disabled
   button in capitals.
+- **Settings sheet** (2026-12-21): the Guild is four cards in the same style:
+  Notion (status, fields, buttons), Your data, Appearance, Vocabulary. Each
+  has a gold small-caps title over a hairline; hints are in the thread face.
 - **Bars and menus** (2026-12-21): on phones the three views share the bottom
   row equally (no dead gap before ⚙), and tapping the view you're on scrolls
   to its top. Menu toggles show a switch, on or off (a bare ✓ left a gap when
