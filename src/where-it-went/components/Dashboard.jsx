@@ -27,6 +27,7 @@ import QuickTemplates from './QuickTemplates';
 import SmartTextEntry from './SmartTextEntry';
 import { getDoughnutOptions, getBarOptions } from '../lib/chartConfig';
 import { applyNoraSplit } from '../lib/noraSplit';
+import { Emoji } from './Emoji';
 
 const CARD = {
   padding: 'var(--space-lg)',
@@ -589,7 +590,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
           </h2>
           {filteredTransactions.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-xl) var(--space-md)', textAlign: 'center' }}>
-              <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}>🍃</div>
+              <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}><Emoji of="🍃" /></div>
               <p style={{ margin: 0, color: 'var(--color-ink)', fontWeight: 'var(--weight-medium)' }}>No Transactions</p>
               <p style={{ margin: '4px 0 0 0', color: 'var(--color-muted)', fontSize: 'var(--text-sm)' }}>Try adjusting your filters or date range.</p>
             </div>
@@ -635,7 +636,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
                           border: `1px solid ${isUnknownCat ? 'var(--color-border)' : `color-mix(in srgb, ${catColor} 30%, transparent)`}`,
                           borderRadius: 'var(--radius-pill)'
                         }}>
-                          {isUnknownCat ? '⚠️ Unknown' : isTransfer ? `🔁 ${catName}` : catName}
+                          {isUnknownCat ? <><Emoji of="⚠️" inline />Unknown</> : isTransfer ? <><Emoji of="🔁" inline />{catName}</> : catName}
                         </span>
                       </div>
                     </div>
@@ -680,7 +681,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
           </h2>
           {chartData.length === 0 ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-              <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}>📊</div>
+              <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}><Emoji of="📊" /></div>
               <h3 style={{ margin: '0 0 var(--space-xs) 0', color: 'var(--color-ink)' }}>Nothing to chart</h3>
               <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
                 {filter === 'Transfer'
@@ -720,7 +721,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
                 color: excludeTripSpend ? 'var(--color-accent)' : 'var(--color-muted)',
               }}
             >
-              <span style={{ fontSize: '10px' }}>✈️</span>
+              <span style={{ display: 'inline-flex', fontSize: '16px' }}><Emoji of="✈️" /></span>
               {excludeTripSpend ? 'Excl. trip spend' : 'Incl. trip spend'}
             </button>
           </div>
@@ -860,7 +861,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
                         style={{ marginTop: '6px', fontSize: 'var(--text-xs)', color: 'var(--color-muted)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px', cursor: 'help', minWidth: 0 }}
                         title={`Only trip spend dated inside this budget's own window (${b.window.label}) counts here — a trip almost always has costs booked in other months too. For the trip's full total, see Insights → Travel or the trip's own report.`}
                       >
-                        <span>✈️</span>
+                        <span style={{ display: 'inline-flex', fontSize: '16px' }}><Emoji of="✈️" /></span>
                         <span>
                           {excludeTripSpend
                             ? <>{formatCurrency(tripSpent)} trip spend excluded</>

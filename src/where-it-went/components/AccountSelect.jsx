@@ -69,7 +69,7 @@ export function AccountSelect({ id, value, onChange, accounts, label, required, 
               }}
               style={{ padding: '8px 12px', justifyContent: 'flex-start' }}
             >
-              <AccountIcon account={acc} style={{ opacity: acc.id === value ? 1 : 0.7, marginRight: '8px' }} />
+              <AccountIcon account={acc} style={{ marginRight: '8px' }} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatAccountLabel(acc)}</span>
             </Button>
           ))}

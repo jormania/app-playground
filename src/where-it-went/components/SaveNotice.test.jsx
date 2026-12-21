@@ -44,12 +44,12 @@ describe('SaveNotice', () => {
 
     expect(screen.getByText(/67 PLN \(82 L\)/)).toBeDefined();
     // Naming the trip isn't the same as saying one was attached.
-    expect(screen.getByText(/on your ✈️ 2026 – Poland trip/)).toBeDefined();
+    expect(screen.getByText(/on your 2026 – Poland trip/)).toBeDefined();
   });
 
   it('says a trip was used even before that trip has loaded', () => {
     show({ id: 'tx-3', action: 'create', others: 0, tx: { description: 'Taxi', amount: 30, tripId: 'trip-unknown' } });
-    expect(screen.getByText(/on your ✈️ ongoing trip/)).toBeDefined();
+    expect(screen.getByText(/on your ongoing trip/)).toBeDefined();
   });
 
   it('counts the rest of a batch', () => {

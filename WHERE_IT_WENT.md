@@ -1738,3 +1738,23 @@ nothing attribute- or `svg`-shaped.
 
 Not touched: the other flair animations (`fab-pulse`, `slideRight`) are still
 outside the reduced-motion block. Filed as a proposal rather than fixed here.
+
+## The emoji are drawn (2026-12-21)
+
+Every emoji on screen is now a picture in KeyPath's style: flat shapes on a round
+ground, lit from the upper left (`src/shared/Medallion.tsx`). The phone's own emoji
+looked different on every device and beside the redrawn Nora.
+
+- **The emoji is still the data.** Notion holds an emoji as the page icon and the
+  app reads and stores exactly that; `components/emojiArt.jsx` maps each one to its
+  drawing. No schema change, and nothing is written differently.
+- **An emoji with no drawing shows as itself**, so any icon picked in Notion works.
+  To draw it, add a key to `EMOJI_ART` (without U+FE0F; `Emoji.jsx` strips it).
+- `<Emoji of="✈️" />` is `1em` across, `inline` sizes it to the words after it,
+  `<EmojiText>` draws the one a label string begins with, and `<EmojiSlot>` is the
+  fixed-width slot `CategoryIcon` and `AccountIcon` share.
+- 👧 is `NoraAvatar`'s own portrait, so the category and the Insights heading match.
+- Placeholders, toasts and the save notice are plain strings and can't hold a
+  picture, so they carry no emoji. Marks such as ✓ and ✂ stay text.
+- "Use Lucide Icons" still swaps category and account icons for line glyphs. The
+  empty states' float hook is unchanged and animates the drawing.

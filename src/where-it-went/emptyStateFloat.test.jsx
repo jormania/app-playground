@@ -70,7 +70,7 @@ describe('empty-state float hook', () => {
   // mean standing up a failing Notion client. Its hook is checked as source.
   it('is on the icon of App.jsx’s load-error state', () => {
     const app = readFileSync('src/where-it-went/App.jsx', 'utf8');
-    expect(app).toMatch(/className="empty-state-icon"[^>]*>⚠/);
+    expect(app).toMatch(/className="empty-state-icon"[^>]*><Emoji of="⚠/);
   });
 });
 

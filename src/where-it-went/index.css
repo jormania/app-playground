@@ -692,7 +692,7 @@ select option {
    analyse yet", App's "Could Not Load Data").
 
    The hook animates the *container*, not an `<svg>` inside it, and that is the
-   whole fix: all four hold an emoji, so every earlier selector here — a
+   whole fix: all four held an emoji then (drawn since 2026-12-21), so every earlier selector here — a
    descendant `svg`, or a literal `width="48"` attribute the 2026-09-21 icon pass
    removed — resolved to nothing and the animation had never once run. Matching
    on markup shape rather than on a hook is what let that happen quietly; don't

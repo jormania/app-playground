@@ -10,6 +10,7 @@ import { Button } from '../../ds/components/Button';
 import { CategoryIcon } from './CategoryIcon';
 import SmartInsightsChat from './SmartInsightsChat';
 import MonthlyDigest from './MonthlyDigest';
+import { Emoji } from './Emoji';
 
 /** Clipboard write with a same-origin fallback for browsers/contexts where
  * the async Clipboard API isn't available (older Safari, non-HTTPS dev). */
@@ -118,7 +119,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
 
       {!insights ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-2xl)', textAlign: 'center', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
-          <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}>✨</div>
+          <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}><Emoji of="✨" /></div>
           <h3 style={{ margin: '0 0 var(--space-xs) 0', color: 'var(--color-ink)' }}>Nothing to analyse yet</h3>
           <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', maxWidth: '380px', marginBottom: 0 }}>
             Insights compare this period against the ones before it, so they need a few
@@ -141,11 +142,11 @@ export default function InsightsView({ data, period, filterProps, config, initia
         {insights.summaryParagraph && (
           <div className="card-container stagger-1" style={{ marginBottom: 'var(--space-xl)', padding: 'var(--space-lg)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)', borderLeft: '4px solid var(--color-accent)' }}>
             <p style={{ margin: 0, fontSize: 'var(--text-base)', lineHeight: 1.6, color: 'var(--color-ink)' }}>
-              <strong>📅 {periodLabel} in Review:</strong> {insights.summaryParagraph}
+              <strong><Emoji of="📅" inline />{periodLabel} in Review:</strong> {insights.summaryParagraph}
             </p>
             <div style={{ marginTop: 'var(--space-sm)', display: 'flex', justifyContent: 'flex-end' }}>
               <Button size="sm" variant="ghost" onClick={handleCopySummary}>
-                {copied ? '✓ Copied' : '📋 Copy summary'}
+                {copied ? '✓ Copied' : <><span style={{ display: 'inline-flex', fontSize: '1.5em' }}><Emoji of="📋" /></span>Copy summary</>}
               </Button>
             </div>
           </div>
@@ -169,7 +170,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                   color: tone, border: `1px solid color-mix(in srgb, ${tone} 40%, transparent)`,
                   borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)'
                 }}>
-                  <div style={{ fontSize: '24px' }}>{alert.type === 'warning' ? '⚠️' : '🌟'}</div>
+                  <div style={{ display: 'flex', flex: 'none', fontSize: '36px' }}><Emoji of={alert.type === 'warning' ? '⚠️' : '🌟'} /></div>
                   <div>
                     <div style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-base)', color: 'var(--color-ink)' }}>{alert.title}</div>
                     <div style={{ fontSize: 'var(--text-sm)', color: tone }}>{alert.message}</div>
@@ -241,8 +242,8 @@ export default function InsightsView({ data, period, filterProps, config, initia
 
               {/* Fixed Cost Ratio */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)', backgroundColor: 'var(--color-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '24px', backgroundColor: 'var(--color-surface-2)', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}>
-                  {financialHealth.fixedCostsRatio <= 0.5 ? '🛡️' : '⚠️'}
+                <div style={{ fontSize: '48px', backgroundColor: 'var(--color-surface-2)', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}>
+                  <Emoji of={financialHealth.fixedCostsRatio <= 0.5 ? '🛡️' : '⚠️'} />
                 </div>
                 <div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Fixed Cost Ratio</div>
@@ -399,8 +400,8 @@ export default function InsightsView({ data, period, filterProps, config, initia
             {financialHealth.totalIncome > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', marginTop: 'var(--space-md)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)', backgroundColor: 'var(--color-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '24px', backgroundColor: 'var(--color-surface-2)', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}>
-                    💼
+                  <div style={{ fontSize: '48px', backgroundColor: 'var(--color-surface-2)', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}>
+                    <Emoji of="💼" />
                   </div>
                   <div>
                     <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Income</div>
@@ -429,7 +430,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
               </div>
             ) : (
               <div style={{ textAlign: 'center', padding: 'var(--space-xl) 0' }}>
-                <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}>💤</div>
+                <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}><Emoji of="💤" /></div>
                 <p style={{ margin: 0, color: 'var(--color-ink)', fontWeight: 'var(--weight-medium)' }}>No Income Detected</p>
               </div>
             )}
@@ -524,7 +525,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
               </ul>
             ) : (
               <div style={{ textAlign: 'center', padding: 'var(--space-xl) 0' }}>
-                <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}>✨</div>
+                <div style={{ fontSize: '36px', marginBottom: 'var(--space-sm)' }}><Emoji of="✨" /></div>
                 <p style={{ margin: 0, color: 'var(--color-ink)', fontWeight: 'var(--weight-medium)' }}>No Habits Detected</p>
               </div>
             )}
@@ -566,7 +567,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
         {behavioral.travelAnalysis && (
           <div id="travel-insights-card" className="card-container stagger-4" style={{ marginTop: 'var(--space-xl)', padding: 'var(--space-lg)', backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
               <div style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: 'var(--space-xs)', marginBottom: 'var(--space-md)' }}>
-                <h3 style={{ fontSize: 'var(--text-lg)', margin: '0 0 4px 0' }}>✈️ Travel Insights</h3>
+                <h3 style={{ fontSize: 'var(--text-lg)', margin: '0 0 4px 0' }}><Emoji of="✈️" inline />Travel Insights</h3>
                 <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', margin: '0 0 var(--space-sm) 0' }}>
                   {behavioral.travelAnalysis.count > 0 
                     ? 'Analyzing travel spending during the selected period.' 
@@ -634,7 +635,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                   )}
                   {behavioral.travelAnalysis.unusualSpending && (
                     <div style={{ fontSize: 'var(--text-xs)', padding: '8px 12px', backgroundColor: behavioral.travelAnalysis.unusualSpending.type === 'high' ? 'color-mix(in srgb, var(--color-danger) 10%, transparent)' : 'color-mix(in srgb, var(--color-success) 10%, transparent)', color: behavioral.travelAnalysis.unusualSpending.type === 'high' ? 'var(--color-danger)' : 'var(--color-success)', borderRadius: 'var(--radius-sm)', border: `1px solid ${behavioral.travelAnalysis.unusualSpending.type === 'high' ? 'var(--color-danger)' : 'var(--color-success)'}` }}>
-                      ⚠️ <b>Pattern Deviation:</b> {behavioral.travelAnalysis.unusualSpending.message}
+                      <Emoji of="⚠️" inline /><b>Pattern Deviation:</b> {behavioral.travelAnalysis.unusualSpending.message}
                     </div>
                   )}
                 </div>
@@ -649,7 +650,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                     </h4>
                     {behavioral.travelAnalysis.dominantSubcategory && (
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink)', backgroundColor: 'var(--color-surface-2)', padding: '6px 10px', borderRadius: 'var(--radius-sm)', marginBottom: '10px', borderLeft: '3px solid var(--color-brass)' }}>
-                        👑 <b>Dominant Category:</b> {behavioral.travelAnalysis.dominantSubcategory.name} accounted for <b>{(behavioral.travelAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> of travel spending in this period ({formatCurrency(behavioral.travelAnalysis.dominantSubcategory.amount)}).
+                        <Emoji of="👑" inline /><b>Dominant Category:</b> {behavioral.travelAnalysis.dominantSubcategory.name} accounted for <b>{(behavioral.travelAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> of travel spending in this period ({formatCurrency(behavioral.travelAnalysis.dominantSubcategory.amount)}).
                       </div>
                     )}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -717,13 +718,13 @@ export default function InsightsView({ data, period, filterProps, config, initia
                     </ul>
 
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', backgroundColor: 'color-mix(in srgb, var(--color-brass) 8%, transparent)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', borderLeft: '3px solid var(--color-brass)' }}>
-                      💡 <b>Long-Term Financial Insight:</b> Grouping all travel-related purchases, future bookings, and independent trip expenses under the <b>Travel</b> category isolates variable mobility and tourism costs from your baseline household budget. This prevents temporary travel spikes from distorting your normal monthly trends for food, shopping, and transportation over long-term multi-month or annual reviews.
+                      <Emoji of="💡" inline /><b>Long-Term Financial Insight:</b> Grouping all travel-related purchases, future bookings, and independent trip expenses under the <b>Travel</b> category isolates variable mobility and tourism costs from your baseline household budget. This prevents temporary travel spikes from distorting your normal monthly trends for food, shopping, and transportation over long-term multi-month or annual reviews.
                     </div>
                   </div>
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: 'var(--space-xl) var(--space-md)', color: 'var(--color-muted)' }}>
-                  <div style={{ fontSize: '32px', marginBottom: 'var(--space-sm)' }}>🏖️</div>
+                  <div style={{ fontSize: '32px', marginBottom: 'var(--space-sm)' }}><Emoji of="🏖️" /></div>
                   <p style={{ margin: '0 0 var(--space-xs) 0', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>No Travel Spending Logged in This Period</p>
                   <p style={{ margin: 0, fontSize: 'var(--text-sm)', maxWidth: '500px', marginInline: 'auto' }}>
                     When you log travel-related purchases, bookings, or trip expenses under the <b>Travel</b> category, this panel automatically analyzes your spending breakdown, compares it against previous periods and historical averages, and isolates variable travel costs from your normal monthly budget.
@@ -740,7 +741,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: 'var(--space-xs)', marginBottom: 'var(--space-md)', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
                 <div>
                   <h3 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
-                    🏠 Property Insights
+                    <Emoji of="🏠" inline />Property Insights
                   </h3>
                   <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', margin: '4px 0 0 0' }}>
                     {behavioral.propertyAnalysis.count > 0 
@@ -801,7 +802,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                   {behavioral.propertyAnalysis.unusualSpending && (
                     <div style={{ marginBottom: 'var(--space-md)' }}>
                       <div style={{ fontSize: 'var(--text-xs)', padding: '8px 12px', backgroundColor: 'color-mix(in srgb, var(--color-danger) 10%, transparent)', color: 'var(--color-danger)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-danger)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>⚠️ <b>Pattern Deviation:</b> {behavioral.propertyAnalysis.unusualSpending.message}</span>
+                        <span><Emoji of="⚠️" inline /><b>Pattern Deviation:</b> {behavioral.propertyAnalysis.unusualSpending.message}</span>
                       </div>
                     </div>
                   )}
@@ -809,7 +810,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                   {/* Compact Net Cash Flow Trend */}
                   {behavioral.propertyAnalysis.cashFlowTrend && behavioral.propertyAnalysis.cashFlowTrend.length > 1 && (
                     <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-surface-2)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', marginBottom: 'var(--space-lg)' }}>
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>📈 Net Cash Flow Trend</div>
+                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}><Emoji of="📈" inline />Net Cash Flow Trend</div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: '6px' }}>
                         {behavioral.propertyAnalysis.cashFlowTrend.map((item, idx) => (
                           <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--color-surface)', padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--color-border)' }}>
@@ -831,7 +832,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       </h4>
                       {behavioral.propertyAnalysis.dominantSubcategory && (
                         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink)', backgroundColor: 'var(--color-surface-2)', padding: '8px 10px', borderRadius: 'var(--radius-sm)', marginBottom: '12px', borderLeft: '3px solid var(--color-brass)' }}>
-                          👑 <b>Primary Operating Cost:</b> {behavioral.propertyAnalysis.dominantSubcategory.name} dominated operating overhead this period, representing <b>{(behavioral.propertyAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> ({formatCurrency(behavioral.propertyAnalysis.dominantSubcategory.amount)}) of total property expenditures.
+                          <Emoji of="👑" inline /><b>Primary Operating Cost:</b> {behavioral.propertyAnalysis.dominantSubcategory.name} dominated operating overhead this period, representing <b>{(behavioral.propertyAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> ({formatCurrency(behavioral.propertyAnalysis.dominantSubcategory.amount)}) of total property expenditures.
                         </div>
                       )}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -900,14 +901,14 @@ export default function InsightsView({ data, period, filterProps, config, initia
 
                       {/* Deterministic Executive Summary */}
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink)', backgroundColor: 'color-mix(in srgb, var(--color-success) 8%, transparent)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', borderLeft: '3px solid var(--color-success)', lineHeight: '1.5' }}>
-                        📋 <b>Operations Executive Summary:</b> {behavioral.propertyAnalysis.operationsSummary}
+                        <Emoji of="📋" inline /><b>Operations Executive Summary:</b> {behavioral.propertyAnalysis.operationsSummary}
                       </div>
                     </div>
                   </div>
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: 'var(--space-xl) var(--space-md)', color: 'var(--color-muted)' }}>
-                  <div style={{ fontSize: '32px', marginBottom: 'var(--space-sm)' }}>🏠</div>
+                  <div style={{ fontSize: '32px', marginBottom: 'var(--space-sm)' }}><Emoji of="🏠" /></div>
                   <p style={{ margin: '0 0 var(--space-xs) 0', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>No Property Activity Logged in This Period</p>
                   <p style={{ margin: 0, fontSize: 'var(--text-sm)', maxWidth: '500px', marginInline: 'auto' }}>
                     When you log rental income or real estate operating costs under the <b>Property</b> or <b>Rental Income</b> categories, this panel automatically tracks Net Cash Flow, calculates expense-to-income ratios, and isolates property investment performance from your household budget.
@@ -971,12 +972,12 @@ export default function InsightsView({ data, period, filterProps, config, initia
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)', marginBottom: 'var(--space-lg)' }}>
                       {behavioral.noraAnalysis.unusualSpending && (
                         <div style={{ fontSize: 'var(--text-xs)', padding: '8px 12px', backgroundColor: 'color-mix(in srgb, var(--color-danger) 10%, transparent)', color: 'var(--color-danger)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-danger)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <span>⚠️ <b>Pattern Deviation:</b> {behavioral.noraAnalysis.unusualSpending.message}</span>
+                          <span><Emoji of="⚠️" inline /><b>Pattern Deviation:</b> {behavioral.noraAnalysis.unusualSpending.message}</span>
                         </div>
                       )}
                       {behavioral.noraAnalysis.seasonalNote && (
                         <div style={{ fontSize: 'var(--text-xs)', padding: '8px 12px', backgroundColor: 'color-mix(in srgb, var(--color-brass) 15%, transparent)', color: 'var(--color-brass)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-brass)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <span>📅 <b>Seasonal Pattern:</b> {behavioral.noraAnalysis.seasonalNote.message}</span>
+                          <span><Emoji of="📅" inline /><b>Seasonal Pattern:</b> {behavioral.noraAnalysis.seasonalNote.message}</span>
                         </div>
                       )}
                     </div>
@@ -990,7 +991,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       </h4>
                       {behavioral.noraAnalysis.dominantSubcategory && (
                         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink)', backgroundColor: 'var(--color-surface-2)', padding: '8px 10px', borderRadius: 'var(--radius-sm)', marginBottom: '14px', borderLeft: '3px solid var(--color-purple)' }}>
-                          👑 <b>Primary Focus:</b> {behavioral.noraAnalysis.dominantSubcategory.name} accounted for <b>{(behavioral.noraAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> of family support this period ({formatCurrency(behavioral.noraAnalysis.dominantSubcategory.amount)}).
+                          <Emoji of="👑" inline /><b>Primary Focus:</b> {behavioral.noraAnalysis.dominantSubcategory.name} accounted for <b>{(behavioral.noraAnalysis.dominantSubcategory.percentage * 100).toFixed(0)}%</b> of family support this period ({formatCurrency(behavioral.noraAnalysis.dominantSubcategory.amount)}).
                         </div>
                       )}
                       
@@ -1091,7 +1092,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
 
                       {/* Deterministic Executive Summary */}
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink)', backgroundColor: 'color-mix(in srgb, var(--color-purple) 8%, transparent)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', borderLeft: '3px solid var(--color-purple)', lineHeight: '1.5' }}>
-                        📋 <b>Support Executive Summary:</b> {behavioral.noraAnalysis.supportSummary}
+                        <Emoji of="📋" inline /><b>Support Executive Summary:</b> {behavioral.noraAnalysis.supportSummary}
                       </div>
                     </div>
                   </div>

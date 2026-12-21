@@ -74,7 +74,7 @@ describe('TransactionsList Component', () => {
       ]
     };
     render(<TransactionsList data={dataWithTransfer} client={mockClient} onDataChange={vi.fn()} period="all_time" />);
-    expect(screen.getByText('🔁 Transfer')).toBeDefined();
-    expect(screen.queryByText('⚠️ Unknown')).toBeNull();
+    expect(screen.getByText('Transfer').querySelector('[data-emblem="🔁"]')).not.toBeNull();
+    expect(screen.queryByText('Unknown')).toBeNull();
   });
 });

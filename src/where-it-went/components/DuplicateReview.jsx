@@ -6,6 +6,7 @@ import { formatCurrency } from '../lib/currency';
 import { readJson, writeJson } from '../lib/storage';
 import { findDuplicateGroups, withoutDismissed, groupKey, mergeFields, DUPE_DISMISS_KEY } from '../lib/duplicates';
 import { formatAccountLabel } from '../lib/accounts';
+import { Emoji } from './Emoji';
 
 /**
  * A review card at the top of the ledger, not a nav destination.
@@ -91,7 +92,7 @@ export default function DuplicateReview({
       minWidth: 0, boxSizing: 'border-box'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-        <span aria-hidden style={{ fontSize: '18px' }}>🔍</span>
+        <span aria-hidden style={{ display: 'inline-flex', fontSize: '24px' }}><Emoji of="🔍" /></span>
         <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-sm)', color: 'var(--color-ink)' }}>
           {groups.length} possible duplicate{groups.length === 1 ? '' : 's'} found
         </span>

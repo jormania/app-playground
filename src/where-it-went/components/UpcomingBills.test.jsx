@@ -65,8 +65,8 @@ describe('UpcomingBills', () => {
 
   it('splits into Expenses and Income sections', () => {
     render(<UpcomingBills bills={bills} categories={categories} horizonDays={30} />);
-    expect(screen.getByText('💸 Expenses')).toBeDefined();
-    expect(screen.getByText('💰 Income')).toBeDefined();
+    expect(screen.getByText('Expenses')).toBeDefined();
+    expect(screen.getByText('Income')).toBeDefined();
   });
 
   it('also lists a future-dated one-off transaction, with a pin icon rather than the recurring glyph', () => {

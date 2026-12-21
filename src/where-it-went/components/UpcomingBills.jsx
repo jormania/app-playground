@@ -3,6 +3,7 @@ import { CategoryIcon } from './CategoryIcon';
 import { formatDaysUntil } from '../lib/upcoming';
 import { getCategoryColor } from '../lib/colors';
 import { parseTxDate } from '../lib/period';
+import { Emoji, EmojiSlot, EmojiText } from './Emoji';
 
 /**
  * The "calendar", as an agenda rather than a month grid.
@@ -90,8 +91,8 @@ export default function UpcomingBills({ bills, transactions, categories, horizon
             identify it. A one-off already in the ledger falls back to a pin
             rather than the recurring-arrows glyph — it isn't a pattern, it's
             a single logged commitment. */}
-        <span aria-hidden style={{ flex: 'none', fontSize: '16px', width: '20px', textAlign: 'center' }}>
-          {cat ? <CategoryIcon category={cat} size={16} /> : (item.kind === 'transaction' ? '📌' : '🔁')}
+        <span aria-hidden style={{ flex: 'none', display: 'inline-flex' }}>
+          {cat ? <CategoryIcon category={cat} size={16} /> : <EmojiSlot of={item.kind === 'transaction' ? '📌' : '🔁'} size={16} />}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
@@ -126,7 +127,7 @@ export default function UpcomingBills({ bills, transactions, categories, horizon
   const renderSection = (title, sectionItems) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
       <h3 style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        {title}
+        <EmojiText>{title}</EmojiText>
       </h3>
       {sectionItems.length === 0 ? (
         <p style={{ color: 'var(--color-muted)', margin: '0 0 var(--space-xs) 0', fontStyle: 'italic', fontSize: 'var(--text-sm)' }}>
@@ -141,7 +142,7 @@ export default function UpcomingBills({ bills, transactions, categories, horizon
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)', flexWrap: 'wrap' }}>
-        <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>🗓️ Next {horizonDays} Days</h2>
+        <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}><Emoji of="🗓️" inline />Next {horizonDays} Days</h2>
         {items.length > 0 && (
           <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
             Net{' '}

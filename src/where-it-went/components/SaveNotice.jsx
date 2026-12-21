@@ -43,7 +43,7 @@ export function describeSave(tx, { categories = [], accounts = [], trips = [] } 
   if (category) parts.push(`filed under ${category.name}`);
   // The trip link is the one decision invisible everywhere else on the row, and
   // naming the trip isn't the same as saying one was attached — hence the word.
-  if (tx.tripId) parts.push(`on your ✈️ ${trip ? trip.name : 'ongoing'} trip`);
+  if (tx.tripId) parts.push(`on your ${trip ? trip.name : 'ongoing'} trip`);
   if (account) parts.push(`from ${account.name}`);
   return parts;
 }

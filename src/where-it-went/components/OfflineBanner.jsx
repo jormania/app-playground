@@ -1,4 +1,5 @@
 import { Button } from '../../ds/components/Button';
+import { Emoji } from './Emoji';
 
 /**
  * Says out loud when the ledger on screen isn't live.
@@ -47,8 +48,8 @@ export default function OfflineBanner({ staleAt, pendingCount = 0, failedCount =
         minWidth: 0
       }}
     >
-      <span aria-hidden style={{ fontSize: '16px', flex: 'none' }}>
-        {failedCount > 0 ? '⚠️' : staleAt ? '☁️' : '⏳'}
+      <span aria-hidden style={{ display: 'inline-flex', fontSize: '24px', flex: 'none' }}>
+        <Emoji of={failedCount > 0 ? '⚠️' : staleAt ? '☁️' : '⏳'} />
       </span>
       <span
         title={message}

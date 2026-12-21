@@ -68,7 +68,7 @@ export function CategorySelect({ id, value, onChange, categories, label, require
               }}
               style={{ padding: '6px 8px', justifyContent: 'flex-start' }}
             >
-              <CategoryIcon category={cat} style={{ opacity: cat.id === value ? 1 : 0.7, marginRight: '6px' }} />
+              <CategoryIcon category={cat} style={{ marginRight: '6px' }} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</span>
             </Button>
           ))}

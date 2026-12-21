@@ -116,7 +116,7 @@ export default function SmartInsightsChat({ transactions, categories, config }) 
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={isParsing}
-          placeholder="✨ Ask your data a question..."
+          placeholder="Ask your data a question..."
           style={{
             flex: 1,
             border: 'none',

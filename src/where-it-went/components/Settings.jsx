@@ -21,6 +21,7 @@ import { readFailed, discardFailed } from '../lib/outbox';
 import { defaultTheme } from '../lib/theme';
 import { readJson, writeJson } from '../lib/storage';
 import ReminderSettings from './ReminderSettings';
+import { Emoji } from './Emoji';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -876,13 +877,13 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
                       <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{trip.name}</div>
                       {trip.destination && (
                         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '2px' }}>
-                          📍 {trip.destination}
+                          <Emoji of="📍" inline />{trip.destination}
                         </div>
                       )}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '6px' }}>
                         {trip.startDate && (
                           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                            📅 {trip.startDate}{trip.endDate ? ` → ${trip.endDate}` : ''}
+                            <Emoji of="📅" inline />{trip.startDate}{trip.endDate ? ` → ${trip.endDate}` : ''}
                           </span>
                         )}
                         <span style={{

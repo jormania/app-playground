@@ -15,6 +15,7 @@ import { readJson, writeJson } from '../lib/storage';
 import { accountLabelById } from '../lib/accounts';
 import { SwipeableRow } from './SwipeableRow';
 import PullToRefresh from './PullToRefresh';
+import { Emoji, EmojiText } from './Emoji';
 
 const PAGE_SIZE = 200;
 
@@ -140,7 +141,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
       setActionError(`${error.message || 'Failed to bulk delete'} — ${succeeded.length} of ${ids.length} deleted before this happened.`);
       return;
     }
-    showToast(`🗑 Deleted ${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''}`);
+    showToast(`Deleted ${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''}`);
   };
 
   const handleBulkCategorize = async (categoryId) => {
@@ -156,7 +157,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
       setActionError(`${error.message || 'Failed to bulk update'} — ${succeeded.length} of ${ids.length} moved to ${catName} before this happened.`);
       return;
     }
-    showToast(`🏷 ${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''} → ${catName}`);
+    showToast(`${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''} → ${catName}`);
   };
 
 
@@ -263,7 +264,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
         color: 'var(--color-warning)', whiteSpace: 'nowrap', flex: 'none'
       }}
     >
-      ⏳ Syncing
+      <Emoji of="⏳" inline />Syncing
     </span>
   ) : null);
 
@@ -292,7 +293,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
 
       {filtered.length === 0 ? (
         <div className="card-container stagger-3" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-2xl)', textAlign: 'center', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', marginTop: 'var(--space-md)' }}>
-          <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}>🍃</div>
+          <div className="empty-state-icon" style={{ fontSize: '48px', marginBottom: 'var(--space-sm)' }}><Emoji of="🍃" /></div>
           <h3 style={{ margin: '0 0 var(--space-xs) 0', color: 'var(--color-ink)' }}>Nothing here</h3>
           <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-lg)' }}>
             No transactions match the current period and filters. Try the calendar or filter
@@ -342,7 +343,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
             <section key={`${group.label}-${gi}`}>
               {group.label && (
                 <div style={{ position: 'sticky', top: 0, backgroundColor: 'color-mix(in srgb, var(--color-bg) 95%, transparent)', backdropFilter: 'blur(4px)', padding: '4px var(--space-md)', margin: 'var(--space-sm) 0 2px 0', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 1, borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span>{group.label}</span>
+                  <span><EmojiText>{group.label}</EmojiText></span>
                   {(group.income > 0 || group.expense > 0) && (
                     <div style={{ display: 'flex', gap: '1ch', textTransform: 'none', letterSpacing: 'normal' }}>
                       {group.income > 0 && <span style={{ color: 'var(--color-success)' }}>Income +{formatCurrency(group.income)}</span>}
@@ -397,7 +398,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
                           title={tx.notes}
                           style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '2px' }}
                         >
-                          📝 {tx.notes}
+                          <Emoji of="📝" inline />{tx.notes}
                         </div>
                       )}
                     </div>
@@ -410,7 +411,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
                         borderRadius: 'var(--radius-pill)', display: 'inline-block',
                         maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
                       }}>
-                        {isUnknownCat ? '⚠️ Unknown' : isTransfer ? `🔁 ${displayCatName}` : displayCatName}
+                        {isUnknownCat ? <><Emoji of="⚠️" inline />Unknown</> : isTransfer ? <><Emoji of="🔁" inline />{displayCatName}</> : displayCatName}
                       </span>
                       {pendingBadge(tx)}
                     </div>

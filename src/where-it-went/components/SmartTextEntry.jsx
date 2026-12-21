@@ -252,7 +252,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={isParsing}
-        placeholder={config?.features?.aiParser ? "✨ Describe a transaction..." : "Describe a transaction..."}
+        placeholder="Describe a transaction..."
         style={{
           flex: 1,
           border: 'none',
@@ -266,7 +266,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
       />
       {/* A message *replaces* what's in the pill rather than floating over it.
           Right-aligned and transparent, it used to land on top of the
-          placeholder — "✨ Describe a transaction…" and "Added 67 PLN ·
+          placeholder — "Describe a transaction…" and "Added 67 PLN ·
           Shopping at Żabka" printed over each other, both unreadable, on any
           screen too narrow to keep them apart. It starts after the wand icon
           (16px padding + 20px icon + 12px margin), carries the pill's own

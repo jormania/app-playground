@@ -14,6 +14,7 @@ import { CurrencySelect } from './CurrencySelect';
 import { FormError } from '../../ds/components/FormError';
 import { ModalFooter } from '../../ds/components/ModalFooter';
 import { SelectField } from '../../ds/components/SelectField';
+import { Emoji, EmojiText } from './Emoji';
 
 export default function TransactionForm({ transactions = [], categories, accounts, trips = [], onSave, onCancel, initialTx, onDelete, allowTransfer = false, prefill = null, onViewTrip }) {
   // `prefill` seeds the same fields as `initialTx` (values, not identity) but
@@ -367,7 +368,7 @@ export default function TransactionForm({ transactions = [], categories, account
                   maxWidth: '80px'
                 }}
               >
-                ✈️ Trip
+                <Emoji of="✈️" inline />Trip
               </span>
             ) : null
           }
@@ -534,7 +535,7 @@ export default function TransactionForm({ transactions = [], categories, account
           id={tripSelectId}
           value={tripId}
           onChange={e => setTripId(e.target.value)}
-          label="✈️ Trip"
+          label={<EmojiText>✈️ Trip</EmojiText>}
           labelRight={
             onViewTrip && tripId && (
               <button

@@ -1,6 +1,7 @@
 import { formatCurrency } from '../lib/currency';
 import { CategoryIcon } from './CategoryIcon';
 import { formatDaysUntil } from '../lib/upcoming';
+import { Emoji } from './Emoji';
 
 /**
  * The one interrupt surface in the app: a slim strip naming what's about to
@@ -64,7 +65,7 @@ export default function UpcomingBanner({ bills, leadDays, categoriesById, onView
         minWidth: 0
       }}
     >
-      <span aria-hidden style={{ fontSize: '18px', flex: 'none' }}>⏰</span>
+      <span aria-hidden style={{ display: 'inline-flex', fontSize: '24px', flex: 'none' }}><Emoji of="⏰" /></span>
 
       <button
         type="button"
