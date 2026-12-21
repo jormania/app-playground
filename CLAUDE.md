@@ -67,7 +67,8 @@ rather than copying an app's local copy.** Today it has: `notify/`, `installFlag
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
 `findings`, `share`, `anthropic`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
-`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`. Several apps deliberately
+`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
+`Medallion`. Several apps deliberately
 keep their own version of one of these, so read
 [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) before promoting, re-exporting or
 reconciling anything. Rules that apply from any app:

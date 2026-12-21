@@ -1098,7 +1098,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: 'var(--space-xl) var(--space-md)', color: 'var(--color-muted)' }}>
-                  <div style={{ marginBottom: 'var(--space-sm)' }}><NoraAvatar size="44px" /></div>
+                  <div style={{ marginBottom: 'var(--space-sm)' }}><NoraAvatar size="64px" /></div>
                   <p style={{ margin: '0 0 var(--space-xs) 0', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)' }}>Nothing logged for Nora in this period</p>
                   <p style={{ margin: 0, fontSize: 'var(--text-sm)', maxWidth: '500px', marginInline: 'auto' }}>
                     When you log school tuition, sports, clothing, or child support under the <b>Nora</b> category, this panel automatically analyzes family spending trends, categorizes commitments versus activities, and integrates with the 50/30/20 rules engine.

@@ -27,6 +27,9 @@ first app's tests prove the move was behaviour-preserving.
 - [`photo.ts`](photo.ts) — canvas downscale before upload (`isImageFile`,
   `resizePhoto`). **Journal keeps its own `photoFilename`**: it names files from a
   date key rather than slugifying (`src/journal/photo.test.js`).
+- [`Medallion.tsx`](Medallion.tsx) — the lit round ground behind a drawn picture
+  (KeyPath's avatars and emblems, WhereItWent's `NoraAvatar`). The art stays with its
+  app; only the ground, the light and the inline sizing are shared.
 - [`storage.ts`](storage.ts) — localStorage/sessionStorage helpers that can't throw.
 - [`kvStore.ts`](kvStore.ts) — the `KeyValueStore` seam: `indexedDbStore(dbName)`
   (one IndexedDB database per app, via idb-keyval) and `memoryStore()` for tests.

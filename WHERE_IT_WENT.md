@@ -591,6 +591,8 @@ The aim was for every screen to say what it is and what to do next.
   than a fifth of what came in").
 - **Nora has her own avatar** instead of 👧, which renders dark-haired and
   toddler-proportioned in every emoji font.
+  Redrawn 2026-12-21 in the style of KeyPath's avatars, on the shared
+  `src/shared/Medallion.tsx`.
 
 ## Notes, closed loop (2026-07-29)
 
