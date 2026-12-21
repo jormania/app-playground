@@ -230,8 +230,12 @@ export default function WeekView({
             type="button"
             className={`${styles.weekLabel} ${isThisWeek ? styles.current : ''}`}
             onClick={onThisWeek}
-            title="Back to this warp"
-          >{weekLabel}</button>
+            title={isThisWeek ? undefined : 'Back to this week'}
+            aria-label={isThisWeek ? `${weekLabel}, this week` : `${weekLabel}. Back to this week`}
+          >
+            <span>{weekLabel}</span>
+            {!isThisWeek && <span className={styles.weekBack}>↺ back to this week</span>}
+          </button>
           <button type="button" className={styles.navBtn} onClick={onNextWeek} aria-label="Next warp">›</button>
         </div>
 
