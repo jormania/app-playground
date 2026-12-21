@@ -4,6 +4,7 @@ import { cn } from '../lib/cn';
 import InsightPeriodFilter from './InsightPeriodFilter';
 import { getInsightPeriodRange } from '../utils/insightPeriod';
 import { useInsightPeriod } from '../lib/useInsightPeriod';
+import { passageByTitle } from '../data/passages';
 import {
   Heart,
   Info,
@@ -18,41 +19,42 @@ interface AmorFatiDashboardProps {
   onClose: () => void;
 }
 
+// The line under the advice is one of the checked readings (data/passages.ts).
+const line = (title: string) => {
+  const p = passageByTitle(title);
+  return { quote: p.text, author: p.author };
+};
+
 const TAG_INFO: Record<string, { label: string; desc: string; advice: string; quote: string; author: string }> = {
   Situation: {
     label: 'Situation / Events',
     desc: 'External crises, accidents, unexpected disruptions, or physical obstacles.',
     advice: 'Practice the Reserve Clause (Hypothesis). Accept that you planned to succeed, but fate intervened. Reframe the setback as the raw material for a new path.',
-    quote: 'The impediment to action advances action. What stands in the way becomes the way.',
-    author: 'Marcus Aurelius'
+    ...line('Of obstacles'),
   },
   Outcome: {
     label: 'Outcome / Results',
     desc: 'Failures, rejections, losses, or results not matching your desires.',
     advice: 'Focus on the Internal Goal. Your duty was to play the hand as well as possible. The actual outcome is Not Up to You. Embrace the reality of the score.',
-    quote: 'If you want to improve, be content to be thought foolish and stupid.',
-    author: 'Epictetus'
+    ...line('Of wishing'),
   },
   People: {
     label: 'People / Frictions',
     desc: 'Difficult conversations, rude remarks, toxic colleagues, or conflicts.',
     advice: 'Practice Marcus Aurelius\'s Morning Precept. Remind yourself that people act out of ignorance of what is good. Do not be angry or hate them; they are partners in nature.',
-    quote: 'When you wake up in the morning, tell yourself: The people I deal with today will be meddling, ungrateful, arrogant, dishonest, jealous, and surly...',
-    author: 'Marcus Aurelius'
+    ...line('Of the morning’s crowd'),
   },
   Time: {
     label: 'Time / Delays',
     desc: 'Delays, wasted time, rush hours, waiting lines, or schedule conflicts.',
     advice: 'Practice Active Patience. Reframe waiting time as voluntary meditation or space to practice mindfulness. Nothing is a waste of time unless you allow it to sour your temper.',
-    quote: 'Life is very short and anxious for those who forget the past, neglect the present, and fear the future.',
-    author: 'Seneca'
+    ...line('Of single days'),
   },
   Limitation: {
     label: 'Limitation / Constraints',
     desc: 'Lack of resources, energy, illness, physical injury, or systemic constraints.',
     advice: 'Practice Resource Re-framing. Ask yourself: "What strengths can this constraint help me develop?" (e.g. sickness develops endurance, constraints develop creativity).',
-    quote: 'Sickness is a hindrance to the body, but not to your ability to choose, unless that is your choice.',
-    author: 'Epictetus'
+    ...line('Of hindrances'),
   }
 };
 

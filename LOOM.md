@@ -55,6 +55,9 @@ just different groupings/readings of it — toggling never moves data between si
 - **Day cards** (2026-12-21) share the Skeins/Tapestry card heading: the day
   in small gold capitals ("MON 21"), "today" beside it when it is, and the
   count in words on the right ("8 threads"). The distaff's title matches.
+- **Plan sheet steps** (2026-12-21) are cards in the same style: the number in
+  a small gold ring, the title in small gold capitals, drafts separated by
+  hairlines inside their card.
 - **Bars and menus** (2026-12-21): on phones the three views share the bottom
   row equally (no dead gap before ⚙), and tapping the view you're on scrolls
   to its top. Menu toggles show a switch, on or off (a bare ✓ left a gap when

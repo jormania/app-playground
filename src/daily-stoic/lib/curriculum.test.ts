@@ -36,7 +36,7 @@ describe('getPassionWisdom', () => {
   it('returns an ancient maxim for a known passion', () => {
     const w = getPassionWisdom('anxiety');
     expect(w?.author).toBe('Seneca');
-    expect(w?.maxim).toMatch(/imagination/);
+    expect(w?.maxim).toMatch(/live now straightaway/);
   });
 
   it('returns null for an unknown passion', () => {

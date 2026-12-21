@@ -380,9 +380,9 @@ export const APPS = [
     ds: true,
     kind: "react-vite",
     manifest: "/daily-stoic.webmanifest",
-    description: "A comprehensive daily companion to practice Stoicism. Read a curated quote from Marcus Aurelius or Seneca mapped to the day, write your daily reflection using Seneca's Evening Interrogation, practice the Dichotomy of Control to sort anxieties, and set custom morning and evening reminders. Your entries are stored privately on your device or Notion.",
+    description: "A comprehensive daily companion to practice Stoicism. Open each day to a reading from Marcus Aurelius, Epictetus or Seneca, cited to its place in the text, with one small exercise. Write your daily reflection using Seneca's Evening Interrogation, practice the Dichotomy of Control to sort anxieties, and set custom morning and evening reminders. Your entries are stored privately on your device or Notion.",
     features: [
-      "A daily Stoic quote from Marcus Aurelius or Seneca",
+      "224 cited readings from Marcus Aurelius, Epictetus and Seneca, a daily exercise, and a 28-day mosaic",
       "Seneca's Evening Interrogation wizard for structured evening reflections",
       "Dichotomy of Control interactive tool to sort and let go of anxieties",
       "Custom morning prep and evening review reminders via push notifications",

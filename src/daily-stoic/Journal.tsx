@@ -8,6 +8,11 @@ import MementoMoriBar from './components/MementoMoriBar';
 import MentorPanel from './components/MentorPanel';
 import CommitmentsPanel from './components/CommitmentsPanel';
 import PathCard from './components/PathCard';
+import Ornament from './components/Ornament';
+import VirtueEmblem from './components/VirtueEmblem';
+import CycleMosaic from './components/CycleMosaic';
+import { KeyBand, DayHeading, PartHead, ReadingBlock, ExerciseBlock, Laurel } from './components/Handbook';
+import { exerciseForDay } from './data/exercises';
 import { triggerHaptic } from '../shared/haptics';
 import { cn } from './lib/cn';
 import { AutoExpandingTextarea } from './components/AutoExpandingTextarea';
@@ -36,7 +41,6 @@ import {
   Scale,
   Check,
   Heart,
-  Share2,
   Shield,
   Flame,
   HelpCircle,
@@ -175,7 +179,7 @@ export default function Journal({
   const weekVirtue = getVirtueForWeek(cycleInfo.week);
   const cycleLabelCompact = formatCycleLabelCompact(cycleInfo);
   const weekQuote = useMemo(() => getQuoteOfTheWeek(cycleInfo), [cycleInfo]);
-  const WeekVirtueIcon = CARDINAL_VIRTUES.find((v) => v.name === weekVirtue)?.Icon ?? Shield;
+  const exercise = exerciseForDay(dayOfYear);
 
   const localStorageKey = `daily-stoic:reflection-${dayOfYear}`;
   const localFateKey = `daily-stoic:fate-input-${dayOfYear}`;
@@ -977,6 +981,44 @@ export default function Journal({
     </button>
   );
 
+  // The date the page is headed with: this cycle day's own date, so the heading can
+  // never disagree with the slot being written into.
+  const pageDate = new Date(`${cycleDayToDateStr(dayOfYear, cycleStartDate)}T12:00:00`);
+
+  const readingBlock = (
+    <ReadingBlock
+      reading={quote}
+      favorited={isCurrentQuoteFavorited}
+      busy={isTogglingFavorite}
+      onFavorite={() => void handleToggleFavorite()}
+      sharing={isSharing}
+      onShare={() => void handleShareQuote()}
+    />
+  );
+
+  // The page's last part, the same in Lite and Full: the cycle's stones, and the word
+  // Seneca closed his letters with once the day has something in it.
+  const closing = (
+    <>
+      <section className="hb-part">
+        <PartHead>The mosaic</PartHead>
+        <CycleMosaic
+          dayOfYear={dayOfYear}
+          records={recentReflections}
+          todayLogged={todayLogged}
+          todayText={savedReflection || normalizeFateInput(savedFateInput)}
+          cycleStartDate={cycleStartDate}
+        />
+      </section>
+      {todayLogged && (
+        <footer className="hb-close">
+          <Laurel />
+          <p lang="la" title="Farewell: how Seneca ended his letters">Vale.</p>
+        </footer>
+      )}
+    </>
+  );
+
   // --- Lite journal ------------------------------------------------------
   // One screen, no stepper: Memento Mori as a frame, the day's maxim, Amor
   // Fati, a single reflection box and a mood. Deliberately rendered from the
@@ -985,11 +1027,9 @@ export default function Journal({
   // round-trips untouched — a Lite save can never blank a day written in Full.
   if (isLite) {
     return (
-      <div className="rounded-xl bg-background-secondary border border-tertiary p-4 sm:p-8 space-y-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-xl text-text-primary">Today</h2>
-          <span className="text-xs text-text-secondary">{cycleLabelCompact}</span>
-        </div>
+      <div className="hb-page">
+        <KeyBand />
+        <DayHeading date={pageDate} label={cycleLabelCompact} />
 
         {/* This week, as seven dots. A filled week invites you to fill the next
             day; a streak counter mostly invites you to stop once it breaks. */}
@@ -1046,66 +1086,51 @@ export default function Journal({
         )}
         </div>
 
-        <MementoMoriBar
-          birthDateString={birthDate}
-          dayOfYear={dayOfYear}
-          onGoToSettings={onGoToSettings}
-        />
-
         {isLoading ? (
           <div className="flex items-center justify-center p-12 text-text-secondary">
             <span className="mr-2 animate-spin inline-block" aria-hidden="true">&#8987;</span> Syncing...
           </div>
         ) : (
           <>
-            {/* The day's maxim — read-only, with the heart */}
-            <blockquote className="relative rounded-lg bg-background-tertiary px-5 pt-5 pb-6 sm:px-8 sm:pt-6 shadow-sm">
-              <button
-                onClick={handleToggleFavorite}
-                disabled={isTogglingFavorite}
-                className={cn(
-                  "absolute right-2.5 top-2.5 rounded-full p-2 transition-all flex items-center justify-center",
-                  isCurrentQuoteFavorited ? "scale-110 opacity-100" : "opacity-40 hover:opacity-100 hover:bg-background-secondary"
-                )}
-                aria-label={isCurrentQuoteFavorited ? 'Remove from favorites' : 'Add to favorites'}
-              >
-                <Heart
-                  size={18}
-                  strokeWidth={2}
-                  fill={isCurrentQuoteFavorited ? "currentColor" : "none"}
-                  className={cn(isCurrentQuoteFavorited ? "text-accent" : "text-text-secondary")}
-                />
-              </button>
-              <span className="almanac-openquote text-5xl sm:text-6xl">&ldquo;</span>
-              <p className="almanac-maxim text-text-primary pr-6">{quote.quote}</p>
-              <cite className="almanac-cite mt-4 block text-sm text-text-secondary">
-                &mdash; {quote.author}, <span className="italic normal-case">{quote.source}</span>
-              </cite>
-            </blockquote>
-
-            {/* The week's theme, at its lightest: the virtue, the one line that
-                frames it, and the maxim that holds for all seven days. Full
-                spends a whole card (PathCard) and a second quote block on
-                this; Lite gives it three lines under the day's maxim, so the
-                week has an anchor rather than only a name in the header. */}
-            <section className="border-l-2 border-accent/40 pl-3 sm:pl-4">
-              <p className="flex items-center gap-1.5 text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/80">
-                <WeekVirtueIcon size={12} aria-hidden="true" />
-                This week · {weekVirtue}
-              </p>
-              <p className="mt-1 text-sm text-text-primary">{getWeekCurriculum(cycleInfo.week).title}</p>
-              {weekQuote && (
-                <p className="mt-1.5 text-xs text-text-secondary italic leading-relaxed">
-                  “{weekQuote.quote}” <span className="not-italic">— {weekQuote.author}</span>
-                </p>
-              )}
+            <section className="hb-part">
+              <PartHead numeral="I">The reading</PartHead>
+              {readingBlock}
             </section>
 
+            {/* The week's theme, at its lightest: the virtue and its emblem, the one
+                line that frames it, and the maxim that holds for all seven days. */}
+            <Ornament className="my-9" />
+            <section className="hb-week">
+              <VirtueEmblem virtue={weekVirtue} />
+              <div>
+                <p className="hb-label">This week · {weekVirtue}</p>
+                <p className="hb-week-title">{getWeekCurriculum(cycleInfo.week).title}</p>
+                {weekQuote && (
+                  <p className="hb-week-line">
+                    “{weekQuote.quote}” {weekQuote.author}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            <section className="hb-part">
+              <PartHead numeral="II">The exercise</PartHead>
+              <ExerciseBlock exercise={exercise} />
+            </section>
+
+            {/* The hinge of the page: read above it, write below it. */}
+            <div className="hb-part">
+              <PartHead numeral="III">The measure</PartHead>
+              <MementoMoriBar
+                birthDateString={birthDate}
+                dayOfYear={dayOfYear}
+                onGoToSettings={onGoToSettings}
+              />
+            </div>
+
             {/* The reflection — one box, one prompt */}
-            <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md">
-              <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
-                <Moon size={20} className="text-text-secondary" /> Reflection
-              </h3>
+            <section className="hb-part">
+              <PartHead numeral="IV">Reflection</PartHead>
               <AutoExpandingTextarea
                 textareaRef={reflectionBoxRef}
                 value={reflection}
@@ -1187,9 +1212,9 @@ export default function Journal({
                 most useful thing about it (one tap logs the day) was invisible
                 behind five unlabelled glyphs. Its own card, its own question,
                 and every face wears its word. */}
-            <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md">
-              <h3 className="font-display text-xl text-text-primary mb-1 flex items-center gap-2">
-                <Sun size={20} className="text-text-secondary" /> How did today leave you?
+            <section className="mt-9">
+              <h3 className="font-display text-xl text-text-primary mb-1" style={{ fontWeight: 500 }}>
+                How did today leave you?
               </h3>
               <p className="text-xs text-text-secondary mb-4">
                 {mood
@@ -1242,7 +1267,7 @@ export default function Journal({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 border-t border-tertiary pt-6">
+            <div className="mt-6 flex items-center justify-between gap-3">
               {!isSaved && hasChanges && !isSaving ? (
                 <span className="text-xs font-medium text-accent" role="status">
                   &#9679; Unsaved changes
@@ -1255,20 +1280,20 @@ export default function Journal({
 
             {/* One obstacle from the past, once it can't interrupt the writing */}
             {liteRetrospective && isSaved && !hasChanges && (
-              <section className="rounded-xl border border-energy/30 bg-energy/5 p-4 sm:p-5">
-                <h4 className="text-sm font-semibold text-energy flex items-center gap-2 mb-2">
-                  <span>&#8987;</span> {liteRetrospective.daysAgo} days ago
-                </h4>
-                <p className="text-sm text-text-primary italic">
+              <section className="mt-9">
+                <p className="hb-label">{liteRetrospective.daysAgo} days ago</p>
+                <p className="hb-week-title">
                   &ldquo;{liteRetrospective.record.fateInput}&rdquo;
                 </p>
-                <p className="text-xs text-text-secondary mt-2">
+                <p className="hb-week-line">
                   How much of you does it still own?
                 </p>
               </section>
             )}
 
-            <div className="text-center">
+            {closing}
+
+            <div className="mt-8 text-center">
               <button
                 type="button"
                 onClick={() => setFullPracticeForToday(true)}
@@ -1284,7 +1309,9 @@ export default function Journal({
   }
 
   return (
-    <div className="rounded-xl bg-background-secondary border border-tertiary p-4 sm:p-8">
+    <div className="hb-page">
+      <KeyBand />
+      <DayHeading date={pageDate} label={cycleLabelCompact} />
       {journalMode === 'lite' && fullForToday && (
         <div className="mb-4 text-right">
           <button
@@ -1319,7 +1346,7 @@ export default function Journal({
               <div className={cn(
                 "w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-all",
                 isActive 
-                  ? "border-accent bg-accent/10 shadow-[0_0_12px_rgba(194,181,245,0.2)] text-accent" 
+                  ? "border-accent bg-accent/10 text-accent" 
                   : isCompleted 
                     ? "border-success bg-success/5 text-success" 
                     : "border-tertiary bg-background-tertiary"
@@ -1348,7 +1375,6 @@ export default function Journal({
                   <Skull size={20} className="text-text-secondary" />
                   Focus: Meditate on Mortality
                 </h3>
-                <p className="text-xs text-text-secondary mt-1">{cycleLabelCompact}</p>
               </div>
               <p className="text-sm text-text-secondary mb-6">
                 Remember you will die. Framing today within the scale of your entire lifespan clears away trivial concerns.
@@ -1418,7 +1444,7 @@ export default function Journal({
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-secondary bg-background-secondary p-5 shadow-md hover:shadow-lg transition-all duration-300">
+                        <div className="">
                           <h4 className="text-xs font-semibold text-text-secondary tracking-wider uppercase mb-3 text-center sm:text-left">
                             Current Year progress
                           </h4>
@@ -1430,9 +1456,10 @@ export default function Journal({
                           </div>
                         </div>
 
-                        <blockquote className="border-l-4 border-l-secondary pl-4 italic text-sm text-text-secondary my-4">
-                          "Let us prepare our minds as if we’d come to the very end of life. Let us postpone nothing. Let us balance life’s books each day." — Seneca
-                        </blockquote>
+                        <p className="hb-question">
+                          “Everything future is uncertain: live now straightaway.”{' '}
+                          <span className="hb-cite">Seneca, <i>On the Shortness of Life</i>, 9</span>
+                        </p>
 
 
                       </div>
@@ -1457,67 +1484,20 @@ export default function Journal({
                   <BookOpen size={20} className="text-text-secondary" />
                   Meditate: Today's Principle
                 </h3>
-                <p className="text-xs text-text-secondary mt-1">{cycleLabelCompact}</p>
               </div>
 
-              {/* Daily Maxim — set as an almanac pull-quote */}
-              <blockquote className="relative rounded-lg bg-background-tertiary px-5 pt-5 pb-6 sm:px-8 sm:pt-6 sm:pb-8 shadow-sm">
-                <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
-                  <button
-                    onClick={handleShareQuote}
-                    disabled={isSharing}
-                    className="rounded-full p-2 text-text-secondary hover:text-text-primary hover:bg-background-secondary transition-all"
-                    title="Share Quote Card"
-                    aria-label="Share quote as image"
-                  >
-                    <Share2 size={18} strokeWidth={2} />
-                  </button>
-                  <button
-                    onClick={handleToggleFavorite}
-                    disabled={isTogglingFavorite}
-                    className={cn(
-                      "rounded-full p-2 transition-all flex items-center justify-center",
-                      isCurrentQuoteFavorited ? "scale-110 opacity-100" : "opacity-40 hover:opacity-100 hover:bg-background-secondary"
-                    )}
-                    aria-label={isCurrentQuoteFavorited ? 'Remove from favorites' : 'Add to favorites'}
-                  >
-                    <Heart
-                      size={18}
-                      strokeWidth={2}
-                      fill={isCurrentQuoteFavorited ? "currentColor" : "none"}
-                      className={cn(
-                        isCurrentQuoteFavorited ? "text-accent" : "text-text-secondary"
-                      )}
-                    />
-                  </button>
-                </div>
-                <span className="almanac-openquote text-5xl sm:text-6xl">“</span>
-                <p className="almanac-maxim text-text-primary pr-6">{quote.quote}</p>
-                <cite className="almanac-cite mt-4 block text-sm text-text-secondary">
-                  — {quote.author}, <span className="italic normal-case">{quote.source}</span>
-                </cite>
-              </blockquote>
+              {readingBlock}
 
-              {/* Quote of the Week — this week's Cardinal Virtue focus, distinct from the daily quote above */}
-              {weekQuote && (
-                <div className="rounded-lg border border-accent/25 bg-accent-soft p-4 sm:p-5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <WeekVirtueIcon size={14} className="text-accent" />
-                    <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/80">
-                      This Week's Focus: {weekVirtue}
-                    </span>
-                  </div>
-                  <p className="font-display text-base text-text-primary leading-relaxed italic">
-                    “{weekQuote.quote}”
-                  </p>
-                  <cite className="block text-text-secondary text-xs mt-2 not-italic">
-                    — {weekQuote.author}, <span className="italic">{weekQuote.source}</span>
-                  </cite>
-                </div>
-              )}
+              <Ornament className="py-3" />
 
-              {/* Enhance 2 — this week on the Path (virtue + Stoic discipline + practice) */}
+              {/* This week on the Path: virtue, discipline and practice, then the line
+                  that stays for all seven days. */}
               <PathCard week={cycleInfo.week} />
+              {weekQuote && (
+                <p className="hb-week-line">
+                  The week’s line: “{weekQuote.quote}” {weekQuote.author}
+                </p>
+              )}
 
               <div className="mt-6">
                 <GuideNote hidden={!showGuides} summary="Meditating on Daily Principles">
@@ -1539,10 +1519,13 @@ export default function Journal({
                   <Sun size={20} className="text-text-secondary" />
                   Prepare: Morning Prep
                 </h3>
-                <p className="text-xs text-text-secondary mt-1">{cycleLabelCompact}</p>
               </div>
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section>
+                <PartHead>Today’s exercise</PartHead>
+                <ExerciseBlock exercise={exercise} />
+              </section>
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Shield size={20} className="text-text-secondary" /> Premeditatio Malorum
                 </h3>
                 <p className="text-sm text-text-secondary mb-4 leading-relaxed">
@@ -1561,8 +1544,8 @@ export default function Journal({
               </section>
 
               {/* Dichotomy of Control Integration */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Scale size={20} className="text-text-secondary" />
                   Spheres of Choice (Dichotomy)
                 </h3>
@@ -1701,11 +1684,10 @@ export default function Journal({
                   <Moon size={20} className="text-text-secondary" />
                   Reflect: Evening Review
                 </h3>
-                <p className="text-xs text-text-secondary mt-1">{cycleLabelCompact}</p>
               </div>
               {/* Mood Check */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Smile size={20} className="text-text-secondary" /> Mood Tracking
                 </h3>
                 <div className="grid grid-cols-5 gap-2">
@@ -1732,8 +1714,8 @@ export default function Journal({
               </section>
 
               {/* Passions & Judgments Selector */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Flame size={20} className="text-text-secondary" /> Passions & Judgments
                 </h3>
                 <p className="text-sm text-text-secondary mb-4">
@@ -1776,8 +1758,8 @@ export default function Journal({
               </section>
 
               {/* Seneca Questions */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <HelpCircle size={20} className="text-text-secondary" /> Seneca's Evening Field Notes
                 </h3>
                 <p className="text-sm text-text-secondary mb-4">
@@ -1835,8 +1817,8 @@ export default function Journal({
               </section>
 
               {/* Spheres of Choice evening review box */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Scale size={20} className="text-text-secondary" />
                   Spheres of Choice (Dichotomy)
                 </h3>
@@ -1928,8 +1910,8 @@ export default function Journal({
               />
 
               {/* Cultivating Virtue Card */}
-              <section className="rounded-xl border border-secondary bg-background-secondary p-4 sm:p-6 shadow-md hover:shadow-lg transition-all duration-300">
-                <h3 className="font-display text-xl text-text-primary mb-3 border-b border-tertiary pb-3 flex items-center gap-2">
+              <section className="border-t border-secondary pt-6">
+                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
                   <Shield size={20} className="text-text-secondary" />
                   Cultivating Virtue
                 </h3>
@@ -2082,6 +2064,8 @@ export default function Journal({
           </span>
         </div>
       )}
+
+      {activeStep === 4 && !isLoading && closing}
     </div>
   );
 }

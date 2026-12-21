@@ -2,7 +2,7 @@
 
 **[coneofcold.vercel.app/daily-stoic-react.html](https://coneofcold.vercel.app/daily-stoic-react.html)**
 
-Daily Stoic is a daily companion app to read public domain quotes from Marcus Aurelius and Seneca, write daily reflections, and save them securely. It runs as a Progressive Web App (PWA) with offline capabilities.
+Daily Stoic is a daily companion app to read cited, public-domain passages from Marcus Aurelius, Epictetus and Seneca, do one small exercise, write daily reflections, and save them securely. It runs as a Progressive Web App (PWA) with offline capabilities.
 
 Source: [`src/daily-stoic/`](src/daily-stoic/). Entry shell: `daily-stoic-react.html`. Built on `src/ds/` (tokens and barrel components). Built in **strict TypeScript** with full type coverage and unit testing.
 
@@ -13,7 +13,7 @@ Source: [`src/daily-stoic/`](src/daily-stoic/). Entry shell: `daily-stoic-react.
 Daily Stoic combines daily stoic reflection habits, cognitive reframing, and long-term reminders:
 
 1. **Daily Practice (M1/M2)**:
-   - Dynamic Quote Rotation: Stepping through quotes mapped to the Day of Year (1-366).
+   - The day's reading: 224 passages, each from its own week's virtue (see *The readings*), and one of 28 exercises.
    - Streak habit dashboard tracking consecutive reflection days (supporting leap-year wrap-around boundary).
    - Local morning reminders: Scheduled local push notifications scoped using PWA service worker and IndexedDB config sync.
    - Offline-first cache backing up data locally and syncing to the cloud.
@@ -36,7 +36,7 @@ Daily Stoic combines daily stoic reflection habits, cognitive reframing, and lon
    - Citadel empty state with interactive demo mode for previewing insights.
 
 5. **Lite Practice (Settings toggle)**:
-   - One screen instead of the four-step journey — **Memento Mori** as a lifetime bar (80 years / 4,160 weeks, with a question that rotates daily), the day's maxim with its favourite heart, **Amor Fati** reduced to one line and one optional challenge type, a single reflection box, and the mood row.
+   - One screen instead of the four-step journey, in numbered parts: the reading, the exercise, **Memento Mori** as a ruler (80 strokes / 4,160 weeks, with a question that rotates daily), then a single reflection box with **Amor Fati** reduced to one line and one optional challenge type, the mood row, and the mosaic.
    - Amor Fati is untethered from the evening in Lite — it reads "What feels forced or heavy?" and can be filled at any hour.
    - Everything else (Premeditatio Malorum, Spheres of Choice, Passions, Seneca's three questions, the virtue picker, the mentor) is hidden, not deleted: Lite renders from the same state and saves through the same `handleSave`, so hidden fields round-trip untouched and a Lite save can never blank a day written in Full.
    - Lite days count toward the streak and the cycle exactly like Full days — the schema and every write are identical.
@@ -47,6 +47,28 @@ Daily Stoic combines daily stoic reflection habits, cognitive reframing, and lon
    - **Nav narrows with the practice**: Lite hides the dashboards it can't feed — Spheres of Choice, Passions & Judgments, Commitments and The Council (`LITE_HIDDEN_ROUTES`). A stale hash, bookmark or notification tap pointing at one redirects home. Memento Mori, the Enchiridion, Amor Fati, the Digest and Stats stay: Lite's own entries still feed them. Everything returns whole when Full comes back — including the day opened through the escape hatch, which restores the full nav for that day.
 
 ---
+
+## The readings
+
+[`data/passages.ts`](src/daily-stoic/data/passages.ts): 224 passages, 56 for each Cardinal Virtue.
+
+- **Never add one from memory.** Each was copied by script out of a public-domain translation (George Long for Marcus Aurelius and Epictetus, Aubrey Stewart for Seneca; texts from Standard Ebooks' repositories). A new one needs its place in the text found the same way. The list they replaced had about 80 distinct lines in 366 slots, and several were not Stoic at all (one was Nietzsche's).
+- **Only three edits are ours:** a capital where a passage opens mid-sentence, a full stop where it ends mid-sentence, and Long's bracketed glosses left out. The titles are ours. The *Meditations* are cited by book only, because the source files don't number the sections.
+- **A day reads from its own week's virtue** (`getQuoteForDay`): each virtue's 56 are eight weeks of seven, so eight cycles pass without a repeat. The week's line is the shortest of the seven from four cycles away.
+- **Days before 22 December 2026 keep their old maxim** (`firstBookDay`). A favourite is stored as a *day number*, so remapping old days would have silently changed what is in the Enchiridion. That is the only reason `data/quotes.ts` is still here: don't delete it, and don't edit it.
+- The Pause drill, the two dashboards and the cycle's closing card take their lines from here too, with `passageByTitle`, which throws on a title that isn't there.
+
+[`data/exercises.ts`](src/daily-stoic/data/exercises.ts) holds one exercise for each of the 28 days. The wording is ours; `after` names the ancient place it comes from. Something done, never something counted, and nothing about food, sleep or the body.
+
+## The page
+
+The daily page and the Enchiridion are set as pages of a printed handbook ([`styles/handbook.css`](src/daily-stoic/styles/handbook.css), [`components/Handbook.tsx`](src/daily-stoic/components/Handbook.tsx)), after The Long Listen's printed programme.
+
+- **Type, space and hairlines, not cards.** A part opens with its numeral (Lite) or a hairline (Full). Don't bring back boxes inside boxes.
+- **Ornament only at the turning points:** the key band over the page, a star between parts, the week's emblem, the laurel at the end.
+- **The reading has three sizes by length** (`lengthOf`); only the long ones take a drop cap.
+- **The mosaic describes, it never scores** (Loom's rule for its Tapestry): no count, no rate, nothing said about an empty place. The stones follow Lexi5's table: light from above, a laid day stands up, a day passed over is the bed cut for one, a day to come is dashed. Today's stone turns over as it is laid. It reads `hasContent`, like every other counter.
+- **Tints are `color-mix` in the stylesheet.** Tailwind's opacity modifiers (`text-accent/80`, `bg-accent/10`) produce nothing here, because the colours are CSS variables without an alpha slot. Older screens still carry some; they render untinted.
 
 ## Notion Database Schema
 
@@ -83,7 +105,9 @@ src/daily-stoic/
 │   ├── FateGraph.tsx         # Challenge frequency bar chart
 │   └── MementoMori.tsx       # 80-year life progress grid
 ├── data/
-│   └── quotes.ts             # Maxims list tagged by category
+│   ├── passages.ts           # The readings: 224 cited passages, 56 per virtue
+│   ├── exercises.ts          # One exercise per day of the cycle
+│   └── quotes.ts             # The old maxims, kept for days before 22 Dec 2026
 ├── services/
 │   └── NotionService.ts      # Cloud-relay queries and connection checking
 ├── utils/
@@ -98,6 +122,15 @@ src/daily-stoic/
 ---
 
 ## Changelog
+
+### December 22, 2026 (The handbook)
+- **Real readings.** 224 cited passages replace the maxims, by week and virtue; see *The readings*. A favourite made before today still shows what was favourited.
+- **A daily exercise**, 28 of them, in Lite (part II) and in Full's Prepare step.
+- **The page reset** as a printed handbook in both modes; see *The page*. In Lite the reading now comes first and Memento Mori stands between the reading and the writing.
+- **The mosaic**, the Roman date ([`utils/romanDate.ts`](src/daily-stoic/utils/romanDate.ts)), and *Vale* at the end of a logged day.
+- **The Enchiridion** is a typeset list, and with two or more readings kept it can be opened at random. Lite gets the share button Full had; the shared image follows the new page.
+- **Fixed: Lite's morning nudge came back.** `updateReminderIDB` in `App.tsx` rewrote the worker's state on every route change without `morningEnabled` and `lite`, undoing what Settings had written.
+- **Fixed: a favourite silenced the evening nudge** for Notion users. Two of the checks still took any record as a logged day; both now ask `hasContent`.
 
 ### December 9, 2026 (The day count survives the clock change)
 - **`getCycleDay` counts civil days in UTC** ([`utils/date.ts`](src/daily-stoic/utils/date.ts)), as `getDayOfYear` already did. It used to subtract two local midnights in milliseconds and floor, so a span crossing the spring clock change (23 hours short of whole days) lost a day: for a cycle started in winter time, Sunday 2027-03-28 and Monday 2027-03-29 both came out as day 147, Monday opened on Sunday's reflection, and saving overwrote Sunday in localStorage and Notion. All summer the count then ran a day behind and the virtue weeks stopped starting on Monday. No install could have hit it yet (the app shipped in July, so no winter start date had lived through a spring change). The no-start-date fallback is now `getDayOfYear(today)`, which it always meant to be; it still restarts at 1 each 1 January. Pinned in `utils/date.test.ts` across both 2026-10-25 and 2027-03-28 (P-007).

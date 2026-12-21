@@ -10,10 +10,13 @@ import {
   formatCycleLabelCompact,
   mostRecentMonday,
   getQuoteOfTheWeek,
+  firstBookDay,
   parseLocalDateStr,
   WEEK_VIRTUES,
 } from './date';
 import { QUOTES } from '../data/quotes';
+import { PASSAGES, passageByTitle } from '../data/passages';
+import { EXERCISES, exerciseForDay } from '../data/exercises';
 
 describe('Daily Stoic Date Utilities', () => {
   it('correctly calculates the day of the year', () => {
@@ -34,17 +37,18 @@ describe('Daily Stoic Date Utilities', () => {
     expect(getDayOfYear(dec31Leap)).toBe(366);
   });
 
-  it('correctly maps day of year to quote index via modulo', () => {
+  it('maps a day before the book opened to the old maxims, via modulo', () => {
+    const OLD = Number.POSITIVE_INFINITY;
     // Day 1
-    const quote1 = getQuoteForDay(1);
+    const quote1 = getQuoteForDay(1, OLD);
     expect(quote1).toEqual(QUOTES[0]);
 
     // Day quote length + 1 (should loop back to 0)
-    const quoteLenPlus1 = getQuoteForDay(QUOTES.length + 1);
+    const quoteLenPlus1 = getQuoteForDay(QUOTES.length + 1, OLD);
     expect(quoteLenPlus1).toEqual(QUOTES[0]);
 
     // Day quote length
-    const quoteLen = getQuoteForDay(QUOTES.length);
+    const quoteLen = getQuoteForDay(QUOTES.length, OLD);
     expect(quoteLen).toEqual(QUOTES[QUOTES.length - 1]);
   });
 
@@ -245,6 +249,58 @@ describe('Daily Stoic Date Utilities', () => {
     });
   });
 
+  describe('the readings', () => {
+    it('are 56 for each virtue, none twice, each with a title and a place', () => {
+      for (const virtue of ['Wisdom', 'Courage', 'Justice', 'Temperance']) {
+        expect(PASSAGES.filter((p) => p.virtue === virtue)).toHaveLength(56);
+      }
+      expect(new Set(PASSAGES.map((p) => p.text)).size).toBe(PASSAGES.length);
+      expect(new Set(PASSAGES.map((p) => p.title)).size).toBe(PASSAGES.length);
+      PASSAGES.forEach((p) => {
+        expect(p.title).toMatch(/^Of /);
+        expect(p.source).toMatch(/, (Book [IVX]+|[IVX]+\.\d+|\d+)$/);
+        expect(p.text).toMatch(/[.?!”]$/);
+      });
+    });
+
+    it('run 224 days without a repeat, each from its own week\'s virtue', () => {
+      const days = Array.from({ length: 224 }, (_, i) => getQuoteForDay(i + 1, 1));
+      expect(new Set(days.map((r) => r.quote)).size).toBe(224);
+      expect(days[0]!.theme).toEqual(['Wisdom']);
+      expect(days[7]!.theme).toEqual(['Courage']);
+      expect(days[27]!.theme).toEqual(['Temperance']);
+      expect(getQuoteForDay(225, 1).quote).toBe(days[0]!.quote);
+    });
+
+    it('leave every day lived before them with the maxim it had', () => {
+      // A cycle begun on 23 November 2026: 21 December is day 29, 22 December day 30.
+      const opened = firstBookDay('2026-11-23');
+      expect(opened).toBe(30);
+      expect(getQuoteForDay(29, opened)).toEqual(QUOTES[28]);
+      expect(getQuoteForDay(30, opened).title).toBeTruthy();
+      expect(firstBookDay('2027-03-01')).toBe(1);
+      expect(firstBookDay('', new Date(2026, 11, 23))).toBe(356);
+      expect(firstBookDay('', new Date(2027, 0, 1))).toBe(1);
+    });
+
+    it('never give the week a line that is also one of its days', () => {
+      for (let day = 1; day <= 224; day++) {
+        expect(getQuoteOfTheWeek(getCycleInfo(day), 1)?.quote).not.toBe(getQuoteForDay(day, 1).quote);
+      }
+    });
+
+    it('can be looked up by title, and refuse a title that is not there', () => {
+      expect(passageByTitle('Of delay').author).toBe('Seneca');
+      expect(() => passageByTitle('Of nothing')).toThrow();
+    });
+  });
+
+  it('gives each day of the cycle its exercise, and comes round after 28', () => {
+    expect(EXERCISES).toHaveLength(28);
+    expect(exerciseForDay(29)).toBe(exerciseForDay(1));
+    expect(exerciseForDay(28).title).toBe('The lamp put out');
+  });
+
   describe('getQuoteOfTheWeek', () => {
     it('returns a quote themed to the week\'s virtue, for all four virtues', () => {
       // Week 1-3 match their virtue name directly; Temperance (week 4) has no
@@ -263,7 +319,7 @@ describe('Daily Stoic Date Utilities', () => {
     });
 
     it('picks from the pool of quotes actually tagged with the virtue theme', () => {
-      const quote = getQuoteOfTheWeek({ cycle: 1, week: 1, dayOfWeek: 1 }); // Wisdom
+      const quote = getQuoteOfTheWeek({ cycle: 1, week: 1, dayOfWeek: 1 }, Infinity); // Wisdom
       expect(quote?.theme).toContain('Wisdom');
     });
   });

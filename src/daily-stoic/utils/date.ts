@@ -1,4 +1,5 @@
 import { QUOTES, Quote } from '../data/quotes';
+import { PASSAGES, TRANSLATORS, Passage } from '../data/passages';
 
 export function getDayOfYear(date: Date = new Date()): number {
   const utcDate = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -6,9 +7,52 @@ export function getDayOfYear(date: Date = new Date()): number {
   return Math.floor((utcDate - utcStart) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-export function getQuoteForDay(dayOfYear: number): Quote {
-  const index = (dayOfYear - 1) % QUOTES.length;
-  return QUOTES[index];
+/** A day's reading. The two extra fields exist only for days read from
+ *  data/passages.ts; days before it keep the maxim they were lived with. */
+export interface Reading extends Quote {
+  title?: string;
+  translator?: string;
+}
+
+/** The first morning the readings came from data/passages.ts. */
+const BOOK_OPENED = new Date(2026, 11, 22);
+
+// The readings replaced the old maxims from one date on, not everywhere at once:
+// a favourite is stored as a day number, so changing what an old day held would
+// have silently swapped every maxim already kept in the Enchiridion.
+export function firstBookDay(cycleStartDate?: string, now: Date = new Date()): number {
+  const start = cycleStartDate
+    ?? (typeof localStorage === 'undefined' ? '' : localStorage.getItem('daily-stoic:cycle-start-date') || '');
+  if (start) return getCycleDay(start, BOOK_OPENED);
+  // With no start date the count is the day of the current year.
+  return now.getFullYear() > BOOK_OPENED.getFullYear() ? 1 : getDayOfYear(BOOK_OPENED);
+}
+
+const WEEKS_PER_VIRTUE = 8;
+
+function readingFrom(virtue: WeekVirtue, block: number, dayOfWeek: number, day: number): Reading {
+  const pool = PASSAGES.filter((p) => p.virtue === virtue);
+  return toReading(pool[(block % WEEKS_PER_VIRTUE) * 7 + dayOfWeek - 1]!, day);
+}
+
+function toReading(p: Passage, day: number): Reading {
+  return {
+    day,
+    quote: p.text,
+    author: p.author,
+    source: p.source,
+    theme: [p.virtue],
+    title: p.title,
+    translator: TRANSLATORS[p.author],
+  };
+}
+
+export function getQuoteForDay(dayOfYear: number, bookDay: number = firstBookDay()): Reading {
+  if (dayOfYear < bookDay) return QUOTES[(dayOfYear - 1) % QUOTES.length]!;
+  // The day reads from its own week's virtue, so the reading, the exercise and the
+  // week's theme all pull the same way. Eight cycles (32 weeks) without a repeat.
+  const { cycle, week, dayOfWeek } = getCycleInfo(dayOfYear);
+  return readingFrom(getVirtueForWeek(week), cycle - 1, dayOfWeek, dayOfYear);
 }
 
 export function formatDateLabel(date: Date = new Date()): string {
@@ -44,9 +88,7 @@ export function parseLocalDateStr(dateStr: string): Date {
 // rewrite) not wrapped at any fixed length either. Cycles/weeks are a pure
 // derived view over this count (see getCycleInfo); the count itself just
 // keeps growing, which also means QuoteID can never collide across cycles
-// the way a wrapping counter could. Quote rotation cycles through its own
-// 366-quote list independently (see getQuoteForDay), so an unbounded input
-// here doesn't change what quote shows on a given day.
+// the way a wrapping counter could.
 export function getCycleDay(startDateStr: string, today: Date = new Date()): number {
   // Count civil days in UTC, as getDayOfYear does. Subtracting two *local*
   // midnights in milliseconds and flooring loses a day whenever the span
@@ -114,8 +156,16 @@ const VIRTUE_THEME_TAGS: Record<WeekVirtue, string[]> = {
 // week's virtue. Picks deterministically from the matching pool using cycle
 // + week as the seed, so the same week number (e.g. every Week 2) doesn't
 // always resurface the exact same quote cycle after cycle.
-export function getQuoteOfTheWeek(info: CycleInfo): Quote | null {
+export function getQuoteOfTheWeek(info: CycleInfo, bookDay: number = firstBookDay()): Reading | null {
   const virtue = getVirtueForWeek(info.week);
+  const lastDayOfWeek = (info.cycle - 1) * 28 + info.week * 7;
+  if (lastDayOfWeek >= bookDay) {
+    // The shortest of the seven read four cycles away: brief enough to carry about,
+    // and never also one of this week's own.
+    return [1, 2, 3, 4, 5, 6, 7]
+      .map((d) => readingFrom(virtue, info.cycle - 1 + WEEKS_PER_VIRTUE / 2, d, lastDayOfWeek))
+      .reduce((a, b) => (b.quote.length < a.quote.length ? b : a));
+  }
   const tags = VIRTUE_THEME_TAGS[virtue];
   const matches = QUOTES.filter((q) => q.theme.some((t) => tags.includes(t)));
   if (matches.length === 0) return null;

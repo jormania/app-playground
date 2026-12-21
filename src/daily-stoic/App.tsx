@@ -16,6 +16,8 @@ import CommitmentsDashboard from './components/CommitmentsDashboard';
 import Council from './components/Council';
 import PauseDrill from './components/PauseDrill';
 import Ornament from './components/Ornament';
+import { KeyBand, Cite, lengthOf } from './components/Handbook';
+import { passageByTitle } from './data/passages';
 import { getQuoteForDay, getLocalTodayStr, getCycleDay, cycleDayToDateStr, getCycleInfo, mostRecentMonday } from './utils/date';
 import { calculateStreak } from './utils/streak';
 import { hasContent } from './utils/logged';
@@ -25,7 +27,7 @@ import { createIdbKv } from '../shared/notify/idbKv';
 import { triggerHaptic } from '../shared/haptics';
 
 import { useHashRoute } from './lib/useHashRoute';
-import { useLiteActive, isHiddenInLite } from './lib/useJournalMode';
+import { useLiteActive, isHiddenInLite, JOURNAL_MODE_KEY } from './lib/useJournalMode';
 import { cn } from './lib/cn';
 import {
   Settings as SettingsIcon,
@@ -45,6 +47,9 @@ import {
   ChartNoAxesColumn as StatsIcon,
   type LucideIcon,
 } from 'lucide-react';
+
+// The line that closes a finished cycle, on screen and on its shared image.
+const HAPPINESS = passageByTitle('Of happiness');
 
 // Screens that need the full, unbounded Notion history rather than the
 // ~100-record window (see the effect below that fetches it).
@@ -153,9 +158,14 @@ export default function App() {
     const enabled = localStorage.getItem('daily-stoic:reminder-enabled') === 'true';
     const morningTime = localStorage.getItem('daily-stoic:morning-time') || '07:00';
     const eveningTime = localStorage.getItem('daily-stoic:evening-time') || '20:00';
+    const lite = localStorage.getItem(JOURNAL_MODE_KEY) === 'lite';
     const kv = createIdbKv('daily-stoic-reminders');
     await kv.set('state', {
       enabled,
+      // Both keys, as Settings writes them. Left out here, the first refresh after
+      // changing Settings brought Lite's morning nudge back.
+      morningEnabled: !lite,
+      lite,
       morningTime,
       eveningTime,
       todayLogged,
@@ -294,7 +304,7 @@ export default function App() {
           const { records, streak: currentStreak } = await fetchReflectionsForStreak(token, databaseId, todayVal);
           setRecentReflections(records);
           setStreak(currentStreak);
-          const todayLogged = records.some((r) => r.quoteId === todayVal);
+          const todayLogged = records.some((r) => r.quoteId === todayVal && hasContent(r));
           await updateReminderIDB(todayLogged);
         } else {
           await loadLocalStorageStreak(todayVal);
@@ -336,7 +346,7 @@ export default function App() {
           setRecentReflections(records);
           setStreak(currentStreak);
 
-          const todayLogged = records.some((r) => r.quoteId === todayVal);
+          const todayLogged = records.some((r) => r.quoteId === todayVal && hasContent(r));
           await updateReminderIDB(todayLogged);
         } else {
           await loadLocalStorageStreak(todayVal);
@@ -472,7 +482,7 @@ export default function App() {
         </div>
 
         <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px; font-style: italic; font-size: 18px; color: #A7A3D4; line-height: 1.6; text-align: center;">
-          "True happiness is to enjoy the present, without anxious dependence upon the future, not to amuse ourselves with either hopes or fears but to rest satisfied with what we have."
+          “${HAPPINESS.text}”
           <span style="display: block; font-size: 15px; font-weight: 600; color: #ECEBF8; font-style: normal; margin-top: 15px;">— Seneca</span>
         </div>
 
@@ -577,22 +587,24 @@ export default function App() {
       container.style.left = '-9999px';
       container.style.width = '1080px';
       container.style.height = '1080px';
-      container.style.backgroundColor = '#18181b'; // dark bg
-      container.style.color = '#f4f4f5'; // light text
-      container.style.padding = '100px';
-      container.style.display = 'flex';
-      container.style.flexDirection = 'column';
-      container.style.justifyContent = 'center';
-      
-      // We use Fraunces font for the quote
+      container.style.boxSizing = 'border-box';
+      container.style.backgroundColor = '#121127';
+      container.style.padding = '56px';
+
+      // The same page as the app's, at night: a ruled frame, the title, the reading,
+      // its place in the text. Sizes step down with the length so a paragraph fits.
+      const size = { short: 76, medium: 54, long: 42 }[lengthOf(quote.quote)];
       container.innerHTML = `
-        <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: left; border-left: 12px solid #c2b5f5; padding-left: 60px;">
-          <p style="font-family: 'Fraunces Variable', Fraunces, serif; font-size: 52px; line-height: 1.4; margin-bottom: 40px; text-wrap: balance;">“${quote.quote}”</p>
-          <p style="font-family: 'Inter Variable', Inter, sans-serif; font-size: 28px; color: #a1a1aa; font-weight: 500;">— ${quote.author}, <i style="font-style: italic; font-weight: 400;">${quote.source}</i></p>
-        </div>
-        <div style="margin-top: 60px; display: flex; align-items: center; justify-content: space-between; font-family: 'Inter Variable', Inter, sans-serif; color: #a1a1aa; border-top: 2px solid #27272a; padding-top: 40px;">
-          <span style="font-size: 28px; font-weight: 600; font-family: 'Fraunces Variable', Fraunces, serif; color: #f4f4f5;">Daily Stoic</span>
-          <span style="font-size: 22px; font-weight: 500;">Take a moment.</span>
+        <div style="box-sizing: border-box; height: 100%; border: 2px solid #3B3770; padding: 84px 80px 60px; display: flex; flex-direction: column; font-family: 'Fraunces Variable', Fraunces, serif; color: #ECEBF8;">
+          <div style="font-size: 32px; color: #9A93F5;">${quote.title ?? ''}</div>
+          <div style="flex: 1; display: flex; align-items: center;">
+            <p style="margin: 0; font-size: ${size}px; line-height: 1.34;">${quote.quote}</p>
+          </div>
+          <div style="font-family: 'Inter Variable', Inter, sans-serif; font-size: 27px; line-height: 1.5; color: #A7A3D4;">
+            <div style="color: #ECEBF8; font-weight: 600;">${quote.author}</div>
+            <div>${quote.source}${quote.translator ? `, tr. ${quote.translator}` : ''}</div>
+          </div>
+          <div style="margin-top: 44px; padding-top: 28px; border-top: 2px solid #28254C; font-size: 27px; color: #A7A3D4;">Daily Stoic</div>
         </div>
       `;
       
@@ -600,7 +612,7 @@ export default function App() {
       
       const canvas = await html2canvas(container, {
         scale: 2,
-        backgroundColor: '#18181b',
+        backgroundColor: '#121127',
         logging: false
       });
       
@@ -700,6 +712,16 @@ export default function App() {
       .map((id) => ({ ...getQuoteForDay(id), day: id }));
   }, [recentReflections, localFavoritesToggle, today]);
 
+
+  // "Open it anywhere": the old way of consulting a book one trusts. Never the same
+  // reading twice running.
+  const [openedDay, setOpenedDay] = useState<number | null>(null);
+  const opened = favoritedMaxims.find((q) => q.day === openedDay);
+  const openAtRandom = () => {
+    const others = favoritedMaxims.filter((q) => q.day !== openedDay);
+    setOpenedDay(others[Math.floor(Math.random() * others.length)]?.day ?? null);
+    triggerHaptic('light');
+  };
 
   // Lite keeps two doors open in the header — today's page and the handbook —
   // and pushes the rest into the overflow menu. Eight icons for a one-screen
@@ -1028,64 +1050,66 @@ export default function App() {
         )}
 
         {route === '/enchiridion' && (
-          <div className="mx-auto max-w-4xl rounded-xl bg-background-secondary border border-tertiary p-6 sm:p-8 animate-in fade-in duration-500">
-            <div className="mb-8 text-center">
-              <h3 className="mb-3 font-display text-3xl text-text-primary flex items-center justify-center gap-3">
-                <BookmarkIcon size={28} className="text-text-secondary" />
-                The Enchiridion
-              </h3>
-              <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
-                "Don’t explain your philosophy. Embody it." — Epictetus
-              </p>
-              <Ornament className="mt-5" />
-            </div>
-
-            <div className="mb-8 rounded-xl border border-accent/25 bg-accent-soft p-5 sm:p-6 text-center max-w-2xl mx-auto shadow-sm animate-in fade-in zoom-in-95 duration-300">
-              <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/80 block">The Enchiridion</span>
-              <h4 className="font-display text-xl sm:text-2xl text-text-primary mt-1">
-                Your Enchiridion holds <span className="text-accent font-bold underline decoration-2 decoration-accent/40 underline-offset-4">{favoritedMaxims.length}</span> principles.
-              </h4>
-              <p className="text-sm text-text-secondary mt-3 leading-relaxed max-w-md mx-auto italic">
-                Epictetus's own, kept close. Your favorited maxims live here, for rapid reference during high-stress moments.
-              </p>
-            </div>
+          <div className="hb-page animate-in fade-in duration-500">
+            <KeyBand />
+            <header className="hb-day">
+              <h2>The Enchiridion</h2>
+              <p className="hb-day-date">The readings you have kept, to have at hand.</p>
+            </header>
 
             {favoritedMaxims.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary/50 mt-8 max-w-2xl mx-auto">
-                <img src="/daily-stoic-empty-state.png" alt="Empty handbook" className="w-32 h-32 mb-4 object-contain opacity-80" />
-                <h3 className="font-display text-xl text-text-primary mb-2">Your handbook is empty</h3>
+              <div className="flex flex-col items-center py-8 text-center">
+                <img src="/daily-stoic-empty-state.png" alt="" className="w-32 h-32 mb-4 object-contain opacity-80" />
+                <h3 className="font-display text-xl text-text-primary mb-2">Nothing kept yet</h3>
                 <p className="text-sm text-text-secondary max-w-sm">
-                  Heart quotes on the Daily Reflection page to save them here for rapid reference.
+                  Tap the heart under a day’s reading and it will be here when you need it.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
-                {favoritedMaxims.map((q) => {
-                  const index = q.day;
-                  return (
-                    <div key={index} className="rounded-xl bg-background-tertiary p-6 border border-tertiary flex flex-col justify-between hover:shadow-md transition-all duration-300 relative group">
-                      <div className="mb-4">
-                        <span className="text-[10px] font-mono text-text-secondary/60 block mb-2">DAY {index}</span>
-                        <p className="font-display text-base text-text-primary leading-relaxed" style={{ letterSpacing: '-0.01em' }}>“{q.quote}”</p>
+              <>
+                {favoritedMaxims.length > 1 && (
+                  <div className="pb-8 text-center">
+                    {opened && (
+                      <blockquote className="hb-reading mb-6 text-left" aria-live="polite">
+                        {opened.title && <p className="hb-reading-title">{opened.title}</p>}
+                        <p className="hb-reading-text" data-length={lengthOf(opened.quote)}>{opened.quote}</p>
+                        <div className="hb-reading-foot"><Cite reading={opened} /></div>
+                      </blockquote>
+                    )}
+                    <Button variant="secondary" size="sm" onClick={openAtRandom}>
+                      {opened ? 'Open it again' : 'Open it anywhere'}
+                    </Button>
+                    <Ornament className="mt-8" />
+                  </div>
+                )}
+                <ul className="hb-kept">
+                  {favoritedMaxims.map((q) => (
+                    <li key={q.day}>
+                      {q.title && <p className="hb-reading-title">{q.title}</p>}
+                      <p className="hb-reading-text">{q.quote}</p>
+                      <div className="hb-reading-foot">
+                        <Cite reading={q} />
+                        <div className="hb-actions">
+                          <button
+                            type="button"
+                            className="hb-icon"
+                            data-on="true"
+                            onClick={async () => {
+                              triggerHaptic('light');
+                              if (openedDay === q.day) setOpenedDay(null);
+                              await setFavoriteForDay(q.day, false);
+                            }}
+                            aria-label="Remove favorite"
+                            title="Remove"
+                          >
+                            <HeartIcon size={19} fill="currentColor" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center justify-between border-t border-tertiary/60 pt-4 text-xs text-text-secondary mt-auto">
-                        <span className="almanac-cite font-medium">— {q.author}, {q.source}</span>
-                        <button
-                          onClick={async () => {
-                            triggerHaptic('light');
-                            await setFavoriteForDay(index, false);
-                          }}
-                          className="flex items-center gap-1 text-energy hover:text-energy/80 font-medium transition-colors p-1"
-                          aria-label="Remove favorite"
-                        >
-                          <HeartIcon size={14} className="fill-energy text-energy" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
         )}
@@ -1168,7 +1192,7 @@ export default function App() {
 
             {/* Virtues summary quote */}
             <blockquote className="text-xs text-text-secondary italic bg-background-tertiary p-3 rounded-lg border border-tertiary leading-relaxed text-center">
-              "True happiness is to enjoy the present, without anxious dependence upon the future, not to amuse ourselves with either hopes or fears but to rest satisfied with what we have." 
+              “{HAPPINESS.text}”
               <span className="block text-[10px] font-semibold text-text-primary mt-1">— Seneca</span>
             </blockquote>
 
