@@ -16,7 +16,8 @@ import CommitmentsDashboard from './components/CommitmentsDashboard';
 import Council from './components/Council';
 import PauseDrill from './components/PauseDrill';
 import Ornament from './components/Ornament';
-import { KeyBand, Cite, lengthOf } from './components/Handbook';
+import { Cite, KeyBand, Laurel, lengthOf } from './components/Handbook';
+import { Empty, Epigraph, Notice, Page } from './components/Pages';
 import { passageByTitle } from './data/passages';
 import { getQuoteForDay, getLocalTodayStr, getCycleDay, cycleDayToDateStr, getCycleInfo, mostRecentMonday } from './utils/date';
 import { calculateStreak } from './utils/streak';
@@ -39,7 +40,6 @@ import {
   HelpCircle as HelpIcon,
   Flame as FlameIcon,
   LayoutDashboard as DashboardIcon,
-  Sparkles,
   History as HistoryIcon,
   Handshake as HandshakeIcon,
   Users as UsersIcon,
@@ -439,55 +439,31 @@ export default function App() {
       const shareContainer = document.createElement('div');
       shareContainer.style.position = 'absolute';
       shareContainer.style.left = '-9999px';
-      shareContainer.style.width = '800px';
+      shareContainer.style.width = '1080px';
+      shareContainer.style.boxSizing = 'border-box';
       shareContainer.style.backgroundColor = '#121127';
-      shareContainer.style.color = '#ECEBF8';
-      shareContainer.style.padding = '60px';
-      shareContainer.style.borderRadius = '24px';
-      shareContainer.style.border = '2px solid #3B3770';
-      shareContainer.style.fontFamily = "'Inter', system-ui, sans-serif";
-      shareContainer.style.display = 'flex';
-      shareContainer.style.flexDirection = 'column';
-      shareContainer.style.gap = '35px';
+      shareContainer.style.padding = '56px';
+
+      // The same ruled page as the reading's image: one figure, then the facts.
+      const facts: [string, string][] = [['Amor Fati reframes', String(reframingsCount)]];
+      if (!liteActive || cycleWorriesStats.total > 0) facts.push(['Concerns resolved', `${cycleWorriesStats.rate}%`]);
+      if (!liteActive || passionsCount > 0) facts.push(['Passions noticed', String(passionsCount)]);
 
       shareContainer.innerHTML = `
-        <div style="text-align: center; border-bottom: 2px solid #28254C; padding-bottom: 20px;">
-          <h2 style="font-family: 'Fraunces', Georgia, serif; font-size: 38px; color: #ECEBF8; margin: 0 0 10px;">🌟 Cycle ${displayCycleNumber} Complete</h2>
-          <p style="font-size: 18px; color: #A7A3D4; margin: 0;">My 28-Day Stoic Retrospective</p>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-          <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px;">
-            <span style="font-size: 14px; font-weight: 600; text-transform: uppercase; color: #A7A3D4;">Consistency Rate</span>
-            <p style="font-size: 42px; font-weight: bold; color: #9A93F5; margin: 10px 0 0;">${consistencyRate}%</p>
-            <p style="font-size: 15px; color: #7E7AB0; margin: 5px 0 0;">${loggedCount} of 28 days logged</p>
+        <div style="border: 2px solid #3B3770; padding: 84px 80px 60px; font-family: 'Fraunces Variable', Fraunces, serif; color: #ECEBF8;">
+          <div style="font-size: 72px; line-height: 1.1;">Cycle ${displayCycleNumber} Complete</div>
+          <div style="margin-top: 28px; font-size: 32px; color: #A7A3D4;">Twenty-eight days, and all four virtues.</div>
+          <div style="margin: 30px 0 34px; display: flex; align-items: flex-end;">
+            <div style="font-size: 130px; line-height: 1.4; color: #9A93F5;">${consistencyRate}%</div>
+            <div style="margin-left: 36px; padding-bottom: 28px; font-size: 32px; color: #A7A3D4;">${loggedCount} of 28 days written</div>
           </div>
-          <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px;">
-            <span style="font-size: 14px; font-weight: 600; text-transform: uppercase; color: #A7A3D4;">Amor Fati Reframes</span>
-            <p style="font-size: 42px; font-weight: bold; color: #8E86FF; margin: 10px 0 0;">${reframingsCount}</p>
-            <p style="font-size: 15px; color: #7E7AB0; margin: 5px 0 0;">Frictions converted to fuel</p>
-          </div>
-          ${(!liteActive || cycleWorriesStats.total > 0) ? `
-          <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px;">
-            <span style="font-size: 14px; font-weight: 600; text-transform: uppercase; color: #A7A3D4;">Concerns Resolved</span>
-            <p style="font-size: 42px; font-weight: bold; color: #4FB89A; margin: 10px 0 0;">${cycleWorriesStats.rate}%</p>
-            <p style="font-size: 15px; color: #7E7AB0; margin: 5px 0 0;">${cycleWorriesStats.resolved} of ${cycleWorriesStats.total} worries cleared</p>
-          </div>` : ''}
-          ${(!liteActive || passionsCount > 0) ? `
-          <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px;">
-            <span style="font-size: 14px; font-weight: 600; text-transform: uppercase; color: #A7A3D4;">Citadel Vigilance</span>
-            <p style="font-size: 42px; font-weight: bold; color: #ECEBF8; margin: 10px 0 0;">${passionsCount}</p>
-            <p style="font-size: 15px; color: #7E7AB0; margin: 5px 0 0;">Dysfunctional passions tamed</p>
-          </div>` : ''}
-        </div>
-
-        <div style="background: #1B1940; border: 1px solid #28254C; padding: 25px; border-radius: 16px; font-style: italic; font-size: 18px; color: #A7A3D4; line-height: 1.6; text-align: center;">
-          “${HAPPINESS.text}”
-          <span style="display: block; font-size: 15px; font-weight: 600; color: #ECEBF8; font-style: normal; margin-top: 15px;">— Seneca</span>
-        </div>
-
-        <div style="text-align: center; font-size: 16px; color: #7E7AB0; border-top: 2px solid #28254C; padding-top: 20px;">
-          Created with the <strong>Daily Stoic</strong> Companion PWA
+          ${facts.map(([k, v]) => `
+            <div style="display: flex; justify-content: space-between; padding: 12px 0 28px; border-top: 2px solid #28254C; font-family: 'Inter Variable', Inter, sans-serif; font-size: 30px;">
+              <span style="color: #A7A3D4;">${k}</span><span>${v}</span>
+            </div>`).join('')}
+          <p style="margin: 48px 0 18px; font-size: 34px; line-height: 1.45;">${HAPPINESS.text}</p>
+          <div style="font-family: 'Inter Variable', Inter, sans-serif; font-size: 27px; color: #A7A3D4;">${HAPPINESS.author}, ${HAPPINESS.source}</div>
+          <div style="margin-top: 44px; padding-top: 28px; border-top: 2px solid #28254C; font-size: 27px; color: #A7A3D4;">Daily Stoic</div>
         </div>
       `;
 
@@ -501,7 +477,7 @@ export default function App() {
       });
 
       const link = document.createElement('a');
-      link.download = 'daily-stoic-annual-retrospective.png';
+      link.download = 'daily-stoic-cycle-retrospective.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
       
@@ -758,7 +734,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background-primary text-text-primary">
-      <header className="safe-top sticky top-0 z-50 border-b border-tertiary bg-background-secondary px-4 pb-3 sm:px-6 sm:pb-4 shadow-sm">
+      <header className="safe-top sticky top-0 z-50 border-b border-secondary bg-background-secondary px-4 pb-3 sm:px-6 sm:pb-4">
         <div className="mx-auto flex max-w-5xl items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3 mr-4 sm:mr-8 shrink-0">
             <svg viewBox="0 0 64 64" className="w-5 h-5 sm:w-6 sm:h-6 text-accent" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
@@ -793,7 +769,7 @@ export default function App() {
                   className={cn(
                     "rounded-md p-1.5 sm:p-2 transition-colors flex items-center justify-center",
                     isActive
-                      ? "bg-accent/10 text-accent"
+                      ? "bg-accent-soft text-accent"
                       : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
                   )}
                 >
@@ -816,7 +792,7 @@ export default function App() {
                     className={cn(
                       "rounded-md p-1.5 sm:p-2 transition-colors flex items-center justify-center",
                       isActive
-                        ? "bg-accent/10 text-accent"
+                        ? "bg-accent-soft text-accent"
                         : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
                     )}
                   >
@@ -832,7 +808,7 @@ export default function App() {
                 className={cn(
                   "rounded-md p-1.5 sm:p-2 transition-colors flex items-center justify-center shrink-0",
                   route === '/stats'
-                    ? "bg-accent/10 text-accent"
+                    ? "bg-accent-soft text-accent"
                     : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
                 )}
                 title="Stats & Progress"
@@ -850,8 +826,8 @@ export default function App() {
                 }}
                 className={cn(
                   "rounded-md p-1.5 transition-colors flex items-center justify-center",
-                  dropdownOpen || ['/commitments', '/council', '/dichotomy', '/passions', '/amorfati', '/digest', '/stats'].includes(route)
-                    ? "bg-accent/10 text-accent"
+                  dropdownOpen || ['/commitments', '/council', '/dichotomy', '/passions', '/amorfati', '/digest', '/stats', ...(liteActive ? ['/memento'] : [])].includes(route)
+                    ? "bg-accent-soft text-accent"
                     : "text-text-secondary hover:bg-background-tertiary"
                 )}
                 title="More Dashboards"
@@ -866,59 +842,25 @@ export default function App() {
                     className="fixed inset-0 z-40 bg-transparent" 
                     onClick={() => setDropdownOpen(false)} 
                   />
-                  <div className="absolute right-0 mt-2 z-50 w-48 rounded-lg border border-tertiary bg-background-secondary p-1 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200">
-                    <div className="px-3 py-1.5 text-[10px] uppercase font-mono tracking-wider text-text-secondary/70 border-b border-tertiary mb-1">
-                      Stoic Dashboards
-                    </div>
-                    {dashboardOptions.map((tab) => {
-                      const Icon = tab.Icon;
-                      const isActive = route === `/${tab.value}`;
-                      return (
-                        <button
-                          key={tab.value}
-                          onClick={() => {
-                            setDropdownOpen(false);
-                            navigate(`/${tab.value}`);
-                          }}
-                          className={cn(
-                            "w-full rounded px-3 py-2 text-left text-xs font-medium transition-colors flex items-center gap-2.5",
-                            isActive
-                              ? "bg-accent/15 text-accent font-semibold"
-                              : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
-                          )}
-                        >
-                          <Icon size={14} />
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                    <button
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        navigate('/stats');
-                      }}
-                      className={cn(
-                        "w-full rounded px-3 py-2 text-left text-xs font-medium transition-colors flex items-center gap-2.5 border-t border-tertiary mt-1 pt-2",
-                        route === '/stats'
-                          ? "bg-accent/15 text-accent font-semibold"
-                          : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
-                      )}
-                    >
-                      <StatsIcon size={14} strokeWidth={2.5} />
-                      Stats & Progress
-                    </button>
-                    {liteActive && (
-                      <a
-                        href="/daily-stoic-guide.html"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setDropdownOpen(false)}
-                        className="w-full rounded px-3 py-2 text-left text-xs font-medium text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-colors flex items-center gap-2.5"
+                  <div className="hb-menu animate-in fade-in slide-in-from-top-2 duration-200">
+                    {[...dashboardOptions, { label: 'Stats', value: 'stats', Icon: StatsIcon }].map(({ label, value, Icon }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-current={route === `/${value}` ? 'page' : undefined}
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          navigate(`/${value}`);
+                        }}
                       >
-                        <HelpIcon size={14} />
-                        Field Guide
-                      </a>
-                    )}
+                        <Icon size={18} aria-hidden="true" />
+                        {label}
+                      </button>
+                    ))}
+                    <a href="/daily-stoic-guide.html" target="_blank" rel="noopener noreferrer" onClick={() => setDropdownOpen(false)}>
+                      <HelpIcon size={18} aria-hidden="true" />
+                      Field Guide
+                    </a>
                   </div>
                 </>
               )}
@@ -944,8 +886,8 @@ export default function App() {
               rel="noopener noreferrer"
               className={cn(
                 "rounded-md p-1.5 sm:p-2 text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-colors items-center justify-center shrink-0",
-                // In Lite it lives in the dropdown instead — see below.
-                liteActive ? "hidden" : "flex"
+                // On a phone it is in the menu, or the last icon runs off a 360px screen.
+                liteActive ? "hidden" : "hidden sm:flex"
               )}
               title="Field Guide"
               aria-label="Open Field Guide in new tab"
@@ -994,20 +936,11 @@ export default function App() {
         {(route === '' || route === '/') && (
           <div className="flex flex-col gap-4 sm:gap-6">
             {schemaErrors.length > 0 && (
-              <div className="rounded-lg bg-background-secondary border border-caution/40 p-4" role="alert">
-                <div className="flex gap-3">
-                  <span className="text-caution">⚠️</span>
-                  <div>
-                    <p className="font-medium text-text-primary">Database Schema Mismatch</p>
-                    {schemaErrors.map((err, idx) => (
-                      <p key={idx} className="text-sm text-text-secondary mt-1">{err}</p>
-                    ))}
-                    <p className="text-sm font-medium mt-3 text-text-primary">
-                      Please correct these columns in your cloud database.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <Notice>
+                <p><strong>Your Notion database doesn’t match.</strong></p>
+                {schemaErrors.map((err, idx) => <p key={idx}>{err}</p>)}
+                <p>Correct these columns in Notion. Until then the page works from this device.</p>
+              </Notice>
             )}
 
             <Journal
@@ -1036,6 +969,7 @@ export default function App() {
           <MementoMori
             birthDateString={birthDate}
             onGoToSettings={() => navigate('/settings')}
+            onClose={() => navigate('/')}
           />
         )}
 
@@ -1050,21 +984,12 @@ export default function App() {
         )}
 
         {route === '/enchiridion' && (
-          <div className="hb-page animate-in fade-in duration-500">
-            <KeyBand />
-            <header className="hb-day">
-              <h2>The Enchiridion</h2>
-              <p className="hb-day-date">The readings you have kept, to have at hand.</p>
-            </header>
+          <Page title="The Enchiridion" sub="The readings you have kept, to have at hand." onClose={() => navigate('/')} closeTitle="Close the Enchiridion">
 
             {favoritedMaxims.length === 0 ? (
-              <div className="flex flex-col items-center py-8 text-center">
-                <img src="/daily-stoic-empty-state.png" alt="" className="w-32 h-32 mb-4 object-contain opacity-80" />
-                <h3 className="font-display text-xl text-text-primary mb-2">Nothing kept yet</h3>
-                <p className="text-sm text-text-secondary max-w-sm">
-                  Tap the heart under a day’s reading and it will be here when you need it.
-                </p>
-              </div>
+              <Empty title="Nothing kept yet">
+                Tap the heart under a day’s reading and it will be here when you need it.
+              </Empty>
             ) : (
               <>
                 {favoritedMaxims.length > 1 && (
@@ -1086,7 +1011,7 @@ export default function App() {
                   {favoritedMaxims.map((q) => (
                     <li key={q.day}>
                       {q.title && <p className="hb-reading-title">{q.title}</p>}
-                      <p className="hb-reading-text">{q.quote}</p>
+                      <p className="hb-reading-text" data-size="kept">{q.quote}</p>
                       <div className="hb-reading-foot">
                         <Cite reading={q} />
                         <div className="hb-actions">
@@ -1111,7 +1036,7 @@ export default function App() {
                 </ul>
               </>
             )}
-          </div>
+          </Page>
         )}
 
         {route === '/passions' && (
@@ -1169,49 +1094,26 @@ export default function App() {
       </main>
 
       {showCelebration && (
-        <div className="fixed inset-0 z-50 bg-background-primary/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto" role="dialog">
-          <div
-            id="cycle-insights-card"
-            className="max-w-xl w-full bg-background-secondary border border-secondary rounded-2xl p-6 sm:p-8 shadow-xl text-center space-y-6 animate-in fade-in zoom-in-95 duration-300"
-          >
-            <div className="space-y-2">
-              <Sparkles className="text-accent mx-auto w-12 h-12 animate-pulse" />
-              <h2 className="font-display text-2xl sm:text-3xl text-text-primary">
-                🌟 Cycle {displayCycleNumber} Complete
-              </h2>
-              <p className="text-sm text-text-secondary max-w-md mx-auto">
-                You've completed a 28-day cycle through all Four Cardinal Virtues. Cycle {cycleInfo.cycle} has already begun — here's a retrospective of the one you just finished.
-              </p>
-              <Ornament className="pt-2" />
-            </div>
+        <div className="fixed inset-0 z-[60] overflow-y-auto bg-background-primary p-4" role="dialog" aria-label={`Cycle ${displayCycleNumber} complete`}>
+          <div id="cycle-insights-card" className="hb-page mx-auto my-4 w-full max-w-xl animate-in fade-in duration-500">
+            <KeyBand />
+            <header className="hb-day">
+              <div className="mx-auto w-28 text-accent"><Laurel /></div>
+              <h2 className="mt-3">Cycle {displayCycleNumber} Complete</h2>
+              <p className="hb-day-date">Twenty-eight days, and all four virtues.</p>
+            </header>
 
-            {/* Insights Stats Grid */}
-            <div className="pt-2">
-              <CycleRetrospectiveCard retrospective={retrospective} lite={liteActive} />
-            </div>
+            <CycleRetrospectiveCard retrospective={retrospective} lite={liteActive} />
 
-            {/* Virtues summary quote */}
-            <blockquote className="text-xs text-text-secondary italic bg-background-tertiary p-3 rounded-lg border border-tertiary leading-relaxed text-center">
-              “{HAPPINESS.text}”
-              <span className="block text-[10px] font-semibold text-text-primary mt-1">— Seneca</span>
-            </blockquote>
+            <Ornament className="my-8" />
+            <Epigraph title="Of happiness" />
 
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-center pt-2">
-              <Button 
-                onClick={handleShareCelebration} 
-                variant="secondary" 
-                className="w-full sm:w-auto flex items-center justify-center gap-2"
-                disabled={isSharingCelebration}
-              >
-                {isSharingCelebration ? 'Generating...' : '📥 Share Insights'}
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <Button onClick={handleAcknowledgeCelebration}>
+                {`Continue to Cycle ${cycleInfo.cycle}`}
               </Button>
-              
-              <Button
-                onClick={handleAcknowledgeCelebration}
-                variant="primary"
-                className="w-full sm:w-auto font-semibold"
-              >
-                Continue to Cycle {cycleInfo.cycle}
+              <Button onClick={handleShareCelebration} variant="secondary" disabled={isSharingCelebration}>
+                {isSharingCelebration ? 'Drawing it...' : 'Save as an image'}
               </Button>
             </div>
           </div>

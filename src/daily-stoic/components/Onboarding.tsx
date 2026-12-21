@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Field } from '../../ds';
 import { triggerHaptic } from '../../shared/haptics';
 import { getLocalTodayStr, mostRecentMonday } from '../utils/date';
+import { KeyBand } from './Handbook';
 import Ornament from './Ornament';
 
 interface OnboardingProps {
@@ -34,15 +35,19 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-      <div className="w-full max-w-md rounded-2xl bg-background-secondary border border-tertiary p-8 shadow-sm">
+    <div className="flex min-h-screen flex-col items-center justify-center p-4">
+      <div className="hb-page w-full max-w-md text-center">
+        <KeyBand />
         {step === 1 && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <span className="text-5xl mb-4 block" role="img" aria-label="stoic temple">🏛️</span>
-            <h2 className="font-display text-3xl font-semibold text-text-primary mb-4">Welcome to Daily Stoic</h2>
-            <Ornament className="mb-5" />
-            <p className="text-text-secondary mb-8 leading-relaxed">
-              A private, minimalist space to build resilience, cultivate gratitude, and reflect on what truly matters.
+          <div className="animate-in fade-in duration-700">
+            <header className="hb-day">
+              <h2>Daily Stoic</h2>
+              <p className="hb-day-date">A handbook, a page for every day.</p>
+            </header>
+            <Ornament className="my-6" />
+            <p className="hb-lede">
+              Each morning a passage from Marcus Aurelius, Epictetus or Seneca, and one small thing to
+              do. Each evening, a line about how it went.
             </p>
             <Button className="w-full" onClick={handleNext}>
               Begin Journey
@@ -51,13 +56,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         )}
 
         {step === 2 && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 text-left">
-            <span className="text-4xl mb-4 block text-center" role="img" aria-label="hourglass">⏳</span>
-            <h2 className="font-display text-2xl font-bold text-text-primary mb-2 text-center">Memento Mori</h2>
-            <p className="text-text-secondary text-sm mb-6 text-center">
-              Remember you will die. Enter your birth date to unlock a visualization of your life in weeks—a powerful reminder to value your time.
+          <div className="animate-in fade-in duration-700">
+            <header className="hb-day">
+              <h2>Memento Mori</h2>
+              <p className="hb-day-date">Your life, a stroke for every year.</p>
+            </header>
+            <p className="hb-lede">
+              With your birth date, the page can show how much of eighty years is behind you.
             </p>
-            <div className="mb-8">
+            <div className="mb-6 text-left">
               <Field
                 label="Birth Date (Optional)"
                 type="date"
@@ -65,14 +72,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 onChange={(e) => setBirthDate(e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-3">
-              <Button className="w-full" onClick={handleNext}>
-                {birthDate ? 'Save & Continue' : 'Skip for now'}
-              </Button>
-              <p className="text-xs text-text-secondary text-center mt-2">
-                Your data is stored locally on this device by default. You can configure cloud sync in Settings later.
-              </p>
-            </div>
+            <Button className="w-full" onClick={handleNext}>
+              {birthDate ? 'Save & Continue' : 'Skip for now'}
+            </Button>
+            <p className="hb-meta mt-4">
+              Everything stays on this device unless you connect Notion in Settings.
+            </p>
           </div>
         )}
       </div>

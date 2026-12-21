@@ -62,13 +62,18 @@ Daily Stoic combines daily stoic reflection habits, cognitive reframing, and lon
 
 ## The page
 
-The daily page and the Enchiridion are set as pages of a printed handbook ([`styles/handbook.css`](src/daily-stoic/styles/handbook.css), [`components/Handbook.tsx`](src/daily-stoic/components/Handbook.tsx)), after The Long Listen's printed programme.
+Every screen is set as a page of a printed handbook: the daily page, the dashboards, Settings, onboarding, the dialogs, the crash screen and the Field Guide ([`styles/handbook.css`](src/daily-stoic/styles/handbook.css), [`components/Handbook.tsx`](src/daily-stoic/components/Handbook.tsx)), after The Long Listen's printed programme.
 
 - **Type, space and hairlines, not cards.** A part opens with its numeral (Lite) or a hairline (Full). Don't bring back boxes inside boxes.
 - **Ornament only at the turning points:** the key band over the page, a star between parts, the week's emblem, the laurel at the end.
 - **The reading has three sizes by length** (`lengthOf`); only the long ones take a drop cap.
 - **The mosaic describes, it never scores** (Loom's rule for its Tapestry): no count, no rate, nothing said about an empty place. The stones follow Lexi5's table: light from above, a laid day stands up, a day passed over is the bed cut for one, a day to come is dashed. Today's stone turns over as it is laid. It reads `hasContent`, like every other counter.
-- **Tints are `color-mix` in the stylesheet.** Tailwind's opacity modifiers (`text-accent/80`, `bg-accent/10`) produce nothing here, because the colours are CSS variables without an alpha slot. Older screens still carry some; they render untinted.
+- **Tints are `color-mix` in the stylesheet.** Tailwind's opacity modifiers (`text-accent/80`, `bg-accent/10`) produce nothing here, because the colours are CSS variables without an alpha slot. `styles/handbook.test.ts` fails on one, and on an emoji.
+- **A new screen is built from [`components/Pages.tsx`](src/daily-stoic/components/Pages.tsx):** `Page` (key band, *‹ Today*, title), `Epigraph` (a checked reading by title), `Figure` (one number and the sentence that explains it), `Tallies`, `Fact`, `Share` (an inked rule, always to its printed percentage), `Empty`, `Loading`, `Notice`. Parts inside use `PartHead`.
+- **One edge.** A 2px rule at the left marks a voice that isn't the page's own: a reading inside a part, the mentor, a notice. Nothing else gets one.
+- **Choices look pressed.** `.hb-chip`, `.hb-choice` and `.hb-face` read their state from `aria-pressed`, so the look and the label can't disagree.
+- **Signals as text** use `--color-success-ink` and `--color-caution-ink`; the fills they come from are too light to read.
+- **The Field Guide** (`public/daily-stoic-guide.html`) carries its own copy of the style. Change them together.
 
 ## Notion Database Schema
 
@@ -122,6 +127,15 @@ src/daily-stoic/
 ---
 
 ## Changelog
+
+### December 22, 2026 (The whole book)
+- **Every remaining screen takes the handbook style**: Stats, Passions & Judgments, Amor Fati, Spheres of Choice, Commitments, the Council, the Digest, Memento Mori, Settings, onboarding, the Pause, the cycle's close and its shared image, toasts, the crash screen, the mobile menu, Full's inner cards and the Field Guide. `components/Pages.tsx` holds the shared pieces; five copies of the same header, switch and empty state are gone.
+- **The Digest is a chronicle.** It listed cycle counts ("Day 4 of Week 3 of Cycle 1"); now each day shows its date and what was written, and each finished week heads its own days.
+- **Memento Mori draws 4,160 weeks as three SVG paths** instead of 4,160 elements, with ages down the side and the current week marked.
+- **Stats:** weekdays as a colonnade, from Monday; the cycle as the same mosaic as the daily page.
+- **Passages, not paraphrases.** The lines over the dashboards are now checked readings. The old ones came from modern translations (and, on Amor Fati, from Nietzsche).
+- **Sample figures say so.** The Demo switch, always on show, is gone: an empty page offers a sample, and while it is on the page says "Sample figures. Show mine".
+- **Fixed: Longest Streak counted favourites**, and the Council had its own idea of a journaled day. Both now use `hasContent`.
 
 ### December 22, 2026 (The handbook)
 - **Real readings.** 224 cited passages replace the maxims, by week and virtue; see *The readings*. A favourite made before today still shows what was favourited.

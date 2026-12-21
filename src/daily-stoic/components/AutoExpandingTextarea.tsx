@@ -78,19 +78,11 @@ export function AutoExpandingTextarea({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         disabled={disabled}
-        className={cn(
-          "w-full rounded-lg bg-background-tertiary border border-tertiary p-4 pb-8 text-text-primary placeholder:text-text-secondary/60 outline-none focus:border-accent transition-colors resize-none overflow-hidden min-h-[100px]",
-          className
-        )}
+        className={cn('hb-write', className)}
         {...props}
       />
       {status !== 'idle' && (
-        <span 
-          className={cn(
-            "absolute bottom-2.5 right-3 text-[10px] select-none font-mono transition-opacity duration-300 pointer-events-none",
-            status === 'typing' ? "text-text-secondary/40 opacity-100" : "text-success/70 opacity-100"
-          )}
-        >
+        <span className="hb-draft">
           {status === 'typing' ? 'Saving draft...' : 'Draft saved on this device'}
         </span>
       )}

@@ -19,8 +19,8 @@ describe('InsightPeriodFilter', () => {
     render(<InsightPeriodFilter value="quarter" onChange={() => {}} />);
     const quarterBtn = screen.getByText('Quarter');
     const yearBtn = screen.getByText('Year');
-    expect(quarterBtn.className).toContain('bg-background-secondary');
-    expect(yearBtn.className).not.toContain('bg-background-secondary');
+    expect(quarterBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(yearBtn.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('calls onChange with the clicked option value', async () => {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { StreakCounter } from '../../ds';
+import { PartHead } from './Handbook';
+import { Fact, Loading, Page, Tallies } from './Pages';
 import MoodGraph from './MoodGraph';
 import WeekdayChart from './WeekdayChart';
 import VirtueWeekBreakdown from './VirtueWeekBreakdown';
@@ -27,6 +28,8 @@ interface StatsProps {
   loading: boolean;
   onClose: () => void;
 }
+
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 export default function Stats({ lite = false, streak, today, cycleStartDate, reflections, loading, onClose }: StatsProps) {
   const [insightPeriod, setInsightPeriod] = useInsightPeriod();
@@ -80,11 +83,13 @@ export default function Stats({ lite = false, streak, today, cycleStartDate, ref
     };
   }, [filteredReflections, periodRange, today]);
 
+  // Practised days only: a day that was just favourited used to stretch the longest
+  // streak past what the current one could ever count.
   // The rest of these are all-time (not period-scoped) — they're about the
   // whole history, the same way "Cycles Completed" wouldn't make sense
   // limited to the last 30 days.
   const longestStreak = useMemo(
-    () => calculateLongestStreak(new Set(reflections.map((r) => r.quoteId))),
+    () => calculateLongestStreak(new Set(reflections.filter(hasContent).map((r) => r.quoteId))),
     [reflections]
   );
   const currentCycle = useMemo(() => getCycleInfo(today).cycle, [today]);
@@ -97,111 +102,49 @@ export default function Stats({ lite = false, streak, today, cycleStartDate, ref
     [reflections, today]
   );
 
-  return (
-    <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-6 sm:mb-12 flex items-center justify-between border-b border-tertiary pb-4 sm:pb-8">
-        <div>
-          <h2 className="font-display text-xl sm:text-2xl text-text-primary mb-2 sm:mb-4">Your Progress</h2>
-          <p className="text-sm text-text-secondary mt-1 sm:mt-2">Consistency and alignment metrics</p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-2 text-text-secondary hover:bg-background-tertiary transition-colors"
-          title="Close Stats"
-        >
-          ✕
-        </button>
-      </div>
+  const reckoned = periodLedger.kept + periodLedger.broken;
 
+  return (
+    <Page title="Stats" sub="Counts, and nothing made of them." onClose={onClose} closeTitle="Close Stats">
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary text-sm text-text-secondary">
-          Loading your full history…
-        </div>
+        <Loading />
       ) : (
         <>
-          <div className="mb-8 grid gap-4 grid-cols-1 sm:grid-cols-2">
-            <div className="rounded-lg bg-background-secondary border border-tertiary p-6 flex flex-col justify-center">
-              <StreakCounter count={streak} />
-            </div>
+          <Tallies
+            items={[
+              { label: 'Current Streak', value: days(streak) },
+              { label: 'Longest Streak', value: days(longestStreak) },
+              { label: 'Cycles Completed', value: cyclesCompleted },
+              { label: 'Favorited Quotes', value: totalFavorites },
+            ]}
+          />
 
-            {/* Period Totals */}
-            <div className="rounded-lg bg-background-secondary border border-tertiary p-4 sm:p-5">
-              <div className="flex items-center justify-end mb-4 sm:mb-6">
-                <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} className="max-w-full" />
-              </div>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between items-center border-b border-tertiary pb-2">
-                  <span className="text-text-secondary">Days Journaled</span>
-                  <span className="font-medium text-text-primary">{totals.count} / {totals.periodDays}</span>
-                </div>
-                <div className="flex justify-between items-center border-b border-tertiary pb-2">
-                  <span className="text-text-secondary">Dominant Mood</span>
-                  <span className="font-medium text-text-primary">{totals.dominantMood}</span>
-                </div>
-                {(!lite || totals.premeditatioCount > 0) && (
-                  <div className="flex justify-between items-center border-b border-tertiary pb-2">
-                    <span className="text-text-secondary">Premeditatio Malorum</span>
-                    <span className="font-medium text-text-primary">
-                      {totals.premeditatioRate}% ({totals.premeditatioCount}/{totals.count})
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center border-b border-tertiary pb-2">
-                  <span className="text-text-secondary">Words Written</span>
-                  <span className="font-medium text-text-primary">{totals.words.toLocaleString()}</span>
-                </div>
-                {(!lite || periodLedger.kept + periodLedger.broken > 0) && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-text-secondary">Promises Kept</span>
-                    <span className="font-medium text-text-primary">
-                      {periodLedger.kept + periodLedger.broken > 0
-                        ? `${periodLedger.keptRate}% (${periodLedger.kept}/${periodLedger.kept + periodLedger.broken})`
-                        : '—'}
-                    </span>
-                  </div>
-                )}
-              </div>
+          <section className="hb-part">
+            <PartHead>The period</PartHead>
+            <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} />
+            <div className="mt-2">
+              <Fact label="Days Journaled">{totals.count} / {totals.periodDays}</Fact>
+              <Fact label="Dominant Mood">{totals.dominantMood}</Fact>
+              {(!lite || totals.premeditatioCount > 0) && (
+                <Fact label="Premeditatio Malorum">
+                  {`${totals.premeditatioRate}% (${totals.premeditatioCount}/${totals.count})`}
+                </Fact>
+              )}
+              <Fact label="Words Written">{totals.words.toLocaleString()}</Fact>
+              {(!lite || reckoned > 0) && (
+                <Fact label="Promises Kept">
+                  {reckoned > 0 ? `${periodLedger.keptRate}% (${periodLedger.kept}/${reckoned})` : '—'}
+                </Fact>
+              )}
             </div>
-          </div>
+          </section>
 
-          {/* All-Time Tallies */}
-          <div className="mb-6 sm:mb-8 grid gap-4 grid-cols-1 sm:grid-cols-3">
-            <div className="rounded-lg bg-background-secondary border border-tertiary p-4 text-center">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                Cycles Completed
-              </span>
-              <span className="text-2xl font-display font-semibold text-text-primary">{cyclesCompleted}</span>
-            </div>
-            <div className="rounded-lg bg-background-secondary border border-tertiary p-4 text-center">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                Longest Streak
-              </span>
-              <span className="text-2xl font-display font-semibold text-text-primary">
-                {longestStreak} {longestStreak === 1 ? 'day' : 'days'}
-              </span>
-            </div>
-            <div className="rounded-lg bg-background-secondary border border-tertiary p-4 text-center">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                Favorited Quotes
-              </span>
-              <span className="text-2xl font-display font-semibold text-text-primary">{totalFavorites}</span>
-            </div>
-          </div>
-
-          <div className="mb-6 sm:mb-8">
-            <VirtueWeekBreakdown stats={virtueWeekStats} />
-          </div>
-
-          <div className="mb-6 sm:mb-8 grid gap-4 grid-cols-1 sm:grid-cols-2">
-            <WeekdayChart stats={weekdayStats} />
-            <MoodGraph records={filteredReflections} />
-          </div>
-
-          <div className="mb-6 sm:mb-8">
-            <CycleHeatmap days={currentCycleHeatmap} cycle={currentCycle} />
-          </div>
+          <WeekdayChart stats={weekdayStats} />
+          <MoodGraph records={filteredReflections} />
+          <VirtueWeekBreakdown stats={virtueWeekStats} />
+          <CycleHeatmap days={currentCycleHeatmap} cycle={currentCycle} />
         </>
       )}
-    </div>
+    </Page>
   );
 }

@@ -15,11 +15,12 @@ interface CycleMosaicProps {
 }
 
 // Four courses in one palette: the accent, let down a little further each week.
-const STONES = [100, 82, 66, 52].map(
+export const STONES = [100, 82, 66, 52].map(
   (n) => `color-mix(in srgb, var(--color-accent) ${n}%, var(--color-background-tertiary))`
 );
 
-function plain(text: string | undefined): string {
+/** What was written, without the question headers a Full day carries. */
+export function plainText(text: string | undefined): string {
   return (text || '')
     .split('\n')
     .filter((l) => l.trim() && !l.trim().startsWith('###'))
@@ -44,8 +45,8 @@ export default function CycleMosaic({ dayOfYear, records, todayLogged, todayText
   const record = open === null ? undefined : byDay.get(open);
   const reading = open === null ? null : getQuoteForDay(open);
   const written = open === dayOfYear
-    ? plain(todayText)
-    : plain(record?.text) || normalizeFateInput(record?.fateInput || '');
+    ? plainText(todayText)
+    : plainText(record?.text) || normalizeFateInput(record?.fateInput || '');
   const mood = open === dayOfYear ? '' : record?.mood;
 
   return (

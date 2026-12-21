@@ -1,39 +1,20 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Modal } from '../../ds';
 import { ReflectionRecord } from '../services/NotionService';
 import { Worry } from '../utils/retrospective';
 import { buildDigestEntries, DayDigestEntry, CycleDigestEntry, parseReflectionQA } from '../utils/digest';
 import { buildDigestMarkdown, buildDigestExportPayload, collectRecordedDays } from '../utils/digestExport';
-import { getQuoteForDay, getLocalTodayStr } from '../utils/date';
+import { getQuoteForDay, getLocalTodayStr, longDate, parseLocalDateStr, type Reading, type WeekVirtue } from '../utils/date';
+import { AVAILABLE_PASSIONS } from '../data/passions';
+import { moodByValue } from '../data/moods';
 import { triggerHaptic } from '../../shared/haptics';
 import { useCommitments } from '../lib/useCommitments';
 import CycleRetrospectiveCard from './CycleRetrospectiveCard';
-import { cn } from '../lib/cn';
-import {
-  History,
-  Lightbulb,
-  Swords,
-  Gavel,
-  Anchor,
-  Shield,
-  Star,
-  Calendar,
-  HelpCircle,
-  Scale,
-  ArrowRight,
-  Download,
-  Handshake,
-  Check,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-
-const VIRTUE_ICONS: Record<string, LucideIcon> = {
-  Wisdom: Lightbulb,
-  Courage: Swords,
-  Justice: Gavel,
-  Temperance: Anchor,
-};
+import VirtueEmblem from './VirtueEmblem';
+import { plainText } from './CycleMosaic';
+import { Cite, Laurel } from './Handbook';
+import { Epigraph, Loading, Page } from './Pages';
+import { Heart } from 'lucide-react';
 
 // Same labels AmorFatiDashboard uses for these tags — they categorize what
 // kind of obstacle the day's Amor Fati reframe (fateInput) was about, so
@@ -51,11 +32,6 @@ const WORRY_CATEGORY_LABELS: Record<Worry['category'], string> = {
   'up-to-me': 'Up to Me',
   'not-up-to-me': 'Not Up to Me',
   unassigned: 'Unassigned',
-};
-const WORRY_CATEGORY_COLORS: Record<Worry['category'], string> = {
-  'up-to-me': 'text-success',
-  'not-up-to-me': 'text-energy',
-  unassigned: 'text-text-secondary',
 };
 
 // Trigger a client-side download of a generated file (the Digest export). The
@@ -126,402 +102,221 @@ export default function DigestDashboard({
     setExportOpen(false);
   };
 
+  const weekHead = (virtue: WeekVirtue, title: string, meta: string, line?: Reading | null) => (
+    <div className="hb-chronicle-week">
+      <VirtueEmblem virtue={virtue} />
+      <div>
+        <h3>{title}</h3>
+        <p className="hb-meta">{meta}</p>
+        {line && <p className="hb-meta">“{line.quote}” {line.author}</p>}
+      </div>
+    </div>
+  );
+  // A finished week heads its own days. The running one has no entry of its own yet.
+  const first = entries[0];
+
   return (
-    <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
-      <div className="mb-6 sm:mb-8 flex items-center justify-between border-b border-tertiary pb-4 sm:pb-6">
-        <div>
-          <h2 className="font-display text-xl sm:text-2xl text-text-primary flex items-center gap-2">
-            <History size={22} className="text-accent" />
-            Digest
-          </h2>
-          <p className="text-sm text-text-secondary mt-1">Your archive of days, weeks, and cycles</p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Export menu */}
-          <div className="relative">
+    <Page title="Digest" sub="Every day, week and cycle, latest first." onClose={onClose} closeTitle="Close Digest">
+      {loading ? (
+        <Loading />
+      ) : (
+        <>
+          <Epigraph title="Of remembering" />
+
+          <div className="relative mt-6 text-center">
             <button
+              type="button"
               onClick={() => setExportOpen((o) => !o)}
-              disabled={loading || recordedCount === 0}
-              className="rounded-lg border border-tertiary bg-background-secondary px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:border-secondary transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              disabled={recordedCount === 0}
+              className="hb-sample disabled:opacity-50"
               title={recordedCount === 0 ? 'Nothing recorded to export yet' : 'Export the Digest'}
               aria-haspopup="menu"
               aria-expanded={exportOpen}
             >
-              <Download size={14} />
-              <span className="hidden sm:inline">Export</span>
+              Take a copy
             </button>
-
             {exportOpen && (
               <>
-                <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setExportOpen(false)} />
-                <div
-                  className="absolute right-0 mt-2 z-50 w-52 rounded-lg border border-tertiary bg-background-secondary p-1 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200"
-                  role="menu"
-                >
-                  <div className="px-3 py-1.5 text-[10px] uppercase font-mono tracking-wider text-text-secondary/70 border-b border-tertiary mb-1">
-                    Export {recordedCount} recorded {recordedCount === 1 ? 'day' : 'days'}
-                  </div>
-                  <button
-                    onClick={() => handleExport('md')}
-                    className="w-full rounded px-3 py-2 text-left text-xs font-medium text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-colors"
-                    role="menuitem"
-                  >
-                    Markdown <span className="text-text-secondary/60">(.md)</span>
-                    <span className="block text-[10px] text-text-secondary/60 font-normal mt-0.5">Readable archive</span>
+                <div className="fixed inset-0 z-40" onClick={() => setExportOpen(false)} />
+                <div className="hb-menu text-left" role="menu" style={{ right: 'calc(50% - 7.5rem)' }}>
+                  <button type="button" onClick={() => handleExport('md')} role="menuitem">
+                    <span>To read<small>{recordedCount} {recordedCount === 1 ? 'day' : 'days'} as Markdown</small></span>
                   </button>
-                  <button
-                    onClick={() => handleExport('json')}
-                    className="w-full rounded px-3 py-2 text-left text-xs font-medium text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-colors"
-                    role="menuitem"
-                  >
-                    JSON <span className="text-text-secondary/60">(.json)</span>
-                    <span className="block text-[10px] text-text-secondary/60 font-normal mt-0.5">Complete data backup</span>
+                  <button type="button" onClick={() => handleExport('json')} role="menuitem">
+                    <span>To keep<small>Everything, as JSON</small></span>
                   </button>
                 </div>
               </>
             )}
           </div>
 
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 text-text-secondary hover:bg-background-tertiary transition-colors"
-            title="Close Digest"
-          >
-            ✕
-          </button>
-        </div>
-      </div>
+          {first?.type === 'day' && weekHead(first.virtue, `Week ${first.cycleInfo.week}, still being written`, first.virtue)}
 
-      {loading ? (
-        <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary text-sm text-text-secondary">
-          Loading your full history…
-        </div>
-      ) : (
-        <div className="space-y-2">
           {entries.map((entry) => {
             if (entry.type === 'day') {
-              const VirtueIcon = VIRTUE_ICONS[entry.virtue] ?? Shield;
-              const hasEntry = !!entry.reflection;
+              const said = plainText(entry.reflection?.text) || entry.reflection?.fateInput?.trim();
+              const mood = moodByValue(entry.reflection?.mood);
+              const blank = !entry.reflection && entry.commitments.length === 0;
+              const date = parseLocalDateStr(entry.date);
+              const kept = entry.commitments.filter((c) => c.status === 'kept').length;
+              const broken = entry.commitments.filter((c) => c.status === 'broken').length;
               return (
                 <button
                   key={`day-${entry.day}`}
+                  type="button"
+                  className="hb-entry"
+                  data-blank={blank}
                   onClick={() => setSelectedDay(entry)}
-                  className="w-full flex items-center gap-3 rounded-lg border border-tertiary bg-background-secondary px-4 py-3 text-left hover:bg-background-tertiary transition-colors"
                 >
-                  <VirtueIcon size={16} className="text-accent shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-text-primary truncate">
-                      {entry.label} ({entry.virtue})
-                    </div>
-                    <div className="text-[11px] text-text-secondary">{entry.date}</div>
-                  </div>
-                  {entry.commitments.length > 0 && (() => {
-                    const kept = entry.commitments.filter((c) => c.status === 'kept').length;
-                    const broken = entry.commitments.filter((c) => c.status === 'broken').length;
-                    return (
-                      <span
-                        className="flex items-center gap-1 text-[10px] font-mono text-text-secondary shrink-0"
-                        title={`${entry.commitments.length} commitment${entry.commitments.length === 1 ? '' : 's'}`}
-                      >
-                        <Handshake size={12} className="text-accent" />
-                        {kept > 0 && <span className="text-success">{kept}✓</span>}
-                        {broken > 0 && <span className="text-energy">{broken}✕</span>}
-                      </span>
-                    );
-                  })()}
-                  {entry.reflection?.favorite && (
-                    <Star size={14} className="text-caution fill-caution shrink-0" />
-                  )}
-                  {!hasEntry && entry.commitments.length === 0 && (
-                    <span className="text-[10px] uppercase font-mono tracking-wide text-text-secondary shrink-0">
-                      No entry
+                  <span className="hb-entry-date">
+                    <b>{date.getDate()}</b>
+                    <span>{date.toLocaleDateString('en-GB', { month: 'short' })}</span>
+                  </span>
+                  <span className="min-w-0">
+                    {said && <span className="hb-entry-said">{said}</span>}
+                    <span className="hb-meta">
+                      {date.toLocaleDateString('en-GB', { weekday: 'long' })}
+                      {(kept > 0 || broken > 0) && ` · ${[kept > 0 && `${kept} kept`, broken > 0 && `${broken} broken`].filter(Boolean).join(', ')}`}
                     </span>
-                  )}
+                  </span>
+                  <span className="hb-entry-marks">
+                    {mood && <mood.Icon size={17} aria-label={mood.value} />}
+                    {entry.reflection?.favorite && <Heart size={15} fill="currentColor" className="text-accent" aria-label="Favorite" />}
+                  </span>
                 </button>
               );
             }
 
             if (entry.type === 'week') {
-              const VirtueIcon = VIRTUE_ICONS[entry.virtue] ?? Shield;
+              const ledger = entry.ledger.total > 0
+                ? ` · ${entry.ledger.kept}/${entry.ledger.kept + entry.ledger.broken} promises kept`
+                : '';
               return (
-                <div
-                  key={`week-${entry.cycle}-${entry.week}`}
-                  className="rounded-lg border border-accent bg-accent-soft px-4 py-3.5"
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <VirtueIcon size={16} className="text-accent shrink-0" />
-                    <span className="text-sm font-semibold text-text-primary">
-                      Week {entry.week} Complete — {entry.virtue}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-text-secondary mb-2">
-                    {entry.dateRange.start} – {entry.dateRange.end} · {entry.loggedCount} of 7 days logged
-                    {entry.ledger.total > 0 && (
-                      <span className="text-text-secondary">
-                        {' · '}
-                        <Handshake size={11} className="inline align-[-1px] text-accent" />{' '}
-                        {entry.ledger.kept}/{entry.ledger.kept + entry.ledger.broken} promises kept
-                      </span>
-                    )}
-                  </div>
-                  {entry.quoteOfWeek && (
-                    <blockquote className="text-xs text-text-secondary italic leading-relaxed border-t border-tertiary pt-2">
-                      "{entry.quoteOfWeek.quote}"
-                      <cite className="block not-italic text-[10px] font-semibold text-text-primary mt-1">
-                        — {entry.quoteOfWeek.author}
-                      </cite>
-                    </blockquote>
+                <Fragment key={`week-${entry.cycle}-${entry.week}`}>
+                  {weekHead(
+                    entry.virtue,
+                    `Week ${entry.week} Complete — ${entry.virtue}`,
+                    `${entry.loggedCount} of 7 days logged${ledger}`,
+                    entry.quoteOfWeek
                   )}
-                </div>
+                </Fragment>
               );
             }
 
-            // Cycle digest
             return (
-              <div
-                key={`cycle-${entry.cycle}`}
-                className="rounded-lg border border-accent bg-background-secondary px-4 py-4 shadow-sm"
-              >
-                <div className="text-sm font-display font-semibold text-text-primary mb-1">
-                  🌟 Cycle {entry.cycle} Complete
-                </div>
-                <div className="text-[11px] text-text-secondary mb-3">
-                  {entry.retrospective.dateRange.start} – {entry.retrospective.dateRange.end} ·{' '}
-                  {entry.retrospective.consistencyRate}% consistency
-                  {entry.ledger.kept + entry.ledger.broken > 0 && (
-                    <span> · {entry.ledger.keptRate}% promises kept</span>
-                  )}
-                </div>
-                <button
-                  onClick={() => setSelectedCycle(entry)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-                >
+              <div key={`cycle-${entry.cycle}`} className="hb-cycle-end">
+                <Laurel />
+                <h3>Cycle {entry.cycle} Complete</h3>
+                <p className="hb-meta">
+                  {longDate(entry.retrospective.dateRange.start)} to {longDate(entry.retrospective.dateRange.end)} · {entry.retrospective.consistencyRate}% of days written
+                  {entry.ledger.kept + entry.ledger.broken > 0 && ` · ${entry.ledger.keptRate}% promises kept`}
+                </p>
+                <button type="button" className="hb-sample" onClick={() => setSelectedCycle(entry)}>
                   View full retrospective
-                  <ArrowRight size={12} />
                 </button>
               </div>
             );
           })}
-        </div>
+        </>
       )}
 
       {selectedDay && (
         <Modal
           open={!!selectedDay}
           onClose={() => setSelectedDay(null)}
-          title={`${selectedDay.label} (${selectedDay.virtue})`}
+          title={parseLocalDateStr(selectedDay.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
         >
-          <div className="space-y-4">
-            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-              <Calendar size={12} />
-              {selectedDay.date}
-            </div>
+          {(() => {
+            const reading = getQuoteForDay(selectedDay.day);
+            const r = selectedDay.reflection;
+            const qaBlocks = parseReflectionQA(r?.text);
+            const dayWorries = worries.filter((w) => w.createdAt === selectedDay.date);
+            const nothing =
+              !(r && (r.text || r.morningIntentions || r.fateInput || r.mood || r.virtue || r.passions?.length)) &&
+              dayWorries.length === 0 &&
+              selectedDay.commitments.length === 0;
 
-            {(() => {
-              const dayQuote = getQuoteForDay(selectedDay.day);
-              const isFavorited = !!selectedDay.reflection?.favorite;
-              const qaBlocks = parseReflectionQA(selectedDay.reflection?.text);
-              const dayWorries = worries.filter((w) => w.createdAt === selectedDay.date);
-              const r = selectedDay.reflection;
-              const hasReflectionContent = !!r && !!(
-                r.text || r.morningIntentions || r.fateInput || r.mood || r.virtue || (r.passions && r.passions.length > 0)
-              );
-
-              return (
-                <>
-                  {/* Always shown: this is what "Favorited" refers to when starred. */}
-                  <div className="rounded-lg border border-tertiary bg-background-tertiary p-3">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary">
-                        Today's Quote
+            return (
+              <div className="hb-leaf">
+                <blockquote className="hb-reading">
+                  {reading.title && <p className="hb-reading-title">{reading.title}</p>}
+                  <p className="hb-reading-text" data-size="kept">{reading.quote}</p>
+                  <div className="hb-reading-foot">
+                    <Cite reading={reading} />
+                    {r?.favorite && (
+                      <span className="hb-meta flex items-center gap-1.5">
+                        <Heart size={14} fill="currentColor" className="text-accent" aria-hidden="true" />
+                        <span>Favorited</span>
                       </span>
-                      {isFavorited && (
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-caution">
-                          <Star size={12} className="fill-caution" /> Favorited
-                        </span>
-                      )}
-                    </div>
-                    <blockquote className="text-sm text-text-primary italic leading-relaxed">
-                      "{dayQuote.quote}"
-                      <cite className="block not-italic text-xs font-semibold text-text-secondary mt-1.5">
-                        — {dayQuote.author}
-                      </cite>
-                    </blockquote>
+                    )}
                   </div>
+                </blockquote>
 
-                  {r?.morningIntentions && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
-                        <Shield size={12} /> Premeditatio Malorum
-                      </span>
-                      <div className="bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        <p className="text-xs font-semibold text-caution leading-snug">
-                          What obstacles might I anticipate today, and how will I meet them with virtue?
-                        </p>
-                        <p className="text-sm text-text-primary leading-relaxed mt-1">{r.morningIntentions}</p>
-                      </div>
-                    </div>
-                  )}
+                {r?.morningIntentions && (
+                  <section><h4>Premeditatio Malorum</h4><p>{r.morningIntentions}</p></section>
+                )}
 
-                  {qaBlocks.length > 0 ? (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
-                        <HelpCircle size={12} /> Evening Interrogation
-                      </span>
-                      <div className="space-y-3 bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {qaBlocks.map((qa, idx) => (
-                          <div key={idx} className={idx > 0 ? 'pt-3 border-t border-tertiary' : ''}>
-                            <p className="text-xs font-semibold text-accent leading-snug">{qa.question}</p>
-                            {qa.answer && (
-                              <p className="text-sm text-text-primary leading-relaxed mt-1">{qa.answer}</p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    r?.text && (
-                      <div>
-                        <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
-                          <HelpCircle size={12} /> Evening Interrogation
-                        </span>
-                        <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg leading-relaxed">
-                          {r.text}
-                        </p>
-                      </div>
-                    )
-                  )}
+                {qaBlocks.length > 0
+                  ? qaBlocks.map((qa, i) => (
+                      <section key={i}><h4>{qa.question}</h4>{qa.answer && <p>{qa.answer}</p>}</section>
+                    ))
+                  : r?.text && <section><h4>Reflection</h4><p className="whitespace-pre-wrap">{r.text}</p></section>}
 
-                  {r?.mood && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                        Mood
-                      </span>
-                      <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {r.mood}
-                      </p>
-                    </div>
-                  )}
+                {r?.fateInput && (
+                  <section>
+                    <h4>Amor Fati</h4>
+                    <p>{r.fateInput}</p>
+                    {r.acceptanceTags && r.acceptanceTags.length > 0 && (
+                      <p className="hb-meta">{r.acceptanceTags.map((t) => TAG_LABELS[t] || t).join(', ')}</p>
+                    )}
+                  </section>
+                )}
 
-                  {dayWorries.length > 0 && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
-                        <Scale size={12} /> Spheres of Choice
-                      </span>
-                      <div className="space-y-2 bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {dayWorries.map((w) => (
-                          <div key={w.id} className="flex items-start justify-between gap-3">
-                            <span
-                              className={cn(
-                                'text-sm text-text-primary',
-                                w.isResolved && 'line-through text-text-secondary'
-                              )}
-                            >
-                              {w.text}
-                            </span>
-                            <span
-                              className={cn(
-                                'text-[10px] font-semibold uppercase shrink-0',
-                                WORRY_CATEGORY_COLORS[w.category]
-                              )}
-                            >
-                              {WORRY_CATEGORY_LABELS[w.category]}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                {r?.mood && <section><h4>It left you</h4><p>{r.mood}</p></section>}
 
-                  {r?.fateInput && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                        Amor Fati Reframe
-                      </span>
-                      <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg leading-relaxed italic">
-                        "{r.fateInput}"
-                      </p>
-                      {r.acceptanceTags && r.acceptanceTags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          {r.acceptanceTags.map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-background-secondary border border-tertiary text-text-secondary"
-                              title="What kind of obstacle this reframe was about"
-                            >
-                              {TAG_LABELS[t] || t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                {dayWorries.length > 0 && (
+                  <section>
+                    <h4>Spheres of Choice</h4>
+                    <ul className="hb-rows">
+                      {dayWorries.map((w) => (
+                        <li key={w.id} className="hb-row">
+                          <span className={w.isResolved ? 'hb-struck' : undefined}>{w.text}</span>
+                          <span className="hb-verdict">{WORRY_CATEGORY_LABELS[w.category]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-                  {r?.passions && r.passions.length > 0 && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                        Passions Tamed
-                      </span>
-                      <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {r.passions.join(', ')}
-                      </p>
-                    </div>
-                  )}
+                {r?.passions && r.passions.length > 0 && (
+                  <section>
+                    <h4>Passions</h4>
+                    <p>{r.passions.map((id) => AVAILABLE_PASSIONS.find((p) => p.id === id)?.label || id).join(', ')}</p>
+                  </section>
+                )}
 
-                  {r?.virtue && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary block mb-1">
-                        Virtue Practiced
-                      </span>
-                      <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {r.virtue}
-                      </p>
-                    </div>
-                  )}
+                {r?.virtue && <section><h4>Virtue</h4><p>{r.virtue}</p></section>}
 
-                  {selectedDay.commitments.length > 0 && (
-                    <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
-                        <Handshake size={12} /> Commitments
-                      </span>
-                      <div className="space-y-2 bg-background-tertiary p-3 border border-tertiary rounded-lg">
-                        {selectedDay.commitments.map((c) => (
-                          <div key={c.id} className="flex items-start justify-between gap-3">
-                            <span
-                              className={cn(
-                                'text-sm text-text-primary',
-                                c.status === 'broken' && 'line-through text-text-secondary'
-                              )}
-                            >
-                              {c.text}
-                            </span>
-                            <span
-                              className={cn(
-                                'text-[10px] font-semibold uppercase shrink-0 flex items-center gap-1',
-                                c.status === 'kept'
-                                  ? 'text-success'
-                                  : c.status === 'broken'
-                                    ? 'text-energy'
-                                    : 'text-text-secondary'
-                              )}
-                            >
-                              {c.status === 'kept' && <Check size={11} />}
-                              {c.status === 'broken' && <X size={11} />}
-                              {c.status === 'open' ? 'unreckoned' : c.status}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                {selectedDay.commitments.length > 0 && (
+                  <section>
+                    <h4>Commitments</h4>
+                    <ul className="hb-rows">
+                      {selectedDay.commitments.map((c) => (
+                        <li key={c.id} className="hb-row">
+                          <span className={c.status === 'broken' ? 'hb-struck' : undefined}>{c.text}</span>
+                          <span className="hb-verdict" data-verdict={c.status}>
+                            {c.status === 'kept' ? 'Kept' : c.status === 'broken' ? 'Broken' : 'Unreckoned'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-                  {!hasReflectionContent && dayWorries.length === 0 && selectedDay.commitments.length === 0 && (
-                    <p className="text-sm text-text-secondary italic">No reflection recorded for this day.</p>
-                  )}
-                </>
-              );
-            })()}
-          </div>
+                {nothing && <p className="hb-meta">No reflection recorded for this day.</p>}
+              </div>
+            );
+          })()}
         </Modal>
       )}
 
@@ -531,14 +326,12 @@ export default function DigestDashboard({
           onClose={() => setSelectedCycle(null)}
           title={`Cycle ${selectedCycle.cycle} Retrospective`}
         >
-          <div className="space-y-4">
-            <p className="text-xs text-text-secondary">
-              {selectedCycle.retrospective.dateRange.start} – {selectedCycle.retrospective.dateRange.end}
-            </p>
-            <CycleRetrospectiveCard retrospective={selectedCycle.retrospective} lite={lite} />
-          </div>
+          <p className="hb-meta mb-4">
+            {longDate(selectedCycle.retrospective.dateRange.start)} to {longDate(selectedCycle.retrospective.dateRange.end)}
+          </p>
+          <CycleRetrospectiveCard retrospective={selectedCycle.retrospective} lite={lite} />
         </Modal>
       )}
-    </div>
+    </Page>
   );
 }

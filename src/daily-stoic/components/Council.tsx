@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Users, Milestone, Check, X, Telescope } from 'lucide-react';
+import { Users, Telescope } from 'lucide-react';
 import { ReflectionRecord } from '../services/NotionService';
 import { AVAILABLE_PASSIONS } from '../data/passions';
 import { getCycleInfo } from '../utils/date';
@@ -14,6 +14,10 @@ import {
   type MentorPrompt,
   type PatternPassion,
 } from '../lib/mentor';
+import { hasContent } from '../utils/logged';
+import { PartHead } from './Handbook';
+import { Loading, Page, Tallies } from './Pages';
+import PathCard from './PathCard';
 import MentorPanel from './MentorPanel';
 
 interface CouncilProps {
@@ -51,7 +55,7 @@ export default function Council({ reflections, today, cycleStartDate: _cycleStar
     const startDay = (info.cycle - 1) * 28 + (info.week - 1) * 7 + 1;
     const endDay = Math.min(startDay + 6, today);
     const inWeek = reflections.filter((r) => r.quoteId >= startDay && r.quoteId <= endDay);
-    const daysLogged = new Set(inWeek.filter((r) => r.text || r.morningIntentions || r.mood).map((r) => r.quoteId)).size;
+    const daysLogged = new Set(inWeek.filter(hasContent).map((r) => r.quoteId)).size;
     const ledger = ledgerStats(commitmentsInDayRange(commitments, startDay, endDay));
     const broken = commitmentsInDayRange(commitments, startDay, endDay)
       .filter((c) => c.status === 'broken')
@@ -89,7 +93,7 @@ export default function Council({ reflections, today, cycleStartDate: _cycleStar
     const allLedger = ledgerStats(commitments);
     const recurring = passionCounts(reflections).slice(0, 3);
     const daysPracticed = new Set(
-      reflections.filter((r) => r.text || r.morningIntentions || r.mood || r.fateInput).map((r) => r.quoteId),
+      reflections.filter(hasContent).map((r) => r.quoteId),
     ).size;
     const cyclesCompleted = info.cycle - 1;
     // The character arc needs a real span to be worth summoning.
@@ -110,118 +114,71 @@ export default function Council({ reflections, today, cycleStartDate: _cycleStar
     });
   }, [reflections, commitments, info]);
 
+  const reckoned = week.ledger.kept + week.ledger.broken;
+
   return (
-    <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
-      <div className="mb-8 flex items-center justify-between border-b border-tertiary pb-6">
-        <div>
-          <h2 className="font-display text-2xl text-text-primary flex items-center gap-2">
-            <Users size={24} className="text-accent" />
-            The Council
-          </h2>
-          <p className="text-sm text-text-secondary mt-1">
-            A weekly reckoning with your own evidence — Cycle {info.cycle}, Week {info.week}
-          </p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-2 text-text-secondary hover:bg-background-tertiary transition-colors"
-          title="Close the Council"
-        >
-          ✕
-        </button>
-      </div>
-
+    <Page
+      title="The Council"
+      sub={<>The week, heard on its own evidence. Cycle {info.cycle}, Week {info.week}.</>}
+      onClose={onClose}
+      closeTitle="Close the Council"
+    >
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary text-sm text-text-secondary">
-          Loading your full history…
-        </div>
+        <Loading />
       ) : (
-        <div className="space-y-6">
-          {/* This week's discipline */}
-          <section className="rounded-xl border border-accent/25 bg-accent-soft p-4 sm:p-6">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Milestone size={15} className="text-accent" />
-              <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/80">
-                {curriculum.virtue} · Discipline of {curriculum.discipline}
-              </span>
-            </div>
-            <h3 className="font-display text-lg text-text-primary">{curriculum.title}</h3>
-            <p className="text-sm text-text-secondary leading-relaxed mt-1">{curriculum.teaching}</p>
-            <p className="text-xs text-text-secondary italic mt-3 border-l-2 border-accent/40 pl-3">
-              {curriculum.focusQuestion}
-            </p>
-          </section>
+        <>
+          <div className="mt-5"><PathCard week={info.week} /></div>
 
-          {/* The week's evidence */}
-          <section className="rounded-xl border border-tertiary bg-background-secondary p-5 sm:p-6">
-            <h3 className="font-display text-lg text-text-primary mb-4">The week’s evidence</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div className="rounded-lg border border-tertiary bg-background-tertiary p-3">
-                <div className="text-2xl font-display font-bold text-text-primary">{week.daysLogged}/{week.daysInSpan}</div>
-                <div className="text-[9px] uppercase font-mono text-text-secondary mt-0.5">Days journaled</div>
-              </div>
-              <div className="rounded-lg border border-tertiary bg-background-tertiary p-3">
-                <div className="text-2xl font-display font-bold text-accent">
-                  {week.ledger.kept + week.ledger.broken > 0 ? `${week.ledger.keptRate}%` : '—'}
-                </div>
-                <div className="text-[9px] uppercase font-mono text-text-secondary mt-0.5">Promises kept</div>
-              </div>
-              <div className="rounded-lg border border-tertiary bg-background-tertiary p-3">
-                <div className="text-2xl font-display font-bold text-text-primary truncate">{week.dominantMood || '—'}</div>
-                <div className="text-[9px] uppercase font-mono text-text-secondary mt-0.5">Prevailing mood</div>
-              </div>
-              <div className="rounded-lg border border-tertiary bg-background-tertiary p-3">
-                <div className="text-sm font-semibold text-text-primary truncate pt-1.5" title={week.passions[0]?.label}>
-                  {week.passions[0]?.label?.split(' ')[0] || '—'}
-                </div>
-                <div className="text-[9px] uppercase font-mono text-text-secondary mt-0.5">Loudest passion</div>
-              </div>
-            </div>
-
+          <section className="hb-part">
+            <PartHead numeral="I">The week’s evidence</PartHead>
+            <Tallies
+              items={[
+                { label: 'Days journaled', value: `${week.daysLogged}/${week.daysInSpan}` },
+                { label: 'Promises kept', value: reckoned > 0 ? `${week.ledger.keptRate}%` : '—' },
+                { label: 'Prevailing mood', value: week.dominantMood || '—' },
+                { label: 'Loudest passion', value: week.passions[0]?.label?.split(' ')[0] || '—' },
+              ]}
+            />
             {week.broken.length > 0 && (
-              <div className="mt-4 rounded-lg border border-energy/30 bg-energy/5 p-3">
-                <span className="text-[10px] uppercase font-mono tracking-wider text-energy font-semibold flex items-center gap-1.5 mb-1.5">
-                  <X size={12} /> Promises broken this week
-                </span>
-                <ul className="text-sm text-text-secondary space-y-1">
-                  {week.broken.map((t, i) => (
-                    <li key={i} className="line-through decoration-tertiary">{t}</li>
-                  ))}
+              <div className="mt-6">
+                <h4 className="hb-sub">Promises broken this week</h4>
+                <ul className="hb-rows">
+                  {week.broken.map((t, i) => <li key={i}>{t}</li>)}
                 </ul>
               </div>
             )}
             {week.broken.length === 0 && week.ledger.kept > 0 && (
-              <div className="mt-4 flex items-center gap-2 text-sm text-success">
-                <Check size={15} /> Every promise you reckoned this week, you kept.
-              </div>
+              <p className="mt-5 text-text-primary">Every promise you reckoned this week, you kept.</p>
             )}
           </section>
 
-          {/* The mentor convenes the council */}
-          <MentorPanel
-            title="The Council’s Verdict"
-            intro="Let the mentor convene this week’s evidence, name the one truth in it, and charge you for the week ahead."
-            cta="Convene the Council"
-            prompt={councilPrompt}
-            disabledHint="Journal a few days or reckon a promise this week, then convene the Council."
-            enabled={mentorEnabled}
-            onGoToSettings={onGoToSettings}
-            icon={Users}
-          />
+          <div className="hb-part">
+            <MentorPanel
+              title="The Council’s Verdict"
+              intro="Let the mentor convene this week’s evidence, name the one truth in it, and charge you for the week ahead."
+              cta="Convene the Council"
+              prompt={councilPrompt}
+              disabledHint="Journal a few days or reckon a promise this week, then convene the Council."
+              enabled={mentorEnabled}
+              onGoToSettings={onGoToSettings}
+              icon={Users}
+            />
+          </div>
 
-          {/* The long view — character arc */}
-          <MentorPanel
-            title="The Long View"
-            intro="Step back from the week. Let the mentor read the arc of who you are becoming across your whole practice — and name the work still ahead."
-            cta="Take the long view"
-            prompt={arcPrompt}
-            disabledHint="A few more days of practice, and the long view becomes worth taking."
-            enabled={mentorEnabled}
-            onGoToSettings={onGoToSettings}
-            icon={Telescope}
-          />
-        </div>
+          <div className="hb-part">
+            <MentorPanel
+              title="The Long View"
+              intro="Step back from the week. Let the mentor read the arc of who you are becoming across your whole practice — and name the work still ahead."
+              cta="Take the long view"
+              prompt={arcPrompt}
+              disabledHint="A few more days of practice, and the long view becomes worth taking."
+              enabled={mentorEnabled}
+              onGoToSettings={onGoToSettings}
+              icon={Telescope}
+            />
+          </div>
+        </>
       )}
-    </div>
+    </Page>
   );
 }
