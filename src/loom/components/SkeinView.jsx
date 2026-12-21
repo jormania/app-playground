@@ -222,6 +222,10 @@ export default function SkeinView({
           const rhythmEntry = getRhythm(group.skein)
           const isRhythmSkein = inRhythm(group.skein)
           const days = rhythmEntry?.days ?? null
+          // A rhythm skein holds one copy of each thread per day; the header
+          // counts the threads you listed, not every copy ("170 threads").
+          const templates = isRhythmSkein ? rhythmTemplateGroups(main.filter(th => (th.day ? th.day >= weekStartKey : !th.done))) : null
+          const shownCount = templates ? templates.length : group.tasks.length
           // Index of this skein within the non-loose, draggable subset (for the
           // insertion caret — loose threads are never a drag target).
           const dragIdx = nonLoose.findIndex(r => r.group.skein === group.skein)
@@ -265,13 +269,13 @@ export default function SkeinView({
                       {group.isLoose ? t('loose') : group.skein}
                     </h2>
                   )}
-                  <span className={styles.count} title={`${group.tasks.length} ${group.tasks.length === 1 ? t('thread') : t('threads')}`}>{group.tasks.length}</span>
                   <span className={styles.spacer} />
                   {!group.isLoose && isRhythmSkein && (
                     <span className={styles.rhythmTag} title={`Cast onto each week on the days below`}>
                       <RhythmIcon className={styles.rhythmBadge} />{t('Rhythm')}
                     </span>
                   )}
+                  <span className={styles.count}>{shownCount} {shownCount === 1 ? t('thread') : t('threads')}</span>
                   {!group.isLoose && (
                     <Menu
                       label={`${group.skein} options`}
@@ -289,8 +293,8 @@ export default function SkeinView({
 
                 {/* Day picker — compact single-line, shown only when this skein is a rhythm */}
                 {isRhythmSkein && (
-                  <div className={styles.dayPicker}>
-                    <span className={styles.dayPickerLabel}>Days</span>
+                  <div className={styles.dayPicker} role="group" aria-label={`Days for ${group.skein}`}>
+                    <div className={styles.dayPresets}>
                     <button
                       type="button"
                       className={`${styles.dayPresetBtn} ${!days ? styles.dayPresetOn : ''}`}
@@ -306,7 +310,9 @@ export default function SkeinView({
                       className={`${styles.dayPresetBtn} ${JSON.stringify(days) === JSON.stringify(WEEKEND) ? styles.dayPresetOn : ''}`}
                       onClick={() => setDayPreset(group.skein, WEEKEND)}
                     >Weekends</button>
-                    {/* Individual day chips */}
+                    </div>
+                    {/* Individual days, one equal cell each — never cut off. */}
+                    <div className={styles.dayChips}>
                     {DAY_LABELS.map((lbl, i) => {
                       const on = !days || days.includes(i)
                       return (
@@ -321,6 +327,7 @@ export default function SkeinView({
                         >{lbl}</button>
                       )
                     })}
+                    </div>
                   </div>
                 )}
 
@@ -334,9 +341,9 @@ export default function SkeinView({
                   // number forever — a hint below the list makes that scope
                   // visible instead of leaving "×N" looking like an all-time total.
                   <>
-                  <p className={styles.templateScopeHint}>Counts cover this week onward</p>
+                  <p className={styles.templateScopeHint}>The ×N counts run from this week on.</p>
                   <ul className={styles.templateList}>
-                    {rhythmTemplateGroups(main.filter(th => (th.day ? th.day >= weekStartKey : !th.done))).map((tpl, i) => (
+                    {templates.map((tpl, i) => (
                       <li key={tpl.title} className={styles.templateSlot}>
                         <ThreadRow
                           thread={{ id: `tpl:${group.skein}:${tpl.title}`, title: tpl.title, done: false }}

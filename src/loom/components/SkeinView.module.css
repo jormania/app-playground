@@ -1,7 +1,7 @@
 .view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-sm);
   max-width: 640px;
   margin: 0 auto;
   width: 100%;
@@ -18,14 +18,24 @@
   padding: var(--space-xl) 0;
 }
 
-.skein { display: flex; flex-direction: column; gap: var(--space-xs); }
+/* Each skein is a card, in the Tapestry's style (2026-12-21): the distaff's
+   surface, a small-caps title in gold, the thread count in words on the right.
+   One look across Skeins, the Tapestry and the distaff. */
+.skein {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 4px var(--space-sm) var(--space-sm);
+}
 
 .skeinHead {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--loom-gold-line);
+  gap: var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
 }
 .spacer { flex: 1 1 auto; }
 .skeinTitle {
@@ -35,20 +45,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-accent);
 }
-.loose { color: var(--color-faint); font-style: italic; letter-spacing: 0.02em; }
+.loose { color: var(--color-muted); font-style: italic; letter-spacing: 0.02em; text-transform: none; }
 .count {
   flex: 0 0 auto;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-faint);
-  background: var(--color-surface-2);
-  border-radius: var(--radius-pill);
-  padding: 1px 8px;
+  font-family: var(--loom-thread);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 .skeinAdd { margin-top: 2px; }
 
@@ -132,13 +141,6 @@
   white-space: nowrap;
   align-self: center;
 }
-.dayPickerLabel {
-  flex: 0 0 auto;
-  margin-right: 2px;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
 
 /* "Edit in rhythm" jump: briefly highlight the target skein. */
 @keyframes skeinFlash {
@@ -152,44 +154,47 @@
   outline-offset: 2px;
 }
 
-/* Day-picker — compact single-row under a rhythm skein's header.
-   Preset chips (Daily / M–F / S–S) then individual day toggles, all
-   on one line. No 'Cast on' label; no wrapping on most screens. */
+/* Day picker under a rhythm skein's header: the presets as one segmented
+   track (the Tapestry's range control), then the seven days as equal cells,
+   so nothing is cut off at the edge on a phone. */
 .dayPicker {
   display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding: 4px 4px 4px;
-  margin-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px dashed color-mix(in srgb, var(--color-accent) 25%, transparent);
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
 }
-.dayPicker::-webkit-scrollbar { display: none; }
+.dayPresets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+  border-radius: var(--radius-pill);
+}
+.dayChips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .dayPresetBtn {
   min-height: 32px;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-xs);
+  letter-spacing: 0.04em;
   color: var(--color-muted);
   background: none;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: var(--radius-pill);
-  padding: 2px 8px;
+  padding: 0 6px;
   white-space: nowrap;
   cursor: pointer;
-  flex: 0 0 auto;
-  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease);
+  transition: color var(--duration) var(--ease), background var(--duration) var(--ease);
 }
-.dayPresetBtn:hover { color: var(--color-ink); border-color: var(--color-border-2); }
-.dayPresetOn {
+.dayPresetBtn:hover { color: var(--color-ink); }
+.dayPresetBtn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.dayPresetOn, .dayPresetOn:hover {
   color: var(--color-on-accent);
   background: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
-  font-weight: 600;
 }
 .dayChip {
-  min-width: 32px;
+  min-width: 0;
   height: 32px;
   padding: 0 4px;
   display: grid;
@@ -221,8 +226,10 @@
    template row doesn't use. */
 .templateScopeHint {
   margin: 0 0 var(--space-2xs);
-  font-size: var(--text-xs);
-  color: var(--color-text-3);
+  font-family: var(--loom-thread);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--color-faint);
 }
 .templateList {
   list-style: none;
