@@ -1,6 +1,6 @@
 import { BUILT_IN_SERIES } from '../data/series'
 import type { PracticeEntry, SeriesDef, SeriesProgress, Session, Snapshotish } from './migrationTypes'
-import { readVideo, seriesFromTitle } from './channel'
+import { placeInSeries, readVideo } from './channel'
 import { linkedSessions } from './series'
 
 /**
@@ -15,13 +15,14 @@ export const SERIES_READER_VERSION = 2
  * Channel imports from before Release 3 read series from titles with a matcher
  * that missed most formats ("Flow - Day 21") and misfiled others ("TRUE - Day
  * 12 - CENTER" under CENTER). Re-read every session that came from the
- * channel, using the title YouTube gave it.
+ * channel, using the title YouTube gave it. Your own series count too, so a
+ * session imported before you created its series joins it.
  */
-export function rereadChannelSeries(sessions: Session[]): Session[] {
+export function rereadChannelSeries(sessions: Session[], defs: SeriesDef[] = BUILT_IN_SERIES): Session[] {
   const changed: Session[] = []
   for (const s of sessions) {
     if (!s.tags.includes('from-channel') || s.tags.includes('series-by-hand')) continue
-    const r = seriesFromTitle(s.title)
+    const r = placeInSeries(s.title, defs)
     const series = r?.series
     const seriesDay = r?.day
     if (s.series === series && s.seriesDay === seriesDay) continue
@@ -113,14 +114,14 @@ export function runMigrations(snap: Snapshotish, seriesReaderVersion: number | u
   // last load (a file, a backup) get their series too. The version is kept for
   // the record; it no longer gates the re-read.
   void seriesReaderVersion
+  const defs = [...BUILT_IN_SERIES, ...snap.customSeries]
   const byId = new Map(snap.sessions.map((s) => [s.id, s]))
   const touched = new Set<string>()
-  for (const s of rereadChannelSeries(snap.sessions)) { byId.set(s.id, s); touched.add(s.id) }
+  for (const s of rereadChannelSeries(snap.sessions, defs)) { byId.set(s.id, s); touched.add(s.id) }
   for (const s of readDescriptions([...byId.values()])) { byId.set(s.id, s); touched.add(s.id) }
   const sessions = [...byId.values()]
   const sessionUpdates = [...touched].map((id) => byId.get(id)!)
 
-  const defs = [...BUILT_IN_SERIES, ...snap.customSeries]
   const progressUpdates: SeriesProgress[] = []
   const newEntries: PracticeEntry[] = []
   for (const def of defs) {

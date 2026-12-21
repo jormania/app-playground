@@ -201,7 +201,7 @@ function CreateSeries({ onClose }: { onClose: () => void }) {
         onClose()
         navigate({ name: 'seriesDetail', id: def.id })
       }}>
-        <p className={s.muted}>For a programme Mat Days doesn’t list, or a sequence of your own. Sessions whose series field matches the name join it by day number.</p>
+        <p className={s.muted}>For a programme Mat Days doesn’t list, or a sequence of your own. Adriene’s videos titled with this name and a day number join it on their own, and so does any session whose series field matches.</p>
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Yoga for Weight Loss" autoFocus />
         <div className={s.twoCol}>
           <Field label="Number of practices" type="number" inputMode="numeric" min={1} max={90} value={length} onChange={(e) => setLength(e.target.value)} />
