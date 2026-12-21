@@ -118,7 +118,7 @@ const performerKeys = ['conductor', 'orchestra', 'ensemble', 'soloists', 'year']
 
 export const THEMES = {
   id: 'themes',
-  version: 'themes@2026-12-11.1',
+  version: 'themes@2026-12-21.1',
   // Low since 2026-10-26 (LONG_LISTEN.md §37): thinking is billed as output, at
   // Sonnet's dearest rate. Raise it again if the directions thin out.
   effort: 'low',
@@ -170,7 +170,7 @@ Vary the SHAPE of a week, not only its subject. Each option has a form:
 - "many-ways": one work heard in several recordings — only when preferences.pairs is true.
 Not every week needs an unusual shape, but across the three, aim for at least two different forms, and don't repeat the shape of the listener's last week (context.recentWeeks) unless it's the point. A form changes what the variety rules mean: in a dialogue, more than two works by each of its two composers is right; elsewhere the usual rules stand.
 
-Balance across the three: familiarity, discovery, continuity, contrast, depth. Use what you know of the listener. At least one option should open new ground. Where an earlier thread has a natural next step, one option may return to it — never more than two — and a return must name its new route (angle) and say in continuityNote, in one or two sentences, how it continues from before ("We first explored … six weeks ago. This time …"). Paths not taken in earlier weeks may come back if they still fit, reworded or reframed if that helps; do not treat them as rejected.
+Balance across the three: familiarity, discovery, continuity, contrast, depth. Use what you know of the listener. At least one option should open new ground. Where an earlier thread has a natural next step, one option may return to it — never more than two — and a return must name its new route (angle) and say in continuityNote, in one or two sentences, how it continues from before ("We first explored … six weeks ago. This time …"). Paths not taken in earlier weeks (context.openPaths) stay open on their own: the listener can take any of them at any time, so don't offer one again as one of this week's three, under its own title or reworded. Not taking a path is not rejecting it; it is simply still there. One may come back only along a clearly different route (another angle, another form, other works at its heart), and then under a new title.
 
 Field guide:
 - title: an evocative but clear title, at most ten words.
@@ -433,7 +433,7 @@ Your job now: the listener asked for a little more context about one work in thi
 
 export const COMPARE = {
   id: 'compare',
-  version: 'compare@2026-12-11.1',
+  version: 'compare@2026-12-21.1',
   effort: 'medium',
   maxTokens: 10000,
   schema: {
@@ -458,7 +458,7 @@ export const COMPARE = {
   },
   system: `${VOICE}
 
-Your job now: the listener wants to hear a work through a second interpretation. Choose one real, well-documented recording that differs from the current one in an illuminating way (tempo, transparency, weight, period practice, era of recording) and is not in the "alreadyHeard" list. If "mustBeOnSpotify" is true, the current recording could not be found on Spotify, and the second recording takes its place for listening: choose one you are confident is widely available on Spotify, from a major label's current catalogue. Then also give "alternatives": up to four more such recordings, in order of preference, each different from "other", from each other, from the current one and from "alreadyHeard". The app tries them in that order when Spotify lacks the ones before. Each has its performers, character, listenFor and its own framing, written as for "other". When "mustBeOnSpotify" is false, give "alternatives" as [].
+Your job now: the listener wants to hear a work through a second interpretation. Choose one real, well-documented recording that differs from the current one in an illuminating way (tempo, transparency, weight, period practice, era of recording) and is not in the "alreadyHeard" list. If "mustBeOnSpotify" is true, the current recording could not be found on Spotify, and the second recording takes its place for listening: being on Spotify comes first, and differing from the current one matters little. Choose one you are confident is widely available on Spotify, from a label's current catalogue. What is usually there: commercial studio recordings from the CD era onward on international labels (major and independent: Deutsche Grammophon, Decca, Warner, Sony, Hyperion, BIS, Chandos, Naxos, Avie, Harmonia Mundi, Ondine, Alpha and the like) and their reissues, and a composer-performer's own historical recordings as reissued. What usually isn't: radio and broadcast archives, state and regional labels' LP-era releases never reissued, private or festival issues. For a work with few recordings, list the commercial ones you know, the best-known first, whoever plays them; a performer who has recorded the work once on an international label is a better guess than a celebrated one who may not have. Then also give "alternatives": up to four more such recordings, in order of preference, each different from "other", from each other, from the current one and from "alreadyHeard", spread across labels and decades so that one missing doesn't predict the next. The app tries them in that order when Spotify lacks the ones before; the ones in "alreadyHeard" were tried and Spotify lacked them. Each has its performers, character, listenFor and its own framing, written as for "other". When "mustBeOnSpotify" is false, give "alternatives" as [].
 - current: the character of the current recording in two to four words, comma-separated ("transparent, urgent"), not a sentence; and one thing to listen for in it.
 - other: the second recording's performers, its character in two to four words the same way, and one thing to listen for. Name an orchestra once, as orchestra; ensemble is for a group that is not an orchestra.
 - framing: one sentence on what the comparison reveals.

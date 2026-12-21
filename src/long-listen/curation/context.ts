@@ -4,6 +4,7 @@ import { listeningHabits } from '../domain/habits'
 import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
 import { offRecordOf } from '../domain/offRecord'
 import { setAsideProgrammes } from '../domain/library'
+import { openPathsOf } from '../domain/openPaths'
 import type { Repo } from '../store/repo'
 import type { ListeningWeek } from '../domain/week'
 import { creditLine, fold, sameWork, type WorkLike } from '../domain/identity'
@@ -125,9 +126,7 @@ export async function buildContext(
       }
     })
 
-  const openPaths = options
-    .filter((o) => o.status === 'open' && o.weekKey < week.key)
-    .sort((a, b) => b.weekKey.localeCompare(a.weekKey))
+  const openPaths = openPathsOf(options, week.key)
     .slice(0, 12)
     .map((o) => ({ title: o.title, pitch: o.pitch, mood: o.mood, offeredIn: o.weekKey }))
 

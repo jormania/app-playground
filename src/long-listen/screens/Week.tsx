@@ -10,6 +10,7 @@ import { CuratorUnavailable } from '../curation/api'
 import { verifyProgramme } from '../spotify/verify'
 import { CharCount, MAX_ASK, NeedsKey, Problem, Waiting, messageOf } from '../components/common'
 import { MOOD_WORD, OpenPaths } from '../components/OpenPaths'
+import { openPathsOf } from '../domain/openPaths'
 import { GUIDE_URL } from '../app/links'
 import { ProgrammeScreen } from './Programme'
 import { SittingCard } from '../components/SittingCard'
@@ -57,9 +58,8 @@ export function WeekScreen() {
       const firstVisit = firstSeen.current || (firstSeen.current = (await repo.weeks.all()).length === 0)
       const record = await journey.ensureWeek()
       const options = await repo.options.many(record.optionIds)
-      const openPaths = (await repo.options.all())
-        .filter((o) => o.status === 'open' && o.weekKey < record.weekKey)
-        .sort((a, b) => b.weekKey.localeCompare(a.weekKey))
+      const chosen = record.chosenOptionId ? await repo.options.get(record.chosenOptionId) : undefined
+      const openPaths = openPathsOf(await repo.options.all(), record.weekKey, [...options, ...(chosen ? [chosen] : [])].map((o) => o.title))
       const themes = new Map((await repo.themes.all()).map((t) => [t.id, t]))
       setView({ record, options, openPaths, themes, firstVisit, prefs: await repo.preferences() })
       failedOnMerits.current = false

@@ -33,7 +33,7 @@ export function spotifyQuery(p: ProposedRecording): string {
  * connected is said once by the page, not under every recording.
  */
 export function RecordingBlock({
-  proposed, recording, character, onOpened, onFindAlternative, standInBelow = false, label = 'Recommended recording', head, durationAbove = false, listenAlong,
+  proposed, recording, character, onOpened, onFindAlternative, notFound, standInBelow = false, label = 'Recommended recording', head, durationAbove = false, listenAlong,
 }: {
   proposed: ProposedRecording
   recording?: Recording
@@ -41,6 +41,8 @@ export function RecordingBlock({
   onOpened?: (how: 'opened' | 'play-started') => void
   /** Offered when Spotify lacks this recording: ask the curator for one it has. */
   onFindAlternative?: () => void
+  /** What the not-found line says, and its button: a stand-in's own words (21 December 2026). */
+  notFound?: { note: string; ask: string }
   /** A recording Spotify does have is shown just below in its place. */
   standInBelow?: boolean
   /** Its heading; null where the page already heads it ("The recording"). */
@@ -275,8 +277,8 @@ export function RecordingBlock({
       )}
       {recording?.verification === 'not-found' && (
         <p className={s.note}>
-          Spotify doesn’t appear to carry this exact recording. The curator’s choice stands; it may be elsewhere.
-          {onFindAlternative && <>{' '}<button className={s.textButton} onClick={onFindAlternative}>Ask for one that’s on Spotify</button></>}
+          {notFound?.note ?? 'Spotify doesn’t appear to carry this exact recording. The curator’s choice stands; it may be elsewhere.'}
+          {onFindAlternative && <>{' '}<button className={s.textButton} onClick={onFindAlternative}>{notFound?.ask ?? 'Ask for one that’s on Spotify'}</button></>}
         </p>
       )}
     </div>

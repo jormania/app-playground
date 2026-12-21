@@ -13,6 +13,7 @@ import { href } from '../app/router'
 import { Empty, Problem, Waiting, madeWords } from '../components/common'
 import { ConcertEntry } from '../components/ConcertEntry'
 import { OpenPaths } from '../components/OpenPaths'
+import { openPathsOf } from '../domain/openPaths'
 import s from '../styles/editorial.module.css'
 import { StateTag } from '../components/WorkRows'
 import { performerLine } from '../components/Credits'
@@ -84,7 +85,12 @@ export function JournalScreen() {
     const withCompanions = (p: Programme) => [p, ...(companionsOf.get(p.id) ?? [])]
     const optionById = new Map(options.map((o) => [o.id, o]))
     const keys = [...new Set([...weeks.map((w) => w.weekKey), ...concertsIn.keys()])].sort((a, b) => b.localeCompare(a))
+    // The paths still to take: each direction once, and none this week already has (domain/openPaths.ts).
+    const now = weeks.find((x) => x.weekKey === week.key)
+    const nowTitles = now ? [...now.optionIds, ...(now.chosenOptionId ? [now.chosenOptionId] : [])].map((id) => optionById.get(id)?.title ?? '').filter(Boolean) : []
+    const takeable = new Set(openPathsOf(options, week.key, nowTitles).map((o) => o.id))
     return {
+      takeable,
       // Weeks count from the journey's first (2026-11-10), not the calendar's.
       first: firstWeekKey(weeks.map((w) => w.weekKey), week.key),
       entries: keys.map((key) => {
@@ -191,7 +197,7 @@ export function JournalScreen() {
                         <span className={s.offeredSide}>
                           <span className={s.tag}>{OPTION_WORD[o.status]}</span>
                           {/* Left open is an offer still standing: taken from here as from This week. */}
-                          {o.status === 'open' && <OpenPaths paths={[o]} nowKey={week.key} single />}
+                          {o.status === 'open' && data.takeable.has(o.id) && <OpenPaths paths={[o]} nowKey={week.key} single />}
                         </span>
                       )}
                     </li>
