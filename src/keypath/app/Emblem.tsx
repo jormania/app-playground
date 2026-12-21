@@ -17,6 +17,9 @@ const SKY: Ground = ['#8ccbea', '#2f63a5']
 const LEAF: Ground = ['#a9d28a', '#2f6b52']
 const ROSE: Ground = ['#dc7f99', '#6a2650']
 
+/** The far-off stickers' ground. */
+const PLATINUM: Ground = ['#ffffff', '#9aa8c4']
+
 const CREAM = '#fff7e6'
 const TAN = '#ecd9b4'
 const INK = '#232a4b'
@@ -25,6 +28,7 @@ const AMBER = '#d8942c'
 const RED = '#e0654f'
 const DEEP = '#a83b3c'
 const GREEN = '#4f9d6a'
+const STEEL = '#8f9cc4'
 
 const HAND = (
   <>
@@ -281,6 +285,106 @@ const ART = {
     <path d="M22 60 V50 A28 28 0 0 1 78 50 V60" fill="none" stroke={CREAM} strokeWidth="7" />
     <path d="M17 55 Q17 50 22 50 H33 V80 H22 Q17 80 17 75Z M83 55 Q83 50 78 50 H67 V80 H78 Q83 80 83 75Z" fill={SUN} />
     <path d="M29 50 H36 V80 H29Z M71 50 H64 V80 H71Z" fill={INK} />
+  </>],
+  // ── The platinum stickers: colour on a pale ground, so they stand apart ──
+  songbook: [PLATINUM, <>
+    <path d="M12 28 Q32 20 50 31 Q68 20 88 28 V76 Q68 68 50 79 Q32 68 12 76Z" fill={DEEP} />
+    <path d="M17 26 Q34 19 50 30 V73 Q34 63 17 70Z" fill={CREAM} />
+    <path d="M83 26 Q66 19 50 30 V73 Q66 63 83 70Z" fill={TAN} />
+    <path d="M23 36 Q34 33 44 39 M23 45 Q34 42 44 48 M23 54 Q34 51 44 57" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+    <path d="M66 32 L78 29 V51 H74.5 V35 L69.5 36.5 V56 H66Z" fill={RED} />
+    <ellipse cx="63.5" cy="56" rx="5.5" ry="4.2" fill={RED} />
+    <ellipse cx="72.5" cy="51.5" rx="5.5" ry="4.2" fill={RED} />
+  </>],
+  grandPiano: [PLATINUM, <>
+    <path d="M22 50 L30 15 Q58 10 80 38 L82 50Z" fill="#a5623a" />
+    <path d="M28 46 L34 21 Q56 18 73 40 L75 46Z" fill={SUN} />
+    <path d="M58 48 L44 24" stroke={INK} strokeWidth="3" />
+    <path d="M13 48 H87 V64 Q87 68 83 68 H17 Q13 68 13 64Z" fill={INK} />
+    <path d="M18 54 H82 V63 H18Z" fill={CREAM} />
+    <path d="M25 54 h4 v5 h-4Z M33 54 h4 v5 h-4Z M46 54 h4 v5 h-4Z M54 54 h4 v5 h-4Z M62 54 h4 v5 h-4Z M74 54 h4 v5 h-4Z" fill={INK} />
+    <path d="M22 68 H29 L27 88 H23Z M71 68 H78 L77 88 H73Z M46 68 H54 L52 84 H48Z" fill={INK} />
+    <path d="M42 84 H58" stroke={AMBER} strokeWidth="4" strokeLinecap="round" />
+  </>],
+  summit: [PLATINUM, <>
+    <path d="M-4 86 L28 44 L50 70 L74 40 L106 86Z" fill={STEEL} />
+    <path d="M12 88 L50 33 L88 88Z" fill="#4a5689" />
+    <path d="M50 33 L88 88 H56 L60 60Z" fill={INK} />
+    <path d="M50 33 L36 53.5 L43 51 L49 59 L55 51 L64 53.5Z" fill={CREAM} />
+    <path d="M50 5 L53.8 13.8 L63.3 14.7 L56.1 21 L58.2 30.3 L50 25.4 L41.8 30.3 L43.9 21 L36.7 14.7 L46.2 13.8Z" fill={SUN} stroke={AMBER} strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M0 86 Q50 76 100 86 V100 H0Z" fill={GREEN} />
+  </>],
+  quill: [PLATINUM, <>
+    <path d="M10 50 H90 M10 59 H90 M10 68 H90 M10 77 H90" stroke={INK} strokeWidth="2" opacity="0.55" />
+    <path d="M83 10 Q88 44 60 58 Q46 64 37 70 Q36 50 50 32 Q63 16 83 10Z" fill="#4f86d1" />
+    <path d="M83 10 Q88 44 60 58 Q46 64 37 70 Q66 46 83 10Z" fill="#2f5f9f" />
+    <path d="M27 84 Q48 50 74 22" fill="none" stroke={CREAM} strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M61 36 L62 47 M52 47 L53 57" stroke={CREAM} strokeWidth="2.5" strokeLinecap="round" />
+    <ellipse cx="24" cy="80" rx="9" ry="6.5" transform="rotate(-20 24 80)" fill={INK} />
+  </>],
+  gem: [PLATINUM, <>
+    <path d="M30 24 H70 L88 44 L50 86 L12 44Z" fill="#6cb8e6" />
+    <path d="M30 24 L36 44 H12Z M50 24 L64 44 H36Z" fill="#cfeaf8" />
+    <path d="M30 24 H50 L36 44Z M50 24 H70 L64 44Z" fill="#9dd3f0" />
+    <path d="M70 24 L88 44 H64Z" fill="#4f9fd0" />
+    <path d="M64 44 H88 L50 86Z" fill="#2f6fa8" />
+    <path d="M36 44 H64 L50 86Z" fill="#5aaee0" />
+    <path d="M22 10 L24 16 L30 18 L24 20 L22 26 L20 20 L14 18 L20 16Z M82 66 L83.8 71.2 L89 73 L83.8 74.8 L82 80 L80.2 74.8 L75 73 L80.2 71.2Z" fill={SUN} />
+  </>],
+  globe: [PLATINUM, <>
+    <path d="M36 82 H64 L68 90 H32Z" fill="#a5623a" />
+    <path d="M69 16 A38 38 0 0 1 28 78" fill="none" stroke={AMBER} strokeWidth="5" strokeLinecap="round" />
+    <circle cx="48" cy="46" r="29" fill="#5aaee0" />
+    <path d="M29 25 Q40 16 51 19 L55 29 L45 33 L46 41 L35 46 L32 57 L22 51 Q18 36 29 25Z M53 43 L66 40 L76 46 Q76 57 67 67 L59 70 L55 59 L49 53Z" fill={GREEN} />
+    <path d="M67 25 A29 29 0 0 1 32 70 A34 34 0 0 0 67 25Z" fill={INK} opacity="0.25" />
+    <path d="M28 58 Q40 62 46 48 T68 32" fill="none" stroke={CREAM} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="5 6" />
+    <circle cx="69" cy="31" r="5" fill={RED} />
+  </>],
+  crown: [PLATINUM, <>
+    <path d="M17 34 L34 51 L50 23 L66 51 L83 34 L76 73 H24Z" fill={SUN} stroke={SUN} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M50 23 L66 51 L83 34 L76 73 H50Z" fill={AMBER} opacity="0.7" />
+    <path d="M24 71 H76 V81 H24Z" fill={DEEP} />
+    <circle cx="17" cy="32" r="5.5" fill={RED} />
+    <circle cx="50" cy="20" r="6" fill="#4f86d1" />
+    <circle cx="83" cy="32" r="5.5" fill={GREEN} />
+    <path d="M50 49 L58 60 L50 71 L42 60Z" fill={CREAM} />
+  </>],
+  record: [PLATINUM, <>
+    <circle cx="50" cy="50" r="37" fill={INK} />
+    <circle cx="50" cy="50" r="30" fill="none" stroke={STEEL} strokeWidth="1.5" opacity="0.6" />
+    <circle cx="50" cy="50" r="24" fill="none" stroke={STEEL} strokeWidth="1.5" opacity="0.6" />
+    <path d="M50 50 L22 27 A37 37 0 0 1 36 16Z M50 50 L78 73 A37 37 0 0 1 64 84Z" fill={CREAM} opacity="0.2" />
+    <circle cx="50" cy="50" r="17" fill={RED} />
+    <path d="M62 38 A17 17 0 0 1 38 62Z" fill={DEEP} />
+    <circle cx="50" cy="50" r="4.5" fill={CREAM} />
+  </>],
+  clover: [PLATINUM, <>
+    <path d="M51 48 Q50 74 66 90" fill="none" stroke={LEAF[1]} strokeWidth="5" strokeLinecap="round" />
+    <path d="M50 48 C36 30 41 13 50 21 C59 13 64 30 50 48Z" transform="rotate(45 50 48)" fill={RED} /><path d="M50 48 C36 30 41 13 50 21 C59 13 64 30 50 48Z" transform="rotate(135 50 48)" fill={SUN} /><path d="M50 48 C36 30 41 13 50 21 C59 13 64 30 50 48Z" transform="rotate(225 50 48)" fill={GREEN} /><path d="M50 48 C36 30 41 13 50 21 C59 13 64 30 50 48Z" transform="rotate(315 50 48)" fill={"#8a6fd1"} />
+    <circle cx="50" cy="48" r="5" fill={CREAM} />
+  </>],
+  beads: [PLATINUM, <>
+    <circle cx="50" cy="47" r="29" fill="none" stroke={INK} strokeWidth="2.5" />
+    <circle cx="50.0" cy="18.0" r="7" fill={SUN} /><circle cx="67.0" cy="23.5" r="7" fill={RED} /><circle cx="77.6" cy="38.0" r="7" fill={"#4f86d1"} /><circle cx="77.6" cy="56.0" r="7" fill={GREEN} /><circle cx="67.0" cy="70.5" r="7" fill={AMBER} /><circle cx="50.0" cy="76.0" r="7" fill={SUN} /><circle cx="33.0" cy="70.5" r="7" fill={"#8a6fd1"} /><circle cx="22.4" cy="56.0" r="7" fill={RED} /><circle cx="22.4" cy="38.0" r="7" fill={GREEN} /><circle cx="33.0" cy="23.5" r="7" fill={"#4f86d1"} />
+    <path d="M50 76 L55 84 L64 85 L57.5 91 L59 99 L50 95 L41 99 L42.5 91 L36 85 L45 84Z" fill={SUN} transform="translate(0 -40)" />
+  </>],
+  lighthouse: [PLATINUM, <>
+    <path d="M44 26 L4 14 V38Z M56 26 L96 14 V38Z" fill={SUN} opacity="0.75" />
+    <path d="M40 37 H60 L66 82 H34Z" fill={CREAM} />
+    <path d="M39 46 H61 L62.5 57 H37.5Z M36 68 H64 L65.5 79 H34.5Z" fill={RED} />
+    <path d="M54 37 H60 L66 82 H56Z" fill={INK} opacity="0.18" />
+    <path d="M41 18 H59 V35 H41Z" fill={INK} />
+    <path d="M45 21 H55 V32 H45Z" fill={SUN} />
+    <path d="M37 34 H63 V39 H37Z" fill={INK} />
+    <path d="M39 19 L50 8 L61 19Z" fill={DEEP} />
+    <path d="M0 82 Q14 74 27 80 T54 80 T80 80 T106 80 V100 H0Z" fill="#2f63a5" />
+  </>],
+  laurel: [PLATINUM, <>
+    <path d="M50 87 Q20 82 21 44 Q21 32 27 23 M50 87 Q80 82 79 44 Q79 32 73 23" fill="none" stroke={LEAF[1]} strokeWidth="3.5" strokeLinecap="round" />
+    <g><path d="M50 85 m-14 -3 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(-50 36 82)" fill={GREEN} /><path d="M50 85 m-23 -11 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(-25 27 74)" fill={GREEN} /><path d="M50 85 m-28 -23 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(0 22 62)" fill={GREEN} /><path d="M50 85 m-29 -36 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(18 21 49)" fill={GREEN} /><path d="M50 85 m-25 -49 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(38 25 36)" fill={GREEN} /></g>
+    <g transform="translate(100 0) scale(-1 1)"><path d="M50 85 m-14 -3 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(-50 36 82)" fill={GREEN} /><path d="M50 85 m-23 -11 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(-25 27 74)" fill={GREEN} /><path d="M50 85 m-28 -23 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(0 22 62)" fill={GREEN} /><path d="M50 85 m-29 -36 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(18 21 49)" fill={GREEN} /><path d="M50 85 m-25 -49 q-11 -3 -13 -14 q12 1 13 14Z" transform="rotate(38 25 36)" fill={GREEN} /></g>
+    <path d="M50 24 L56.5 40 L74 41.2 L60.5 52.3 L64.8 69 L50 60 L35.2 69 L39.5 52.3 L26 41.2 L43.5 40Z" fill={SUN} />
+    <path d="M50 49 V24 L56.5 40Z M50 49 L74 41.2 L60.5 52.3Z M50 49 L64.8 69 L50 60Z M50 49 L35.2 69 L39.5 52.3Z M50 49 L26 41.2 L43.5 40Z" fill={AMBER} opacity="0.75" />
   </>],
 } satisfies Record<string, [Ground, ReactNode]>
 

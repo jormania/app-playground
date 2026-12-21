@@ -24,7 +24,8 @@ export type LogEvent =
   | { type: 'song_part'; songId: string; practice: string; part: string; passed: boolean; wrong: number }
   /** After Stop part-way, the bar she stopped in offered on its own: shown, practised (taken) or turned down. */
   | { type: 'bar_offer'; songId: string; bar: number; answer: 'shown' | 'taken' | 'declined' }
-  | { type: 'song_finished'; songId: string; practice: string; stars: number; score: number; hit: number; total: number; wrong: number }
+  /** `level` as it was then (since 2026-12-21), so a song removed later still counts for its stickers. */
+  | { type: 'song_finished'; songId: string; practice: string; stars: number; score: number; hit: number; total: number; wrong: number; level?: number }
   | { type: 'song_abandoned'; songId: string; practice: string; hit: number; total: number }
   | { type: 'song_added' }
   | { type: 'song_renamed'; songId: string }

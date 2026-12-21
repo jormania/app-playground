@@ -24,7 +24,7 @@ import { afterPass, barSong, isClean, nearestPlayable, playableBars, startLoop, 
 import { countBeatMs } from './countIn'
 import { nextStep, partPassed, PartsRepo, partSteps, phraseSong, phraseStartMs, type PartStep } from './parts'
 import { WARMUP_ID } from '../../engine/starterPack'
-import { tryNext } from './level'
+import { levelOf, tryNext } from './level'
 import { SetupRepo, SPEEDS, suggestedSpeed, type NotesView, type Speed } from './setup'
 import { useStuck } from './stuck'
 import { Accompanist } from './accompany'
@@ -525,14 +525,14 @@ function Player({ song, t, settings: own, profileId, log, store }: PlayerProps) 
       ].map(({ who, hand }) => ({ who, hand, own: buildReport(summaryForHand(summary, hand), settings, pickupFold(song)) }))
       setDuoResults(rows.map(({ who, hand, own }) => ({ name: who.name, avatar: who.avatar, hand, stars: own.stars })))
       for (const { who, hand, own } of rows) {
-        void log.add(who.id, { type: 'song_finished', songId: song.id, practice: hand, stars: own.stars, score: Math.round(own.score * 100) / 100, hit: own.hit, total: own.total, wrong: own.wrong })
+        void log.add(who.id, { type: 'song_finished', songId: song.id, practice: hand, stars: own.stars, score: Math.round(own.score * 100) / 100, hit: own.hit, total: own.total, wrong: own.wrong, level: levelOf(song) })
       }
     } else if (profileId) {
       // Her earlier finishes are read before this one is written, for the coach.
       void log.read(profileId).then((records) => {
         const earlier = records.flatMap((x) => (x.type === 'song_finished' && x.songId === song.id ? [{ stars: x.stars, score: Math.round(x.score * 100) }] : []))
         setCoach({ song, summary, report: r, practice, tempo, names: settings.noteNames, language: settings.language, earlier })
-        return log.add(profileId, { type: 'song_finished', songId: song.id, practice, stars: r.stars, score: Math.round(r.score * 100) / 100, hit: r.hit, total: r.total, wrong: r.wrong })
+        return log.add(profileId, { type: 'song_finished', songId: song.id, practice, stars: r.stars, score: Math.round(r.score * 100) / 100, hit: r.hit, total: r.total, wrong: r.wrong, level: levelOf(song) })
       })
     }
   }, [settings, profileId, profile, log, song, practice, tempo, endLoop, startPass, part, partsRepo, mate, duo, written])

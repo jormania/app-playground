@@ -599,6 +599,22 @@ practice. Unlike the week and the thirty days (days she played, counted),
 these count calendar time: she practises on a day at least that long after
 her first practice day (three months after 31 January is 30 April).
 
+**Platinum stickers** (2026-12-21, at Gabriel's request: Nora had most of the
+others). Twelve that take months, on a row of their own below, spread over all
+four doors: 25 different songs; three stars on ten songs with both hands, on
+five Harder songs, on ten read from the written notes; 50 bars made clean; every
+Journey check with no wrong key; a perfect round of Rhythm echo, Ear check and
+Read and play at the hardest level; 25 recordings; all four doors in one week
+(Monday to Sunday), ten times; 100 practice days; two years; and every other
+sticker. Each says how far along she is ("7 of 25"), and what she has already
+done counts. The starter pack has 14 songs, three of them Harder, so the song
+ones need songs of her own added.
+- `STICKERS` keeps the last one last, and it asks only for those before it: a
+  sticker added later goes after it, or it would be taken from someone who has it.
+- `song_finished` now logs the song's `level`, so a Harder song still counts
+  after it is removed. Older records use the level the phone knows.
+- No sticker for days in a row: a missed day costs nothing here (`streak.ts`).
+
 **The other hand plays itself** (`songs/accompany.ts`). With a two-handed
 song and one hand chosen, the other hand's notes sound, on by default and
 remembered on the phone (chip **🎹 Other hand** beside Hands).
@@ -1265,7 +1281,7 @@ the punishment (`progress/streak.ts`, `progress/DayChain.tsx`):
   starts."), never "lost"; her longest string is kept and shown.
 - On Home, under Today, a week of beads (only once she has played a day); at the top of Progress,
   two weeks, with the longest string. It replaces "Came back the next day", which said the same
-  less well; that tile is now her stickers, "6 of 23".
+  less well; that tile is now her stickers, "6 of 23" (35 with the platinum ones).
 
 Progress also got its punch: whose progress and over which days at the top, each section with
 its door's emoji and colour as on Home (the edge, the bars, the tiles), tiles with a coloured top,

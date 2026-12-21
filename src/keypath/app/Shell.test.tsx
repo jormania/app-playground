@@ -377,6 +377,10 @@ describe('KeyPath shell, after the audit', () => {
     // Tapping one says what it's for.
     fireEvent.click(shelf.getByRole('button', { name: 'A tricky bar made clean · not yet' }))
     expect(shelf.getByText('A tricky bar made clean · not yet')).toBeTruthy()
+    // The far-off ones say how far along she is.
+    expect(shelf.getByText('0 of 12')).toBeTruthy()
+    fireEvent.click(shelf.getByRole('button', { name: 'Twenty-five different songs finished · 1 of 25' }))
+    expect(shelf.getByText('Twenty-five different songs finished · 1 of 25')).toBeTruthy()
     // Next time, nothing new.
     cleanup()
     await start(store)

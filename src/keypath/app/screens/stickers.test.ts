@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LogEvent, LogRecord } from '../log'
 import { memoryStore } from '../store'
-import { earnedStickers, markSeen, monthsAfter, seenStickers, STICKERS } from './stickers'
+import { earnedStickers, markSeen, monthsAfter, seenStickers, stickerState, STICKERS } from './stickers'
 
 const at = (day: string, e: LogEvent): LogRecord => ({ ...e, at: new Date(`${day}T10:00:00`).toISOString(), profileId: 'p' }) as LogRecord
 
@@ -72,7 +72,7 @@ describe('stickers', () => {
 
   it('every sticker has its own id', () => {
     expect(new Set(STICKERS.map((s) => s.id)).size).toBe(STICKERS.length)
-    expect(STICKERS.length).toBe(23)
+    expect(STICKERS.length).toBe(35)
   })
 
   it('the milestones that depend on what came before', () => {
@@ -121,5 +121,67 @@ describe('stickers', () => {
     await markSeen(store, 'nora', ['threeStars', 'firstSong'])
     expect(await seenStickers(store, 'nora')).toEqual(new Set(['firstSong', 'threeStars']))
     expect(await seenStickers(store, 'gabriel')).toEqual(new Set())
+  })
+
+  describe('the platinum ones', () => {
+    const fin = (songId: string, more: Partial<LogRecord> = {}) => at('2026-09-22', { type: 'song_finished', songId, practice: 'both', stars: 3, score: 1, hit: 10, total: 10, wrong: 0, ...more } as LogEvent)
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`)
+
+    it('are all counted from nothing, and have a goal well past the first try', () => {
+      const { earned, progress } = stickerState([])
+      const far = STICKERS.filter((s) => s.platinum)
+      expect(far.length).toBe(12)
+      expect([...progress.values()].every((n) => n === 0)).toBe(true)
+      expect(far.every((s) => s.platinum!.goal >= 3)).toBe(true)
+      expect(earned.size).toBe(0)
+    })
+
+    it('songs: different ones, three stars, both hands, Harder at the time, read from the staff', () => {
+      const r = many(9).flatMap((id) => [at('2026-09-22', { type: 'song_started', songId: id, practice: 'both', tempo: 1, mode: 'wait', view: 'written' }), fin(id, { level: 3 } as Partial<LogRecord>), fin(id)])
+      expect(Object.fromEntries(stickerState(r).progress)).toMatchObject({ p25Songs: 9, pBothHands: 9, pWritten: 9, pHarder: 5 })
+      expect(earnedStickers(r).has('pBothHands')).toBe(false)
+      // Two stars, or one hand, or falling notes don't add to it.
+      const extra = [fin('t', { stars: 2 } as Partial<LogRecord>), fin('u', { practice: 'right' } as Partial<LogRecord>), at('2026-09-22', { type: 'song_started', songId: 'v', practice: 'both', tempo: 1, mode: 'wait' })]
+      expect(stickerState([...r, ...extra]).progress.get('pBothHands')).toBe(9)
+      const ten = earnedStickers([...r, ...extra, fin('v')])
+      expect(ten.has('pBothHands')).toBe(true)
+      expect(ten.has('pWritten')).toBe(false)
+      expect(earnedStickers(many(25).map((id) => fin(id))).has('p25Songs')).toBe(true)
+    })
+
+    it('a perfect round of each game, only at the hardest level', () => {
+      const game = (g: 'echo' | 'ear' | 'read' | 'race', level: number, score: number) => at('2026-09-22', { type: 'challenge_finished', game: g, level, score, best: false, ms: 1 })
+      const r = [game('echo', 3, 5), game('ear', 3, 5), game('read', 2, 5), game('read', 3, 4), game('race', 3, 30)]
+      expect(stickerState(r).progress.get('pGames')).toBe(2)
+      expect(earnedStickers([...r, game('read', 3, 5)]).has('pGames')).toBe(true)
+    })
+
+    it('all four doors in one week: Monday to Sunday, ten of them', () => {
+      const four = (monday: string, sunday: string) => [
+        at(monday, { type: 'song_started', songId: 'x', practice: 'right', tempo: 1, mode: 'wait' }),
+        at(monday, { type: 'journey_started', step: 'cde', mode: 'practice', testOut: false }),
+        at(monday, { type: 'challenge_started', game: 'echo', level: 1 }),
+        at(sunday, { type: 'studio_recorded', ms: 1, notes: 1, style: false }),
+      ]
+      // 21 September 2026 is a Monday.
+      expect(stickerState(four('2026-09-21', '2026-09-27')).progress.get('pDoors')).toBe(1)
+      expect(stickerState(four('2026-09-21', '2026-09-28')).progress.get('pDoors')).toBe(0)
+    })
+
+    it('days and years, which the warm-up counts for too', () => {
+      const warm = (day: string) => at(day, { type: 'song_started', songId: 'starter:warmup', practice: 'both', tempo: 1, mode: 'wait' })
+      const { earned, progress } = stickerState([warm('2026-01-31'), warm('2027-12-30')])
+      expect(progress.get('pTwoYears')).toBe(22)
+      expect(progress.get('pHundredDays')).toBe(2)
+      expect(earned.has('pTwoYears')).toBe(false)
+      expect(earnedStickers([warm('2026-01-31'), warm('2028-01-31')]).get('pTwoYears')).toBe('2028-01-31')
+    })
+
+    it('the last asks for every other, and stays last', () => {
+      const all = STICKERS[STICKERS.length - 1]
+      expect(all.id).toBe('pAll')
+      expect(all.platinum!.goal).toBe(STICKERS.length - 1)
+      expect(stickerState([fin('x')]).progress.get('pAll')).toBe(earnedStickers([fin('x')]).size)
+    })
   })
 })

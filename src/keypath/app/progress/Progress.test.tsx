@@ -61,7 +61,7 @@ describe('Progress', () => {
     expect(screen.getByRole('heading', { name: 'days in a row' })).toBeTruthy()
     expect(screen.getByText('Play today, and a new string starts.')).toBeTruthy()
     expect(screen.getByText('Your longest string: 1 day')).toBeTruthy()
-    expect(valueOf('Stickers')).toMatch(/^\d+ of 23$/)
+    expect(valueOf('Stickers')).toMatch(/^\d+ of 35$/)
     // Songs, opened once and first; about nine minutes there. A door never opened says so, not "0×".
     expect(screen.getByText('9 min')).toBeTruthy()
     expect(screen.getByText('opened once · the first door once')).toBeTruthy()

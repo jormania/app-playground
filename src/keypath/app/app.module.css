@@ -570,6 +570,26 @@ details[open] > .groupHead .groupChevron {
 .sticker[data-new] {
   animation: stickerNew 900ms ease-out 400ms both;
 }
+/* Platinum: a size up in a cool metal rim, and never as faint as the others, so they are something to look at. */
+.platinumTitle {
+  margin: var(--space-xs) 0 0;
+  font: var(--weight-bold) var(--text-base) / 1.2 var(--font-display);
+}
+.sticker[data-platinum] {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 2.7rem;
+}
+.sticker[data-platinum] > svg {
+  opacity: 0.5;
+}
+.sticker[data-platinum][data-earned] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f4f7fd, #8793b3 45%, #e9eefa 60%, #6f7ca0) border-box;
+}
+.sticker[data-platinum][data-earned] > svg {
+  opacity: 1;
+}
 @keyframes stickerNew {
   0% {
     transform: scale(0.4) rotate(-20deg);
