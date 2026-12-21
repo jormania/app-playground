@@ -71,8 +71,9 @@ All of these sit on the same one thread array; none needs a Notion schema change
   one (`planWeek` in App.jsx). Each draft has a single button that states its
   effect — "Add N threads to this week" (`newThreadsForDraftWeek`, which skips
   any item already on that day with the same title) or a disabled "Already on
-  this week" (or "All in the distaff, none on a day" when the draft's
-  threads are distaff items: `draftAlreadyLabel`). Using it adds the threads, closes the sheet, switches to the Warp
+  this week" (or where they already are when that isn't the days:
+  "All in the distaff", "Covered by your rhythms" for a rhythm's day-less seed,
+  which the distaff doesn't show, or a mix: `draftAlreadyLabel`). Using it adds the threads, closes the sheet, switches to the Warp
   on that week and says what was added (`applyDraft`). Rename, repeat, the
   thread list and delete (with Undo) sit in each draft's ⋯ menu. "Save this
   week" keeps its open **dated** threads, rhythm skeins excluded, distaff opt-in

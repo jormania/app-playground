@@ -322,18 +322,38 @@ export function newThreadsForDraftWeek(draft, weekStartDate, threads) {
   })
 }
 
-// How a fully-placed draft is placed, for the "nothing to add" line. A draft
-// saved with its distaff items matches threads waiting in the distaff, and
-// "Already on the week" then read as if they were on days when the week
-// itself was empty. Returns the wording; `distaff` is the lexicon's name for it.
-export function draftAlreadyLabel(draft, distaff, { thisWeek = false } = {}) {
+// Where a fully-placed draft's threads already are, for the "nothing to add"
+// line. A distaff item counts as present when ANY day-less thread has its
+// title — including a rhythm skein's seed or a woven one, neither of which the
+// distaff shows. So "in the distaff" is said only of threads you can see there;
+// a seed reads as kept by your rhythms (those are on the days already), and a
+// woven one as woven. `words` = { distaff, rhythms, woven } from the lexicon.
+export function draftAlreadyLabel(draft, threads, rhythmSkeins, words, { thisWeek = false } = {}) {
   const items = draft?.items || []
-  const dated = items.filter(it => typeof it.dayIndex === 'number').length
-  const undated = items.length - dated
   if (items.length === 0) return 'Empty'
-  if (undated === 0) return thisWeek ? 'Already on this week' : 'Already on the week'
-  if (dated === 0) return `All in ${distaff}, none on a day`
-  return `Already here: ${dated} on days, ${undated} in ${distaff}`
+  const rhythmSet = rhythmSkeins instanceof Set ? rhythmSkeins : new Set(rhythmSkeins || [])
+  const counts = { dated: 0, distaff: 0, rhythm: 0, woven: 0 }
+  for (const it of items) {
+    if (typeof it.dayIndex === 'number') { counts.dated++; continue }
+    const same = (threads || []).filter(t => !t.day && t.title === it.title)
+    if (same.some(t => !t.done && !rhythmSet.has(t.skein))) counts.distaff++
+    else if (same.some(t => rhythmSet.has(t.skein))) counts.rhythm++
+    else counts.woven++
+  }
+  const kinds = Object.keys(counts).filter(k => counts[k] > 0)
+  if (kinds.length === 1) {
+    if (kinds[0] === 'dated') return thisWeek ? 'Already on this week' : 'Already on the week'
+    if (kinds[0] === 'distaff') return `All in ${words.distaff}, none on a day`
+    if (kinds[0] === 'rhythm') return `Covered by your ${words.rhythms}`
+    return `All ${words.woven} already`
+  }
+  const parts = {
+    dated: n => `${n} on days`,
+    distaff: n => `${n} in ${words.distaff}`,
+    rhythm: n => `${n} kept by ${words.rhythms}`,
+    woven: n => `${n} ${words.woven}`,
+  }
+  return `Already here: ${kinds.map(k => parts[k](counts[k])).join(', ')}`
 }
 
 // ── Rhythm (daily routine) ───────────────────────────────────────────────────

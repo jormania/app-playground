@@ -49,4 +49,12 @@ describe('PlanRitual', () => {
     expect(screen.getByText('All in the distaff, none on a day')).toBeTruthy()
     expect(screen.queryByText('Already on the week')).toBeNull()
   })
+
+  it('says a draft is covered by rhythms when its threads are rhythm seeds, not the distaff', () => {
+    addDraft({ name: 'Routines', items: [{ title: 'Eat well', dayIndex: null }, { title: 'Hygiene', dayIndex: null }] })
+    const threads = ['Eat well', 'Hygiene'].map((title, i) => ({ id: 'r' + i, title, skein: 'Body', day: null, order: i, done: false }))
+    ui({ threads, rhythms: [{ skeinName: 'Body', days: null }], actions: { castRhythm: vi.fn() } })
+    expect(screen.getByText('Covered by your rhythms')).toBeTruthy()
+    expect(screen.queryByText(/in the distaff/)).toBeNull()
+  })
 })

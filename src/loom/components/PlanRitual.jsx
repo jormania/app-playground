@@ -31,6 +31,7 @@ export default function PlanRitual({
     [threads, rhythms, days, fromKey],
   )
   const drafts = useMemo(() => (open ? loadDrafts() : []), [open])
+  const rhythmSkeins = useMemo(() => new Set(rhythms.map(r => r.skeinName)), [rhythms])
   const draftNew = d => newThreadsForDraftWeek(d, weekStart, threads).length
 
   function castRhythms() {
@@ -101,7 +102,7 @@ export default function PlanRitual({
                         <span className={styles.draftName}>
                           {d.name}{d.repeat ? <span className={styles.repeat} title={t('repeatWeekly')}> ⟳<span className={styles.srOnly}> (repeats weekly)</span></span> : null}
                         </span>
-                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `${k} new` : draftAlreadyLabel(d, t('distaff')))}</span>
+                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `${k} new` : draftAlreadyLabel(d, threads, rhythmSkeins, { distaff: t('distaff'), rhythms: t('rhythms'), woven: t('woven') }))}</span>
                         {k > 0 && !done[d.id] && (
                           <button type="button" className={styles.actSmall} onClick={() => castDraft(d)} aria-label={`Add ${n(k, t('thread'), t('threads'))} from “${d.name}”`}>Add {k}</button>
                         )}

@@ -135,7 +135,7 @@ export default function DraftsModal({ open, onClose, threads, weekStart, weekLab
                     disabled={adds === 0}
                     onClick={() => use(d)}
                   >
-                    {adds === 0 ? draftAlreadyLabel(d, t('distaff'), { thisWeek: true }) : `Add ${adds} ${plural(adds)} to this week`}
+                    {adds === 0 ? draftAlreadyLabel(d, threads, rhythmSkeinNames, { distaff: t('distaff'), rhythms: t('rhythms'), woven: t('woven') }, { thisWeek: true }) : `Add ${adds} ${plural(adds)} to this week`}
                   </button>
                   {adds > 0 && adds < items.length && (
                     <span className={styles.draftMeta}>{items.length - adds} already there, skipped</span>
