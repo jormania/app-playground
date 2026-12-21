@@ -332,11 +332,14 @@ and Your data. Every Loom dialog goes through
   the views); Alegreya for thread text; Inter for small UI and numbers.
 - **One interface style.** The floating-pill and icon-tab variants and their
   picker were retired; the toolbar is search + Plan + More (View folded into More in 2026-12), the bottom
-  bar is the view switch + status + ⚙. On phones (under 600 px) the wordmark
-  header is visually hidden (kept as the h1 for screen readers), and the toolbar,
-  week arrows, day strip, day heading and thread rows are tightened (rows 40 px,
-  the knot's hit area still 44): the first thread starts ~135 px higher and about
-  twice as many show (2026-12-21, at the owner's ask).
+  bar is the view switch + status + ⚙. On phones (under 600 px) the header is
+  compact and the tagline hidden (the wordmark stays: the owner wants it), the
+  week arrows, day strip (day names only, no counts), day heading and thread
+  rows are tightened (rows 40 px, the knot's hit area still 44), and the toolbar
+  is sticky with headroom: it tucks away while you scroll down and slides back on
+  any scroll up or at the top (`lib/headroom.js`; never while focused or while a
+  search is typed). It publishes `--loom-bar-h` so the sticky day strip sits
+  under it (2026-12-21, at the owner's ask).
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel
   · the Guild (all aliased to plain planner words by the Vocabulary toggle).
 

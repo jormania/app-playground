@@ -314,7 +314,6 @@ export default function WeekView({
                 onClick={() => jumpToDay(i)}
               >
                 <span aria-hidden="true">{col.label.slice(0, 2)}</span>
-                <span className={styles.stripCount} aria-hidden="true">{open || ''}</span>
               </button>
             )
           })}
