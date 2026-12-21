@@ -68,5 +68,6 @@ describe('App — the save notice', () => {
       () => expect(screen.queryByRole('status')).toBeNull(),
       { timeout: SAVE_NOTICE_MS + 2000 },
     );
-  });
+    // Longer than the wait above: the default five seconds could run out first.
+  }, SAVE_NOTICE_MS + 10_000);
 });
