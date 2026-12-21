@@ -1,7 +1,7 @@
 .body { display: flex; flex-direction: column; gap: var(--space-sm); }
 
-.week { margin: 0; font-family: var(--font-sans); font-size: var(--text-sm); color: var(--color-muted); }
-.week b { color: var(--color-ink); font-weight: 600; }
+.week { margin: 0; font-family: var(--loom-thread); font-size: var(--text-base); color: var(--color-muted); }
+.week b { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 400; letter-spacing: 0.08em; color: var(--color-accent); }
 .lede { margin: 0; font-family: var(--loom-thread); font-size: var(--text-base); color: var(--color-muted); line-height: var(--leading-body); }
 
 .saveRow { display: flex; gap: var(--space-xs); align-items: stretch; }
@@ -37,24 +37,36 @@
 .save:hover:not(:disabled) { background: var(--color-accent-strong-hover); }
 .save:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.hint { margin: 0; font-family: var(--font-sans); font-size: var(--text-sm); color: var(--color-muted); line-height: 1.45; }
+.hint { margin: 0; font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); line-height: 1.45; }
 
 .empty { margin: var(--space-sm) 0; text-align: center; font-family: var(--loom-thread); font-style: italic; color: var(--color-faint); }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
-.draft {
+/* Drafts and "Save this week" are cards in the Skeins / Tapestry / Warp /
+   Plan style (2026-12-21): the distaff's surface, the name in small gold
+   capitals, what it holds in words beneath. */
+.draft, .saveBox {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  background: var(--color-surface-2);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm);
 }
-.draftHead { display: flex; align-items: flex-start; gap: var(--space-xs); }
-.draftMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; padding-top: 6px; }
-.draftTitle { font-family: var(--loom-thread); font-size: 1.1rem; color: var(--color-ink); overflow-wrap: anywhere; }
-.draftMeta { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--color-muted); }
+.draftHead { display: flex; align-items: flex-start; gap: var(--space-xs); border-bottom: 1px solid var(--color-border); padding-bottom: 4px; }
+.draftMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; padding-top: 8px; }
+.draftTitle, .saveTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  overflow-wrap: anywhere;
+}
+.draftMeta { font-family: var(--loom-thread); font-size: var(--text-sm); color: var(--color-muted); }
 .more {
   flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center;
   border: none; background: none; border-radius: var(--radius-pill);
@@ -69,9 +81,15 @@
   border: none; border-radius: var(--radius-pill); cursor: pointer;
 }
 .use:hover:not(:disabled) { background: var(--color-accent-strong-hover); }
-.use:disabled { color: var(--color-muted); background: none; border: 1px dashed var(--color-border-2); cursor: default; }
-.saveBox { display: flex; flex-direction: column; gap: var(--space-xs); border-top: 1px solid var(--color-border); padding-top: var(--space-sm); margin-top: var(--space-xs); }
-.saveTitle { margin: 0; font-family: var(--font-display); font-size: var(--text-sm); letter-spacing: 0.06em; color: var(--color-ink); }
+/* Nothing to add: a status, not an action, so it reads as a plain sentence
+   rather than a capitalised button that wraps. */
+.use:disabled {
+  min-height: 0; padding: 4px 0; text-align: left;
+  font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); letter-spacing: 0;
+  color: var(--color-muted); background: none; border: none; cursor: default;
+}
+.saveBox { margin-top: var(--space-xs); }
+.saveTitle { padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
 .check { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; font-family: var(--font-sans); font-size: var(--text-sm); color: var(--color-muted); cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--color-accent-strong); }
 .saved { margin: 0; font-family: var(--font-sans); font-size: var(--text-sm); color: var(--color-success); }
