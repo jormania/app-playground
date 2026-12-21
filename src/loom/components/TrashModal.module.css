@@ -1,4 +1,4 @@
-.body { display: flex; flex-direction: column; gap: var(--space-md); }
+.body { display: flex; flex-direction: column; gap: var(--space-sm); }
 
 .lede,
 .foot {
@@ -11,7 +11,10 @@
 
 .empty {
   margin: 0;
-  padding: var(--space-md) 0;
+  padding: var(--space-md);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   font-family: var(--loom-thread);
   font-style: italic;
   font-size: var(--text-sm);
@@ -26,46 +29,65 @@
   color: var(--color-danger);
 }
 
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
+/* The shared Loom card (Tapestry, Skeins, Plan, Drafts, Guild): one card, the
+   rows inside it divided by hairlines. */
+.card {
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm);
+}
+.cardTitle {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 8px 10px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  min-height: 52px;
+  padding: 8px 0;
 }
+.row + .row { border-top: 1px solid var(--color-border); }
 
 .text { flex: 1 1 auto; min-width: 0; }
 
 .title {
   margin: 0;
   font-family: var(--loom-thread);
-  font-size: var(--text-sm);
+  font-size: 1.05rem;
   color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 
 .meta {
   margin: 2px 0 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--color-faint);
+  font-family: var(--loom-thread);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
 }
 
 .restore {
   flex: 0 0 auto;
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 var(--space-md);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-strong);
   color: var(--color-on-accent);
   font-family: var(--font-display);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.03em;
   cursor: pointer;
 }
 .restore:hover { background: var(--color-accent-strong-hover); }

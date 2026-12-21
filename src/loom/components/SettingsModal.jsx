@@ -130,6 +130,9 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
   return (
     <Modal open={open} onClose={onClose} title={lex.t('Guild')}>
       <div className={styles.body}>
+        {/* ── Notion connection ── */}
+        <div className={`${styles.section} ${styles.connect}`}>
+        <h3 className={styles.sectionTitle}>Notion</h3>
         <p className={`${styles.status} ${mode === 'live' ? styles.live : styles.demo}`}>
           {mode === 'live' ? lex.t('settingsLive') : lex.t('settingsDemo')}
         </p>
@@ -196,6 +199,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
             {lex.t('disconnectDemo')}
           </button>
         )}
+        </div>
 
         {/* ── Your data ── */}
         <div className={styles.section}>

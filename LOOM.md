@@ -62,6 +62,15 @@ just different groupings/readings of it — toggling never moves data between si
   the same style, the name in small gold capitals with what it holds beneath.
   A draft with nothing to add says so as a plain italic line, not a disabled
   button in capitals.
+- **Settings sheet** (2026-12-21): the Guild is four cards in the same style:
+  Notion (status, fields, buttons), Your data, Appearance, Vocabulary. Each
+  has a gold small-caps title over a hairline; hints are in the thread face.
+- **Last sheets** (2026-12-21): Recently unravelled (one card, rows divided
+  by hairlines, headed with the count), The past seven days (a card per rhythm
+  skein), Re-warp (the thread's card, its skein in gold capitals, the days as
+  a sunken segmented track, pill choices) and the first-run hint all use the
+  shared card. Every Loom sheet and view now does; the inline pieces (thread
+  rows, the quick-add field, the woven fold, menus, bars) are not cards.
 - **Bars and menus** (2026-12-21): on phones the three views share the bottom
   row equally (no dead gap before ⚙), and tapping the view you're on scrolls
   to its top. Menu toggles show a switch, on or off (a bare ✓ left a gap when

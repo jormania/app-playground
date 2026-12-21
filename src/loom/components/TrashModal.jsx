@@ -62,6 +62,10 @@ export default function TrashModal({ open, onClose, mode, threads, listTrashed, 
         {state.status === 'ready' && items.length === 0 && <p className={styles.empty}>{t('trashEmpty')}</p>}
 
         {items.length > 0 && (
+          <section className={styles.card}>
+          <h3 className={styles.cardTitle}>
+            {items.length} {items.length === 1 ? t('thread') : t('threads')} to bring back
+          </h3>
           <ul className={styles.list}>
             {items.map(item => {
               const meta = [item.skein || t('loose'), dayLabel(item.day) || t('Distaff'), item.done ? t('woven') : null]
@@ -82,6 +86,7 @@ export default function TrashModal({ open, onClose, mode, threads, listTrashed, 
               )
             })}
           </ul>
+          </section>
         )}
 
         <p className={styles.foot}>{t(demo ? 'trashFootDemo' : 'trashFoot')}</p>
