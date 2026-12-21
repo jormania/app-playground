@@ -300,9 +300,11 @@ export default function WeekView({
                 className={`${styles.day} ${col.key === todayKey ? styles.today : ''}`}
               >
                 <header className={styles.dayHead}>
-                  <span className={styles.dayName}>{col.label}</span>
-                  <span className={styles.dayNum}>{col.dayNum}</span>
-                  {col.tasks.length > 0 && <span className={styles.dayCount}>{col.tasks.length}</span>}
+                  <span className={styles.dayName}>{col.label} {col.dayNum}</span>
+                  {col.key === todayKey && <span className={styles.todayWord}>today</span>}
+                  {col.tasks.length > 0 && (
+                    <span className={styles.dayCount}>{col.tasks.length} {col.tasks.length === 1 ? t('thread') : t('threads')}</span>
+                  )}
                 </header>
 
                 {/* Rhythm block — tinted, long-pressable for "Edit in rhythm". */}

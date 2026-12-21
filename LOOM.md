@@ -52,6 +52,9 @@ just different groupings/readings of it — toggling never moves data between si
   words ("5 threads"; a rhythm skein counts the threads you listed, not every
   daily copy). A rhythm's day picker is a segmented track (Every day /
   Weekdays / Weekends) over seven equal day cells, so no day is cut off.
+- **Day cards** (2026-12-21) share the Skeins/Tapestry card heading: the day
+  in small gold capitals ("MON 21"), "today" beside it when it is, and the
+  count in words on the right ("8 threads"). The distaff's title matches.
 - **Bars and menus** (2026-12-21): on phones the three views share the bottom
   row equally (no dead gap before ⚙), and tapping the view you're on scrolls
   to its top. Menu toggles show a switch, on or off (a bare ✓ left a gap when
