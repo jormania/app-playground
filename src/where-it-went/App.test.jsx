@@ -53,7 +53,6 @@ describe('App — 3D depth', () => {
   const root = document.documentElement;
   const start = (features) => {
     localStorage.setItem('whereItWent_config', JSON.stringify({ demoMode: true, theme: 'light', features }));
-    localStorage.setItem('whereItWent_ui_state', JSON.stringify({ activeTab: 'settings', period: 'this_month', filterType: 'All', categoryFilter: 'All' }));
     return render(<App />);
   };
 
@@ -68,6 +67,7 @@ describe('App — 3D depth', () => {
 
   it('turns off from Settings', async () => {
     start({ budgeting: true });
+    fireEvent.click(screen.getByRole('button', { name: /^settings$/i }));
     fireEvent.click(await screen.findByLabelText('3D Depth'));
     await waitFor(() => expect(root.classList.contains('wiw-depth')).toBe(false));
   });
