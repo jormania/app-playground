@@ -38,12 +38,12 @@ export default function VerbBar({ view, onView, mode, offline = false, queued = 
           ))}
         </div>
         <div className={styles.rowRight}>
-          <button type="button" className={`${styles.status} ${st.cls}`} title={st.title} onClick={onOpenSettings}>
+          <button type="button" className={`${styles.status} ${st.cls}`} title={st.title} aria-label={`${st.text}: ${st.title}. Open settings`} onClick={onOpenSettings}>
             <span className={styles.dot} aria-hidden="true" />
             <span className={styles.statusText}>{st.text}</span>
             {queued > 0 && <span className={styles.count} aria-hidden="true">{queued}</span>}
           </button>
-          <button type="button" className={styles.gear} onClick={onOpenSettings} aria-label={t('Guild')} title={t('Guild')}>⚙</button>
+          <button type="button" className={styles.gear} onClick={onOpenSettings} aria-label={t('Guild') === 'Settings' ? 'Settings' : `Settings (${t('Guild')})`} title={t('Guild') === 'Settings' ? 'Settings' : `${t('Guild')}: settings`}>⚙</button>
         </div>
       </div>
     </nav>

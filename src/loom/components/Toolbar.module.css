@@ -31,7 +31,7 @@
   min-width: 0;
   max-width: 360px;
 }
-.glass { position: absolute; left: 13px; color: var(--color-faint); font-size: var(--text-base); pointer-events: none; }
+.glass { position: absolute; left: 13px; z-index: 1; color: var(--color-muted); pointer-events: none; }
 .search {
   width: 100%;
   min-height: 44px;

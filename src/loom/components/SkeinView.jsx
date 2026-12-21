@@ -4,25 +4,25 @@ import ThreadRow from './ThreadRow.jsx'
 import Menu from './Menu.jsx'
 import WovenFold from './WovenFold.jsx'
 import QuickAdd from './QuickAdd.jsx'
-import SkeinChip from './SkeinChip.jsx'
 import { DragProvider } from '../lib/dragContext.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { tap } from '../lib/haptics.js'
 import { RhythmIcon } from './icons.jsx'
 import {
   groupBySkein, collectSkeins, orderForNew, moveRanks, sortSkeinGroups, matchesQuery,
-  rhythmTemplateGroups, startOfWeek, dateKey,
+  rhythmTemplateGroups, startOfWeek, dateKey, weekDays,
 } from '../lib/model.js'
 import styles from './SkeinView.module.css'
 
-const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const DAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const DAY_FULL   = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const WORKWEEK   = [0, 1, 2, 3, 4]
 const WEEKEND    = [5, 6]
 
 // List view: the same threads, gathered into skeins (projects/categories). Each
 // skein is its own ordered stack, dyed by the Ivy-Lee heatmap. Any number of
-// skeins may be flagged as rhythms; the wave icon toggles membership. Skeins
+// skeins may be flagged as rhythms from the skein's ⋯ menu; a rhythm skein
+// wears a labelled "Rhythm" tag and its day picker. Skeins
 // sort by first appearance, plus whatever order you've dragged them into by
 // hand (persisted); there's no separate sort MODE to pick — one behaviour,
 // always on. Drag the grip to reorder — a real pointer drag (like every other
@@ -38,7 +38,17 @@ export default function SkeinView({
   const skeinOrder = filters.skeinOrder || []
   const groups = sortSkeinGroups(groupBySkein(threads), skeinOrder)
   const skeins = collectSkeins(threads)
-  const [newSkein, setNewSkein] = useState('')
+  // What an open row offers: this week's days and the distaff, and every skein.
+  const thisWeek = weekDays(new Date())
+  const rowProps = {
+    dayOptions: [
+      ...thisWeek.map(d => ({ key: d.key, label: `${d.label} ${d.dayNum}` })),
+      { key: null, label: t('Distaff'), long: `${t('Distaff')} (no day)` },
+    ],
+    dayCaption: 'Day · this week',
+    skeinOptions: skeins,
+    onMove: actions.moveThread,
+  }
   const [renaming, setRenaming] = useState(null) // { from, value }
   const sectionRefs = useRef(new Map())
 
@@ -134,9 +144,7 @@ export default function SkeinView({
     const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
     renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetSkein = toMeta.isLoose ? null : toMeta.skein
-    const patch = { order }
-    if ((thread.skein || null) !== (targetSkein || null)) patch.skein = targetSkein
-    actions.patchThread(thread.id, patch)
+    actions.moveThread(thread.id, { order, skein: targetSkein })
   }
 
   // Skein menu: move one place up or down (the keyboard and small-screen route
@@ -198,26 +206,17 @@ export default function SkeinView({
   return (
     <DragProvider onDrop={handleDrop}>
       <div className={styles.view}>
+        {/* One capture field. "#Name" files the thread in a skein (new or
+            existing); the hint under the field says so while it's focused. */}
         <div className={styles.composer}>
-          <input
-            className={styles.skeinName}
-            placeholder="Skein…"
-            value={newSkein}
-            onChange={e => setNewSkein(e.target.value)}
+          <QuickAdd
+            placeholder={`New ${t('thread')} — add #${t('skein')} to file it`}
+            onAdd={title => addTo(null, title)}
           />
-          <div className={styles.composerAdd}>
-            <QuickAdd
-              placeholder={t('addThread')}
-              onAdd={title => {
-                addTo(newSkein.trim() || null, title)
-                setNewSkein('')
-              }}
-            />
-          </div>
         </div>
 
         {renderable.length === 0 && (
-          <p className={styles.empty}>{filters.query ? 'No threads match your trace.' : t('emptyLoom')}</p>
+          <p className={styles.empty}>{filters.query ? 'No threads match your search.' : t('emptyLoom')}</p>
         )}
 
         {renderable.map(({ group, main, fold }) => {
@@ -264,19 +263,15 @@ export default function SkeinView({
                     />
                   ) : (
                     <h2 className={`${styles.skeinTitle} ${group.isLoose ? styles.loose : ''}`}>
-                      {!group.isLoose && isRhythmSkein && <RhythmIcon className={styles.rhythmBadge} />}
                       {group.isLoose ? t('loose') : group.skein}
                     </h2>
                   )}
-                  <span className={styles.count}>{group.tasks.length}</span>
-                  {!group.isLoose && onToggleRhythm && (
-                    <button
-                      type="button"
-                      className={`${styles.rhythmBtn} ${isRhythmSkein ? styles.rhythmOn : ''}`}
-                      title={isRhythmSkein ? t('unsetRhythm') : t('setAsRhythm')}
-                      aria-pressed={isRhythmSkein}
-                      onClick={() => onToggleRhythm(group.skein)}
-                    ><RhythmIcon /></button>
+                  <span className={styles.count} title={`${group.tasks.length} ${group.tasks.length === 1 ? t('thread') : t('threads')}`}>{group.tasks.length}</span>
+                  <span className={styles.spacer} />
+                  {!group.isLoose && isRhythmSkein && (
+                    <span className={styles.rhythmTag} title={`Cast onto each week on the days below`}>
+                      <RhythmIcon className={styles.rhythmBadge} />{t('Rhythm')}
+                    </span>
                   )}
                   {!group.isLoose && (
                     <Menu
@@ -296,22 +291,22 @@ export default function SkeinView({
                 {/* Day picker — compact single-line, shown only when this skein is a rhythm */}
                 {isRhythmSkein && (
                   <div className={styles.dayPicker}>
-                    {/* Preset pills */}
+                    <span className={styles.dayPickerLabel}>Days</span>
                     <button
                       type="button"
                       className={`${styles.dayPresetBtn} ${!days ? styles.dayPresetOn : ''}`}
                       onClick={() => setDayPreset(group.skein, null)}
-                    >Daily</button>
+                    >Every day</button>
                     <button
                       type="button"
                       className={`${styles.dayPresetBtn} ${JSON.stringify(days) === JSON.stringify(WORKWEEK) ? styles.dayPresetOn : ''}`}
                       onClick={() => setDayPreset(group.skein, WORKWEEK)}
-                    >M–F</button>
+                    >Weekdays</button>
                     <button
                       type="button"
                       className={`${styles.dayPresetBtn} ${JSON.stringify(days) === JSON.stringify(WEEKEND) ? styles.dayPresetOn : ''}`}
                       onClick={() => setDayPreset(group.skein, WEEKEND)}
-                    >S–S</button>
+                    >Weekends</button>
                     {/* Individual day chips */}
                     {DAY_LABELS.map((lbl, i) => {
                       const on = !days || days.includes(i)
@@ -322,6 +317,7 @@ export default function SkeinView({
                           className={`${styles.dayChip} ${on ? styles.dayChipOn : ''}`}
                           aria-pressed={on}
                           title={DAY_FULL[i]}
+                          aria-label={DAY_FULL[i]}
                           onClick={() => toggleDay(group.skein, i)}
                         >{lbl}</button>
                       )
@@ -370,27 +366,22 @@ export default function SkeinView({
                       onReorder={(id, target) => actions.reorderWithin(main, id, target, group.tasks)}
                       onToggle={actions.toggleWoven}
                       onDelete={actions.removeThread}
-                      onEdit={(id, title) => actions.patchThread(id, { title })}
-                      renderAssign={thread => (
-                        <SkeinChip
-                          thread={thread}
-                          skeins={skeins}
-                          onSetSkein={skein => actions.patchThread(thread.id, { skein })}
-                        />
-                      )}
+                      onEdit={actions.editThread}
+                      {...rowProps}
                     />
                     <WovenFold
                       tasks={fold}
+                      {...rowProps}
                       onToggle={actions.toggleWoven}
                       onDelete={actions.removeThread}
-                      onEdit={(id, title) => actions.patchThread(id, { title })}
+                      onEdit={actions.editThread}
                     />
                   </>
                 )}
                 <div className={styles.skeinAdd}>
                   <QuickAdd
                     compact
-                    placeholder={t('addThread')}
+                    placeholder={group.isLoose ? `Add a loose ${t('thread')}…` : `Add to ${group.skein}…`}
                     onAdd={title => addTo(group.isLoose ? null : group.skein, title)}
                   />
                 </div>

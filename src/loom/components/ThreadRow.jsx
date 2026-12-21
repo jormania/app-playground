@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { heatVar, HEAT_CAP } from '../lib/model.js'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { tap } from '../lib/haptics.js'
@@ -9,17 +9,28 @@ import styles from './ThreadRow.module.css'
 //   • tap the knot to weave/unweave · tap the title to edit inline
 //   • grab the grip to drag-reorder (or focus it and use ↑/↓) — reorder drives
 //     the heat colour on the left edge (top = ember, cooling down the group)
-// The `assign` render slot carries the per-view reassignment control (a day
-// mover in the Weekly view, a skein chip in the List view, or a rhythm-template
-// frequency badge). `hideWeave` drops the knot and the swipe-right gesture —
+// Collapsed, a row is one line: heat edge, knot, title, grip — nothing cryptic
+// to decode. Tapping the title OPENS the row into a small panel of labelled
+// controls: the title, the Day (this week's days and the distaff), the Skein,
+// Delete and Done. Day and skein apply at once; Done or a tap elsewhere saves
+// the title. `dayOptions` / `skeinOptions` are omitted where they don't apply
+// (a rhythm template row). `assign` is a small read-only badge (the ×N count of
+// a rhythm template). `hideWeave` drops the knot and the swipe-right gesture —
 // used for a rhythm template row in the Skeins view, which represents every
 // cast instance of a recurring thread at once and deliberately has no single
 // done/undone state of its own to show.
 const SWIPE_THRESHOLD = 72
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// A day outside the offered week, shown as the current choice: "31 Dec".
+function shortDate(key) {
+  const [, m, d] = String(key).split('-').map(Number)
+  return `${d} ${MONTHS[m - 1] || ''}`.trim()
+}
 
 export default function ThreadRow({
   thread, index, rankCount, onToggle, onDelete, onEdit,
   onNudge, onDragStart, dragging, assign, hideWeave,
+  dayOptions, dayCaption, onMove, skeinOptions,
 }) {
   const { t } = useLexicon()
   const [dx, setDx] = useState(0)
@@ -27,6 +38,15 @@ export default function ThreadRow({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(thread.title)
   const gesture = useRef(null)
+  const rowRef = useRef(null)
+
+  // An open row closes (saving the title) on a tap anywhere outside it.
+  useEffect(() => {
+    if (!editing) return undefined
+    const onDown = e => { if (!rowRef.current?.contains(e.target)) commitEdit() }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  })
 
   // `index` is the heat rank (null for a woven thread: no dye).
   const rank = thread.done ? null : index
@@ -94,12 +114,23 @@ export default function ThreadRow({
     else setDraft(thread.title)
     setEditing(false)
   }
+  // Save typed text before a Day or Skein pick moves the row away (it may
+  // unmount in its new column, taking an unsaved draft with it).
+  function saveDraft() {
+    const next = draft.trim()
+    if (next && next !== thread.title) onEdit(next)
+  }
+  function cancelEdit() {
+    setDraft(thread.title)
+    setEditing(false)
+  }
 
   const revealing = dx > 4 ? 'weave' : dx < -4 ? 'unravel' : null
 
   return (
     <div
-      className={`${styles.row} ${thread.done ? styles.woven : ''} ${dragging ? styles.dragging : ''} ${thread.pending ? styles.pending : ''}`}
+      ref={rowRef}
+      className={`${styles.row} ${editing ? styles.open : ''} ${thread.done ? styles.woven : ''} ${dragging ? styles.dragging : ''} ${thread.pending ? styles.pending : ''}`}
     >
       {/* Action hints revealed behind the sliding body */}
       <div className={`${styles.behind} ${revealing ? styles[revealing] : ''} ${armed ? styles.armed : ''}`} aria-hidden="true">
@@ -135,42 +166,25 @@ export default function ThreadRow({
           </button>
         )}
 
-        {editing ? (
-          <input
-            className={styles.edit}
-            value={draft}
-            autoFocus
-            onChange={e => setDraft(e.target.value)}
-            onBlur={commitEdit}
-            onKeyDown={e => {
-              if (e.key === 'Enter') commitEdit()
-              else if (e.key === 'Escape') { setDraft(thread.title); setEditing(false) }
-            }}
-          />
-        ) : (
-          <button
-            type="button"
-            className={styles.title}
-            onClick={() => { setDraft(thread.title); setEditing(true) }}
-            title="Tap to edit"
-          >
-            {thread.title || <span className={styles.untitled}>untitled {t('thread')}</span>}
-          </button>
-        )}
+        <button
+          type="button"
+          className={styles.title}
+          aria-expanded={editing}
+          onClick={() => { if (editing) commitEdit(); else { setDraft(thread.title); setEditing(true) } }}
+          title={thread.title}
+        >
+          {thread.title || <span className={styles.untitled}>untitled {t('thread')}</span>}
+          <span className={styles.srOnly}>, edit</span>
+        </button>
 
         <div className={styles.trailing} data-loom-controls>
           {assign}
-          <button
-            type="button"
-            className={styles.unravel}
-            aria-label={`${t('Unravel')} (delete)`}
-            onClick={() => { tap([6, 30, 10]); onDelete() }}
-          >✂</button>
           {onDragStart && (
             <button
               type="button"
               className={styles.grip}
               aria-label="Reorder — drag, or use up and down arrows"
+              title="Drag to reorder"
               onPointerDown={e => { if (e.button === 0 || e.pointerType !== 'mouse') { e.stopPropagation(); onDragStart(e) } }}
               onKeyDown={e => {
                 if (e.key === 'ArrowUp') { e.preventDefault(); if (onNudge) onNudge(-1) }
@@ -180,6 +194,67 @@ export default function ThreadRow({
           )}
         </div>
       </div>
+
+      {editing && (
+        <div className={styles.panel} role="group" aria-label={`Edit ${thread.title || t('thread')}`}>
+          <input
+            className={styles.edit}
+            value={draft}
+            autoFocus
+            aria-label={`${t('Thread')} text`}
+            enterKeyHint="done"
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') commitEdit()
+              else if (e.key === 'Escape') { e.stopPropagation(); cancelEdit() }
+            }}
+          />
+          {dayOptions && (
+            <div className={styles.field}>
+              <span className={styles.fieldLabel}>{dayCaption || 'Day'}</span>
+              <div className={styles.choices}>
+                {(thread.day && !dayOptions.some(d => d.key === thread.day)
+                  ? [{ key: thread.day, label: shortDate(thread.day) }, ...dayOptions]
+                  : dayOptions).map(d => {
+                  const here = (thread.day || null) === d.key
+                  return (
+                    <button
+                      key={d.key || 'distaff'}
+                      type="button"
+                      className={`${styles.choice} ${here ? styles.choiceOn : ''}`}
+                      aria-pressed={here}
+                      aria-label={d.long || d.label}
+                      onClick={() => { if (!here) { tap(8); saveDraft(); onMove({ day: d.key }) } }}
+                    >{d.label}</button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          {skeinOptions && (
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>{t('Skein')}</span>
+              <select
+                className={styles.select}
+                value={thread.skein || ''}
+                onChange={e => { saveDraft(); onMove({ skein: e.target.value || null }) }}
+              >
+                <option value="">No {t('skein')}</option>
+                {skeinOptions.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+          )}
+          <p className={styles.panelHint}>{t('editHint')}</p>
+          <div className={styles.panelActions}>
+            <button
+              type="button"
+              className={styles.delete}
+              onClick={() => { tap([6, 30, 10]); setEditing(false); onDelete() }}
+            >{t('Unravel') === 'Delete' ? 'Delete' : <>{t('Unravel')} <span className={styles.deleteSub}>(delete)</span></>}</button>
+            <button type="button" className={styles.done} onClick={commitEdit}>Done</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

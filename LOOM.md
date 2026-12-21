@@ -87,9 +87,10 @@ All of these sit on the same one thread array; none needs a Notion schema change
   (routines excluded). The weekly bars stack routine and other work and print
   their values. No rate, no red, no streaks.
 - **Find & focus** — the search field (`matchesQuery`, title + skein; Esc
-  clears), a **View** menu (show woven, fold woven —
-  [`WovenFold.jsx`](src/loom/components/WovenFold.jsx)) and a **More** menu
-  (Drafts, the past seven days, Recently unravelled), built on
+  clears) and one **More** menu in captioned groups — Show (show woven, fold
+  woven — [`WovenFold.jsx`](src/loom/components/WovenFold.jsx)), Plan ahead
+  (Drafts, the past seven days), Recover (Recently unravelled) and Help (the
+  guide) — built on
   [`components/Menu.jsx`](src/loom/components/Menu.jsx) (menuitem /
   menuitemcheckbox, arrow keys, Escape). No row sort: position is the priority.
   A skein's ⋯ menu renames it (onto an existing name = merge), moves it up or
@@ -127,8 +128,7 @@ All of these sit on the same one thread array; none needs a Notion schema change
   from the template order. A template row in Skeins shows ×N and acts on its
   instances **from this week on**: a rename patches them, a removal asks first
   (`ConfirmModal`) and offers one Undo for the batch. Long-press a rhythm thread
-  in the Warp → "Edit in rhythm". A daily (every-day) rhythm thread has no
-  day-mover. [`RhythmHistoryModal.jsx`](src/loom/components/RhythmHistoryModal.jsx)
+  in the Warp → "Edit in rhythm". [`RhythmHistoryModal.jsx`](src/loom/components/RhythmHistoryModal.jsx)
   shows the last seven days, descriptive dots only.
 
   Original design rationale (historical, partly superseded):
@@ -172,7 +172,26 @@ Per thread row ([`components/ThreadRow.jsx`](src/loom/components/ThreadRow.jsx))
   sideways scroll between days doesn't trigger either.
 - tap the **knot** (44 px hit area) to weave/unweave · tap the **title** to edit
 - the row locks to the horizontal axis only once a swipe clearly dominates
-- reassign inline: a **day mover** in the Warp, a **skein chip** in Skeins
+- tap the **title** to open the row: a labelled panel with the text, a **Day**
+  field (this week's days plus the distaff), a **Skein** select, **Unravel
+  (delete)** and **Done**. Day and skein apply at once through
+  `actions.moveThread`; the collapsed row is one line (heat edge, knot, title,
+  grip), with the title on a single line and an ellipsis. Wider than 1200 px it
+  may take two lines.
+
+## Feedback (the status line)
+
+Every user action reports in one short toast at the foot of the screen
+(`notify` in [`App.jsx`](src/loom/App.jsx)): added (and where), moved, woven or
+reopened, renamed or merged, a draft or rhythm cast, a rhythm set or unset,
+exported, restored, settings saved. Moves, weaves and adds carry **Undo**. A new
+info toast replaces the last; deletions keep their own stacked Undo toasts.
+Re-warp and other batches stay quiet per thread and report one summary. An
+outbox that lands after being offline reports through `useLoom({ onNotice })`.
+Errors keep the existing banner toast.
+
+A first-run card ([`FirstRunHint.jsx`](src/loom/components/FirstRunHint.jsx),
+`loom_hint_seen` in localStorage) explains tap, swipe, drag and Plan once.
 
 ## Data: local-first, Notion-backed
 
@@ -311,7 +330,7 @@ and Your data. Every Loom dialog goes through
 - **Type:** Cinzel for the ceremonial lettering (the wordmark, section titles,
   the views); Alegreya for thread text; Inter for small UI and numbers.
 - **One interface style.** The floating-pill and icon-tab variants and their
-  picker were retired; the toolbar is search + View + Plan + More, the bottom
+  picker were retired; the toolbar is search + Plan + More (View folded into More in 2026-12), the bottom
   bar is the view switch + status + ⚙. On phones the header is compact and the
   tagline hidden.
 - **Language:** threads · skeins · the warp · the distaff · spin · weave · unravel

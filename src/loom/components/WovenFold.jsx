@@ -5,8 +5,8 @@ import styles from './WovenFold.module.css'
 
 // A fold — not a hide — for a group's woven threads. Keeps a long day scannable
 // by tucking the done work under one line you can open. The rows inside stay
-// live (tap the knot to un-weave, ✂ to unravel) but aren't drag sources.
-export default function WovenFold({ tasks, onToggle, onDelete, onEdit }) {
+// live (tap the knot to un-weave, the title to edit or unravel) but aren't drag sources.
+export default function WovenFold({ tasks, onToggle, onDelete, onEdit, dayOptions, dayCaption, onMove, skeinOptions }) {
   const { t } = useLexicon()
   const [open, setOpen] = useState(false)
   if (!tasks.length) return null
@@ -32,6 +32,10 @@ export default function WovenFold({ tasks, onToggle, onDelete, onEdit }) {
                 onToggle={done => onToggle(thread.id, done)}
                 onDelete={() => onDelete(thread.id)}
                 onEdit={title => onEdit(thread.id, title)}
+                dayOptions={typeof dayOptions === 'function' ? dayOptions(thread) : dayOptions}
+                dayCaption={dayCaption}
+                skeinOptions={skeinOptions}
+                onMove={patch => onMove?.(thread.id, patch)}
               />
             </li>
           ))}

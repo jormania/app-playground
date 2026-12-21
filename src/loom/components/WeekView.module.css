@@ -52,6 +52,10 @@
   font-size: var(--text-sm);
   color: var(--color-ink);
   min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .repeatBtns { display: flex; align-items: center; gap: var(--space-xs); flex: 0 0 auto; }
 .repeatCast {
@@ -103,6 +107,9 @@
   color: var(--color-ink);
   min-width: 0;
   flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .rhythmOfferCount {
   color: var(--color-accent);

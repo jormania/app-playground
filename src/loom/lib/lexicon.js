@@ -118,6 +118,7 @@ const TERMS = {
     plain: 'A routine is your daily checklist — tasks placed on every day of the week automatically.',
   },
   castRhythm: { loom: 'Weave onto this warp', plain: 'Add to this week' },
+  castShort: { loom: 'Weave on', plain: 'Add' },
   setAsRhythm: { loom: 'Set as rhythm', plain: 'Set as routine' },
   unsetRhythm: { loom: 'Unset rhythm', plain: 'Unset routine' },
   rhythmCast: {
@@ -176,15 +177,14 @@ const TERMS = {
 
   // ── Search / trace ──
   // Short so it never truncates in the compact toolbar.
-  searchPlaceholder: { loom: 'Trace…', plain: 'Search' },
+  searchPlaceholder: { loom: 'Search…', plain: 'Search…' },
   searchLabel: {
-    loom: 'Trace threads and skeins',
+    loom: 'Search threads and skeins',
     plain: 'Search tasks and projects',
   },
   foldWoven: { loom: 'Fold woven', plain: 'Fold done' },
   showWoven: { loom: 'Show woven threads', plain: 'Show done tasks' },
   foldWovenHint: { loom: 'Tucked under one line per day or skein', plain: 'Tucked under one line per group' },
-  viewMenu: { loom: 'View', plain: 'View' },
   moreMenu: { loom: 'More', plain: 'More' },
   planWeek: { loom: 'Plan', plain: 'Plan' },
   planTitle: { loom: 'Set the warp for the week', plain: 'Plan the week' },
@@ -198,9 +198,8 @@ const TERMS = {
   },
   loadingLoom: { loom: 'Warping the loom…', plain: 'Loading…' },
   spinLoose: { loom: 'Spin a loose thread…', plain: 'Add a task…' },
-  addThread: { loom: 'thread', plain: 'task' },
+  editHint: { loom: 'Swipe a thread right to weave it, left to unravel it.', plain: 'Swipe a task right to complete it, left to delete it.' },
   captureHint: { loom: '#skein files it · @fri, @tomorrow or @later places it', plain: '#project files it · @fri, @tomorrow or @later schedules it' },
-  addUnspun: { loom: 'unspun thread', plain: 'backlog task' },
 
   // ── The Tapestry ──
   pastDebt: { loom: 'unwoven from past warps', plain: 'unfinished from past weeks' },

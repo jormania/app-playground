@@ -74,7 +74,7 @@ function VoicePicker({ voice, onPick }) {
   )
 }
 
-export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState }) {
+export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState, notify }) {
   const theme = useTheme()
   const lex = useLexicon()
   const [token, setTok] = useState(getToken())
@@ -115,6 +115,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
     setBusy(false)
     onSaved()
     onClose()
+    notify?.(token ? 'Notion settings saved — loading your board' : 'Settings saved')
   }
 
   function disconnect() {
@@ -123,6 +124,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
     setProbe({ state: 'idle', msg: '' })
     onSaved()
     onClose()
+    notify?.('Disconnected from Notion — back to the demo on this device')
   }
 
   return (
@@ -203,8 +205,8 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
             Starter Template’s columns, ready to import into Notion.
           </p>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => download(`loom-${stamp}.json`, toJson(threads), 'application/json')}>Export JSON</Button>
-            <Button variant="secondary" onClick={() => download(`loom-${stamp}.csv`, toCsv(threads), 'text/csv')}>Export CSV</Button>
+            <Button variant="secondary" onClick={() => { download(`loom-${stamp}.json`, toJson(threads), 'application/json'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as JSON`) }}>Export JSON</Button>
+            <Button variant="secondary" onClick={() => { download(`loom-${stamp}.csv`, toCsv(threads), 'text/csv'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as CSV`) }}>Export CSV</Button>
           </div>
           {mode === 'live' && toMove.length > 0 && moved == null && (
             <p className={styles.sectionHint}>

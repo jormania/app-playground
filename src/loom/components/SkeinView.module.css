@@ -7,27 +7,8 @@
   width: 100%;
 }
 
-.composer {
-  display: flex;
-  gap: var(--space-xs);
-  align-items: stretch;
-}
-.skeinName {
-  flex: 0 0 34%;
-  max-width: 190px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-sm);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  letter-spacing: 0.04em;
-  color: var(--color-ink);
-  outline: none;
-}
-.skeinName:focus { border-color: var(--color-accent); }
-.skeinName::placeholder { color: var(--color-faint); }
-.composerAdd { flex: 1 1 auto; min-width: 0; }
+.composer { display: block; }
+
 
 .empty {
   text-align: center;
@@ -41,13 +22,18 @@
 
 .skeinHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-sm);
   padding-bottom: 2px;
   border-bottom: 1px solid var(--loom-gold-line);
 }
+.spacer { flex: 1 1 auto; }
 .skeinTitle {
   margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
@@ -56,6 +42,7 @@
 }
 .loose { color: var(--color-faint); font-style: italic; letter-spacing: 0.02em; }
 .count {
+  flex: 0 0 auto;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--color-faint);
@@ -132,25 +119,26 @@
   margin-right: 4px;
   flex: 0 0 auto;
 }
-.rhythmBtn {
-  margin-left: auto;
-  border: 1px solid var(--color-border);
-  background: none;
-  color: var(--color-faint);
+.rhythmTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 9px;
   border-radius: var(--radius-pill);
-  padding: 2px 8px;
-  cursor: pointer;
-  font-size: var(--text-sm);
-  line-height: 1;
-  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease), background var(--duration) var(--ease);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  align-self: center;
 }
-.rhythmBtn:hover { color: var(--color-accent); border-color: var(--color-accent); }
-.rhythmOn {
-  color: var(--color-on-accent);
-  background: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
+.dayPickerLabel {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
-.rhythmOn:hover { background: var(--color-accent-strong-hover); border-color: var(--color-accent-strong-hover); }
 
 /* "Edit in rhythm" jump: briefly highlight the target skein. */
 @keyframes skeinFlash {
@@ -180,6 +168,7 @@
 }
 .dayPicker::-webkit-scrollbar { display: none; }
 .dayPresetBtn {
+  min-height: 32px;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--color-muted);
@@ -200,12 +189,13 @@
   font-weight: 600;
 }
 .dayChip {
-  width: 22px;
-  height: 22px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 4px;
   display: grid;
   place-items: center;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--color-faint);

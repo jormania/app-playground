@@ -2,11 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ThreadList from './ThreadList.jsx'
 import WovenFold from './WovenFold.jsx'
 import QuickAdd from './QuickAdd.jsx'
-import DayMover from './DayMover.jsx'
 import { DragProvider } from '../lib/dragContext.jsx'
 import { useLexicon } from '../lib/lexiconContext.jsx'
 import { RhythmIcon } from './icons.jsx'
-import { groupByWeek, orderForNew, moveRanks, dateKey, startOfWeek, matchesQuery, splitRhythmThreads, rhythmTemplateHeatRanks, rhythmTemplates } from '../lib/model.js'
+import { groupByWeek, orderForNew, moveRanks, collectSkeins, dateKey, startOfWeek, matchesQuery, splitRhythmThreads, rhythmTemplateHeatRanks, rhythmTemplates } from '../lib/model.js'
 import { pendingRepeats, settleForWeek } from '../lib/drafts.js'
 import { pendingRhythms, settleRhythmForWeek } from '../lib/rhythm.js'
 import styles from './WeekView.module.css'
@@ -202,20 +201,25 @@ export default function WeekView({
     const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
     renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetDay = toMeta.kind === 'day' ? toMeta.key : null
-    const patch = { order }
-    if ((thread.day || null) !== (targetDay || null)) patch.day = targetDay
-    actions.patchThread(thread.id, patch)
+    actions.moveThread(thread.id, { order, day: targetDay })
   }
 
-  // A DAILY rhythm thread (days = null, every day) has nowhere meaningful to
-  // move to — it's already on every day of the week — so its day-letter chip
-  // and move popover are just noise. A rhythm on a partial pattern (M–F, custom
-  // days) still gets the mover, since moving it off-pattern is a real action.
-  const dayMover = thread => {
-    const entry = rhythmSkeinNames.has(thread.skein) ? rhythms?.find(r => r.skeinName === thread.skein) : null
-    if (entry && entry.days == null) return null
-    return <DayMover thread={thread} days={days} onMove={day => actions.patchThread(thread.id, { day })} />
+  // What an open row offers (ThreadRow's panel): this week's days and the
+  // distaff, and every skein. Moves go through actions.moveThread, which says
+  // what happened and offers Undo.
+  const rowProps = {
+    dayOptions: [
+      ...days.map(d => ({ key: d.key, label: `${d.label} ${d.dayNum}` })),
+      { key: null, label: t('Distaff'), long: `${t('Distaff')} (no day)` },
+    ],
+    dayCaption: `Day · ${weekLabel}`,
+    skeinOptions: collectSkeins(threads),
+    onMove: actions.moveThread,
   }
+  // A thread from an every-day rhythm is on every day already: moving one would
+  // double another day and empty its own, so its open row offers no Day.
+  const dailyRhythm = new Set((rhythms || []).filter(r => !r.days).map(r => r.skeinName))
+  const rhythmDayOptions = th => (dailyRhythm.has(th.skein) ? undefined : rowProps.dayOptions)
 
   // Per-group display subset, honouring search and the woven toggles.
   function view(tasks) {
@@ -267,13 +271,13 @@ export default function WeekView({
         {canCast && hasPendingRhythm && rhythmCount > 0 && (
           <div className={styles.rhythmOffer}>
             <span className={styles.rhythmOfferIcon}><RhythmIcon /></span>
-            <span className={styles.rhythmOfferText}>
-              {t(multiRhythm ? 'rhythmsBanner' : 'rhythmBanner')}{' '}
+            <span className={styles.rhythmOfferText} title={t(multiRhythm ? 'rhythmsBanner' : 'rhythmBanner')}>
+              {t(multiRhythm ? 'Rhythms' : 'Rhythm')}:{' '}
               <span className={styles.rhythmOfferCount}>{rhythmCount} {rhythmCount === 1 ? t('thread') : t('threads')}</span>
             </span>
             <span className={styles.repeatBtns}>
-              <button type="button" className={styles.repeatCast} onClick={castRhythm}>{t('castRhythm')}</button>
-              <button type="button" className={styles.repeatSkip} onClick={dismissRhythm} aria-label="Not this warp">✕</button>
+              <button type="button" className={styles.repeatCast} onClick={castRhythm} aria-label={`${t('castRhythm')}: ${rhythmCount} ${rhythmCount === 1 ? t('thread') : t('threads')}`}>{t('castShort')}</button>
+              <button type="button" className={styles.repeatSkip} onClick={dismissRhythm} aria-label="Not this week" title="Not this week">✕</button>
             </span>
           </div>
         )}
@@ -282,10 +286,10 @@ export default function WeekView({
           <div className={styles.repeats}>
             {repeats.map(d => (
               <div key={d.id} className={styles.repeat}>
-                <span className={styles.repeatText}>"{d.name}" — a repeating {t('draft')}. {t('castDraft')}?</span>
+                <span className={styles.repeatText} title={`“${d.name}” repeats every week`}>Weekly {t('draft')}: “{d.name}”</span>
                 <span className={styles.repeatBtns}>
-                  <button type="button" className={styles.repeatCast} onClick={() => castRepeat(d)}>{t('castDraft')}</button>
-                  <button type="button" className={styles.repeatSkip} onClick={() => dismissRepeat(d)} aria-label="Not this warp">✕</button>
+                  <button type="button" className={styles.repeatCast} onClick={() => castRepeat(d)} aria-label={`${t('castDraft')}: “${d.name}”`}>{t('castShort')}</button>
+                  <button type="button" className={styles.repeatSkip} onClick={() => dismissRepeat(d)} aria-label="Not this week" title="Not this week">✕</button>
                 </span>
               </div>
             ))}
@@ -365,16 +369,19 @@ export default function WeekView({
                       onReorder={(id, target) => actions.reorderWithin(rhythmMain, id, target, rawRhythm)}
                       onToggle={actions.toggleWoven}
                       onDelete={actions.removeThread}
-                      onEdit={(id, title) => actions.patchThread(id, { title })}
-                      renderAssign={dayMover}
+                      onEdit={actions.editThread}
+                      {...rowProps}
+                      dayOptions={rhythmDayOptions}
                       rhythmHeatRanks={rhythmHeatRanks}
                     />
                     {rhythmFold.length > 0 && (
                       <WovenFold
                         tasks={rhythmFold}
+                        {...rowProps}
+                        dayOptions={rhythmDayOptions}
                         onToggle={actions.toggleWoven}
                         onDelete={actions.removeThread}
-                        onEdit={(id, title) => actions.patchThread(id, { title })}
+                        onEdit={actions.editThread}
                       />
                     )}
                   </div>
@@ -389,17 +396,18 @@ export default function WeekView({
                   onReorder={(id, target) => actions.reorderWithin(rest, id, target, rawRest)}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
-                  onEdit={(id, title) => actions.patchThread(id, { title })}
-                  renderAssign={dayMover}
+                  onEdit={actions.editThread}
+                  {...rowProps}
                 />
                 <WovenFold
                   tasks={fold}
+                  {...rowProps}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
-                  onEdit={(id, title) => actions.patchThread(id, { title })}
+                  onEdit={actions.editThread}
                 />
                 <div className={styles.dayAdd}>
-                  <QuickAdd compact placeholder={t('addThread')} onAdd={title => addToDay(col.key, title)} />
+                  <QuickAdd compact placeholder={`Add to ${col.label} ${col.dayNum}…`} onAdd={title => addToDay(col.key, title)} />
                 </div>
               </section>
             )
@@ -425,20 +433,21 @@ export default function WeekView({
                   onReorder={(id, target) => actions.reorderWithin(main, id, target, nonRhythmBacklog)}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
-                  onEdit={(id, title) => actions.patchThread(id, { title })}
-                  renderAssign={dayMover}
+                  onEdit={actions.editThread}
+                  {...rowProps}
                 />
                 <WovenFold
                   tasks={fold}
+                  {...rowProps}
                   onToggle={actions.toggleWoven}
                   onDelete={actions.removeThread}
-                  onEdit={(id, title) => actions.patchThread(id, { title })}
+                  onEdit={actions.editThread}
                 />
               </>
             )
           })()}
           <div className={styles.dayAdd}>
-            <QuickAdd compact placeholder={t('addUnspun')} onAdd={addToBacklog} />
+            <QuickAdd compact placeholder={`Add to ${t('distaff')}…`} onAdd={addToBacklog} />
           </div>
           {later.length > 0 && onGoToDay && (
             <button type="button" className={styles.laterLink} onClick={() => onGoToDay(later[0].day)}>

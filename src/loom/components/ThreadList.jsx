@@ -21,7 +21,7 @@ import styles from './ThreadList.module.css'
 // `heatGroup` is the WHOLE group the list belongs to (unfiltered, woven
 // included); heat is each thread's place among that group's open threads, so
 // search and the woven toggles never recolour anything. Defaults to `tasks`.
-export default function ThreadList({ tasks, heatGroup, containerId, meta, onReorder, onToggle, onDelete, onEdit, renderAssign, rhythmHeatRanks }) {
+export default function ThreadList({ tasks, heatGroup, containerId, meta, onReorder, onToggle, onDelete, onEdit, renderAssign, rhythmHeatRanks, dayOptions, dayCaption, onMove, skeinOptions }) {
   const drag = useDrag()
   const ranks = useMemo(() => heatRanks(heatGroup || tasks), [heatGroup, tasks])
   const rowRefs = useRef(new Map())
@@ -84,6 +84,10 @@ export default function ThreadList({ tasks, heatGroup, containerId, meta, onReor
             onNudge={delta => nudge(thread, i, delta)}
             onDragStart={e => startDrag(e, thread)}
             assign={renderAssign ? renderAssign(thread) : null}
+            dayOptions={typeof dayOptions === 'function' ? dayOptions(thread) : dayOptions}
+            dayCaption={dayCaption}
+            skeinOptions={skeinOptions}
+            onMove={patch => onMove?.(thread.id, patch)}
           />
         </li>
       ))}

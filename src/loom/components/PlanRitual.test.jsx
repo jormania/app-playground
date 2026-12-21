@@ -20,10 +20,10 @@ describe('PlanRitual', () => {
     const actions = { castRhythm: vi.fn(), castDraft: vi.fn() }
     const threads = [{ id: 's', title: 'Stretch', skein: 'Body', day: null, order: 0, done: false }]
     ui({ threads, rhythms: [{ skeinName: 'Body', days: [0, 2] }], actions })
-    expect(screen.getByText(/2 threads to cast/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /weave onto/i }))
+    expect(screen.getByText(/2 threads to add/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 threads' }))
     expect(actions.castRhythm).toHaveBeenCalledWith(monday)
-    expect(screen.getByText('2 cast.')).toBeTruthy()
+    expect(screen.getByText('Added 2.')).toBeTruthy()
   })
 
   it('says a rhythm is already on the week when every instance is there', () => {
@@ -37,8 +37,8 @@ describe('PlanRitual', () => {
     const threads = [{ id: 'a', title: 'Swim', skein: null, day: '2026-12-07', order: 0, done: false }]
     const actions = { castDraft: vi.fn() }
     ui({ threads, rhythms: [], actions })
-    expect(screen.getByText('+1')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /weave onto/i }))
+    expect(screen.getByText('1 new')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Add 1 thread from “Studio week”/ }))
     expect(actions.castDraft).toHaveBeenCalled()
   })
 })

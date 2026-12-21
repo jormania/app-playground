@@ -70,9 +70,20 @@
 .itemText { display: flex; flex-direction: column; min-width: 0; }
 .hint { font-size: var(--text-xs); color: var(--color-muted); font-style: italic; }
 
-/* Narrow phones: the button shows its icon only (the label stays for screen
-   readers), so search keeps its room. */
+/* Narrow phones: a little less padding; the word stays (an icon alone
+   didn't say what the menu held). */
 @media (max-width: 520px) {
   .button { padding: 0 12px; }
-  .button .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* A small caption that groups the items under it. */
+.heading {
+  padding: 8px 10px 2px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+.heading:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--color-border); padding-top: 10px; }
+a.item { text-decoration: none; }

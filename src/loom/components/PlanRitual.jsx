@@ -36,13 +36,13 @@ export default function PlanRitual({
   function castRhythms() {
     actions.castRhythm(weekStart)
     settleRhythmForWeek(weekStartKey)
-    setDone(s => ({ ...s, rhythm: `${rhythmCast.length} cast.` }))
+    setDone(s => ({ ...s, rhythm: `Added ${rhythmCast.length}.` }))
     tap(10)
   }
   function castDraft(d) {
     const n = draftNew(d)
     actions.castDraft(d, weekStart)
-    setDone(s => ({ ...s, [d.id]: `${n} added.` }))
+    setDone(s => ({ ...s, [d.id]: `Added ${n}.` }))
     tap(10)
   }
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`
@@ -65,7 +65,7 @@ export default function PlanRitual({
               </p>
             </div>
             {carried.length > 0 && (
-              <button type="button" className={styles.act} onClick={() => { onClose(); onRewarp() }}>Go through</button>
+              <button type="button" className={styles.act} onClick={() => { onClose(); onRewarp() }}>Sort them</button>
             )}
           </li>
 
@@ -77,12 +77,12 @@ export default function PlanRitual({
                 {rhythms.length === 0
                   ? `None yet. In Skeins, mark a skein as a ${t('rhythm')} to repeat its ${t('threads')} on set days.`
                   : done.rhythm || (rhythmCast.length > 0
-                    ? `${n(rhythmCast.length, t('thread'), t('threads'))} to cast across the week.`
+                    ? `${n(rhythmCast.length, t('thread'), t('threads'))} to add across the week.`
                     : 'Already on the week.')}
               </p>
             </div>
             {rhythms.length > 0 && rhythmCast.length > 0 && !done.rhythm && (
-              <button type="button" className={styles.act} onClick={castRhythms}>{t('castRhythm')}</button>
+              <button type="button" className={styles.act} onClick={castRhythms}>Add {n(rhythmCast.length, t('thread'), t('threads'))}</button>
             )}
           </li>
 
@@ -99,11 +99,11 @@ export default function PlanRitual({
                     return (
                       <li key={d.id} className={styles.draft}>
                         <span className={styles.draftName}>
-                          {d.name}{d.repeat ? <span className={styles.repeat} title={t('repeatWeekly')}> ⟳</span> : null}
+                          {d.name}{d.repeat ? <span className={styles.repeat} title={t('repeatWeekly')}> ⟳<span className={styles.srOnly}> (repeats weekly)</span></span> : null}
                         </span>
-                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `+${k}` : 'on the week')}</span>
+                        <span className={styles.detail}>{done[d.id] || (k > 0 ? `${k} new` : 'Already on the week')}</span>
                         {k > 0 && !done[d.id] && (
-                          <button type="button" className={styles.actSmall} onClick={() => castDraft(d)}>{t('castDraft')}</button>
+                          <button type="button" className={styles.actSmall} onClick={() => castDraft(d)} aria-label={`Add ${n(k, t('thread'), t('threads'))} from “${d.name}”`}>Add {k}</button>
                         )}
                       </li>
                     )

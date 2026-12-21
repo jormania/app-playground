@@ -13,14 +13,14 @@ const maintainer = readFileSync(resolve(root, 'LOOM.md'), 'utf8')
 
 describe('Loom docs stay in step with the app', () => {
   it('names controls by the labels the app shows', () => {
-    for (const key of ['setAsRhythm', 'rhythmHistory', 'trash', 'planWeek', 'viewMenu', 'moreMenu']) {
+    for (const key of ['setAsRhythm', 'rhythmHistory', 'trash', 'planWeek', 'moreMenu', 'showWoven', 'foldWoven']) {
       const label = TERMS[key].loom.replace(/^The /, '')
       expect(guide.toLowerCase(), `guide should mention "${label}" (${key})`).toContain(label.toLowerCase())
     }
   })
 
   it('never mentions a retired control', () => {
-    const retired = ['Rhythm order', 'Interface style', 'top of each group', 'Reset warp banners', 'floating pill', 'unwoven only']
+    const retired = ['Rhythm order', 'Interface style', 'top of each group', 'Reset warp banners', 'floating pill', 'unwoven only', '<b>View</b>', 'the ✂', 'day chips']
     for (const phrase of retired) {
       expect(guide.toLowerCase(), `guide mentions "${phrase}"`).not.toContain(phrase.toLowerCase())
     }

@@ -20,7 +20,7 @@ function dayLabel(key) {
 // opens; a restored row leaves the list at once and comes back to the board at
 // the bottom of its skein and day (orderForRestore). Read-only otherwise: the
 // API can't empty the trash, so that stays in Notion.
-export default function TrashModal({ open, onClose, mode, threads, listTrashed, restoreThread }) {
+export default function TrashModal({ open, onClose, mode, threads, listTrashed, restoreThread, notify }) {
   const { t } = useLexicon()
   const [state, setState] = useState({ status: 'idle', items: [], error: '' })
   const [busy, setBusy] = useState(() => new Set())
@@ -47,6 +47,7 @@ export default function TrashModal({ open, onClose, mode, threads, listTrashed, 
     const ok = await restoreThread(item, orderForRestore(threads, item))
     setBusy(cur => { const next = new Set(cur); next.delete(item.id); return next })
     if (ok) setState(cur => ({ ...cur, items: cur.items.filter(it => it.id !== item.id) }))
+    notify?.(ok ? `Restored “${(item.title || 'untitled').slice(0, 40)}”` : `Couldn’t restore “${(item.title || 'untitled').slice(0, 40)}” — try again`)
   }
 
   const demo = mode !== 'live'

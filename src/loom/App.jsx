@@ -16,6 +16,7 @@ import SkeinView from './components/SkeinView.jsx'
 import WeekView from './components/WeekView.jsx'
 import Tapestry from './components/Tapestry.jsx'
 import Toolbar from './components/Toolbar.jsx'
+import FirstRunHint from './components/FirstRunHint.jsx'
 import VerbBar from './components/VerbBar.jsx'
 import SettingsModal from './components/SettingsModal.jsx'
 import RewarpRitual from './components/RewarpRitual.jsx'
@@ -27,6 +28,22 @@ import styles from './App.module.css'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+// "Mon 22 Dec" for a day key.
+function dayName(key) {
+  const [y, m, d] = String(key).split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  return `${WEEKDAY[date.getDay()]} ${d} ${MONTHS[m - 1]}`
+}
+// Long titles are cut in the status line, never wrapped across it.
+function clip(text, n = 40) {
+  const s = String(text || '')
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s
+}
+function count(n, one, many) { return `${n} ${n === 1 ? one : many}` }
+// "Unravel" → "Unravelled", "Delete" → "Deleted".
+function pastTense(verb) { return verb.endsWith('e') ? `${verb}d` : `${verb}led` }
+
 function weekLabel(anchor) {
   const start = startOfWeek(anchor)
   const end = addDays(start, 6)
@@ -36,7 +53,10 @@ function weekLabel(anchor) {
 }
 
 export default function App() {
-  const loom = useLoom()
+  // useLoom's good news (an offline queue landing) goes through notify, which is
+  // made below; the ref bridges the order.
+  const noticeRef = useRef(null)
+  const loom = useLoom({ onNotice: msg => noticeRef.current?.(msg) })
   const { t } = useLexicon()
   const [prefs, setPrefs] = useState(loadViewPrefs)
   const [query, setQuery] = useState('')
@@ -53,6 +73,23 @@ export default function App() {
   const [castTick, setCastTick] = useState(0) // bumps when a draft is cast, so banners re-read
   const [confirmTemplate, setConfirmTemplate] = useState(null) // { skein, title, ids }
   const toasts = useToastStack()
+
+  // The status line: one brief sentence for what just happened — added, moved,
+  // woven, renamed, synced — with Undo where it can be undone. A new one
+  // replaces the last, so quick work never piles up a stack; deletions keep
+  // their own toasts (offerUndo) so no Undo is lost to the next action.
+  const infoToast = useRef(null)
+  const notify = useCallback((message, undo) => {
+    if (infoToast.current) toasts.dismiss(infoToast.current)
+    infoToast.current = toasts.push({
+      message,
+      duration: undo ? 5000 : 3000,
+      ...(undo ? { actionLabel: 'Undo', onAction: undo } : {}),
+    })
+  }, [toasts])
+  // Background news (an offline queue landing) gets its own toast, so it never
+  // takes the Undo off the message for what the user just did.
+  noticeRef.current = message => toasts.push({ message, duration: 3500 })
 
   // Synced settings (lib/configSync.js): live mode with a settings page set.
   // Read on load; each local change is pushed a moment later, after checking
@@ -154,17 +191,59 @@ export default function App() {
     if (items.length === 0) return
     toasts.push({
       message,
-      actionLabel: t('reravel'),
+      actionLabel: 'Undo',
       duration: 6000,
       onAction: () => { items.forEach(({ thread, removal }) => reravelOne(thread, removal)) },
     })
-  }, [toasts, t, reravelOne])
+  }, [toasts, reravelOne])
 
   const removeWithUndo = useCallback((id) => {
     const thread = loom.threads.find(x => x.id === id)
     const removal = loom.removeThread(id)
-    if (thread) offerUndo([{ thread, removal }], `${t('Thread')} unravelled.`)
+    if (thread) offerUndo([{ thread, removal }], `${pastTense(t('Unravel'))} “${clip(thread.title)}”`)
   }, [loom, offerUndo, t])
+
+  // Where a thread is, in words: "Mon 22 Dec", "the distaff", "Hearth".
+  const placeOf = useCallback(({ day, skein }, prefer = 'day') => {
+    const dayText = day ? dayName(day) : t('distaff')
+    if (prefer === 'skein') return skein || `no ${t('skein')}`
+    return dayText
+  }, [t])
+
+  // Move a thread to another day and/or skein (the open row, a drag across
+  // columns, Re-warp): it goes to the cool end of where it lands unless an
+  // order is given, and the status line says where it went, with Undo.
+  const moveThread = useCallback((id, patch, { quiet = false } = {}) => {
+    const th = loom.threads.find(x => x.id === id)
+    if (!th) return
+    const next = { ...patch }
+    const dayChanged = 'day' in next && (next.day || null) !== (th.day || null)
+    const skeinChanged = 'skein' in next && (next.skein || null) !== (th.skein || null)
+    if (!dayChanged) delete next.day
+    if (!skeinChanged) delete next.skein
+    if (!dayChanged && !skeinChanged) { if ('order' in next) loom.patchThread(id, { order: next.order }); return }
+    if (!('order' in next)) {
+      const day = dayChanged ? next.day : th.day
+      const group = day
+        ? loom.threads.filter(x => x.day === day && x.id !== id)
+        : loom.threads.filter(x => !x.day && x.id !== id && (x.skein || null) === ((skeinChanged ? next.skein : th.skein) || null))
+      next.order = orderForNew(group)
+    }
+    const before = { day: th.day || null, skein: th.skein || null, order: th.order }
+    loom.patchThread(id, next)
+    if (quiet) return
+    const to = dayChanged && skeinChanged
+      ? `${placeOf(next, 'skein')}, ${placeOf(next)}`
+      : dayChanged ? placeOf(next) : placeOf(next, 'skein')
+    notify(`Moved “${clip(th.title)}” to ${to}`, () => loom.patchThread(id, before))
+  }, [loom, notify, placeOf])
+
+  const toggleWoven = useCallback((id, done, { quiet = false } = {}) => {
+    const th = loom.threads.find(x => x.id === id)
+    loom.toggleWoven(id, done)
+    if (quiet || !th) return
+    notify(done ? `${t('Woven')}: “${clip(th.title)}”` : `“${clip(th.title)}” is open again`, () => loom.toggleWoven(id, !done))
+  }, [loom, notify, t])
 
   // A draft cast skips what the week already holds (same title, same day) and
   // settles a repeating draft's offer for that week, wherever it was cast from.
@@ -174,22 +253,35 @@ export default function App() {
     fresh.forEach(th => loom.addThread(th))
     settleForWeek(draft.id, dateKey(startOfWeek(weekStartDate)))
     setCastTick(n => n + 1)
+    const week = weekLabel(weekStartDate)
+    notify(fresh.length > 0
+      ? `Added ${count(fresh.length, t('thread'), t('threads'))} from “${draft.name}” to ${week}`
+      : `Everything in “${draft.name}” is already on ${week}`)
     return fresh.length
-  }, [loom])
+  }, [loom, notify, t])
 
   // Cast all rhythms: place each rhythm skein's templates onto their allowed
   // days, skipping existing threads (duplication guard in model).
   const castRhythm = useCallback((weekStartDate) => {
     const wDays = weekDays(weekStartDate)
-    rhythmThreadsForWeek(loom.threads, rhythms, wDays, { fromKey: thisMondayKey }).forEach(th => loom.addThread(th))
-  }, [loom, rhythms, thisMondayKey])
+    const fresh = rhythmThreadsForWeek(loom.threads, rhythms, wDays, { fromKey: thisMondayKey })
+    fresh.forEach(th => loom.addThread(th))
+    notify(fresh.length > 0
+      ? `${t('Rhythm')}: added ${count(fresh.length, t('thread'), t('threads'))} to ${weekLabel(weekStartDate)}`
+      : `Your ${t('rhythm').toLowerCase()} is already on ${weekLabel(weekStartDate)}`)
+    return fresh.length
+  }, [loom, rhythms, thisMondayKey, notify, t])
 
   // Toggle a skein in/out of the rhythm list (persists to localStorage).
   const handleToggleRhythm = useCallback((skeinName) => {
-    if (rhythmSkeinNames.has(skeinName)) removeRhythm(skeinName)
+    const was = rhythmSkeinNames.has(skeinName)
+    if (was) removeRhythm(skeinName)
     else addRhythm(skeinName, null)
     setRhythms(loadRhythms())
-  }, [rhythmSkeinNames])
+    notify(was
+      ? `“${skeinName}” is no longer a ${t('rhythm').toLowerCase()}`
+      : `“${skeinName}” is now a ${t('rhythm').toLowerCase()}: it can be added to every day. Pick its days under the name.`)
+  }, [rhythmSkeinNames, notify, t])
 
   // Update the day mask for an existing rhythm skein.
   const handleSetRhythmDays = useCallback((skeinName, days) => {
@@ -212,8 +304,10 @@ export default function App() {
     th.skein === skeinName && th.title === title && (!th.day || th.day >= thisMondayKey)
   ), [loom.threads, thisMondayKey])
   const patchRhythmTemplate = useCallback((skeinName, title, patch) => {
-    templateInstances(skeinName, title).forEach(th => loom.patchThread(th.id, patch))
-  }, [loom, templateInstances])
+    const list = templateInstances(skeinName, title)
+    list.forEach(th => loom.patchThread(th.id, patch))
+    if (patch.title && list.length) notify(`Renamed “${clip(title)}” to “${clip(patch.title)}” on ${count(list.length, 'day', 'days')}`)
+  }, [loom, templateInstances, notify])
   const removeRhythmTemplate = useCallback((skeinName, title) => {
     const ids = templateInstances(skeinName, title).map(th => th.id)
     if (ids.length > 0) setConfirmTemplate({ skein: skeinName, title, ids })
@@ -233,20 +327,55 @@ export default function App() {
   // thread moved by a mark goes to the cool end of the group it lands in.
   const capture = useCallback((thread) => {
     const text = thread.title || ''
-    if (!/[#@]/.test(text)) return loom.addThread(thread)
-    const p = parseCapture(text, { skeins: collectSkeins(loom.threads) })
-    if (!p.title) return loom.addThread(thread)
-    const next = { ...thread, title: p.title }
-    if ('skein' in p) next.skein = p.skein
-    if ('day' in p) next.day = p.day
-    if (next.day !== thread.day || next.skein !== thread.skein) {
-      const group = next.day
-        ? loom.threads.filter(th => th.day === next.day)
-        : loom.threads.filter(th => !th.day && (th.skein || null) === (next.skein || null))
-      next.order = orderForNew(group)
+    let next = thread
+    if (/[#@]/.test(text)) {
+      const p = parseCapture(text, { skeins: collectSkeins(loom.threads) })
+      if (p.title) {
+        next = { ...thread, title: p.title }
+        if ('skein' in p) next.skein = p.skein
+        if ('day' in p) next.day = p.day
+        if (next.day !== thread.day || next.skein !== thread.skein) {
+          const group = next.day
+            ? loom.threads.filter(th => th.day === next.day)
+            : loom.threads.filter(th => !th.day && (th.skein || null) === (next.skein || null))
+          next.order = orderForNew(group)
+        }
+      }
     }
-    return loom.addThread(next)
-  }, [loom])
+    const id = loom.addThread(next)
+    const where = next.day
+      ? (next.skein ? `${next.skein}, ${dayName(next.day)}` : dayName(next.day))
+      : (next.skein || t('distaff'))
+    notify(`Added “${clip(next.title)}” to ${where}`, () => loom.removeThread(id))
+    return id
+  }, [loom, notify, t])
+
+  // Editing a thread's text: the same #skein / @day marks move it.
+  const editThread = useCallback((id, text) => {
+    const th = loom.threads.find(x => x.id === id)
+    if (!th) return
+    // Only marks typed in this edit act: a title that already said "#React" or
+    // "@mon" (typed in Notion, say) keeps it as text when a typo is fixed.
+    const marks = str => (` ${str || ''} `.match(/\s[#@][^\s]+(?=\s)/g) || []).map(m => m.trim())
+    const had = new Set(marks(th.title))
+    const fresh = marks(text).filter(m => !had.has(m))
+    if (fresh.length) {
+      const p = parseCapture(fresh.join(' '), { skeins: collectSkeins(loom.threads) })
+      const kept = new Set(p.title.split(' ').filter(Boolean)) // marks it didn't understand
+      const used = new Set(fresh.filter(m => !kept.has(m)))
+      const title = text.split(/\s+/).filter(w => !used.has(w)).join(' ').trim()
+      if (title) {
+        loom.patchThread(id, { title })
+        const move = {}
+        if ('skein' in p) move.skein = p.skein
+        if ('day' in p) move.day = p.day
+        if (Object.keys(move).length) moveThread(id, move)
+        return
+      }
+    }
+    loom.patchThread(id, { title: text })
+    notify(`Renamed to “${clip(text)}”`, () => loom.patchThread(id, { title: th.title }))
+  }, [loom, moveThread, notify])
 
   // A thread handed in by link or share sheet (lib/capture.js, sharedText). Taken
   // once the board has loaded, the parameters stripped first so a reload can't
@@ -261,15 +390,17 @@ export default function App() {
     SHARE_PARAMS.forEach(k => url.searchParams.delete(k))
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
     capture({ title: text, skein: null, day: null, order: orderForNew(loom.threads.filter(th => !th.day && !th.skein)) })
-    toasts.push({ message: `${t('Thread')} added: ${text.length > 60 ? text.slice(0, 57) + '…' : text}`, duration: 4000 })
   }, [loom.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const actions = useMemo(() => ({
     addThread: loom.addThread,
     capture,
     patchThread: loom.patchThread,
+    moveThread,
+    editThread,
+    notify,
     removeThread: removeWithUndo,
-    toggleWoven: loom.toggleWoven,
+    toggleWoven,
     castDraft,
     castRhythm,
     patchRhythmTemplate,
@@ -279,7 +410,7 @@ export default function App() {
       renumber.forEach(r => loom.patchThread(r.id, { order: r.order }))
       loom.patchThread(id, { order })
     },
-  }), [loom, capture, removeWithUndo, castDraft, castRhythm, patchRhythmTemplate, removeRhythmTemplate])
+  }), [loom, capture, moveThread, editThread, notify, removeWithUndo, toggleWoven, castDraft, castRhythm, patchRhythmTemplate, removeRhythmTemplate])
 
   // Jump the Warp to the week holding a day key ("Later: …" in the distaff).
   const goToDay = useCallback((key) => {
@@ -290,6 +421,8 @@ export default function App() {
   // Rename a skein: every thread in it, its rhythm entry and its place in the
   // manual order follow. A name already in use merges the two.
   const renameSkein = useCallback((from, to) => {
+    const merging = loom.threads.some(th => th.skein === to)
+    const moved = loom.threads.filter(th => th.skein === from).length
     loom.threads.filter(th => th.skein === from).forEach(th => loom.patchThread(th.id, { skein: to }))
     // Saved drafts name skeins too; without this a cast would bring the old one back.
     loadDrafts().forEach(d => {
@@ -309,7 +442,10 @@ export default function App() {
       saveViewPrefs(next)
       return next
     })
-  }, [loom, rhythms])
+    notify(merging
+      ? `Merged “${from}” into “${to}” (${count(moved, t('thread'), t('threads'))})`
+      : `Renamed “${from}” to “${to}”`)
+  }, [loom, rhythms, notify, t])
 
   // Save a new manual drag order for skeins.
   const handleSkeinReorder = useCallback((newOrder) => {
@@ -327,17 +463,11 @@ export default function App() {
   // show the week they landed on, so the result is never out of sight (from
   // Skeins it used to look as if nothing had happened).
   const applyDraft = useCallback((draft) => {
-    const added = castDraft(draft, planWeek)
+    castDraft(draft, planWeek)
     setDraftsOpen(false)
     setAnchor(planWeek)
     setView('loom')
-    toasts.push({
-      message: added > 0
-        ? `Added ${added} ${added === 1 ? t('thread') : t('threads')} from “${draft.name}” to ${weekLabel(planWeek)}.`
-        : `Everything in “${draft.name}” is already on ${weekLabel(planWeek)}.`,
-      duration: 4000,
-    })
-  }, [castDraft, planWeek, setView, toasts, t])
+  }, [castDraft, planWeek, setView])
 
   const showToolbar = loom.status === 'ready' && prefs.view !== 'tapestry'
 
@@ -377,6 +507,8 @@ export default function App() {
             onTrash={() => setTrashOpen(true)}
           />
         )}
+
+        {loom.status === 'ready' && prefs.view !== 'tapestry' && <FirstRunHint />}
 
         {loom.status === 'ready' && (
           prefs.view === 'skeins'
@@ -466,6 +598,7 @@ export default function App() {
         configState={configState}
         onClose={() => setSettingsOpen(false)}
         onSaved={loom.reload}
+        notify={notify}
       />
 
       <PlanRitual
@@ -517,6 +650,7 @@ export default function App() {
         threads={loom.threads}
         listTrashed={loom.listTrashed}
         restoreThread={loom.restoreThread}
+        notify={notify}
       />
     </div>
   )

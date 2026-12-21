@@ -104,3 +104,6 @@
 }
 .choice:hover { border-color: var(--color-accent); }
 .leave { color: var(--color-faint); }
+
+.tally { margin: 0; color: var(--color-muted); font-size: 0.9rem; text-align: center; }
+.rowLabel { margin: 10px 0 4px; font-size: 0.78rem; color: var(--color-muted); letter-spacing: 0.02em; }

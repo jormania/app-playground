@@ -39,7 +39,11 @@ function pick(obj, keys) {
   return out
 }
 
-export function useLoom() {
+export function useLoom({ onNotice } = {}) {
+  // Good news (an offline queue that has landed) goes to the caller's toast;
+  // errors keep the banner. Held in a ref so a new callback isn't a new flush.
+  const noticeRef = useRef(onNotice)
+  noticeRef.current = onNotice
   const [threads, setThreads] = useState([])
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [error, setError] = useState('')
@@ -172,6 +176,7 @@ export function useLoom() {
     if (!liveRef.current || flushing.current || outboxRef.current.length === 0) return
     flushing.current = true
     let refused = false
+    let sent = 0
     // The op on the wire is marked busy (outbox.js) and removed by that mark
     // afterwards, never by position: edits made while it was in flight queue
     // behind it and survive.
@@ -204,11 +209,13 @@ export function useLoom() {
             }
             const shown = Object.assign({}, ...outboxRef.current.filter(o => o.kind === 'patch' && o.id === saved.id).map(o => o.patch))
             await onCreated(op.tmp, saved, shown)
+            sent++
             continue
           }
           if (op.kind === 'patch') { await client.updateThread(resolveId(op.id), op.patch); touch(resolveId(op.id)) }
           else if (op.kind === 'remove') await client.removeThread(resolveId(op.id))
           setOutbox(dropBusy())
+          sent++
           if (op.kind === 'patch') clearPending(resolveId(op.id))
         } catch (err) {
           if (isNotNow(err)) { setOutbox(unbusy()); if (mountedRef.current) setOffline(true); return }
@@ -218,7 +225,10 @@ export function useLoom() {
           flash(`A change made offline couldn’t be saved: ${describeError(err)}`)
         }
       }
-      if (mountedRef.current) setOffline(false)
+      if (mountedRef.current) {
+        setOffline(false)
+        if (sent > 0) noticeRef.current?.(`Back online — ${sent} ${sent === 1 ? 'change' : 'changes'} saved to Notion`)
+      }
     } finally {
       flushing.current = false
     }
