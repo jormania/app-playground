@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-<!-- The L is Cinzel 700's own outline, so it draws the same with no font installed.
+<!-- The letters are Cinzel 700's own outlines, so they draw the same with no font installed.
      PNGs come from scripts/generate-lexi5-icons.mjs. -->
   <defs>
     <linearGradient id="glaze" x1="0" y1="0" x2="0" y2="1">
@@ -7,8 +7,12 @@
       <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="16" width="112" height="102" rx="22" fill="#0e4a32"/>
-  <rect x="4" y="2" width="112" height="106" rx="22" fill="#1c7551"/>
-  <rect x="4" y="2" width="112" height="106" rx="22" fill="url(#glaze)"/>
-  <path fill="#fbf7ea" d="M54.8 22V88H40.7V22ZM79.7 83.9 82 88H54.5V83.9ZM86.6 68.7 82.3 88H63.8L67.2 83.9Q71.9 83.9 75.5 82.1Q79 80.3 81.6 76.8Q84.1 73.4 85.6 68.7ZM41 81.1V88H33.4V87.1Q33.4 87.1 34 87.1Q34.6 87.1 34.6 87.1Q37.1 87.1 38.8 85.3Q40.6 83.6 40.7 81.1ZM41 28.9H40.7Q40.6 26.4 38.8 24.7Q37.1 22.9 34.6 22.9Q34.6 22.9 34 22.9Q33.4 22.9 33.4 22.9V22H41ZM54.5 28.9V22H62.1V22.9Q62 22.9 61.4 22.9Q60.8 22.9 60.8 22.9Q58.4 22.9 56.7 24.7Q54.9 26.4 54.8 28.9Z"/>
+  <rect x="1.5" y="16" width="57" height="96" rx="13" fill="#cbbf9c"/>
+  <rect x="1.5" y="7" width="57" height="96" rx="13" fill="#fbf7ea" stroke="#cbbf9c" stroke-width="3"/>
+  <rect x="1.5" y="7" width="57" height="96" rx="13" fill="url(#glaze)"/>
+  <path fill="#1d2b24" d="M25.4 26V84H13V26ZM47.3 80.4 49.3 84H25.2V80.4ZM53.4 67 49.6 84H33.3L36.3 80.4Q40.4 80.4 43.6 78.8Q46.7 77.2 49 74.2Q51.2 71.2 52.5 67ZM13.3 78V84H6.6V83.2Q6.6 83.2 7.2 83.2Q7.7 83.2 7.7 83.2Q9.9 83.2 11.4 81.6Q12.9 80.1 13 78ZM13.3 32H13Q12.9 29.9 11.4 28.4Q9.9 26.8 7.7 26.8Q7.7 26.8 7.2 26.8Q6.6 26.8 6.6 26.8V26H13.3ZM25.2 32V26H31.8V26.8Q31.7 26.8 31.2 26.8Q30.7 26.8 30.7 26.8Q28.6 26.8 27.1 28.4Q25.5 29.9 25.4 32Z"/>
+  <rect x="61.5" y="16" width="57" height="96" rx="13" fill="#0e4a32"/>
+  <rect x="61.5" y="7" width="57" height="96" rx="13" fill="#1c7551"/>
+  <rect x="61.5" y="7" width="57" height="96" rx="13" fill="url(#glaze)"/>
+  <path fill="#fbf7ea" d="M103.4 38.3 82.9 39.8 80.8 48Q86.9 46.6 91.8 47.1Q96.8 47.7 100.3 49.9Q103.8 52.1 105.6 55.7Q107.4 59.3 107.2 64Q107 69.4 104.4 73.3Q101.8 77.2 97.8 79.7Q93.8 82.1 89.2 83.1Q84.6 84.2 80.3 83.9Q76 83.7 72.8 82.3L72.9 81.6Q74.7 81.6 77.5 81.1Q80.3 80.5 83.2 79.3Q86.2 78 88.8 76.1Q91.5 74.1 93.3 71.4Q95 68.6 95.2 65.1Q95.6 60.5 93 57.9Q90.3 55.3 85.7 54.8Q81.1 54.4 75.4 56.6L74.7 56.2L80.7 31.2L99.7 29.7Q102.1 29.7 103.4 28.6Q104.7 27.6 105.5 26H106.3Z"/>
 </svg>
