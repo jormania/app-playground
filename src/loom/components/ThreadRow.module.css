@@ -162,7 +162,9 @@
   line-height: 1;
   transition: color var(--duration) var(--ease), background var(--duration) var(--ease);
 }
-.grip { cursor: grab; touch-action: none; font-size: 1rem; }
+/* pan-x pan-y: a swipe that starts on the grip scrolls the page or the board;
+   only a still hold lifts the thread (lib/dragContext.jsx). */
+.grip { cursor: grab; touch-action: pan-x pan-y; font-size: 1rem; }
 .grip:hover { color: var(--color-accent); }
 .grip:focus-visible, .knot:focus-visible, .title:focus-visible {
   outline: 2px solid var(--color-ring);

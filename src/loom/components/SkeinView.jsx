@@ -142,9 +142,8 @@ export default function SkeinView({
   function handleDrop({ thread, toMeta, toIndex }) {
     const targetTasks = toMeta.tasks || []
     const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
-    renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetSkein = toMeta.isLoose ? null : toMeta.skein
-    actions.moveThread(thread.id, { order, skein: targetSkein })
+    actions.dropThread(thread.id, { order, skein: targetSkein }, renumber)
   }
 
   // Skein menu: move one place up or down (the keyboard and small-screen route

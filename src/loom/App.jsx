@@ -238,6 +238,29 @@ export default function App() {
     notify(`Moved “${clip(th.title)}” to ${to}`, () => loom.patchThread(id, before))
   }, [loom, notify, placeOf])
 
+  // A drag-and-drop lands here: the re-spacing of its new neighbours, then the
+  // move. A day or skein change says so with Undo (moveThread); a reorder in
+  // place used to be silent, so a slip of the thumb went unnoticed. It now says
+  // so too, and Undo puts every order it touched back.
+  const dropThread = useCallback((id, patch, renumber = []) => {
+    const th = loom.threads.find(x => x.id === id)
+    if (!th) return
+    const dayChanged = 'day' in patch && (patch.day || null) !== (th.day || null)
+    const skeinChanged = 'skein' in patch && (patch.skein || null) !== (th.skein || null)
+    if (dayChanged || skeinChanged) {
+      renumber.forEach(r => loom.patchThread(r.id, { order: r.order }))
+      moveThread(id, patch)
+      return
+    }
+    if (patch.order === th.order && renumber.length === 0) return
+    const before = [th, ...renumber.map(r => loom.threads.find(x => x.id === r.id)).filter(Boolean)]
+      .map(x => ({ id: x.id, order: x.order }))
+    renumber.forEach(r => loom.patchThread(r.id, { order: r.order }))
+    loom.patchThread(id, { order: patch.order })
+    const word = patch.order < th.order ? 'up' : 'down'
+    notify(`Moved “${clip(th.title)}” ${word}`, () => before.forEach(b => loom.patchThread(b.id, { order: b.order })))
+  }, [loom, moveThread, notify])
+
   const toggleWoven = useCallback((id, done, { quiet = false } = {}) => {
     const th = loom.threads.find(x => x.id === id)
     loom.toggleWoven(id, done)
@@ -397,6 +420,7 @@ export default function App() {
     capture,
     patchThread: loom.patchThread,
     moveThread,
+    dropThread,
     editThread,
     notify,
     removeThread: removeWithUndo,
@@ -410,7 +434,7 @@ export default function App() {
       renumber.forEach(r => loom.patchThread(r.id, { order: r.order }))
       loom.patchThread(id, { order })
     },
-  }), [loom, capture, moveThread, editThread, notify, removeWithUndo, toggleWoven, castDraft, castRhythm, patchRhythmTemplate, removeRhythmTemplate])
+  }), [loom, capture, moveThread, dropThread, editThread, notify, removeWithUndo, toggleWoven, castDraft, castRhythm, patchRhythmTemplate, removeRhythmTemplate])
 
   // Jump the Warp to the week holding a day key ("Later: …" in the distaff).
   const goToDay = useCallback((key) => {

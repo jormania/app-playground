@@ -114,6 +114,12 @@ All of these sit on the same one thread array; none needs a Notion schema change
   One drag controller for within-group, day-to-day, distaff and skein moves,
   resolving to one `Day`/`Skein` + `Order` write (plus a re-spacing when ranks are
   worn out, see the heatmap).
+  **Against accidental drags** (2026-12-21): on touch the grip lifts only after
+  a still hold (`HOLD_MS` 280 ms); moving first is a scroll, and the grip's
+  `touch-action: pan-x pan-y` lets it be one. A lifted thread stops the page
+  scrolling, buzzes once, and drops only after travelling `DROP_MIN` px. Every
+  drop goes through `dropThread` (App.jsx): a reorder in place now says
+  "Moved … up/down" with Undo, like a day or skein move.
 - **Undo** — every unravel pushes a toast on a DS `useToastStack`, in one
   persistent `aria-live` region; several stack. Undo restores **the same row**
   (`unremove` in the demo, `restoreThread` live) — never a copy — waiting for the

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import ThreadRow from './ThreadRow.jsx'
 import { useDrag } from '../lib/dragContext.jsx'
-import { tap } from '../lib/haptics.js'
 import { rhythmHeatRankFor, heatRanks } from '../lib/model.js'
 import styles from './ThreadList.module.css'
 
@@ -58,7 +57,7 @@ export default function ThreadList({ tasks, heatGroup, containerId, meta, onReor
 
   function startDrag(e, thread) {
     e.preventDefault()
-    if (drag) { drag.begin(thread, containerId); tap(6) }
+    if (drag) drag.begin(thread, containerId, e)
   }
 
   // Keyboard reorder: move a thread one slot up/down within the group.

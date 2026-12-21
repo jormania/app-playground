@@ -199,9 +199,8 @@ export default function WeekView({
   function handleDrop({ thread, toMeta, toIndex }) {
     const targetTasks = toMeta.tasks || []
     const { order, renumber } = moveRanks(targetTasks, thread.id, toIndex ?? targetTasks.length, toMeta.full)
-    renumber.forEach(r => actions.patchThread(r.id, { order: r.order }))
     const targetDay = toMeta.kind === 'day' ? toMeta.key : null
-    actions.moveThread(thread.id, { order, day: targetDay })
+    actions.dropThread(thread.id, { order, day: targetDay }, renumber)
   }
 
   // What an open row offers (ThreadRow's panel): this week's days and the
