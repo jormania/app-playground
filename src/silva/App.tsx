@@ -201,6 +201,7 @@ export default function App() {
   function handleThemeChange(choice: ThemeChoice) {
     saveThemeChoice(choice)
     setThemeChoice(choice)
+    notify(choice === null ? 'Theme follows the device.' : choice === 'dark' ? 'Dark theme.' : 'Light theme.')
   }
 
   const [config, setConfig] = useState<SilvaConfig>(() => loadSilvaConfig())
@@ -418,8 +419,9 @@ export default function App() {
       apply()
       try {
         await commit()
+        return true
       } catch (e) {
-        if (recover && (await recover(e))) return
+        if (recover && (await recover(e))) return true
         /**
          * Roll back only if nothing else has been applied since.
          *
@@ -448,6 +450,7 @@ export default function App() {
           syncStampsRef.current = { ...syncStampsRef.current, fullSyncedAt: new Date(0).toISOString() }
         }
         notify(`${failure}${errorText(e)}`, { tone: 'alarm' })
+        return false
       }
     },
     [notify],
@@ -828,6 +831,11 @@ export default function App() {
     // it. Omitted entirely when blank, so it never clobbers a note already
     // on the thing.
     const patch: Partial<Thing> = { state: 'Kept', kept: today, ...(note ? { note } : {}) }
+    const before = things.find((t) => t.id === id)
+    if (before) {
+      const previous: Partial<Thing> = { state: before.state, kept: before.kept, ...(note ? { note: before.note } : {}) }
+      notify(before.state === 'Kept' ? 'Kept.' : 'Kept — it is in the Forest now.', { undo: () => handleRestore(id, previous) })
+    }
     void write(
       () => setThings((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t))),
       async () => {
@@ -1060,6 +1068,9 @@ export default function App() {
       },
       'That source could not be deleted',
     )
+    notify(attached.length
+      ? `Source deleted — its ${attached.length} thing${attached.length === 1 ? '' : 's'} stay, without it.`
+      : 'Source deleted.')
   }
 
   /** Puts a released thing back exactly as it was — the undo behind the
@@ -1151,6 +1162,15 @@ export default function App() {
       },
       'That edit could not be saved',
     )
+    // Undo puts back exactly the fields this edit touched. A source created
+    // on the way stays (it is harmless, and other things may point at it).
+    const before = things.find((t) => t.id === id)
+    if (before) {
+      const previous = Object.fromEntries(
+        Object.keys(fullPatch).map((k) => [k, before[k as keyof Thing]]),
+      ) as Partial<Thing>
+      notify('Saved.', { undo: () => handleRestore(id, previous) })
+    }
   }
 
   function handleEditSource(id: string, patch: Partial<Source>) {
@@ -1162,6 +1182,7 @@ export default function App() {
       },
       'That could not be saved',
     )
+    notify('Source saved.')
   }
 
   /**
@@ -1272,6 +1293,7 @@ export default function App() {
     const { body, locator: fieldLocator, link, kind } = intakeFields(typed, locator)
     captureThing({ body, locator: fieldLocator, link, kind, sourceId, sourceDraft, sourceInput })
     setShared(null)
+    notify('Added to the nursery.')
   }
 
   /**
@@ -1680,9 +1702,18 @@ export default function App() {
       },
       'That clearing could not be coined',
     )
+    notify(seedThingIds.length
+      ? `“${name}” coined, with ${seedThingIds.length} thing${seedThingIds.length === 1 ? '' : 's'}.`
+      : `“${name}” coined.`)
   }
 
   function handleRename(locusId: string, name: string, meaning: string) {
+    const before = loci.find((l) => l.id === locusId)
+    if (before && (before.name !== name || before.meaning !== meaning)) {
+      notify(before.name !== name ? `Renamed to “${name}”.` : 'Clearing saved.', {
+        undo: () => handleRename(locusId, before.name, before.meaning),
+      })
+    }
     write(
       () => setLoci((prev) => prev.map((l) => (l.id === locusId ? { ...l, name, meaning } : l))),
       async () => {
@@ -1695,13 +1726,43 @@ export default function App() {
 
   function handleAddThings(locusId: string, thingIds: string[]) {
     const updates = membershipUpdates(thingIds, (t) => ({ lociIds: [...t.lociIds, locusId] }))
+    if (updates.length === 0) return
     write(() => applyLocally(updates), () => commitThingUpdates(updates), 'Those could not be added to the clearing')
+    const name = loci.find((l) => l.id === locusId)?.name ?? 'the clearing'
+    const added = updates.map((u) => u.id)
+    notify(`Added ${added.length} to “${name}”.`, {
+      undo: () => {
+        // Read the things as they are now, not as this render saw them —
+        // anything done to them in the meantime must survive the undo.
+        const back = currentMembershipUpdates(added, (t) => ({ lociIds: withoutLocus(t.lociIds, locusId) }))
+        if (back.length) write(() => applyLocally(back), () => commitThingUpdates(back), 'That could not be undone')
+      },
+    })
+  }
+
+  /** `membershipUpdates`, read off the forest as it is at call time — for an
+   *  Undo, which runs renders after the closure that offered it. */
+  function currentMembershipUpdates(thingIds: string[], toPatch: (thing: Thing) => Partial<Thing>) {
+    const current = forestRef.current.things
+    return thingIds
+      .map((id) => current.find((t) => t.id === id || t.id === liveId(id)))
+      .filter((t): t is Thing => Boolean(t))
+      .map((t) => ({ id: t.id, patch: toPatch(t) }))
   }
 
   function handleRemoveThing(locusId: string, thingId: string) {
     const updates = membershipUpdates([thingId], (t) => ({ lociIds: withoutLocus(t.lociIds, locusId) }))
     if (updates.length === 0) return
     write(() => applyLocally(updates), () => commitThingUpdates(updates), 'That could not be removed from the clearing')
+    const name = loci.find((l) => l.id === locusId)?.name ?? 'the clearing'
+    notify(`Taken out of “${name}” — it stays in the Forest.`, {
+      undo: () => {
+        const back = currentMembershipUpdates([thingId], (t) => ({
+          lociIds: t.lociIds.includes(locusId) ? t.lociIds : [...t.lociIds, locusId],
+        }))
+        if (back.length) write(() => applyLocally(back), () => commitThingUpdates(back), 'That could not be undone')
+      },
+    })
   }
 
   function handleMerge(survivorId: string, mergeAwayId: string) {
@@ -1721,6 +1782,9 @@ export default function App() {
       },
       'Those clearings could not be combined',
     )
+    const survivor = loci.find((l) => l.id === survivorId)?.name
+    const gone = loci.find((l) => l.id === mergeAwayId)?.name
+    notify(survivor && gone ? `“${gone}” folded into “${survivor}”.` : 'Clearings combined.')
   }
 
   function handleDissolve(locusId: string) {
@@ -1737,6 +1801,8 @@ export default function App() {
       },
       'That clearing could not be dissolved',
     )
+    const name = loci.find((l) => l.id === locusId)?.name
+    notify(`${name ? `“${name}”` : 'The clearing'} dissolved — its things stay in the Forest.`)
   }
 
   // A split thing's membership in the old locus is replaced with the new one —
@@ -1769,6 +1835,7 @@ export default function App() {
       },
       'That clearing could not be split',
     )
+    notify(`“${name}” split off, with ${updates.length} thing${updates.length === 1 ? '' : 's'}.`)
   }
 
   function walkPath(fromThing: Thing, toThing: Thing, why: string, origin: Path['origin']) {
@@ -1805,6 +1872,7 @@ export default function App() {
     const toThing = things.find((t) => t.id === toId)
     if (!fromThing || !toThing) return
     walkPath(fromThing, toThing, why, 'Yours')
+    notify('Path walked — it is drawn in Paths.')
   }
 
   function handleEditPathWhy(pathId: string, why: string) {
@@ -1816,14 +1884,36 @@ export default function App() {
       },
       'That path could not be updated',
     )
+    notify('Path saved.')
   }
 
   function handleRemovePath(pathId: string) {
+    const gone = paths.find((p) => p.id === pathId)
+    const index = paths.findIndex((p) => p.id === pathId)
     write(
       () => setPaths((prev) => prev.filter((p) => p.id !== pathId)),
-      () => store.archivePath(pathId),
+      async () => { if (!isDraft(pathId)) await store.archivePath(liveId(pathId)) },
       'That path could not be removed',
     )
+    if (gone) {
+      notify('Path removed.', {
+        // Back out of Notion's trash as the same page, in the same place.
+        // A path walked moments ago may still carry its draft id: put it
+        // back under its live one, as the thing-delete undo does.
+        undo: () => {
+          const back = { ...gone, id: liveId(gone.id) }
+          return write(
+            () => setPaths((prev) => {
+              const next = [...prev]
+              next.splice(Math.min(index, next.length), 0, back)
+              return next
+            }),
+            async () => { if (!isDraft(back.id)) await store.unarchivePath(back) },
+            'That path could not be put back',
+          )
+        },
+      })
+    }
   }
 
   function handleDismissProvocation() {
@@ -1831,6 +1921,7 @@ export default function App() {
     triggerHaptic('light')
     addDismissed(provocationKey(provocation))
     setProvocation(null)
+    notify('Put aside — Silva won’t raise that one again.')
   }
 
   function handleAcceptProvocationPair(a: Thing, b: Thing, why: string) {
@@ -1846,7 +1937,6 @@ export default function App() {
     setProvocation(null)
     setView('map')
     setMapView('clearings')
-    notify(`"${name}" coined.`)
   }
 
   /**
@@ -1940,14 +2030,15 @@ export default function App() {
         <button
           type="button"
           className={styles.hearthButton}
-          aria-label="Hearth — settings"
+          aria-label="Settings (Hearth)"
+          title="Settings (Hearth)"
           aria-current={view === 'hearth' ? 'page' : undefined}
           onClick={() => setView(view === 'hearth' ? 'home' : 'hearth')}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <path d="M4 9h16" /><circle cx="9" cy="9" r="2.2" /><path d="M4 15h16" /><circle cx="15" cy="15" r="2.2" />
           </svg>
-          <span className={styles.hearthLabel}>Hearth</span>
+          <span className={styles.hearthLabel}>Settings</span>
         </button>
       </header>
 

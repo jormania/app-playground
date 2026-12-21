@@ -206,3 +206,10 @@
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+
+/* Feedback and labels pass (2026-12-21): the settings button names itself on a
+   phone too — an unlabelled sliders glyph was the one control in the header a
+   first visit had to guess at. */
+@media (min-width: 340px) {
+  .hearthLabel { display: inline; }
+}

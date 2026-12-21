@@ -1223,3 +1223,23 @@ device.
 - [ ] Empty, de-personalized copies grouped under one parent page and filed
       under **Starter Templates**, with Duplicate verified to carry the
       relation wiring intact
+
+## Feedback and labels pass (2026-12-21)
+
+The same pass Loom, Wanderlist, Journal of Delights, Radar-B and Marquee had.
+
+- **One message at a time.** `useToasts` (`components/Toasts.tsx`) replaces the showing
+  message instead of stacking, so a failed write's alarm takes the place of the
+  optimistic confirmation it contradicts. A quiet message never removes a showing alarm: the
+  alarm stays its full 8 s with the newest message beside it, so a failure that lands
+  just before the next tap can still be read. An Undo stays 7 s, a plain notice 4 s, an
+  alarm 8 s. The `role="status"` region is always mounted.
+- **`write` returns whether the change stuck** (`true` also when the outbox took it).
+- **New messages**: keep (Undo restores the previous state and note), edit (Undo puts
+  back exactly the fields changed; a source created on the way stays), source saved and
+  deleted, a nursery plant, coin (with how many things), rename (Undo), add to a clearing
+  (Undo), take out of a clearing (Undo), merge, dissolve, split, path walked, path saved,
+  path removed (Undo, via `unarchivePath`), provocation put aside, theme.
+- **Settings is labelled**: the header button reads "Settings" from 340px and is named
+  "Settings (Hearth)". The tab-bar labels are 11px, not 9px small caps.
+- Tests: `components/Toasts.test.tsx`, `feedback.ui.test.tsx`.

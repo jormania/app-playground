@@ -18,6 +18,7 @@ export interface ToastControls {
 }
 
 const QUIET_MS = 4000
+const UNDO_MS = 7000
 const ALARM_MS = 8000
 
 /**
@@ -41,11 +42,28 @@ export function useToasts(): ToastControls {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
+  // One message at a time (feedback pass, 2026-12-21): the newest replaces
+  // whatever was showing, so the line under your thumb always answers the last
+  // thing you did, and a failed write's alarm takes the place of the optimistic
+  // confirmation it contradicts. The one exception: a quiet message never
+  // removes an alarm. A failure that lands just before your next tap would
+  // otherwise be overwritten before anyone could read it, so the alarm stays
+  // for its full time with the newest message beside it.
   const notify = useCallback<ToastControls['notify']>((message, options) => {
     const tone = options?.tone ?? 'quiet'
     const id = (nextId.current += 1)
-    setToasts((prev) => [...prev, { id, message, tone, undo: options?.undo }])
-    timers.current.set(id, setTimeout(() => dismiss(id), tone === 'alarm' ? ALARM_MS : QUIET_MS))
+    setToasts((prev) => {
+      const kept = tone === 'alarm' ? [] : prev.filter((t) => t.tone === 'alarm')
+      for (const t of prev) {
+        if (kept.includes(t)) continue
+        const timer = timers.current.get(t.id)
+        if (timer) clearTimeout(timer)
+        timers.current.delete(t.id)
+      }
+      return [...kept, { id, message, tone, undo: options?.undo }]
+    })
+    const ms = tone === 'alarm' ? ALARM_MS : options?.undo ? UNDO_MS : QUIET_MS
+    timers.current.set(id, setTimeout(() => dismiss(id), ms))
   }, [dismiss])
 
   // Every pending timer is cleared on unmount — a fired timer would otherwise
@@ -60,8 +78,7 @@ export function useToasts(): ToastControls {
 }
 
 export function Toasts({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) => void }) {
-  if (toasts.length === 0) return null
-
+  // Always mounted, so a screen reader is already listening when a message lands.
   return (
     <div className={styles.stack} role="status" aria-live="polite">
       {toasts.map((toast) => (

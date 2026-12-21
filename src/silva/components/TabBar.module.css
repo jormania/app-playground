@@ -67,11 +67,15 @@
    in the herbarium gets, sized so the longest names ("Understory",
    "Underground") fit a 60px column on a 360px phone rather than truncating. */
 .label {
-  font-size: 9px;
+  /* 11px, not 9px small caps (feedback pass, 2026-12-21): five tabs, not six,
+     now, and the longest name ("Nursery") fits a 72px column at this size. */
+  font-size: 11px;
   line-height: 1.1;
-  font-variant: small-caps;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* Below 360px six labels cannot be set at a legible size, and a row of
