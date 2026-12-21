@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DigestDashboard from './DigestDashboard';
 import { ReflectionRecord } from '../services/NotionService';
@@ -52,9 +52,9 @@ describe('DigestDashboard', () => {
       />
     );
 
-    expect(screen.getByText('Day 1 of Week 2 of Cycle 1 (Courage)')).toBeTruthy();
+    expect(screen.getByText('Week 2, still being written')).toBeTruthy();
     expect(screen.getByText('Week 1 Complete — Wisdom')).toBeTruthy();
-    expect(screen.getByText('Day 1 of Week 1 of Cycle 1 (Wisdom)')).toBeTruthy();
+    expect(screen.getByText('Day one thoughts')).toBeTruthy();
   });
 
   it('opens a day modal with the reflection content on click, showing what "Favorited" refers to', async () => {
@@ -78,13 +78,12 @@ describe('DigestDashboard', () => {
       />
     );
 
-    await user.click(screen.getByText('Day 1 of Week 1 of Cycle 1 (Wisdom)'));
+    await user.click(screen.getByRole('button', { name: /Monday/ }));
 
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText("Today's Quote")).toBeTruthy();
     expect(screen.getByText('Favorited')).toBeTruthy();
     expect(screen.getByText('What went well?')).toBeTruthy();
-    expect(screen.getByText('Stayed calm.')).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText('Stayed calm.')).toBeTruthy();
     expect(screen.getByText('Good')).toBeTruthy();
   });
 
@@ -101,7 +100,7 @@ describe('DigestDashboard', () => {
       />
     );
 
-    await user.click(screen.getByText('Day 1 of Week 1 of Cycle 1 (Wisdom)'));
+    await user.click(screen.getByRole('button', { name: /Monday/ }));
     expect(screen.getByText('No reflection recorded for this day.')).toBeTruthy();
   });
 
@@ -118,7 +117,7 @@ describe('DigestDashboard', () => {
       />
     );
 
-    expect(screen.getByText('🌟 Cycle 1 Complete')).toBeTruthy();
+    expect(screen.getByText('Cycle 1 Complete')).toBeTruthy();
     await user.click(screen.getByText('View full retrospective'));
 
     expect(screen.getByText('Cycle 1 Retrospective')).toBeTruthy();

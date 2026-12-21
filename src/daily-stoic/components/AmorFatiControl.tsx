@@ -7,11 +7,10 @@ import {
   Users, 
   Clock, 
   Lock,
-  Heart,
   Plus,
   X
 } from 'lucide-react';
-import { cn } from '../lib/cn';
+import { PartHead } from './Handbook';
 import { triggerHaptic } from '../../shared/haptics';
 
 interface AmorFatiControlProps {
@@ -84,21 +83,10 @@ export default function AmorFatiControl({
   // the practice keeps its name either way.
   return (
     <section
-      className={cn(
-        lite
-          ? 'pt-1'
-          : 'border-t border-secondary pt-6'
-      )}
+      className={lite ? 'pt-1' : undefined}
     >
-      <h3
-        className={cn(
-          'font-display text-text-primary flex items-center gap-2',
-          lite ? 'text-base mb-2' : 'text-xl mb-3'
-        )}
-      >
-        <Heart size={lite ? 16 : 20} className="text-text-secondary" /> Amor Fati
-      </h3>
-      <p className={cn('text-text-secondary mb-4', lite ? 'text-xs' : 'text-sm')}>
+      {lite ? <h3 className="hb-sub">Amor Fati</h3> : <PartHead>Amor Fati</PartHead>}
+      <p className="hb-lede">
         {lite
           ? 'Name what you are fighting, then stop fighting it. Any hour of the day.'
           : "Frame today's resistances as necessary constraints to be embraced rather than fought."}
@@ -112,9 +100,8 @@ export default function AmorFatiControl({
             {previous.map((entry, i) => (
               <li
                 key={`${entry}-${i}`}
-                className="flex items-start gap-2 rounded-lg bg-background-tertiary/60 px-3 py-2 text-sm text-text-primary"
+                className="flex items-start gap-2 border-b border-secondary py-2 text-text-primary"
               >
-                <span className="text-energy leading-6" aria-hidden="true">·</span>
                 <span className="flex-1 leading-6">{entry}</span>
                 <button
                   type="button"
@@ -151,7 +138,7 @@ export default function AmorFatiControl({
             }
           } : undefined}
           placeholder="e.g. Flight delay, difficult conversation, unexpected chore..."
-          className="border-tertiary bg-background-tertiary"
+         
         />
 
         {lite && current.trim().length > 0 && (
@@ -165,14 +152,11 @@ export default function AmorFatiControl({
           </button>
         )}
 
-        <div className="rounded-lg border border-energy/30 bg-energy/5 p-4 sm:p-5 mt-2">
-          <h4 className="text-sm font-semibold text-energy flex items-center gap-2 mb-2">
-            <span>☁</span> Challenge Types
-          </h4>
-          <p className="text-xs text-text-secondary mb-3">
-            {lite ? 'Optional — one tap:' : 'Select the categories that best describe this challenge:'}
+        <div>
+          <p className="hb-meta mb-2">
+            {lite ? 'What kind? Optional, one tap.' : 'What kind was it? Choose any that fit.'}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="hb-chips">
             {AVAILABLE_TAGS.map((tag) => {
               const active = acceptanceTags.includes(tag);
               const Icon = TAG_ICONS[tag] || Globe;
@@ -182,15 +166,10 @@ export default function AmorFatiControl({
                   type="button"
                   onClick={() => handleTagToggle(tag)}
                   title={TAG_HINTS[tag]}
-                  className={cn(
-                    "text-xs rounded px-2.5 py-1 text-left border transition-all duration-200 flex items-center gap-1.5",
-                    active
-                      ? "border-energy bg-energy/15 text-energy font-medium"
-                      : "text-text-primary bg-background-secondary border-tertiary hover:border-energy"
-                  )}
+                  className="hb-chip"
+                  aria-pressed={active}
                 >
-                  <span>{active ? '✓' : '○'}</span>
-                  <Icon size={12} strokeWidth={active ? 2.5 : 2} />
+                  <Icon size={15} aria-hidden="true" />
                   <span>{tag}</span>
                 </button>
               );
@@ -199,7 +178,7 @@ export default function AmorFatiControl({
           {acceptanceTags.length > 0 && (
             <div className="mt-3 space-y-1">
               {acceptanceTags.filter(t => TAG_HINTS[t]).map(tag => (
-                <p key={tag} className="text-xs text-text-secondary italic border-l-2 border-energy pl-3 pt-0.5 pb-0.5 animate-in fade-in duration-200">
+                <p key={tag} className="hb-meta">
                   {TAG_HINTS[tag]}
                 </p>
               ))}

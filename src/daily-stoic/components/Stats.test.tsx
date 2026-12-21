@@ -140,4 +140,12 @@ describe('Stats — a favourite is not an entry', () => {
     expect(tileValue('Days Journaled')).toBe('2 / 10');
     expect(tileValue('Favorited Quotes')).toBe('2');
   });
+
+  it('does not let a day that was only favourited stretch the longest streak', () => {
+    const days = [1, 2, 3].map((n) => ({ quoteId: n, date: `2026-06-0${n}`, text: n === 2 ? '' : 'x', favorite: n === 2 }));
+    render(
+      <Stats streak={1} today={3} cycleStartDate={CYCLE_START} reflections={days} loading={false} onClose={() => {}} />
+    );
+    expect(tileValue('Longest Streak')).toBe('1 day');
+  });
 });

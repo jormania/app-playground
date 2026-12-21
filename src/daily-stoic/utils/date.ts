@@ -197,3 +197,9 @@ export function cycleDayToDateStr(dayNum: number, cycleStartDate: string, today:
   return getLocalTodayStr(date);
 }
 
+
+/** A stored 'YYYY-MM-DD' as it is said: "12 June 2026". Anything else comes back as is. */
+export function longDate(dateStr: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  return parseLocalDateStr(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}

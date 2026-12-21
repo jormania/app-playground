@@ -12,6 +12,7 @@ import Ornament from './components/Ornament';
 import VirtueEmblem from './components/VirtueEmblem';
 import CycleMosaic from './components/CycleMosaic';
 import { KeyBand, DayHeading, PartHead, ReadingBlock, ExerciseBlock, Laurel } from './components/Handbook';
+import { Figure, Notice } from './components/Pages';
 import { exerciseForDay } from './data/exercises';
 import { triggerHaptic } from '../shared/haptics';
 import { cn } from './lib/cn';
@@ -33,17 +34,13 @@ import {
 } from './lib/mentor';
 import { Compass, Sunrise } from 'lucide-react';
 import {
-  Smile,
   Skull,
   BookOpen,
   Sun,
   Moon,
-  Scale,
   Check,
   Heart,
-  Shield,
-  Flame,
-  HelpCircle,
+  X,
   Lightbulb,
   Swords,
   Gavel,
@@ -964,21 +961,14 @@ export default function Journal({
   const nothingYet = isSaved && !hasChanges && !todayLogged;
 
   const saveButton = (
-    <button
+    <Button
+      variant={isSaved && !hasChanges ? 'secondary' : 'primary'}
       onClick={() => void handleSave()}
       disabled={(!hasChanges && isSaved) || isLoading || isSaving}
       type="button"
-      className={cn(
-        "rounded-lg px-4 py-2.5 text-sm font-semibold tracking-wide border shadow-sm transition-all duration-250 flex items-center justify-center gap-1.5",
-        isSaving
-          ? "bg-accent/20 border-accent/10 text-accent opacity-60 cursor-not-allowed"
-          : isSaved && !hasChanges
-            ? "bg-background-tertiary border-tertiary text-text-secondary cursor-default shadow-none"
-            : "bg-accent hover:bg-accent-hover text-background-primary border-accent hover:shadow-md"
-      )}
     >
       {isSaving ? 'Saving...' : isSaved && !hasChanges && !nothingYet ? '✓ Saved' : 'Save'}
-    </button>
+    </Button>
   );
 
   // The date the page is headed with: this cycle day's own date, so the heading can
@@ -1046,7 +1036,7 @@ export default function Journal({
                   : dot.future
                     ? 'bg-transparent border-tertiary'
                     : 'bg-background-tertiary border-secondary',
-                dot.isToday && !dot.logged && 'ring-2 ring-accent/40 ring-offset-2 ring-offset-background-secondary'
+                dot.isToday && !dot.logged && 'ring-1 ring-accent ring-offset-2 ring-offset-background-secondary'
               )}
             />
           ))}
@@ -1063,7 +1053,7 @@ export default function Journal({
           >
             <p
               ref={tickerLineRef}
-              className={cn('whitespace-nowrap text-xs text-text-secondary/80 italic', tickerShift > 0 && 'ticker-line')}
+              className={cn('whitespace-nowrap text-sm text-text-secondary', tickerShift > 0 && 'ticker-line')}
               style={
                 tickerShift > 0
                   ? ({
@@ -1087,8 +1077,8 @@ export default function Journal({
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center p-12 text-text-secondary">
-            <span className="mr-2 animate-spin inline-block" aria-hidden="true">&#8987;</span> Syncing...
+          <div className="hb-wait" role="status">
+            Syncing...
           </div>
         ) : (
           <>
@@ -1140,7 +1130,7 @@ export default function Journal({
                 }}
                 onCtrlEnter={() => { if (hasChanges) void handleSave(); }}
                 placeholder="What happened today, and how did you meet it?"
-                className="w-full rounded-lg border border-tertiary bg-background-tertiary p-3 text-text-primary min-h-[120px]"
+                className="min-h-[120px]"
                 aria-label="Reflection"
               />
 
@@ -1165,7 +1155,7 @@ export default function Journal({
                       box.setSelectionRange(box.value.length, box.value.length);
                     });
                   }}
-                  className="text-xs text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors"
+                  className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors min-h-[44px]"
                 >
                   {promptNudge === 0 ? 'Give me a question' : 'Another question'}
                 </button>
@@ -1176,7 +1166,7 @@ export default function Journal({
                   errand above it. Folded away until wanted — it is optional,
                   and open it is the tallest thing on the screen. Anything
                   already logged keeps it open. */}
-              <div className="mt-4 border-t border-tertiary pt-4">
+              <div className="mt-4">
                 {fateOpen || fateInput.trim() || acceptanceTags.length > 0 ? (
                   <AmorFatiControl
                     lite
@@ -1198,7 +1188,7 @@ export default function Journal({
                       setFateOpen(true);
                       triggerHaptic('light');
                     }}
-                    className="w-full rounded-lg border border-dashed border-tertiary px-3 py-2.5 text-left text-sm text-text-secondary hover:border-secondary hover:text-text-primary transition-colors flex items-center gap-2"
+                    className="hb-pick flex items-center gap-2.5 border-b border-secondary"
                   >
                     <Heart size={16} aria-hidden="true" />
                     Something heavy today?
@@ -1241,20 +1231,10 @@ export default function Journal({
                         triggerHaptic('light');
                         if (!isSaving && !isLoading) void handleSave({ mood: next });
                       }}
-                      className={cn(
-                        "rounded-lg border px-1 py-3 transition-all flex flex-col items-center justify-center gap-1.5",
-                        selected
-                          ? "border-accent bg-accent-soft text-accent shadow-sm"
-                          : "border-tertiary text-text-secondary hover:border-secondary hover:bg-background-tertiary hover:text-text-primary"
-                      )}
+                      className="hb-face"
                     >
                       {opt.label}
-                      <span className={cn(
-                        "text-[10px] leading-none tracking-tight",
-                        selected ? "font-semibold" : "font-medium"
-                      )}>
-                        {opt.value}
-                      </span>
+                      <span>{opt.value}</span>
                     </button>
                   );
                 })}
@@ -1262,15 +1242,13 @@ export default function Journal({
             </section>
 
             {error && (
-              <div className="rounded-lg bg-caution/10 border border-caution/40 p-4 text-caution" role="alert">
-                &#9888; {error}
-              </div>
+              <div className="mt-6"><Notice><p>{error}</p></Notice></div>
             )}
 
             <div className="mt-6 flex items-center justify-between gap-3">
               {!isSaved && hasChanges && !isSaving ? (
-                <span className="text-xs font-medium text-accent" role="status">
-                  &#9679; Unsaved changes
+                <span className="hb-meta" role="status">
+                  Unsaved changes
                 </span>
               ) : (
                 <span />
@@ -1297,7 +1275,7 @@ export default function Journal({
               <button
                 type="button"
                 onClick={() => setFullPracticeForToday(true)}
-                className="text-xs text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors"
+                className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors min-h-[44px]"
               >
                 Do the full practice today &rarr;
               </button>
@@ -1317,7 +1295,7 @@ export default function Journal({
           <button
             type="button"
             onClick={() => setFullPracticeForToday(false)}
-            className="text-xs text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors"
+            className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary transition-colors min-h-[44px]"
           >
             &larr; Back to Lite
           </button>
@@ -1346,9 +1324,9 @@ export default function Journal({
               <div className={cn(
                 "w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-all",
                 isActive 
-                  ? "border-accent bg-accent/10 text-accent" 
+                  ? "border-accent bg-accent-soft text-accent" 
                   : isCompleted 
-                    ? "border-success bg-success/5 text-success" 
+                    ? "border-success text-success" 
                     : "border-tertiary bg-background-tertiary"
               )}>
                 {isCompleted && !isActive ? <Check size={16} /> : step.icon}
@@ -1363,31 +1341,22 @@ export default function Journal({
       </nav>
 
       {isLoading ? (
-        <div className="flex items-center justify-center p-12 text-text-secondary">
-          <span className="mr-2 animate-spin inline-block" aria-hidden="true">⏳</span> Syncing...
+        <div className="hb-wait" role="status">
+          Syncing...
         </div>
       ) : (
         <div className="min-h-[280px] relative">
           {/* STEP 1: Focus (Memento Mori) */}
           <div className={cn("transition-all duration-300 ease-in-out", activeStep === 1 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
-              <div className="mb-3">
-                <h3 className="font-display text-xl text-text-primary flex items-center gap-2">
-                  <Skull size={20} className="text-text-secondary" />
-                  Focus: Meditate on Mortality
-                </h3>
-              </div>
-              <p className="text-sm text-text-secondary mb-6">
+              <PartHead numeral="I">Meditate on Mortality</PartHead>
+              <p className="hb-lede">
                 Remember you will die. Framing today within the scale of your entire lifespan clears away trivial concerns.
               </p>
 
               {!birthDate ? (
-                <div className="rounded-lg border border-tertiary border-dashed p-6 text-center bg-background-primary/30">
-                  <p className="mb-4 text-text-secondary text-sm">
-                    Configure your birth date in settings to unlock your life progress grid.
-                  </p>
-                  <Button onClick={onGoToSettings} size="sm">
-                    ⚙️ Configure Birth Date
-                  </Button>
+                <div>
+                  <p className="hb-meta mb-3">Set your birth date and this year’s weeks are drawn here.</p>
+                  <Button onClick={onGoToSettings} size="sm">Configure Birth Date</Button>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -1420,40 +1389,23 @@ export default function Journal({
                       miniBlocks.push(
                         <div
                           key={i}
-                          className={cn(
-                            "rounded-[1px] sm:rounded-sm aspect-square",
-                            isCurrent
-                              ? "bg-accent animate-pulse ring-2 ring-accent ring-offset-2 ring-offset-background-secondary"
-                              : elapsed
-                                ? "bg-text-primary"
-                                : "bg-border-secondary border border-tertiary"
-                          )}
-                          title={isCurrent ? "Current week" : elapsed ? `Week ${i + 1} elapsed` : `Week ${i + 1} remaining`}
+                          className="hb-week-cell"
+                          data-state={isCurrent ? 'now' : elapsed ? 'lived' : 'ahead'}
+                          title={isCurrent ? 'Current week' : elapsed ? `Week ${i + 1} elapsed` : `Week ${i + 1} remaining`}
                         />
                       );
                     }
 
                     return (
                       <div className="space-y-6">
-                        <div className="flex flex-wrap gap-3 sm:gap-6 text-sm font-medium text-text-secondary justify-center sm:justify-start">
-                          <span className="rounded-full bg-background-tertiary px-3.5 py-1.5 border border-tertiary">
-                            Weeks lived: <strong className="text-text-primary">{weeksElapsed}</strong> / {totalWeeks}
-                          </span>
-                          <span className="rounded-full bg-background-tertiary px-3.5 py-1.5 border border-tertiary">
-                            Lifespan complete: <strong className="text-text-primary">{percentage.toFixed(1)}%</strong>
-                          </span>
-                        </div>
+                        <Figure value={weeksElapsed.toLocaleString()}>
+                          weeks lived of <strong>{totalWeeks.toLocaleString()}</strong>, or <strong>{percentage.toFixed(1)}%</strong> of
+                          eighty years.
+                        </Figure>
 
-                        <div className="">
-                          <h4 className="text-xs font-semibold text-text-secondary tracking-wider uppercase mb-3 text-center sm:text-left">
-                            Current Year progress
-                          </h4>
-                          <div 
-                            className="grid gap-1 p-2 rounded-lg bg-background-tertiary border border-tertiary max-w-[420px] mx-auto sm:mx-0"
-                            style={{ gridTemplateColumns: 'repeat(13, minmax(0, 1fr))' }}
-                          >
-                            {miniBlocks}
-                          </div>
+                        <div>
+                          <p className="hb-meta mb-2">This year of your life, week by week</p>
+                          <div className="hb-year">{miniBlocks}</div>
                         </div>
 
                         <p className="hb-question">
@@ -1478,13 +1430,8 @@ export default function Journal({
             </div>
 
           {/* STEP 2: Meditate (Daily Maxim & Enchiridion) */}
-          <div className={cn("transition-all duration-300 ease-in-out space-y-6", activeStep === 2 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
-              <div>
-                <h3 className="font-display text-xl text-text-primary flex items-center gap-2">
-                  <BookOpen size={20} className="text-text-secondary" />
-                  Meditate: Today's Principle
-                </h3>
-              </div>
+          <div className={cn("transition-all duration-300 ease-in-out space-y-10", activeStep === 2 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
+              <PartHead numeral="II">Today’s Principle</PartHead>
 
               {readingBlock}
 
@@ -1513,22 +1460,15 @@ export default function Journal({
             </div>
 
           {/* STEP 3: Prepare (Morning Prep & Spheres of Control) */}
-          <div className={cn("transition-all duration-300 ease-in-out space-y-6", activeStep === 3 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
-              <div>
-                <h3 className="font-display text-xl text-text-primary flex items-center gap-2">
-                  <Sun size={20} className="text-text-secondary" />
-                  Prepare: Morning Prep
-                </h3>
-              </div>
+          <div className={cn("transition-all duration-300 ease-in-out space-y-10", activeStep === 3 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
+              <PartHead numeral="III">Morning Prep</PartHead>
               <section>
                 <PartHead>Today’s exercise</PartHead>
                 <ExerciseBlock exercise={exercise} />
               </section>
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Shield size={20} className="text-text-secondary" /> Premeditatio Malorum
-                </h3>
-                <p className="text-sm text-text-secondary mb-4 leading-relaxed">
+              <section>
+                <PartHead>Premeditatio Malorum</PartHead>
+                <p className="hb-lede">
                   Anticipate today's friction: What obstacles, difficult people, or internal weaknesses will I encounter, and how will I respond to each with clear-headed virtue?
                 </p>
                 <AutoExpandingTextarea
@@ -1544,12 +1484,9 @@ export default function Journal({
               </section>
 
               {/* Dichotomy of Control Integration */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Scale size={20} className="text-text-secondary" />
-                  Spheres of Choice (Dichotomy)
-                </h3>
-                <p className="text-sm text-text-secondary mb-4 leading-relaxed">
+              <section>
+                <PartHead>Spheres of Choice (Dichotomy)</PartHead>
+                <p className="hb-lede">
                   Divide today's concerns: What part of this situation is completely within my control, and what part is not?
                 </p>
 
@@ -1559,32 +1496,32 @@ export default function Journal({
                     value={newWorry}
                     onChange={(e) => setNewWorry(e.target.value)}
                     placeholder="Log a worry/concern for today..."
-                    className="min-w-0 flex-1 rounded-md border border-secondary bg-background-tertiary px-3 py-2 text-sm text-text-primary outline-none focus-visible:border-accent"
+                    className="hb-input flex-1"
                   />
-                  <Button type="submit" size="sm" disabled={!newWorry.trim()} className="shrink-0">Record</Button>
+                  <Button type="submit" disabled={!newWorry.trim()} className="shrink-0">Record</Button>
                 </form>
 
                 {/* Unassigned worries */}
                 {unassignedWorries.length > 0 && (
                   <div className="space-y-3 mb-6">
-                    <h4 className="text-xs font-semibold text-text-secondary tracking-wider uppercase">Unsorted concerns</h4>
+                    <h4 className="hb-sub">Unsorted concerns</h4>
                     {unassignedWorries.map((worry) => (
-                      <div key={worry.id} className="rounded-lg bg-background-tertiary border border-tertiary p-3 flex flex-col sm:flex-row justify-between gap-3 items-start sm:items-center">
-                        <span className="text-sm text-text-primary font-medium">{worry.text}</span>
-                        <div className="flex gap-2 w-full sm:w-auto shrink-0">
+                      <div key={worry.id} className="border-t border-secondary pt-3">
+                        <p className="text-text-primary">{worry.text}</p>
+                        <div className="hb-chips mt-2">
                           <button
                             type="button"
                             onClick={() => handleCategorize(worry.id, 'up-to-me')}
-                            className="flex-1 sm:flex-none rounded bg-background-secondary border border-tertiary px-2.5 py-1 text-xs font-medium text-text-secondary hover:text-success hover:border-success hover:bg-success/5 transition-colors"
+                            className="hb-chip"
                           >
-                            ✓ Up to Me
+                            Up to Me
                           </button>
                           <button
                             type="button"
                             onClick={() => handleCategorize(worry.id, 'not-up-to-me')}
-                            className="flex-1 sm:flex-none rounded bg-background-secondary border border-tertiary px-2.5 py-1 text-xs font-medium text-text-secondary hover:text-energy hover:border-energy hover:bg-energy/5 transition-colors"
+                            className="hb-chip"
                           >
-                            ☁ Not Up to Me
+                            Not Up to Me
                           </button>
                         </div>
                       </div>
@@ -1597,13 +1534,11 @@ export default function Journal({
                   <div className="space-y-4">
                     {activeUpToMe.length > 0 && (
                       <div>
-                        <h4 className="text-xs font-semibold text-success tracking-wider uppercase mb-2">
-                          Actionable Concerns (Up to Me)
-                        </h4>
-                        <ul className="text-sm text-text-secondary space-y-1">
+                        <h4 className="hb-sub">Actionable Concerns (Up to Me)</h4>
+                        <ul className="hb-rows">
                           {activeUpToMe.map(w => (
-                            <li key={w.id} className="flex items-center justify-between gap-2 pl-1">
-                              <span>• {w.text}</span>
+                            <li key={w.id} className="hb-row">
+                              <span className="text-text-primary">{w.text}</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1611,10 +1546,11 @@ export default function Journal({
                                   triggerHaptic('light');
                                   setIsSaved(false);
                                 }}
-                                className="text-text-secondary hover:text-caution px-1.5 transition-colors text-xs"
+                                className="hb-icon -my-2.5"
                                 title="Delete concern"
+                                aria-label="Delete concern"
                               >
-                                ✕
+                                <X size={16} aria-hidden="true" />
                               </button>
                             </li>
                           ))}
@@ -1623,13 +1559,11 @@ export default function Journal({
                     )}
                     {worries.filter(w => w.category === 'not-up-to-me').length > 0 && (
                       <div>
-                        <h4 className="text-xs font-semibold text-energy tracking-wider uppercase mb-2">
-                          External Factors (Not Up to Me)
-                        </h4>
-                        <ul className="text-sm text-text-secondary space-y-1">
+                        <h4 className="hb-sub">External Factors (Not Up to Me)</h4>
+                        <ul className="hb-rows">
                           {worries.filter(w => w.category === 'not-up-to-me').map(w => (
-                            <li key={w.id} className="flex items-center justify-between gap-2 pl-1">
-                              <span className="line-through decoration-tertiary text-text-secondary/70">• {w.text}</span>
+                            <li key={w.id} className="hb-row">
+                              <span className="text-text-secondary">{w.text}</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1637,10 +1571,11 @@ export default function Journal({
                                   triggerHaptic('light');
                                   setIsSaved(false);
                                 }}
-                                className="text-text-secondary hover:text-caution px-1.5 transition-colors text-xs"
+                                className="hb-icon -my-2.5"
                                 title="Delete factor"
+                                aria-label="Delete factor"
                               >
-                                ✕
+                                <X size={16} aria-hidden="true" />
                               </button>
                             </li>
                           ))}
@@ -1678,79 +1613,58 @@ export default function Journal({
             </div>
 
           {/* STEP 4: Reflect (Evening Review & Amor Fati) */}
-          <div className={cn("transition-all duration-300 ease-in-out space-y-6", activeStep === 4 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
-              <div>
-                <h3 className="font-display text-xl text-text-primary flex items-center gap-2">
-                  <Moon size={20} className="text-text-secondary" />
-                  Reflect: Evening Review
-                </h3>
-              </div>
+          <div className={cn("transition-all duration-300 ease-in-out space-y-10", activeStep === 4 ? "opacity-100 translate-y-0 scale-100 h-auto" : "opacity-0 absolute inset-x-0 top-0 -translate-y-4 scale-95 pointer-events-none h-0 overflow-hidden")}>
+              <PartHead numeral="IV">Evening Review</PartHead>
               {/* Mood Check */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Smile size={20} className="text-text-secondary" /> Mood Tracking
-                </h3>
+              <section>
+                <PartHead>Mood Tracking</PartHead>
                 <div className="grid grid-cols-5 gap-2">
                   {moodOptions.map(opt => (
                     <button
                       key={opt.value}
                       title={opt.value}
+                      aria-label={opt.value}
+                      aria-pressed={mood === opt.value}
                       onClick={() => {
                         setMood(opt.value);
                         setIsSaved(false);
                         triggerHaptic('light');
                       }}
-                      className={cn(
-                        "rounded-lg border p-3 transition-all flex items-center justify-center",
-                        mood === opt.value
-                          ? "border-accent bg-accent-soft scale-105 text-accent"
-                          : "border-tertiary text-text-secondary hover:border-secondary hover:bg-background-tertiary hover:text-text-primary"
-                      )}
+                      className="hb-face"
                     >
                       {opt.label}
+                      <span>{opt.value}</span>
                     </button>
                   ))}
                 </div>
               </section>
 
               {/* Passions & Judgments Selector */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Flame size={20} className="text-text-secondary" /> Passions & Judgments
-                </h3>
-                <p className="text-sm text-text-secondary mb-4">
+              <section>
+                <PartHead>Passions & Judgments</PartHead>
+                <p className="hb-lede">
                   Which dysfunctional judgments or passions did you notice in yourself today? (Select all that apply)
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="hb-choices">
                   {AVAILABLE_PASSIONS.map(p => {
                     const active = passions.includes(p.id);
                     return (
                       <button
                         key={p.id}
                         type="button"
+                        className="hb-choice"
+                        aria-pressed={active}
                         onClick={() => {
-                          if (active) {
-                            setPassions(passions.filter(x => x !== p.id));
-                          } else {
-                            setPassions([...passions, p.id]);
-                          }
+                          setPassions(active ? passions.filter(x => x !== p.id) : [...passions, p.id]);
                           setIsSaved(false);
                           triggerHaptic('light');
                         }}
-                        className={cn(
-                          "rounded-lg border p-4 text-left transition-all flex flex-col justify-between h-full",
-                          active
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-tertiary text-text-secondary hover:border-secondary hover:bg-background-tertiary"
-                        )}
                       >
-                        <div>
-                          <div className="font-semibold text-sm flex items-center justify-between gap-2">
-                            <span className={cn(active ? "text-accent" : "text-text-primary")}>{p.label}</span>
-                            <span className="text-[10px] uppercase font-mono tracking-wider opacity-60 px-1.5 py-0.5 rounded bg-background-secondary border border-tertiary shrink-0">{p.category}</span>
-                          </div>
-                          <p className="text-xs text-text-secondary mt-1.5 leading-relaxed">{p.desc}</p>
-                        </div>
+                        <i className="hb-choice-mark" aria-hidden="true" />
+                        <span>
+                          <b>{p.label}</b>
+                          <span>{p.desc}</span>
+                        </span>
                       </button>
                     );
                   })}
@@ -1758,22 +1672,15 @@ export default function Journal({
               </section>
 
               {/* Seneca Questions */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <HelpCircle size={20} className="text-text-secondary" /> Seneca's Evening Field Notes
-                </h3>
-                <p className="text-sm text-text-secondary mb-4">
+              <section>
+                <PartHead>Seneca's Evening Field Notes</PartHead>
+                <p className="hb-lede">
                   Record what you noticed today: your reactions, judgments, choices, and moments of composure.
                 </p>
                 
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-caution/30 bg-caution/5 p-4 sm:p-5">
-                    <h4 className="text-sm font-semibold text-caution flex items-center gap-2 mb-3">
-                      <span>✏️</span> Daily Self-Audit
-                    </h4>
-                    <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-1.5">What caught my attention about myself today?</label>
+                        <label className="hb-question-label">What caught my attention about myself today?</label>
                         <AutoExpandingTextarea
                           value={senecaQ1}
                           onValueChange={(val) => {
@@ -1786,7 +1693,7 @@ export default function Journal({
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-1.5">What impulse or distraction did I successfully resist?</label>
+                        <label className="hb-question-label">What impulse or distraction did I successfully resist?</label>
                         <AutoExpandingTextarea
                           value={senecaQ2}
                           onValueChange={(val) => {
@@ -1799,7 +1706,7 @@ export default function Journal({
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-1.5">Where did I stumble today, and what will I try differently next time?</label>
+                        <label className="hb-question-label">Where did I stumble today, and what will I try differently next time?</label>
                         <AutoExpandingTextarea
                           value={senecaQ3}
                           onValueChange={(val) => {
@@ -1811,32 +1718,25 @@ export default function Journal({
                           disabled={isLoading || isSaving}
                         />
                       </div>
-                    </div>
-                  </div>
                 </div>
               </section>
 
               {/* Spheres of Choice evening review box */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Scale size={20} className="text-text-secondary" />
-                  Spheres of Choice (Dichotomy)
-                </h3>
-                <p className="text-sm text-text-secondary mb-4">
+              <section>
+                <PartHead>Spheres of Choice (Dichotomy)</PartHead>
+                <p className="hb-lede">
                   Review the concerns you sorted today. Actionable items are Up to Me; external factors are Not Up to Me.
                 </p>
                 
                 <div className="space-y-6">
                   {/* Part 1: Resolve Actionable Concerns */}
                   {activeUpToMe.length > 0 && (
-                    <div className="rounded-lg border border-success/30 bg-success/5 p-4 sm:p-5">
-                      <h4 className="text-sm font-semibold text-success flex items-center gap-2 mb-2">
-                        <span>✓</span> Resolve Actionable Concerns
-                      </h4>
-                      <p className="text-xs text-text-secondary mb-3">
+                    <div>
+                      <h4 className="hb-sub">Resolve Actionable Concerns</h4>
+                      <p className="hb-meta mb-3">
                         Select the ones you resolved successfully today:
                       </p>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="hb-chips">
                         {activeUpToMe.map(w => {
                           const isSelected = !!w.isResolved;
                           return (
@@ -1844,15 +1744,10 @@ export default function Journal({
                               key={w.id}
                               type="button"
                               onClick={() => handleToggleConcernResolved(w.id)}
-                              className={cn(
-                                "text-xs rounded px-2.5 py-1 text-left border transition-all duration-200 flex items-center gap-1.5",
-                                isSelected
-                                  ? "border-success bg-success/15 text-success font-medium"
-                                  : "text-text-primary bg-background-secondary border-tertiary hover:border-success"
-                              )}
+                              className="hb-chip"
+                              aria-pressed={isSelected}
                             >
-                              <span>{isSelected ? '✓' : '○'}</span>
-                              <span>"{w.text}"</span>
+                              <span>{w.text}</span>
                             </button>
                           );
                         })}
@@ -1862,14 +1757,12 @@ export default function Journal({
 
                   {/* Part 2: Reframe today's Externals */}
                   {todaysNotUpToMe.length > 0 && (
-                    <div className="rounded-lg border border-energy/30 bg-energy/5 p-4 sm:p-5">
-                      <h4 className="text-sm font-semibold text-energy flex items-center gap-2 mb-2">
-                        <span>☁</span> Reframe today's Externals
-                      </h4>
-                      <p className="text-xs text-text-secondary mb-3">
+                    <div>
+                      <h4 className="hb-sub">Reframe today's Externals</h4>
+                      <p className="hb-meta mb-3">
                         Today you recognized these factors as out of your control. Select one or more to construct your Amor Fati reframe:
                       </p>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="hb-chips">
                         {todaysNotUpToMe.map(w => {
                           const isSelected = selectedReframeIds.includes(w.id);
                           return (
@@ -1877,15 +1770,10 @@ export default function Journal({
                               key={w.id}
                               type="button"
                               onClick={() => handleToggleReframeWorry(w.id)}
-                              className={cn(
-                                "text-xs rounded px-2.5 py-1 text-left border transition-all duration-200 flex items-center gap-1.5",
-                                isSelected
-                                  ? "border-energy bg-energy/15 text-energy font-medium"
-                                  : "text-text-primary bg-background-secondary border-tertiary hover:border-energy"
-                              )}
+                              className="hb-chip"
+                              aria-pressed={isSelected}
                             >
-                              <span>{isSelected ? '✓' : '○'}</span>
-                              <span>"{w.text}"</span>
+                              <span>{w.text}</span>
                             </button>
                           );
                         })}
@@ -1910,25 +1798,20 @@ export default function Journal({
               />
 
               {/* Cultivating Virtue Card */}
-              <section className="border-t border-secondary pt-6">
-                <h3 className="font-display text-xl text-text-primary mb-3 flex items-center gap-2">
-                  <Shield size={20} className="text-text-secondary" />
-                  Cultivating Virtue
-                </h3>
-                <p className="text-sm text-text-secondary mb-4">
+              <section>
+                <PartHead>Cultivating Virtue</PartHead>
+                <p className="hb-lede">
                   Ground your actions in the core Stoic virtues. Use today's challenges as the definitive testing ground for your character.
                 </p>
                 
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-success/30 bg-success/5 p-4 sm:p-5">
-                    <h4 className="text-sm font-semibold text-success flex items-center gap-2 mb-2">
-                      <span>🛡</span> Four Cardinal Virtues
-                    </h4>
-                    <p className="text-xs text-text-secondary mb-3">
+                  <div>
+                    <h4 className="hb-sub">Four Cardinal Virtues</h4>
+                    <p className="hb-meta mb-3">
                       Which virtue did today's events need the most?
                     </p>
                     
-                    <div className="flex flex-wrap gap-2">
+                    <div className="hb-chips">
                       {CARDINAL_VIRTUES.map((v) => {
                         const isSelected = selectedVirtue === v.name;
                         const VirtueIcon = v.Icon;
@@ -1943,15 +1826,10 @@ export default function Journal({
                               triggerHaptic('light');
                             }}
                             title={v.desc}
-                            className={cn(
-                              "text-xs rounded px-2.5 py-1 text-left border transition-all duration-200 flex items-center gap-1.5",
-                              isSelected
-                                ? "border-success bg-success/15 text-success font-medium"
-                                : "text-text-primary bg-background-secondary border-tertiary hover:border-success"
-                            )}
+                            className="hb-chip"
+                            aria-pressed={isSelected}
                           >
-                            <span>{isSelected ? '✓' : '○'}</span>
-                            <VirtueIcon size={12} strokeWidth={isSelected ? 2.5 : 2} />
+                            <VirtueIcon size={15} aria-hidden="true" />
                             <span>{v.name}</span>
                           </button>
                         );
@@ -1959,7 +1837,7 @@ export default function Journal({
                     </div>
                     
                     {selectedVirtue && (
-                      <div className="mt-3 text-xs text-text-secondary italic border-l-2 border-success pl-3 pt-0.5 pb-0.5 animate-in fade-in duration-200">
+                      <div className="hb-meta mt-3">
                         {selectedVirtue === 'Wisdom' && 'Wisdom (Sophia): The ability to navigate complex situations in a logical, informed, and calm manner. Understanding what is good, bad, or indifferent.'}
                         {selectedVirtue === 'Courage' && 'Courage (Andreia): Standing firm and acting rightly in the face of fear, adversity, pain, or difficulty.'}
                         {selectedVirtue === 'Justice' && 'Justice (Dikaiosyne): Treating others with fairness, benevolence, and public duty. Stoics believe we are made for the collective good of the community.'}
@@ -1997,13 +1875,11 @@ export default function Journal({
       )}
 
       {error && (
-        <div className="mt-6 rounded-lg bg-caution/10 border border-caution/40 p-4 text-caution" role="alert">
-          ⚠️ {error}
-        </div>
+        <div className="mt-6"><Notice><p>{error}</p></Notice></div>
       )}
 
       {/* Unified Stepper Footer */}
-      <footer className="border-t border-tertiary pt-6 mt-6 flex flex-col gap-4">
+      <footer className="border-t border-secondary pt-6 mt-10 flex flex-col gap-4">
         {/* Navigation row: Back (left) and Next (right) */}
         <div className="flex items-center justify-between w-full">
           <div>
@@ -2036,21 +1912,14 @@ export default function Journal({
                 Next →
               </Button>
             ) : (
-              <button
+              <Button
+                variant={isSaved && !hasChanges ? 'secondary' : 'primary'}
                 onClick={() => void handleSave()}
                 disabled={(!hasChanges && isSaved) || isLoading || isSaving}
                 type="button"
-                className={cn(
-                  "rounded-lg px-4 py-2.5 text-sm font-semibold tracking-wide border shadow-sm transition-all duration-250 flex items-center justify-center gap-1.5",
-                  isSaving
-                    ? "bg-accent/20 border-accent/10 text-accent opacity-60 cursor-not-allowed"
-                    : isSaved && !hasChanges
-                      ? "bg-background-tertiary border-tertiary text-text-secondary cursor-default shadow-none"
-                      : "bg-accent hover:bg-accent-hover text-background-primary border-accent hover:shadow-md"
-                )}
               >
                 {isSaving ? 'Saving...' : isSaved && !hasChanges ? '✓ Saved' : 'Complete Reflection'}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -2059,8 +1928,8 @@ export default function Journal({
       {/* Unsaved changes indicator */}
       {!isSaved && hasChanges && !isSaving && (
         <div className="text-center mt-4">
-          <span className="text-xs font-medium text-accent" role="status">
-            ● Unsaved changes in active reflection
+          <span className="hb-meta" role="status">
+            Unsaved changes in active reflection
           </span>
         </div>
       )}

@@ -1,15 +1,11 @@
 import { useState, useMemo } from 'react';
 import { ReflectionRecord } from '../services/NotionService';
-import { cn } from '../lib/cn';
 import InsightPeriodFilter from './InsightPeriodFilter';
 import { getInsightPeriodRange } from '../utils/insightPeriod';
 import { useInsightPeriod } from '../lib/useInsightPeriod';
-import { passageByTitle } from '../data/passages';
-import {
-  Heart,
-  Info,
-  Calendar
-} from 'lucide-react';
+import { longDate } from '../utils/date';
+import { PartHead } from './Handbook';
+import { Empty, Epigraph, Figure, Loading, Page, SampleButton, SampleNote, Share } from './Pages';
 
 interface AmorFatiDashboardProps {
   reflections: ReflectionRecord[];
@@ -19,42 +15,36 @@ interface AmorFatiDashboardProps {
   onClose: () => void;
 }
 
-// The line under the advice is one of the checked readings (data/passages.ts).
-const line = (title: string) => {
-  const p = passageByTitle(title);
-  return { quote: p.text, author: p.author };
-};
-
-const TAG_INFO: Record<string, { label: string; desc: string; advice: string; quote: string; author: string }> = {
+const TAG_INFO: Record<string, { label: string; desc: string; advice: string; /** Title of the reading under the advice (data/passages.ts). */ reading: string }> = {
   Situation: {
     label: 'Situation / Events',
     desc: 'External crises, accidents, unexpected disruptions, or physical obstacles.',
     advice: 'Practice the Reserve Clause (Hypothesis). Accept that you planned to succeed, but fate intervened. Reframe the setback as the raw material for a new path.',
-    ...line('Of obstacles'),
+    reading: 'Of obstacles',
   },
   Outcome: {
     label: 'Outcome / Results',
     desc: 'Failures, rejections, losses, or results not matching your desires.',
     advice: 'Focus on the Internal Goal. Your duty was to play the hand as well as possible. The actual outcome is Not Up to You. Embrace the reality of the score.',
-    ...line('Of wishing'),
+    reading: 'Of wishing',
   },
   People: {
     label: 'People / Frictions',
     desc: 'Difficult conversations, rude remarks, toxic colleagues, or conflicts.',
     advice: 'Practice Marcus Aurelius\'s Morning Precept. Remind yourself that people act out of ignorance of what is good. Do not be angry or hate them; they are partners in nature.',
-    ...line('Of the morning’s crowd'),
+    reading: 'Of the morning’s crowd',
   },
   Time: {
     label: 'Time / Delays',
     desc: 'Delays, wasted time, rush hours, waiting lines, or schedule conflicts.',
     advice: 'Practice Active Patience. Reframe waiting time as voluntary meditation or space to practice mindfulness. Nothing is a waste of time unless you allow it to sour your temper.',
-    ...line('Of single days'),
+    reading: 'Of single days',
   },
   Limitation: {
     label: 'Limitation / Constraints',
     desc: 'Lack of resources, energy, illness, physical injury, or systemic constraints.',
     advice: 'Practice Resource Re-framing. Ask yourself: "What strengths can this constraint help me develop?" (e.g. sickness develops endurance, constraints develop creativity).',
-    ...line('Of hindrances'),
+    reading: 'Of hindrances',
   }
 };
 
@@ -184,261 +174,86 @@ export default function AmorFatiDashboard({ reflections, loading, today, cycleSt
   // Dominant Tag advice mapping
   const dominantTagInfo = activeStats.dominantTag ? TAG_INFO[activeStats.dominantTag] : null;
 
-  // Legacy rating/notes removed for simplicity
-
   return (
-    <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between border-b border-tertiary pb-6">
-        <div>
-          <h2 className="font-display text-2xl text-text-primary flex items-center gap-2">
-            <Heart size={24} className="text-caution fill-caution/20 animate-pulse" />
-            Amor Fati
-          </h2>
-          <p className="text-sm text-text-secondary mt-1">Accepting and embracing external obstacles as raw materials</p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-2 text-text-secondary hover:bg-background-tertiary transition-colors"
-          title="Close Amor Fati"
-        >
-          ✕
-        </button>
-      </div>
-
+    <Page
+      title="Amor Fati"
+      sub="What stood in the way, and what you made of it."
+      onClose={onClose}
+      closeTitle="Close Amor Fati"
+    >
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary text-sm text-text-secondary">
-          Loading your full history…
-        </div>
+        <Loading />
       ) : (
         <>
-      {/* Intro Quote */}
-      <blockquote className="rounded-lg bg-background-secondary p-5 border border-tertiary italic text-sm text-text-secondary mb-8 leading-relaxed">
-        "My formula for greatness in a human being is amor fati: that one wants nothing to be different, not forward, not backward, not in all eternity. Not merely bear what is necessary, still less conceal it... but love it."
-        <cite className="block text-right not-italic text-xs font-semibold mt-2 text-text-primary">— Friedrich Nietzsche, Ecce Homo</cite>
-      </blockquote>
+          <Epigraph title="Of the thread" />
 
-      {/* Controls & Demo Toggle */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
-        {/* Insight Period Selection */}
-        <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} />
-
-        {/* Demo Mode Toggle */}
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <label htmlFor="demo-toggle" className="text-xs text-text-secondary font-medium">Demo Mode</label>
-          <button
-            id="demo-toggle"
-            onClick={() => setDemoMode(!demoMode)}
-            className={cn(
-              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-              demoMode ? "bg-accent" : "bg-background-tertiary border-tertiary"
-            )}
-            role="switch"
-            aria-checked={demoMode}
-          >
-            <span
-              className={cn(
-                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-text-primary shadow ring-0 transition duration-200 ease-in-out",
-                demoMode ? "translate-x-5 bg-background-primary" : "translate-x-0"
-              )}
-            />
-          </button>
-        </div>
-      </div>
-
-      {!hasData ? (
-        /* Empty State */
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary">
-          <div className="h-16 w-16 rounded-full bg-accent/5 flex items-center justify-center text-accent mb-4 border border-accent/20">
-            <Heart size={32} className="text-caution" />
+          <div className="hb-controls mt-8">
+            <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} />
+            <SampleNote on={demoMode} onLeave={() => setDemoMode(false)} />
           </div>
-          <h3 className="font-display text-xl text-text-primary mb-2">No Obstacles Reframed</h3>
-          <p className="text-sm text-text-secondary max-w-sm mb-6 leading-relaxed">
-            Record what feels forced or heavy and reframe it under <strong className="text-text-primary">Amor Fati</strong> during your Daily Reflections to populate this dashboard.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => setDemoMode(true)}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-background-primary hover:bg-accent-hover transition-colors"
+
+          {!hasData ? (
+            <Empty
+              title="No Obstacles Reframed"
+              actions={<SampleButton onClick={() => setDemoMode(true)}>See Demo Analytics</SampleButton>}
             >
-              See Demo Analytics
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* Full Dashboard */
-        <div className="space-y-6">
-          {/* Summary Metric Row */}
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-            {/* Reframe Rate */}
-            <div className="rounded-xl border border-tertiary bg-background-secondary p-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-text-secondary block">Adoption Quotient</span>
-                <h4 className="font-display text-lg text-text-primary mt-1 flex items-center gap-2">
-                  💫 Amor Fati Rate
-                </h4>
-              </div>
+              Name what feels forced or heavy under <strong>Amor Fati</strong> on the daily page, and it
+              gathers here.
+            </Empty>
+          ) : (
+            <>
+              <section className="hb-part">
+                <PartHead numeral="I">Met, not fought</PartHead>
+                <Figure value={`${activeStats.reframeRate}%`}>
+                  You named an obstacle in <strong>{activeStats.reframedLogs}</strong> out of
+                  your <strong>{activeStats.totalLogs}</strong> logged days.
+                </Figure>
+              </section>
 
-              <div className="my-4 flex items-center gap-4">
-                <div className="text-4xl font-display font-bold text-accent">
-                  {activeStats.reframeRate}%
-                </div>
-                <div className="text-xs text-text-secondary leading-relaxed">
-                  You actively reframed challenges in <strong className="text-text-primary">{activeStats.reframedLogs}</strong> out of your <strong className="text-text-primary">{activeStats.totalLogs}</strong> daily reflection logs.
-                </div>
-              </div>
-
-              <div className="text-[10px] text-text-secondary/60 flex items-center gap-1.5 border-t border-tertiary/60 pt-2">
-                <Info size={12} />
-                Measures how consistently you practice reframing setbacks.
-              </div>
-            </div>
-
-            {/* Dominant Obstacle Card */}
-            <div className="rounded-xl border border-tertiary bg-background-secondary p-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-text-secondary block">Dominant tag</span>
-                <h4 className="font-display text-lg text-text-primary mt-1 flex items-center gap-2">
-                  🏔️ Main Friction Type
-                </h4>
-              </div>
-
-              <div className="my-4">
-                {dominantTagInfo ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-text-primary underline decoration-accent/40 decoration-2">
-                      {dominantTagInfo.label}
-                    </span>
-                    <span className="text-[10px] text-text-secondary leading-tight opacity-80 block max-w-[140px] truncate">
-                      {dominantTagInfo.desc}
-                    </span>
+              <section className="hb-part">
+                <PartHead numeral="II">What kind they were</PartHead>
+                {chartData.map((t) => (
+                  <Share
+                    key={t.tag}
+                    label={TAG_INFO[t.tag]?.label || t.tag}
+                    value={`${t.percentage}% (${t.count})`}
+                    percentage={t.percentage}
+                    lead={t.tag === activeStats.dominantTag}
+                  />
+                ))}
+                {dominantTagInfo && (
+                  <div className="mt-6">
+                    <h4 className="hb-week-title">{dominantTagInfo.label}</h4>
+                    <p className="hb-lede mt-1">{dominantTagInfo.desc}</p>
+                    <p className="leading-relaxed text-text-primary">{dominantTagInfo.advice}</p>
+                    <Epigraph title={dominantTagInfo.reading} aside />
                   </div>
-                ) : (
-                  <p className="text-sm text-text-secondary">No tags recorded.</p>
                 )}
-              </div>
+              </section>
 
-              <div className="text-[10px] text-text-secondary/60 flex items-center gap-1.5 border-t border-tertiary/60 pt-2">
-                <Info size={12} />
-                Highlights the typical category of your challenges.
-              </div>
-            </div>
-          </div>
-
-          {/* Stoic tag Advice Callout */}
-          {dominantTagInfo && (
-            <div className="rounded-xl border border-accent/30 bg-accent-soft p-5 sm:p-6 shadow-sm">
-              <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/80 block">Challenge type focus</span>
-              <h3 className="font-display text-xl text-text-primary mt-0.5 mb-2">
-                Reframing: {dominantTagInfo.label}
-              </h3>
-              <p className="text-sm text-text-secondary leading-relaxed">
-                {dominantTagInfo.advice}
-              </p>
-              
-              <div className="rounded border border-tertiary bg-background-primary/40 p-3 italic text-xs text-text-secondary mt-3">
-                “{dominantTagInfo.quote}”
-                <cite className="block text-right not-italic text-[10px] font-semibold mt-1">— {dominantTagInfo.author}</cite>
-              </div>
-            </div>
+              {activeStats.pastObstacles.length > 0 && (
+                <section className="hb-part">
+                  <PartHead numeral="III">Seen from here</PartHead>
+                  <p className="hb-lede">
+                    Each of these was heavy on its day. How much of you does it still own?
+                  </p>
+                  <ol className="hb-rows">
+                    {activeStats.pastObstacles.map((w) => (
+                      <li key={w.quoteId}>
+                        <p className="hb-meta">
+                          {longDate(w.date)}
+                          {w.acceptanceTags && w.acceptanceTags.length > 0 && ` · ${w.acceptanceTags.join(', ')}`}
+                        </p>
+                        <p className="hb-week-title">{w.fateInput}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+            </>
           )}
-
-          {/* Retrospective Timeline ("Trivialized Obstacles") */}
-          <div className="rounded-xl border border-tertiary bg-background-secondary p-5 sm:p-6">
-            <h3 className="font-display text-lg text-text-primary mb-1">
-              ⌛ Trivialized Obstacles
-            </h3>
-            <p className="text-xs text-text-secondary mb-6 leading-relaxed">
-              "30 days ago, you thought this was a major obstacle." Looking back at past "catastrophes" is one of the best teachers of Amor Fati. Review how your perspective has shifted:
-            </p>
-
-            <div className="space-y-6">
-              {activeStats.pastObstacles.map((w, idx) => {
-                return (
-                  <div key={idx} className="border-b border-tertiary/60 pb-5 last:border-b-0 last:pb-0 space-y-3">
-                    <div className="flex justify-between items-start gap-2">
-                      <span className="text-xs font-mono font-semibold text-accent uppercase flex items-center gap-1.5">
-                        <Calendar size={12} />
-                        {w.date || `Day ${w.quoteId}`}
-                      </span>
-                      <div className="flex gap-1">
-                        {w.acceptanceTags?.map(t => (
-                          <span key={t} className="text-[9px] uppercase font-mono tracking-wide px-1.5 py-0.5 rounded bg-background-tertiary border border-tertiary opacity-70">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-text-primary bg-background-tertiary p-3 border border-tertiary rounded-lg leading-relaxed italic">
-                      "{w.fateInput}"
-                    </p>
-
-                    {/* Retrospective Insight Note */}
-                    <div className="space-y-2.5">
-                      <div className="rounded border border-tertiary/30 bg-background-primary/20 p-3 text-xs text-text-secondary/70 italic leading-relaxed">
-                        Insight: Notice how this situation has likely faded in importance over time. Observe how it taught you patience, acceptance, or wisdom. (No action required).
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* tag Distribution */}
-          <div className="rounded-xl border border-tertiary bg-background-secondary p-5 sm:p-6">
-            <h3 className="font-display text-lg text-text-primary mb-1">
-              📊 Friction tag Distribution
-            </h3>
-            <p className="text-xs text-text-secondary mb-6">
-              Percentage of reframed reflections that were tagged with each challenge type
-            </p>
-
-            <div className="space-y-4">
-              {chartData.map((tagObj) => {
-                const isDominant = tagObj.tag === activeStats.dominantTag;
-                return (
-                  <div key={tagObj.tag} className="space-y-1.5">
-                    <div className="flex justify-between items-end text-xs">
-                      <span className={cn("font-medium", isDominant ? "text-accent font-semibold" : "text-text-primary")}>
-                        {TAG_INFO[tagObj.tag]?.label || tagObj.tag}
-                      </span>
-                      <span className="font-mono text-text-secondary">
-                        {tagObj.percentage}% ({tagObj.count})
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-3 overflow-hidden rounded-full bg-background-tertiary border border-tertiary">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-700 ease-out",
-                            // Tailwind opacity modifiers (bg-accent/NN) silently
-                            // render fully transparent in this app — every colour
-                            // token is a plain var(--color-*) hex string, which
-                            // Tailwind 3's opacity mechanism can't blend without
-                            // the <alpha-value> RGB-channel pattern (a separate,
-                            // app-wide issue beyond this fix's scope). Use a solid
-                            // token instead: border-primary is deliberately the
-                            // strongest/most visible border tone in every preset,
-                            // so it reads clearly against background-tertiary
-                            // without depending on opacity at all.
-                            isDominant ? "bg-accent shadow-[0_0_8px_var(--color-accent-soft)]" : "bg-border-primary"
-                          )}
-                          style={{ width: `${tagObj.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

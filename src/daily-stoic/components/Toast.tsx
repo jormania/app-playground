@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, AlertCircle, X, Info } from 'lucide-react';
-import { cn } from '../lib/cn';
+import { X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -44,44 +43,19 @@ export function ToastContainer() {
   }, [removeToast]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none p-4">
+    <div className="fixed bottom-0 right-0 z-[9999] flex flex-col gap-2 max-w-md w-full pointer-events-none p-4 safe-bottom">
       {toasts.map((toast) => {
-        const Icon = toast.type === 'success' 
-          ? CheckCircle2 
-          : toast.type === 'error' 
-          ? AlertCircle 
-          : toast.type === 'warning' 
-          ? AlertCircle 
-          : Info;
-
+        const bad = toast.type === 'error' || toast.type === 'warning';
         return (
           <div
             key={toast.id}
-            className={cn(
-              "flex items-start gap-3 rounded-lg border p-4 shadow-lg pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-bottom-2",
-              toast.type === 'success' && "bg-background-secondary border-success/30 text-text-primary",
-              toast.type === 'error' && "bg-background-secondary border-energy/30 text-text-primary",
-              toast.type === 'warning' && "bg-background-secondary border-caution/30 text-text-primary",
-              toast.type === 'info' && "bg-background-secondary border-tertiary text-text-primary"
-            )}
-            role="alert"
+            className="hb-toast pointer-events-auto animate-in fade-in slide-in-from-bottom-2"
+            data-tone={bad ? 'bad' : toast.type === 'success' ? 'good' : undefined}
+            role={bad ? 'alert' : 'status'}
           >
-            <Icon 
-              className={cn(
-                "h-5 w-5 shrink-0 mt-0.5",
-                toast.type === 'success' && "text-success",
-                toast.type === 'error' && "text-energy",
-                toast.type === 'warning' && "text-caution",
-                toast.type === 'info' && "text-accent"
-              )}
-            />
-            <div className="flex-1 text-sm leading-relaxed">{toast.message}</div>
-            <button
-              onClick={() => removeToast(toast.id)}
-              className="text-text-secondary hover:text-text-primary p-0.5 rounded-full hover:bg-background-tertiary transition-colors shrink-0"
-              aria-label="Close notification"
-            >
-              <X size={14} />
+            <p>{toast.message}</p>
+            <button type="button" className="hb-icon" onClick={() => removeToast(toast.id)} aria-label="Close notification">
+              <X size={16} />
             </button>
           </div>
         );

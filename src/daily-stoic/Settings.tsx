@@ -1,5 +1,4 @@
 import { useState, useReducer } from 'react';
-import { Compass } from 'lucide-react';
 import { Button, Field, SegmentedControl, SettingsToggle } from '../ds';
 import { JOURNAL_MODE_KEY, useJournalMode } from './lib/useJournalMode';
 import { probeConnection, fetchDatabaseProperties, validateSchema, fetchRecentReflections, upgradeDatabaseSchema } from './services/NotionService';
@@ -14,7 +13,8 @@ import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal';
 import { useTheme } from './lib/themeContext';
 import type { ThemePref } from './lib/theme';
 import { triggerHaptic } from '../shared/haptics';
-import { cn } from './lib/cn';
+import { PartHead } from './components/Handbook';
+import { Notice, Page } from './components/Pages';
 import { showToast } from './components/Toast';
 
 const THEME_OPTIONS = [
@@ -264,19 +264,10 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   });
 
   return (
-    <div className="mx-auto max-w-lg pb-20 px-4">
-      <div className="flex items-center justify-between mb-6 pb-3 border-b border-tertiary">
-        <h2 className="font-display text-xl sm:text-2xl text-text-primary" onClick={triggerDiagnosticsReveal} style={{ cursor: 'pointer' }}>
-          Settings
-        </h2>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          ✕ Close
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-5">
-        <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary">Profile & Perspective</h3>
+    <Page title="Settings" onClose={onClose} closeTitle="Close Settings" onTitleClick={triggerDiagnosticsReveal}>
+      <div>
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>Your years</PartHead>
           <Field
             label="Birth Date"
             type="date"
@@ -289,9 +280,9 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           />
         </section>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary">Notion Sync Settings</h3>
-          <p className="text-sm text-text-secondary leading-relaxed">
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>Notion</PartHead>
+          <p className="hb-meta">
             Configure your Bring-Your-Own-Key Notion connection. Your credentials are saved locally.
           </p>
 
@@ -328,43 +319,32 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           </div>
 
           {status === 'error' && (
-            <div className="rounded-lg bg-background-secondary border border-caution/40 p-4 flex items-start gap-3 text-caution text-sm" role="alert">
-              <span>⚠️</span>
-              <div>
+            <Notice>
                 {errors.map((err, idx) => (
                   <p key={idx}>{err}</p>
                 ))}
-              </div>
-            </div>
+              </Notice>
           )}
 
           {status === 'connected' && successMsg && (
-            <div className="rounded-lg bg-background-secondary border border-success/40 p-4 flex items-start gap-3 text-success text-sm" role="status">
-              <span>✓</span>
-              <p>{successMsg}</p>
-            </div>
+            <Notice tone="good"><p>{successMsg}</p></Notice>
           )}
 
           {status === 'connected' && !successMsg && (
-            <div className="rounded-lg bg-background-secondary border border-success/40 p-4 flex items-start gap-3 text-success text-sm" role="status">
-              <span>✓</span>
-              <p>Connected. Reflections are syncing to Notion.</p>
-            </div>
+            <Notice tone="good"><p>Connected. Reflections are syncing to Notion.</p></Notice>
           )}
         </section>
 
         {!isLite && (
-        <section className="flex flex-col gap-4 rounded-lg border border-accent/30 bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary flex items-center gap-2">
-            <Compass size={18} className="text-accent" /> The Socratic Mentor
-          </h3>
-          <p className="text-sm text-text-secondary leading-relaxed">
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>The Socratic Mentor</PartHead>
+          <p className="hb-meta">
             An optional AI guide who reads your practice — the frictions you foresee, the promises you
             keep or break, the passions you admit — and drives it forward: a Stoic challenge each
-            morning, a reckoning each night. It is <strong className="text-text-primary">Socratic</strong> —
+            morning, a reckoning each night. It is <strong>Socratic</strong> —
             it asks the question you can’t dodge and never merely echoes you.
           </p>
-          <p className="text-xs text-text-secondary leading-relaxed">
+          <p className="hb-meta">
             Bring your own Anthropic API key. It’s stored only on this device and calls Anthropic
             directly from your browser — nothing passes through our servers, and no reply is ever saved.
           </p>
@@ -385,16 +365,10 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           </div>
 
           {mentorStatus === 'error' && (
-            <div className="rounded-lg bg-background-secondary border border-caution/40 p-4 flex items-start gap-3 text-caution text-sm" role="alert">
-              <span>⚠️</span>
-              <p>{mentorMsg}</p>
-            </div>
+            <Notice><p>{mentorMsg}</p></Notice>
           )}
           {mentorStatus === 'ok' && (
-            <div className="rounded-lg bg-background-secondary border border-success/40 p-4 flex items-start gap-3 text-success text-sm" role="status">
-              <span>✓</span>
-              <p>{mentorMsg}</p>
-            </div>
+            <Notice tone="good"><p>{mentorMsg}</p></Notice>
           )}
 
           <SettingsToggle
@@ -406,8 +380,8 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
         </section>
         )}
 
-        <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary">Appearance</h3>
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>Appearance</PartHead>
           <SegmentedControl
             options={THEME_OPTIONS}
             value={theme}
@@ -416,17 +390,17 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
               triggerHaptic('light');
             }}
           />
-          <p className="text-sm text-text-secondary leading-relaxed">
-            <strong className="text-text-primary">System</strong> follows your device, and keeps
+          <p className="hb-meta">
+            <strong>System</strong> follows your device, and keeps
             following it when it changes.
           </p>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary">User Experience</h3>
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>The practice</PartHead>
           <SettingsToggle
             label="Lite Practice"
-            hint="One screen instead of the four-step journey: Memento Mori, the day's maxim, Amor Fati, a reflection and a mood. Nothing is deleted — switch back any time and every entry is where you left it."
+            hint="One page instead of the four-step journey: the reading, the exercise, Memento Mori, a reflection and a mood. Nothing is deleted. Switch back any time and every entry is where you left it."
             checked={localStorage.getItem(JOURNAL_MODE_KEY) === 'lite'}
             onChange={(e) => {
               const checked = e.target.checked;
@@ -440,7 +414,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           />
           <SettingsToggle
             label="Show Gentle Concept Guides"
-            hint="Display twisties with concept details beside reflection forms."
+            hint="Short notes on each idea, folded under the forms."
             checked={localStorage.getItem('daily-stoic:show-guides') !== 'false'}
             onChange={(e) => {
               const checked = e.target.checked;
@@ -452,8 +426,8 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           />
         </section>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-tertiary bg-background-secondary p-4 sm:p-6">
-          <h3 className="font-display text-lg text-text-primary">Habit Reminders</h3>
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>Habit Reminders</PartHead>
           <SettingsToggle
             label={isLite ? 'Evening Nudge' : 'Morning & Evening Nudges'}
             hint={
@@ -466,61 +440,50 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           />
 
           {reminderEnabled && (
-            <div className="flex flex-col gap-4 mt-2 pl-3 border-l-2 border-accent">
+            <div className="flex flex-col gap-4">
               {!isLite && (
                 <div>
-                  <label className="block text-sm font-medium text-text-secondary mb-2">Morning Prep Time</label>
+                  <label className="hb-question-label">Morning Prep Time</label>
                   <input
                     type="time"
                     value={morningTime}
                     onChange={handleMorningTimeChange}
-                    className="w-full sm:w-auto rounded-md bg-background-tertiary border border-tertiary px-3 py-2 text-text-primary focus:border-accent outline-none"
+                    className="hb-input" style={{ maxWidth: '10rem' }}
                   />
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
+                <label className="hb-question-label">
                   {isLite ? 'Reminder Time' : 'Evening Review Time'}
                 </label>
                 <input
                   type="time"
                   value={eveningTime}
                   onChange={handleEveningTimeChange}
-                  className="w-full sm:w-auto rounded-md bg-background-tertiary border border-tertiary px-3 py-2 text-text-primary focus:border-accent outline-none"
+                  className="hb-input" style={{ maxWidth: '10rem' }}
                 />
               </div>
             </div>
           )}
         </section>
 
-        <section className="flex flex-col gap-4 rounded-xl border border-caution/30 bg-background-secondary p-4 sm:p-6 shadow-sm hover:shadow-md transition-all duration-300">
-          <h3 className="font-display text-lg text-caution flex items-center gap-2">
-            <span>⚠️</span> Destructive Actions
-          </h3>
-          <p className="text-sm text-text-secondary leading-relaxed">
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>Starting over</PartHead>
+          <p className="hb-meta">
             Cycles already advance automatically every 28 days — nothing is ever deleted by normal
             progress. This button is a separate, manual reset: it wipes your local journal database
             and archives every synced record on your connected Notion workspace (credentials are
             kept), then starts fresh at Cycle 1, Week 1.
           </p>
           <div className="mt-2">
-            <button
-              onClick={handleResetCycle}
-              disabled={isResetting}
-              className={cn(
-                "rounded-lg px-4 py-2.5 text-sm font-semibold tracking-wide border transition-all duration-200",
-                isResetting
-                  ? "bg-caution/20 text-caution border-caution/20 cursor-not-allowed"
-                  : "bg-caution text-background-primary border-caution hover:bg-caution/90 hover:shadow-md active:translate-y-0"
-              )}
-            >
+            <Button variant="outline" onClick={handleResetCycle} disabled={isResetting}>
               {isResetting ? 'Starting Over...' : 'Start Over From Cycle 1'}
-            </button>
+            </Button>
           </div>
         </section>
 
         {isDiagnosticsVisible && diagnostics && (
-          <div className="rounded-lg border border-tertiary p-4 bg-background-secondary text-xs font-mono text-text-secondary overflow-auto" role="dialog">
+          <div className="hb-part text-xs font-mono text-text-secondary overflow-auto" role="dialog">
             <h4 className="font-medium mb-2">Notification Diagnostics</h4>
             <pre className="whitespace-pre-wrap">
               {JSON.stringify(diagnostics, null, 2)}
@@ -529,21 +492,21 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
               <Button variant="ghost" size="sm" onClick={() => setIsDiagnosticsVisible(false)}>
                 Hide Diagnostics
               </Button>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   localStorage.setItem('daily-stoic:simulate-celebration', 'true');
                   showToast('Celebration simulation activated! Go back to the reflections dashboard to see it.', 'info');
                   onClose();
                 }}
-                className="rounded px-2.5 py-1.5 text-xs font-medium border border-tertiary bg-background-tertiary text-text-primary hover:border-accent transition-all duration-200"
               >
-                🧪 Simulate Cycle Completion
-              </button>
+                Simulate Cycle Completion
+              </Button>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

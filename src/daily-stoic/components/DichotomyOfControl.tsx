@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
-import { cn } from '../lib/cn';
-import { Scale, CheckCircle2, CloudFog, AlertCircle, Info, Sparkles } from 'lucide-react';
+import { PartHead } from './Handbook';
+import { Empty, Epigraph, Figure, Loading, Page, SampleButton, SampleNote } from './Pages';
 import InsightPeriodFilter from './InsightPeriodFilter';
 import { getInsightPeriodRange } from '../utils/insightPeriod';
 import { useInsightPeriod } from '../lib/useInsightPeriod';
@@ -161,261 +161,103 @@ export function DichotomyOfControl({ today, cycleStartDate, onClose, worries: pr
   const activeStats = demoMode ? demoStats : stats;
   const hasData = activeStats.total > 0;
 
-  // Philosophical Advice
+  // Which way the page leans, and one thing to do about it.
   const advice = useMemo(() => {
     if (!hasData) return null;
     if (activeStats.notUpToMePercentage > activeStats.upToMePercentage) {
       return {
-        title: "Focus Shift Recommended: External Overload",
-        style: "border-energy/30 bg-energy/5 text-text-primary",
-        text: "You are documenting more concerns that are outside your control than within it. Epictetus warned that focusing on externals breeds anxiety and fault-finding. Remind yourself daily: 'This is not up to me,' and pivot your mental energy back to your own judgments and reactions.",
-        exercise: "The Pivot Practice: For every external concern you record, write down one specific, small action you can control that relates to it."
-      };
-    } else {
-      return {
-        title: "Strong Agency Focus",
-        style: "border-success/30 bg-success/5 text-text-primary",
-        text: "Your mind is correctly aligned towards things Up to You. Stoics call this practicing the Discipline of Assent. You are focusing on your own efforts, schedule, and reactions. Maintain this awareness and make sure you actively resolve your logged concerns.",
-        exercise: "Action Audit: Look at your unresolved 'Up to Me' concerns and schedule 10 minutes today to act on the most straightforward one."
+        title: 'Most of it is not yours to move',
+        text: 'More of what you write down lies outside your control than within it. Epictetus found the start of anxiety and blame there. Say it plainly, “this is not up to me,” and go back to the part that is.',
+        exercise: 'For every external concern you record, write one small act of your own that touches it.',
       };
     }
+    return {
+      title: 'Most of it is yours to act on',
+      text: 'What you write down is mainly your own doing: effort, schedule, reactions. That is the right place to spend a worry, as long as it ends in an act.',
+      exercise: 'Look at the concerns still open under Up to Me and give the simplest one ten minutes today.',
+    };
   }, [activeStats, hasData]);
 
-  // Render a Word Cloud
-  const renderWordCloud = (keywords: { text: string; value: number }[], colorClass: string) => {
-    if (keywords.length === 0) {
-      return (
-        <div className="flex h-32 items-center justify-center text-xs text-text-secondary italic">
-          Not enough logged worries to extract keywords.
-        </div>
-      );
-    }
-
-    const maxVal = Math.max(...keywords.map(k => k.value));
-    
+  const words = (keywords: { text: string; value: number }[]) => {
+    if (keywords.length === 0) return <p className="hb-meta">Not enough written yet to draw words from.</p>;
+    const max = Math.max(...keywords.map((k) => k.value));
     return (
-      <div className="flex flex-wrap gap-2.5 justify-center items-center p-4 bg-background-tertiary rounded-lg border border-tertiary min-h-[140px]">
-        {keywords.map((word, idx) => {
-          // Calculate font size relative to frequency
-          const ratio = maxVal > 0 ? word.value / maxVal : 0.5;
-          const fontSize = 11 + ratio * 12; // 11px to 23px
-          const opacity = 0.5 + ratio * 0.5; // 0.5 to 1.0
-          
-          return (
-            <span
-              key={idx}
-              style={{ fontSize: `${fontSize}px`, opacity }}
-              className={cn("font-medium tracking-tight px-1.5 transition-all duration-300", colorClass)}
-              title={`Frequency: ${word.value}`}
-            >
-              {word.text}
-            </span>
-          );
-        })}
-      </div>
+      <ul className="hb-words">
+        {keywords.map((k) => (
+          <li key={k.text} title={`Written ${k.value} times`} style={{ fontSize: `${1 + (k.value / max) * 0.9}rem` }}>
+            {k.text}
+          </li>
+        ))}
+      </ul>
     );
   };
 
   return (
-    <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between border-b border-tertiary pb-6">
-        <div>
-          <h2 className="font-display text-2xl text-text-primary flex items-center gap-2">
-            <Scale size={24} className="text-text-secondary" />
-            Spheres of Choice
-          </h2>
-          <p className="text-sm text-text-secondary mt-1">Dichotomy of control analytics & mindfulness mapping</p>
-        </div>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 text-text-secondary hover:bg-background-tertiary transition-colors"
-            title="Close Dashboard"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-
+    <Page
+      title="Spheres of Choice"
+      sub="What was up to you, and what never was."
+      onClose={onClose}
+      closeTitle="Close Dashboard"
+    >
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary text-sm text-text-secondary">
-          Loading your full history…
-        </div>
+        <Loading />
       ) : (
         <>
-      {/* Philosophy Intro */}
-      <blockquote className="rounded-lg bg-background-secondary p-5 border border-tertiary italic text-sm text-text-secondary mb-8 leading-relaxed">
-        "Some things are in our control and others not. Things in our control are opinion, pursuit, desire, aversion... Things not in our control are body, property, reputation, command..."
-        <cite className="block text-right not-italic text-xs font-semibold mt-2 text-text-primary">— Epictetus, Enchiridion 1</cite>
-      </blockquote>
+          <Epigraph title="Of what is ours" />
 
-      {/* Controls & Demo Toggle */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
-        {/* Insight Period Selection */}
-        <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} />
-
-        {/* Demo Mode Toggle */}
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <label htmlFor="demo-toggle" className="text-xs text-text-secondary font-medium">Demo Mode</label>
-          <button
-            id="demo-toggle"
-            onClick={() => setDemoMode(!demoMode)}
-            className={cn(
-              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-              demoMode ? "bg-accent" : "bg-background-tertiary border-tertiary"
-            )}
-            role="switch"
-            aria-checked={demoMode}
-          >
-            <span
-              className={cn(
-                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-text-primary shadow ring-0 transition duration-200 ease-in-out",
-                demoMode ? "translate-x-5 bg-background-primary" : "translate-x-0"
-              )}
-            />
-          </button>
-        </div>
-      </div>
-
-      {!hasData ? (
-        /* Empty State */
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-tertiary p-12 text-center bg-background-secondary">
-          <div className="h-16 w-16 rounded-full bg-accent/5 flex items-center justify-center text-accent mb-4 border border-accent/20">
-            <Scale size={32} />
-          </div>
-          <h3 className="font-display text-xl text-text-primary mb-2">No Worries Logged</h3>
-          <p className="text-sm text-text-secondary max-w-sm mb-6 leading-relaxed">
-            Practice the Dichotomy of Control by logging and sorting your worries under the <strong className="text-text-primary">Daily Reflection</strong> tab.
-          </p>
-          <button
-            onClick={() => setDemoMode(true)}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-background-primary hover:bg-accent-hover transition-colors"
-          >
-            See Demo Analytics
-          </button>
-        </div>
-      ) : (
-        /* Full Dashboard */
-        <div className="space-y-6">
-          {/* Ratio & Resolve Rate Summary Row */}
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-            {/* Control Ratio Card */}
-            <div className="rounded-xl border border-tertiary bg-background-secondary p-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-text-secondary block">Control Ratio</span>
-                <h4 className="font-display text-lg text-text-primary mt-1 flex items-center gap-2">
-                  🛡️ Internal vs. External Focus
-                </h4>
-              </div>
-              
-              <div className="my-5 space-y-3">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-success">Up to Me ({activeStats.upToMePercentage}%)</span>
-                  <span className="text-energy">Not Up to Me ({activeStats.notUpToMePercentage}%)</span>
-                </div>
-                
-                {/* Horizontal custom bar */}
-                <div className="h-4 overflow-hidden rounded-full bg-background-tertiary border border-tertiary flex">
-                  <div 
-                    className="h-full bg-success transition-all duration-700 ease-out" 
-                    style={{ width: `${activeStats.upToMePercentage}%` }} 
-                  />
-                  <div 
-                    className="h-full bg-energy transition-all duration-700 ease-out" 
-                    style={{ width: `${activeStats.notUpToMePercentage}%` }} 
-                  />
-                </div>
-              </div>
-
-              <div className="text-[10px] text-text-secondary/60 flex items-center gap-1.5 border-t border-tertiary/60 pt-2">
-                <Info size={12} />
-                Tracks your mental bandwidth allocation.
-              </div>
-            </div>
-
-            {/* Resolve Rate Card */}
-            <div className="rounded-xl border border-tertiary bg-background-secondary p-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-mono tracking-widest font-semibold text-text-secondary block">Action Efficiency</span>
-                <h4 className="font-display text-lg text-text-primary mt-1 flex items-center gap-2">
-                  ✓ Action Resolution Rate
-                </h4>
-              </div>
-
-              <div className="my-5 flex items-center gap-4">
-                <div className="text-4xl font-display font-bold text-accent">
-                  {activeStats.resolutionRate}%
-                </div>
-                <div className="text-xs text-text-secondary leading-relaxed">
-                  You resolved <strong className="text-text-primary">{activeStats.resolvedUpToMe}</strong> of your <strong className="text-text-primary">{activeStats.upToMe.length}</strong> logged actionable concerns.
-                </div>
-              </div>
-
-              <div className="text-[10px] text-text-secondary/60 flex items-center gap-1.5 border-t border-tertiary/60 pt-2">
-                <Info size={12} />
-                Measures execution of things within your control.
-              </div>
-            </div>
+          <div className="hb-controls mt-8">
+            <InsightPeriodFilter value={insightPeriod} onChange={setInsightPeriod} />
+            <SampleNote on={demoMode} onLeave={() => setDemoMode(false)} />
           </div>
 
-          {/* Stoic Advice Callout */}
-          {advice && (
-            <div className={cn("rounded-xl border p-5 sm:p-6 shadow-sm", advice.style)}>
-              <h3 className="font-display text-base font-semibold mb-2 flex items-center gap-2">
-                <AlertCircle size={18} className="shrink-0" />
-                {advice.title}
-              </h3>
-              <p className="text-sm text-text-secondary leading-relaxed">
-                {advice.text}
-              </p>
-              <div className="border-t border-tertiary/60 pt-3 mt-3">
-                <span className="text-xs font-semibold flex items-center gap-1.5 text-accent">
-                  <Sparkles size={12} /> Stoic Action Exercise:
-                </span>
-                <p className="text-xs text-text-primary font-medium mt-1">
-                  {advice.exercise}
-                </p>
-              </div>
-            </div>
+          {!hasData ? (
+            <Empty
+              title="No Worries Logged"
+              actions={<SampleButton onClick={() => setDemoMode(true)}>See Demo Analytics</SampleButton>}
+            >
+              Write a worry down in the morning’s <strong>Prepare</strong> step, sort it, and it is
+              weighed here.
+            </Empty>
+          ) : (
+            <>
+              <section className="hb-part">
+                <PartHead numeral="I">The balance</PartHead>
+                <div className="hb-balance-names">
+                  <span>Up to Me ({activeStats.upToMePercentage}%)</span>
+                  <span className="text-right">Not Up to Me ({activeStats.notUpToMePercentage}%)</span>
+                </div>
+                <div className="hb-balance" aria-hidden="true">
+                  <i style={{ width: `${activeStats.upToMePercentage}%` }} />
+                  <i style={{ width: `${activeStats.notUpToMePercentage}%` }} />
+                </div>
+                {advice && (
+                  <div className="mt-6">
+                    <h4 className="hb-week-title">{advice.title}</h4>
+                    <p className="hb-lede mt-2">{advice.text}</p>
+                    <p className="leading-relaxed text-text-primary"><strong>Today:</strong> {advice.exercise}</p>
+                  </div>
+                )}
+              </section>
+
+              <section className="hb-part">
+                <PartHead numeral="II">Acted on</PartHead>
+                <Figure value={`${activeStats.resolutionRate}%`}>
+                  You resolved <strong>{activeStats.resolvedUpToMe}</strong> of
+                  the <strong>{activeStats.upToMe.length}</strong> concerns that were yours.
+                </Figure>
+              </section>
+
+              <section className="hb-part">
+                <PartHead numeral="III">The words you use</PartHead>
+                <h4 className="hb-sub">For what is up to you</h4>
+                {words(activeStats.upToMeKeywords)}
+                <h4 className="hb-sub mt-6">For what is not</h4>
+                {words(activeStats.notUpToMeKeywords)}
+              </section>
+            </>
           )}
-
-          {/* Word Clouds Section */}
-          <div className="space-y-4">
-            <h3 className="font-display text-lg text-text-primary">
-              ☁ Mind mapping
-            </h3>
-            
-            <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
-              {/* Up to Me Cloud */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-success">
-                  <CheckCircle2 size={16} />
-                  <h4 className="text-sm font-semibold uppercase tracking-wider font-mono">Up to Me (Internals)</h4>
-                </div>
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Common terms representing your choices, reactions, and efforts.
-                </p>
-                {renderWordCloud(activeStats.upToMeKeywords, 'text-success')}
-              </div>
-
-              {/* Not Up to Me Cloud */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-energy">
-                  <CloudFog size={16} />
-                  <h4 className="text-sm font-semibold uppercase tracking-wider font-mono">Not Up to Me (Externals)</h4>
-                </div>
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Common terms representing external circumstances and constraints.
-                </p>
-                {renderWordCloud(activeStats.notUpToMeKeywords, 'text-energy')}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

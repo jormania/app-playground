@@ -1,10 +1,10 @@
-import { Compass, Loader2, RefreshCw, Lock } from 'lucide-react';
+import { Compass, Loader2, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../../ds';
 import { useMentor } from '../lib/useMentor';
 import type { MentorPrompt } from '../lib/mentor';
 import { triggerHaptic } from '../../shared/haptics';
-import { cn } from '../lib/cn';
+import { Notice } from './Pages';
 
 interface MentorPanelProps {
   title: string;
@@ -39,25 +39,18 @@ export default function MentorPanel({
   const reply = mentor.reply;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 sm:p-6 shadow-sm">
-      <header className="flex items-center gap-2">
+    <section className="hb-letter">
+      <h3>
         <Icon size={18} className="text-accent shrink-0" aria-hidden />
-        <h3 className="font-display text-lg text-text-primary">{title}</h3>
-        <span className="ml-auto text-[10px] uppercase font-mono tracking-widest font-semibold text-accent/70 shrink-0">
-          Mentor
-        </span>
-      </header>
-
-      <p className="text-sm text-text-secondary leading-relaxed">{intro}</p>
+        {title}
+      </h3>
+      <p className="hb-lede">{intro}</p>
 
       {!enabled ? (
-        <div className="rounded-lg border border-tertiary bg-background-secondary/60 p-4 flex flex-col gap-3 items-start">
-          <p className="text-sm text-text-secondary leading-relaxed flex items-start gap-2">
-            <Lock size={15} className="text-text-secondary mt-0.5 shrink-0" aria-hidden />
-            <span>
-              The mentor is asleep. Add your own Anthropic API key to wake a Socratic guide who
-              reads your practice and drives it forward — never a witness, always a challenge.
-            </span>
+        <div>
+          <p className="hb-lede">
+            The mentor is asleep. With your own Anthropic API key it reads your practice and asks the
+            question you would rather it didn’t.
           </p>
           <Button variant="secondary" size="sm" onClick={onGoToSettings}>
             Wake the mentor in Settings
@@ -66,15 +59,11 @@ export default function MentorPanel({
       ) : (
         <>
           {reply && (
-            <blockquote className="border-l-2 border-accent/50 pl-4 py-1 font-display text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap">
-              {reply}
-            </blockquote>
+            <blockquote>{reply}</blockquote>
           )}
 
           {mentor.error && (
-            <p role="alert" className="text-sm text-caution">
-              {mentor.error}
-            </p>
+            <div className="mb-4"><Notice><p>{mentor.error}</p></Notice></div>
           )}
 
           <div className="flex flex-wrap items-center gap-3">
@@ -99,13 +88,13 @@ export default function MentorPanel({
                 {mentor.isPending ? 'Thinking…' : reply ? 'Press me further' : cta}
               </Button>
             ) : (
-              <p className={cn('text-xs text-text-secondary italic')}>
+              <p className="hb-meta">
                 {disabledHint || 'Add a little more first, then ask the mentor.'}
               </p>
             )}
             {reply && (
-              <span className="font-mono text-[11px] text-text-secondary">
-                Not saved — spoken for this moment only.
+              <span className="hb-meta">
+                Not saved. It is only said here.
               </span>
             )}
           </div>

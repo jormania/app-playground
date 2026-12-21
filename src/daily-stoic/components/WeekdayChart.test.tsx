@@ -30,8 +30,8 @@ describe('WeekdayChart', () => {
     render(<WeekdayChart stats={stats} />);
 
     expect(screen.getByText('Mon')).toBeTruthy();
-    expect(screen.getByText('3 (60%)')).toBeTruthy();
-    expect(screen.getByText('2 (40%)')).toBeTruthy();
+    expect(screen.getByText('60%')).toBeTruthy();
+    expect(screen.getByText('40%')).toBeTruthy();
     expect(screen.getByText('Which weekdays you log on most (5 total in this period)')).toBeTruthy();
   });
 });
