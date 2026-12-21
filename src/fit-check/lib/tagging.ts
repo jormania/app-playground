@@ -16,7 +16,7 @@
  * parser is the guarantee.
  */
 import { resizePhoto } from '../../shared/photo.ts'
-import { MODEL_HAIKU, noThinking } from '../../shared/anthropic.ts'
+import { MODEL_HAIKU, noThinking, requestAnthropic } from '../../shared/anthropic.ts'
 import {
   CATEGORIES, COLOURS, STYLES, WARMTHS,
   coerceMany, coerceOne, vocabularyForPrompt,
@@ -180,29 +180,19 @@ export async function suggestTags(apiKey: string, photo: Blob): Promise<Suggeste
 
   let res: Response
   try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 300,
-        ...noThinking(MODEL),
-        system: SYSTEM,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
-            { type: 'text', text: 'Tag this garment.' },
-          ],
-        }],
-      }),
-      signal: controller.signal,
-    })
+    res = await requestAnthropic(apiKey, {
+      model: MODEL,
+      max_tokens: 300,
+      ...noThinking(MODEL),
+      system: SYSTEM,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+          { type: 'text', text: 'Tag this garment.' },
+        ],
+      }],
+    }, { signal: controller.signal })
   } catch (e) {
     if ((e as Error).name === 'AbortError') {
       throw new TaggingError('Tagging took too long. Add the tags yourself, or try again.')
