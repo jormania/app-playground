@@ -1,3 +1,5 @@
+import { BackupReminder } from '../shared/BackupReminder';
+import { stoicBackup } from './lib/backup';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import html2canvas from 'html2canvas';
 import { Button } from '../ds';
@@ -54,6 +56,8 @@ const HAPPINESS = passageByTitle('Of happiness');
 // Screens that need the full, unbounded Notion history rather than the
 // ~100-record window (see the effect below that fetches it).
 const FULL_HISTORY_ROUTES = ['/digest', '/stats', '/passions', '/amorfati', '/dichotomy', '/commitments', '/council'];
+
+const backupSource = stoicBackup.source();
 
 export default function App() {
   const [cycleStartDate, setCycleStartDate] = useState(() => localStorage.getItem('daily-stoic:cycle-start-date') || '');
@@ -1091,6 +1095,8 @@ export default function App() {
             onGoToSettings={() => navigate('/settings')}
           />
         )}
+        {/* Only while the journal lives on this device: with Notion connected, it is safe there. */}
+        {(route === '' || route === '/') && <BackupReminder app="daily-stoic" source={backupSource} worth={!token && streak >= 3} what="your entries, commitments and notes" />}
       </main>
 
       {showCelebration && (

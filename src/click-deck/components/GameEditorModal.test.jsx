@@ -36,30 +36,26 @@ describe('GameEditorModal', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('CANCEL asks before discarding unsaved changes, same as [X] and Escape', () => {
+  it('CANCEL asks before discarding unsaved changes, same as [X] and Escape', async () => {
     const onClose = vi.fn()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const game = { id: 'g', title: 'Loom', year: 1990, developer: 'LucasArts', status: 'Backlog', tags: [], journal: '' }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={onClose} />)
     fireEvent.change(screen.getByDisplayValue('Loom'), { target: { value: 'Loom (edited)' } })
     fireEvent.click(screen.getByText('CANCEL'))
-    expect(confirmSpy).toHaveBeenCalled()
+    expect(await screen.findByRole('alertdialog', { name: 'DISCARD_CHANGES?' })).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
   })
 
   it('treats a fetched length as an unsaved change', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [{ id: 1, name: 'Loom', hours: 3.5 }] }) }))
     const onClose = vi.fn()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={onClose} onToast={() => {}} lengthHoursSchemaReady={true} />)
     fireEvent.click(screen.getByText('FETCH HLTB'))
     await waitFor(() => expect(document.querySelector('input[name="lengthHours"]').value).toBe('3.5'))
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(confirmSpy).toHaveBeenCalled()
+    expect(await screen.findByRole('alertdialog', { name: 'DISCARD_CHANGES?' })).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
     vi.unstubAllGlobals()
   })
 

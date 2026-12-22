@@ -1,21 +1,21 @@
+import { ReminderPanel } from '../../../shared/ReminderPanel'
 import { useEffect, useState } from 'react'
 import { Bell, ChevronDown, HardDrive, Languages, Music, Piano, Sparkles, UserRound, type LucideIcon } from 'lucide-react'
 import { Button, Field, SegmentedControl, SettingsToggle } from '../../../ds'
 import { SelectField } from '../../../ds/components/SelectField'
-import { BackupError, exportBackup, lastBackup, markBackedUp, readBackupFile, restoreBackup } from '../backup'
+import { BackupError, lastBackup, readBackupFile, restoreBackup, saveBackup } from '../backup'
 import { usage } from '../usage'
-import { saveFile, type BackupSource } from '../../../shared/backup'
-import { ApiSpend } from '../../../shared/ApiSpend'
+import type { BackupSource } from '../../../shared/backup'
+import { ClaudePanel } from '../../../shared/ClaudePanel'
 import { BackupPanel } from '../../../shared/BackupPanel'
 import { useApp } from '../context'
 import { PIN_LENGTH, type Language, type NoteNames, type ProfileSettings } from '../profiles'
 import { navigate } from '../router'
-import { persistenceState, type Persistence } from '../store'
 import type { OnWrong, ReportDepth, Timing } from '../../engine'
 import { TopBar } from './TopBar'
 import { RELEASE } from '../release'
-import { readAiKey, saveAiKey, testAiKey, type KeyCheck } from '../ai'
-import { disableReminder, enableReminder, readReminder, REMINDER_HOURS, reminderCapability, saveReminder, sendTestReminder, syncReminder } from '../reminder'
+import { useClaudeKey } from '../../../shared/claudeKey'
+import { disableReminder, enableReminder, readReminder, REMINDER_DB, REMINDER_HOURS, REMINDER_TEXT, saveReminder, syncReminder } from '../reminder'
 import type { StringKey } from '../i18n'
 import { loadOutputLevel, saveOutputLevel, withLevel } from '../../probe/outputLevel'
 import { setKeyboardLevel } from '../../probe/audioContext'
@@ -23,23 +23,10 @@ import styles from '../app.module.css'
 import { Avatar } from '../Avatar'
 import { AvatarPicker } from './AvatarPicker'
 
-const KEY_CHECK: Record<KeyCheck, StringKey> = {
-  ok: 'coachTestOk',
-  'bad-key': 'coachTestBadKey',
-  'no-credit': 'coachTestNoCredit',
-  limited: 'coachTestLimited',
-  busy: 'coachTestBusy',
-  offline: 'coachTestOffline',
-  error: 'coachTestError',
-}
-
 // What a group is set to, in the words its own controls use.
 const NOTE_NAMES: Record<NoteNames, StringKey> = { auto: 'noteNamesAuto', letters: 'noteNamesLetters', solfege: 'noteNamesSolfege', both: 'noteNamesBoth' }
 const ON_WRONG: Record<OnWrong, StringKey> = { wait: 'onWrongWait', show: 'onWrongShow', keepGoing: 'onWrongKeepGoing' }
 const TIMING: Record<Timing, StringKey> = { relaxed: 'timingRelaxed', normal: 'timingNormal', strict: 'timingStrict' }
-
-/** A saved key, shown only by its ends: sk-ant-…a1B2. */
-const keyHint = (key: string) => `${key.slice(0, 7)}…${key.slice(-4)}`
 
 /** Which groups are open, kept while KeyPath is: Diagnostics or Progress and back finds Settings as it was. */
 const opened = new Set<StringKey>()
@@ -81,7 +68,6 @@ const SPEND_LABELS: Record<string, StringKey> = { 'The coach’s notes': 'spendC
 /** `at`: open at a section, such as Backup from Home's nudge. */
 export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   const { profile, profiles, settings, t, updateSetting, choose, removeProfile, store, reload, log, notify } = useApp()
-  const [persisted, setPersisted] = useState<Persistence>('unknown')
   /** KeyPath's own sound through the keyboard's speakers, 0–100: the phone-wide level Diagnostics also sets. */
   const [sound, setSound] = useState(loadOutputLevel)
   const changeSound = (level: number) => {
@@ -94,21 +80,14 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   const [last, setLast] = useState<string | null | undefined>(undefined)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editing, setEditing] = useState<{ name: string; avatar: string } | null>(null)
-  /** The phone's Anthropic key: what's saved, what's being typed, and the last test's answer. */
-  const [savedKey, setSavedKey] = useState(readAiKey)
-  const [keyDraft, setKeyDraft] = useState('')
-  const [keyCheck, setKeyCheck] = useState<KeyCheck | 'testing' | null>(null)
-  /** Remove asks once more: a key taken off is a grown-up's trip to the Anthropic console to put back. */
-  const [keySure, setKeySure] = useState(false)
+  const savedKey = useClaudeKey('keypath')
   /** A PIN being typed for this player, and what saving or removing one said. */
   const [pinDraft, setPinDraft] = useState('')
   const [pinNote, setPinNote] = useState<'pinSaved' | 'pinRemoved' | null>(null)
   /** The phone's daily reminder: on or off and when; and what the last tap on it found. */
   const [reminder, setReminder] = useState(readReminder)
-  const [reminderNote, setReminderNote] = useState<'blocked' | 'unsupported' | 'sent' | 'cannot' | null>(null)
 
   useEffect(() => {
-    void persistenceState().then(setPersisted)
   }, [])
   useEffect(() => {
     void lastBackup(store).then(setLast)
@@ -127,15 +106,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   }
   const backup: BackupSource<string> = {
     last: () => lastBackup(store),
-    save: async () => {
-      const file = await exportBackup(store)
-      const r = await saveFile(`keypath-backup-${file.exportedAt.slice(0, 10)}.json`, JSON.stringify(file, null, 2), 'KeyPath backup')
-      if (r !== 'cancelled') {
-        await markBackedUp(store, new Date(file.exportedAt))
-        setLast(file.exportedAt)
-      }
-      return r
-    },
+    save: () => saveBackup(store, setLast),
     read: (text) => {
       try {
         return { ok: true, value: text, from: readBackupFile(text).exportedAt }
@@ -154,42 +125,16 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
     },
   }
 
-  const saveKey = () => {
-    saveAiKey(keyDraft)
-    setSavedKey(readAiKey())
-    setKeyDraft('')
-    setKeyCheck(null)
-  }
-  const removeKey = () => {
-    if (!keySure) return setKeySure(true)
-    setKeySure(false)
-    saveAiKey('')
-    setSavedKey('')
-    setKeyCheck(null)
-  }
-  const testKey = async () => {
-    setKeyCheck('testing')
-    setKeyCheck(await testAiKey(keyDraft.trim() || savedKey))
-  }
-
   const changeReminder = async (next: typeof reminder) => {
     setReminder(next)
     saveReminder(next)
     await syncReminder(profiles, log)
   }
   const toggleReminder = async (on: boolean) => {
-    if (!on) {
-      setReminderNote(null)
-      await changeReminder({ ...reminder, enabled: false })
-      return void disableReminder()
-    }
-    if (reminderCapability() === 'unsupported') return setReminderNote('unsupported')
-    const permission = await enableReminder()
-    if (permission !== 'granted') return setReminderNote('blocked')
-    setReminderNote(null)
-    await changeReminder({ ...reminder, enabled: true })
+    // Not waited for: with no worker registered (vite dev) it never settles.
+    void (on ? enableReminder() : disableReminder())
+    await changeReminder({ ...reminder, enabled: on })
   }
-  const testReminder = async () => setReminderNote((await sendTestReminder(settings.language)) ? 'sent' : 'cannot')
 
   const savePin = async () => {
     if (!(await profiles.setPin(profile.id, pinDraft))) return
@@ -410,75 +355,33 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
       </Section>
 
       {/* The coach's note: on or off for this player; the key is the phone's. */}
-      <Section title="settingsCoach" icon={Sparkles} now={savedKey ? `${t('coachToggle')}: ${t(settings.coach ? 'pSettingOn' : 'pSettingOff')}` : t('coachKeyNone')}>
+      <Section title="settingsCoach" icon={Sparkles} now={savedKey ? `${t('coachToggle')}: ${t(settings.coach ? 'pSettingOn' : 'pSettingOff')}` : t('soundOff')}>
         <SettingsToggle label={t('coachToggle')} hint={t('coachToggleHint')} checked={settings.coach} onChange={(e) => void updateSetting('coach', e.target.checked)} />
-        <form
-          className={styles.row}
-          onSubmit={(e) => {
-            e.preventDefault()
-            saveKey()
-          }}
-        >
-          <Field
-            label={t('coachKey')}
-            hint={t('coachKeyHint')}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="sk-ant-…"
-            value={keyDraft}
-            onChange={(e) => {
-              setKeyDraft(e.target.value)
-              setKeyCheck(null)
-            }}
-          />
-          {savedKey && <p className={styles.muted}>{t('coachKeySaved', { hint: keyHint(savedKey) })}</p>}
-          <div className={styles.actions}>
-            <Button type="submit" size="sm" disabled={!keyDraft.trim()}>
-              {t('coachKeySave')}
-            </Button>
-            <Button type="button" size="sm" variant="outline" disabled={!keyDraft.trim() && !savedKey} onClick={() => void testKey()}>
-              {keyCheck === 'testing' ? t('coachTesting') : t('coachKeyTest')}
-            </Button>
-            {savedKey && (
-              <Button type="button" size="sm" variant={keySure ? 'danger' : 'ghost'} onClick={removeKey}>
-                {keySure ? t('coachKeyRemoveSure') : t('coachKeyRemove')}
-              </Button>
-            )}
-          </div>
-          {keyCheck && keyCheck !== 'testing' && (
-            <p className={keyCheck === 'ok' ? styles.message : styles.problem} role="status">
-              {t(KEY_CHECK[keyCheck])}
-            </p>
-          )}
-        </form>
-        <ApiSpend ledger={usage} hasKey={!!savedKey} language={settings.language} labelOf={(l) => (SPEND_LABELS[l] ? t(SPEND_LABELS[l]) : l)} />
+        <div className={styles.row}>
+          <ClaudePanel app="keypath" ledger={usage} language={settings.language} labelOf={(l) => (SPEND_LABELS[l] ? t(SPEND_LABELS[l]) : l)}>
+            <p className={styles.hint}>{t('coachKeyHint')}</p>
+          </ClaudePanel>
+        </div>
       </Section>
 
       {/* A nudge at a set time, if nobody has practised yet: the phone's, not one player's. */}
       <Section title="settingsReminder" icon={Bell} now={reminder.enabled ? `${Math.round(reminder.minutes / 60)}:00` : t('soundOff')}>
-        <SettingsToggle label={t('reminderToggle')} hint={t('reminderHint')} checked={reminder.enabled} onChange={(e) => void toggleReminder(e.target.checked)} />
-        {reminder.enabled && (
-          <>
-            <SelectField label={t('reminderTime')} value={String(Math.round(reminder.minutes / 60))} onChange={(e) => void changeReminder({ ...reminder, minutes: Number(e.target.value) * 60 })}>
-              {REMINDER_HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {`${h}:00`}
-                </option>
-              ))}
-            </SelectField>
-            <div className={styles.actions}>
-              <Button type="button" size="sm" variant="outline" onClick={() => void testReminder()}>
-                {t('reminderTest')}
-              </Button>
-            </div>
-          </>
-        )}
-        {reminderNote && (
-          <p className={reminderNote === 'sent' ? styles.message : styles.problem} role="status">
-            {t(reminderNote === 'blocked' ? 'reminderBlocked' : reminderNote === 'unsupported' ? 'reminderUnsupported' : reminderNote === 'sent' ? 'reminderSent' : 'reminderCannot')}
-          </p>
-        )}
+        <ReminderPanel
+          untitled
+          language={settings.language}
+          what={t('reminderHint')}
+          items={[{ id: 'daily', label: t('reminderToggle'), on: reminder.enabled, onChange: toggleReminder }]}
+          sample={REMINDER_TEXT[settings.language]}
+          diagnostics={{ dbName: REMINDER_DB, keys: ['state', 'lastSent'] }}
+        >
+          <SelectField label={t('reminderTime')} value={String(Math.round(reminder.minutes / 60))} onChange={(e) => void changeReminder({ ...reminder, minutes: Number(e.target.value) * 60 })}>
+            {REMINDER_HOURS.map((h) => (
+              <option key={h} value={h}>
+                {`${h}:00`}
+              </option>
+            ))}
+          </SelectField>
+        </ReminderPanel>
       </Section>
 
       {/* What's on this phone: the family's progress, and keeping it safe. */}
@@ -494,11 +397,6 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         <div className={styles.row} id="settings-backup">
           <BackupPanel source={backup} what={t('backupWhat')} without={t('backupWithout')} language={settings.language} />
         </div>
-        <Row label={t('storage')}>
-          <span className={styles.muted}>
-            {persisted === 'persisted' ? t('storagePersisted') : persisted === 'best-effort' ? t('storageBestEffort') : t('storageUnknown')}
-          </span>
-        </Row>
       </Section>
 
       {/* The Yamaha: its connection and the hardware tests. */}

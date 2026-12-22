@@ -1,3 +1,5 @@
+import { SyncBanner } from '../../shared/SyncBanner'
+import { useOnline } from '../../shared/useOnline'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Sun, LayoutGrid, NotebookPen, Settings, CalendarRange } from 'lucide-react'
 import { hrefOf, tabOf, type Route, type Tab } from '../app/router'
@@ -23,16 +25,6 @@ const SHORT: Partial<Record<Tab, string>> = { practice: 'Practice' }
 /** Minimum time away before "Back from…?" is offered; a quick bounce isn't a practice. */
 const RETURN_AFTER_MS = 60_000
 
-function useOnline() {
-  const [online, setOnline] = useState(() => navigator.onLine)
-  useEffect(() => {
-    const on = () => setOnline(navigator.onLine)
-    window.addEventListener('online', on)
-    window.addEventListener('offline', on)
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on) }
-  }, [])
-  return online
-}
 
 function ReturnBanner() {
   const { pending, byId, clearPending, seriesDefs, seriesProgress, saveProgress, toast, preferences } = useMatDays()
@@ -122,7 +114,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       </header>
 
       <main className={styles.main}>
-        {!online && <p className={styles.offline}>You’re offline. Your library and history are here; videos need a connection.</p>}
+        <SyncBanner offline={!online} offlineNote="Your library and history are here. Videos need a connection." />
         <ReturnBanner />
         {children}
       </main>

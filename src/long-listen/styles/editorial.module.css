@@ -2808,14 +2808,6 @@
   margin: 0;
 }
 
-/* Offline: one quiet line under the sections, gone when the connection returns. */
-.offlineBar {
-  margin: var(--space-xs) 0 0;
-  padding-left: var(--space-xs);
-  border-left: 2px solid var(--color-accent);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
 
 /* An earlier week's path inside its card: a quiet list, one line of mood above each title. */
 .nextCard .entries {
@@ -4139,61 +4131,17 @@
 .askRow > .dictated {
   flex: 1;
 }
-.dictatedField {
-  position: relative;
-}
-.dictatedField:has(> .input) {
+.dictated :has(> .input) {
   margin: var(--space-sm) 0 var(--space-2xs);
 }
-.askRow .dictatedField:has(> .input) {
+.askRow .dictated :has(> .input) {
   margin: 0;
 }
-.dictatedField > .input {
+.dictated .input {
   margin: 0;
 }
-.dictatedField > .textarea {
+.dictated .textarea {
   display: block;
-}
-.dictatedOn .dictatedField > .input,
-.dictatedOn .dictatedField > .textarea {
-  padding-right: 44px;
-}
-.dictateButton {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-muted);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .dictateButton:hover:not(:disabled) {
-    color: var(--color-accent);
-  }
-}
-.dictateButton:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-/* Listening: the button filled, and the box's border in the accent — plainly on, at a glance. */
-.dictated[data-listening] .dictateButton {
-  background: var(--color-accent);
-  color: var(--color-bg);
-}
-.dictated[data-listening] .dictatedField > .input,
-.dictated[data-listening] .dictatedField > .textarea {
-  border-color: var(--color-accent);
-}
-.dictateProblem {
-  margin-top: var(--space-2xs);
 }
 
 /* ── Listen along as a guide (roadmap 2) ─────────────────────────────────────

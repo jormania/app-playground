@@ -360,9 +360,8 @@ outfits, act on one, and it remembers.
 - `lib/today.ts`, `lib/weatherText.ts` — small pure helpers, split out of
   `Today.tsx` so App could reuse the exact same "today" and weather-snapshot
   logic when writing a history row, rather than risking two copies drifting
-  - `lib/useDictation.ts` — one-shot voice-to-text, mirroring WhereItWent's
-  `SmartTextEntry` (same event handling, same quiet treatment of "no-speech"),
-  wired into `AddGarment`'s name field via a mic `IconButton` in the label
+  - Voice-to-text for `AddGarment`'s name field is the shared microphone
+  (`src/shared/Dictated`'s `SpeakButton`) in the label
 - `components/History.tsx` — every outfit ever acted on, most recent first,
   both Worn and Skipped (skip means *not today*, not *never again*, so it's
   still worth a record of what was considered), with a favourite toggle
@@ -416,7 +415,7 @@ verdicts preserved by id), checked History (both new rows present with correct
 verdict/date/weather/mood), favourited a past outfit and a garment tile (both
 toggle correctly, tile click still works), dictation mic renders and toggles
 without error (real transcription unavailable in this sandboxed browser —
-verified separately via `useDictation.test.ts`'s fake-recognizer suite). No
+verified separately in `src/shared`). No
 horizontal scroll at 375×812 on Today, History or Wardrobe. `npm test` 2317
 passing / 193 files, typecheck and lint clean, build clean, `api/*.js` still
 at 12.

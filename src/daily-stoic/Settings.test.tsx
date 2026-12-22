@@ -20,6 +20,7 @@ vi.mock('../shared/notify/periodicSync', () => ({
 }));
 vi.mock('../shared/notify/permission', () => ({
   requestPermission: vi.fn(async () => 'granted'),
+  notificationPermission: () => 'granted',
   capabilities: () => ({ notifications: true, periodicSync: true, permission: 'granted' }),
 }));
 vi.mock('./services/NotionService', async () => {
@@ -47,7 +48,7 @@ describe('Settings — Full', () => {
     renderSettings();
 
     expect(screen.getByText('The Socratic Mentor')).toBeTruthy();
-    expect(screen.getByLabelText('Anthropic API Key')).toBeTruthy();
+    expect(screen.getByLabelText('Anthropic API key')).toBeTruthy();
     expect(screen.getByText('Morning Prep Time')).toBeTruthy();
     expect(screen.getByText('Evening Review Time')).toBeTruthy();
     expect(screen.getByText('Morning & Evening Nudges')).toBeTruthy();
@@ -61,7 +62,7 @@ describe('Settings — Lite', () => {
     renderSettings();
 
     expect(screen.queryByText('The Socratic Mentor')).toBeNull();
-    expect(screen.queryByLabelText('Anthropic API Key')).toBeNull();
+    expect(screen.queryByLabelText('Anthropic API key')).toBeNull();
     expect(screen.queryByText('Enable the mentor')).toBeNull();
   });
 

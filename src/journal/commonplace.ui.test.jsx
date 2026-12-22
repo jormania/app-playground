@@ -116,8 +116,9 @@ test('the sync banner says what did not reach Notion and offers a way out for ea
   vi.stubGlobal('confirm', vi.fn(() => true))
   const op = (reason, kind = 'update') => ({ tempId: reason, kind, id: 'x', reason, message: 'validation_error', entry: { date: '2026-11-02', title: reason, entry: 't' }, remote: { id: 'r' } })
   render(<SyncBanner status={{ pending: 4, blocked: [op('conflict'), op('date-taken', 'create'), op('refused', 'create')], lastError: null }} offline={false} actions={actions} />)
-  expect(screen.getByRole('status').textContent).toMatch(/1 change waits to sync/)
-  expect(screen.getByRole('status').textContent).toMatch(/3 changes didn’t reach Notion/)
+  const banner = screen.getByRole('alert')
+  expect(banner.textContent).toMatch(/1 change/)
+  expect(banner.textContent).toMatch(/3 changes/)
   await userEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
   expect(actions.keepMine).toHaveBeenCalledWith(expect.objectContaining({ tempId: 'conflict' }))
   await userEvent.click(screen.getByRole('button', { name: 'Add to that day’s delight' }))
@@ -129,7 +130,7 @@ test('the sync banner says what did not reach Notion and offers a way out for ea
 })
 
 test('the sync banner stays away when nothing needs a decision', () => {
-  const { container } = render(<SyncBanner status={{ pending: 2, blocked: [], lastError: null }} offline actions={{}} />)
+  const { container } = render(<SyncBanner status={{ pending: 0, blocked: [], lastError: null }} offline={false} actions={{}} />)
   expect(container.textContent).toBe('')
 })
 

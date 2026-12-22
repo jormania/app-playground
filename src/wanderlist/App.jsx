@@ -16,6 +16,8 @@ import StatsModal from './StatsModal.jsx'
 import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
 import SyncBanner from './SyncBanner.jsx'
+import Ask from './Ask.jsx'
+import { useConfirm } from '../shared/useConfirm'
 import { useBackToClose } from '../shared/useBackToClose'
 import { neighbours } from '../shared/useSwipePager'
 
@@ -366,8 +368,14 @@ export default function App() {
   // changes ask first — the phone's Back gesture lands here too, and losing a half-typed
   // description to a stray swipe is the worst kind of surprise. Returns false if kept.
   const editorDirtyRef = useRef(false)
+  const [ask, question] = useConfirm()
   function leaveEditor() {
-    if (editorDirtyRef.current && !window.confirm('Discard your changes?')) return false
+    if (editorDirtyRef.current) {
+      // Back wants its answer now: stay, ask, and leave once it is yes.
+      void ask({ title: 'Discard your changes?', message: 'What you changed here goes. The saved one stays as it was.', yes: 'Discard', no: 'Keep editing', danger: true })
+        .then((yes) => { if (yes) { editorDirtyRef.current = false; leaveEditor() } })
+      return false
+    }
     editorDirtyRef.current = false
     setSaveError('')
     setFocus(f => {
@@ -498,6 +506,7 @@ export default function App() {
               copy) isn't open — otherwise a failed ✓-toggle from the list was silent. */}
           {saveError && focus?.kind !== 'edit' && <div className="error-note" aria-live="polite">{saveError}</div>}
 
+          <Ask question={question} />
           {focus?.kind === 'edit' ? (
             <EntryEditor
               initial={focus.initial}

@@ -3,6 +3,7 @@
  * Notion), the demo, the tax profile, targets, the clients/sources/venues
  * lists, backup, appearance. Every section folds away behind a twisty.
  */
+import { NotionPanel, type NotionCheck, type NotionValues } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
 import { Check, Lock, Minus } from 'lucide-react'
 import { Button, ConfirmModal, SegmentedControl, SettingsToggle } from '../../ds'
@@ -104,9 +105,6 @@ export const STARTER_STEPS = ['Duplicate “InFlow — Starter Template” in No
 export function Settings() {
   const { settings, updateSettings, data, toast, today, workspace, setWorkspace, clearDemo, loadDemo, resetDemo, restore, copyDeviceToNotion, deviceHasOwnData, reload, on, importStore } = useInflow()
   const h = useHint()
-  const [token, setToken] = useState(settings.notionToken)
-  const [dbLink, setDbLink] = useState(settings.incomeDbId)
-  const [testing, setTesting] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<null | 'clear' | 'reset' | 'copy'>(null)
   const insightFb = useInsightFeedback()
   // "Everything" is every stable feature; an experimental one is never switched on in bulk.
@@ -124,30 +122,27 @@ export function Settings() {
   const tax = settings.tax
   const setTax = (patch: Partial<SettingsT['tax']>) => updateSettings({ tax: { ...tax, ...patch } })
 
-  const connect = async () => {
-    const id = parseNotionId(dbLink)
-    if (!token.trim() || !id) { setTesting('Paste both the integration token and the Income database link.'); return }
-    setTesting('Checking…')
+  const testNotion = async ({ token, income }: NotionValues): Promise<NotionCheck> => {
     try {
-      const probe = new NotionRepo(token.trim(), id, memoryStore())
-      const d = await probe.load()
-      setTesting(`Connected: ${d.records.length} payments, ${d.clients.length} clients, ${d.sources.length} sources, ${d.venues.length} venues.`)
-      updateSettings({ notionToken: token.trim(), incomeDbId: id, mode: 'notion' })
-      toast({ message: 'Notion connected', tone: 'success' })
+      const d = await new NotionRepo(token, parseNotionId(income), memoryStore()).load()
+      return { ok: true, message: `Connected: ${d.records.length} payments, ${d.clients.length} clients, ${d.sources.length} sources, ${d.venues.length} venues.` }
     } catch (e) {
       const msg = (e as Error).message
       // A bare status means the relay itself wasn't reached (offline, blocked), not a Notion answer.
-      setTesting(/request failed \((404|5\d\d)\)/.test(msg)
-        ? 'Could not reach the Notion connection. Check you are online and try again.'
-        : /unauthorized|invalid|token/i.test(msg)
-          ? `Notion refused the token: ${msg} Check it was copied whole, from the right integration.`
-          : /could not find|object_not_found|shared/i.test(msg)
-            ? `${msg} Share the InFlow page with your integration (••• → Connections) and try again.`
-            : `Could not connect: ${msg}`)
+      return {
+        ok: false,
+        message: /request failed \((404|5\d\d)\)/.test(msg)
+          ? 'Could not reach the Notion connection. Check you are online and try again.'
+          : /unauthorized|invalid|token/i.test(msg)
+            ? `Notion refused the token: ${msg} Check it was copied whole, from the right integration.`
+            : /could not find|object_not_found|shared/i.test(msg)
+              ? `${msg} Share the InFlow page with your integration (••• → Connections) and try again.`
+              : `Could not connect: ${msg}`,
+      }
     }
   }
 
-  const switchToDevice = () => { updateSettings({ mode: 'device' }); setTesting(null) }
+  const switchToDevice = () => { updateSettings({ mode: 'device' }) }
 
   const backup: BackupSource<ReturnType<typeof readBackup>> = {
     last: () => readJson<string>(LAST_BACKUP_KEY, ''),
@@ -204,19 +199,19 @@ export function Settings() {
                 </div>
               ) : (
                 <>
-                  <ol className={styles.steps}>
-                    {STARTER_STEPS.map((x) => <li key={x}>{x}</li>)}
-                  </ol>
-                  <p className={styles.hint} style={{ margin: 0 }}><Lock size={12} aria-hidden /> The token stays on this device and goes only to this site's Notion relay.</p>
-                  <TextInput label="Notion integration token" type="password" value={token} onChange={setToken} placeholder="ntn_…"
-                    hint={h('From notion.so/profile/integrations: create an internal integration, copy its secret, and share the InFlow page with it.')} />
-                  <TextInput label="Income database (link or ID)" value={dbLink} onChange={setDbLink} placeholder="https://www.notion.so/…"
-                    hint={h('Clients, Sources and Venues are found through its relations, Costs beside it on the same page.')} />
-                  <div className={styles.buttonRow}>
-                    <Button onClick={() => void connect()}>Connect & test</Button>
-                    {settings.notionToken && <Button variant="secondary" onClick={() => void reload()}>Reload from Notion</Button>}
-                  </div>
-                  {testing && <p className={styles.hint} role="status">{testing}</p>}
+                  <NotionPanel
+                    connected={Boolean(settings.notionToken && settings.incomeDbId)}
+                    without={STARTER_STEPS.join('. ') + '.'}
+                    saved={{ token: settings.notionToken, income: settings.incomeDbId }}
+                    links={[{ key: 'income', label: 'Income database', hint: 'Clients, Sources and Venues are found through its relations, Costs beside it on the same page.' }]}
+                    test={testNotion}
+                    onSave={({ token, income }) => {
+                      updateSettings({ notionToken: token, incomeDbId: parseNotionId(income), mode: 'notion' })
+                      toast({ message: 'Notion connected', tone: 'success' })
+                    }}
+                    onDisconnect={() => updateSettings({ notionToken: '', mode: 'device' })}
+                    actions={<Button variant="secondary" onClick={() => void reload()}>Reload from Notion</Button>}
+                  />
                   {settings.notionToken && settings.incomeDbId && deviceHasOwnData && (
                     <div className={`${styles.banner} ${styles.bannerInfo}`}>
                       <span>This device has payments you entered before connecting.</span>

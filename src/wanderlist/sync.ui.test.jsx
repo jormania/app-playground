@@ -54,15 +54,15 @@ describe('sync banner', () => {
     relay.mode = 'refuse'
     render(<App />)
     const banner = await screen.findByRole('alert')
-    expect(banner.textContent).toMatch(/1 change can’t sync/)
+    expect(banner.textContent).toMatch(/1 change didn’t get into Notion/)
     expect(banner.textContent).toMatch(/isn’t shared|deleted in Notion/)
     expect(JSON.parse(localStorage.getItem(OUTBOX))).toHaveLength(1) // never dropped
 
     // Retry once the cause is fixed.
     relay.mode = 'ok'
-    await userEvent.click(within(banner).getByRole('button', { name: 'Retry' }))
+    await userEvent.click(within(banner).getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(JSON.parse(localStorage.getItem(OUTBOX))).toEqual([]))
-    await waitFor(() => expect(screen.queryByText(/can’t sync/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/didn’t get into Notion/)).toBeNull())
   })
 
   test('Discard asks first, then drops only that change', async () => {
@@ -70,10 +70,11 @@ describe('sync banner', () => {
     relay.mode = 'refuse'
     render(<App />)
     const banner = await screen.findByRole('alert')
-    await userEvent.click(within(banner).getByRole('button', { name: 'Review' }))
-    window.confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
     await userEvent.click(within(banner).getByRole('button', { name: 'Discard' }))
+    expect(within(banner).getByRole('alertdialog').textContent).toMatch(/only on this device/)
+    await userEvent.click(within(banner).getByRole('button', { name: 'Cancel' }))
     expect(JSON.parse(localStorage.getItem(OUTBOX))).toHaveLength(1)
+    await userEvent.click(within(banner).getByRole('button', { name: 'Discard' }))
     await userEvent.click(within(banner).getByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(JSON.parse(localStorage.getItem(OUTBOX))).toEqual([]))
   })
@@ -82,7 +83,7 @@ describe('sync banner', () => {
     queueEdit()
     relay.mode = 'down'
     render(<App />)
-    expect(await screen.findByText(/1 change is saved on this device/)).toBeTruthy()
+    expect(await screen.findByText(/1 change is saved here/)).toBeTruthy()
     expect(JSON.parse(localStorage.getItem(OUTBOX))).toHaveLength(1)
   })
 })

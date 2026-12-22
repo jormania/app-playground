@@ -36,7 +36,7 @@ describe('App — Transfers toggle clears a stale Transfer filter', () => {
     const transfersToggle = screen.getByLabelText('Transfers');
     expect(transfersToggle.checked).toBe(true);
     fireEvent.click(transfersToggle);
-    fireEvent.click(screen.getByText('Save Configuration'));
+    fireEvent.click(screen.getByText('Save settings'));
 
     // Saving here doesn't navigate away from Settings on its own — go back to
     // the ledger to check the filter indicator and Filter Sheet directly.

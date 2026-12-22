@@ -1,24 +1,24 @@
+import { NotionPanel, type NotionCheck, type NotionValues } from '../shared/NotionPanel';
 import { useState, useReducer } from 'react';
-import { Button, Field, SegmentedControl, SettingsToggle } from '../ds';
+import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../ds';
 import { JOURNAL_MODE_KEY, useJournalMode } from './lib/useJournalMode';
 import { probeConnection, fetchDatabaseProperties, validateSchema, fetchRecentReflections, upgradeDatabaseSchema } from './services/NotionService';
-import { ApiSpend } from '../shared/ApiSpend';
+import { ClaudePanel } from '../shared/ClaudePanel';
 import { BackupPanel } from '../shared/BackupPanel';
 import { usage } from './lib/usage';
 import { stoicBackup } from './lib/backup';
-import { verifyAnthropicKey, MENTOR_KEY_STORAGE, MENTOR_ENABLED_STORAGE } from './lib/mentor';
+import { MENTOR_ENABLED_STORAGE } from './lib/mentor';
 import { getCycleDay } from './utils/date';
 import { hasContent } from './utils/logged';
 import { createIdbKv } from '../shared/notify/idbKv';
 import { registerPeriodicSync, unregisterPeriodicSync } from '../shared/notify/periodicSync';
-import { requestPermission, capabilities } from '../shared/notify/permission';
-import { gatherDiagnostics, NotifyDiagnostics } from '../shared/notify/diagnostics';
+import { ReminderPanel } from '../shared/ReminderPanel';
 import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal';
 import { useTheme } from './lib/themeContext';
 import type { ThemePref } from './lib/theme';
 import { triggerHaptic } from '../shared/haptics';
 import { PartHead } from './components/Handbook';
-import { Notice, Page } from './components/Pages';
+import { Page } from './components/Pages';
 import { showToast } from './components/Toast';
 
 const THEME_OPTIONS = [
@@ -43,14 +43,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   const [database, setDatabase] = useState(() => localStorage.getItem('daily-stoic:notion-db') || '');
   const { theme, setTheme } = useTheme();
   
-  const [status, setStatus] = useState<'idle' | 'testing' | 'connected' | 'error'>((() => {
-    const hasToken = !!localStorage.getItem('daily-stoic:notion-token');
-    const hasDb = !!localStorage.getItem('daily-stoic:notion-db');
-    return (hasToken && hasDb) ? 'connected' : 'idle';
-  })());
-
-  const [errors, setErrors] = useState<string[]>([]);
-  const [successMsg, setSuccessMsg] = useState('');
+  const connected = Boolean(token && database);
 
   // Reminders State
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('daily-stoic:reminder-enabled') === 'true');
@@ -61,16 +54,11 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   const [birthDate, setBirthDate] = useState(() => localStorage.getItem('daily-stoic:birthdate') || '');
 
   // Socratic Mentor (Enhance 1) State
-  const [mentorKey, setMentorKey] = useState(() => localStorage.getItem(MENTOR_KEY_STORAGE) || '');
   const [mentorEnabled, setMentorEnabled] = useState(() => localStorage.getItem(MENTOR_ENABLED_STORAGE) === 'true');
-  const [mentorStatus, setMentorStatus] = useState<'idle' | 'testing' | 'ok' | 'error'>('idle');
-  const [mentorMsg, setMentorMsg] = useState('');
 
   // Diagnostics State
   const [isDiagnosticsVisible, setIsDiagnosticsVisible] = useState(false);
-  const [diagnostics, setDiagnostics] = useState<NotifyDiagnostics | null>(null);
 
-  const caps = capabilities();
 
   // `liteVal` is passed explicitly by the Lite toggle: at the moment of that
   // click the hook still reports the old mode (it updates on the event this
@@ -108,23 +96,11 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     });
   };
 
-  const handleToggleReminder = async (checked: boolean) => {
-    if (checked) {
-      const perm = await requestPermission();
-      if (perm !== 'granted') {
-        showToast('Notification permissions are required to enable reminders. Please grant permission in your browser.', 'warning');
-        return;
-      }
-      localStorage.setItem('daily-stoic:reminder-enabled', 'true');
-      setReminderEnabled(true);
-      void registerPeriodicSync('daily-stoic-reminders', 43200000);
-      await syncIdb(true);
-    } else {
-      localStorage.setItem('daily-stoic:reminder-enabled', 'false');
-      setReminderEnabled(false);
-      void unregisterPeriodicSync('daily-stoic-reminders');
-      await syncIdb(false);
-    }
+  const handleToggleReminder = async (on: boolean) => {
+    localStorage.setItem('daily-stoic:reminder-enabled', String(on));
+    setReminderEnabled(on);
+    void (on ? registerPeriodicSync('daily-stoic-reminders', 43200000) : unregisterPeriodicSync('daily-stoic-reminders'));
+    await syncIdb(on);
   };
 
   const handleMorningTimeChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,59 +117,20 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     await syncIdb(reminderEnabled);
   };
 
-  const handleTestConnection = async () => {
-    if (!token.trim()) {
-      setStatus('error');
-      setErrors(['Please enter a Notion Integration Token.']);
-      return;
-    }
-    if (!database.trim()) {
-      setStatus('error');
-      setErrors(['Please enter a Notion Database Link or ID.']);
-      return;
-    }
-
-    setStatus('testing');
-    setErrors([]);
-    setSuccessMsg('');
-
+  const testNotion = async ({ token: t, db }: NotionValues): Promise<NotionCheck> => {
+    await probeConnection(t, db);
     try {
-      await probeConnection(token, database);
-      try {
-        await upgradeDatabaseSchema(token, database);
-      } catch (err) {
-        console.warn('Failed to upgrade database schema automatically:', err);
-      }
-      const props = await fetchDatabaseProperties(token, database);
-      const schemaErrors = validateSchema(props);
-
-      if (schemaErrors.length > 0) {
-        setStatus('error');
-        setErrors([
-          'Connected to Notion, but the database schema does not match the playbook requirements:',
-          ...schemaErrors,
-        ]);
-        return;
-      }
-
-      localStorage.setItem('daily-stoic:notion-token', token.trim());
-      localStorage.setItem('daily-stoic:notion-db', database.trim());
-      
-      setStatus('connected');
-      setSuccessMsg('Successfully connected and verified! Your reflections will now sync to Notion.');
-    } catch (err: any) {
-      setStatus('error');
-      setErrors([err.message || 'Failed to connect to Notion.']);
+      await upgradeDatabaseSchema(t, db);
+    } catch (err) {
+      console.warn('Failed to upgrade database schema automatically:', err);
     }
-  };
-
-  const handleMentorKeyChange = (value: string) => {
-    setMentorKey(value);
-    localStorage.setItem(MENTOR_KEY_STORAGE, value.trim());
-    setMentorStatus('idle');
-    setMentorMsg('');
-    // Let the journal's useMentorEnabled re-read immediately.
-    window.dispatchEvent(new Event('daily-stoic:settings-updated'));
+    const wrong = validateSchema(await fetchDatabaseProperties(t, db));
+    if (wrong.length === 0) return { ok: true, message: 'Connected. Your reflections go to Notion from now on.' };
+    return {
+      ok: false,
+      message: 'Notion was reached, but the database is missing some of what the app needs:',
+      details: <ul>{wrong.map((w) => <li key={w}>{w}</li>)}</ul>,
+    };
   };
 
   const handleToggleMentor = (checked: boolean) => {
@@ -203,49 +140,18 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     window.dispatchEvent(new Event('daily-stoic:settings-updated'));
   };
 
-  const handleTestMentorKey = async () => {
-    if (!mentorKey.trim()) {
-      setMentorStatus('error');
-      setMentorMsg('Add your Anthropic key first.');
-      return;
-    }
-    setMentorStatus('testing');
-    setMentorMsg('');
-    try {
-      await verifyAnthropicKey(mentorKey);
-      setMentorStatus('ok');
-      setMentorMsg('Key verified — the mentor is ready.');
-    } catch (err: any) {
-      setMentorStatus('error');
-      setMentorMsg(err?.message || 'Could not verify the key.');
-    }
-  };
-
   const handleDisconnect = () => {
     localStorage.removeItem('daily-stoic:notion-token');
     localStorage.removeItem('daily-stoic:notion-db');
     setToken('');
     setDatabase('');
-    setStatus('idle');
-    setErrors([]);
-    setSuccessMsg('');
   };
 
   const [isResetting, setIsResetting] = useState(false);
+  const [askReset, setAskReset] = useState(false);
 
   const handleResetCycle = async () => {
-    const confirmMsg =
-      "Warning: This will permanently delete all local reflections, mood logs, and passions data, " +
-      "and archive (delete) all reflections on your connected Notion database. " +
-      "This action is destructive and cannot be undone.\n\n" +
-      "This is separate from normal cycle progress — cycles already advance automatically every " +
-      "28 days without deleting anything. Only use this to wipe everything and start over from " +
-      "Cycle 1.\n\n" +
-      "Notion credentials will be kept.\n\n" +
-      "Are you sure you want to proceed?";
-
-    if (!window.confirm(confirmMsg)) return;
-
+    setAskReset(false);
     setIsResetting(true);
     triggerHaptic('heavy');
 
@@ -260,14 +166,8 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     }
   };
 
-  const triggerDiagnosticsReveal = useDiagnosticsReveal(async () => {
-    const data = await gatherDiagnostics({
-      dbName: 'daily-stoic-reminders',
-      keys: ['state', 'lastNudgeSent'],
-    });
-    setDiagnostics(data);
-    setIsDiagnosticsVisible(true);
-  });
+  // Seven quick taps on the title: the celebration, to try without waiting 28 days for it.
+  const triggerDiagnosticsReveal = useDiagnosticsReveal(() => setIsDiagnosticsVisible(true));
 
   return (
     <Page title="Settings" onClose={onClose} closeTitle="Close Settings" onTitleClick={triggerDiagnosticsReveal}>
@@ -288,57 +188,22 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
 
         <section className="hb-part flex flex-col gap-4">
           <PartHead>Notion</PartHead>
-          <p className="hb-meta">
-            Configure your Bring-Your-Own-Key Notion connection. Your credentials are saved locally.
-          </p>
-
-          <Field
-            label="Notion Integration Token"
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="secret_..."
-            hint="Create an integration in your Notion workspace integrations page."
+          <NotionPanel
+            untitled
+            guide="/daily-stoic-guide.html"
+            without="Your journal is kept on this device."
+            connected={connected}
+            saved={{ token, db: database }}
+            links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
+            test={testNotion}
+            onSave={({ token: newToken, db }) => {
+              localStorage.setItem('daily-stoic:notion-token', newToken);
+              localStorage.setItem('daily-stoic:notion-db', db);
+              setToken(newToken);
+              setDatabase(db);
+            }}
+            onDisconnect={handleDisconnect}
           />
-
-          <Field
-            label="Notion Database Link or ID"
-            type="text"
-            value={database}
-            onChange={(e) => setDatabase(e.target.value)}
-            placeholder="https://www.notion.so/workspace/My-Database-..."
-            hint="Paste the URL of your duplicated Starter Template database."
-          />
-
-          {/* ds Buttons are white-space: nowrap, so this row has to wrap or the
-              second button runs off the right edge on a phone. */}
-          <div className="flex flex-wrap items-center gap-3 mt-2">
-            <Button onClick={handleTestConnection} disabled={status === 'testing'}>
-              {status === 'testing' ? 'Testing...' : 'Test & Save Connection'}
-            </Button>
-
-            {status === 'connected' && (
-              <Button variant="ghost" onClick={handleDisconnect}>
-                Disconnect
-              </Button>
-            )}
-          </div>
-
-          {status === 'error' && (
-            <Notice>
-                {errors.map((err, idx) => (
-                  <p key={idx}>{err}</p>
-                ))}
-              </Notice>
-          )}
-
-          {status === 'connected' && successMsg && (
-            <Notice tone="good"><p>{successMsg}</p></Notice>
-          )}
-
-          {status === 'connected' && !successMsg && (
-            <Notice tone="good"><p>Connected. Reflections are syncing to Notion.</p></Notice>
-          )}
         </section>
 
         {!isLite && (
@@ -350,34 +215,8 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
             morning, a reckoning each night. It is <strong>Socratic</strong> —
             it asks the question you can’t dodge and never merely echoes you.
           </p>
-          <p className="hb-meta">
-            Bring your own Anthropic API key. It’s stored only on this device and calls Anthropic
-            directly from your browser — nothing passes through our servers, and no reply is ever saved.
-          </p>
-
-          <Field
-            label="Anthropic API Key"
-            type="password"
-            value={mentorKey}
-            onChange={(e) => handleMentorKeyChange(e.target.value)}
-            placeholder="sk-ant-..."
-            hint="Create a key at console.anthropic.com. Used only to wake the mentor."
-          />
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" onClick={handleTestMentorKey} disabled={mentorStatus === 'testing'}>
-              {mentorStatus === 'testing' ? 'Testing...' : 'Test Key'}
-            </Button>
-          </div>
-
-          {mentorStatus === 'error' && (
-            <Notice><p>{mentorMsg}</p></Notice>
-          )}
-          {mentorStatus === 'ok' && (
-            <Notice tone="good"><p>{mentorMsg}</p></Notice>
-          )}
-          <ApiSpend ledger={usage} hasKey={!!mentorKey.trim()} />
-
+          <p className="hb-meta">No reply is ever saved.</p>
+          <ClaudePanel app="daily-stoic" ledger={usage} />
           <SettingsToggle
             label="Enable the mentor"
             hint="Show the mentor’s morning challenge and evening reckoning in the daily journey. The Commitments ledger works with or without this."
@@ -434,44 +273,27 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
         </section>
 
         <section className="hb-part flex flex-col gap-4">
-          <PartHead>Habit Reminders</PartHead>
-          <SettingsToggle
-            label={isLite ? 'Evening Nudge' : 'Morning & Evening Nudges'}
-            hint={
-              !caps.periodicSync
-                ? 'Local reminders are only supported when the PWA is installed on Chrome/Edge.'
-                : 'Receive local notifications to reflect on today\'s principle.'
-            }
-            checked={reminderEnabled}
-            onChange={(e) => handleToggleReminder(e.target.checked)}
-          />
-
-          {reminderEnabled && (
+          <PartHead>Reminders</PartHead>
+          <ReminderPanel
+            untitled
+            what={isLite ? 'An evening nudge to sit with today’s reading.' : 'A morning nudge to prepare and an evening one to look back.'}
+            items={[{ id: 'nudges', label: isLite ? 'Evening Nudge' : 'Morning & Evening Nudges', on: reminderEnabled, onChange: handleToggleReminder }]}
+            sample={{ title: 'Daily Stoic', body: 'Time for this evening’s reflection.' }}
+            diagnostics={{ dbName: 'daily-stoic-reminders', keys: ['state', 'lastNudgeSent'] }}
+          >
             <div className="flex flex-col gap-4">
               {!isLite && (
                 <div>
-                  <label className="hb-question-label">Morning Prep Time</label>
-                  <input
-                    type="time"
-                    value={morningTime}
-                    onChange={handleMorningTimeChange}
-                    className="hb-input" style={{ maxWidth: '10rem' }}
-                  />
+                  <label className="hb-question-label" htmlFor="stoic-morning">Morning Prep Time</label>
+                  <input id="stoic-morning" type="time" value={morningTime} onChange={handleMorningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
                 </div>
               )}
               <div>
-                <label className="hb-question-label">
-                  {isLite ? 'Reminder Time' : 'Evening Review Time'}
-                </label>
-                <input
-                  type="time"
-                  value={eveningTime}
-                  onChange={handleEveningTimeChange}
-                  className="hb-input" style={{ maxWidth: '10rem' }}
-                />
+                <label className="hb-question-label" htmlFor="stoic-evening">{isLite ? 'Reminder Time' : 'Evening Review Time'}</label>
+                <input id="stoic-evening" type="time" value={eveningTime} onChange={handleEveningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
               </div>
             </div>
-          )}
+          </ReminderPanel>
         </section>
 
         <section className="hb-part flex flex-col gap-4">
@@ -482,7 +304,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
             what="your entries, commitments, notes and settings"
             without="your Notion and Anthropic keys"
           >
-            {status === 'connected' && <p className="hb-meta">Restoring one doesn’t touch your Notion journal.</p>}
+            {connected && <p className="hb-meta">Restoring one doesn’t touch your Notion journal.</p>}
           </BackupPanel>
         </section>
 
@@ -495,21 +317,18 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
             kept), then starts fresh at Cycle 1, Week 1.
           </p>
           <div className="mt-2">
-            <Button variant="outline" onClick={handleResetCycle} disabled={isResetting}>
+            <Button variant="outline" onClick={() => setAskReset(true)} disabled={isResetting}>
               {isResetting ? 'Starting Over...' : 'Start Over From Cycle 1'}
             </Button>
           </div>
         </section>
 
-        {isDiagnosticsVisible && diagnostics && (
+        {isDiagnosticsVisible && (
           <div className="hb-part text-xs font-mono text-text-secondary overflow-auto" role="dialog">
-            <h4 className="font-medium mb-2">Notification Diagnostics</h4>
-            <pre className="whitespace-pre-wrap">
-              {JSON.stringify(diagnostics, null, 2)}
-            </pre>
+            <h4 className="font-medium mb-2">For testing</h4>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="ghost" size="sm" onClick={() => setIsDiagnosticsVisible(false)}>
-                Hide Diagnostics
+                Hide
               </Button>
               <Button
                 variant="secondary"
@@ -526,6 +345,15 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           </div>
         )}
       </div>
+      <ConfirmModal
+        isOpen={askReset}
+        title="Start over from Cycle 1?"
+        message={`Every reflection, mood and passion on this device is deleted${connected ? ', and every one in your Notion database is archived' : ''}. This can’t be undone. Your keys are kept.`}
+        confirmText="Start over"
+        variant="danger"
+        onConfirm={() => void handleResetCycle()}
+        onCancel={() => setAskReset(false)}
+      />
     </Page>
   );
 }

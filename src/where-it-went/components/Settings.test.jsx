@@ -20,54 +20,27 @@ vi.mock('../lib/notionClient', () => {
 });
 
 describe('Settings Component', () => {
-  it('loads config and saves changes', async () => {
-    const mockConfig = {
-      token: 'secret_token',
-      categoriesDb: 'cat_id',
-      accountsDb: 'acc_id',
-      transactionsDb: 'tx_id',
-      theme: 'dark'
-    };
+  const CONNECTED = { token: 'secret_token', categoriesDb: 'a'.repeat(32), accountsDb: 'b'.repeat(32), transactionsDb: 'c'.repeat(32), theme: 'dark' };
+
+  it('changes a connection only once Notion has answered', async () => {
     const onSave = vi.fn();
-    const onThemeChange = vi.fn();
-
-    render(<Settings config={mockConfig} onSave={onSave} onThemeChange={onThemeChange} onDone={vi.fn()} />);
-
-    // Verify inputs have correct default values
-    expect(screen.getByDisplayValue('secret_token')).toBeDefined();
-    expect(screen.getByDisplayValue('cat_id')).toBeDefined();
-
-    // Change a value
-    const tokenInput = screen.getByDisplayValue('secret_token');
-    fireEvent.change(tokenInput, { target: { value: 'new_token' } });
-
-    // Click save
-    fireEvent.click(screen.getByText('Save Configuration'));
-    
+    render(<Settings config={CONNECTED} onSave={onSave} onThemeChange={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.change(screen.getByLabelText('Notion token'), { target: { value: 'new_token' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Test and connect' }));
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-        token: 'new_token',
-        categoriesDb: 'cat_id'
-      }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ token: 'new_token', categoriesDb: CONNECTED.categoriesDb, demoMode: false }));
     });
   });
 
-  it('clears the configuration instead of crashing when every field is emptied and saved', async () => {
-    // Regression: handleSave used to call a `handleClear` that did not exist
-    // anywhere in the file, throwing a ReferenceError with the form stuck.
-    const mockConfig = { token: '', categoriesDb: '', accountsDb: '', transactionsDb: '', theme: 'dark' };
+  it('disconnects to demo mode', async () => {
     const onSave = vi.fn();
-
-    render(<Settings config={mockConfig} onSave={onSave} onThemeChange={vi.fn()} onDone={vi.fn()} />);
-    fireEvent.click(screen.getByText('Save Configuration'));
-
-    await waitFor(() => {
-      // demoMode must be set too: the message claims demo mode, and without the
-      // flag the app served fixtures while the engine/outbox treated them as real.
-      expect(onSave).toHaveBeenCalledWith(
-        expect.objectContaining({ token: '', transactionsDb: '', demoMode: true }),
-      );
-    });
+    render(<Settings config={CONNECTED} onSave={onSave} onThemeChange={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    // demoMode must be set too: the message claims demo mode, and without the
+    // flag the app served fixtures while the engine/outbox treated them as real.
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ token: '', transactionsDb: '', demoMode: true })));
     expect(screen.getByText(/now in demo mode/i)).toBeDefined();
   });
 
@@ -85,7 +58,7 @@ describe('Settings Component', () => {
     fireEvent.click(transfersToggle);
     expect(transfersToggle.checked).toBe(true);
 
-    fireEvent.click(screen.getByText('Save Configuration'));
+    fireEvent.click(screen.getByText('Save settings'));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -126,7 +99,7 @@ describe('Settings Component', () => {
     fireEvent.click(screen.getByLabelText('Upcoming activity'));
     expect(screen.queryByLabelText(/warn me this many days ahead/i)).toBeNull();
 
-    fireEvent.click(screen.getByText('Save Configuration'));
+    fireEvent.click(screen.getByText('Save settings'));
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
         features: expect.objectContaining({ upcoming: false })
@@ -149,7 +122,7 @@ describe('Settings Component', () => {
     );
 
     fireEvent.change(screen.getByLabelText(/warn me this many days ahead/i), { target: { value: '10' } });
-    fireEvent.click(screen.getByText('Save Configuration'));
+    fireEvent.click(screen.getByText('Save settings'));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ upcomingLeadDays: 10 }));

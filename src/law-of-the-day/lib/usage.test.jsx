@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import laws from '../data/laws.json'
 import { MODEL_HAIKU } from '../../shared/models.js'
 import { ApiSpend } from '../../shared/ApiSpend'
-import { generateFresh, testKey } from './generate'
+import { generateFresh } from './generate'
 import { usage as ledger } from './usage'
 
 const { recordUsage, usageSummary } = ledger
@@ -35,10 +35,6 @@ describe('what the scenarios have cost', () => {
     expect(usageSummary().requests).toBe(1)
   })
 
-  it('files a key test apart from the scenarios', async () => {
-    expect(await testKey('sk-ant-x', { fetchImpl: vi.fn().mockResolvedValue(reply('ready')) })).toBe('ok')
-    expect(usageSummary().byCategory[0].label).toBe('Key tests')
-  })
 })
 
 describe('Settings → What it has cost', () => {

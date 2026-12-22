@@ -1,4 +1,3 @@
-.box { position: relative; }
 .box textarea {
   display: block;
   width: 100%;
@@ -16,21 +15,3 @@
 }
 .box textarea::placeholder { color: var(--color-faint); font-style: italic; }
 .box textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -1px; }
-.box textarea.withMic { padding-right: 54px; }
-.mic {
-  position: absolute;
-  top: 4px; right: 4px;
-  width: 42px; height: 42px;
-  display: grid; place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-accent);
-  cursor: pointer;
-}
-.mic:hover { background: var(--sf-sage-soft); }
-.box[data-listening] textarea { border-color: var(--color-accent); }
-.box[data-listening] .mic { background: var(--color-accent); color: var(--color-on-accent); }
-.status { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
-.status:empty { display: none; }

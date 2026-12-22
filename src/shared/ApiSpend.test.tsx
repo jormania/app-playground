@@ -60,7 +60,7 @@ describe('every app that calls Claude', () => {
   it('is found', () => expect(callers).toContain('daily-stoic'))
   it.each(callers)('%s shows what it has cost', (app) => {
     const code = read(`src/${app}`)
-    expect(code).toContain('<ApiSpend ')
+    expect(code).toContain('<ClaudePanel ') // the key and its cost, together
     expect(code).toMatch(/recordUsage\(/)
   })
 })

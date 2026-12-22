@@ -26,10 +26,10 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal open={isOpen} title={title} onClose={onCancel}>
-      <div style={{ marginBottom: 'var(--space-xl)' }}>
+      <div style={{ marginBottom: 'var(--space-xl, 24px)' }}>
         <p style={{ margin: 0 }}>{message}</p>
       </div>
-      <div style={{ display: 'flex', gap: 'var(--space-md)', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-md, 12px)', justifyContent: 'flex-end' }}>
         <Button variant="secondary" onClick={onCancel}>{cancelText}</Button>
         <Button variant={variant} onClick={onConfirm}>{confirmText}</Button>
       </div>
@@ -83,7 +83,7 @@ export function PromptModal({
           autoFocus
         />
       </div>
-      <div style={{ display: 'flex', gap: 'var(--space-md)', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-md, 12px)', justifyContent: 'flex-end' }}>
         <Button variant="secondary" onClick={handleCancel}>{cancelText}</Button>
         <Button variant="danger" disabled={value !== expectedValue} onClick={handleConfirm}>{confirmText}</Button>
       </div>
@@ -108,7 +108,7 @@ export function AlertModal({
 }: AlertModalProps) {
   return (
     <Modal open={isOpen} title={title} onClose={onClose}>
-      <div style={{ marginBottom: 'var(--space-xl)' }}>
+      <div style={{ marginBottom: 'var(--space-xl, 24px)' }}>
         <p style={{ margin: 0 }}>{message}</p>
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

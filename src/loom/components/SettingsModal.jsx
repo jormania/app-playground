@@ -1,6 +1,7 @@
+import { ConfirmModal } from '../../ds/components/Dialogs'
+import { NotionPanel } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
 import { Modal } from './Modal.jsx'
-import { Field } from '../../ds/components/Field'
 import { Button } from '../../ds/components/Button'
 import {
   getToken, getDatabaseId, setToken, setDatabaseId, clearToken, hasCustomDatabase, testConnection,
@@ -77,11 +78,6 @@ function VoicePicker({ voice, onPick }) {
 export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState, notify }) {
   const theme = useTheme()
   const lex = useLexicon()
-  const [token, setTok] = useState(getToken())
-  const [db, setDb] = useState(hasCustomDatabase() ? getDatabaseId() : '')
-  const [probe, setProbe] = useState({ state: 'idle', msg: '' })
-  const [busy, setBusy] = useState(false)
-  const [page, setPage] = useState(getConfigPage())
   const [moved, setMoved] = useState(null) // count moved from the demo store
   const toMove = useMemo(
     () => (open && mode === 'live' ? demoThreadsToMove(readDemoThreads(), threads) : []),
@@ -89,39 +85,26 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
   )
   const stamp = dateKey(new Date())
 
+  const [asking, setAsking] = useState(false)
   function moveDemo() {
+    setAsking(false)
     const list = toMove
     if (!list.length || !addThread) return
-    if (!window.confirm(`Create ${list.length} ${list.length === 1 ? 'thread' : 'threads'} from the demo in your Notion database? Threads already there are skipped.`)) return
     list.forEach(t => addThread(t))
     setMoved(list.length)
   }
 
-  async function test() {
-    setProbe({ state: 'testing', msg: '' })
-    try {
-      const r = await testConnection(token, db)
-      setProbe({ state: 'ok', msg: r.hasEntries ? 'Connected — threads found.' : 'Connected — the database is empty.' })
-    } catch (err) {
-      setProbe({ state: 'err', msg: err?.message || 'Could not reach that database.' })
-    }
-  }
-
-  function save() {
-    setBusy(true)
+  function save({ token, db, page }) {
     setToken(token)
     setDatabaseId(db)
     setConfigPage(page)
-    setBusy(false)
     onSaved()
     onClose()
-    notify?.(token ? 'Notion settings saved — loading your board' : 'Settings saved')
+    notify?.('Notion settings saved — loading your board')
   }
 
   function disconnect() {
     clearToken()
-    setTok('')
-    setProbe({ state: 'idle', msg: '' })
     onSaved()
     onClose()
     notify?.('Disconnected from Notion — back to the demo on this device')
@@ -133,72 +116,27 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
         {/* ── Notion connection ── */}
         <div className={`${styles.section} ${styles.connect}`}>
         <h3 className={styles.sectionTitle}>Notion</h3>
-        <p className={`${styles.status} ${mode === 'live' ? styles.live : styles.demo}`}>
-          {mode === 'live' ? lex.t('settingsLive') : lex.t('settingsDemo')}
-        </p>
-
-        <p className={styles.intro}>
-          {lex.t('settingsIntroA')}{' '}
-          <a className={styles.link} href="/loom-guide.html" target="_blank" rel="noopener">guide</a>{' '}
-          {lex.t('settingsIntroB')}
-        </p>
-
-        <Field
-          label="Notion integration token"
-          type="password"
-          placeholder="ntn_…"
-          value={token}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={e => { setTok(e.target.value); setProbe({ state: 'idle', msg: '' }) }}
-          hint="Create an internal integration at notion.so/my-integrations, then share your database with it."
-        />
-        <Field
-          label="Database link or id"
-          placeholder="paste your database link — or leave blank for the default"
-          value={db}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={e => { setDb(e.target.value); setProbe({ state: 'idle', msg: '' }) }}
-          hint="Paste the link to your copy of the Starter Template (see the guide). Left blank, Loom uses the built-in database, which only its owner's integration can open."
-        />
-        <Field
-          label="Settings page (optional)"
-          placeholder="a Notion page link, to sync rhythms and drafts"
-          value={page}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={e => setPage(e.target.value)}
-          hint={mode === 'live' && getConfigPage()
-            ? (configState === 'error' ? 'Couldn’t reach the settings page — check it is shared with your integration.' : 'Rhythms, drafts and skein order sync through this page.')
-            : 'Rhythms, drafts and skein order otherwise stay on this device. Share the page with your integration too.'}
-        />
-
-        {probe.state !== 'idle' && (
-          <p className={`${styles.probe} ${styles[probe.state]}`}>
-            {probe.state === 'testing' ? lex.t('reachingLoom') : probe.msg}
-          </p>
-        )}
-
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={test} disabled={!token || probe.state === 'testing'}>
-            Test connection
-          </Button>
-          <Button
-            variant="primary"
-            onClick={save}
-            disabled={busy || !token}
-            style={{ '--color-accent': 'var(--color-accent-strong)', '--color-accent-hover': 'var(--color-accent-strong-hover)' }}
-          >
-            {lex.t('weaveLive')}
-          </Button>
-        </div>
-
-        {mode === 'live' && (
-          <button type="button" className={styles.disconnect} onClick={disconnect}>
-            {lex.t('disconnectDemo')}
-          </button>
-        )}
+        <NotionPanel
+          untitled
+          guide="/loom-guide.html"
+          without={`These are sample ${lex.t('threads')}, kept on this device.`}
+          connected={mode === 'live'}
+          saved={{ token: getToken(), db: hasCustomDatabase() ? getDatabaseId() : '', page: getConfigPage() }}
+          links={[
+            { key: 'db', label: 'Threads database', optional: true, hint: 'Your copy of the Starter Template (see the guide). Empty, Loom uses the built-in database, which only its owner’s integration can open.' },
+            { key: 'page', label: 'Settings page', optional: true, hint: 'A page to keep rhythms, drafts and skein order in step between devices. Share it with your integration too.' },
+          ]}
+          test={async ({ token, db }) => {
+            const r = await testConnection(token, db)
+            return { ok: true, message: r.hasEntries ? 'Connected. Threads found.' : 'Connected. The database is empty.' }
+          }}
+          onSave={save}
+          onDisconnect={disconnect}
+        >
+          {mode === 'live' && configState === 'error' && getConfigPage() && (
+            <p className={styles.sectionHint}>Couldn’t reach the settings page. Check that it is shared with your integration.</p>
+          )}
+        </NotionPanel>
         </div>
 
         {/* ── Your data ── */}
@@ -216,7 +154,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
             <p className={styles.sectionHint}>
               The demo on this device holds {toMove.length} {toMove.length === 1 ? lex.t('thread') : lex.t('threads')} your
               Notion board doesn’t.{' '}
-              <button type="button" className={styles.inlineBtn} onClick={moveDemo}>Bring them to Notion</button>
+              <button type="button" className={styles.inlineBtn} onClick={() => setAsking(true)}>Bring them to Notion</button>
             </p>
           )}
           {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
@@ -241,6 +179,14 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
 
         <p className={styles.tribute}>For Bobbin, and for the Guild of Weavers. ✧</p>
       </div>
+      <ConfirmModal
+        isOpen={asking}
+        title="Bring them to Notion?"
+        message={`${toMove.length} ${toMove.length === 1 ? 'thread' : 'threads'} from the demo will be created in your Notion database. Threads already there are skipped.`}
+        confirmText="Bring them"
+        onConfirm={moveDemo}
+        onCancel={() => setAsking(false)}
+      />
     </Modal>
   )
 }

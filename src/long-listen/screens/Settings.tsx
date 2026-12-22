@@ -1,3 +1,6 @@
+import { NotionPanel } from '../../shared/NotionPanel'
+import { parseNotionId } from '../../shared/notionId'
+import { checkNotebook, relayCaller } from '../notion/mirror'
 import { useEffect, useId, useState } from 'react'
 import { ConfirmModal, Field, SegmentedControl } from '../../ds'
 import { useLoad, useServices } from '../app/services'
@@ -15,13 +18,13 @@ import { PREFIX, checkBackup, type Repo } from '../store/repo'
 import { go } from '../app/router'
 import { usage } from '../app/usage'
 import type { BackupSource } from '../../shared/backup'
-import { ApiSpend } from '../../shared/ApiSpend'
+import { ClaudePanel } from '../../shared/ClaudePanel'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { RELEASE } from '../app/release'
 import s from '../styles/editorial.module.css'
 import { Twisty } from '../components/Twisty'
 import { forgetPlaces } from '../app/kept'
-import { dataKept, downloadBackup, lastBackup, saveBackup } from '../app/backup'
+import { downloadBackup, lastBackup, saveBackup } from '../app/backup'
 
 type Result = { ok: boolean; message: string } | null
 
@@ -197,40 +200,11 @@ function CommitField(props: { label: string; value: string; onCommit: (v: string
 }
 
 function ClaudeSection() {
-  const { settings, updateSettings, testCurator, bump } = useServices()
-  const [result, setResult] = useState<Result>(null)
-  const [testing, setTesting] = useState(false)
-
-  async function test() {
-    setTesting(true)
-    setResult(null)
-    try {
-      const r = await testCurator()
-      setResult({ ok: true, message: `Working — Claude answered${r.model && r.model !== 'demo' ? ` (${r.model})` : ''}. The curator is ready.` })
-    } catch (e) {
-      setResult({ ok: false, message: messageOf(e) })
-    } finally {
-      setTesting(false)
-      bump() // the test is a request too: the month's spend moves with it
-    }
-  }
-
+  const { settings } = useServices()
   return (
     <Card title="Claude, the curator" status={{ on: Boolean(settings.anthropicKey) || settings.demo, text: settings.anthropicKey ? 'Key added' : settings.demo ? 'Demo' : 'Not set up' }}>
       <p className={s.settingText}>Sonnet writes what needs judgement — the directions, programmes and concert readings; Haiku, at a twentieth of the price, does the short reading and writing around them.</p>
-      <Manage settled={Boolean(settings.anthropicKey) && result?.ok !== false} value="the key, a test, how it was set up">
-      <CommitField label="Anthropic API key" type="password" value={settings.anthropicKey} placeholder="sk-ant-…" onCommit={(v) => { updateSettings({ anthropicKey: v }); setResult(null) }} />
-      <div className={s.settingsActions}>
-        <button className={`${s.outlineButton} ${s.smallButton}`} onClick={test} disabled={testing || (!settings.anthropicKey && !settings.demo)}>{testing ? 'Testing…' : 'Test the key'}</button>
-        {settings.anthropicKey && <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => { updateSettings({ anthropicKey: '' }); setResult(null) }}>Remove</button>}
-      </div>
-      <ResultLine r={result} />
-      <Steps>
-        <p>At console.anthropic.com → API keys, make a key and paste it above. It stays on this device, like in the other apps here, and goes only to Anthropic, with each request to Claude.</p>
-        <p>Best practice: a key made just for this app, in a workspace with a small monthly spend limit — then a lost phone or a leak costs little, and the key can be deleted in the console without touching anything else.</p>
-      </Steps>
-      </Manage>
-      <ApiSpend ledger={usage} hasKey={Boolean(settings.anthropicKey)} />
+      <ClaudePanel app="long-listen" ledger={usage} />
     </Card>
   )
 }
@@ -306,40 +280,23 @@ function SpotifySection() {
 }
 
 function NotionSection() {
-  const { settings, updateSettings, notion, testNotion, syncNotion, notionState, room } = useServices()
-  const [result, setResult] = useState<Result>(null)
-  const [testing, setTesting] = useState(false)
+  const { settings, updateSettings, notion, syncNotion, notionState, room } = useServices()
   const failing = Boolean(notion && notionState.error)
-
-  async function test() {
-    setTesting(true)
-    setResult(null)
-    try {
-      setResult(await testNotion())
-    } catch (e) {
-      setResult({ ok: false, message: messageOf(e) })
-    } finally {
-      setTesting(false)
-    }
-  }
-
   return (
     <Card title="Notion" status={{ on: Boolean(notion) && !failing, text: notion ? (failing ? 'Not updated' : 'Connected') : 'Not connected' }}>
       <p className={s.settingText}>Your journal and taste, mirrored to Notion as readable pages.</p>
-      {/* One warning at a time: a failed test already says what is wrong. Outside the fold, so it is never folded away. */}
-      {failing && result?.ok !== false && <p className={s.settingWarn}>{notionState.error}</p>}
-      <Manage settled={Boolean(notion) && !failing && result?.ok !== false} value="the token, the page, a test, Update now">
-      <CommitField label="Notion integration token" type="password" value={settings.notionToken} placeholder="ntn_…" onCommit={(v) => { updateSettings({ notionToken: v }); setResult(null) }} />
-      <CommitField label="Notion page" value={settings.notionPage} placeholder="https://www.notion.so/…" hint={room === 'side' ? 'The main hall’s notebook page. The side room writes to a page of its own inside it, “Side room”, made on the first update.' : 'The page that holds (or will hold) the app’s databases.'} onCommit={(v) => { updateSettings({ notionPage: v }); setResult(null) }} />
-      <div className={s.settingsActions}>
-        <button className={`${s.outlineButton} ${s.smallButton}`} onClick={test} disabled={testing}>{testing ? 'Testing…' : 'Test Notion'}</button>
-        {notion && <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void syncNotion()} disabled={notionState.syncing}>{notionState.syncing ? 'Updating Notion…' : 'Update Notion now'}</button>}
-      </div>
-      <ResultLine r={result} />
-      <Steps>
-        <p>Duplicate the <a href={STARTER_TEMPLATE_URL} target="_blank" rel="noopener noreferrer">Starter Template</a> (or use any empty page), connect it to your integration (••• → Connections), then paste the integration token and the page’s link above.</p>
-      </Steps>
-      </Manage>
+      {failing && <p className={s.settingWarn}>{notionState.error}</p>}
+      <NotionPanel
+        untitled
+        template={STARTER_TEMPLATE_URL}
+        connected={Boolean(notion)}
+        saved={{ token: settings.notionToken, page: settings.notionPage }}
+        links={[{ key: 'page', label: 'Notebook page', hint: room === 'side' ? 'The main hall’s notebook page. The side room writes to a page of its own inside it, “Side room”, made on the first update.' : 'The copied template, or any empty page: the app’s databases are kept in it.' }]}
+        test={({ token, page }) => checkNotebook(relayCaller(token), parseNotionId(page))}
+        onSave={({ token, page }) => updateSettings({ notionToken: token, notionPage: page })}
+        onDisconnect={() => updateSettings({ notionToken: '' })}
+        actions={<button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void syncNotion()} disabled={notionState.syncing}>{notionState.syncing ? 'Updating Notion…' : 'Update Notion now'}</button>}
+      />
     </Card>
   )
 }
@@ -494,8 +451,6 @@ function DataSections() {
 
 function BackupSection({ busy, setBusy }: Busy) {
   const { repo, bump, settings, notion, notionState, syncNotion, room } = useServices()
-  const [kept, setKept] = useState<boolean | undefined>(undefined)
-  useEffect(() => { void dataKept().then(setKept) }, [])
 
   const source: BackupSource = {
     save: () => saveBackup(repo, settings.timeZone),
@@ -552,9 +507,7 @@ function BackupSection({ busy, setBusy }: Busy) {
   return (
     <Card title="Backup">
       {/* Held while Notion is being written: the sync would carry on writing the journey being replaced. */}
-      <BackupPanel untitled source={source} what="your journey and your music settings" without="your keys" disabled={busy !== null || notionState.syncing}>
-        {kept === false && <p className={s.settingHint}>The browser hasn’t agreed to keep this app’s data, so it could clear it if space runs short — installing the app usually settles that.</p>}
-      </BackupPanel>
+      <BackupPanel untitled source={source} what="your journey and your music settings" without="your keys" disabled={busy !== null || notionState.syncing} />
     </Card>
   )
 }

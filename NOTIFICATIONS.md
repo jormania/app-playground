@@ -116,10 +116,9 @@ that reimplements a predicate inside its worker.
    reimplement the predicate(s) inline, register `periodicsync` + `notificationclick`.
 4. Register the worker from the app's entry point, scoped to the app's own page — resume
    `registerPeriodicSync()` on load if the user had previously opted in.
-5. Settings UI: an enable toggle (permission request + blocked/unsupported messaging) and,
-   if there's more than one nudge type, per-type opt-outs.
-6. A diagnostics reveal (`useDiagnosticsReveal` + `gatherDiagnostics`) in the same settings
-   panel, styled like the rest of the app.
+5. Settings UI: `<ReminderPanel>` (`src/shared/`), which has the switches, the permission request and
+   every message. Pass one item per nudge type.
+6. Its `diagnostics` prop is the reveal: seven quick taps on the panel's last line.
 7. A `?<query>=<value>` preview hook that fires one notification immediately, for manual
    testing without waiting for the real window (see Touch Grass's `?call=` or Journal's
    `?notify=`).

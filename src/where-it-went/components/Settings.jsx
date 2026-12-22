@@ -1,5 +1,6 @@
+import { NotionPanel } from '../../shared/NotionPanel';
 import { useState, lazy, Suspense } from 'react';
-import { ApiSpend } from '../../shared/ApiSpend';
+import { ClaudePanel } from '../../shared/ClaudePanel';
 import { usage } from '../lib/usage';
 import { Moon, Sun } from 'lucide-react';
 import { Field } from '../../ds/components/Field';
@@ -76,7 +77,7 @@ function CollapsibleSection({ id, title, action, children }) {
 }
 
 const EMPTY_CONFIG_FIELDS = {
-  token: '', transactionsDb: '', categoriesDb: '', accountsDb: '', subscriptionsDb: '', tripsDb: '', templatesDb: '', claudeApiKey: ''
+  token: '', transactionsDb: '', categoriesDb: '', accountsDb: '', subscriptionsDb: '', tripsDb: '', templatesDb: ''
 };
 
 // Deliberately NOT src/shared/notionId.ts's parseNotionId, despite doing the same
@@ -109,7 +110,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
   const [subscriptionsDb, setSubscriptionsDb] = useState(config.subscriptionsDb || '');
   const [tripsDb, setTripsDb] = useState(config.tripsDb || '');
   const [templatesDb, setTemplatesDb] = useState(config.templatesDb || '');
-  const [claudeApiKey, setClaudeApiKey] = useState(config.claudeApiKey || '');
   // Default true so every config saved before this existed keeps behaving
   // exactly as it always has — persisted in localStorage, not sessionStorage.
   const [rememberDevice, setRememberDevice] = useState(config.rememberDevice !== false);
@@ -165,7 +165,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
     subscriptionsDb: extractNotionId(subscriptionsDb),
     tripsDb: extractNotionId(tripsDb),
     templatesDb: extractNotionId(templatesDb),
-    claudeApiKey: claudeApiKey.trim(),
     rememberDevice,
     theme,
     features,
@@ -189,7 +188,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
     setSubscriptionsDb('');
     setTripsDb('');
     setTemplatesDb('');
-    setClaudeApiKey('');
     setStatus({ type: 'success', msg: 'Disconnected from Notion. You are now in demo mode, exploring sample data — nothing you change here touches your Notion workspace.' });
   };
 
@@ -211,42 +209,38 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
     }
   };
 
-  const handleSave = async () => {
-    setStatus({ type: '', msg: '' });
-    if (!token.trim() && !transactionsDb && !categoriesDb && !accountsDb) {
-      handleClear();
-      return;
-    }
-    if (!token.trim() || !transactionsDb || !categoriesDb || !accountsDb) {
-      setStatus({ type: 'error', msg: 'Please fill in the Token, Categories, Accounts and Transactions fields to connect to Notion.' });
-      return;
-    }
-    setTesting(true);
-    try {
-      const testClient = new NotionClient(token.trim(), {
-        categories: extractNotionId(categoriesDb),
-        accounts: extractNotionId(accountsDb),
-        transactions: extractNotionId(transactionsDb),
-        subscriptions: extractNotionId(subscriptionsDb),
-        trips: extractNotionId(tripsDb)
-      });
-      const checks = [testClient.fetchCategories(), testClient.fetchAccounts(), testClient.fetchTransactions()];
-      if (subscriptionsDb) checks.push(testClient.fetchSubscriptions());
-      if (tripsDb) checks.push(testClient.fetchTrips());
-      await Promise.all(checks);
-      const result = onSave(buildConfig());
-      if (result && result.ok === false) {
-        setStatus({ type: 'error', msg: result.reason });
-        return;
-      }
-      setStatus({ type: 'success', msg: 'Connection successful!' });
-      setTimeout(() => { if (onDone) onDone(); }, 1000);
-    } catch (e) {
-      console.error('Notion connection test failed:', e);
-      setStatus({ type: 'error', msg: e.message ? `Connection failed: ${e.message}` : 'Connection failed: please check your Token and Database IDs.' });
-    } finally {
-      setTesting(false);
-    }
+  const testNotion = async (v) => {
+    const testClient = new NotionClient(v.token, {
+      categories: extractNotionId(v.categoriesDb),
+      accounts: extractNotionId(v.accountsDb),
+      transactions: extractNotionId(v.transactionsDb),
+      subscriptions: extractNotionId(v.subscriptionsDb),
+      trips: extractNotionId(v.tripsDb)
+    });
+    const checks = [testClient.fetchCategories(), testClient.fetchAccounts(), testClient.fetchTransactions()];
+    if (v.subscriptionsDb) checks.push(testClient.fetchSubscriptions());
+    if (v.tripsDb) checks.push(testClient.fetchTrips());
+    await Promise.all(checks);
+    return { ok: true, message: 'Connected. Every database answered.' };
+  };
+
+  const connectNotion = (v) => {
+    const ids = Object.fromEntries(['categoriesDb', 'accountsDb', 'transactionsDb', 'subscriptionsDb', 'tripsDb'].map(k => [k, extractNotionId(v[k])]));
+    const result = onSave(buildConfig({ token: v.token, ...ids, demoMode: false }));
+    if (result && result.ok === false) return result.reason;
+    setToken(v.token);
+    setCategoriesDb(ids.categoriesDb);
+    setAccountsDb(ids.accountsDb);
+    setTransactionsDb(ids.transactionsDb);
+    setSubscriptionsDb(ids.subscriptionsDb);
+    setTripsDb(ids.tripsDb);
+  };
+
+  // Everything but the connection, which has its own button and its own test.
+  const handleSave = () => {
+    const result = onSave(buildConfig(token ? {} : { demoMode: true }));
+    if (result && result.ok === false) setStatus({ type: 'error', msg: result.reason });
+    else setStatus({ type: 'success', msg: 'Saved.' });
   };
 
   const handleScrub = async () => {
@@ -332,18 +326,31 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
 
       <CollapsibleSection id="connection" title="Connection Details">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <Field label="Notion Integration Token" type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="ntn_..." hint="Stored only on this device and sent straight to Notion — never to us." />
-          <SettingsToggle
-            label="Remember me on this device"
-            hint="On (default) keeps the token above saved here so the app reopens without reconnecting. Off keeps it only for this browser tab — useful on a shared or public computer."
-            checked={rememberDevice}
-            onChange={e => setRememberDevice(e.target.checked)}
+          <NotionPanel
+            untitled
+            guide="/where-it-went-guide.html"
+            without="You see sample data."
+            connected={Boolean(token && transactionsDb) && !config.demoMode}
+            saved={{ token, categoriesDb, accountsDb, transactionsDb, subscriptionsDb, tripsDb }}
+            links={[
+              { key: 'categoriesDb', label: 'Categories database' },
+              { key: 'accountsDb', label: 'Accounts database' },
+              { key: 'transactionsDb', label: 'Transactions database' },
+              { key: 'subscriptionsDb', label: 'Subscriptions database', optional: true },
+              { key: 'tripsDb', label: 'Trips database', optional: true },
+            ]}
+            test={testNotion}
+            onSave={connectNotion}
+            onDisconnect={handleClear}
+            extra={
+              <SettingsToggle
+                label="Remember me on this device"
+                hint="On, the app reopens without reconnecting. Off keeps the token only for this browser tab, for a shared or public computer."
+                checked={rememberDevice}
+                onChange={e => setRememberDevice(e.target.checked)}
+              />
+            }
           />
-          <Field label="Categories Database ID or Link" type="text" value={categoriesDb} onChange={e => setCategoriesDb(e.target.value)} />
-          <Field label="Accounts Database ID or Link" type="text" value={accountsDb} onChange={e => setAccountsDb(e.target.value)} />
-          <Field label="Transactions Database ID or Link" type="text" value={transactionsDb} onChange={e => setTransactionsDb(e.target.value)} />
-          <Field label="Subscriptions Database ID or Link" type="text" value={subscriptionsDb} onChange={e => setSubscriptionsDb(e.target.value)} />
-          <Field label="Trips Database ID or Link (Optional)" type="text" value={tripsDb} onChange={e => setTripsDb(e.target.value)} />
           {features.quickTemplates && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <Field label="Quick Templates Database ID or Link" type="text" value={templatesDb} onChange={e => setTemplatesDb(e.target.value)} />
@@ -572,18 +579,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
             checked={features.aiParser === true}
             onChange={e => handleFeatureToggle('aiParser', e.target.checked)}
           />
-          {features.aiParser && (
-            <div style={{ maxWidth: '300px' }}>
-              <Field
-                label="Anthropic API Key"
-                type="password"
-                value={claudeApiKey}
-                onChange={e => setClaudeApiKey(e.target.value)}
-                placeholder="sk-ant-api03-..."
-              />
-            </div>
-          )}
-          <ApiSpend ledger={usage} hasKey={!!claudeApiKey.trim()} />
+          <ClaudePanel app="where-it-went" ledger={usage} />
         </div>
       </CollapsibleSection>
 
@@ -953,7 +949,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
 
         <div className="settings-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
           <Button variant="primary" onClick={handleSave} disabled={testing}>
-            {testing ? 'Testing...' : 'Save Configuration'}
+            Save settings
           </Button>
           <Button variant="danger" onClick={handleScrub} disabled={testing}>
             Erase Notion data & use samples

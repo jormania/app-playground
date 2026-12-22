@@ -90,17 +90,15 @@ describe('The Long Listen', () => {
     window.location.hash = '#/settings'
     localStorage.setItem('long-listen:settings', JSON.stringify({ anthropicKey: 'sk-ant-api03-test' }))
     render(<App repo={new Repo(memoryStore())} curator={curator()} />)
-    expect(await screen.findByLabelText('Anthropic API key')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Test the key' })).toBeTruthy()
+    // The key it used to keep for itself is found, and there is nothing to type.
+    expect(await screen.findByText(/sk-ant-.*test/)).toBeTruthy()
     expect(screen.getByLabelText('Spotify Client ID')).toBeTruthy()
-    expect(screen.getByLabelText('Notion integration token')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Test Notion' })).toBeTruthy()
+    expect(screen.getByLabelText('Notion token')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Test and connect' })).toBeTruthy()
     expect(screen.getByText('Your week of listening')).toBeTruthy()
     expect(screen.getByRole('radiogroup', { name: 'How widely a week ranges' })).toBeTruthy()
     expect(screen.getByText('Same work, two perspectives')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Start again from nothing…' })).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'Test the key' }))
-    expect(await screen.findByText(/The curator is ready/)).toBeTruthy()
   })
 
   it('holds no side-by-side pair unless the listener asked for one', async () => {

@@ -30,11 +30,10 @@ first app's tests prove the move was behaviour-preserving.
 - [`Medallion.tsx`](Medallion.tsx) — the lit round ground behind a drawn picture
   (KeyPath's avatars and emblems, WhereItWent's `NoraAvatar`). The art stays with its
   app; only the ground, the light and the inline sizing are shared.
-- [`dictation.ts`](dictation.ts) — a microphone for a text box: `useDictation` (one open at a
-  time, each sentence added as it settles, silent after `stop`) and `addToNote`. Promoted from
-  The Long Listen, whose `components/dictation.ts` re-exports it; each app draws its own
-  button. **Fit Check, Journal and WhereItWent keep their own**: one-shot fields and a
-  Settings-chosen language.
+- [`Dictated.tsx`](Dictated.tsx) and [`dictation.ts`](dictation.ts) — the microphone: `<Dictated>` puts it inside a
+  text box, `<SpeakButton>` stands alone in a row that has its own buttons. One open at a time, each sentence added
+  as it settles, nothing shown where the browser can't hear. **Journal keeps its choices** (off until switched on,
+  its own language setting, the words being heard shown beside the button), all passed in as props.
 - [`storage.ts`](storage.ts) — localStorage/sessionStorage helpers that can't throw.
 - [`kvStore.ts`](kvStore.ts) — the `KeyValueStore` seam: `indexedDbStore(dbName)`
   (one IndexedDB database per app, via idb-keyval) and `memoryStore()` for tests.
@@ -85,8 +84,24 @@ first app's tests prove the move was behaviour-preserving.
   [`AI_MODELS.md`](../../AI_MODELS.md).
 - [`apiUsage.ts`](apiUsage.ts) and [`ApiSpend.tsx`](ApiSpend.tsx) — what an app's Claude calls have cost on
   this device. Each app has one ledger (`lib/usage`: `createUsageLedger({app, key, since, categories})`), records every
-  response that came back, kept or not (it was paid for), and shows `<ApiSpend>` **right under its API key**.
+  response that came back, kept or not (it was paid for), and shows it through `<ClaudePanel>`.
   `ApiSpend.test.tsx` fails on an app that calls Claude without it. The three static Touch Grass pages carry a copy.
+- [`claudeKey.ts`](claudeKey.ts) and [`ClaudePanel.tsx`](ClaudePanel.tsx) — **one Anthropic key for every app**
+  (`claude:key`; the owner's choice, 2026-12-22). `claudeKey(app)` is the key, or '' when Claude is off in that app;
+  `useClaudeKey` follows it. The first read adopts whatever key an app had kept for itself (`OLD`). The panel holds
+  the key, what the app does with it, and the cost. `switchable` adds "Use Claude in this app", for an app that asks
+  by itself and has no switch of its own. An app never stores, tests or masks a key itself.
+- [`NotionPanel.tsx`](NotionPanel.tsx) — the Notion connection: token, links, one button that tests and then saves,
+  and Test / Change / Disconnect once it works. What is tested and where it is kept are the app's; each app keeps its
+  own token and databases.
+- [`ReminderPanel.tsx`](ReminderPanel.tsx) — the reminder switches and every message around them. It asks the
+  browser itself, so an app's `onChange(true)` only schedules. **Wanderlist's email reminder stays apart**: it is
+  sent by the server.
+- [`SyncBanner.tsx`](SyncBanner.tsx) and [`useOnline.ts`](useOnline.ts) — no connection, changes waiting, changes
+  Notion refused: one line at the top. Each app keeps its own queue and says what each refusal means.
+- [`useConfirm.ts`](useConfirm.ts) — "Are you sure?" as a promise. **Only the mechanism is shared: each app draws the
+  question in its own dialog, on purpose** (`Ask.jsx` in Journal, Wanderlist and Click Deck, the DS `ConfirmModal`
+  elsewhere). `noBrowserDialogs.test.js` fails on `window.confirm`, `alert` or `prompt`.
 - [`spendLog.ts`](spendLog.ts) — one record per request, from every ledger, in one IndexedDB for the Cabinet's
   Spending page (CABINET.md, "Spending"). Counts and prices only: never a key, a prompt or an answer.
 - [`backup.ts`](backup.ts) and [`BackupPanel.tsx`](BackupPanel.tsx) — Backup, for an app whose data is only on the
@@ -95,7 +110,11 @@ first app's tests prove the move was behaviour-preserving.
   and a `BackupSource`. For localStorage, `createBackup({app, title, includes, check}).source()` is one: `includes`
   is an allowlist that keeps keys and tokens out of the file and safe on a restore. Touch Grass, Mat Days, InFlow,
   KeyPath and The Long Listen build their own source: theirs merge, or live in IndexedDB.
-- [`panelText.ts`](panelText.ts) — the words of both panels, in English and (for KeyPath) Romanian. Change a word
+- [`BackupReminder.tsx`](BackupReminder.tsx) — one line on an app's front screen after a month without a backup, saved
+  from there or put off a fortnight. KeyPath (a week), Mat Days (practices) and The Long Listen (four weeks) pass
+  their own `due`. Yoru has none: nobody wants it at bedtime. [`KeepData.tsx`](KeepData.tsx), inside the backup
+  panel, says whether the browser has promised to keep this site's data and asks it to.
+- [`panelText.ts`](panelText.ts) — the words of every panel, in English and (for KeyPath and Radar-B) Romanian. Change a word
   here, not in an app. `panels.module.css` takes the app's ink, font and `--color-accent`, or `--panel-accent`.
 - [`axisLockSlider.js`](axisLockSlider.js) — a touch-safe drag handler for range
   sliders inside a vertically scrolling list, where `touch-action: pan-y` on a native

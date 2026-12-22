@@ -7,5 +7,6 @@ export const usage = createUsageLedger({
   since: '2026-12-22',
   categories: [
     { label: 'Tagging photos', ops: ['tag'] },
+    { label: 'Key tests', ops: ['ping'] },
   ],
 })

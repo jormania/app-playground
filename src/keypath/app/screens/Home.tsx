@@ -1,5 +1,6 @@
+import { BackupReminder } from '../../../shared/BackupReminder'
 import { useEffect, useState } from 'react'
-import { backupDue, lastBackup } from '../backup'
+import { backupDue, lastBackup, saveBackup } from '../backup'
 import { useKeyboard } from '../connect/keyboard'
 import { KeyboardStatus } from '../connect/KeyboardStatus'
 import { rememberedKeyboard, rememberKeyboard } from '../connect/remember'
@@ -23,12 +24,11 @@ export const GUIDE_URL = 'https://claude.ai/code/artifact/2cf64f1e-a27f-4a69-b30
 
 /** Four equal doors, no order, no gate (KEYPATH_TUTOR.md §3). */
 export function Home() {
-  const { profile, t, log, store } = useApp()
-  /** The backup nudge: a week since the last backup, or a week of playing with none. */
-  const [nudge, setNudge] = useState<'backupDue' | 'backupNever' | null>(null)
-
+  const { profile, settings, t, log, store } = useApp()
+  /** A week since the last backup, or a week of playing with none. */
+  const [due, setDue] = useState(false)
   useEffect(() => {
-    void Promise.all([backupDue(store), lastBackup(store)]).then(([due, last]) => setNudge(due ? (last ? 'backupDue' : 'backupNever') : null))
+    void backupDue(store).then(setDue)
   }, [store])
 
   // Until this phone has reached a keyboard once, the way to connect it is a card, not a footnote.
@@ -74,11 +74,7 @@ export function Home() {
       )}
       <Doors onOpen={open} />
       <FirstVisit />
-      {nudge && (
-        <button type="button" className={styles.nudge} onClick={() => navigate({ name: 'settings', at: 'backup' })}>
-          {t(nudge)}
-        </button>
-      )}
+      {due && <BackupReminder app="keypath" worth due what={t('backupWhat')} language={settings.language} source={{ last: () => lastBackup(store), save: () => saveBackup(store) }} />}
       <TodayCard />
       <HomeDayChain />
       <StickerShelf />

@@ -781,21 +781,16 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
 .entry-photo .photo-missing { width: 220px; height: 140px; border-radius: 10px; }
 
 .banner-actions { display: inline-flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
-.banner-actions button, .sync-item button {
+.banner-actions button {
   background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 11px;
   font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); cursor: pointer;
 }
-.banner-actions button:hover, .sync-item button:hover { color: var(--ink); border-color: var(--blue); }
+.banner-actions button:hover { color: var(--ink); border-color: var(--blue); }
 .restore-note { margin-bottom: 16px; }
 .conflict-note p { margin: 0 0 8px; }
 .conflict-theirs { font-family: var(--sans); color: var(--muted); font-size: 0.875rem; }
 .conflict-note .btn-row { margin-top: 10px; }
 
-.banner.sync { flex-direction: column; align-items: stretch; gap: 8px; }
-.sync-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.sync-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8125rem; }
-.sync-item .sync-what { flex: 1 1 220px; min-width: 0; }
-.sync-item .sync-why { display: block; font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); }
 
 /* Related delights, under the entry's own sections. */
 .related-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -908,12 +903,8 @@ button.chip:hover { border-color: currentColor; background: color-mix(in srgb, v
 /* Dictation (opt-in, Settings). The entry's meta row holds the button on the left. */
 .entry-meta:has(.dictate) { justify-content: space-between; align-items: center; gap: 10px; }
 .dictate { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
-.dictate-btn { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
-.dictate-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-.dictate-btn.listening .dictate-dot { background: var(--red); animation: dictate-pulse 1.2s ease-in-out infinite; }
 .dictate-heard { font-family: var(--serif); font-style: italic; font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @keyframes dictate-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .dictate-btn.listening .dictate-dot { animation: none; } }
 
 /* Making a motif a tag (TagMotifModal). */
 .rd-motif-pair { display: inline-flex; align-items: center; gap: 2px; }
@@ -975,3 +966,10 @@ body:has(.ev-pager) .toast-region { bottom: calc(84px + env(safe-area-inset-bott
   .btn-today { padding: 0 10px; gap: 4px; }
   .search-wrap .scope { padding: 7px 13px 7px 6px; max-width: 54px; text-overflow: ellipsis; }
 }
+
+/* "Are you sure?" (Ask.jsx) */
+.ask-row { justify-content: flex-end; margin-top: 18px; }
+.btn.ask-danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+
+/* The shared panels (src/shared/panels.module.css) in this app's colours. */
+body { --panel-accent: var(--blue); --panel-danger: var(--red); --color-ink: var(--ink); }

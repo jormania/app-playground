@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download, Plus, Trash2, FileSpreadsheet, ShieldCheck, Eye } from 'lucide-react'
+import { Download, Plus, Trash2, FileSpreadsheet, Eye } from 'lucide-react'
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../../ds'
 import { hrefOf, navigate } from '../app/router'
 import { useMatDays } from '../app/state'
@@ -76,7 +76,7 @@ function MinutesRow({ label, hint, value, placeholder, onChange }: {
 
 export function Settings() {
   const state = useMatDays()
-  const { sessions, preferences, savePreferences, deleteSessions, restore, resetAll, toast, userData, setUserData, persisted, requestPersistence, history } = state
+  const { sessions, preferences, savePreferences, deleteSessions, restore, resetAll, toast, userData, setUserData, history } = state
   const hidden = sessions.filter((x) => userData[x.id]?.excluded)
   // The same rule as Today's reminder, so the two never disagree.
   const backupDue = backupNudge(history, { lastBackupAt: preferences.lastBackupAt }, localDate()) != null
@@ -265,12 +265,6 @@ export function Settings() {
         <h2>Backup</h2>
         <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences">
           {backupDue && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
-          <p className={s.muted}>
-            <ShieldCheck size={14} style={{ verticalAlign: '-2px' }} />{' '}
-            {persisted === true ? 'This browser has agreed to keep Mat Days’s data even when space runs low.'
-              : persisted === false ? <>The browser may clear Mat Days’s data if the device runs short of space. <button type="button" className={s.textLink} onClick={async () => toast((await requestPersistence()) ? 'Done: your data is protected' : 'The browser said no. Installing Mat Days to the home screen usually changes that.')}>Ask the browser to keep it</button></>
-              : 'Storage protection is unknown in this browser.'}
-          </p>
         </BackupPanel>
       </section>
 

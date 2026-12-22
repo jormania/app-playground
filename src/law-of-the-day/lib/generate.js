@@ -8,7 +8,7 @@
 // and the result is kept for that day (storage.js), so it costs one request at
 // most per day used. Without a key, or if anything fails, the bundled text in
 // laws.json is shown — it always was the fallback.
-import { requestAnthropic, extractAnthropicText, MODEL_SONNET, noThinking } from '../../shared/anthropic'
+import { requestAnthropic, extractAnthropicText, MODEL_SONNET } from '../../shared/anthropic'
 import { usage } from './usage'
 import { titleLeakWords, scenarioLeaksTitle } from './leakCheck'
 
@@ -42,16 +42,6 @@ export function generationRequest(system, messages) {
     // the thinking well inside max_tokens for two short paragraphs.
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
     messages,
-  }
-}
-
-/** The smallest real request, for Settings → "Test the key". */
-export function pingRequest() {
-  return {
-    model: MODEL,
-    max_tokens: 16,
-    ...noThinking(MODEL),
-    messages: [{ role: 'user', content: 'Reply with the single word: ready' }],
   }
 }
 
@@ -132,24 +122,5 @@ export async function generateFresh(apiKey, law, laws, { fetchImpl, signal } = {
     return null
   } catch {
     return null
-  }
-}
-
-/** Settings → "Test the key": 'ok', or a short reason a person can act on. */
-export async function testKey(apiKey, { fetchImpl } = {}) {
-  if (!apiKey?.trim()) return 'Add a key first.'
-  try {
-    const res = await requestAnthropic(apiKey.trim(), pingRequest(), { fetchImpl })
-    if (res.ok) {
-      const payload = await res.json().catch(() => null)
-      usage.recordUsage(MODEL, payload?.usage, new Date(), 'ping')
-      return 'ok'
-    }
-    if (res.status === 401 || res.status === 403) return 'Anthropic didn’t accept that key.'
-    if (res.status === 400) return 'The key works, but the request was refused — the account may have no credit left.'
-    if (res.status === 429 || res.status === 529) return 'Anthropic is busy just now. Try again in a minute.'
-    return 'That didn’t work. Try again later.'
-  } catch {
-    return 'No connection.'
   }
 }

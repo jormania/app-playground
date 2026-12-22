@@ -1,3 +1,5 @@
+import { BackupReminder } from '../../shared/BackupReminder'
+import { lexi5Backup } from '../lib/backup'
 import React, { useEffect, useState, useRef, useId } from 'react'
 import { Modal, Button } from '../../ds'
 import { Share2 } from 'lucide-react'
@@ -11,6 +13,8 @@ const DEFINITION_MESSAGE = {
   'not-found': 'No definition found for this word.',
   error: "Couldn't load a definition — try again in a moment.",
 }
+
+const backupSource = lexi5Backup.source()
 
 export function Stats({
   open,
@@ -187,6 +191,7 @@ export function Stats({
           </div>
         </div>
       )}
+      {open && <BackupReminder app="lexi5" source={backupSource} worth={dictStats.gamesPlayed >= 5} what="your statistics and streaks" />}
     </Modal>
   )
 }

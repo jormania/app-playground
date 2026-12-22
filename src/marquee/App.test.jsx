@@ -35,7 +35,7 @@ describe('Marquee, end to end in demo mode', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(await screen.findByText('Appearance')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Notify' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
     // "Venue health" showed a strict subset of the Venues tab and moved there.
     expect(screen.queryByText('Venue health')).toBeNull();
   });

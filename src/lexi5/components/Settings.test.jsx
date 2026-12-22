@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach, vi, beforeAll, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { Settings } from './Settings'
+import { saveClaudeKey } from '../../shared/claudeKey'
 import { loadGuesses } from '../lib/gameState'
 
 // Curation filters the model's output through isValidGuess, which reads the on-demand
@@ -178,8 +179,7 @@ describe('Settings component', () => {
     fireEvent.click(curateTabButton)
 
     // Type API key and trigger curation
-    const apiKeyInput = await screen.findByPlaceholderText('sk-ant-...')
-    fireEvent.change(apiKeyInput, { target: { value: 'sk-ant-test-key' } })
+    act(() => { saveClaudeKey('sk-ant-test-key') })
     
     const curateButton = screen.getByText('Start Curation')
     fireEvent.click(curateButton)
@@ -246,7 +246,7 @@ describe('Settings component', () => {
       }))
 
       fireEvent.click(screen.getByText('AI Curation'))
-      fireEvent.change(screen.getByPlaceholderText('sk-ant-...'), { target: { value: 'sk-ant-test-key' } })
+      act(() => { saveClaudeKey('sk-ant-test-key') })
       fireEvent.click(screen.getByText('Start Curation'))
 
       await act(async () => { vi.advanceTimersByTime(30000) })
@@ -276,7 +276,7 @@ describe('Settings component', () => {
     }))
 
     fireEvent.click(screen.getByText('AI Curation'))
-    fireEvent.change(screen.getByPlaceholderText('sk-ant-...'), { target: { value: 'sk-ant-test-key' } })
+    act(() => { saveClaudeKey('sk-ant-test-key') })
     fireEvent.click(screen.getByText('Start Curation'))
 
     // The Cancel button only exists while a run is in flight — that reachable abort is
@@ -324,7 +324,7 @@ describe('Settings component', () => {
       json: async () => ({ content: [{ type: 'text', text: rawText }] })
     })
     fireEvent.click(screen.getByText('AI Curation'))
-    fireEvent.change(await screen.findByPlaceholderText('sk-ant-...'), { target: { value: 'sk-ant-test-key' } })
+    act(() => { saveClaudeKey('sk-ant-test-key') })
     fireEvent.click(screen.getByText('Start Curation'))
     return onToast
   }
@@ -351,7 +351,7 @@ describe('Settings component', () => {
       json: async () => ({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '["alien", "orbit"]' }] })
     })
     fireEvent.click(screen.getByText('AI Curation'))
-    fireEvent.change(await screen.findByPlaceholderText('sk-ant-...'), { target: { value: 'sk-ant-test-key' } })
+    act(() => { saveClaudeKey('sk-ant-test-key') })
     fireEvent.change(screen.getByDisplayValue('Claude Haiku (Fast)'), { target: { value: 'claude-sonnet-5-5' } })
     fireEvent.click(screen.getByText('Start Curation'))
 

@@ -2,13 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   MentorPrompt,
   requestMentor,
-  MENTOR_KEY_STORAGE,
   MENTOR_ENABLED_STORAGE,
 } from './mentor';
+import { claudeKey, onClaudeKeyChange } from '../../shared/claudeKey';
 
 export function getMentorKey(): string {
-  if (typeof localStorage === 'undefined') return '';
-  return localStorage.getItem(MENTOR_KEY_STORAGE) || '';
+  return claudeKey('daily-stoic');
 }
 
 /** The mentor is available only when explicitly enabled AND a key is present —
@@ -28,8 +27,10 @@ export function useMentorEnabled(): boolean {
     const refresh = () => setEnabled(isMentorEnabled());
     window.addEventListener('daily-stoic:settings-updated', refresh);
     window.addEventListener('storage', refresh);
+    const off = onClaudeKeyChange(refresh);
     refresh();
     return () => {
+      off();
       window.removeEventListener('daily-stoic:settings-updated', refresh);
       window.removeEventListener('storage', refresh);
     };

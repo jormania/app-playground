@@ -14,8 +14,8 @@ import { useAmbientSound } from './useAmbientSound.js'
 import { DEFAULT_MIX, MIX_VERSION, MAX_CUSTOM_MIXES, describeMix } from './mix.js'
 import { buildBackup, backupFileName, parseBackup, mergeHistory, mergeMixes } from './backup.js'
 import { saveFile } from '../shared/backup'
+import { useClaudeKey } from '../shared/claudeKey'
 import { readJson, writeJson } from '../shared/storage'
-import { useNotificationPermission } from './useNotificationPermission.js'
 import { usePrefersReducedMotion } from './motion.js'
 import { useBackToClose } from '../shared/useBackToClose'
 import { useDailyCall } from './useDailyCall.js'
@@ -32,7 +32,6 @@ function buzz(pattern) {
 }
 
 const STORAGE_KEY = 'tg-react-state'
-const API_KEY_STORAGE = 'tg-react-apikey'
 const SOUND_STORAGE = 'tg-react-sound'
 const STEREO_STORAGE = 'tg-react-stereo'
 const VOICES_STORAGE = 'tg-react-voices'
@@ -62,10 +61,6 @@ function loadState() {
     }
   } catch (_) {}
   return { status: 'idle', departedAt: null, lastWalk: null, pendingTier: null }
-}
-
-function loadApiKey() {
-  return localStorage.getItem(API_KEY_STORAGE) || ''
 }
 
 function loadSound() {
@@ -155,7 +150,7 @@ const LAST_BACKUP = 'backup:last:touch-grass'
 
 export default function App() {
   const [state, setState] = useState(loadState)
-  const [apiKey, setApiKey] = useState(loadApiKey)
+  const apiKey = useClaudeKey('touch-grass')
   const [soundOn, setSoundOn] = useState(loadSound)
   const [stereoOn, setStereoOn] = useState(loadStereo)
   const [voicesOn, setVoicesOn] = useState(loadVoices)
@@ -176,8 +171,6 @@ export default function App() {
   const [departureKey, setDepartureKey] = useState(0)
   const [relicIndex, setRelicIndex] = useState(null) // a kept find being re-read
   const [mixBasis, setMixBasis] = useState(null)     // the scene/blend last chosen this session
-  const [persisted, setPersisted] = useState(null)   // navigator.storage.persisted(), if known
-  const [notifPerm, requestNotif] = useNotificationPermission()
   const osReduce = usePrefersReducedMotion()
   const still = !motionOn || osReduce
   const returning = useRef(false) // one return per walk, however many taps or notifications
@@ -201,11 +194,6 @@ export default function App() {
     const onKey = (e) => { if (e.key === 'Escape') escRef.current() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  // whether the browser has promised not to evict this site's storage
-  useEffect(() => {
-    try { navigator.storage?.persisted?.().then(p => setPersisted(!!p)).catch(() => {}) } catch (_) {}
   }, [])
 
   const { reveal: playReveal, depart: playDepart } = useAmbientSound(soundOn, mix, stereoOn, voicesOn)
@@ -317,16 +305,6 @@ export default function App() {
     buzz([0, 14, 70, 22]) // a gentle double-tick as the card turns over
   }
 
-  // saving keeps the Keeper open (it says "Saved" in place); closing it refreshes
-  // the Threshold, which reads the new key
-  function saveApiKey(key) {
-    try {
-      if (key) localStorage.setItem(API_KEY_STORAGE, key)
-      else localStorage.removeItem(API_KEY_STORAGE)
-    } catch (_) {}
-    setApiKey(key)
-  }
-
   function toggleSound() {
     setSoundOn(prev => {
       const next = !prev
@@ -359,12 +337,10 @@ export default function App() {
     })
   }
 
-  // Calls to go out. Turning them on is a real tap, so if the browser hasn't been
-  // asked yet, ask now. (They are never asked for on an arbitrary first tap.)
+  // Calls to go out. The panel has asked the browser by now, on that tap.
   function setCall(next) {
     localStorage.setItem(CALL_STORAGE, next ? '1' : '0')
     setCallOn(next)
-    if (next && notifPerm === 'default') requestNotif()
   }
 
   function setReminder(next) {
@@ -432,11 +408,6 @@ export default function App() {
       return { ok: true, message: parts.join(', ') + '.' }
     },
   }
-  function askToPersist() {
-    try {
-      navigator.storage?.persist?.().then(p => setPersisted(!!p)).catch(() => {})
-    } catch (_) {}
-  }
 
   const { status, departedAt, lastWalk } = state
   const mixLabel = describeMix(mix, customMixes, mixBasis)
@@ -455,9 +426,7 @@ export default function App() {
         thresholdMode={thresholdMode} onThreshold={chooseThreshold}
         motionOn={motionOn} onToggleMotion={toggleMotion} osReduce={osReduce}
         callOn={callOn} onToggleCall={setCall} reminderOn={reminderOn} onToggleReminder={setReminder}
-        notifPerm={notifPerm} onRequestNotif={requestNotif}
-        currentKey={apiKey} onSaveKey={saveApiKey}
-        backup={backup} persisted={persisted} onPersist={askToPersist}
+        backup={backup}
         onClose={closeSettings}
       />
     )
@@ -468,7 +437,7 @@ export default function App() {
   } else if (showReliquary) {
     title = 'The Reliquary'
     face = 'back'
-    panel = <ReliquaryPanel history={history} onOpen={setRelicIndex} onClearLast={clearLastHistory} onClearAll={clearAllHistory} onClose={closeReliquary} />
+    panel = <ReliquaryPanel history={history} backup={backup} onOpen={setRelicIndex} onClearLast={clearLastHistory} onClearAll={clearAllHistory} onClose={closeReliquary} />
   } else if (status === 'generating') {
     title = 'The Omen'
     panel = <GeneratingPanel tier={state.pendingTier} />

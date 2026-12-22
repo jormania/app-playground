@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import SmartInsightsChat from './SmartInsightsChat';
 import { askInsightsAI } from '../lib/aiParser';
 
@@ -76,6 +76,7 @@ describe('SmartInsightsChat', () => {
   it('sets the recognizer language from the browser locale', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartInsightsChat transactions={[]} categories={[]} config={{ claudeApiKey: 'key' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
     expect(getInstance().lang).toBe(navigator.language || 'en-US');
   });
 
@@ -83,10 +84,11 @@ describe('SmartInsightsChat', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartInsightsChat transactions={[]} categories={[]} config={{ claudeApiKey: 'key' }} />);
 
-    getInstance().onerror({ error: 'not-allowed' });
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
+    act(() => getInstance().onerror({ error: 'not-allowed' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Microphone access was denied/)).toBeDefined();
+      expect(screen.getByText(/microphone isn’t allowed/)).toBeDefined();
     });
   });
 
@@ -94,11 +96,12 @@ describe('SmartInsightsChat', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartInsightsChat transactions={[]} categories={[]} config={{ claudeApiKey: 'key' }} />);
 
-    getInstance().onerror({ error: 'no-speech' });
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
+    act(() => getInstance().onerror({ error: 'no-speech' }));
 
     // Give any (incorrect) error state a chance to render before asserting its absence.
     await new Promise(r => setTimeout(r, 0));
     expect(screen.queryByText(/Dictation failed/)).toBeNull();
-    expect(screen.queryByText(/Microphone access/)).toBeNull();
+    expect(screen.queryByText(/microphone isn’t allowed/)).toBeNull();
   });
 });

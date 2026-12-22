@@ -1,3 +1,4 @@
+import { BackupReminder } from '../shared/BackupReminder'
 import { useState } from 'react'
 import { TierSigil, tierMeta, formatWalk } from './tiers.jsx'
 import { collectionSummary } from './backup.js'
@@ -18,7 +19,7 @@ function fmtHours(min) {
 
 // The Reliquary's ledger: every kept find, newest first, on the card's back.
 // Tapping one turns the card over to read it (RelicPanel, in App).
-export default function ReliquaryPanel({ history, onOpen, onClearLast, onClearAll, onClose }) {
+export default function ReliquaryPanel({ history, backup, onOpen, onClearLast, onClearAll, onClose }) {
   const [manage, setManage] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const { count, minutes, first } = collectionSummary(history)
@@ -53,6 +54,7 @@ export default function ReliquaryPanel({ history, onOpen, onClearLast, onClearAl
               ))}
             </ol>
 
+            <BackupReminder app="touch-grass" source={backup} worth={count > 2} what="your finds and saved mixes" />
             <div className="tg-manage">
               <button type="button" className="tg-link" aria-expanded={manage} onClick={() => { setManage(m => !m); setConfirm(null) }}>
                 {manage ? 'Done managing' : 'Manage the collection'}

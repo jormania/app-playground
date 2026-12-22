@@ -184,7 +184,7 @@ input:focus { border-color:rgba(200,40,120,0.5); }
 <div class="modal-bg hidden" id="key-modal">
   <div class="modal-box">
     <h3>Anthropic API Key</h3>
-    <p>Touch Grass uses Claude to generate surreal discoveries. Your key is stored only in this browser.<br><a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com →</a></p>
+    <p>Touch Grass uses Claude to generate surreal discoveries. One key serves every app here. It is stored only in this browser.<br><a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com →</a></p>
     <div class="input-wrap"><input type="password" id="key-input" placeholder="sk-ant-api03-…"></div>
     <button class="btn" id="key-save">Save &amp; continue</button>
     <div class="pnl hidden" id="spend"></div>
@@ -407,7 +407,8 @@ function fmtTime(ts) { return new Date(ts).toLocaleTimeString([],{hour:'2-digit'
 function lsGet(k)    { try{return localStorage.getItem(k);}catch(e){return null;} }
 function lsSet(k,v)  { try{localStorage.setItem(k,v);}catch(e){} }
 function lsDel(k)    { try{localStorage.removeItem(k);}catch(e){} }
-function getKey()    { return lsGet('tg_api_key')||''; }
+// One key for every app here: src/shared/claudeKey.ts. The page's old one is only a fallback.
+function getKey()    { var k=''; try{k=JSON.parse(lsGet('claude:key'))||'';}catch(e){} return (typeof k==='string'&&k)||lsGet('tg_api_key')||''; }
 function $(id)       { return document.getElementById(id); }
 function rollTier()  { var r=Math.random(); if(r<.01)return'legendary'; if(r<.16)return'rare'; if(r<.50)return'uncommon'; return'common'; }
 
@@ -879,7 +880,7 @@ function showKeyModal(then){
   $('key-modal').classList.remove('hidden');
   $('key-input').value=getKey();
   showSpend();
-  $('key-save').onclick=function(){var v=$('key-input').value.trim();if(v){lsSet('tg_api_key',v);$('key-modal').classList.add('hidden');if(then)then();}};
+  $('key-save').onclick=function(){var v=$('key-input').value.trim();if(v){lsSet('claude:key',JSON.stringify(v));$('key-modal').classList.add('hidden');if(then)then();}};
 }
 
 /* ── events ── */

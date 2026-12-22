@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Wand2, Loader2, Mic, MicOff } from 'lucide-react';
+import { SpeakButton } from '../../shared/Dictated';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Wand2, Loader2 } from 'lucide-react';
 import { ConfirmModal } from '../../ds';
 import { parseSmartText } from '../lib/smartParser';
 import { parseTextWithAI, hardenTransactions } from '../lib/aiParser';
@@ -10,7 +11,6 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isParsing, setIsParsing] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [detectedSubscription, setDetectedSubscription] = useState(null);
   // Holds a whole parsed batch when it contains a delete action, so it can be
   // reviewed before anything runs. Creates/updates alone still execute
@@ -19,51 +19,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
   // (single and bulk delete both confirm; adding never has).
   const [pendingDeleteBatch, setPendingDeleteBatch] = useState(null);
   const inputRef = useRef(null);
-  const recognitionRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        recognitionRef.current = new SpeechRecognition();
-        recognitionRef.current.continuous = false;
-        recognitionRef.current.interimResults = false;
-        // Explicit rather than left to the engine's own default, which some
-        // browsers resolve from the OS locale and others from the page's own
-        // <html lang>, inconsistently — the device's own language setting is
-        // the one signal that's actually meaningful here.
-        recognitionRef.current.lang = navigator.language || 'en-US';
-        recognitionRef.current.onresult = (event) => {
-          const transcript = event.results[0][0].transcript;
-          setText(prev => prev ? `${prev} ${transcript}` : transcript);
-        };
-        recognitionRef.current.onend = () => {
-          setIsListening(false);
-        };
-        recognitionRef.current.onerror = (event) => {
-          setIsListening(false);
-          // "no-speech" is just silence — not worth interrupting with an error.
-          if (event.error === 'no-speech' || event.error === 'aborted') return;
-          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            setError('Microphone access was denied. Enable it in your browser settings to dictate.');
-          } else {
-            setError('Dictation failed. Please try again or type instead.');
-          }
-        };
-      }
-    }
-  }, []);
-
-  const toggleListen = () => {
-    if (!recognitionRef.current) return;
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      recognitionRef.current.start();
-      setIsListening(true);
-    }
-  };
+  const sayProblem = useCallback((problem) => { if (problem) setError(problem); }, []);
 
   useEffect(() => {
     if (success) {
@@ -291,27 +247,14 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
           {success || error}
         </div>
       )}
-      
-      {!success && !error && recognitionRef.current && (
-        <button
-          type="button"
-          onClick={toggleListen}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '4px',
-            color: isListening ? 'var(--color-danger)' : 'var(--color-muted)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            animation: isListening ? 'pulse 1.5s infinite' : 'none'
-          }}
-          title="Dictate expense"
-        >
-          {isListening ? <Mic size={20} /> : <MicOff size={20} />}
-        </button>
-      )}
+
+        {!error && !success && (
+          <SpeakButton
+            value={text} onChange={setText} disabled={isParsing} onProblem={sayProblem}
+            join={(before, said) => (before ? `${before} ${said}` : said)}
+            label="Dictate expense"
+          />
+        )}
 
       {detectedSubscription && (
         <div className="wiw-slab" style={{

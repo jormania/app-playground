@@ -6,7 +6,6 @@ import {
   buildCouncilPrompt,
   buildCharacterArcPrompt,
   requestMentor,
-  verifyAnthropicKey,
 } from './mentor';
 
 describe('buildMorningChallengePrompt', () => {
@@ -252,23 +251,5 @@ describe('requestMentor', () => {
   it('throws when the model returns empty content', async () => {
     const fetchMock = vi.fn(async () => okResponse('   ')) as unknown as typeof fetch;
     await expect(requestMentor('k', { system: 's', user: 'u' }, fetchMock)).rejects.toThrow(/nothing to say/);
-  });
-});
-
-describe('verifyAnthropicKey', () => {
-  it('rejects a blank key without a network call', async () => {
-    const fetchMock = vi.fn();
-    await expect(verifyAnthropicKey('', fetchMock as unknown as typeof fetch)).rejects.toThrow(/Add your Anthropic key/);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('resolves on an ok response and throws a calm error otherwise', async () => {
-    const ok = vi.fn(async () => ({ ok: true }) as unknown as Response) as unknown as typeof fetch;
-    await expect(verifyAnthropicKey('k', ok)).resolves.toBeUndefined();
-    // The key test mirrors the real call's shape, so it catches a 400 on it.
-    const sent = JSON.parse(((ok as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as RequestInit).body as string);
-    expect(sent.thinking).toEqual({ type: 'between_tools' });
-    const bad = vi.fn(async () => ({ ok: false, status: 401 }) as unknown as Response) as unknown as typeof fetch;
-    await expect(verifyAnthropicKey('k', bad)).rejects.toThrow(/rejected the key/);
   });
 });

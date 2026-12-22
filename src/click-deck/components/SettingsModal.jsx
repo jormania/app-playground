@@ -3,6 +3,8 @@ import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountB
 import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
 import { StudiosConnector, tierAccentColor } from '../lib/studios-connector'
 import { parseNotionId } from '../../shared/notionId'
+import { notionProxy } from '../../shared/notionClient'
+import { NotionPanel } from '../../shared/NotionPanel'
 
 // The cron runs nightly; anything older than this means at least one run
 // didn't record a summary. A failed run (an error before the end) writes
@@ -86,8 +88,15 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
     document.documentElement.setAttribute('data-crt', localStorage.getItem('cd_crt_effect') === 'true' ? 'true' : 'false')
     closeModal()
   }
-  const [token, setToken] = useState(localStorage.getItem('cd_notion_token') || '')
-  const [dbId, setDbId] = useState(localStorage.getItem('cd_notion_db') || '')
+  const savedToken = localStorage.getItem('cd_notion_token') || ''
+  const savedDb = localStorage.getItem('cd_notion_db') || ''
+  // Its own save, apart from SAVE_SETTINGS below: a connection takes effect once it has been tested.
+  const connect = (token, db) => {
+    localStorage.setItem('cd_notion_token', token)
+    localStorage.setItem('cd_notion_db', normaliseDbIdInput(db))
+    if (onSaveToken) onSaveToken()
+    onClose()
+  }
   const [theme, setTheme] = useState(localStorage.getItem('cd_theme') || 'union')
   const [crtEffect, setCrtEffect] = useState(localStorage.getItem('cd_crt_effect') === 'true')
   // 'taste' (tag/studio affinity from your rated history) is the R2 default.
@@ -237,10 +246,6 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
   }
 
   const handleSave = () => {
-    // Trimmed: a token pasted with a trailing space or newline was rejected
-    // by Notion as invalid, with nothing on screen to show why.
-    localStorage.setItem('cd_notion_token', token.trim())
-    localStorage.setItem('cd_notion_db', normaliseDbIdInput(dbId))
     localStorage.setItem('cd_theme', theme)
     localStorage.setItem('cd_crt_effect', crtEffect ? 'true' : 'false')
     localStorage.setItem('cd_random_weight', randomWeight)
@@ -287,31 +292,20 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
         </div>
         
-        <div className="cd-form-group">
-          <label>NOTION INTEGRATION TOKEN</label>
-          <input
-            type="password"
-            value={token}
-            onChange={e => setToken(e.target.value)}
-            placeholder="secret_... or ntn_..."
-            autoComplete="off"
+        <div className="cd-form-group" style={{ '--panel-accent': 'var(--cd-accent-cyan)' }}>
+          <NotionPanel
+            guide="/click-deck-guide.html"
+            without="This is a demo collection, kept in this browser."
+            connected={Boolean(savedToken && savedDb)}
+            saved={{ token: savedToken, db: savedDb }}
+            links={[{ key: 'db', label: 'Games database', hint: 'Your copy of the Click Deck Starter Template, shared with your integration.' }]}
+            test={async ({ token, db }) => {
+              await notionProxy(token, `databases/${parseNotionId(db)}`, 'GET')
+              return { ok: true, message: 'Connected. Your collection is there.' }
+            }}
+            onSave={({ token, db }) => connect(token, db)}
+            onDisconnect={() => connect('', '')}
           />
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            Stored only in this browser and sent per request through the app's Notion relay, which keeps no copy. Your collection itself lives in your Notion workspace. Clear both fields and save to disconnect.
-          </p>
-        </div>
-
-        <div className="cd-form-group">
-          <label>DATABASE ID</label>
-          <input
-            type="text"
-            value={dbId}
-            onChange={e => setDbId(e.target.value)}
-            placeholder="Database ID or its Notion link"
-          />
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            No database yet? Duplicate the Click Deck Starter Template in Notion, share it with your integration, then paste its ID here — see the field guide for the full walkthrough.
-          </p>
         </div>
 
         <div className="cd-form-group">

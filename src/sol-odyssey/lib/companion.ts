@@ -169,26 +169,3 @@ export async function requestCompanionReflection(
   if (!text || !text.trim()) throw new Error('The companion didn’t have anything to say just now.')
   return text.trim()
 }
-
-/** Verify an Anthropic key works, with a minimal call. Resolves on success; throws a calm error
- *  (e.g. a bad key) otherwise. Used by the Settings "Test AI companion key" button. */
-export async function verifyAnthropicKey(apiKey: string, fetchImpl: typeof fetch = fetch): Promise<void> {
-  if (!apiKey.trim()) throw new Error('Add your Anthropic key first.')
-  const res = await fetchImpl(ANTHROPIC_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: COMPANION_MODEL,
-      max_tokens: 1,
-      ...noThinking(COMPANION_MODEL),
-      messages: [{ role: 'user', content: 'ping' }],
-    }),
-  })
-  if (!res.ok) throw new Error(friendlyCompanionError(res.status))
-  await usage.recordReply(COMPANION_MODEL, res, 'ping')
-}

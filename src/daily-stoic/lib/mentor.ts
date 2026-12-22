@@ -25,7 +25,6 @@ const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages';
 // a mere witness would. It is the user's own key, called at most a few times a day.
 const MENTOR_MODEL = MODEL_SONNET;
 
-export const MENTOR_KEY_STORAGE = 'daily-stoic:anthropic-key';
 export const MENTOR_ENABLED_STORAGE = 'daily-stoic:mentor-enabled';
 
 // The persona. Daily Stoic openly teaches from the Stoic canon, so — unlike Sol
@@ -382,33 +381,4 @@ export async function requestMentor(
   const text = extractAnthropicText(reply);
   if (!text || !text.trim()) throw new Error('The mentor had nothing to say just now.');
   return text.trim();
-}
-
-/** Verify an Anthropic key works, with a minimal call. Resolves on success;
- *  throws a calm error otherwise. Used by the Settings "Test key" button. */
-export async function verifyAnthropicKey(
-  apiKey: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<void> {
-  if (!apiKey.trim()) throw new Error('Add your Anthropic key first.');
-  const res = await fetchImpl(ANTHROPIC_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey.trim(),
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      // Mirror the real mentor call's parameter surface (model + thinking, no
-      // temperature) so "Test Key" actually validates that this request shape is
-      // accepted — not just that the key authenticates.
-      model: MENTOR_MODEL,
-      max_tokens: 16,
-      ...noThinking(MENTOR_MODEL),
-      messages: [{ role: 'user', content: 'ping' }],
-    }),
-  });
-  if (!res.ok) throw new Error(friendlyMentorError(res.status));
-  await usage.recordReply(MENTOR_MODEL, res, 'ping');
 }

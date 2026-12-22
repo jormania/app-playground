@@ -213,7 +213,7 @@ describe('Radar-B in demo mode', () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
     await userEvent.selectOptions(screen.getByDisplayValue('Română'), 'en')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.keyboard('{Escape}')
     // Names come from Romanian sources; machine-translating them in the client
     // would be inventing text nobody wrote.
     expect(screen.getByRole('heading', { name: /Trio Nocturn/ })).toBeTruthy()

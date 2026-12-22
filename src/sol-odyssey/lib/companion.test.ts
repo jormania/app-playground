@@ -6,7 +6,6 @@ import {
   buildLapseCompanionPrompt,
   buildWeeklyCompanionPrompt,
   requestCompanionReflection,
-  verifyAnthropicKey,
 } from './companion'
 import type { OdysseyDetail } from './notion'
 import { EMPTY_REFLECTION } from './reflections'
@@ -136,28 +135,6 @@ describe('requestCompanionReflection', () => {
     await expect(
       requestCompanionReflection('  ', prompt, fetchMock as unknown as typeof fetch),
     ).rejects.toThrow(/key/i)
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-})
-
-describe('verifyAnthropicKey', () => {
-  it('resolves on a 200 and posts a minimal request with the key header', async () => {
-    const fetchMock = vi.fn(async (..._a: unknown[]) => new Response('{}', { status: 200 }))
-    await expect(verifyAnthropicKey('sk-ant-xyz', fetchMock as unknown as typeof fetch)).resolves.toBeUndefined()
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('https://api.anthropic.com/v1/messages')
-    expect((init.headers as Record<string, string>)['x-api-key']).toBe('sk-ant-xyz')
-    expect(JSON.parse(init.body as string).max_tokens).toBe(1)
-  })
-
-  it('rejects a bad key with a key-specific message', async () => {
-    const fetchMock = vi.fn(async (..._a: unknown[]) => new Response('{}', { status: 401 }))
-    await expect(verifyAnthropicKey('bad', fetchMock as unknown as typeof fetch)).rejects.toThrow(/key/i)
-  })
-
-  it('refuses an empty key without a network call', async () => {
-    const fetchMock = vi.fn()
-    await expect(verifyAnthropicKey('  ', fetchMock as unknown as typeof fetch)).rejects.toThrow(/key/i)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

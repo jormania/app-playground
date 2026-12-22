@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, Loader2, Mic, MicOff } from 'lucide-react';
+import { SpeakButton } from '../../shared/Dictated';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { askInsightsAI } from '../lib/aiParser';
 
 export default function SmartInsightsChat({ transactions, categories, config }) {
@@ -7,50 +8,8 @@ export default function SmartInsightsChat({ transactions, categories, config }) 
   const [error, setError] = useState('');
   const [response, setResponse] = useState('');
   const [isParsing, setIsParsing] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const inputRef = useRef(null);
-  const recognitionRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        recognitionRef.current = new SpeechRecognition();
-        recognitionRef.current.continuous = false;
-        recognitionRef.current.interimResults = false;
-        // The device's own language setting, rather than whatever default the
-        // engine falls back to (browsers disagree on that, inconsistently).
-        recognitionRef.current.lang = navigator.language || 'en-US';
-        recognitionRef.current.onresult = (event) => {
-          const transcript = event.results[0][0].transcript;
-          setText(prev => prev ? `${prev} ${transcript}` : transcript);
-        };
-        recognitionRef.current.onend = () => {
-          setIsListening(false);
-        };
-        recognitionRef.current.onerror = (event) => {
-          setIsListening(false);
-          if (event.error === 'no-speech' || event.error === 'aborted') return;
-          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            setError('Microphone access was denied. Enable it in your browser settings to dictate.');
-          } else {
-            setError('Dictation failed. Please try again or type instead.');
-          }
-        };
-      }
-    }
-  }, []);
-
-  const toggleListen = () => {
-    if (!recognitionRef.current) return;
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      recognitionRef.current.start();
-      setIsListening(true);
-    }
-  };
+  const sayProblem = useCallback((problem) => { if (problem) setError(problem); }, []);
 
   useEffect(() => {
     if (error) {
@@ -143,25 +102,12 @@ export default function SmartInsightsChat({ transactions, categories, config }) 
           </div>
         )}
 
-        {recognitionRef.current && !isParsing && !error && (
-          <button
-            type="button"
-            onClick={toggleListen}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '4px',
-              color: isListening ? 'var(--color-danger)' : 'var(--color-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              animation: isListening ? 'pulse 1.5s infinite' : 'none'
-            }}
-            title="Dictate question"
-          >
-            {isListening ? <Mic size={20} /> : <MicOff size={20} />}
-          </button>
+        {!error && !isParsing && (
+          <SpeakButton
+            value={text} onChange={setText} disabled={isParsing} onProblem={sayProblem}
+            join={(before, said) => (before ? `${before} ${said}` : said)}
+            label="Dictate question"
+          />
         )}
       </form>
 

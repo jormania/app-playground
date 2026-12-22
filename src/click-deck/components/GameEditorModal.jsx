@@ -3,6 +3,8 @@ import { ALL_TAGS } from '../lib/seed-data'
 import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
 import { readReleaseStatus } from '../lib/releaseStatus'
+import { useConfirm } from '../../shared/useConfirm'
+import { Ask } from './Ask'
 
 export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false }) {
   // Only offer the Release Status control once we know Notion actually has
@@ -67,8 +69,9 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     })
   }
 
-  const handleClose = () => {
-    if (isDirty() && !window.confirm('Discard unsaved changes?')) {
+  const [ask, question] = useConfirm()
+  const handleClose = async () => {
+    if (isDirty() && !(await ask({ title: 'DISCARD_CHANGES?', message: 'What you changed here has not been saved.', yes: 'DISCARD', no: 'KEEP EDITING', danger: true }))) {
       return
     }
     onClose()
@@ -78,7 +81,8 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
   // effect after each change, so an Escape pressed between a fetched value landing and that effect running
   // closed with the old form data, saw nothing unsaved, and discarded the fetch without asking.
   const closeRef = useRef(handleClose)
-  closeRef.current = handleClose
+  // With the question open, Escape answers it (Ask.jsx).
+  closeRef.current = question ? () => question.answer(false) : handleClose
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
@@ -483,11 +487,11 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
         <div className="cd-modal-actions" style={{ justifyContent: game ? 'space-between' : 'flex-end', display: 'flex', flexWrap: 'wrap-reverse', gap: '1rem', width: '100%', alignItems: 'center' }}>
           {game && (
             <button
-              onClick={() => {
+              onClick={async () => {
                 const consequence = isLiveNotion
                   ? 'It moves to Notion\'s trash, where it can be restored for 30 days.'
                   : 'This demo entry is removed from this browser for good.'
-                if (window.confirm(`Delete "${game.title}"? ${consequence}`)) onDelete(game.id)
+                if (await ask({ title: 'DELETE_ENTRY?', message: `“${game.title}”. ${consequence}`, yes: 'DELETE', danger: true })) onDelete(game.id)
               }}
               style={{ color: 'var(--cd-accent-amber)', borderColor: 'var(--cd-accent-amber)', whiteSpace: 'nowrap' }}>
               [ DELETE ENTRY ]
@@ -502,6 +506,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
         </div>
       </div>
 
+      <Ask question={question} />
       <style>{`
         .cd-tag-picker {
           display: flex;

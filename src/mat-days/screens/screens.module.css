@@ -698,29 +698,6 @@ input.settingInput:not([type='number']) { text-align: left; }
 }
 .todayTimes button[aria-pressed='true'] { background: var(--sf-sage-soft); border-color: var(--sf-mid); }
 
-.nudge {
-  display: grid;
-  gap: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--sf-lavender-soft);
-  margin: var(--space-xl) 0;
-}
-.nudge p { margin: 0; font-size: var(--text-sm); }
-.nudgePrimary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 var(--space-md);
-  border-radius: var(--radius-pill, 999px);
-  border: 1px solid var(--color-accent);
-  background: transparent;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
 
 /* Editor: the rarely-needed fields, folded away. */
 .moreDetails { margin-top: var(--space-lg); border-top: 1px solid var(--color-border); padding-top: var(--space-md); }

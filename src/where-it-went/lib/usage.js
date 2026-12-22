@@ -8,5 +8,6 @@ export const usage = createUsageLedger({
   categories: [
     { label: 'Entries you type', ops: ['parse'] },
     { label: 'Questions about your money', ops: ['ask'] },
+    { label: 'Key tests', ops: ['ping'] },
   ],
 });

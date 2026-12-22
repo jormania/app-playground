@@ -1309,3 +1309,6 @@ button:not(:disabled):active {
     transform: none;
   }
 }
+
+/* The shared microphone beside a label: 44px to tap, the label's own height to look at. */
+.fc-mic { display: inline-flex; margin: -12px -8px -12px 0; }

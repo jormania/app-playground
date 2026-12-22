@@ -1,8 +1,9 @@
+import { NotionPanel } from '../../shared/NotionPanel'
 import { useEffect, useRef, useState } from 'react'
-import { ApiSpend } from '../../shared/ApiSpend'
+import { ClaudePanel } from '../../shared/ClaudePanel'
 import { usage } from '../lib/usage'
 import { Check, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Field, SegmentedControl } from '../../ds'
+import { Button, SegmentedControl } from '../../ds'
 import { NotionClient } from '../lib/notionClient.ts'
 import { parseNotionId } from '../../shared/notionId.ts'
 import WardrobeManager from './WardrobeManager.tsx'
@@ -24,62 +25,6 @@ interface Props {
   demoMode: boolean
   syncing: boolean
   onSync: () => void
-}
-
-/**
- * Commit a text field's value on blur (or Enter) rather than on every
- * keystroke — same pattern as WardrobeManager's rename input.
- *
- * This matters more here than there: `notionToken`/`garmentsDbId`/
- * `wardrobesDbId`/`outfitsDbId` are exactly App's data-fetch effect
- * dependencies, so a live-on-every-keystroke `onChange` was firing three
- * parallel Notion requests per character typed into a 32-char token — comfortably
- * enough to trip the 20-req/10s rate limiter in api/_shared.js before the user
- * even finished typing, surfacing "Too many requests" instead of whatever the
- * credentials actually meant. Committing on blur means Notion only ever sees
- * one attempt per finished edit, so a genuinely bad token now shows Notion's
- * own specific message ("API token is invalid.") instead of the limiter's.
- *
- * `current` guards against a no-op commit (tabbing through without editing).
- *
- * `transform` lets the database fields accept a pasted Notion URL and store the
- * bare id — see `commitId` below.
- */
-function commitOnBlur(
-  current: string,
-  onCommit: (value: string) => void,
-  transform: (raw: string) => string = (v) => v,
-) {
-  return {
-    onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
-      const value = transform(e.target.value)
-      // Reflect the normalised value back into the (uncontrolled) input, so
-      // pasting a URL visibly resolves to the id rather than leaving the box
-      // showing something different from what was stored.
-      if (e.target.value !== value) e.target.value = value
-      if (value !== current) onCommit(value)
-    },
-    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter') e.currentTarget.blur()
-    },
-  }
-}
-
-/**
- * Database fields accept whatever Notion's "Copy link" produces, not just a
- * bare id — that's what people actually paste, and asking for "the ID" means
- * explaining where to find a 32-char hex string inside a URL.
- *
- * An unrecognisable value is kept verbatim rather than silently blanked: if
- * someone pastes something odd, showing it back (and letting "Test connection"
- * fail with a real message) beats wiping the field and leaving them guessing.
- */
-function commitId(current: string, onCommit: (value: string) => void) {
-  return commitOnBlur(current, onCommit, (raw) => {
-    const trimmed = raw.trim()
-    if (!trimmed) return ''
-    return parseNotionId(trimmed) || trimmed
-  })
 }
 
 /**
@@ -119,8 +64,6 @@ export default function Settings({
   onCreateWardrobe, onRenameWardrobe, onToggleWardrobe, onDeleteWardrobe,
   demoMode, syncing, onSync,
 }: Props) {
-  const [testing, setTesting] = useState(false)
-  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null)
 
   // There is no Save button: App persists `config` on every change. That's the
   // right behaviour (nothing to lose, nothing to submit) but it's invisible, and
@@ -144,18 +87,6 @@ export default function Settings({
     const timer = setTimeout(() => setJustSaved(false), 1800)
     return () => clearTimeout(timer)
   }, [config])
-
-  async function testConnection() {
-    setTesting(true)
-    setStatus(null)
-    const client = new NotionClient(config.notionToken, {
-      garments: config.garmentsDbId,
-      outfits: config.outfitsDbId,
-      wardrobes: config.wardrobesDbId,
-    })
-    setStatus(await client.testConnection())
-    setTesting(false)
-  }
 
   return (
     <>
@@ -191,9 +122,6 @@ export default function Settings({
           nothing jumps as it fades), and putting it last means that reserved
           space sits at the right-hand edge instead of indenting the note. */}
       <p className="fc-autosave" role="status">
-        {/* Not "saves as you type" any more: since M5.5 the token/database
-            fields commit when you leave them, so that wording was actively
-            wrong for the exact fields people are most anxious about. */}
         <span>Everything here saves itself. There's no Save button.</span>
         <span
           className="fc-autosave-flash"
@@ -231,86 +159,37 @@ export default function Settings({
 
       <section className="fc-settings-group">
         <h2>Notion</h2>
-        <p className="fc-settings-hint">
-          Stored on this device only, and sent straight to Notion with each request.
-          New to this?{' '}
-          <a href="https://app.notion.com/p/3b5d3e6d60db81c987d8fbbf162ed216" target="_blank" rel="noopener noreferrer">
-            Duplicate the Starter Template
-          </a>{' '}
-          for all three databases already set up, or the{' '}
-          <a href="/fit-check-guide.html" target="_blank" rel="noopener noreferrer">guide</a>{' '}
-          walks through the whole thing.
-        </p>
-        <div className="fc-field-stack">
-          <Field
-            label="Notion token"
-            type="password"
-            autoComplete="off"
-            defaultValue={config.notionToken}
-            {...commitOnBlur(config.notionToken, (v) => onChange({ notionToken: v }))}
-            hint="Leave empty to explore with the demo wardrobe."
-          />
-          <Field
-            label="Garments database"
-            defaultValue={config.garmentsDbId}
-            {...commitId(config.garmentsDbId, (v) => onChange({ garmentsDbId: v }))}
-            hint="Paste the Notion link or the ID — either works."
-          />
-          <Field
-            label="Wardrobes database"
-            defaultValue={config.wardrobesDbId}
-            {...commitId(config.wardrobesDbId, (v) => onChange({ wardrobesDbId: v }))}
-            hint="Without this, your wardrobes can't be saved or shared between devices."
-          />
-          <Field
-            label="Outfits database"
-            defaultValue={config.outfitsDbId}
-            {...commitId(config.outfitsDbId, (v) => onChange({ outfitsDbId: v }))}
-          />
-        </div>
-        <div className="fc-actions" style={{ marginTop: 12 }}>
-          <Button variant="secondary" onClick={testConnection} disabled={testing}>
-            {testing ? 'Checking…' : 'Test connection'}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={onSync}
-            disabled={syncing || demoMode}
-            title={demoMode ? "There's nothing to sync in demo mode." : undefined}
-          >
-            {syncing
-              ? <><Loader2 size={16} className="fc-spin" aria-hidden="true" /> Syncing…</>
-              : <><RefreshCw size={16} aria-hidden="true" /> Sync now</>}
-          </Button>
-        </div>
-        {/* If you've fixed a typo or corrected a tag straight in Notion, this
-            pulls it in without reloading the whole app and losing your tab. */}
-        <p className="fc-settings-hint" style={{ marginTop: 4 }}>
-          {demoMode
-            ? 'Connect Notion above to sync.'
-            : 'Edited something directly in Notion? Sync pulls it in.'}
-        </p>
-        {status && (
-          <p className="fc-status" data-ok={status.ok} role="status">
-            {status.message}
-          </p>
-        )}
+        <NotionPanel
+          untitled
+          template="https://app.notion.com/p/3b5d3e6d60db81c987d8fbbf162ed216"
+          guide="/fit-check-guide.html"
+          without="This is the demo wardrobe."
+          connected={!demoMode}
+          saved={{ token: config.notionToken, garments: config.garmentsDbId, wardrobes: config.wardrobesDbId, outfits: config.outfitsDbId }}
+          links={[
+            { key: 'garments', label: 'Garments database' },
+            { key: 'wardrobes', label: 'Wardrobes database', optional: true, hint: "Without this, your wardrobes can't be saved or shared between devices." },
+            { key: 'outfits', label: 'Outfits database', optional: true },
+          ]}
+          test={(v) => new NotionClient(v.token, { garments: parseNotionId(v.garments), outfits: parseNotionId(v.outfits), wardrobes: parseNotionId(v.wardrobes) }).testConnection()}
+          onSave={(v) => onChange({ notionToken: v.token, garmentsDbId: parseNotionId(v.garments), outfitsDbId: parseNotionId(v.outfits), wardrobesDbId: parseNotionId(v.wardrobes) })}
+          onDisconnect={() => onChange({ notionToken: '' })}
+          actions={
+            <Button variant="ghost" onClick={onSync} disabled={syncing} title="Edited something directly in Notion? This brings it in.">
+              {syncing
+                ? <><Loader2 size={16} className="fc-spin" aria-hidden="true" /> Syncing…</>
+                : <><RefreshCw size={16} aria-hidden="true" /> Sync now</>}
+            </Button>
+          }
+        />
       </section>
 
       <section className="fc-settings-group">
         <h2>AI tagging</h2>
         <p className="fc-settings-hint">
-          Used once per photo to suggest tags. Nothing else is sent.
+          Used once per photo to suggest tags. Nothing else is sent. Without it, tags are added by hand.
         </p>
-        <Field
-          label="Anthropic API key"
-          type="password"
-          autoComplete="off"
-          defaultValue={config.anthropicKey}
-          {...commitOnBlur(config.anthropicKey, (v) => onChange({ anthropicKey: v }))}
-          hint="Without this, tags are added by hand."
-        />
-        <ApiSpend ledger={usage} hasKey={!!config.anthropicKey} />
+        <ClaudePanel app="fit-check" ledger={usage} switchable />
       </section>
     </>
   )

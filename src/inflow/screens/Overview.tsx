@@ -3,9 +3,11 @@
  * a look, where it came from, and what's still to come. Profit, tax detail and
  * unusual payments live in Reports and Income.
  */
+import { BackupReminder } from '../../shared/BackupReminder'
+import { saveFile } from '../../shared/backup'
 import { availableToSpend, shownAvailable } from '../lib/available'
 import { useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, CalendarClock, CalendarPlus, Check, Copy, DoorOpen, HardDriveDownload, Plus, Info, Lightbulb, PieChart, Receipt, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarClock, CalendarPlus, Check, Copy, DoorOpen, Plus, Info, Lightbulb, PieChart, Receipt, Sparkles, TrendingUp } from 'lucide-react'
 import { SegmentedControl } from '../../ds'
 import { DIM_FILTER, EMPTY_FILTER, useInflow } from '../app/state'
 import { usePeriodData } from '../app/usePeriod'
@@ -24,7 +26,7 @@ import { ReceiveActions } from '../components/ReceiveActions'
 import { useInsightFeedback } from '../app/insightFeedback'
 import type { IncomeRecord } from '../domain/types'
 import { readJson, writeJson } from '../../shared/storage'
-import { download, makeBackup } from '../store/backup'
+import { makeBackup } from '../store/backup'
 import { LAST_BACKUP_KEY } from './Settings'
 import { ALL_FEATURES } from '../store/settings'
 import { loadImports } from '../store/imports'
@@ -297,28 +299,17 @@ function StartHere({ onAdd, onAddCost, onDemo, hasVenues, deals }: { onAdd?: () 
   )
 }
 
-/**
- * Your data on this device lives in this browser only. When a month has gone
- * by without a backup (or there has never been one), one line offers it.
- */
+/** Kept on this device only: the shared line, once a month, when there is something to lose. */
 function BackupNudge() {
-  const { data, settings, workspace, today, toast, importStore } = useInflow()
-  const [last, setLast] = useState(() => readJson<string>(LAST_BACKUP_KEY, ''))
-  if (workspace !== 'mine' || settings.mode !== 'device' || data.records.length < 5) return null
-  if (last && daysBetween(last, today) < 30) return null
+  const { data, settings, workspace, today, importStore } = useInflow()
+  if (workspace !== 'mine' || settings.mode !== 'device') return null
   const save = async () => {
     const imports = await loadImports(importStore.store, importStore.key).catch(() => null)
-    download(`inflow-backup-${today}.json`, JSON.stringify(makeBackup(data, settings, new Date(), imports), null, 2), 'application/json')
-    writeJson(LAST_BACKUP_KEY, today)
-    setLast(today)
-    toast({ message: 'Backup downloaded', tone: 'success' })
+    const r = await saveFile(`inflow-backup-${today}.json`, JSON.stringify(makeBackup(data, settings, new Date(), imports), null, 2), 'InFlow backup')
+    if (r !== 'cancelled') writeJson(LAST_BACKUP_KEY, today)
+    return r
   }
-  return (
-    <div className={`${styles.banner} ${styles.bannerInfo}`} role="status">
-      <span><HardDriveDownload size={14} aria-hidden /> {last ? `Last backup ${daysBetween(last, today)} days ago.` : 'No backup yet.'} Your data is only in this browser.</span>
-      <button type="button" className={styles.linkButton} onClick={() => void save()}>Download backup</button>
-    </div>
-  )
+  return <BackupReminder app="inflow" worth={data.records.length >= 5} what="your payments, clients and settings" source={{ last: () => readJson<string>(LAST_BACKUP_KEY, ''), save }} />
 }
 
 /**

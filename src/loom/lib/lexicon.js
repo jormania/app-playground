@@ -64,10 +64,6 @@ const TERMS = {
     loom: '◆ Bound to Notion — reading and writing your real threads.',
     plain: '◆ Connected to Notion — reading and writing your real tasks.',
   },
-  settingsDemo: {
-    loom: '◇ Demo loom — sample threads kept only on this device.',
-    plain: '◇ Demo — sample tasks kept only on this device.',
-  },
   settingsIntroA: {
     loom: 'Loom keeps your warp locally by default. Bind it to your own Notion database and every thread is backed up there — the single source of truth. The',
     plain: 'Loom keeps your week on this device by default. Connect your own Notion database and every task is backed up there — the single source of truth. The',

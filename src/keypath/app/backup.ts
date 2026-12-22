@@ -1,3 +1,4 @@
+import { saveFile, type SaveResult } from '../../shared/backup'
 import { K, PREFIX, type KeyValueStore } from './store'
 
 export interface Backup {
@@ -110,4 +111,15 @@ export async function backupDue(store: KeyValueStore, now = new Date()): Promise
 /** When the last backup was saved on this phone, or null when none has been. */
 export async function lastBackup(store: KeyValueStore): Promise<string | null> {
   return (await store.get<Meta>(K.meta))?.lastBackupAt ?? null
+}
+
+/** Saving a backup, from Settings and from Home's reminder. `onSaved` hears the moment it carries. */
+export async function saveBackup(store: KeyValueStore, onSaved?: (at: string) => void): Promise<SaveResult> {
+  const file = await exportBackup(store)
+  const r = await saveFile(`keypath-backup-${file.exportedAt.slice(0, 10)}.json`, JSON.stringify(file, null, 2), 'KeyPath backup')
+  if (r !== 'cancelled') {
+    await markBackedUp(store, new Date(file.exportedAt))
+    onSaved?.(file.exportedAt)
+  }
+  return r
 }

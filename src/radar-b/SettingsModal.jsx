@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Modal, Button } from '../ds'
-import { getToken, setToken, clearToken, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
+import { NotionPanel } from '../shared/NotionPanel'
+import { Modal } from '../ds'
+import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
 import { useT, LANGS } from './i18n.js'
 import { fullscreenAvailable } from '../shared/fullscreen'
 
@@ -37,11 +37,8 @@ function Toggle({ label, hint, count, countLabel, checked, onChange }) {
 const CHECK_ORDER = ['auth', 'radar', 'findings', 'suggested']
 
 export function ConnectionReport({ status, t }) {
-  if (!status.checks) return <p className="notice warn" role="alert">{status.message}</p>
-  const summary = status.ok ? t('diag.allOk') : status.usable ? t('diag.partial') : t('diag.unusable')
   return (
-    <div className={`notice diagReport${status.ok ? '' : ' warn'}`} role="status">
-      <p className="diagSummary">{summary}</p>
+    <div className="diagReport">
       <ul className="diagList">
         {CHECK_ORDER.map((id) => status.checks.find((c) => c.resource === id)).filter(Boolean).map((c) => (
           <li key={c.resource} className={`diagRow ${c.ok === true ? 'ok' : c.ok === false ? 'fail' : 'na'}`}>
@@ -62,32 +59,21 @@ export function ConnectionReport({ status, t }) {
 
 export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, fullscreen = false, onFullscreen, intake, onIntake, hiddenCounts = {} }) {
   const t = useT()
-  const [token, setTokenValue] = useState(getToken())
-  const [radar, setRadar] = useState(radarDb.get())
-  const [findings, setFindings] = useState(findingsDb.get())
-  const [suggested, setSuggested] = useState(suggestedPage.get())
-  const [status, setStatus] = useState(null)
-  const [testing, setTesting] = useState(false)
 
   const setIntake = (patch) => onIntake({ ...intake, ...patch })
 
-  async function test() {
-    setTesting(true)
-    setStatus(null)
-    try {
-      const result = await testConnection(token, radar, findings, suggested)
-      setStatus({ ok: result.ok, usable: result.usable, checks: result.checks })
-    } catch (err) {
-      setStatus({ ok: false, checks: null, message: err.message })
-    } finally {
-      setTesting(false)
+  // Usable is enough to connect: the optional sources can fail and the app still reads the week.
+  async function test({ token, radar, findings, suggested }) {
+    const r = await testConnection(token, radar, findings, suggested)
+    return {
+      ok: r.usable,
+      message: r.ok ? t('diag.allOk') : r.usable ? t('diag.partial') : t('diag.unusable'),
+      details: <ConnectionReport status={r} t={t} />,
     }
   }
 
-  function save() {
-    const trimmed = token.trim()
-    if (trimmed) setToken(trimmed)
-    else clearToken()
+  function save({ token, radar, findings, suggested }) {
+    setToken(token)
     radarDb.set(radar)
     findingsDb.set(findings)
     suggestedPage.set(suggested)
@@ -137,32 +123,22 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
 
       {/* ── 2. Connection ───────────────────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.connection')}</h3>
-
-      <label className="field">
-        <span>{t('settings.token')}</span>
-        <input type="password" value={token} onChange={(e) => setTokenValue(e.target.value)} placeholder="ntn_…" autoComplete="off" />
-        <span className="hint">{t('settings.tokenHint')}</span>
-      </label>
-
-      <label className="field">
-        <span>{t('settings.radarDb')}</span>
-        <input value={radar} onChange={(e) => setRadar(e.target.value)} placeholder={t('settings.idPlaceholder')} />
-        <span className="hint">{t('settings.radarDbHint')}</span>
-      </label>
-
-      <label className="field">
-        <span>{t('settings.findingsDb')}</span>
-        <input value={findings} onChange={(e) => setFindings(e.target.value)} />
-        <span className="hint">{t('settings.findingsDbHint')}</span>
-      </label>
-
-      <label className="field">
-        <span>{t('settings.suggestedPage')}</span>
-        <input value={suggested} onChange={(e) => setSuggested(e.target.value)} />
-        <span className="hint">{t('settings.suggestedPageHint')}</span>
-      </label>
-
-      {status && <ConnectionReport status={status} t={t} />}
+      <NotionPanel
+        untitled
+        language={lang}
+        guide="/radar-b-guide.html"
+        without={t('settings.withoutNotion')}
+        connected={isLive()}
+        saved={{ token: getToken(), radar: isLive() ? radarDb.get() : '', findings: isLive() ? findingsDb.get() : '', suggested: isLive() ? suggestedPage.get() : '' }}
+        links={[
+          { key: 'radar', label: t('settings.radarDb'), hint: t('settings.radarDbHint'), optional: true },
+          { key: 'findings', label: t('settings.findingsDb'), hint: t('settings.findingsDbHint'), optional: true },
+          { key: 'suggested', label: t('settings.suggestedPage'), hint: t('settings.suggestedPageHint'), optional: true },
+        ]}
+        test={test}
+        onSave={save}
+        onDisconnect={() => { clearToken(); onSaved() }}
+      />
 
       {/* ── 3. Appearance ───────────────────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.appearance')}</h3>
@@ -207,12 +183,6 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         <a href="/radar-b-guide.html" target="_blank" rel="noopener">{t('settings.guideLink')}</a>.
       </p>
 
-      <div className="actions">
-        <Button variant="ghost" onClick={test} disabled={testing || !token.trim()}>
-          {testing ? t('settings.testing') : t('settings.test')}
-        </Button>
-        <Button onClick={save}>{t('settings.save')}</Button>
-      </div>
     </Modal>
   )
 }

@@ -1,6 +1,6 @@
 // Every app that asks Claude, by its own monthly ledger. Spending reads these for what
 // was spent before requests were logged one by one, and the header's button for the
-// month so far. spending.test.js fails when an app with an <ApiSpend> isn't here.
+// month so far. spending.test.js fails when an app with an <ClaudePanel> isn't here.
 import { usage as dailyStoic } from '../../daily-stoic/lib/usage'
 import { usage as fitCheck } from '../../fit-check/lib/usage'
 import { usage as keypath } from '../../keypath/app/usage'

@@ -2,17 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useToastStack, ToastStack } from '../../ds'
 import { Repo, indexedDbStore, memoryStore } from '../store/repo'
 import { Journey } from '../curation/journey'
-import { CuratorUnavailable, type CuratorClient, type PingResponse } from '../curation/api'
+import { CuratorUnavailable, type CuratorClient } from '../curation/api'
 import { directCurator, promptVersions } from '../curator/curator'
 import { SpotifyClient } from '../spotify/client'
 import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
 import { syncRecentPlays, verifyEverything } from '../spotify/verify'
 import { refreshSpotifyDetails } from '../spotify/refresh'
-import { checkNotebook, relayCaller, sideRoomPage, syncToNotion, type NotebookCheck, type NotionCall } from '../notion/mirror'
+import { relayCaller, sideRoomPage, syncToNotion, type NotionCall } from '../notion/mirror'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
 import { SETTINGS_KEY, THEME_KEY, loadSettings, saveSettings, type Settings } from './settings'
 import { recordUsage } from './usage'
+import { onClaudeKeyChange } from '../../shared/claudeKey'
 import { applyTheme } from './theme'
 import { useSystemThemeFollow } from '../../shared/theme'
 import type { ListeningWeek } from '../domain/week'
@@ -41,8 +42,6 @@ export interface Services {
   curatorReady: boolean
   /** Where the Notion notebook is written, if anywhere. */
   notion: { call: NotionCall; pageId: string } | null
-  testCurator: () => Promise<PingResponse>
-  testNotion: () => Promise<NotebookCheck>
   testSpotify: () => Promise<{ name: string; devices: { name: string; type: string; active: boolean }[] }>
   notionState: { syncing: boolean; error?: string; lastSync?: string }
   syncNotion: () => Promise<void>
@@ -158,7 +157,8 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   useEffect(() => {
     const on = (e: StorageEvent) => { if (e.key === SETTINGS_KEY || e.key === THEME_KEY || e.key === null) setSettings(loadSettings()) }
     window.addEventListener('storage', on)
-    return () => window.removeEventListener('storage', on)
+    const off = onClaudeKeyChange(() => setSettings(loadSettings()))
+    return () => { window.removeEventListener('storage', on); off() }
   }, [])
 
   useEffect(() => applyTheme(settings.theme), [settings.theme])
@@ -174,11 +174,6 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
 
   const curatorReady = settings.demo || Boolean(settings.anthropicKey.trim())
 
-  const testCurator = useCallback(() => curator.call<PingResponse>('ping', {}), [curator])
-  const testNotion = useCallback(async (): Promise<NotebookCheck> => {
-    if (!notion) return { ok: false, message: 'Add your Notion token and the link to your notebook page first.', found: [], missing: [], tastePage: false, missingColumns: [] }
-    return checkNotebook(notion.call, notion.pageId)
-  }, [notion])
   const testSpotify = useCallback(async () => {
     const me = await spotify.me()
     return { name: me.name, devices: await spotify.devices().catch(() => []) }
@@ -304,7 +299,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   const value: Services = {
     room, switchRoom, elsewhere,
     repo, journey, curator, spotify, settings, updateSettings, version, bump, prompts: promptVersions(),
-    curatorReady, notion, testCurator, testNotion, testSpotify,
+    curatorReady, notion, testSpotify,
     notionState, syncNotion, syncSpotify, say, week: journey.currentWeek(),
   }
   return (

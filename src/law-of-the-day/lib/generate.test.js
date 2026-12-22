@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import laws from '../data/laws.json'
-import { generateFresh, generationRequest, testKey, validateGenerated, buildPrompt } from './generate'
+import { generateFresh, generationRequest, validateGenerated, buildPrompt } from './generate'
 import { MODEL_SONNET } from '../../shared/models.js'
 
 // Law 1, "Never Outshine the Master": its distinctive words are outshine + master.
@@ -71,14 +71,5 @@ describe('generateFresh', () => {
     const fetchImpl = vi.fn()
     expect(await generateFresh('  ', law, laws, { fetchImpl })).toBeNull()
     expect(fetchImpl).not.toHaveBeenCalled()
-  })
-})
-
-describe('testKey', () => {
-  it('says ok, or why not, in words a person can act on', async () => {
-    expect(await testKey('k', { fetchImpl: async () => new Response('{}', { status: 200 }) })).toBe('ok')
-    expect(await testKey('k', { fetchImpl: async () => new Response('{}', { status: 401 }) })).toMatch(/didn’t accept/)
-    expect(await testKey('k', { fetchImpl: async () => { throw new TypeError('x') } })).toMatch(/No connection/)
-    expect(await testKey('')).toMatch(/Add a key/)
   })
 })

@@ -1,3 +1,5 @@
+import Ask from './Ask.jsx'
+import { useConfirm } from '../shared/useConfirm'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { wordCount, collectOptions } from './notion.js'
 import { findByDate, formatHuman, entriesOnSameDay, todayKey } from './dates.js'
@@ -6,7 +8,6 @@ import TagInput from './TagInput.jsx'
 import PhotoField from './PhotoField.jsx'
 import Lightbox from './Lightbox.jsx'
 import Dictate from './Dictate.jsx'
-import { appendPhrase } from './voice.js'
 import { TitleIcon, DateIcon, EntryIcon, TagIcon, PeopleIcon, HistoryIcon } from './icons.jsx'
 
 // Create or edit one delight. Enforces the journal's single hard rule at the app
@@ -93,17 +94,23 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
     onSaveDraft(Boolean(hasContent))
   }
 
-  function handleCancel() {
+  const [ask, question] = useConfirm()
+  const askDiscard = () => ask({ title: 'Discard your changes?', message: 'What you changed in this delight goes. The saved one stays as it was.', yes: 'Discard', no: 'Keep writing', danger: true })
+  function leave() {
+    clearEditDraft(initial.id)
+    onCancel()
+  }
+
+  async function handleCancel() {
     if (isNew) {
       // A new entry auto-drafts as you type; cancelling means "don't keep it", so
       // clear that draft rather than leaving an orphan in the drafts strip.
-      if (hasContent && !window.confirm('Discard this delight? It won’t be kept as a draft.')) return
+      if (hasContent && !(await ask({ title: 'Discard this delight?', message: 'It won’t be kept as a draft.', yes: 'Discard', no: 'Keep writing', danger: true }))) return
       clearDraft(date)
       return onCancel()
     }
-    if (dirty && !window.confirm('Discard your changes to this delight?')) return
-    clearEditDraft(initial.id)
-    onCancel()
+    if (dirty && !(await askDiscard())) return
+    leave()
   }
 
   // The phone's Back (App.jsx asks through `backRef`; false keeps the editor open). A
@@ -112,9 +119,12 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
   // throw it away; changes to a saved delight ask first, as Cancel does.
   function requestBack() {
     if (isNew) { handleSaveDraft(); return true }
-    if (dirty && !window.confirm('Discard your changes to this delight?')) return false
-    clearEditDraft(initial.id)
-    onCancel()
+    if (dirty) {
+      // Back wants its answer now: stay, ask, and leave once it is yes.
+      void askDiscard().then((yes) => { if (yes) leave() })
+      return false
+    }
+    leave()
     return true
   }
   if (backRef) backRef.current = requestBack
@@ -213,7 +223,7 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
         <label htmlFor="f-entry"><EntryIcon /> Entry</label>
         <textarea id="f-entry" value={text} placeholder="Write it down before it dissolves…" onChange={e => setText(e.target.value)} />
         <div className="entry-meta">
-          <Dictate offline={offline} onPhrase={(phrase) => setText(t => appendPhrase(t, phrase))} />
+          <Dictate offline={offline} value={text} onChange={setText} />
           <span className={`wordcount ${inRange ? 'in-range' : ''}`}>{count} {count === 1 ? 'word' : 'words'}</span>
         </div>
       </div>
@@ -250,6 +260,7 @@ export default function EntryEditor({ initial, entries, onSave, onSaveDraft, onC
         {isNew && <button type="button" className="btn" onClick={handleSaveDraft} disabled={!hasContent} title="Keep it as a draft to finish later">Save draft</button>}
         <button type="button" className="btn-ghost" onClick={handleCancel}>Cancel</button>
       </div>
+      <Ask question={question} />
     </form>
   )
 }

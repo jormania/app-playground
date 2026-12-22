@@ -3,6 +3,7 @@
  * the database ids and the Anthropic key are entered in Settings and stay on
  * this device (repo convention: bring-your-own-key).
  */
+import { claudeKey } from '../../shared/claudeKey.ts'
 import { readJson, writeJson } from '../../shared/storage.ts'
 import { parseNotionId } from '../../shared/notionId.ts'
 
@@ -13,6 +14,7 @@ export interface FitCheckConfig {
   garmentsDbId: string
   outfitsDbId: string
   wardrobesDbId: string
+  /** The key every app here shares (src/shared/claudeKey.ts): read with these, never saved with them. */
   anthropicKey: string
   theme: 'light' | 'dark' | null
   /**
@@ -65,6 +67,7 @@ export function loadConfig(): FitCheckConfig {
   const merged = { ...DEFAULT_CONFIG, ...stored }
   return {
     ...merged,
+    anthropicKey: claudeKey('fit-check'),
     garmentsDbId: normaliseDbId(merged.garmentsDbId),
     wardrobesDbId: normaliseDbId(merged.wardrobesDbId),
     outfitsDbId: normaliseDbId(merged.outfitsDbId),
@@ -72,7 +75,8 @@ export function loadConfig(): FitCheckConfig {
 }
 
 export function saveConfig(config: FitCheckConfig): boolean {
-  return writeJson(KEY, config)
+  const { anthropicKey: _shared, ...own } = config
+  return writeJson(KEY, own)
 }
 
 /** True once there is enough configuration to talk to Notion at all. */

@@ -1,3 +1,5 @@
+import { useConfirm } from '../../shared/useConfirm'
+import { Ask } from './Ask'
 import React, { useState, useEffect, useMemo } from 'react'
 import { readReleaseStatus } from '../lib/releaseStatus'
 import { StudiosConnector, tierBorderStyle } from '../lib/studios-connector'
@@ -179,6 +181,7 @@ export function DrumRollIcon({ className }) {
 }
 
 export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, onToast }) {
+  const [ask, question] = useConfirm()
   const [studios, setStudios] = useState([])
   const [isSearching, setIsSearching] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -388,9 +391,9 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
             type="button"
             className="cd-btn-icon"
             disabled={isExactDup || isBusy}
-            onClick={() => {
+            onClick={async () => {
               if (isDup && !isExactDup) {
-                if (!window.confirm(`This looks similar to "${isDup.match.title}" already in your collection. Add anyway?`)) return
+                if (!(await ask({ title: 'ADD_ANYWAY?', message: `This looks like “${isDup.match.title}”, already in your collection.`, yes: 'ADD' }))) return
               }
               handleAddCandidate(candidate)
             }}
@@ -414,6 +417,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
 
   return (
     <div className="cd-watchlist">
+      <Ask question={question} />
       <div className="cd-panel cd-watchlist-header">
         <p className="cd-watchlist-stat-line">
           <strong>{comingSoon.length}</strong> tracked ·{' '}

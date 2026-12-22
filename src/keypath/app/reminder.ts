@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { createIdbKv } from '../../shared/notify/idbKv'
-import { capabilities, notificationPermission, requestPermission } from '../../shared/notify/permission'
+import { requestPermission } from '../../shared/notify/permission'
 import { registerPeriodicSync, unregisterPeriodicSync } from '../../shared/notify/periodicSync'
 import { shouldFireOncePerDay } from '../../shared/notify/schedule'
 import { readJson, writeJson } from '../../shared/storage'
@@ -99,13 +99,6 @@ export function useReminderSync(profiles: ProfileRepo, log: EngagementLog) {
   }, [profiles, log])
 }
 
-export type ReminderCapability = 'ready' | 'blocked' | 'unsupported'
-export function reminderCapability(): ReminderCapability {
-  const c = capabilities()
-  if (!c.notifications) return 'unsupported'
-  return notificationPermission() === 'denied' ? 'blocked' : 'ready'
-}
-
 /** Ask for permission (from a tap) and register the periodic wake. Returns the permission. */
 export async function enableReminder(): Promise<NotificationPermission> {
   const permission = await requestPermission()
@@ -113,17 +106,3 @@ export async function enableReminder(): Promise<NotificationPermission> {
   return permission
 }
 export const disableReminder = () => unregisterPeriodicSync(TAG)
-
-/** Show the reminder now, to see that it works. Resolves false when it can't. */
-export async function sendTestReminder(language: Language): Promise<boolean> {
-  try {
-    if (notificationPermission() !== 'granted') return false
-    const text = REMINDER_TEXT[language]
-    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/keypath-react.html') : undefined
-    if (reg) await reg.showNotification(text.title, { body: text.body, tag: 'keypath-test', icon: '/keypath-icon-192.png' })
-    else new Notification(text.title, { body: text.body })
-    return true
-  } catch {
-    return false
-  }
-}

@@ -22,7 +22,8 @@ import {
 } from '../lib/gameState'
 import { snapshot } from '../lib/undo'
 import { SelectField } from '../../ds/components/SelectField'
-import { ApiSpend } from '../../shared/ApiSpend'
+import { ClaudePanel } from '../../shared/ClaudePanel'
+import { useClaudeKey } from '../../shared/claudeKey'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { lexi5Backup } from '../lib/backup'
 import { usage } from '../lib/usage'
@@ -40,7 +41,7 @@ const backupSource = lexi5Backup.source()
 
 export function Settings({ open, onClose, config, updateConfig, onDictionaryChange, resetStats, gameState, onToast, onUndo, initialShowCurate = false }) {
   const [showCurate, setShowCurate] = useState(initialShowCurate)
-  const [apiKey, setApiKey] = useState('')
+  const apiKey = useClaudeKey('lexi5')
   const [curating, setCurating] = useState(false)
   const [curateError, setCurateError] = useState(null)
   const [wordCount, setWordCount] = useState(500)
@@ -302,7 +303,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
         {showCurate && (
           <div className={styles.curateCard}>
             <p className={styles.curateDesc}>
-              Paste an Anthropic API key to curate a list with Claude.
+              Have Claude curate a word list for you.
               {customProgress && ` Current list: ${customProgress.position}/${customProgress.total} words used this cycle. Theme: ${activeTheme ? `"${activeTheme}"` : 'Vanilla'}`}
             </p>
             {curateError && (
@@ -341,15 +342,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
               placeholder="e.g. Space, Hard vocabulary"
               hint="Type a subject to steer the AI. Leave blank for a random mix of interesting words. Curating applies this to the new list."
             />
-            <Field
-              label="API Key"
-              type="password"
-              value={apiKey}
-              onChange={e => setApiKey(e.target.value)}
-              placeholder="sk-ant-..."
-              autoComplete="off"
-              hint={`Kept in memory only — never saved to disk, and gone when you close the app. Sent to api.anthropic.com via this site's proxy (no key ever reaches our server). ${costEstimate}`}
-            />
+            {costEstimate && <p className={styles.curateDesc}>{costEstimate}</p>}
             {curating && (
               <div className={styles.curateProgress}>
                 <div
@@ -387,7 +380,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
                 </Button>
               )}
             </div>
-            <div className={styles.panelBox}><ApiSpend ledger={usage} hasKey={!!apiKey} /></div>
+            <div className={styles.panelBox}><ClaudePanel app="lexi5" ledger={usage} /></div>
           </div>
         )}
 

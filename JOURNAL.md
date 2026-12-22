@@ -154,7 +154,7 @@ delights that run added it to. Offline, each write joins the outbox like any edi
 
 **Dictation** (`voice.js`, `Dictate.jsx`, Settings → Dictation). Off by default. When
 on, and the browser has the Web Speech API (Chrome, Edge, Samsung Internet), a
-**Dictate** button sits beside the entry. Finished phrases are appended to the end of
+microphone (`src/shared/Dictated`, 2026-12-22) sits beside the entry. Finished phrases are appended to the end of
 the text; what is still being heard shows beside the button and is never written in.
 Nothing is corrected or rewritten. The Settings text says plainly that the browser
 sends the audio to its maker's online speech service; the app records and keeps

@@ -8,5 +8,6 @@ export const usage = createUsageLedger({
   categories: [
     { label: 'Reading photographed pages', ops: ['ocr'] },
     { label: 'Tension', ops: ['tension'] },
+    { label: 'Key tests', ops: ['ping'] },
   ],
 })

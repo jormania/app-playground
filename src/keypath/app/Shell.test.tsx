@@ -235,7 +235,7 @@ describe('KeyPath shell, after the audit', () => {
       await start()
       await createPlayer('Nora')
       fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-      const toggle = await screen.findByRole('checkbox', { name: /A daily reminder/ })
+      const toggle = await screen.findByRole('switch', { name: /A daily reminder/ })
       fireEvent.click(toggle)
       await screen.findByLabelText('Remind at')
       expect(JSON.parse(localStorage.getItem('keypath:reminder')!)).toMatchObject({ enabled: true, minutes: 17 * 60 })
@@ -251,7 +251,7 @@ describe('KeyPath shell, after the audit', () => {
       }
       vi.stubGlobal('Notification', Blocked)
       fireEvent.click(toggle)
-      expect(await screen.findByText(/Notifications are blocked for KeyPath/)).toBeTruthy()
+      expect(await screen.findByText(/Notifications are blocked for this site/)).toBeTruthy()
       expect(JSON.parse(localStorage.getItem('keypath:reminder')!).enabled).toBe(false)
     } finally {
       vi.unstubAllGlobals()
@@ -267,22 +267,21 @@ describe('KeyPath shell, after the audit', () => {
       const store = await start()
       await createPlayer('Nora')
       fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-      expect(await screen.findByText('No key yet.')).toBeTruthy()
-      fireEvent.change(screen.getByLabelText('Anthropic API key'), { target: { value: 'sk-ant-api03-abcdefWXYZ' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Save key' }))
-      expect(await screen.findByText('A key is saved: sk-ant-…WXYZ')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Test the key' }))
-      expect(await screen.findByText('Anthropic doesn’t accept this key. Check it was copied whole.')).toBeTruthy()
+      fireEvent.change(await screen.findByLabelText('Anthropic API key'), { target: { value: 'sk-ant-api03-abcdefWXYZ' } })
+      // Saved and tested in one tap.
+      fireEvent.click(screen.getByRole('button', { name: 'Save and test' }))
+      expect(await screen.findByText(/WXYZ/)).toBeTruthy()
+      expect(await screen.findByText(/doesn’t accept this key/)).toBeTruthy()
       fetchMock.mockImplementation(async () => new Response(JSON.stringify({ content: [] }), { status: 200 }))
       fireEvent.click(screen.getByRole('button', { name: 'Test the key' }))
-      expect(await screen.findByText('The key works.')).toBeTruthy()
+      expect(await screen.findByText(/The key works/)).toBeTruthy()
       expect(JSON.stringify(await exportBackup(store))).not.toContain('sk-ant-api03')
       // One tap only asks: a key taken off is a trip to the Anthropic console to put back.
-      fireEvent.click(screen.getByRole('button', { name: 'Remove key' }))
-      expect(screen.getByText(/A key is saved/)).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Tap again to remove it' }))
-      expect(await screen.findByText('No key yet.')).toBeTruthy()
-      expect(localStorage.getItem('keypath:anthropicKey')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+      expect(screen.getByText(/WXYZ/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('alertdialog').querySelector('button')!)
+      expect(await screen.findByLabelText('Anthropic API key')).toBeTruthy()
+      expect(localStorage.getItem('claude:key')).toBeNull()
     } finally {
       vi.unstubAllGlobals()
     }
@@ -441,19 +440,15 @@ describe('KeyPath shell: the backup, said plainly', () => {
     expect((await screen.findAllByText('Last saved on 20 October 2026.')).length).toBeGreaterThan(0)
   })
 
-  it('nudges a week of playing with no backup as that, not as “since your last backup”, and leads straight to Backup', async () => {
+  it('nudges a week of playing with no backup as that, not as “since your last backup”, and offers to save one there', async () => {
     const store = memoryStore()
     const p = await new ProfileRepo(store).create('Nora', '🐺', new Date(Date.now() - 9 * 24 * 3600 * 1000))
     await new ProfileRepo(store).setCurrent(p.id)
     history.replaceState(null, '', '#/home')
     await start(store)
-    const nudge = await screen.findByRole('button', { name: /no backup yet/ })
-    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
-    fireEvent.click(nudge)
-    await screen.findAllByText('No backup saved yet.')
-    expect(location.hash).toBe('#/settings/backup')
-    expect(scrolled).toHaveBeenCalled()
-    scrolled.mockRestore()
+    // No date to speak of, and a way to save right there.
+    const line = await screen.findByText(/No backup yet/)
+    expect(line.querySelector('button')!.textContent).toBe('Save a backup')
   })
 })
 

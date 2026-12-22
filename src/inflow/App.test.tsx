@@ -811,9 +811,9 @@ describe('audit conveniences', () => {
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
     const user = userEvent.setup()
     render(<App store={store} today={today} />)
-    expect(await screen.findByText(/Last backup 85 days ago/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Download backup' }))
-    await waitFor(() => expect(screen.queryByText(/Last backup/)).toBeNull())
+    expect(await screen.findByText(/1 September/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Save a backup' }))
+    await waitFor(() => expect(localStorage.getItem('inflow:last-backup')).toBe(JSON.stringify(today)))
   })
 })
 

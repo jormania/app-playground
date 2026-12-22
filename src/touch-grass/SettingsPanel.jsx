@@ -1,12 +1,10 @@
-import { useState } from 'react'
-import { ApiSpend } from '../shared/ApiSpend'
+import { ClaudePanel } from '../shared/ClaudePanel'
 import { BackupPanel } from '../shared/BackupPanel'
 import { usage } from './usage.js'
 import { useWorld } from './world.jsx'
 import Switch from './Switch.jsx'
-import { callStatus, reminderStatus, locationStatus, maskKey, looksLikeAnthropicKey } from './status.js'
-import { gatherDiagnostics } from '../shared/notify/diagnostics'
-import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal'
+import { locationStatus } from './status.js'
+import { ReminderPanel } from '../shared/ReminderPanel'
 
 const DIAG_KEYS = ['callEnabled', 'coords', 'lastWalkDay', 'lastCallDay', 'lastGoldenDay', 'lastAlmanacDay', 'almanacBody']
 
@@ -27,91 +25,11 @@ function Section({ title, children }) {
   )
 }
 
-// The Oracle: an Anthropic API key, kept in this browser. Saving, replacing and
-// removing are separate, visible steps; the status says what is saved, not what
-// has been typed.
-function OracleKey({ currentKey, onSaveKey, onHintTap }) {
-  const hasKey = !!currentKey
-  const [editing, setEditing] = useState(!hasKey)
-  const [draft, setDraft] = useState('')
-  const [confirmRemove, setConfirmRemove] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const trimmed = draft.trim()
-  const suspicious = trimmed && !looksLikeAnthropicKey(trimmed)
-
-  function save(e) {
-    e.preventDefault()
-    if (!trimmed) return
-    onSaveKey(trimmed)
-    setDraft('')
-    setEditing(false)
-    setSaved(true)
-  }
-
-  return (
-    <div className="tg-set">
-      <p className="tg-set-label tg-set-label-static">Anthropic API key</p>
-      <p className={`tg-key-state${hasKey ? ' is-set' : ''}`} role="status">
-        {hasKey
-          ? <>Saved <span className="tg-mono">{maskKey(currentKey)}</span>{saved ? ' — the oracle will answer.' : ''}</>
-          : 'Not set — finds come from the old book, a fixed set of fifteen.'}
-      </p>
-      <p className="tg-set-note" onClick={onHintTap}>
-        With a key, Claude (Haiku) writes each find, the invitation and the Threshold reading: a few small
-        requests a walk. The key stays in this browser and is sent only to Anthropic, straight from this
-        device. Other pages on this site could read it, so give it a low monthly spend limit.
-      </p>
-
-      {editing ? (
-        <form className="tg-key-form" onSubmit={save}>
-          <label className="tg-visually-hidden" htmlFor="tg-apikey">API key</label>
-          <input
-            id="tg-apikey"
-            className="tg-input"
-            type="password"
-            value={draft}
-            onChange={e => { setDraft(e.target.value); setSaved(false) }}
-            placeholder="sk-ant-…"
-            autoComplete="off"
-            spellCheck="false"
-          />
-          {suspicious && <p className="tg-set-note is-warn">That doesn’t look like an Anthropic key (they begin <span className="tg-mono">sk-ant-</span>). It can still be saved.</p>}
-          <div className="tg-btn-row">
-            <button type="submit" className="tg-btn tg-btn-primary" disabled={!trimmed}>Save key</button>
-            {hasKey && <button type="button" className="tg-btn" onClick={() => { setEditing(false); setDraft('') }}>Keep the saved key</button>}
-          </div>
-        </form>
-      ) : confirmRemove ? (
-        <div className="tg-btn-row" role="group" aria-label="Remove the key?">
-          <span className="tg-confirm-q">Remove the key?</span>
-          <button type="button" className="tg-btn tg-btn-danger" onClick={() => { onSaveKey(''); setConfirmRemove(false); setEditing(true); setSaved(false) }}>Remove</button>
-          <button type="button" className="tg-btn" onClick={() => setConfirmRemove(false)}>Keep it</button>
-        </div>
-      ) : (
-        <div className="tg-btn-row">
-          <button type="button" className="tg-btn" onClick={() => { setEditing(true); setSaved(false) }}>Replace</button>
-          <button type="button" className="tg-btn" onClick={() => setConfirmRemove(true)}>Remove</button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// "Your collection": the shared backup panel, and whether the browser will keep it.
-function Collection({ backup, persisted, onPersist }) {
+// "Your collection": the shared backup panel.
+function Collection({ backup }) {
   return (
     <div className="tg-set tg-panel">
-      <BackupPanel source={backup} what="your finds and saved mixes" without="your API key">
-        {persisted === false && (
-          <div>
-            <p className="tg-set-note">This browser may clear the collection if it runs short of space.</p>
-            <div className="tg-btn-row">
-              <button type="button" className="tg-btn" onClick={onPersist}>Ask the browser to keep it</button>
-            </div>
-          </div>
-        )}
-        {persisted === true && <p className="tg-set-note">This browser has agreed to keep it.</p>}
-      </BackupPanel>
+      <BackupPanel source={backup} what="your finds and saved mixes" without="your API key" />
     </div>
   )
 }
@@ -120,23 +38,12 @@ export default function SettingsPanel({
   soundOn, onToggleSound, mixLabel, onOpenMixer,
   thresholdMode, onThreshold,
   motionOn, onToggleMotion, osReduce,
-  callOn, onToggleCall, reminderOn, onToggleReminder, notifPerm, onRequestNotif,
-  currentKey, onSaveKey,
-  backup, persisted, onPersist,
+  callOn, onToggleCall, reminderOn, onToggleReminder,
+  backup,
   onClose,
 }) {
   const { locationEnabled, toggleLocation, locationStatus: locStat, hasCachedCoords, retryLocation } = useWorld()
   const loc = locationStatus(locationEnabled, locStat, hasCachedCoords)
-  const call = callStatus(callOn, notifPerm)
-  const reminder = reminderStatus(reminderOn, notifPerm)
-
-  // Undocumented: seven quick taps on the Oracle's note dumps the notification
-  // scheduling state (permission, periodic sync registration, last-sent days) —
-  // a way to see why the daily/golden call went quiet without a laptop + devtools.
-  const [diag, setDiag] = useState(null)
-  const handleHintTap = useDiagnosticsReveal(async () => {
-    setDiag(await gatherDiagnostics({ dbName: 'tg-call', keys: DIAG_KEYS }))
-  })
 
   return (
     <div className="tg-back-panel">
@@ -187,48 +94,36 @@ export default function SettingsPanel({
               ? 'Your device asks for reduced motion, so everything stays still whatever this says.'
               : motionOn ? 'Clouds drift, stars turn, the find is revealed.' : 'The scene and the reveals hold still.'}
           />
-          <Switch
-            label="Calls to go out"
-            checked={call.effective}
-            onChange={onToggleCall}
-            disabled={notifPerm === 'unsupported' || notifPerm === 'denied'}
-            note={call.text}
-            tone={call.tone}
-          >
-            {call.canAsk && <div className="tg-btn-row"><button type="button" className="tg-btn" onClick={onRequestNotif}>Allow notifications</button></div>}
-          </Switch>
-          <Switch
-            label="Walk reminder"
-            checked={reminder.effective}
-            onChange={onToggleReminder}
-            disabled={notifPerm === 'unsupported' || notifPerm === 'denied'}
-            note={reminder.text}
-            tone={reminder.tone}
-          />
+        </Section>
+
+        <Section title="Reminders">
+          <div className="tg-set tg-panel">
+            <ReminderPanel
+              untitled
+              separate
+              what="At most three calls a day: two hours before sunset, before golden hour, and on almanac days."
+              items={[
+                { id: 'call', label: 'Calls to go out', on: callOn, onChange: onToggleCall },
+                { id: 'walk', label: 'Walk reminder', hint: 'A silent note stays while you are out; tap it to turn the card over.', on: reminderOn, onChange: onToggleReminder },
+              ]}
+              sample={{ title: 'Touch Grass', body: 'The light is good. Go out for a little.' }}
+              diagnostics={{ dbName: 'tg-call', keys: DIAG_KEYS }}
+            />
+          </div>
         </Section>
 
         <Section title="Oracle">
-          <OracleKey currentKey={currentKey} onSaveKey={onSaveKey} onHintTap={handleHintTap} />
-          {(currentKey || usage.usageMonths().length > 0) && (
-            <div className="tg-set tg-panel"><ApiSpend ledger={usage} hasKey={!!currentKey} /></div>
-          )}
-          {diag && (
-            <div className="tg-diag">
-              <p>permission: {diag.permission}</p>
-              <p>periodicSync: {diag.periodicSyncTags.length ? diag.periodicSyncTags.join(', ') : 'not registered'}</p>
-              <p>callEnabled: {String(!!diag.values.callEnabled)}</p>
-              <p>coords: {diag.values.coords ? `${diag.values.coords.lat.toFixed(2)}, ${diag.values.coords.lon.toFixed(2)}` : 'none'}</p>
-              <p>lastWalkDay: {diag.values.lastWalkDay || '—'}</p>
-              <p>lastCallDay: {diag.values.lastCallDay || '—'}</p>
-              <p>lastGoldenDay: {diag.values.lastGoldenDay || '—'}</p>
-              <p>lastAlmanacDay: {diag.values.lastAlmanacDay || '—'}</p>
-              <p>almanacBody: {diag.values.almanacBody ? 'set' : 'none'}</p>
-            </div>
-          )}
+          <div className="tg-set tg-panel">
+            <p className="tg-set-note">
+              With a key, Claude (Haiku) writes each find, the invitation and the Threshold reading: a few small
+              requests a walk. Without one, finds come from the old book, a fixed set of fifteen.
+            </p>
+            <ClaudePanel app="touch-grass" ledger={usage} switchable />
+          </div>
         </Section>
 
         <Section title="Your collection">
-          <Collection backup={backup} persisted={persisted} onPersist={onPersist} />
+          <Collection backup={backup} />
         </Section>
 
         <p className="tg-back-foot-note"><a href="/touch-grass-react-guide.html" target="_blank" rel="noopener">Read the Guide ↗</a></p>

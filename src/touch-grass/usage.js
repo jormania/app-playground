@@ -8,5 +8,6 @@ export const usage = createUsageLedger({
   categories: [
     { label: 'Finds', ops: ['find'] },
     { label: 'The Threshold', ops: ['threshold'] },
+    { label: 'Key tests', ops: ['ping'] },
   ],
 })

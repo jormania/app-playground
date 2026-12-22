@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, SegmentedControl } from '../ds'
+import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey'
 import { triggerHaptic } from '../shared/haptics'
 import { SilvaStore } from './lib/store'
 import { isExpired, todayIso } from './lib/understory'
@@ -205,6 +206,7 @@ export default function App() {
   }
 
   const [config, setConfig] = useState<SilvaConfig>(() => loadSilvaConfig())
+  useEffect(() => onClaudeKeyChange(() => setConfig((c) => ({ ...c, anthropicKey: claudeKey('silva') }))), [])
   const store = useMemo(() => new SilvaStore(config.notionToken), [config.notionToken])
   const { toasts, notify, dismiss } = useToasts()
 

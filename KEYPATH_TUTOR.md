@@ -790,10 +790,11 @@ itself is unchanged; the note is added (`songs/coach.ts`, `CoachNote.tsx`).
   small fraction of a cent a note (Haiku 4.5, used until 2026-10-09, cost ten
   times as much).
 
-**The key** is the phone's, not a player's: Settings → Claude → *Anthropic
+**The key** is the phone's, not a player's, and since 2026-12-22 the one every app on this site shares
+(`src/shared/claudeKey.ts`): Settings → Claude → *Anthropic
 API key*, with **Test the key** (one request of one token: works, not
 accepted, no credit, limited, busy, offline). It's kept in `localStorage`
-(`keypath:anthropicKey`), outside KeyPath's store, so a backup file never
+(`claude:key`), outside KeyPath's store, so a backup file never
 carries it. The hint suggests a key in its own workspace with a small
 monthly limit, since it sits on a child's phone. Each player can turn the
 note off (`coach` in their settings).

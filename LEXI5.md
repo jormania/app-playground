@@ -16,8 +16,8 @@ hand-curated directly in `src/lexi5/data/words.json` (not script-generated — w
 isn't something the source lists encode, so it needed a human pass) and validated against the
 guess list by the same script's invariants (5 letters, lowercase, real dictionary entries).
 
-A fifth option, **Custom (AI Curated)**, is user-generated: paste an Anthropic API key into
-Settings → "AI Curation" and configure your preferred Claude model (Haiku or Sonnet), the desired word count (up to 1,000 words), and an optional freeform theme (e.g., "Space", "Hard vocabulary"). The AI then curates a tailored list on the
+A fifth option, **Custom (AI Curated)**, is user-generated: with an Anthropic API key (the one every app
+shares) in Settings → "AI Curation", configure your preferred Claude model (Haiku or Sonnet), the desired word count (up to 1,000 words), and an optional freeform theme (e.g., "Space", "Hard vocabulary"). The AI then curates a tailored list on the
 fly. The key is never sent to or stored on our server — the request goes through a Vercel edge
 rewrite (`/api/anthropic-proxy` → `api.anthropic.com`, see `vercel.json`) straight to Anthropic.
 The **Custom** option is disabled in the dropdown until a list has actually been curated, so you

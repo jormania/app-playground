@@ -8,7 +8,7 @@ import {
   loadLastAnsweredDate, saveLastAnsweredDate, loadStreak, saveStreak,
   loadBestStreak, saveBestStreak, loadHistory, saveHistory,
   loadDifficulty, saveDifficulty, loadSeasonsCompleted, saveSeasonsCompleted,
-  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent,
+  loadFreshContent, saveFreshContent,
 } from './storage.js'
 
 beforeEach(() => localStorage.clear())
@@ -24,7 +24,6 @@ describe('defaults', () => {
     expect(loadHistory()).toEqual({})
     expect(loadDifficulty()).toBe('standard')
     expect(loadSeasonsCompleted()).toBe(0)
-    expect(loadAnthropicKey()).toBe('')
     expect(loadFreshContent('2026-12-14', 3)).toBeNull()
   })
 })
@@ -39,7 +38,6 @@ describe('round trips under lawofday:', () => {
     saveHistory({ 3: { correct: true } })
     saveDifficulty('hard')
     saveSeasonsCompleted(2)
-    saveAnthropicKey('sk-test')
     expect(loadSeason()).toEqual({ order: [3, 1, 2], position: 1 })
     expect(loadLastShownDate()).toBe('2026-12-14')
     expect(loadLastAnsweredDate()).toBe('2026-12-13')
@@ -48,7 +46,6 @@ describe('round trips under lawofday:', () => {
     expect(loadHistory()).toEqual({ 3: { correct: true } })
     expect(loadDifficulty()).toBe('hard')
     expect(loadSeasonsCompleted()).toBe(2)
-    expect(loadAnthropicKey()).toBe('sk-test')
     expect(JSON.parse(localStorage.getItem('lawofday:streak'))).toBe(4)
     expect(JSON.parse(localStorage.getItem('lawofday:difficulty'))).toBe('hard')
   })

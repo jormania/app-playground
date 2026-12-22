@@ -2,6 +2,7 @@
 // servers: the Notion token + the three data-source IDs live only in this browser's
 // localStorage. This is the bring-your-own-key foundation — the public deploy stays
 // keyless, and the blast radius of the token is the user's own Notion workspace.
+import { claudeKey } from '../../shared/claudeKey'
 
 export interface Settings {
   /** Notion internal-integration token (secret_… / ntn_…). */
@@ -99,6 +100,8 @@ function storage(explicit?: StorageLike): StorageLike | null {
 
 /** Merge whatever is stored over the empty shape, trimming all string values. */
 export function loadSettings(explicit?: StorageLike): Settings {
+  // The key is every app's (src/shared/claudeKey.ts): read with these, never saved with them.
+  const shared = explicit ? {} : { anthropicKey: claudeKey('sol-odyssey') }
   const store = storage(explicit)
   if (!store) return { ...EMPTY_SETTINGS }
   let raw: string | null = null
@@ -107,8 +110,8 @@ export function loadSettings(explicit?: StorageLike): Settings {
   } catch {
     return { ...EMPTY_SETTINGS }
   }
-  if (!raw) return { ...EMPTY_SETTINGS }
-  return normalize(safeParse(raw))
+  if (!raw) return { ...EMPTY_SETTINGS, ...shared }
+  return { ...normalize(safeParse(raw)), ...shared }
 }
 
 /** Persist settings (trimmed). No-op if no storage is available. */
@@ -117,7 +120,7 @@ export function saveSettings(next: Partial<Settings>, explicit?: StorageLike): S
   const store = storage(explicit)
   if (store) {
     try {
-      store.setItem(STORAGE_KEY, JSON.stringify(merged))
+      store.setItem(STORAGE_KEY, JSON.stringify(explicit ? merged : { ...merged, anthropicKey: '' }))
     } catch {
       /* quota / private mode — settings simply don't persist */
     }

@@ -74,7 +74,7 @@
     <li><b>Duplicate the Starter Template:</b> Find the <b>Click Deck — Starter Template</b> page in Notion (ask whoever set up your workspace for the link) and duplicate it into your own workspace — top-right <code>•••</code> → <i>Duplicate</i>. It comes with the complete schema already in place — see <a href="#schema">§2</a> — so there's nothing left to build or patch.</li>
     <li><b>Share the database with your integration:</b> Open the duplicated database, click <code>•••</code> → <b>Connections</b>, and add your "Click Deck" integration.</li>
     <li><b>Get the Database ID:</b> Copy the database's link. The long hexadecimal string in the URL is its ID.</li>
-    <li><b>Connect it:</b> Open Click Deck's Settings (⚙), paste the Integration Token and the Database ID, and save. That's the entire connection step — same on every device, just paste the same two values again.</li>
+    <li><b>Connect it:</b> Open Click Deck's Settings (⚙), paste the token and the link to your database under <b>Notion</b>, and press <b>Test and connect</b>: it is tested first and kept if it works. That's the entire connection step — same on every device, just paste the same two values again.</li>
   </ol>
   <p class="note">Using the Watchlist (<a href="#watchlist">§5</a>)? There's a second, equally small database and template for that — <b>Click Deck — Followed Studios — Starter Template</b> — duplicated and connected the same way, from its own ID field in Settings.</p>
 
@@ -231,7 +231,7 @@
   </ul>
 
   <h2>14. Disconnecting</h2>
-  <p>There's no dedicated "factory reset" action. Since your actual game data lives in Notion, not in the browser, disconnecting is just clearing the Token and Database ID fields in Settings and saving — that drops you back to the Onboarding Wizard's local-demo mode without touching your collection. To clear the local-demo data itself (if you'd explored that mode first), clear this site's storage from your browser's own settings.</p>
+  <p>There's no dedicated "factory reset" action. Since your actual game data lives in Notion, not in the browser, <b>Disconnect</b> under Notion in Settings drops you back to the Onboarding Wizard's local-demo mode without touching your collection. To clear the local-demo data itself (if you'd explored that mode first), clear this site's storage from your browser's own settings.</p>
 
   <h2>15. PWA & Offline Support</h2>
   <p>Click Deck ships a web manifest and a scoped service worker, so it's installable as a standalone app on both desktop and mobile, and its shell keeps working without a network connection once installed: the app boots, the timeline/analytics/stats views render, and your last-synced data is still there. What doesn't work offline is fetching <em>fresh</em> data from Notion, or anything that hits the Steam API (cover fetching, pricing). JetBrains Mono is loaded from Google Fonts rather than self-hosted, so the very first load still needs a connection to render with the right typeface; after that it's cached too.</p>

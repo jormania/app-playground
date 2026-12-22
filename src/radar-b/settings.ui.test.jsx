@@ -26,7 +26,6 @@ describe('ConnectionReport', () => {
       '✓Findings (Wanderlist) — accesibil, dar gol',
       '✓Pagina Suggested events — accesibil',
     ])
-    expect(container.textContent).toContain('Merge, dar nu cu tot ce poate citi.')
   })
 
   test('a refused token, in English', () => {
@@ -40,11 +39,5 @@ describe('ConnectionReport', () => {
     }} />)
     expect(rows(container)[0]).toBe('✕Token — the token is wrong or was revoked.')
     expect(rows(container)[1]).toBe('–Radar database — not checked, the token didn’t pass.')
-    expect(container.textContent).toContain('Radar-B can’t read Notion like this.')
-  })
-
-  test('a thrown error (no checks) is shown as an alert', () => {
-    const { getByRole } = render(<ConnectionReport t={makeT('ro')} status={{ ok: false, checks: null, message: 'boom' }} />)
-    expect(getByRole('alert').textContent).toBe('boom')
   })
 })

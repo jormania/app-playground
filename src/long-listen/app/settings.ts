@@ -1,3 +1,4 @@
+import { claudeKey } from '../../shared/claudeKey'
 import { readJson, writeJson } from '../../shared/storage'
 import { DEFAULT_TIME_ZONE, canonicalTimeZone } from '../domain/week'
 
@@ -13,7 +14,7 @@ import { DEFAULT_TIME_ZONE, canonicalTimeZone } from '../domain/week'
 export type ThemeChoice = 'system' | 'light' | 'dark'
 
 export interface Settings {
-  /** The listener's Anthropic key. Kept on this device; sent only to Anthropic. */
+  /** The Anthropic key every app here shares (src/shared/claudeKey.ts): read with these, never saved with them. */
   anthropicKey: string
   /** The listener's Notion integration token, used through the shared /api/notion relay. */
   notionToken: string
@@ -40,7 +41,7 @@ export function loadSettings(): Settings {
   const theme = readJson<unknown>(THEME_KEY, 'system')
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   return {
-    anthropicKey: str(raw.anthropicKey),
+    anthropicKey: claudeKey('long-listen'),
     notionToken: str(raw.notionToken),
     notionPage: str(raw.notionPage),
     textSize: raw.textSize === 'large' ? 'large' : 'standard',
@@ -54,7 +55,7 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(s: Settings): void {
-  const { theme, ...rest } = s
+  const { theme, anthropicKey: _shared, ...rest } = s
   writeJson(SETTINGS_KEY, rest)
   writeJson(THEME_KEY, theme)
 }

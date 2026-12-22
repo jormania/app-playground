@@ -384,6 +384,16 @@ body{font-family:'IM Fell English',Georgia,serif;background:#140804;color:#1a080
   </div>
 </div>
 
+<div class="modal-bg" id="removeModal" role="alertdialog" aria-modal="true" aria-labelledby="removeTitle">
+  <div class="modal-parchment" style="max-width:420px">
+    <div class="modal-title" id="removeTitle">Remove this Recipe?</div>
+    <p style="text-align:center;font-size:17px;color:#3a2010"><em id="removeName"></em> will be struck from the Codex.</p>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" onclick="closeRemove()">Keep it</button>
+      <button class="mbtn mbtn-submit" onclick="reallyRemove()">Remove</button>
+    </div>
+  </div>
+</div>
 <div class="modal-bg" id="addModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-parchment">
     <div class="modal-title" id="modalTitle">Record a New Recipe</div>
@@ -1944,7 +1954,13 @@ function renderDetail(){
   el.innerHTML=`<div class="recipe-reveal"><button class="back-btn" onclick="goBackToList()" aria-label="Back to recipe list"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 2L5 7l4 5"/></svg>Back</button><h1 class="rx-title">${h(r.name)}</h1><div class="rx-latin">${h(r.sub)}</div><div class="orn-div" aria-hidden="true"><div class="orn-line"></div><svg width="28" height="18" viewBox="0 0 28 18" fill="none"><path d="M14 2 L16 7 L22 7 L17 11 L19 16 L14 12 L9 16 L11 11 L6 7 L12 7Z" fill="none" stroke="#c9a030" stroke-width="1.1" opacity=".8"/></svg><div class="orn-line"></div></div><div class="rx-meta"><div class="meta-itm"><div class="meta-lbl">Category</div><div class="meta-val" style="text-transform:capitalize">${h(r.cat)}</div></div><div class="meta-itm"><div class="meta-lbl">Base Liquid</div><div class="meta-val">${baseLabel(r.base)}</div></div><div class="meta-itm"><div class="meta-lbl">Finish</div><div class="meta-val meta-finish">${finishLabel(r.finish)}</div></div><div class="meta-itm"><div class="meta-lbl">Difficulty</div><div class="meta-val">${diffLabel(r.diff)}</div></div><div class="meta-itm"><div class="meta-lbl">Grade</div><div class="meta-val"><span class="pips" style="display:inline-flex;gap:3px">${pips(5,r.diff,8)}</span></div></div><div class="meta-itm"><div class="meta-lbl">Value</div><div class="meta-val">${r.val}&thinsp;g</div></div></div><div class="rx-cols"><section><h2 class="col-head">Ingredients Required</h2>${ingsHTML}</section><section><h2 class="col-head">Method of Preparation</h2><div class="steps-list">${stepsHTML}</div></section></div><div class="outcome"><div class="outcome-head" aria-hidden="true">&#10022;&ensp;Outcome</div><div class="outcome-desc">${h(r.outcome)}</div><div class="outcome-center"><div class="effect-badge">${h(r.effect)}</div><div class="rx-value">Estimated value: ${r.val} Groschen</div></div></div>${r.lore?`<blockquote class="lore"><div class="lore-txt">${h(r.lore)}</div></blockquote>`:''}<div class="rx-actions"><button class="action-btn${r.mastered?' mastered':''}" onclick="toggleMastered('${r.id}')">${r.mastered?'&#9733; Mastered':'&#9734; Mark as Mastered'}</button>${r.custom?`<button class="action-btn danger" onclick="deleteRecipe('${r.id}')">&#10005; Remove Entry</button>`:''}</div></div>`;
 }
 function toggleMastered(id){const r=recipes.find(x=>x.id===id);if(r){r.mastered=!r.mastered;renderList();renderDetail();}}
-function deleteRecipe(id){if(!confirm('Remove this recipe from the Codex?'))return;recipes=recipes.filter(x=>x.id!==id);if(activeId===id){activeId=null;showList();}renderList();renderDetail();}
+let removing=null;
+const removeModal=document.getElementById('removeModal');
+function closeRemove(){removing=null;removeModal.classList.remove('open');}
+function deleteRecipe(id){removing=id;document.getElementById('removeName').textContent=(recipes.find(x=>x.id===id)||{}).name||'This recipe';removeModal.classList.add('open');removeModal.querySelector('button').focus();}
+removeModal.addEventListener('click',e=>{if(e.target===removeModal)closeRemove()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&removeModal.classList.contains('open'))closeRemove();});
+function reallyRemove(){const id=removing;closeRemove();recipes=recipes.filter(x=>x.id!==id);if(activeId===id){activeId=null;showList();}renderList();renderDetail();}
 document.querySelectorAll('.cat-tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeCat=tab.dataset.cat;renderList();});});
 document.getElementById('searchInput').addEventListener('input',e=>{searchQuery=e.target.value.trim();renderList();});
 const modal=document.getElementById('addModal');

@@ -379,18 +379,6 @@ details[open] > .groupHead .groupChevron {
   font-size: 3rem;
   line-height: 1;
 }
-.nudge {
-  text-align: left;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-warning);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-family: inherit;
-  cursor: pointer;
-}
 .diagnosticsBar {
   max-width: 960px;
   margin: 0 auto;

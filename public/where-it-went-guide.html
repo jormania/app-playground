@@ -121,7 +121,7 @@
   <h2 id="try">2. Try it without setting anything up</h2>
   <p>Open the app with no configuration and it runs on a full year of realistic sample data — hundreds of transactions, budgets, subscriptions and trips. A bar across the top says <b>Sample data</b> so it can never be mistaken for your own.</p>
   <p>Everything works in this mode: add, edit, delete, merge duplicates, change budgets. Nothing is written to Notion, and a reload restores the sample set. It is the right place to decide whether the app suits you before creating a single database.</p>
-  <p class="muted">To leave sample mode, connect Notion (<a href="#setup">§3</a>). To go back to it, empty the token field in Settings and save, or use <b>Erase Notion data &amp; use samples</b> — which is destructive, so read <a href="#settings">§12</a> first.</p>
+  <p class="muted">To leave sample mode, connect Notion (<a href="#setup">§3</a>). To go back to it, press <b>Disconnect</b> under Notion in Settings, or use <b>Erase Notion data &amp; use samples</b> — which is destructive, so read <a href="#settings">§12</a> first.</p>
 
   <h2 id="setup">3. Connecting your Notion</h2>
   <ol class="steps">
@@ -129,7 +129,7 @@
     <li><b>Create an integration</b> at <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a> and copy the <b>Internal Integration Secret</b> (it starts <code>ntn_</code>).</li>
     <li><b>Share each database with it.</b> Open the database, <code>•••</code> → <b>Connections</b> → add your integration. Miss one and that section of the app stays empty.</li>
     <li><b>Paste it all into Settings.</b> The token, then a link or ID for each database. Pasting the whole Notion URL is fine — the ID is extracted for you.</li>
-    <li><b>Save.</b> Every database you filled in is queried before the settings are accepted, so a typo is caught immediately rather than surfacing later as an empty dashboard.</li>
+    <li><b>Test and connect</b>. Every database you filled in is queried before the connection is kept, so a typo is caught immediately rather than surfacing later as an empty dashboard.</li>
   </ol>
   <p class="note">Only Categories, Accounts and Transactions are required. Subscriptions and Trips are optional — leave them blank and those features simply stay quiet.</p>
   <p class="muted">Your token is kept in this browser's local storage and sent only to Notion, through a thin proxy that adds no storage of its own. Use the app on another device and you enter the token again there; nothing syncs between devices except through Notion itself.</p>
@@ -246,7 +246,7 @@
 
   <h3>Smart Text Entry</h3>
   <p>The pill-shaped input above the Dashboard's KPI cards logs a transaction from a plain sentence — "bought a pizza for 45 lei", "25 uber to the mall" — instead of filling out the form. A microphone icon dictates it instead of typing. By default it runs a small local parser; type "with Nora" (optionally followed by more names) anywhere in the text and it splits the amount evenly and files the extra share under the <b>Nora</b> category, exactly like the Split modal's own Nora auto-split.</p>
-  <p><b>Settings → AI &amp; Automation → Enable AI Parser</b> <span class="pill off">off by default</span> swaps the local parser for the Claude API, given your own Anthropic API key (stored only on this device, sent straight to Anthropic). It understands multiple transactions in one message, splits ("paid 100 for dinner but Alex owes me 60"), corrections against your last 15 transactions ("change that lunch to 20", "delete the coffee expense"), and offers to save a repeating charge to Subscriptions when it looks like one. On the Insights tab the same key powers a small chat that answers plain-language questions about the transactions in the selected period.</p>
+  <p><b>Settings → AI &amp; Automation → Enable AI Parser</b> <span class="pill off">off by default</span> swaps the local parser for the Claude API, given your own Anthropic API key (one key serves every app here; stored only on this device, sent straight to Anthropic). It understands multiple transactions in one message, splits ("paid 100 for dinner but Alex owes me 60"), corrections against your last 15 transactions ("change that lunch to 20", "delete the coffee expense"), and offers to save a repeating charge to Subscriptions when it looks like one. On the Insights tab the same key powers a small chat that answers plain-language questions about the transactions in the selected period.</p>
   <p><b>It knows which trip you're on.</b> The AI parser is told each trip's dates, destination, currency and whether it's running right now, so an expense logged during a trip is normally linked to it, filed under <b>Travel</b>, and — if you named no currency — read as the trip's own, making "30 for lunch" in Kraków 30 złoty rather than 30 lei. It's a judgement, not a rule: naming a currency yourself always wins, a domestic subscription renewing mid-trip is left alone, and a trip that spends lei (or has no currency set) links just the same. When something does land on a trip, the input says so — "Logged on ✈️ Poland Autumn 2026, under Travel, as 30 PLN" — with a <b>Change</b> button that opens the transaction.</p>
   <p class="note">Adds and edits save immediately — there's no review step, by design, even for a message that creates several transactions at once. A parsed <b>delete</b> is the one exception: it pauses for a single confirmation naming what's about to go, the same way deleting a row anywhere else in the app does, since it's the one action here with no in-app undo. A foreign amount is always converted at the day's real ECB rate, never the model's own guess.</p>
 
@@ -282,9 +282,9 @@
   <h3>It warns you first</h3>
   <p>A <b>Next 30 Days</b> agenda on the Dashboard lists what is coming, split into Expenses and Income with a combined net total. It isn't only subscriptions: a future-dated transaction you've already logged by hand — a hotel stay booked ahead of time, a plane ticket — shows up here too, marked with a 📌 rather than the recurring 🔁, and never doubled up with a subscription occurrence that already claims it. An occurrence you already entered by hand is greyed out as "already recorded". A slim bar at the top names anything inside your lead time (default 5 days, configurable), signed so you can tell a charge from a payment you're due to collect. That bar cannot be dismissed on purpose — silencing something still outstanding hides the one thing worth being told about. It clears itself when the transaction lands.</p>
   <h3>Notifications while the app is closed <span class="pill off">opt-in</span></h3>
-  <p><b>Settings → Recurring Reminders</b> turns on a device notification a few days before an occurrence, whichever direction it moves money. It is entirely on-device — no server, no push service, nothing sent anywhere.</p>
+  <p><b>Settings → Recurring → Reminders</b> turns on a device notification a few days before an occurrence, whichever direction it moves money. It is entirely on-device — no server, no push service, nothing sent anywhere.</p>
   <p class="muted">Covers subscription occurrences only — a future-dated transaction you've logged by hand deliberately doesn't also trigger a notification. It's already visible twice over without one: at the top of the ledger (future-dated rows sort first) and in the Next 30 Days agenda. A third nudge for the same fact would be noise, not help.</p>
-  <p class="warn">Background delivery needs the app <b>installed</b> (see <a href="#install">§13</a>) on <b>Chromium</b> — desktop or Android. iOS Safari and ordinary browser tabs fall back to the in-app bar, and the settings panel says so rather than offering a switch that cannot work. Even where supported, the browser decides when to wake the app: the lead time is a floor, not a promise. Seven taps on the <b>Recurring Reminders</b> heading reveals a diagnostics panel for when a reminder goes quiet.</p>
+  <p class="warn">Background delivery needs the app <b>installed</b> (see <a href="#install">§13</a>) on <b>Chromium</b> — desktop or Android. iOS Safari and ordinary browser tabs fall back to the in-app bar, and the settings panel says so rather than offering a switch that cannot work. Even where supported, the browser decides when to wake the app: the lead time is a floor, not a promise. Seven quick taps on the line under the switch reveal a diagnostics panel for when a reminder goes quiet.</p>
 
   <h2 id="insights">9. Insights &amp; the 90-day forecast</h2>
   <p>The Insights tab is organised by what you can do about it.</p>
@@ -346,7 +346,7 @@
   <h3>Managing data</h3>
   <p><b>Recurring Subscriptions</b> and <b>Trips Management</b> let you add, edit and remove those records without leaving the app. Deleting archives in Notion.</p>
   <p class="warn"><b>Erase Notion data &amp; use samples</b> archives <em>every</em> Transaction, Subscription and Trip in your real workspace and switches the app to sample data. You must type a confirmation word. Notion keeps archived pages in its trash for 30 days, so they can be restored from there — but WhereItWent cannot undo it. This is for starting genuinely clean, not for tidying up.</p>
-  <p>To disconnect without deleting anything, empty the token and database fields and save. The app returns to sample data and your Notion is untouched.</p>
+  <p>To disconnect without deleting anything, press <b>Disconnect</b> under Notion. The app returns to sample data and your Notion is untouched.</p>
   <h3>Appearance</h3>
   <p>A sun/moon button switches light and dark. A brand new install defaults to whatever your device's own light/dark setting is, rather than always opening dark; once you choose explicitly, that choice is remembered on the device and the guide follows it.</p>
 
@@ -386,7 +386,7 @@
     <dd>If you have two accounts with the same name in different currencies, the app prefers the RON one for everyday spending. Pick the other explicitly when you mean it, and the currency follows the account.</dd>
 
     <dt>Reminders are enabled but nothing arrives.</dt>
-    <dd>Check, in order: the app is <b>installed</b> and launched from its icon; the browser is Chromium; notification permission is granted; and something genuinely falls inside your lead time. Then use the diagnostics panel — seven taps on the Recurring Reminders heading. Background delivery is best-effort by design and the browser may simply decline.</dd>
+    <dd>Check, in order: the app is <b>installed</b> and launched from its icon; the browser is Chromium; notification permission is granted; and something genuinely falls inside your lead time. Then use the diagnostics panel — seven quick taps on the line under the switch. Background delivery is best-effort by design and the browser may simply decline.</dd>
 
     <dt>The app says it is showing old data.</dt>
     <dd>It could not reach Notion and is showing the last copy it downloaded. Anything you change is queued and marked <code>⏳ Syncing</code>, and goes out when the connection returns.</dd>

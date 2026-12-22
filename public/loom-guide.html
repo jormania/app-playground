@@ -280,7 +280,7 @@
     <li><b>Create it.</b> Go to <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a> → <em>New integration</em>. Name it (e.g. <em>Loom</em>), pick the workspace your database lives in, leave the type <em>Internal</em>, and save.</li>
     <li><b>Copy the token.</b> On the integration's page open <em>Configuration</em> (or <em>Secrets</em>), find the <em>Internal Integration Secret</em>, <em>Show</em> then <em>Copy</em>. It starts with <code>ntn_</code> (older ones with <code>secret_</code>). Treat it like a password.</li>
     <li><b>Share the database with it.</b> Open your Loom database in Notion → top-right <code>•••</code> → <em>Connections</em> (or <em>Add connections</em>) → search your integration → select it. Without this the app sees nothing.</li>
-    <li><b>Paste both into Loom.</b> Open Loom → <b>⚙</b> at the bottom → paste the token and the link to <em>your</em> database, hit <b>Test connection</b>, then <b>Weave live</b>. (Left blank, Loom points at its owner's database, which your integration can't open.)</li>
+    <li><b>Paste both into Loom.</b> Open Loom → <b>⚙</b> at the bottom → paste the token and the link to <em>your</em> database, hit <b>Test and connect</b>. (Left blank, Loom points at its owner's database, which your integration can't open.)</li>
   </ol>
   <p class="muted">Your token and database id are kept only in this browser and relayed to Notion through this site's proxy — never stored on a server.</p>
 
@@ -295,7 +295,7 @@
   <h3>When something's off</h3>
   <ul>
     <li><b>“Offline · waiting” at the bottom.</b> Your changes are kept on this device and sent when Notion answers again. Don't clear the browser's storage while it shows.</li>
-    <li><b>Test connection fails.</b> Check the database is connected to the integration (step 2.3) and that you pasted your own database's link.</li>
+    <li><b>The test fails.</b> Check the database is connected to the integration (step 2.3) and that you pasted your own database's link.</li>
     <li><b>A change in Notion doesn't show.</b> Loom checks again when you come back to it after a minute; reload to be sure.</li>
     <li><b>An old version keeps showing.</b> Reload while online; Loom always fetches the newest page first and falls back to the saved copy only offline.</li>
   </ul>

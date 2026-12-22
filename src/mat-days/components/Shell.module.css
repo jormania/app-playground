@@ -59,14 +59,6 @@
 .sidebar { display: none; }
 .tagline { display: none; }
 
-.offline {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-  background: var(--sf-sand);
-  border-radius: var(--sf-radius);
-  padding: var(--space-xs) var(--space-md);
-  margin-bottom: var(--space-md);
-}
 
 .banner {
   display: flex;

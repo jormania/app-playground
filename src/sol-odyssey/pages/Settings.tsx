@@ -1,6 +1,6 @@
+import { NotionPanel } from '../../shared/NotionPanel'
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
-import { Loader2, MessageCircleHeart, PlugZap, Save, Trash2, X } from 'lucide-react'
+import { Save, Trash2, X } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Field } from '../components/Field'
 import { Select } from '../components/Select'
@@ -9,46 +9,34 @@ import { Modal } from '../components/Modal'
 import { SupportingNote } from '../components/SupportingNote'
 import { BuddyEmailButton } from '../components/BuddyEmailButton'
 import { buddyWelcomeEmail } from '../lib/buddyMail'
-import { clearSettings, isConfigured, isValidEmail, type Settings } from '../lib/settings'
+import { clearSettings, isConfigured, isValidEmail } from '../lib/settings'
 import { useSettings } from '../lib/settingsContext'
 import { useTheme } from '../lib/themeContext'
 import { PRESETS, type Preset, type PresetId } from '../lib/theme'
-import { Callout, PageHead, Part } from '../components/Page'
-import { normalizeNotionId, runConnectionTest, type ConnectionTest } from '../lib/notion'
-import { verifyAnthropicKey } from '../lib/companion'
+import { PageHead, Part } from '../components/Page'
+import { runConnectionTest, type ConnectionTest } from '../lib/notion'
 import { usage } from '../lib/usage'
-import { ApiSpend } from '../../shared/ApiSpend'
-import { capabilities, enableReminders, notificationPermission, unregisterPeriodicSync, parseDailyTime, parseWeeklySlot, REMINDERS_DB } from '../lib/reminders'
-import { gatherDiagnostics, type NotifyDiagnostics } from '../../shared/notify/diagnostics'
-import { useDiagnosticsReveal } from '../../shared/notify/useDiagnosticsReveal'
+import { ClaudePanel } from '../../shared/ClaudePanel'
+import { enableReminders, unregisterPeriodicSync, parseDailyTime, parseWeeklySlot, REMINDERS_DB } from '../lib/reminders'
+import { ReminderPanel } from '../../shared/ReminderPanel'
 
 const REMINDER_DIAG_KEYS = ['state', 'lastDailySent', 'lastWeeklySent', 'lastStartSent', 'lastHarvestSent']
 
 /** The text fields the connection form owns (booleans are handled by the toggles below, so
  *  saving the form never clobbers them). */
 type StringKey =
-  | 'token'
-  | 'dsOdysseys'
-  | 'dsCheckins'
-  | 'dsReflections'
   | 'userName'
   | 'buddyName'
   | 'buddyEmail'
   | 'dailyTime'
   | 'weeklySlot'
-  | 'anthropicKey'
 
 const STRING_KEYS: StringKey[] = [
-  'token',
-  'dsOdysseys',
-  'dsCheckins',
-  'dsReflections',
   'userName',
   'buddyName',
   'buddyEmail',
   'dailyTime',
   'weeklySlot',
-  'anthropicKey',
 ]
 
 const WEEKDAYS = [
@@ -72,13 +60,20 @@ function composeSlot(day: string, time: string): string {
   return [day, time].filter(Boolean).join(' ')
 }
 
-/** A gentle inline caution when a pasted database value has no parseable Notion ID. */
-function LinkCaution({ value }: { value: string }) {
-  if (!value.trim() || normalizeNotionId(value)) return null
+/** What a test found wrong, one line each. */
+function ConnectionDetails({ test }: { test: ConnectionTest }) {
+  if (test.unreachable.length === 0 && test.issues.length === 0) return null
   return (
-    <p className="so-alert">
-      That doesn’t look like a Notion link or ID — paste the database URL, or its 32-character ID.
-    </p>
+    <ul>
+      {test.unreachable.map((u) => <li key={u.db}><strong>{u.db}</strong>: {u.message}</li>)}
+      {test.issues.map((iss) => (
+        <li key={`${iss.db}-${iss.property}`}>
+          In <strong>{iss.db}</strong>: add a <span className="font-mono">{iss.expectedType.replace('_', ' ')}</span> property named{' '}
+          <span className="font-mono">“{iss.property}”</span>
+          {iss.actualType ? ` (now ${iss.actualType.replace('_', ' ')})` : ''}.
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -90,37 +85,10 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
     Object.fromEntries(STRING_KEYS.map((k) => [k, settings[k]])) as Record<StringKey, string>,
   )
   const [saved, setSaved] = useState(false)
-  const [reminderMsg, setReminderMsg] = useState('')
-  const [reminderDiag, setReminderDiag] = useState<NotifyDiagnostics | null>(null)
-  const caps = capabilities()
 
-  // Undocumented: seven quick taps on the "Reminders" heading dumps the background
-  // notification state (permission, periodic sync registration, last-sent guards) — the
-  // same diagnostics trick Touch Grass uses, ported here since reminders rely on the exact
-  // same fragile mechanism (a service worker woken by Periodic Background Sync).
-  const handleReminderHeadingTap = useDiagnosticsReveal(async () => {
-    setReminderDiag(await gatherDiagnostics({ dbName: REMINDERS_DB, keys: REMINDER_DIAG_KEYS }))
-  })
-
-  /** Toggle reminders: enabling requests notification permission and best-effort registers
-   *  background sync; if permission is refused we flip back off and explain. */
-  async function toggleReminders(on: boolean) {
-    if (!on) {
-      update({ remindersEnabled: false })
-      setReminderMsg('')
-      void unregisterPeriodicSync()
-      return
-    }
-    update({ remindersEnabled: true })
-    const permission = await enableReminders()
-    if (permission !== 'granted') {
-      update({ remindersEnabled: false })
-      setReminderMsg('Notifications are blocked in your browser — allow them to use reminders.')
-    } else if (!caps.periodicSync) {
-      setReminderMsg('Background reminders aren’t supported on this browser/device — you’ll still see reminders inside the app.')
-    } else {
-      setReminderMsg('')
-    }
+  function toggleReminders(on: boolean) {
+    update({ remindersEnabled: on })
+    void (on ? enableReminders() : unregisterPeriodicSync())
   }
 
   const set =
@@ -129,31 +97,6 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
       setForm((f) => ({ ...f, [key]: e.target.value }))
       setSaved(false)
     }
-
-  const formAsSettings = { ...settings, ...form } as Settings
-  const ready = isConfigured(formAsSettings)
-
-  const test = useMutation<ConnectionTest, Error>({
-    mutationFn: () => {
-      update(form)
-      return runConnectionTest({
-        token: form.token,
-        dsOdysseys: form.dsOdysseys,
-        dsCheckins: form.dsCheckins,
-        dsReflections: form.dsReflections,
-      })
-    },
-    // Success is shown by the green "Connected" panel (+ any schema warnings), not the "Saved."
-    // label (which belongs to the Save button). Testing still persists the form via update() above.
-  })
-
-  // The companion key check lives in its own section with its own button + result.
-  const testKey = useMutation<void, Error>({
-    mutationFn: () => {
-      update(form)
-      return verifyAnthropicKey(form.anthropicKey)
-    },
-  })
 
   function handleSave() {
     update(form)
@@ -174,148 +117,33 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
       </p>
 
       <Part title="Notion connection"><div className="so-stack">
-        <p className="so-note">
-          New here?{' '}
-          <a
-            href="https://app.notion.com/p/Sol-Odyssey-Starter-Template-38fd3e6d60db8194b97ce4a920572617"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="so-link"
-          >
-            Duplicate the Starter Template
-          </a>{' '}
-          to get all three databases pre-built, then paste each link below. The{' '}
-          <a href="/sol-odyssey-guide.html" className="so-link">
-            field guide
-          </a>{' '}
-          walks through the whole setup.
-        </p>
-        <Field
-          label="Notion integration token"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="ntn_… or secret_…"
-          hint="Create an internal integration in Notion and share your three databases with it."
-          value={form.token}
-          onChange={set('token')}
+        <NotionPanel
+          untitled
+          template="https://app.notion.com/p/Sol-Odyssey-Starter-Template-38fd3e6d60db8194b97ce4a920572617"
+          guide="/sol-odyssey-guide.html"
+          without="Sol Odyssey keeps your record there, so it needs it to begin."
+          connected={isConfigured(settings)}
+          saved={{ token: settings.token, dsOdysseys: settings.dsOdysseys, dsCheckins: settings.dsCheckins, dsReflections: settings.dsReflections }}
+          links={[
+            { key: 'dsOdysseys', label: 'Odysseys database' },
+            { key: 'dsCheckins', label: 'Check-ins database' },
+            { key: 'dsReflections', label: 'Weekly Reflections database' },
+          ]}
+          test={async ({ token, dsOdysseys, dsCheckins, dsReflections }) => {
+            const r = await runConnectionTest({ token, dsOdysseys, dsCheckins, dsReflections })
+            const found = r.odysseys.length
+            return {
+              ok: r.unreachable.length === 0 && r.issues.length === 0,
+              message: r.unreachable.length > 0 ? 'Not every database could be reached.'
+                : r.issues.length > 0 ? 'Connected, but your databases are missing some properties. Add these so saving works.'
+                : found > 0 ? `Connected. ${found} active ${found === 1 ? 'Odyssey' : 'Odysseys'} found.`
+                : 'Connected. No Odyssey is active yet, as expected before you’ve started one.',
+              details: <ConnectionDetails test={r} />,
+            }
+          }}
+          onSave={({ token, dsOdysseys, dsCheckins, dsReflections }) => update({ token, dsOdysseys, dsCheckins, dsReflections })}
+          onDisconnect={() => update({ token: '' })}
         />
-        <div className="so-stack-tight">
-          <Field
-            label="Odysseys — database link"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Paste the database URL, or its ID"
-            value={form.dsOdysseys}
-            onChange={set('dsOdysseys')}
-          />
-          <LinkCaution value={form.dsOdysseys} />
-        </div>
-        <div className="so-stack-tight">
-          <Field
-            label="Check-ins — database link"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Paste the database URL, or its ID"
-            value={form.dsCheckins}
-            onChange={set('dsCheckins')}
-          />
-          <LinkCaution value={form.dsCheckins} />
-        </div>
-        <div className="so-stack-tight">
-          <Field
-            label="Weekly Reflections — database link"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Paste the database URL, or its ID"
-            value={form.dsReflections}
-            onChange={set('dsReflections')}
-          />
-          <LinkCaution value={form.dsReflections} />
-        </div>
-
-        <div className="so-row">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setSaved(false) // clear any stale "Saved." so only the connection result shows
-              test.mutate()
-            }}
-            disabled={!ready || test.isPending}
-          >
-            {test.isPending ? (
-              <Loader2 size={18} className="animate-spin" aria-hidden />
-            ) : (
-              <PlugZap size={18} aria-hidden />
-            )}
-            Test Notion connection
-          </Button>
-          {!ready && (
-            <span className="so-note">
-              Enter the token and all three database links to test.
-            </span>
-          )}
-        </div>
-
-        {test.isError && (
-          <Callout tone="caution" role="alert">{test.error.message}</Callout>
-        )}
-
-        {test.isSuccess && (
-          <div className="so-stack">
-            <Callout tone="success" role="status">
-              <p>
-                  Connected — {test.data.odysseys.length} active{' '}
-                  {test.data.odysseys.length === 1 ? 'Odyssey' : 'Odysseys'} found.
-                </p>
-              {test.data.odysseys.length > 0 && (
-                <ul>
-                  {test.data.odysseys.map((o) => (
-                    <li key={o.id}>{o.title}</li>
-                  ))}
-                </ul>
-              )}
-              {test.data.odysseys.length === 0 && test.data.issues.length === 0 && test.data.unreachable.length === 0 && (
-                <p className="so-note">
-                  The wiring works. No Odyssey is Active yet — that’s expected before you’ve started one.
-                </p>
-              )}
-            </Callout>
-
-            {test.data.unreachable.length > 0 && (
-              <Callout tone="caution">
-                <p>
-                    These databases couldn’t be reached — check the link and that it’s shared with your integration:
-                  </p>
-                <ul>
-                  {test.data.unreachable.map((u) => (
-                    <li key={u.db}>
-                      <strong className="text-text-primary">{u.db}</strong>: {u.message}
-                    </li>
-                  ))}
-                </ul>
-              </Callout>
-            )}
-
-            {test.data.issues.length > 0 && (
-              <Callout tone="caution">
-                <p>
-                    Your databases are missing some properties — add these so saving works:
-                  </p>
-                <ul>
-                  {test.data.issues.map((iss) => (
-                    <li key={`${iss.db}-${iss.property}`}>
-                      In <strong className="text-text-primary">{iss.db}</strong>: add a{' '}
-                      <span className="font-mono">{iss.expectedType.replace('_', ' ')}</span> property named{' '}
-                      <span className="font-mono text-text-primary">“{iss.property}”</span>
-                      {iss.actualType ? ` (currently ${iss.actualType.replace('_', ' ')})` : ''}.
-                    </li>
-                  ))}
-                </ul>
-              </Callout>
-            )}
-          </div>
-        )}
       </div></Part>
 
       <Part title="You & your buddy"><div className="so-stack">
@@ -479,19 +307,10 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         <p className="so-note">
           A gentle reflective witness for the in-between — it mirrors back what you write on a
           check-in or weekly reflection. It’s optional and never replaces your human buddy, who
-          stays the heart of the process. Add your own Anthropic key to enable it; the key lives
-          only on this device, and your text goes straight to Anthropic under your key — never to a
-          server of ours.
+          stays the heart of the process. It needs a Claude key and the switch below; your text goes
+          straight to Anthropic under your key — never to a server of ours.
         </p>
-        <Field
-          label="Anthropic API key"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="sk-ant-…"
-          value={form.anthropicKey}
-          onChange={set('anthropicKey')}
-        />
+        <ClaudePanel app="sol-odyssey" ledger={usage} />
         <Switch
           label="Enable the AI companion"
           description="When on, a “Reflect with your companion” appears wherever you’ve written something to reflect on — your daily check-in (once today is logged), your weekly reflection, and your safety line. It mirrors back your own words."
@@ -499,70 +318,23 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           onCheckedChange={(v) => update({ companionEnabled: v })}
         />
 
-        <div className="so-row">
-          <Button
-            variant="secondary"
-            onClick={() => testKey.mutate()}
-            disabled={!form.anthropicKey.trim() || testKey.isPending}
-          >
-            {testKey.isPending ? (
-              <Loader2 size={18} className="animate-spin" aria-hidden />
-            ) : (
-              <MessageCircleHeart size={18} aria-hidden />
-            )}
-            Test AI companion key
-          </Button>
-          {!form.anthropicKey.trim() && (
-            <span className="so-note">Add a key to test it.</span>
-          )}
-        </div>
-
-        {testKey.isError && (
-          <Callout tone="caution" role="alert">{testKey.error.message}</Callout>
-        )}
-
-        {testKey.isSuccess && (
-          <Callout tone="success" role="status">
-              Key works — the companion is ready.
-            </Callout>
-        )}
-        <ApiSpend ledger={usage} hasKey={!!form.anthropicKey.trim()} />
         <SupportingNote note="aiCompanion" />
       </div></Part>
 
-      <Part title="Reminders" aside="optional" onTitleClick={handleReminderHeadingTap}><div className="so-stack">
-        <p className="so-note">
-          Gentle nudges: a <strong>daily</strong> reminder to log (at your Daily check-in time) and a
-          <strong> weekly</strong> one to reflect (at your Weekly call slot), plus when a{' '}
-          <strong>planned Odyssey’s start</strong> arrives and when you reach the{' '}
-          <strong>summit</strong> (Day 42). They’re <strong>local and best-effort</strong> — on your
-          device only, nothing is sent on your behalf, and timing is approximate.
-        </p>
-        <Switch
-          label="Enable reminders"
-          description="Asks your browser’s permission to show notifications."
-          checked={settings.remindersEnabled}
-          onCheckedChange={toggleReminders}
+      <Part title="Reminders" aside="optional"><div className="so-stack">
+        <ReminderPanel
+          untitled
+          what="A nudge to log each day, at your Daily check-in time, and to reflect each week, at your Weekly call slot. Everything also shows inside the app."
+          items={[
+            { id: 'all', label: 'Enable reminders', on: settings.remindersEnabled, onChange: toggleReminders },
+            { id: 'daily', label: 'Daily check-in', on: settings.remindersDaily, onChange: (v) => update({ remindersDaily: v }) },
+            { id: 'weekly', label: 'Weekly reflection', on: settings.remindersWeekly, onChange: (v) => update({ remindersWeekly: v }) },
+            { id: 'start', label: 'A planned Odyssey’s start', on: settings.remindersStart, onChange: (v) => update({ remindersStart: v }) },
+            { id: 'harvest', label: 'Reaching the summit (harvest)', on: settings.remindersHarvest, onChange: (v) => update({ remindersHarvest: v }) },
+          ]}
+          sample={{ title: 'Sol Odyssey', body: 'A moment for today’s check-in.' }}
+          diagnostics={{ dbName: REMINDERS_DB, keys: REMINDER_DIAG_KEYS }}
         />
-        {settings.remindersEnabled && (
-          <div className="so-stack pl-4">
-            <Switch label="Daily check-in" checked={settings.remindersDaily} onCheckedChange={(v) => update({ remindersDaily: v })} />
-            <Switch label="Weekly reflection" checked={settings.remindersWeekly} onCheckedChange={(v) => update({ remindersWeekly: v })} />
-            <Switch label="A planned Odyssey’s start" checked={settings.remindersStart} onCheckedChange={(v) => update({ remindersStart: v })} />
-            <Switch label="Reaching the summit (harvest)" checked={settings.remindersHarvest} onCheckedChange={(v) => update({ remindersHarvest: v })} />
-          </div>
-        )}
-        <p className="so-note">
-          {caps.supported
-            ? 'Background reminders work best in an installed app on Android or desktop Chrome. On iPhone they can’t run in the background — you’ll still see reminders inside the app.'
-            : 'This browser can’t run background reminders — you’ll still see them inside the app when you open it.'}
-        </p>
-        {settings.remindersEnabled && notificationPermission() === 'denied' && (
-          <p className="so-alert">
-            Notifications are blocked in your browser — reminders can’t show until you allow them in
-            your browser’s site settings.
-          </p>
-        )}
         {settings.remindersEnabled && parseDailyTime(form.dailyTime) == null && (
           <p className="so-alert">
             Set a <strong>Daily check-in time</strong> above for the daily reminder to fire.
@@ -574,25 +346,13 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             can fire.
           </p>
         )}
-        {reminderMsg && <p className="so-alert">{reminderMsg}</p>}
-        {reminderDiag && (
-          <div className="so-diag">
-            <p>permission: {reminderDiag.permission}</p>
-            <p>periodicSync: {reminderDiag.periodicSyncTags.length ? reminderDiag.periodicSyncTags.join(', ') : 'not registered'}</p>
-            <p>state: {reminderDiag.values.state ? JSON.stringify(reminderDiag.values.state) : 'none'}</p>
-            <p>lastDailySent: {String(reminderDiag.values.lastDailySent ?? '—')}</p>
-            <p>lastWeeklySent: {String(reminderDiag.values.lastWeeklySent ?? '—')}</p>
-            <p>lastStartSent: {String(reminderDiag.values.lastStartSent ?? '—')}</p>
-            <p>lastHarvestSent: {String(reminderDiag.values.lastHarvestSent ?? '—')}</p>
-          </div>
-        )}
         <SupportingNote note="reminders" />
       </div></Part>
 
       <Part title="This device"><div className="so-stack">
         <p className="so-note">
-          Everything above is stored only in this browser. Clearing it removes your token, keys, and
-          buddy from this device — your Notion records are untouched.
+          Everything above is stored only in this browser. Clearing it removes your Notion token and
+          buddy from this device. Your Notion records are untouched, and so is the Anthropic key, which every app here uses.
         </p>
         <div>
           <Button variant="secondary" onClick={() => setClearing(true)}>
@@ -612,7 +372,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
 
       <Modal open={clearing} onClose={() => setClearing(false)} title="Clear data on this device?">
         <p className="so-note">
-          This removes your Notion token, any keys, and your buddy from <strong>this browser</strong>.
+          This removes your Notion token and your buddy from <strong>this browser</strong>.
           Your Notion records aren’t touched — re-enter your details anytime to reconnect.
         </p>
         <div className="mt-4 flex justify-end gap-2">

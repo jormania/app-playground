@@ -6,12 +6,14 @@
  * nothing else here to configure per device.
  */
 
+import { claudeKey } from '../../shared/claudeKey'
 import { readJson, writeJson } from '../../shared/storage'
 
 const STORAGE_KEY = 'silva_config'
 
 export interface SilvaConfig {
   notionToken: string
+  /** The key every app here shares (src/shared/claudeKey.ts): read with these, never saved with them. */
   anthropicKey: string
   /**
    * Opt-in for the local embedding model (see lib/indexer.ts). Off by
@@ -63,9 +65,10 @@ export const DEFAULT_CONFIG: SilvaConfig = {
 }
 
 export function loadSilvaConfig(): SilvaConfig {
-  return { ...DEFAULT_CONFIG, ...readJson(STORAGE_KEY, DEFAULT_CONFIG) }
+  return { ...DEFAULT_CONFIG, ...readJson(STORAGE_KEY, DEFAULT_CONFIG), anthropicKey: claudeKey('silva') }
 }
 
 export function saveSilvaConfig(config: SilvaConfig): void {
-  writeJson(STORAGE_KEY, config)
+  const { anthropicKey: _shared, ...own } = config
+  writeJson(STORAGE_KEY, own)
 }

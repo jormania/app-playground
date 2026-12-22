@@ -14,7 +14,7 @@ describe('settingsConfig', () => {
   it('round-trips a saved config', () => {
     saveSilvaConfig({
       notionToken: 'secret_abc',
-      anthropicKey: 'sk-ant-xyz',
+      anthropicKey: '',
       mycorrhizaEnabled: true,
       showGraph: false,
       showRootstock: false,
@@ -24,7 +24,7 @@ describe('settingsConfig', () => {
     })
     expect(loadSilvaConfig()).toEqual({
       notionToken: 'secret_abc',
-      anthropicKey: 'sk-ant-xyz',
+      anthropicKey: '', // read from the one shared place, never kept here
       mycorrhizaEnabled: true,
       showGraph: false,
       showRootstock: false,

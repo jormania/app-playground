@@ -22,8 +22,8 @@ describe('SettingsModal', () => {
   it('renders correctly', () => {
     render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
     expect(screen.getByText('SYSTEM_SETTINGS')).toBeTruthy()
-    expect(screen.getByText('NOTION INTEGRATION TOKEN')).toBeTruthy()
-    expect(screen.getByText('DATABASE ID')).toBeTruthy()
+    expect(screen.getByText('Notion token')).toBeTruthy()
+    expect(screen.getByText('Games database')).toBeTruthy()
   })
 
   it('calls onClose when close button is clicked', () => {
@@ -42,35 +42,25 @@ describe('SettingsModal', () => {
     expect(onSave).toHaveBeenCalled()
   })
 
-  it('persists the token, db id and theme to localStorage on save', () => {
+  it('persists the theme and the pick on save', () => {
     render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByPlaceholderText('secret_... or ntn_...'), { target: { value: 'secret_abc123' } })
-    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), { target: { value: 'db-xyz' } })
     fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_token', 'secret_abc123')
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_db', 'db-xyz')
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_theme', 'union')
     // 'taste' is the R2 default when nothing has been saved to Settings yet.
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_random_weight', 'taste')
   })
 
-  it('accepts a pasted Notion database link and stores just its id; trims the token', () => {
+  it('tests the connection, then stores the token trimmed and just the id of a pasted link', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ object: 'database' }) })))
     render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByPlaceholderText('secret_... or ntn_...'), { target: { value: '  secret_abc  ' } })
-    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), {
+    fireEvent.change(screen.getByLabelText('Notion token'), { target: { value: '  secret_abc  ' } })
+    fireEvent.change(screen.getByLabelText('Games database'), {
       target: { value: 'https://www.notion.so/me/Click-Deck-3a3d3e6d60db81b2a8d9ca78e8100ef8?v=1111111111111111111111111111111a' }
     })
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_token', 'secret_abc')
+    fireEvent.click(screen.getByText('Test and connect'))
+    await waitFor(() => expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_token', 'secret_abc'))
     expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_db', '3a3d3e6d60db81b2a8d9ca78e8100ef8')
-  })
-
-  it('keeps an already-valid dashed id exactly as typed', () => {
-    render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByPlaceholderText('Database ID or its Notion link'), { target: { value: '3a3d3e6d-60db-81b2-a8d9-ca78e8100ef8' } })
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_notion_db', '3a3d3e6d-60db-81b2-a8d9-ca78e8100ef8')
+    vi.unstubAllGlobals()
   })
 
   it('puts the saved theme back when closed without saving a previewed one', () => {

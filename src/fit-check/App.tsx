@@ -11,6 +11,7 @@ import GarmentDetailsModal from './components/GarmentDetailsModal.tsx'
 import UndoToast from './components/UndoToast.tsx'
 import { NotionClient } from './lib/notionClient.ts'
 import { pruneCache } from './lib/imageCache.ts'
+import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey.ts'
 import { loadConfig, saveConfig, isConfigured, type FitCheckConfig } from './lib/config.ts'
 import { resolveFilter, wardrobeIdOf, type Wardrobe } from './lib/wardrobes.ts'
 import { useWeather } from './lib/useWeather.ts'
@@ -82,6 +83,7 @@ export default function App() {
   }, [config.theme])
 
   useEffect(() => { saveConfig(config) }, [config])
+  useEffect(() => onClaudeKeyChange(() => setConfig((c) => ({ ...c, anthropicKey: claudeKey('fit-check') }))), [])
 
   const updateConfig = useCallback((patch: Partial<FitCheckConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }))

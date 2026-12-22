@@ -1,3 +1,6 @@
+import { BackupReminder } from '../../shared/BackupReminder'
+import { tempoBackup } from '../lib/backup'
+import { loadRoutines } from '../lib/routines'
 import { useState } from 'react'
 import { Button, Card, IconButton } from '../../ds'
 import { MODES, DEFAULT_ORDER, reconcileOrder, cleanPresetConfig } from '../lib/modes'
@@ -12,6 +15,8 @@ import { RhythmLine } from './RhythmLine'
 import { SettingsModal } from './SettingsModal'
 import { TempoMark, IconMoon, IconSun, IconReorder, IconArrowUp, IconArrowDown, IconGuide, IconSettings } from './icons'
 import styles from './ModePicker.module.css'
+
+const backupSource = tempoBackup.source()
 
 export function ModePicker({ onSelect, onQuickStart }) {
   const { resolved, cycle } = useTheme()
@@ -188,6 +193,8 @@ export function ModePicker({ onSelect, onQuickStart }) {
           )
         })}
       </div>
+
+      {!editing && <BackupReminder app="tempo" source={backupSource} worth={loadRoutines().length > 0} what="your Custom routines and each practice’s setup" />}
 
       <SettingsModal
         open={settingsOpen}

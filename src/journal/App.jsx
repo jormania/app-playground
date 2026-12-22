@@ -464,11 +464,6 @@ export default function App() {
               <button onClick={() => setShowSettings(true)}>Connect</button>
             </div>
           )}
-          {live && offline && !focus && (
-            <div className="banner offline">
-              <span><b>Offline.</b> Showing your last synced delights — anything you write now saves here and syncs to Notion when you’re back.</span>
-            </div>
-          )}
           {!focus && !loading && view === 'list' && !searching && <FirstRunHint />}
           {live && !focus && <SyncBanner status={sync} offline={offline} actions={syncActions} />}
           {exportStatus && !focus && (

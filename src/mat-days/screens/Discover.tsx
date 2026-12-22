@@ -1,5 +1,6 @@
+import { BackupReminder } from '../../shared/BackupReminder'
 import { useMemo, useState } from 'react'
-import { ArrowRight, Shuffle, Download } from 'lucide-react'
+import { ArrowRight, Shuffle } from 'lucide-react'
 import { navigate } from '../app/router'
 import { useMatDays } from '../app/state'
 import { SessionCard } from '../components/SessionCard'
@@ -123,24 +124,6 @@ function TodayPick({ state, quiet = false, kicker }: { state: ReturnType<typeof 
   )
 }
 
-/** Your history lives only in this browser: a gentle reminder to keep a copy. */
-function BackupNudge({ count }: { count: number }) {
-  const { preferences, savePreferences } = useMatDays()
-  const save = useSaveBackup()
-  return (
-    <div className={s.nudge} role="note">
-      <p>
-        <strong>{count} {count === 1 ? 'practice' : 'practices'} since your last backup.</strong>{' '}
-        Your history is kept only on this phone. Save a copy to Drive or your files, and it’s safe if the browser clears its data.
-      </p>
-      <div className={s.row}>
-        <button type="button" className={s.nudgePrimary} onClick={() => void save()}><Download size={15} /> Save a backup</button>
-        <button type="button" className={s.textLink} onClick={() => savePreferences({ ...preferences, backupNudgeDismissedAt: new Date().toISOString() })}>Not now</button>
-      </div>
-    </div>
-  )
-}
-
 export function Discover() {
   const state = useMatDays()
   const { sessions, history, userData, preferences, byId, setFilters, seriesDefs, seriesProgress, lastPractised } = state
@@ -191,6 +174,7 @@ export function Discover() {
   const areas = useMemo(() => PHYSICAL_FOCUS.filter((f) => sessions.some((x) => matchesIntention(x, `area:${f}`))), [sessions])
 
   const backup = backupNudge(history, preferences, today)
+  const saveBackup = useSaveBackup({ quiet: true })
   // A series with a day left leads Today; one that's all done waits on the Series tab to be completed.
   const withNext = activeSeries.filter((d) => {
     const p = seriesProgress[d.id]
@@ -224,7 +208,7 @@ export function Discover() {
 
       <WeekDots history={history} today={today} target={preferences.weeklyTargetMinutes} href="#/practice" />
 
-      {backup != null && <BackupNudge count={backup} />}
+      <BackupReminder app="mat-days" worth due={backup != null} what="your library and practice history" source={{ last: () => preferences.lastBackupAt ?? null, save: saveBackup }} />
 
       {otherSeries.length > 0 && (
         <>

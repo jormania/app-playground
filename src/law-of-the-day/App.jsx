@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { BackupReminder } from '../shared/BackupReminder'
+import { lawBackup } from './lib/backup'
+import { useEffect, useRef, useState } from 'react'
 import laws from './data/laws.json'
+import { useClaudeKey } from '../shared/claudeKey'
 import { getDailyStatus, recordAnswer, getTodayKey } from './lib/rotation'
 import { buildOptions, gradeAnswer } from './lib/quiz'
 import { generateFresh } from './lib/generate'
 import {
   loadHistory, loadBestStreak, loadDifficulty, saveDifficulty, loadSeasonsCompleted,
-  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent, mayAskFresh, countFreshTry, clearFreshTries, loadSeason,
+  loadFreshContent, saveFreshContent, mayAskFresh, countFreshTry, clearFreshTries, loadSeason,
 } from './lib/storage'
 import { computeStats } from './lib/stats'
 import { normalizeDifficulty, nextDifficulty } from './lib/difficulty'
@@ -19,6 +22,8 @@ import { WritingView } from './components/WritingView'
 import { Disclaimer } from './components/Disclaimer'
 import styles from './App.module.css'
 
+const backupSource = lawBackup.source()
+
 export default function App() {
   const [status, setStatus] = useState(() => getDailyStatus(laws))
   const [difficulty, setDifficulty] = useState(() => normalizeDifficulty(loadDifficulty()))
@@ -28,7 +33,13 @@ export default function App() {
   const [reveal, setReveal] = useState(null)
   const [statsOpen, setStatsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [apiKey, setApiKey] = useState(() => loadAnthropicKey())
+  const apiKey = useClaudeKey('law-of-the-day')
+  const keyWas = useRef(apiKey)
+  useEffect(() => {
+    if (keyWas.current === apiKey) return
+    keyWas.current = apiKey
+    clearFreshTries() // a new key deserves its own tries
+  }, [apiKey])
   const history = loadHistory()
   const stats = computeStats(laws, history, loadSeasonsCompleted())
   const season = loadSeason()
@@ -151,6 +162,7 @@ export default function App() {
             onOpenRecord={() => setStatsOpen(true)}
           />
         )}
+        {status.phase === 'locked' && <BackupReminder app="law-of-the-day" source={backupSource} worth={Object.keys(history).length > 2} what="your season, record and streak" />}
         <Disclaimer />
       </div>
       <StatsModal
@@ -165,10 +177,8 @@ export default function App() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        apiKey={apiKey}
         difficulty={difficulty}
         onDifficulty={changeDifficulty}
-        onSaveKey={(key) => { clearFreshTries(); saveAnthropicKey(key); setApiKey(key) }}
       />
     </div>
   )

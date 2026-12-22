@@ -27,7 +27,8 @@ import { SeasonScreen } from './screens/Season'
 import { WordsScreen } from './screens/Words'
 import type { Repo } from './store/repo'
 import type { CuratorClient } from './curation/api'
-import { useOnline } from './app/online'
+import { SyncBanner } from '../shared/SyncBanner'
+import { useOnline } from '../shared/useOnline'
 import s from './styles/editorial.module.css'
 import { setTitle } from './app/title'
 
@@ -154,7 +155,7 @@ function Shell() {
             A newer version of the app is ready. <button className={s.textButton} onClick={() => window.location.reload()}>Reload</button>
           </p>
         )}
-        {!online && <p className={s.offlineBar} role="status">Offline — everything here still reads; the curator, Spotify and Notion wait for a connection.</p>}
+        <SyncBanner offline={!online} offlineNote="Everything here still reads. The curator, Spotify and Notion wait for a connection." />
         {settings.demo && <p className={s.demo}>Demo curator — canned programmes, for development only</p>}
       </header>
       {route.name !== 'listen' && route.name !== 'settings' && <LandedPrompt />}

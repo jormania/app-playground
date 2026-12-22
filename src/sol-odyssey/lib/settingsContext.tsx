@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { onClaudeKeyChange } from '../../shared/claudeKey'
 import { loadSettings, saveSettings, type Settings } from './settings'
 
 interface SettingsContextValue {
@@ -13,6 +14,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null)
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => loadSettings())
+  useEffect(() => onClaudeKeyChange(() => setSettings(loadSettings())), [])
   const value = useMemo<SettingsContextValue>(
     () => ({
       settings,

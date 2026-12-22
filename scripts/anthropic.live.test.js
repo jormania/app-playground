@@ -122,13 +122,13 @@ afterAll(() => {
 
 // Each case: an app's request, built by the app's own code.
 const CASES = {
+  'Every app — key test': async (f) => {
+    const { testClaudeKey } = await import('../src/shared/claudeKey.ts')
+    await testClaudeKey(KEY, undefined, f)
+  },
   'Daily Stoic — mentor reply': async (f) => {
     const { requestMentor } = await import('../src/daily-stoic/lib/mentor.ts')
     await requestMentor(KEY, { system: 'You are a Stoic mentor. One sentence.', user: 'I skipped my walk.' }, f)
-  },
-  'Daily Stoic — key test': async (f) => {
-    const { verifyAnthropicKey } = await import('../src/daily-stoic/lib/mentor.ts')
-    await verifyAnthropicKey(KEY, f)
   },
   'Lexi5 — AI Curation on Haiku': async (f) => {
     const { curationRequest } = await import('../src/lexi5/lib/curate.js')
@@ -153,10 +153,6 @@ const CASES = {
     const { default: laws } = await import('../src/law-of-the-day/data/laws.json')
     await generateFresh(KEY, laws[0], laws, { fetchImpl: f })
   },
-  'Law of the Day — key test': async (f) => {
-    const { testKey } = await import('../src/law-of-the-day/lib/generate.js')
-    await testKey(KEY, { fetchImpl: f })
-  },
   // One case per curator job: each has its own json_schema, and a schema the
   // API's structured outputs reject is a 400 only the real API can show. The
   // app sends these from the browser through requestAnthropic, as here.
@@ -174,10 +170,6 @@ const CASES = {
   'The Long Listen — resources (web search)': async (f) => {
     const { anthropicSender, resourcesBody } = await import('../src/long-listen/curator/curator.js')
     await anthropicSender(KEY, f)(resourcesBody('Find one programme note for Debussy, La mer.'))
-  },
-  'KeyPath — key test': async (f) => {
-    const { testAiKey } = await import('../src/keypath/app/ai.ts')
-    await testAiKey(KEY, f)
   },
   'KeyPath — coach note': async (f) => {
     const { askCoach } = await import('../src/keypath/app/songs/coach.ts')
@@ -221,10 +213,6 @@ const CASES = {
   'Sol Odyssey — companion': async (f) => {
     const { requestCompanionReflection } = await import('../src/sol-odyssey/lib/companion.ts')
     await requestCompanionReflection(KEY, { system: 'One warm sentence.', user: 'Day 3 done.' }, f)
-  },
-  'Sol Odyssey — key test': async (f) => {
-    const { verifyAnthropicKey } = await import('../src/sol-odyssey/lib/companion.ts')
-    await verifyAnthropicKey(KEY, f)
   },
   'Touch Grass — discovery': async () => {
     const { generateDiscovery } = await import('../src/touch-grass/engine.js')

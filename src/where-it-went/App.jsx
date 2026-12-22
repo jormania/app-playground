@@ -16,7 +16,8 @@ import { defaultTheme } from './lib/theme';
 import { applyNoraSplit } from './lib/noraSplit';
 import Navigation from './components/Navigation';
 import UpcomingBanner from './components/UpcomingBanner';
-import OfflineBanner from './components/OfflineBanner';
+import { SyncBanner } from '../shared/SyncBanner';
+import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey';
 import SkeletonState from './components/SkeletonState';
 import SaveNotice, { SAVE_NOTICE_MS } from './components/SaveNotice';
 import { getUpcomingBills, billsWithinLeadTime, DEFAULT_LEAD_DAYS } from './lib/upcoming';
@@ -33,6 +34,12 @@ import { findDuplicateGroups, withoutDismissed, DUPE_DISMISS_KEY } from './lib/d
 import { Emoji } from './components/Emoji';
 
 const EMPTY_DATA = { categories: [], accounts: [], transactions: [], subscriptions: [], trips: [], templates: [] };
+
+/** "14:02", or "an earlier visit" when the stamp can't be read. */
+const clockTime = (at) => {
+  const when = new Date(at);
+  return Number.isNaN(when.getTime()) ? 'an earlier visit' : when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+};
 
 export default function App() {
   const [uiState] = useState(() => readJson('whereItWent_ui_state', {}));
@@ -102,8 +109,11 @@ export default function App() {
     // anything if someone opted out of being remembered on this device (see
     // handleConfigSave), so it's the fallback, not the primary source.
     const persisted = readJson('whereItWent_config', null);
-    return persisted || readSessionJson('whereItWent_config', {});
+    // The Claude key is every app's (src/shared/claudeKey.ts): read with these, never saved with them.
+    return { ...(persisted || readSessionJson('whereItWent_config', {})), claudeApiKey: claudeKey('where-it-went') };
   });
+
+  useEffect(() => onClaudeKeyChange(() => setConfig((c) => ({ ...c, claudeApiKey: claudeKey('where-it-went') }))), []);
 
   // Stable identity: a fresh client on every render re-triggered every effect that
   // depends on it (notably the subscriptions engine).
@@ -370,14 +380,15 @@ export default function App() {
     // this only takes the sessionStorage branch for someone who explicitly
     // opted out of being remembered on this device.
     const remember = newConfig.rememberDevice !== false;
+    const { claudeApiKey: _shared, ...own } = newConfig;
     if (remember) {
-      writeJson('whereItWent_config', newConfig);
+      writeJson('whereItWent_config', own);
       removeSessionJson('whereItWent_config');
     } else {
-      writeSessionJson('whereItWent_config', newConfig);
+      writeSessionJson('whereItWent_config', own);
       removeJson('whereItWent_config');
     }
-    setConfig(newConfig);
+    setConfig({ ...own, claudeApiKey: claudeKey('where-it-went') });
     // Turning Transfers off shouldn't leave the ledger stuck on a filter that's
     // no longer offered anywhere in the UI — the Filter Sheet only shows the
     // Transfers option while it's either enabled or already the active filter,
@@ -573,11 +584,12 @@ export default function App() {
           only — it clicks through to the Dashboard's Next 30 Days card for
           the full detail, but the interrupt lives where the ledger is. */}
       {(staleAt !== null || pendingCount > 0 || failedCount > 0) ? (
-        <OfflineBanner
-          staleAt={staleAt}
-          pendingCount={pendingCount}
-          failedCount={failedCount}
-          onOpenSettings={() => handleTabChange('settings')}
+        <SyncBanner
+          offline={staleAt !== null}
+          offlineNote={`This is what was here at ${clockTime(staleAt)}.`}
+          pending={pendingCount}
+          stuckCount={failedCount}
+          onReview={() => handleTabChange('settings')}
         />
       ) : activeTab === 'transactions' && (
         <UpcomingBanner

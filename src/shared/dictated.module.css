@@ -1,0 +1,27 @@
+/* The microphone (Dictated.tsx), in the app's own ink and accent. */
+.box { display: grid; gap: 4px; }
+.field { position: relative; }
+.canHear :is(input, textarea) { padding-inline-end: 48px !important; }
+.box[data-listening] :is(input, textarea) { border-color: var(--panel-accent, var(--color-accent, currentColor)); }
+.mic {
+  --accent: var(--panel-accent, var(--color-accent, currentColor));
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.mic:hover { opacity: 1; }
+.mic:disabled { opacity: 0.35; cursor: default; }
+.mic[aria-pressed='true'] { color: var(--accent); opacity: 1; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mic:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.inBox { position: absolute; top: 0; inset-inline-end: 0; }
+.problem { margin: 0; font-size: 0.875rem; line-height: 1.45; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

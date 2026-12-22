@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Button, Field, Modal, SegmentedControl, SettingsToggle } from '../ds'
+import { NotionPanel } from '../shared/NotionPanel'
+import { Modal, SegmentedControl, SettingsToggle } from '../ds'
 import { getToken, setToken, clearToken, venuesDb, findingsDb, isLive, clientFor } from './store.js'
-import { parseNotionId } from '../shared/notionId'
 import { VENUES_DATABASE_ID } from './notionClient.js'
-import { enableNotify, unregisterPeriodicSync, capabilities, notificationPermission, REMINDERS_DB } from './notify.js'
-import { gatherDiagnostics } from '../shared/notify/diagnostics'
-import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal'
+import { enableNotify, unregisterPeriodicSync, REMINDERS_DB } from './notify.js'
+import { ReminderPanel } from '../shared/ReminderPanel'
 
 const NOTIFY_DIAG_KEYS = ['venues', 'prefs', 'snapshot']
 
@@ -23,75 +21,19 @@ const THEMES = [
  * because it is set once, and help last.
  */
 export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClose, onChanged }) {
-  const [token, setTokenValue] = useState('')
-  const [db, setDb] = useState('')
-  const [findings, setFindings] = useState('')
-  const [testing, setTesting] = useState(false)
-  const [probe, setProbe] = useState(null)
-  const [status, setStatus] = useState(null)
-  const [notifyMsg, setNotifyMsg] = useState('')
-  const [diag, setDiag] = useState(null)
-
-  useEffect(() => {
-    if (!open) return
-    setTokenValue(getToken())
-    setDb(venuesDb.get())
-    setFindings(findingsDb.get())
-    setProbe(null)
-    setStatus(null)
-    setNotifyMsg('')
-    setDiag(null)
-  }, [open])
-
   const set = (patch) => onPrefs({ ...prefs, ...patch })
 
-  const notifyCaps = capabilities()
-  const notifyBlocked = prefs.notifyEnabled && notificationPermission() === 'denied'
-
-  // Seven quick taps on the notify hint dumps the background check's own
-  // state — the same trick Touch Grass, Sol Odyssey and Journal use, since
-  // this relies on the exact same fragile mechanism (a service worker woken
-  // in the background, here doing its own fetch rather than just reading a
-  // snapshot — see notify.js's header).
-  const handleNotifyHintTap = useDiagnosticsReveal(async () => {
-    setDiag(await gatherDiagnostics({ dbName: REMINDERS_DB, keys: NOTIFY_DIAG_KEYS }))
-  })
-
-  async function toggleNotify() {
-    if (prefs.notifyEnabled) {
-      set({ notifyEnabled: false })
-      setNotifyMsg('')
-      void unregisterPeriodicSync()
-      return
-    }
-    set({ notifyEnabled: true })
-    const permission = await enableNotify()
-    if (permission !== 'granted') {
-      set({ notifyEnabled: false })
-      setNotifyMsg('Notifications are blocked in your browser — allow them to use this.')
-    } else if (!notifyCaps.periodicSync) {
-      setNotifyMsg('Background checking isn’t supported on this browser/device — it’ll only run while the app happens to be open.')
-    } else {
-      setNotifyMsg('')
-    }
+  function toggleNotify(on) {
+    set({ notifyEnabled: on })
+    void (on ? enableNotify() : unregisterPeriodicSync())
   }
 
-  /** An id that can't be parsed is REFUSED here rather than quietly dropped.
-   *  `idSetting.set` clears the stored value on an unparseable input, so the app
-   *  silently fell back to its built-in default — pasting the wrong thing looked
-   *  exactly like pasting the right thing, and the only symptom was Marquee
-   *  reading a database you hadn't chosen. */
-  function saveConnection() {
-    const bad = []
-    if (db.trim() && !parseNotionId(db)) bad.push('Watched Venues')
-    if (findings.trim() && !parseNotionId(findings)) bad.push('Wanderlist Findings')
-    if (bad.length) {
-      setStatus(`${bad.join(' and ')} ${bad.length === 1 ? 'is not' : 'are not'} a Notion database URL or id — nothing was saved.`)
-      return
-    }
+  // An id that can't be read never gets here: the panel refuses it beside its box, so a
+  // wrong paste can't quietly fall back to the built-in database.
+  function saveConnection({ token, venues, findings }) {
     setToken(token)
-    if (db.trim()) venuesDb.set(db)
-    if (findings.trim()) findingsDb.set(findings)
+    if (venues) venuesDb.set(venues)
+    if (findings) findingsDb.set(findings)
     onChanged()
     onClose()
   }
@@ -102,17 +44,14 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
     onClose()
   }
 
-  async function test() {
-    setTesting(true)
-    setStatus(null)
-    setProbe(null)
-    try {
-      // The credentials on screen, not the ones already stored — see clientFor.
-      setProbe(await clientFor(token, db, findings).probe())
-    } catch (err) {
-      setStatus(err?.message || 'Could not reach Notion.')
-    } finally {
-      setTesting(false)
+  // The credentials on screen, not the ones already stored — see clientFor.
+  async function test({ token, venues, findings }) {
+    const probe = await clientFor(token, venues, findings).probe()
+    const says = (name, r) => (r.ok ? `${name}: ${r.hasRows ? 'reachable' : 'reachable, but empty'}.` : `${name}: ${r.error}`)
+    return {
+      ok: probe.venues.ok && probe.findings.ok,
+      message: [says('Venues', probe.venues), says('Findings', probe.findings)].join(' '),
+      details: probe.findings.ok ? undefined : <p>Share the Findings database with your integration in Notion (••• → Connections).</p>,
     }
   }
 
@@ -169,103 +108,36 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
         </section>
 
         <section>
-          <h3 className="settings__head">Notify</h3>
-          <SettingsToggle
-            label="Notify me when tickets open"
-            hint="Checks your venues in the background — the one change actually worth interrupting you for"
-            checked={prefs.notifyEnabled}
-            onChange={toggleNotify}
+          <h3 className="settings__head">Reminders</h3>
+          <ReminderPanel
+            untitled
+            what="Your venues are checked in the background, and you hear when tickets open."
+            items={[
+              { id: 'tickets', label: 'Notify me when tickets open', on: Boolean(prefs.notifyEnabled), onChange: toggleNotify },
+              { id: 'all', label: 'Also notify about new listings and sold-out', on: Boolean(prefs.notifyAllKinds), onChange: (on) => set({ notifyAllKinds: on }) },
+              { id: 'quiet', label: 'Quiet hours (11pm–8am)', hint: 'What happens overnight waits for one check in the morning.', on: Boolean(prefs.notifyQuietHours), onChange: (on) => set({ notifyQuietHours: on }) },
+            ]}
+            sample={{ title: 'Marquee', body: 'This is how opening tickets will look.' }}
+            diagnostics={{ dbName: REMINDERS_DB, keys: NOTIFY_DIAG_KEYS }}
           />
-          {prefs.notifyEnabled && (
-            <>
-              <SettingsToggle
-                label="Also notify about new listings and sold-out"
-                hint="Off by default — tickets opening is the one you’d want to know about right away"
-                checked={prefs.notifyAllKinds}
-                onChange={(e) => set({ notifyAllKinds: e.target.checked })}
-              />
-              <SettingsToggle
-                label="Quiet hours (11pm–8am)"
-                hint="Holds anything that happens overnight — you’ll get it as one check the next morning, not a 2am ping"
-                checked={prefs.notifyQuietHours}
-                onChange={(e) => set({ notifyQuietHours: e.target.checked })}
-              />
-            </>
-          )}
-          {notifyBlocked && (
-            <p className="warn warn--stop" role="alert">
-              Your browser is blocking notifications — they can’t reach you.
-            </p>
-          )}
-          {notifyMsg && <p className="warn">{notifyMsg}</p>}
-          <p className="settings__hint" onClick={handleNotifyHintTap}>
-            Local · best-effort · Chromium + installed app only
-          </p>
-          {diag && (
-            <div className="probe">
-              <p className="settings__hint">permission: {diag.permission}</p>
-              <p className="settings__hint">
-                periodicSync: {diag.periodicSyncTags.length ? diag.periodicSyncTags.join(', ') : 'not registered'}
-              </p>
-              <p className="settings__hint">venues mirrored: {diag.values.venues ? diag.values.venues.length : 0}</p>
-              <p className="settings__hint">prefs: {diag.values.prefs ? JSON.stringify(diag.values.prefs) : 'none'}</p>
-              <p className="settings__hint">last background snapshot: {diag.values.snapshot ? 'written' : 'none yet'}</p>
-            </div>
-          )}
         </section>
 
         <section>
           <h3 className="settings__head">Notion</h3>
-          <Field
-            label="Integration token"
-            type="password"
-            value={token}
-            onChange={(e) => setTokenValue(e.target.value)}
-            hint="Stored in this browser only. Leave empty to stay in demo mode."
+          <NotionPanel
+            untitled
+            guide="/marquee-guide.html"
+            without="This is the demo programme."
+            connected={isLive()}
+            saved={{ token: getToken(), venues: isLive() ? venuesDb.get() : '', findings: isLive() ? findingsDb.get() : '' }}
+            links={[
+              { key: 'venues', label: 'Watched Venues database', optional: true, hint: `Empty, the built-in one is used (${VENUES_DATABASE_ID.slice(0, 8)}…).` },
+              { key: 'findings', label: 'Wanderlist Findings database', optional: true, hint: 'Where keeping writes, and what tells you a run is already saved. Share it with your integration too.' },
+            ]}
+            test={test}
+            onSave={saveConnection}
+            onDisconnect={disconnect}
           />
-          <Field
-            label="Watched Venues database"
-            value={db}
-            onChange={(e) => setDb(e.target.value)}
-            hint={`URL or id. Defaults to ${VENUES_DATABASE_ID.slice(0, 8)}… — “Marquee — Watched Venues”.`}
-          />
-          <Field
-            label="Wanderlist Findings database"
-            value={findings}
-            onChange={(e) => setFindings(e.target.value)}
-            hint="Where keeping writes, and what dedupe reads. Your integration needs access to this one too."
-          />
-
-          {probe && (
-            <div className="probe">
-              <p className={probe.venues.ok ? 'warn' : 'warn warn--stop'}>
-                <strong>Venues:</strong>{' '}
-                {probe.venues.ok
-                  ? probe.venues.hasRows ? 'reachable.' : 'reachable, but empty.'
-                  : probe.venues.error}
-              </p>
-              <p className={probe.findings.ok ? 'warn' : 'warn warn--stop'}>
-                <strong>Findings:</strong>{' '}
-                {probe.findings.ok
-                  ? probe.findings.hasRows ? 'reachable.' : 'reachable, but empty.'
-                  : probe.findings.error}
-              </p>
-              {!probe.findings.ok && (
-                <p className="settings__hint">
-                  Share this database with your integration in Notion — see the guide below.
-                </p>
-              )}
-            </div>
-          )}
-          {status && <p className="warn warn--stop" role="alert">{status}</p>}
-
-          <div className="settings__row">
-            {isLive() && <Button variant="secondary" size="sm" onClick={disconnect}>Disconnect</Button>}
-            <Button variant="secondary" size="sm" onClick={test} disabled={testing}>
-              {testing ? 'Testing…' : 'Test connection'}
-            </Button>
-            <Button size="sm" onClick={saveConnection}>Save</Button>
-          </div>
         </section>
 
         <section>

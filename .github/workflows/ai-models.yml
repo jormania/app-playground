@@ -31,6 +31,7 @@ on:
     paths:
       - src/shared/models.js
       - src/shared/anthropic.ts
+      - src/shared/claudeKey.ts
       - src/daily-stoic/lib/mentor.ts
       - src/lexi5/lib/curate.js
       - src/lexi5/components/Settings.jsx

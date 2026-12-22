@@ -60,10 +60,11 @@ describe('one home for model ids', () => {
 describe('the live API check covers every app that calls Claude', () => {
   // A file that builds a Messages API request and isn't in the live check is one
   // whose next 400 nobody sees until the app breaks. Settings.jsx only sends the
-  // body lib/curate.js builds; anthropic.ts is the helper the others go through.
+  // body lib/curate.js builds; anthropic.ts is the helper the others go through, as
+  // ai.ts is for KeyPath's three requests, each checked on its own.
   // batchSender.ts sends only the curation check's requests (never in CI, never
   // from the app), and those are curator.js's bodies, which the live check covers.
-  const EXEMPT = new Set(['src/shared/anthropic.ts', 'src/long-listen/curator/batchSender.ts'])
+  const EXEMPT = new Set(['src/shared/anthropic.ts', 'src/keypath/app/ai.ts', 'src/long-listen/curator/batchSender.ts'])
   const SENDS_ONLY = { 'src/lexi5/components/Settings.jsx': 'src/lexi5/lib/curate.js' }
 
   it('is imported by the live test and listed in the workflow paths', async () => {

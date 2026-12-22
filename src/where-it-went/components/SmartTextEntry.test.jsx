@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import SmartTextEntry from './SmartTextEntry';
 import { parseTextWithAI } from '../lib/aiParser';
 
@@ -297,6 +297,7 @@ describe('SmartTextEntry', () => {
   it('sets the recognizer language from the browser locale', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartTextEntry config={{}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
     expect(getInstance().lang).toBe(navigator.language || 'en-US');
   });
 
@@ -304,10 +305,11 @@ describe('SmartTextEntry', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartTextEntry config={{}} />);
 
-    getInstance().onerror({ error: 'not-allowed' });
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
+    act(() => getInstance().onerror({ error: 'not-allowed' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Microphone access was denied/)).toBeDefined();
+      expect(screen.getByText(/microphone isn’t allowed/)).toBeDefined();
     });
   });
 
@@ -315,10 +317,11 @@ describe('SmartTextEntry', () => {
     const getInstance = installFakeSpeechRecognition();
     render(<SmartTextEntry config={{}} />);
 
-    getInstance().onerror({ error: 'no-speech' });
+    fireEvent.click(screen.getByRole('button', { name: /Dictate/ }));
+    act(() => getInstance().onerror({ error: 'no-speech' }));
 
     await new Promise(r => setTimeout(r, 0));
     expect(screen.queryByText(/Dictation failed/)).toBeNull();
-    expect(screen.queryByText(/Microphone access/)).toBeNull();
+    expect(screen.queryByText(/microphone isn’t allowed/)).toBeNull();
   });
 });

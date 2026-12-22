@@ -65,8 +65,8 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `spendLog`, `backup`, `BackupPanel`, `models`, `axisLockSlider`, `fullscreen`,
-`haptics`, `dictation`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
+`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
 keep their own version of one of these, so read
@@ -77,8 +77,12 @@ reconciling anything. Rules that apply from any app:
   fails on one anywhere else. Upgrading a model: [`AI_MODELS.md`](AI_MODELS.md).
 - **The Findings/Wanderlist Notion schema** lives in `src/shared/findings.js`. Change
   it there, in WANDERLIST.md and in the `wanderlist` skill, or in none of them.
-- An app that calls Claude shows `<ApiSpend>` right under its API key; an app whose data
-  is only on the device shows `<BackupPanel>`. Never a version of its own.
+- **Settings that every app has are shared panels, never a version of its own**: `<ClaudePanel>`
+  (one Anthropic key for all apps, and what it has cost), `<NotionPanel>`, `<ReminderPanel>`,
+  `<BackupPanel>` (data only on the device; `<BackupReminder>` on the front screen), and
+  `<SyncBanner>` for offline and unsynced changes. `Dictated` is the one microphone.
+- **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
+  in its own dialog style. `noBrowserDialogs.test.js` enforces it.
 - Every `react-vite` app calls `watchInstalled('<file>.html')` from
   `src/shared/installFlag.ts` once at startup.
 - Every `react-vite` app wraps its root in `<CrashScreen app="…">` from
