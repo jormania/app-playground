@@ -80,6 +80,8 @@ where you left it.
   on the Claude subscription and has no per-request cost to show.
 - **Two devices** are joined by a file: Save a backup on one, Restore on the other. Requests
   have ids, so restoring twice adds nothing twice.
+  Two browsers on one phone count as two devices. One with no app spending of its own or
+  restored shows only the GitHub checks, and says so under the total, so it doesn't read as a reset.
 - **Claims it won't make.** No forecast before three whole logged days; no comparison with an
   earlier stretch the log doesn't cover; no "unusual day" without a week of days to be unusual
   against. All of it is an estimate at list prices: the Console has the bill.

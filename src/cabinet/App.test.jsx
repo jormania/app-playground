@@ -422,6 +422,7 @@ describe('Spending', () => {
     await user.click(screen.getByRole('button', { name: 'Spending: $1.00 this month' }))
     await screen.findByText('Top apps')
     expect(screen.getByText('Law of the Day')).toBeTruthy()
+    expect(screen.queryByText(/No app spending recorded in this browser/)).toBeNull()
     expect(tileLabels()).not.toContain('Open Law of the Day')
     await user.click(screen.getByRole('radio', { name: 'Reports' }))
     expect(screen.getByText('What the money was for')).toBeTruthy()
@@ -429,6 +430,15 @@ describe('Spending', () => {
     expect(screen.getByRole('region', { name: 'Backup' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Back to the Cabinet' }))
     expect(tileLabels()).toHaveLength(CABINET_APPS.length)
+  })
+
+  it('says when this browser has no app spending of its own, so it does not read as a reset', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    renderApp()
+    await settle()
+    await user.click(screen.getByRole('button', { name: /^Spending/ }))
+    expect(await screen.findByText(/No app spending recorded in this browser/)).toBeTruthy()
   })
 
   it('marks the coins when the month nears its budget', async () => {
