@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Shell } from './Shell'
 import { GUIDE_URL } from './screens/Home'
 import { EngagementLog } from './log'
-import { exportBackup } from './backup'
+import { exportBackup, markBackedUp } from './backup'
 import { ProfileRepo } from './profiles'
 import { K, memoryStore, type KeyValueStore } from './store'
 
@@ -294,10 +294,10 @@ describe('KeyPath shell, after the audit', () => {
     await start()
     await createPlayer('Nora')
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const input = (await screen.findByText('Restore from a backup')).closest('div')!.querySelector('input[type=file]')!
-    const file = new File(['{}'], 'keypath-backup.json', { type: 'application/json' })
+    const input = await screen.findByLabelText('Restore a backup', { selector: 'input' })
+    const file = new File([JSON.stringify({ keypathBackup: 1, exportedAt: '2026-12-01T10:00:00Z', data: {} })], 'keypath-backup.json', { type: 'application/json' })
     fireEvent.change(input, { target: { files: [file] } })
-    expect(await screen.findByRole('alertdialog', { name: 'Replace everything on this phone with this backup?' })).toBeTruthy()
+    expect(await screen.findByRole('alertdialog', { name: 'Replace what is on this device with the backup from 1 December 2026?' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(confirm).not.toHaveBeenCalled()
@@ -433,12 +433,12 @@ describe('KeyPath shell: the backup, said plainly', () => {
     await createPlayer('Nora')
     history.replaceState(null, '', '#/settings/backup')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
-    expect(await screen.findByText('No backup saved yet.')).toBeTruthy()
+    expect((await screen.findAllByText('No backup saved yet.')).length).toBeGreaterThan(0)
     cleanup()
-    await exportBackup(store, new Date('2026-10-20T12:00:00'))
+    await markBackedUp(store, new Date('2026-10-20T12:00:00'))
     history.replaceState(null, '', '#/settings')
     await start(store)
-    expect(await screen.findByText('Last saved on 20 October 2026.')).toBeTruthy()
+    expect((await screen.findAllByText('Last saved on 20 October 2026.')).length).toBeGreaterThan(0)
   })
 
   it('nudges a week of playing with no backup as that, not as “since your last backup”, and leads straight to Backup', async () => {
@@ -450,7 +450,7 @@ describe('KeyPath shell: the backup, said plainly', () => {
     const nudge = await screen.findByRole('button', { name: /no backup yet/ })
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
     fireEvent.click(nudge)
-    await screen.findByText('No backup saved yet.')
+    await screen.findAllByText('No backup saved yet.')
     expect(location.hash).toBe('#/settings/backup')
     expect(scrolled).toHaveBeenCalled()
     scrolled.mockRestore()

@@ -184,7 +184,7 @@ Note names are letters with an octave number; sharps are written #, flats b. All
 /** Ask Claude to answer her phrase. Null when no playable answer comes back. */
 export async function askAnswer(key: string, call: Call, language: Language, options: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {}): Promise<Answer | null> {
   const p = prompt(call, language)
-  const text = await askClaude(key, { model: MODEL_SONNET, maxTokens: 2000, ...p, extra: { output_config: { effort: 'low' } } }, options)
+  const text = await askClaude(key, { op: 'answer', model: MODEL_SONNET, maxTokens: 2000, ...p, extra: { output_config: { effort: 'low' } } }, options)
   return text === null ? null : checkAnswer(text, call)
 }
 

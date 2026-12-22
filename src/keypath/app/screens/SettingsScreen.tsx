@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, ChevronDown, HardDrive, Languages, Music, Piano, Sparkles, UserRound, type LucideIcon } from 'lucide-react'
 import { Button, Field, SegmentedControl, SettingsToggle } from '../../../ds'
 import { SelectField } from '../../../ds/components/SelectField'
-import { BackupError, exportBackup, lastBackup, restoreBackup } from '../backup'
+import { BackupError, exportBackup, lastBackup, markBackedUp, readBackupFile, restoreBackup } from '../backup'
+import { usage } from '../usage'
+import { saveFile, type BackupSource } from '../../../shared/backup'
+import { ApiSpend } from '../../../shared/ApiSpend'
+import { BackupPanel } from '../../../shared/BackupPanel'
 import { useApp } from '../context'
 import { PIN_LENGTH, type Language, type NoteNames, type ProfileSettings } from '../profiles'
 import { navigate } from '../router'
@@ -71,6 +75,9 @@ function Row({ label, hint, id, children }: { label: string; hint?: string; id?:
   )
 }
 
+/** What the shared spend panel counts, in the player's language. */
+const SPEND_LABELS: Record<string, StringKey> = { 'The coach’s notes': 'spendCoach', 'Weekly notes': 'spendWeekly', 'Studio answers': 'spendStudio', 'Key tests': 'spendTests' }
+
 /** `at`: open at a section, such as Backup from Home's nudge. */
 export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   const { profile, profiles, settings, t, updateSetting, choose, removeProfile, store, reload, log, notify } = useApp()
@@ -85,12 +92,8 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   }
   /** When a backup was last saved on this phone; undefined until read. */
   const [last, setLast] = useState<string | null | undefined>(undefined)
-  const [message, setMessage] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  /** A backup file picked, waiting for "Replace everything". */
-  const [pendingRestore, setPendingRestore] = useState<File | null>(null)
   const [editing, setEditing] = useState<{ name: string; avatar: string } | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
   /** The phone's Anthropic key: what's saved, what's being typed, and the last test's answer. */
   const [savedKey, setSavedKey] = useState(readAiKey)
   const [keyDraft, setKeyDraft] = useState('')
@@ -118,28 +121,37 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
   if (!profile) return null
   const set = <K extends keyof ProfileSettings>(key: K) => (value: string) => void updateSetting(key, value as ProfileSettings[K])
 
-  const saveBackup = async () => {
-    const backup = await exportBackup(store)
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `keypath-backup-${backup.exportedAt.slice(0, 10)}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-    setMessage(t('backupDone'))
-    setLast(backup.exportedAt)
+  const refusal = (err: unknown) => {
+    if (!(err instanceof BackupError)) throw err
+    return { ok: false as const, error: t(err.reason === 'damaged' ? 'restoreDamaged' : err.reason === 'write-failed' ? 'restoreWriteFailed' : err.reason === 'newer' ? 'restoreNewer' : 'restoreFailed') }
   }
-
-  const restore = async (file: File) => {
-    setPendingRestore(null)
-    try {
-      const count = await restoreBackup(store, await file.text())
-      await reload()
-      setMessage(t('restoreDone', { count }))
-    } catch (err) {
-      if (!(err instanceof BackupError)) throw err
-      setMessage(t(err.reason === 'damaged' ? 'restoreDamaged' : err.reason === 'write-failed' ? 'restoreWriteFailed' : err.reason === 'newer' ? 'restoreNewer' : 'restoreFailed'))
-    }
+  const backup: BackupSource<string> = {
+    last: () => lastBackup(store),
+    save: async () => {
+      const file = await exportBackup(store)
+      const r = await saveFile(`keypath-backup-${file.exportedAt.slice(0, 10)}.json`, JSON.stringify(file, null, 2), 'KeyPath backup')
+      if (r !== 'cancelled') {
+        await markBackedUp(store, new Date(file.exportedAt))
+        setLast(file.exportedAt)
+      }
+      return r
+    },
+    read: (text) => {
+      try {
+        return { ok: true, value: text, from: readBackupFile(text).exportedAt }
+      } catch (err) {
+        return refusal(err)
+      }
+    },
+    restore: async (text) => {
+      try {
+        const count = await restoreBackup(store, text)
+        await reload()
+        return { ok: true, message: t('restoreDone', { count }) }
+      } catch (err) {
+        return refusal(err)
+      }
+    },
   }
 
   const saveKey = () => {
@@ -440,6 +452,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
             </p>
           )}
         </form>
+        <ApiSpend ledger={usage} hasKey={!!savedKey} language={settings.language} labelOf={(l) => (SPEND_LABELS[l] ? t(SPEND_LABELS[l]) : l)} />
       </Section>
 
       {/* A nudge at a set time, if nobody has practised yet: the phone's, not one player's. */}
@@ -478,43 +491,9 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
           </div>
           <p className={styles.hint}>{t('progressHint')}</p>
         </div>
-        <Row label={t('backup')} hint={t('backupHint')} id="settings-backup">
-          <div className={styles.actions}>
-            <Button onClick={saveBackup}>{t('backupSave')}</Button>
-            <Button variant="outline" onClick={() => fileInput.current?.click()}>
-              {t('backupRestore')}
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(e) => {
-                setPendingRestore(e.target.files?.[0] ?? null)
-                setMessage(null)
-                e.target.value = ''
-              }}
-            />
-          </div>
-          {pendingRestore && (
-            <div className={styles.confirm} role="alertdialog" aria-label={t('restoreConfirm')}>
-              <p className={styles.confirmText}>{t('restoreConfirm')}</p>
-              <div className={styles.actions}>
-                <Button variant="danger" onClick={() => void restore(pendingRestore)}>
-                  {t('restoreConfirmYes')}
-                </Button>
-                <Button variant="ghost" onClick={() => setPendingRestore(null)}>
-                  {t('cancel')}
-                </Button>
-              </div>
-            </div>
-          )}
-        </Row>
-        {message && (
-          <p className={styles.message} role="status">
-            {message}
-          </p>
-        )}
+        <div className={styles.row} id="settings-backup">
+          <BackupPanel source={backup} what={t('backupWhat')} without={t('backupWithout')} language={settings.language} />
+        </div>
         <Row label={t('storage')}>
           <span className={styles.muted}>
             {persisted === 'persisted' ? t('storagePersisted') : persisted === 'best-effort' ? t('storageBestEffort') : t('storageUnknown')}

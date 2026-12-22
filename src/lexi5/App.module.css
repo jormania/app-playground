@@ -130,6 +130,8 @@
   --color-ring: color-mix(in srgb, var(--tile-correct) 35%, transparent);
   --color-danger: #d23f51;
   --danger: #ff8d98;
+  /* The tile green is a fill; as words on the dark sheet it needs lifting. */
+  --panel-accent: color-mix(in srgb, var(--tile-correct) 50%, white);
   --color-faint: var(--text-subtle);
   --color-border-2: var(--border-base);
   --color-bg-sunken: var(--surface-bg);

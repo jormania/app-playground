@@ -1,0 +1,75 @@
+/* ApiSpend and BackupPanel. Drawn from the app around them: its text colour, its
+   fonts, and one accent. An app without the design system's --color-accent, or with
+   a better one for text, sets --panel-accent. Lines and quiet text are mixed from the
+   text colour, so both themes follow by themselves. No src/ds import: the legacy
+   apps use these too. */
+.panel {
+  --accent: var(--panel-accent, var(--color-accent, currentColor));
+  --line: color-mix(in srgb, currentColor 14%, transparent);
+  --quiet: color-mix(in srgb, currentColor 86%, transparent);
+  display: grid;
+  gap: 12px;
+  color: var(--color-ink, inherit);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.panel p, .panel dl, .panel dd, .panel h3, .panel h4 { margin: 0; }
+
+.title {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--accent);
+}
+
+.panel .total { font-size: 1.25rem; line-height: 1.35; }
+.total strong { font-weight: 600; color: var(--accent); }
+
+.rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.rows dt { display: flex; flex-wrap: wrap; column-gap: 12px; font-weight: 400; }
+.rows dt span { color: var(--quiet); white-space: nowrap; }
+.rows dd { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.fold summary {
+  width: fit-content;
+  min-height: 44px;
+  line-height: 44px;
+  font-weight: 500;
+  color: var(--accent);
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: '+'; margin-inline-start: 8px; }
+.fold[open] summary::after { content: '−'; }
+
+.panel .quiet { font-size: 0.875rem; color: var(--quiet); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.button {
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 500;
+  text-transform: inherit;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.main { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.button:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.button:disabled { opacity: 0.55; cursor: default; }
+.button:focus-visible, .fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -13,6 +13,8 @@ import Locus from './Locus.jsx'
 import { useAmbientSound } from './useAmbientSound.js'
 import { DEFAULT_MIX, MIX_VERSION, MAX_CUSTOM_MIXES, describeMix } from './mix.js'
 import { buildBackup, backupFileName, parseBackup, mergeHistory, mergeMixes } from './backup.js'
+import { saveFile } from '../shared/backup'
+import { readJson, writeJson } from '../shared/storage'
 import { useNotificationPermission } from './useNotificationPermission.js'
 import { usePrefersReducedMotion } from './motion.js'
 import { useBackToClose } from '../shared/useBackToClose'
@@ -148,6 +150,8 @@ function loadView() {
   } catch (_) {}
   return { settings: false, reliquary: false, departure: false }
 }
+
+const LAST_BACKUP = 'backup:last:touch-grass'
 
 export default function App() {
   const [state, setState] = useState(loadState)
@@ -401,30 +405,32 @@ export default function App() {
   function clearLastHistory() { forget(history.slice(0, 1)); setHistory(prev => prev.slice(1)); setRelicIndex(null) }
 
   // ---- backup (Keeper → Your collection) ----
-  function exportBackup() {
-    const data = buildBackup({ history, customMixes, mix })
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = backupFileName()
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-  // → { ok, text } for the Keeper to show
-  function importBackup(text) {
-    const parsed = parseBackup(text)
-    if (!parsed.ok) return { ok: false, text: parsed.error }
-    const h = mergeHistory(history, parsed.history, HISTORY_CAP)
-    const m = mergeMixes(customMixes, parsed.mixes, MAX_CUSTOM_MIXES)
-    setHistory(h.history)
-    if (m.added) setCustomMixes(m.list)
-    const parts = [`Added ${h.added} ${h.added === 1 ? 'find' : 'finds'}`]
-    if (h.skipped) parts.push(`${h.skipped} already here`)
-    if (m.added) parts.push(`${m.added} saved ${m.added === 1 ? 'mix' : 'mixes'}`)
-    return { ok: true, text: parts.join(', ') + '.' }
+  const backup = {
+    adds: true,
+    last: () => readJson(LAST_BACKUP, null),
+    save: async () => {
+      if (!history.length && !customMixes.length) return 'empty'
+      const data = buildBackup({ history, customMixes, mix })
+      const r = await saveFile(backupFileName(), JSON.stringify(data, null, 2), 'Touch Grass backup')
+      if (r !== 'cancelled') writeJson(LAST_BACKUP, data.exportedAt)
+      return r
+    },
+    read: (text) => {
+      const parsed = parseBackup(text)
+      if (!parsed.ok) return parsed
+      const at = JSON.parse(text).exportedAt
+      return { ok: true, value: parsed, from: Number.isNaN(Date.parse(at)) ? null : at }
+    },
+    restore: (parsed) => {
+      const h = mergeHistory(history, parsed.history, HISTORY_CAP)
+      const m = mergeMixes(customMixes, parsed.mixes, MAX_CUSTOM_MIXES)
+      setHistory(h.history)
+      if (m.added) setCustomMixes(m.list)
+      const parts = [`Added ${h.added} ${h.added === 1 ? 'find' : 'finds'}`]
+      if (h.skipped) parts.push(`${h.skipped} already here`)
+      if (m.added) parts.push(`${m.added} saved ${m.added === 1 ? 'mix' : 'mixes'}`)
+      return { ok: true, message: parts.join(', ') + '.' }
+    },
   }
   function askToPersist() {
     try {
@@ -451,7 +457,7 @@ export default function App() {
         callOn={callOn} onToggleCall={setCall} reminderOn={reminderOn} onToggleReminder={setReminder}
         notifPerm={notifPerm} onRequestNotif={requestNotif}
         currentKey={apiKey} onSaveKey={saveApiKey}
-        historyCount={history.length} onExport={exportBackup} onImport={importBackup} persisted={persisted} onPersist={askToPersist}
+        backup={backup} persisted={persisted} onPersist={askToPersist}
         onClose={closeSettings}
       />
     )

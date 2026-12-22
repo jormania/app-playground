@@ -18,6 +18,7 @@
  */
 
 import { requestAnthropic, extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
+import { usage } from './usage'
 
 const PROXY_ENDPOINT = '/api/anthropic-proxy/v1/messages'
 
@@ -64,6 +65,7 @@ export async function ocrPhoto(apiKey: string, blob: Blob, mediaType = 'image/jp
     )
     if (!res.ok) return ''
     const payload = await res.json().catch(() => null)
+    usage.recordUsage(MODEL_HAIKU, payload?.usage, new Date(), 'ocr')
     const text = extractAnthropicText(payload).trim()
     if (!text || text.toUpperCase() === NO_TEXT) return ''
     return text

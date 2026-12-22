@@ -65,7 +65,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `apiUsage`, `backup`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `backup`, `BackupPanel`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -77,6 +77,8 @@ reconciling anything. Rules that apply from any app:
   fails on one anywhere else. Upgrading a model: [`AI_MODELS.md`](AI_MODELS.md).
 - **The Findings/Wanderlist Notion schema** lives in `src/shared/findings.js`. Change
   it there, in WANDERLIST.md and in the `wanderlist` skill, or in none of them.
+- An app that calls Claude shows `<ApiSpend>` right under its API key; an app whose data
+  is only on the device shows `<BackupPanel>`. Never a version of its own.
 - Every `react-vite` app calls `watchInstalled('<file>.html')` from
   `src/shared/installFlag.ts` once at startup.
 - Every `react-vite` app wraps its root in `<CrashScreen app="…">` from

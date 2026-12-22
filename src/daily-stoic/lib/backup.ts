@@ -4,10 +4,10 @@ import { createBackup } from '../../shared/backup';
  * Settings → Backup. Without Notion the whole journal lives on this device; with it,
  * the commitments ledger, the notes on past obstacles and the settings still do.
  * Everything under the app's prefix goes in except what belongs to this phone or to
- * an account: the two keys, the database, the reminder switch, a test flag.
+ * an account: the two keys, the database, the reminder switch, a test flag, what the mentor has cost.
  */
 const PREFIX = 'daily-stoic:';
-export const LEFT_OUT = ['notion-token', 'notion-db', 'anthropic-key', 'reminder-enabled', 'simulate-celebration'].map((k) => PREFIX + k);
+export const LEFT_OUT = ['notion-token', 'notion-db', 'anthropic-key', 'reminder-enabled', 'simulate-celebration', 'usage', 'usage:ops'].map((k) => PREFIX + k);
 
 export const stoicBackup = createBackup({
   app: 'daily-stoic',

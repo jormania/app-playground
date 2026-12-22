@@ -144,7 +144,7 @@ describe('EngagementLog', () => {
     const backup = await exportBackup(store)
     expect(Object.keys(backup.data)).toContain(K.logArchive('p', 1))
     await new ProfileRepo(store).remove('p')
-    expect((await store.keys()).sort()).toEqual([K.meta, K.profiles])
+    expect(await store.keys()).toEqual([K.profiles])
   })
 
   it('puts a long log from before chunking away whole on its next append, losing nothing', async () => {

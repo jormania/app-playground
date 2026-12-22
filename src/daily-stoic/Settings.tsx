@@ -2,7 +2,9 @@ import { useState, useReducer } from 'react';
 import { Button, Field, SegmentedControl, SettingsToggle } from '../ds';
 import { JOURNAL_MODE_KEY, useJournalMode } from './lib/useJournalMode';
 import { probeConnection, fetchDatabaseProperties, validateSchema, fetchRecentReflections, upgradeDatabaseSchema } from './services/NotionService';
-import { useBackup } from '../shared/useBackup';
+import { ApiSpend } from '../shared/ApiSpend';
+import { BackupPanel } from '../shared/BackupPanel';
+import { usage } from './lib/usage';
 import { stoicBackup } from './lib/backup';
 import { verifyAnthropicKey, MENTOR_KEY_STORAGE, MENTOR_ENABLED_STORAGE } from './lib/mentor';
 import { getCycleDay } from './utils/date';
@@ -30,9 +32,10 @@ interface SettingsProps {
   onResetCycle: () => Promise<void>;
 }
 
+const backupSource = stoicBackup.source();
+
 export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   const [, forceUpdate] = useReducer(x => x + 1, 0);
-  const backup = useBackup(stoicBackup);
   // Lite reaches Settings too: the mentor has nowhere to appear, and there is
   // no morning practice for a morning nudge to point at.
   const isLite = useJournalMode() === 'lite';
@@ -373,6 +376,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           {mentorStatus === 'ok' && (
             <Notice tone="good"><p>{mentorMsg}</p></Notice>
           )}
+          <ApiSpend ledger={usage} hasKey={!!mentorKey.trim()} />
 
           <SettingsToggle
             label="Enable the mentor"
@@ -472,31 +476,14 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
 
         <section className="hb-part flex flex-col gap-4">
           <PartHead>Backup</PartHead>
-          {backup.pendingFrom ? (
-            <>
-              <p className="hb-meta" role="status">
-                Replace the journal and settings on this device with the backup from {backup.pendingFrom}?
-                {status === 'connected' && ' Your Notion journal is not touched.'}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={backup.confirm}>Replace</Button>
-                <Button variant="ghost" onClick={backup.cancel}>Cancel</Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="hb-meta">
-                One file with everything this device keeps: entries, commitments, notes and settings. Your
-                Notion and Anthropic keys are never in it.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => void backup.save()}>Save a backup</Button>
-                <Button variant="ghost" onClick={backup.choose}>Restore one</Button>
-              </div>
-            </>
-          )}
-          <input {...backup.input} />
-          {backup.note && <p className="hb-meta" role="status">{backup.note}</p>}
+          <BackupPanel
+            untitled
+            source={backupSource}
+            what="your entries, commitments, notes and settings"
+            without="your Notion and Anthropic keys"
+          >
+            {status === 'connected' && <p className="hb-meta">Restoring one doesn’t touch your Notion journal.</p>}
+          </BackupPanel>
         </section>
 
         <section className="hb-part flex flex-col gap-4">

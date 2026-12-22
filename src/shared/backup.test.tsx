@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createBackup } from './backup'
-import { useBackup } from './useBackup'
+import { BackupPanel } from './BackupPanel'
 
 const backup = createBackup({
   app: 'demo',
@@ -76,31 +76,48 @@ describe('createBackup', () => {
   })
 })
 
-describe('useBackup', () => {
-  function Screen({ reload }: { reload: () => void }) {
-    const b = useBackup(backup, { reload })
-    return (
-      <>
-        <input {...b.input} />
-        {b.note && <p role="status">{b.note}</p>}
-        {b.pendingFrom && <button onClick={b.confirm}>Replace with {b.pendingFrom}</button>}
-      </>
-    )
-  }
+describe('BackupPanel', () => {
+  const give = (text: string) => fireEvent.change(screen.getByLabelText('Restore a backup', { selector: 'input' }), { target: { files: [new File([text], 'b.json')] } })
+  const file = JSON.stringify({ app: 'demo', version: 1, exportedAt: '2026-12-22T10:00:00Z', data: { 'demo:n': '7' } })
 
   it('replaces nothing until told to, then reloads', async () => {
     const reload = vi.fn()
     localStorage.setItem('demo:n', '1')
-    render(<Screen reload={reload} />)
-    const input = screen.getByLabelText('Backup file')
-    const give = (text: string) => fireEvent.change(input, { target: { files: [new File([text], 'b.json')] } })
+    render(<BackupPanel source={backup.source(reload)} what="your numbers" without="your API key" />)
+    expect(screen.getByText('Kept only on this device: your numbers. A backup is one file to put somewhere safe. Not in it: your API key.')).toBeTruthy()
+    await screen.findByText('No backup saved yet.')
     give('{}')
-    expect((await screen.findByRole('status')).textContent).toMatch(/isn’t a Demo backup/)
-    give(JSON.stringify({ app: 'demo', version: 1, exportedAt: '2026-12-22T10:00:00Z', data: { 'demo:n': '7' } }))
-    const yes = await screen.findByRole('button', { name: 'Replace with 22 December 2026' })
+    await screen.findByText('That file isn’t a Demo backup.')
+    give(file)
+    await screen.findByText('Replace what is on this device with the backup from 22 December 2026?')
     expect(localStorage.getItem('demo:n')).toBe('1')
-    fireEvent.click(yes)
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
     expect(localStorage.getItem('demo:n')).toBe('7')
-    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('leaves everything alone on Cancel', async () => {
+    localStorage.setItem('demo:n', '1')
+    render(<BackupPanel source={backup.source(vi.fn())} what="your numbers" />)
+    give(file)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(localStorage.getItem('demo:n')).toBe('1')
+    expect(screen.getByRole('button', { name: 'Save a backup' })).toBeTruthy()
+  })
+
+  it('remembers the day it was saved, outside the backup itself', async () => {
+    localStorage.setItem('demo:n', '1')
+    localStorage.setItem('backup:last:demo', '"2026-12-20T10:00:00Z"')
+    render(<BackupPanel source={backup.source()} what="your numbers" />)
+    await screen.findByText('Last saved on 20 December 2026.')
+    expect(JSON.stringify(backup.build())).not.toContain('backup:last')
+  })
+
+  it('asks to add, for an app that only adds, and speaks Romanian', async () => {
+    const source = { ...backup.source(), adds: true, restore: () => ({ ok: true as const, message: 'Gata.' }) }
+    render(<BackupPanel source={source} what="notele" language="ro" />)
+    fireEvent.change(screen.getByLabelText('Restaurează o copie', { selector: 'input' }), { target: { files: [new File([file], 'b.json')] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Adaugă' }))
+    await screen.findByText('Gata.')
   })
 })

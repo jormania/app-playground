@@ -11,6 +11,7 @@ import type { CheckinRecord } from './checkins'
 import type { ReflectionDraft } from './reflections'
 import { CYCLE_DAYS, dayReached, identitySentence } from './charter'
 import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
+import { usage } from './usage'
 
 export interface CompanionPrompt {
   system: string
@@ -162,7 +163,9 @@ export async function requestCompanionReflection(
   })
   if (!res.ok) throw new Error(friendlyCompanionError(res.status))
   // By block type, not position, so a model that opens with a thinking block still parses.
-  const text = extractAnthropicText(await res.json())
+  const reply = await res.json()
+  usage.recordUsage(COMPANION_MODEL, reply?.usage, new Date(), 'reflection')
+  const text = extractAnthropicText(reply)
   if (!text || !text.trim()) throw new Error('The companion didn’t have anything to say just now.')
   return text.trim()
 }
@@ -187,4 +190,5 @@ export async function verifyAnthropicKey(apiKey: string, fetchImpl: typeof fetch
     }),
   })
   if (!res.ok) throw new Error(friendlyCompanionError(res.status))
+  await usage.recordReply(COMPANION_MODEL, res, 'ping')
 }

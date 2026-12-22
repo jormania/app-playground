@@ -1,5 +1,6 @@
 import { getTimeOfDay, getSeason } from './context.js'
 import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../shared/anthropic'
+import { usage } from './usage.js'
 
 const DISCOVERIES = {
   // a small wrongness, a quiet omen — the world tilting half a degree
@@ -255,6 +256,7 @@ async function fetchDiscovery(tier, durationMinutes, apiKey, ctx = {}) {
   if (!res.ok) throw new Error(`API ${res.status}`)
 
   const data = await res.json()
+  usage.recordUsage(MODEL_HAIKU, data?.usage, new Date(), 'find')
   const text = extractAnthropicText(data).trim()
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Modal, SegmentedControl, SettingsToggle, Button } from '../../ds'
+import { BackupPanel } from '../../shared/BackupPanel'
+import { tempoBackup } from '../lib/backup'
 import { useTheme } from '../lib/themeContext'
 import { cueSet, unlockAudio } from '../lib/sound'
 import { CHIME_MODES, COUNT_IN_OPTIONS, TICK_MODES, soundIsOn } from '../lib/preferences'
@@ -52,12 +54,14 @@ function Preview({ disabled, onPlay, label = '▶ Preview' }) {
   )
 }
 
+const backupSource = tempoBackup.source()
+
 // `modeId` is set when Settings is opened from inside a session: the cues that
 // belong to that practice (heads-up, interval chime) then show under "This
 // practice". From the home screen they live on each practice's setup screen.
 export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 'ding', modeId = null, modeTitle }) {
   const { resolved, setTheme } = useTheme()
-  const [backupNote, setBackupNote] = useState(null)
+  const [linkNote, setLinkNote] = useState(null)
 
   // One Sound switch. Two stored flags sit behind it (`sound`, and the older
   // master mute `silent`), and they always gated exactly the same sounds, so
@@ -66,14 +70,14 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
   const soundOn = soundIsOn(preferences)
   const voiceOn = CAN_SPEAK && preferences.voice !== 'off'
 
-  async function backup() {
+  async function shareRoutines() {
     const routines = loadRoutines()
     if (!routines.length) {
-      setBackupNote('No Custom routines saved yet.')
+      setLinkNote('No Custom routines saved yet.')
       return
     }
     const result = await shareLink(routinesLink(routines), 'Tempo routines')
-    setBackupNote(SHARE_MESSAGES[result])
+    setLinkNote(SHARE_MESSAGES[result])
   }
 
   return (
@@ -169,21 +173,25 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
 
         <section className={styles.group} aria-labelledby="tempo-set-look">
           <h3 id="tempo-set-look" className={styles.groupTitle}>
-            Appearance and backup
+            Appearance
           </h3>
           <SegmentedControl size="sm" label="Theme" options={THEME_OPTIONS} value={resolved} onChange={setTheme} />
-          <div>
-            <Button type="button" variant="ghost" size="sm" className={styles.preview} onClick={backup}>
-              Back up Custom routines as a link
-            </Button>
-            <p className={styles.hint} aria-live="polite">
-              {backupNote ??
-                'Everything stays on this device, and some browsers clear it after weeks unused. Keep the link somewhere safe (a note, an email to yourself); opening it brings the routines back, here or on a new phone.'}
-            </p>
-          </div>
           <a className={styles.guideLink} href="/tempo-guide.html" target="_blank" rel="noopener">
             Open the guide →
           </a>
+        </section>
+
+        <section className={styles.group}>
+          <BackupPanel source={backupSource} what="your Custom routines, each practice’s setup and your preferences">
+            <div>
+              <Button type="button" variant="ghost" size="sm" className={styles.preview} onClick={shareRoutines}>
+                Share Custom routines as a link
+              </Button>
+              <p className={styles.hint} aria-live="polite">
+                {linkNote ?? 'Opening the link adds them to Tempo, on another phone or for someone else.'}
+              </p>
+            </div>
+          </BackupPanel>
         </section>
       </div>
     </Modal>

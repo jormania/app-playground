@@ -3,9 +3,11 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import laws from '../data/laws.json'
 import { MODEL_HAIKU } from '../../shared/models.js'
-import { Spend } from '../components/Spend'
+import { ApiSpend } from '../../shared/ApiSpend'
 import { generateFresh, testKey } from './generate'
-import { recordUsage, usageSummary } from './usage'
+import { usage as ledger } from './usage'
+
+const { recordUsage, usageSummary } = ledger
 
 const law = laws[0]
 const good = {
@@ -41,7 +43,7 @@ describe('what the scenarios have cost', () => {
 
 describe('Settings → What it has cost', () => {
   it('says when there is nothing yet', () => {
-    render(<Spend />)
+    render(<ApiSpend ledger={ledger} hasKey />)
     expect(screen.getByText('Nothing spent this month.')).toBeTruthy()
     expect(screen.queryByText('Earlier months')).toBeNull()
   })
@@ -50,9 +52,9 @@ describe('Settings → What it has cost', () => {
     const million = { input_tokens: 20_000_000 } // $2
     recordUsage(MODEL_HAIKU, million, new Date(), 'scenario')
     recordUsage(MODEL_HAIKU, million, new Date(2025, 4, 10), 'scenario')
-    render(<Spend />)
-    expect(screen.getByText('Daily scenarios')).toBeTruthy()
-    expect(screen.getByText('May 2025')).toBeTruthy()
+    render(<ApiSpend ledger={ledger} hasKey />)
+    expect(screen.getByText(/Daily scenarios/)).toBeTruthy()
+    expect(screen.getByText(/May 2025/)).toBeTruthy()
     expect(screen.getByText('about $4.00')).toBeTruthy()
   })
 })

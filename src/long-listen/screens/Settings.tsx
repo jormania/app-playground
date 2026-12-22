@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ConfirmModal, Field, SegmentedControl } from '../../ds'
 import { useLoad, useServices } from '../app/services'
 import { beginSignIn, redirectUriFor, renewBy } from '../spotify/auth'
@@ -13,12 +13,15 @@ import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { PREFIX, checkBackup, type Repo } from '../store/repo'
 import { go } from '../app/router'
-import { COUNTED_BY_JOB_FROM, dollarsLabel, modelLabel, monthKey, monthName, previousMonth, requestsLabel, usageSummary } from '../app/usage'
+import { usage } from '../app/usage'
+import type { BackupSource } from '../../shared/backup'
+import { ApiSpend } from '../../shared/ApiSpend'
+import { BackupPanel } from '../../shared/BackupPanel'
 import { RELEASE } from '../app/release'
 import s from '../styles/editorial.module.css'
 import { Twisty } from '../components/Twisty'
 import { forgetPlaces } from '../app/kept'
-import { dataKept, downloadBackup, lastBackup } from '../app/backup'
+import { dataKept, downloadBackup, lastBackup, saveBackup } from '../app/backup'
 
 type Result = { ok: boolean; message: string } | null
 
@@ -103,8 +106,8 @@ function Steps({ summary = 'How to set it up', children }: { summary?: string; c
  * Notion, each a card with its state, its fields, its actions, and the how-to
  * folded beneath. The app: one card — how
  * it looks, what you skip, the week's time zone. Your data: a backup, and a
- * fresh start. About: the release, what Claude has cost this month by model,
- * and the prompts' versions. Every setting is
+ * fresh start. About: the release and the prompts' versions. What Claude has
+ * cost is under its key. Every setting is
  * labelled the same way, every action is a button of one kind, every hint is
  * one style.
  */
@@ -157,7 +160,6 @@ export function SettingsScreen() {
       <Part title="About">
         <Card>
           <p className={s.settingText}>{RELEASE.name} · {RELEASE.date}</p>
-          <SpendLine />
           <Steps summary="Prompt versions">
             <p className={s.mono}>{Object.values(prompts).join(' · ')}</p>
           </Steps>
@@ -172,66 +174,6 @@ export function SettingsScreen() {
         </Part>
       )}
     </div>
-  )
-}
-
-/**
- * What Claude has cost on this device, from Anthropic's own usage figures: this
- * month first and in full — the total, each model dearest first, and folded
- * beneath, what it was for — then last month, folded. In About, so the figure
- * is found where a listener looks for "what is this costing me".
- */
-function SpendLine() {
-  const { version } = useServices()
-  const [now, setNow] = useState(() => monthKey())
-  useEffect(() => setNow(monthKey()), [version])
-  const last = previousMonth(now)
-  const lastHas = usageSummary(last).requests > 0
-  return (
-    <>
-      <MonthSpend month={now} current version={version} />
-      {lastHas && (
-        <Steps summary={`Last month, ${monthName(last)}`}>
-          <MonthSpend month={last} version={version} />
-        </Steps>
-      )}
-    </>
-  )
-}
-
-/** One month's spend: the total, each model, and what it was for. */
-function MonthSpend({ month, current = false, version }: { month: string; current?: boolean; version: number }) {
-  const [m, setM] = useState(() => usageSummary(month))
-  useEffect(() => setM(usageSummary(month)), [month, version])
-  if (m.requests === 0) return <p className={s.settingText}>Nothing spent on Claude {current ? 'this month' : `in ${monthName(month)}`}, on this device.</p>
-  const forWhat = (
-    <>
-      {m.byCategory.map((c) => (
-        <p key={c.label} className={s.settingText}>{c.label}: {dollarsLabel(c.dollars)}, {requestsLabel(c.requests)}</p>
-      ))}
-      {m.unsorted && (
-        <p className={s.settingText}>
-          {m.byCategory.length > 0
-            ? `Before ${COUNTED_BY_JOB_FROM}, not sorted: ${dollarsLabel(m.unsorted.dollars)}, ${requestsLabel(m.unsorted.requests)}.`
-            : current
-              ? `Not sorted yet: requests are filed by what they were for from ${COUNTED_BY_JOB_FROM}, and none has been made since.`
-              : `Not sorted: requests are filed by what they were for only from ${COUNTED_BY_JOB_FROM}.`}
-        </p>
-      )}
-    </>
-  )
-  return (
-    <>
-      <p className={s.settingText}>
-        {current ? 'Claude this month' : `Claude in ${monthName(month)}`}, on this device: {dollarsLabel(m.dollars)}{current ? ' — an estimate at list prices; the Anthropic Console has the bill.' : '.'}
-      </p>
-      {m.byModel.map((b) => (
-        <p key={b.model} className={s.settingText}>
-          {modelLabel(b.model)}: {dollarsLabel(b.dollars)}, {requestsLabel(b.requests)}
-        </p>
-      ))}
-      {current ? <Steps summary="What it was for">{forWhat}</Steps> : forWhat}
-    </>
   )
 }
 
@@ -288,6 +230,7 @@ function ClaudeSection() {
         <p>Best practice: a key made just for this app, in a workspace with a small monthly spend limit — then a lost phone or a leak costs little, and the key can be deleted in the console without touching anything else.</p>
       </Steps>
       </Manage>
+      <ApiSpend ledger={usage} hasKey={Boolean(settings.anthropicKey)} />
     </Card>
   )
 }
@@ -550,94 +493,68 @@ function DataSections() {
 }
 
 function BackupSection({ busy, setBusy }: Busy) {
-  const { repo, bump, say, settings, notion, notionState, syncNotion, room } = useServices()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [last, setLast] = useState(lastBackup)
+  const { repo, bump, settings, notion, notionState, syncNotion, room } = useServices()
   const [kept, setKept] = useState<boolean | undefined>(undefined)
   useEffect(() => { void dataKept().then(setKept) }, [])
-  // A backup read, checked, and waiting for the listener's word: a restore replaces the journey here.
-  const [waiting, setWaiting] = useState<{ data: unknown; replaces: boolean } | null>(null)
 
-  async function exportBackup() {
-    try {
-      await downloadBackup(repo, 'the-long-listen', settings.timeZone)
-      setLast(lastBackup())
-    } catch (e) {
-      say(messageOf(e), 'danger')
-    }
-  }
-
-  async function readBackup(file: File) {
-    let data: unknown
-    try {
-      data = JSON.parse(await file.text())
-    } catch {
-      // A parser's message ("Unexpected token…") says nothing a listener can use.
-      return say('That file isn’t a backup from this app — it couldn’t be read. Nothing here was changed.', 'danger')
-    }
-    // Checked before the question, so a file that would be refused never gets as far as "Replace this journey?".
-    const refused = checkBackup(data, room)
-    if (refused) return say(refused, 'danger')
-    setWaiting({ data, replaces: await holdsJourney(repo).catch(() => true) })
-  }
-
-  async function restore() {
-    const data = waiting?.data
-    setWaiting(null)
-    setBusy('restore')
-    try {
-      // The journey it replaces goes to the downloads first, as before a fresh start — when there is one.
-      const replaced = await holdsJourney(repo)
-      if (replaced) await downloadBackup(repo, 'the-long-listen-before-restore', settings.timeZone)
-      // The notebook rows of the journey being replaced go to Notion's trash first, as a fresh start's do:
-      // their states leave with it, and nothing would update or remove those pages again.
-      if (notion) {
-        const leaving = await repo.notionLeaving(data)
-        if (leaving.length) {
-          await archiveNotebook(notion.call, repo, leaving).catch((e: unknown) => {
-            throw new CuratorUnavailable('failed', e instanceof Error && e.message.startsWith('Notion') ? e.message : 'Notion couldn’t be reached, so nothing was restored. Try again in a minute.')
-          })
-        }
+  const source: BackupSource = {
+    save: () => saveBackup(repo, settings.timeZone),
+    last: lastBackup,
+    read: async (text) => {
+      let data: unknown
+      try {
+        data = JSON.parse(text)
+      } catch {
+        // A parser's message ("Unexpected token…") says nothing a listener can use.
+        return { ok: false, error: 'That file isn’t a backup from this app — it couldn’t be read. Nothing here was changed.' }
       }
-      await repo.importAll(data, room)
-      forgetPlaces()
-      bump()
-      say(replaced ? 'The backup is restored. The journey it replaced is in your downloads.' : 'The backup is restored.', 'success')
-      // Every page is to be checked again: now, rather than at the next reload.
-      if (notion) void syncNotion()
-    } catch (e) {
-      // The restore is one change: whatever failed, the journey here is as it was.
-      say(checkBackup(data, room) ?? (e instanceof CuratorUnavailable ? e.message : 'The backup couldn’t be restored just now. Nothing here was changed.'), 'danger')
-    } finally {
-      setBusy(null)
-    }
+      // Checked before the question, so a file that would be refused never gets as far as it.
+      const refused = checkBackup(data, room)
+      if (refused) return { ok: false, error: refused }
+      const at = (data as { exportedAt?: unknown }).exportedAt
+      const replaces = await holdsJourney(repo).catch(() => true)
+      return {
+        ok: true, value: data, from: typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? at : null,
+        detail: replaces ? 'The journey here is saved to your downloads first, so it can be restored in turn.' : undefined,
+      }
+    },
+    restore: async (data) => {
+      setBusy('restore')
+      try {
+        // The journey it replaces goes to the downloads first, as before a fresh start — when there is one.
+        const replaced = await holdsJourney(repo)
+        if (replaced) await downloadBackup(repo, 'the-long-listen-before-restore', settings.timeZone)
+        // The notebook rows of the journey being replaced go to Notion's trash first, as a fresh start's do:
+        // their states leave with it, and nothing would update or remove those pages again.
+        if (notion) {
+          const leaving = await repo.notionLeaving(data)
+          if (leaving.length) {
+            await archiveNotebook(notion.call, repo, leaving).catch((e: unknown) => {
+              throw new CuratorUnavailable('failed', e instanceof Error && e.message.startsWith('Notion') ? e.message : 'Notion couldn’t be reached, so nothing was restored. Try again in a minute.')
+            })
+          }
+        }
+        await repo.importAll(data, room)
+        forgetPlaces()
+        bump()
+        // Every page is to be checked again: now, rather than at the next reload.
+        if (notion) void syncNotion()
+        return { ok: true, message: replaced ? 'The backup is restored. The journey it replaced is in your downloads.' : undefined }
+      } catch (e) {
+        // The restore is one change: whatever failed, the journey here is as it was.
+        return { ok: false, error: checkBackup(data, room) ?? (e instanceof CuratorUnavailable ? e.message : 'The backup couldn’t be restored just now. Nothing here was changed.') }
+      } finally {
+        setBusy(null)
+      }
+    },
   }
 
   return (
     <Card title="Backup">
-      <p className={s.settingText}>Save a copy now and then. Restoring one replaces the journey on this device. Your keys are not in it.</p>
-      {/* When it was last done, in words: the journey lives only on this device. */}
-      <p className={s.settingHint}>
-        {last ? `Last saved on ${dateWords(last, settings.timeZone)}.` : 'No backup saved from this device yet.'}
-        {kept === false && ' The browser hasn’t agreed to keep this app’s data, so it could clear it if space runs short — installing the app usually settles that.'}
-      </p>
-      <div className={s.settingsActions}>
-        <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void exportBackup()}>Save a backup</button>
-        {/* Not while Notion is being written: the sync would carry on writing the journey being replaced. */}
-        <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => fileRef.current?.click()} disabled={busy !== null || notionState.syncing}>{busy === 'restore' ? 'Restoring…' : 'Restore from a backup'}</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readBackup(f); e.target.value = '' }} />
-      </div>
-      <ConfirmModal
-        isOpen={waiting !== null}
-        title={waiting?.replaces ? 'Replace this journey with the backup?' : 'Restore this backup?'}
-        message={waiting?.replaces
-          ? 'The backup takes the place of everything here. The journey on this device is saved to your downloads first, so it can be restored in turn.'
-          : 'Its journey and music settings come to this device.'}
-        confirmText="Restore the backup"
-        variant="danger"
-        onConfirm={() => void restore()}
-        onCancel={() => setWaiting(null)}
-      />
+      {/* Held while Notion is being written: the sync would carry on writing the journey being replaced. */}
+      <BackupPanel untitled source={source} what="your journey and your music settings" without="your keys" disabled={busy !== null || notionState.syncing}>
+        {kept === false && <p className={s.settingHint}>The browser hasn’t agreed to keep this app’s data, so it could clear it if space runs short — installing the app usually settles that.</p>}
+      </BackupPanel>
     </Card>
   )
 }

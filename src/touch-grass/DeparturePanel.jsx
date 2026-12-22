@@ -4,6 +4,7 @@ import { useWorld } from './world.jsx'
 import ThresholdFill from './ThresholdFill.jsx'
 import { describeSetting, describeMoments, settingKey, timeoutSignal } from './engine.js'
 import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../shared/anthropic'
+import { usage } from './usage.js'
 
 const FALLBACKS = [
   'The world is larger than this screen',
@@ -123,6 +124,7 @@ Everything MUST fit the real time of day stated below. At night never invoke the
   })
   if (!res.ok) throw new Error(`API ${res.status}`)
   const data = await res.json()
+  usage.recordUsage(MODEL_HAIKU, data?.usage, new Date(), 'threshold')
   const text = extractAnthropicText(data).trim()
   const start = text.indexOf('{'), end = text.lastIndexOf('}')
   if (start === -1 || end === -1) throw new Error('no JSON in response')

@@ -160,11 +160,4 @@
   font-variant-numeric: tabular-nums;
 }
 
-.backup {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-}
-
-.backup + .curateDesc { text-align: center; }
+.panelBox { width: 100%; margin-top: 12px; }

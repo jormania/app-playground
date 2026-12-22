@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { createNightSoundscape } from '../lib/soundscape'
-import { useBackup } from '../../shared/useBackup'
+import { BackupPanel } from '../../shared/BackupPanel'
 import { yoruBackup } from '../lib/backup'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
 import Mixer from './Mixer'
@@ -82,12 +82,13 @@ const LOUDNESS_OPTIONS = [
 const MAX_CUSTOM_MIXES = 4
 const MAX_MIX_NAME_LEN = 18
 
+const backupSource = yoruBackup.source()
+
 // The full settings sheet — reached only by tapping 夜, so the home stays bare.
 // A dark, frameless overlay (not a card). Audio fine-tuning lives one step
 // deeper, in the Mixer. Settings owns the single live sound preview, so both the
 // scene here and every mixer control are auditioned by ear before a session.
 export default function Settings({ settings, onChange, onClose }) {
-  const backup = useBackup(yoruBackup)
   const [mixerOpen, setMixerOpen] = useState(false)
   const [addingMix, setAddingMix] = useState(false)
   const [mixName, setMixName] = useState('')
@@ -371,26 +372,8 @@ export default function Settings({ settings, onChange, onClose }) {
           </div>
         )}
 
-        <div className={styles.row}>
-          <span className={styles.label}>backup</span>
-          {backup.pendingFrom ? (
-            <>
-              <p className={styles.backupNote} role="status">replace your blends and settings with the backup from {backup.pendingFrom}?</p>
-              <div className={styles.backupRow}>
-                <button type="button" className={styles.mixerBtn} onClick={backup.confirm}>replace</button>
-                <button type="button" className={styles.mixerBtn} onClick={backup.cancel}>cancel</button>
-              </div>
-            </>
-          ) : (
-            <div className={styles.backupRow}>
-              <button type="button" className={styles.mixerBtn} onClick={backup.save}>save</button>
-              <button type="button" className={styles.mixerBtn} onClick={backup.choose}>restore</button>
-            </div>
-          )}
-          <input {...backup.input} />
-          <p className={styles.backupNote} role="status">
-            {backup.note ?? 'your blends live only on this device. a backup is one small file.'}
-          </p>
+        <div className={styles.backup}>
+          <BackupPanel source={backupSource} what="your blends and settings" />
         </div>
       </div>
 

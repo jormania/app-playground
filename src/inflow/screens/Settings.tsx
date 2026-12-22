@@ -3,7 +3,7 @@
  * Notion), the demo, the tax profile, targets, the clients/sources/venues
  * lists, backup, appearance. Every section folds away behind a twisty.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, Lock, Minus } from 'lucide-react'
 import { Button, ConfirmModal, SegmentedControl, SettingsToggle } from '../../ds'
 import { memoryStore } from '../../shared/kvStore'
@@ -17,6 +17,8 @@ import { CLIENT_COUNTRY, DEAL, PROFILE, SOURCE_TYPE, VENUE_TYPE, options } from 
 import { clientStats } from '../lib/analytics'
 import { shortDate } from '../lib/dates'
 import { lei, percent } from '../lib/money'
+import { saveFile, type BackupSource } from '../../shared/backup'
+import { BackupPanel } from '../../shared/BackupPanel'
 import { BackupError, costsCsv, download, makeBackup, readBackup, recordsCsv } from '../store/backup'
 import { NotionRepo } from '../store/notion'
 import type { Entity, EntityKind } from '../store/repo'
@@ -105,7 +107,7 @@ export function Settings() {
   const [token, setToken] = useState(settings.notionToken)
   const [dbLink, setDbLink] = useState(settings.incomeDbId)
   const [testing, setTesting] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<null | 'clear' | 'reset' | 'restore' | 'copy'>(null)
+  const [confirm, setConfirm] = useState<null | 'clear' | 'reset' | 'copy'>(null)
   const insightFb = useInsightFeedback()
   // "Everything" is every stable feature; an experimental one is never switched on in bulk.
   const stable = FEATURES.filter((f) => !EXPERIMENTAL.includes(f.key))
@@ -114,12 +116,10 @@ export function Settings() {
   const noneOn = onCount === 0
   const isSimple = FEATURES.every((f) => settings.features[f.key] === SIMPLE_FEATURES[f.key])
   const [lastBackup, setLastBackup] = useState(() => readJson<string>(LAST_BACKUP_KEY, ''))
-  const [pendingBackup, setPendingBackup] = useState<ReturnType<typeof readBackup> | null>(null)
   const [copying, setCopying] = useState<string | null>(null)
   const [manage, setManage] = useState<EntityKind>('client')
   const [editing, setEditing] = useState<{ kind: EntityKind; entity: Entity | null } | null>(null)
   const [deleting, setDeleting] = useState<{ kind: EntityKind; entity: Entity } | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   const { deleteEntity } = useInflow()
   const tax = settings.tax
   const setTax = (patch: Partial<SettingsT['tax']>) => updateSettings({ tax: { ...tax, ...patch } })
@@ -149,15 +149,23 @@ export function Settings() {
 
   const switchToDevice = () => { updateSettings({ mode: 'device' }); setTesting(null) }
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return
-    try {
-      setPendingBackup(readBackup(await f.text()))
-      setConfirm('restore')
-    } catch (e) {
-      toast({ message: e instanceof BackupError ? e.message : 'Could not read that file.', tone: 'danger' })
-    }
-    if (fileRef.current) fileRef.current.value = ''
+  const backup: BackupSource<ReturnType<typeof readBackup>> = {
+    last: () => readJson<string>(LAST_BACKUP_KEY, ''),
+    save: async () => {
+      const imports = await loadImports(importStore.store, importStore.key).catch(() => null)
+      const r = await saveFile(`inflow-backup-${today}.json`, JSON.stringify(makeBackup(data, settings, new Date(), imports), null, 2), 'InFlow backup')
+      if (r !== 'cancelled') { writeJson(LAST_BACKUP_KEY, today); setLastBackup(today) }
+      return r
+    },
+    read: (text) => {
+      try {
+        const b = readBackup(text)
+        return { ok: true, value: b, from: b.exportedAt, detail: `It holds ${b.data.records.length} payments, and InFlow switches to keeping them on this device.` }
+      } catch (e) {
+        return { ok: false, error: e instanceof BackupError ? e.message : 'That file couldn’t be read.' }
+      }
+    },
+    restore: async (b) => { await restore(b); return { ok: true } },
   }
 
   const stats = useMemo(() => clientStats(data.records), [data.records])
@@ -397,21 +405,16 @@ export function Settings() {
 
       {workspace === 'mine' && (
         <Section id="backup" title="Backup & export" sub={lastBackup ? `last backup ${shortDate(lastBackup, Number(today.slice(0, 4)))}` : settings.mode === 'device' || !settings.notionToken ? 'no backup yet' : undefined}>
-          <ul className={styles.featurePoints} style={{ marginTop: 0 }}>
-            <li><Check size={13} aria-hidden />Every payment, cost, client, source and venue</li>
-            <li><Check size={13} aria-hidden />Your settings</li>
-            <li><Minus size={13} aria-hidden />Never your Notion token</li>
-          </ul>
-          <div className={styles.buttonPair}>
-            <Button variant="secondary" onClick={() => { void loadImports(importStore.store, importStore.key).catch(() => null).then((imports) => { download(`inflow-backup-${today}.json`, JSON.stringify(makeBackup(data, settings, new Date(), imports), null, 2), 'application/json'); writeJson(LAST_BACKUP_KEY, today); setLastBackup(today) }) }}>Download backup</Button>
-            <Button variant="secondary" onClick={() => fileRef.current?.click()}>Restore…</Button>
-          </div>
+          <BackupPanel
+            untitled source={backup}
+            what={settings.mode === 'notion' && settings.notionToken ? 'your settings, and a copy of what Notion holds' : 'every payment, cost, client, source and venue, and your settings'}
+            without="your Notion token"
+          />
           <div className={styles.buttonRow} style={{ marginTop: 'var(--space-sm)' }}>
             <Button variant="secondary" onClick={() => download(`inflow-income-${today}.csv`, recordsCsv(data.records, data), 'text/csv')}>Export all payments as CSV</Button>
             {on('costs') && data.costs.length > 0 && (
               <Button variant="secondary" onClick={() => download(`inflow-costs-${today}.csv`, costsCsv(data.costs, data), 'text/csv')}>Export all costs as CSV</Button>
             )}
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
           </div>
         </Section>
       )}
@@ -430,9 +433,6 @@ export function Settings() {
       <ConfirmModal isOpen={confirm === 'reset'} title="Reset the demo?" confirmText="Reset"
         message="Puts the demo back as it started. Anything you added or changed while exploring it goes."
         onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); void resetDemo() }} />
-      <ConfirmModal isOpen={confirm === 'restore'} title="Restore this backup?" confirmText="Restore"
-        message={pendingBackup ? `Replaces what's on this device with ${pendingBackup.data.records.length} payments from ${pendingBackup.exportedAt.slice(0, 10)}, and switches to device mode.` : ''}
-        onCancel={() => { setConfirm(null); setPendingBackup(null) }} onConfirm={() => { setConfirm(null); if (pendingBackup) void restore(pendingBackup); setPendingBackup(null) }} />
       <ConfirmModal isOpen={confirm === 'copy'} title="Copy device payments to Notion?" confirmText="Copy"
         message="Creates your own payments, refunds and costs, and the clients, sources and venues they use, in Notion, one at a time, each marked with its InFlow ID. If it stops (offline, Notion busy), run it again: what got there is skipped, and a row whose answer was lost is looked up by its InFlow ID instead of being made again."
         onCancel={() => setConfirm(null)}

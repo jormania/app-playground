@@ -1,3 +1,4 @@
+import { saveFile, type SaveResult } from '../../shared/backup'
 import { readJson, removeJson, writeJson } from '../../shared/storage'
 import { isoDateIn } from '../domain/week'
 import type { Repo } from '../store/repo'
@@ -69,17 +70,29 @@ export async function dataKept(): Promise<boolean | undefined> {
   }
 }
 
-/** Everything in the store, as one JSON file in the downloads — and remembered as the last backup. */
-export async function downloadBackup(repo: Repo, name: string, timeZone: string): Promise<void> {
-  // The room's own journey, and its name on the file: "the-long-listen-side-room-2026-12-11.json".
+/** The room's own journey, and its name on the file: "the-long-listen-side-room-2026-12-11.json". */
+async function backupFile(repo: Repo, name: string, timeZone: string): Promise<{ name: string; json: string }> {
   const room = currentRoom()
-  const data = await repo.exportAll(room)
   if (room === 'side') name = name.replace(/^the-long-listen/, 'the-long-listen-side-room')
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  // Today's date where the listener is, as the week reckons it — not UTC's, a day behind after midnight.
+  return { name: `${name}-${isoDateIn(new Date(), timeZone)}.json`, json: JSON.stringify(await repo.exportAll(room)) }
+}
+
+/** What the Backup panel's button does: the share sheet where there is one, the downloads elsewhere. */
+export async function saveBackup(repo: Repo, timeZone: string): Promise<SaveResult> {
+  const file = await backupFile(repo, 'the-long-listen', timeZone)
+  const r = await saveFile(file.name, file.json, 'The Long Listen backup')
+  if (r !== 'cancelled') markBackedUp()
+  return r
+}
+
+/** Everything in the store, straight to the downloads, with nothing to dismiss: for the copy kept before a restore or a fresh start. */
+export async function downloadBackup(repo: Repo, name: string, timeZone: string): Promise<void> {
+  const file = await backupFile(repo, name, timeZone)
+  const url = URL.createObjectURL(new Blob([file.json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  // Today's date where the listener is, as the week reckons it — not UTC's, a day behind after midnight.
-  a.download = `${name}-${isoDateIn(new Date(), timeZone)}.json`
+  a.download = file.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
   markBackedUp()

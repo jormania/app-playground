@@ -9,8 +9,8 @@ import { PRICES, WEB_SEARCH_PRICE } from './models.js'
  * list prices in models.js: the Console's figures are the bill. A request that
  * is cut off before its response arrives can't be counted.
  *
- * Promoted from The Long Listen (`app/usage.ts`, which keeps its categories and
- * its key) when Law of the Day became the second app to show it.
+ * Every app that asks Claude has a ledger and shows it with ApiSpend.tsx, right under
+ * its API key. Promoted from The Long Listen.
  */
 export interface Tally {
   requests: number
@@ -80,17 +80,13 @@ export function previousMonth(month: string): string {
 }
 
 /** '2026-10' → 'October 2026'. */
-export function monthName(month: string): string {
+export function monthName(month: string, locale = 'en-GB'): string {
   const [y, m] = month.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** An estimate as a person reads it. */
-export const dollarsLabel = (d: number | null): string => (d === null ? 'not priced here' : d < 0.01 ? 'under a cent' : `about $${d.toFixed(2)}`)
-export const requestsLabel = (n: number): string => `${n} ${n === 1 ? 'request' : 'requests'}`
-
-/** One app's ledger. `key` is its localStorage key; jobs are filed beside it, under `${key}:ops`. */
-export function createUsageLedger({ key, categories, other }: { key: string; categories: UsageCategory[]; other: string }) {
+/** One app's ledger. `key` is its localStorage key; jobs are filed beside it, under `${key}:ops`. `since` is the day it began to count (YYYY-MM-DD). */
+export function createUsageLedger({ key, categories, other = 'Other', since }: { key: string; categories: UsageCategory[]; other?: string; since: string }) {
   const opsKey = `${key}:ops`
 
   function categoryOf(op: string): string {
@@ -122,6 +118,13 @@ export function createUsageLedger({ key, categories, other }: { key: string; cat
     writeJson(opsKey, keepTwelve(ops))
   }
 
+  /** Count a reply whose body the app has no other use for, such as a key test's. Never throws. */
+  async function recordReply(model: string, res: Response, op: string): Promise<void> {
+    try {
+      recordUsage(model, ((await res.json()) as { usage?: unknown }).usage, new Date(), op)
+    } catch { /* no body, nothing to count */ }
+  }
+
   function usageSummary(month = monthKey()): MonthSummary {
     const all = readJson<Months>(key, {})
     const byModel = Object.entries(all[month] ?? {})
@@ -148,5 +151,7 @@ export function createUsageLedger({ key, categories, other }: { key: string; cat
     return Object.keys(readJson<Months>(key, {})).sort().reverse()
   }
 
-  return { categoryOf, recordUsage, usageSummary, usageMonths }
+  return { since, categoryOf, recordUsage, recordReply, usageSummary, usageMonths }
 }
+
+export type UsageLedger = ReturnType<typeof createUsageLedger>

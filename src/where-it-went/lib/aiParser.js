@@ -7,6 +7,7 @@ import { pickDefaultAccount } from './accountPicker';
 import { buildVendorMemory, lookupVendor, preferredAccountForTrip } from './vendorMemory';
 import { formatTripDates, isTripOngoing } from '../domain/Trip';
 import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic';
+import { usage } from './usage';
 
 const MODEL = MODEL_HAIKU;
 /** Generous, but bounded — without this a hung connection left isParsing true
@@ -18,7 +19,7 @@ const REQUEST_TIMEOUT_MS = 20000;
  * the response-shape guards. `askInsightsAI` used to skip the empty-response
  * guard `parseTextWithAI` had — sharing this closes that gap for both.
  */
-async function callClaude(apiKey, { system, message, maxTokens }) {
+async function callClaude(apiKey, { system, message, maxTokens, op }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res;
@@ -61,6 +62,7 @@ async function callClaude(apiKey, { system, message, maxTokens }) {
   }
 
   const data = await res.json();
+  usage.recordUsage(MODEL, data?.usage, new Date(), op);
   // By block type, not position, so a model that opens with a thinking block still parses.
   const rawText = extractAnthropicText(data);
   if (!rawText) {
@@ -503,6 +505,7 @@ Rules:
 16. Amounts on a trip: if you link a trip whose currency is something other than RON and the user did NOT name a currency, the amount is almost certainly in that trip's currency — set "originalAmount" and "originalCurrency" accordingly, per rule 6. A currency the user did name always wins ("30 lei" on a Poland trip is 30 RON). If the trip spends RON or lists no currency, leave the amount as plain RON.`;
 
   const rawText = await callClaude(apiKey, {
+    op: 'parse',
     system: systemPrompt,
     message: text,
     maxTokens: 1000,
@@ -586,6 +589,7 @@ Rules for your response:
 5. If the data provided does not contain the answer, say so politely.`;
 
   const rawText = await callClaude(apiKey, {
+    op: 'ask',
     system: systemPrompt,
     message: question,
     maxTokens: 500,

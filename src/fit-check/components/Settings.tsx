@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { ApiSpend } from '../../shared/ApiSpend'
+import { usage } from '../lib/usage'
 import { Check, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Field, SegmentedControl } from '../../ds'
 import { NotionClient } from '../lib/notionClient.ts'
@@ -308,6 +310,7 @@ export default function Settings({
           {...commitOnBlur(config.anthropicKey, (v) => onChange({ anthropicKey: v }))}
           hint="Without this, tags are added by hand."
         />
+        <ApiSpend ledger={usage} hasKey={!!config.anthropicKey} />
       </section>
     </>
   )

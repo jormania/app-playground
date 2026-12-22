@@ -244,14 +244,5 @@
   }
 }
 
-.backupRow {
-  display: flex;
-  gap: var(--space-2xs);
-}
-
-.backupNote {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--color-muted);
-}
+/* The shared panel, in Yoru's lower case. */
+.backup { text-transform: lowercase; }

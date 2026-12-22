@@ -9,7 +9,7 @@
 // most per day used. Without a key, or if anything fails, the bundled text in
 // laws.json is shown — it always was the fallback.
 import { requestAnthropic, extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
-import { recordUsage } from './usage'
+import { usage } from './usage'
 import { titleLeakWords, scenarioLeaksTitle } from './leakCheck'
 
 // Haiku since 2026-12-22, at a twentieth of Sonnet's price: two short paragraphs, with
@@ -120,7 +120,7 @@ export async function generateFresh(apiKey, law, laws, { fetchImpl, signal } = {
       if (!res.ok) return null
       const payload = await res.json()
       // Before any check: a refused or rejected draft is paid for too.
-      recordUsage(MODEL, payload?.usage, new Date(), 'scenario')
+      usage.recordUsage(MODEL, payload?.usage, new Date(), 'scenario')
       if (payload?.stop_reason === 'refusal' || payload?.stop_reason === 'max_tokens') return null
       const text = extractAnthropicText(payload)
       let candidate = null
@@ -143,7 +143,7 @@ export async function testKey(apiKey, { fetchImpl } = {}) {
     const res = await requestAnthropic(apiKey.trim(), pingRequest(), { fetchImpl })
     if (res.ok) {
       const payload = await res.json().catch(() => null)
-      recordUsage(MODEL, payload?.usage, new Date(), 'ping')
+      usage.recordUsage(MODEL, payload?.usage, new Date(), 'ping')
       return 'ok'
     }
     if (res.status === 401 || res.status === 403) return 'Anthropic didn’t accept that key.'

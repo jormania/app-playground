@@ -1,4 +1,6 @@
 import { useState, lazy, Suspense } from 'react';
+import { ApiSpend } from '../../shared/ApiSpend';
+import { usage } from '../lib/usage';
 import { Moon, Sun } from 'lucide-react';
 import { Field } from '../../ds/components/Field';
 import { Button } from '../../ds/components/Button';
@@ -581,6 +583,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
               />
             </div>
           )}
+          <ApiSpend ledger={usage} hasKey={!!claudeApiKey.trim()} />
         </div>
       </CollapsibleSection>
 

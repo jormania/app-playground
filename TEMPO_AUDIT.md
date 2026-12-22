@@ -291,7 +291,8 @@ Built at the owner's request after the audit: five additions and six changes.
 - **Breathing guide** (`BreathGuide`): a disc behind the digits for 4-7-8 and Box, driven by
   the engine's elapsed fraction (sine-eased, one-second CSS glide aimed at the next second),
   so it can't drift from the bells. Holds keep the size of the phase before them.
-- **Backup / share as a link**: routines encoded as base64url JSON in the URL hash
+- **Backup** (2026-12-22): the shared panel in Settings, one file with routines, setups and
+  preferences (`lib/backup.js`). **Share as a link**: routines encoded as base64url JSON in the URL hash
   (`#import=`), which never reaches the server. Import asks before adding, never replaces,
   renames clashes "(2)", and clears the hash. An unreadable link says so and changes nothing.
 - **▶ quick start** on each home card (`lib/quickStart.js`): the same segments the setup

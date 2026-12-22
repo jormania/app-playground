@@ -1,5 +1,6 @@
 import { extractAnthropicText, MODEL_HAIKU, noThinking, requestAnthropic } from '../../shared/anthropic'
 import { readJson, removeJson, writeJson } from '../../shared/storage'
+import { usage } from './usage'
 
 // Claude in KeyPath (KEYPATH_TUTOR.md §9, "The coach's note", "The weekly
 // note", "Call and answer"): the phone's key, its test, and the one way every
@@ -16,6 +17,8 @@ export function saveAiKey(key: string): void {
 }
 
 export interface Ask {
+  /** What it is for, as Settings counts it (usage.ts). */
+  op: 'coach' | 'weekly' | 'answer'
   model: string
   maxTokens: number
   system: string
@@ -36,7 +39,9 @@ export async function askClaude(key: string, ask: Ask, options: { signal?: Abort
       options,
     )
     if (!res.ok) return null
-    const payload = (await res.json()) as { stop_reason?: string }
+    const payload = (await res.json()) as { stop_reason?: string; usage?: unknown }
+    // Counted before it is judged: a refused or cut-off answer was paid for too.
+    usage.recordUsage(ask.model, payload.usage, new Date(), ask.op)
     if (payload.stop_reason === 'refusal' || payload.stop_reason === 'max_tokens') return null
     return extractAnthropicText(payload)
   } catch {
@@ -61,7 +66,10 @@ export async function testAiKey(key: string, fetchImpl?: typeof fetch, timeoutMs
   } finally {
     clearTimeout(timer)
   }
-  if (res.ok) return 'ok'
+  if (res.ok) {
+    await usage.recordReply(MODEL_HAIKU, res, 'ping')
+    return 'ok'
+  }
   if (res.status === 401 || res.status === 403) return 'bad-key'
   if (res.status === 429) return 'limited'
   if (res.status === 529 || res.status >= 500) return 'busy'

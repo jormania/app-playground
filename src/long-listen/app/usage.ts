@@ -4,9 +4,9 @@ import { createUsageLedger, type UsageCategory } from '../../shared/apiUsage'
  * What the curator has cost on this device. The counting is shared
  * (src/shared/apiUsage.ts); the key and the categories are this app's. It isn't
  * part of the journey, so a fresh start or a restored backup doesn't touch it.
- * Shown in Settings → About.
+ * Shown in Settings, under the Claude key (src/shared/ApiSpend.tsx).
  */
-export { costOf, dollarsLabel, modelLabel, monthKey, monthName, previousMonth, requestsLabel } from '../../shared/apiUsage'
+export { costOf, modelLabel, monthKey, monthName, previousMonth } from '../../shared/apiUsage'
 
 /** The primary things the curator is asked for, each job under one of them. */
 export const CATEGORIES: UsageCategory[] = [
@@ -16,8 +16,6 @@ export const CATEGORIES: UsageCategory[] = [
   { label: 'Concerts', ops: ['concert', 'prepare'] },
   { label: 'Learning your taste', ops: ['taste', 'continuity'] },
 ]
-const ledger = createUsageLedger({ key: 'long-listen:usage', categories: CATEGORIES, other: 'Other (key tests)' })
-export const { categoryOf, recordUsage, usageSummary } = ledger
-
-/** The day requests began to be filed by what they were for. */
-export const COUNTED_BY_JOB_FROM = '26 October 2026'
+/** Counted since October; by what it was for only from 26 October 2026, so that month has some "Not sorted". */
+export const usage = createUsageLedger({ key: 'long-listen:usage', since: '2026-10-09', categories: CATEGORIES, other: 'Other (key tests)' })
+export const { categoryOf, recordUsage, usageSummary } = usage

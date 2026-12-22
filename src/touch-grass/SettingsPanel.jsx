@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import { ApiSpend } from '../shared/ApiSpend'
+import { BackupPanel } from '../shared/BackupPanel'
+import { usage } from './usage.js'
 import { useWorld } from './world.jsx'
 import Switch from './Switch.jsx'
 import { callStatus, reminderStatus, locationStatus, maskKey, looksLikeAnthropicKey } from './status.js'
@@ -94,42 +97,21 @@ function OracleKey({ currentKey, onSaveKey, onHintTap }) {
   )
 }
 
-// "Your collection": backup and restore of the Reliquary and the saved mixes.
-function Collection({ count, onExport, onImport, persisted, onPersist }) {
-  const fileRef = useRef(null)
-  const [msg, setMsg] = useState(null)
-
-  async function pick(e) {
-    const file = e.target.files && e.target.files[0]
-    e.target.value = ''
-    if (!file) return
-    const text = await file.text()
-    setMsg(onImport(text))
-  }
-
+// "Your collection": the shared backup panel, and whether the browser will keep it.
+function Collection({ backup, persisted, onPersist }) {
   return (
-    <div className="tg-set">
-      <p className="tg-set-label tg-set-label-static">Backup</p>
-      <p className="tg-set-note">
-        {count === 0 ? 'Nothing kept yet. ' : `${count} ${count === 1 ? 'find is' : 'finds are'} kept in this browser only. `}
-        Clearing site data, or a browser tidying away a site you haven’t opened in a while, would lose them.
-        A backup file keeps them safe; importing one only ever adds.
-      </p>
-      <div className="tg-btn-row">
-        <button type="button" className="tg-btn" onClick={onExport} disabled={count === 0}>Export backup</button>
-        <button type="button" className="tg-btn" onClick={() => fileRef.current && fileRef.current.click()}>Import…</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={pick} />
-      </div>
-      {msg && <p className={`tg-set-note${msg.ok ? '' : ' is-warn'}`} role="status">{msg.text}</p>}
-      {persisted === false && (
-        <>
-          <p className="tg-set-note">This browser may clear the collection if it runs short of space.</p>
-          <div className="tg-btn-row">
-            <button type="button" className="tg-btn" onClick={onPersist}>Ask the browser to keep it</button>
+    <div className="tg-set tg-panel">
+      <BackupPanel source={backup} what="your finds and saved mixes" without="your API key">
+        {persisted === false && (
+          <div>
+            <p className="tg-set-note">This browser may clear the collection if it runs short of space.</p>
+            <div className="tg-btn-row">
+              <button type="button" className="tg-btn" onClick={onPersist}>Ask the browser to keep it</button>
+            </div>
           </div>
-        </>
-      )}
-      {persisted === true && <p className="tg-set-note">This browser has agreed to keep it.</p>}
+        )}
+        {persisted === true && <p className="tg-set-note">This browser has agreed to keep it.</p>}
+      </BackupPanel>
     </div>
   )
 }
@@ -140,7 +122,7 @@ export default function SettingsPanel({
   motionOn, onToggleMotion, osReduce,
   callOn, onToggleCall, reminderOn, onToggleReminder, notifPerm, onRequestNotif,
   currentKey, onSaveKey,
-  historyCount, onExport, onImport, persisted, onPersist,
+  backup, persisted, onPersist,
   onClose,
 }) {
   const { locationEnabled, toggleLocation, locationStatus: locStat, hasCachedCoords, retryLocation } = useWorld()
@@ -227,6 +209,9 @@ export default function SettingsPanel({
 
         <Section title="Oracle">
           <OracleKey currentKey={currentKey} onSaveKey={onSaveKey} onHintTap={handleHintTap} />
+          {(currentKey || usage.usageMonths().length > 0) && (
+            <div className="tg-set tg-panel"><ApiSpend ledger={usage} hasKey={!!currentKey} /></div>
+          )}
           {diag && (
             <div className="tg-diag">
               <p>permission: {diag.permission}</p>
@@ -243,7 +228,7 @@ export default function SettingsPanel({
         </Section>
 
         <Section title="Your collection">
-          <Collection count={historyCount} onExport={onExport} onImport={onImport} persisted={persisted} onPersist={onPersist} />
+          <Collection backup={backup} persisted={persisted} onPersist={onPersist} />
         </Section>
 
         <p className="tg-back-foot-note"><a href="/touch-grass-react-guide.html" target="_blank" rel="noopener">Read the Guide ↗</a></p>

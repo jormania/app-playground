@@ -156,6 +156,18 @@ input:focus { border-color:rgba(120,100,80,0.4); }
 .modal-box h3 { font-size:16px; font-weight:500; color:var(--tc); margin-bottom:8px; }
 .modal-box p { font-size:12px; color:var(--sc); font-weight:300; line-height:1.55; margin-bottom:16px; }
 .modal-box a { color:var(--sc); }
+/* What it has cost, and Backup: the words and order of src/shared/ApiSpend.tsx and BackupPanel.tsx. */
+.pnl { text-align:left; font-size:14px; line-height:1.5; color:var(--tc); margin-top:18px; padding-top:16px; border-top:1px solid var(--btn-b); }
+.pnl.hidden, .pnl .hidden { display:none; }
+.pnl h3 { font-size:15px; font-weight:600; margin-bottom:6px; color:var(--tc); }
+.pnl p { font-size:13px; font-weight:400; color:var(--sc); line-height:1.5; margin-bottom:8px; }
+.pnl .big { font-size:18px; color:var(--tc); }
+.pnl .r { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--btn-b); }
+.pnl .r span { color:var(--sc); margin-left:6px; }
+.pnl summary { min-height:44px; line-height:44px; cursor:pointer; font-weight:500; }
+.pnl-row { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px; }
+.pnl-btn { min-height:44px; padding:0 16px; font-family:inherit; font-size:14px; font-weight:500; color:var(--tc); background:none; border:1px solid transparent; border-radius:12px; cursor:pointer; }
+.pnl-btn.main { border-color:var(--sc); }
 
 .empty { text-align:center; padding:40px 0; color:var(--sc); font-size:13px; font-weight:300; }
 ::-webkit-scrollbar { width:4px; }
@@ -174,6 +186,7 @@ input:focus { border-color:rgba(120,100,80,0.4); }
     <p>Touch Grass uses Claude to generate surreal discoveries. Your key is stored only in this browser.<br><a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com →</a></p>
     <div class="input-wrap"><input type="password" id="key-input" placeholder="sk-ant-api03-…"></div>
     <button class="btn" id="key-save">Save &amp; continue</button>
+    <div class="pnl hidden" id="spend"></div>
   </div>
 </div>
 
@@ -278,12 +291,23 @@ input:focus { border-color:rgba(120,100,80,0.4); }
       <p class="muted" id="col-total"></p>
     </div>
     <div class="col-list" id="col-list"></div>
-    <div class="link-row">
-      <button class="btn-link" id="backup-save">Save a backup</button>
-      <button class="btn-link" id="backup-load">Restore one</button>
-      <input type="file" id="backup-file" accept=".json,application/json" aria-label="Backup file" hidden>
+    <div class="pnl">
+      <h3>Backup</h3>
+      <p>Kept only on this device: your finds and walks. A backup is one file to put somewhere safe. Not in it: your API key.</p>
+      <div class="pnl-row" id="backup-do">
+        <button class="pnl-btn main" id="backup-save">Save a backup</button>
+        <button class="pnl-btn" id="backup-load">Restore a backup</button>
+      </div>
+      <div class="hidden" id="backup-ask" role="alertdialog" aria-labelledby="backup-q">
+        <p id="backup-q" style="color:var(--tc);"></p>
+        <div class="pnl-row">
+          <button class="pnl-btn main" id="backup-yes">Add</button>
+          <button class="pnl-btn" id="backup-no">Cancel</button>
+        </div>
+      </div>
+      <input type="file" id="backup-file" accept=".json,application/json" aria-label="Restore a backup" hidden>
+      <p id="backup-note" role="status"></p>
     </div>
-    <p class="muted" id="backup-note" role="status" style="text-align:center;font-size:12px;"></p>
     <button class="btn" id="col-back-btn" style="margin-top:16px;">← Back</button>
   </div>
 </div>
@@ -722,6 +746,7 @@ async function generateFinds(secs){
   try{
     var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,thinking:{type:'disabled'},messages:[{role:'user',content:prompt}]})});
     var data=await res.json();
+    if(res.ok) countSpend(data.usage);
     var raw=(data.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
     return JSON.parse(raw.replace(/```json|```/g,'').trim());
   }catch(e){
@@ -764,27 +789,70 @@ function doAgain(){loc='';depTime=null;elapsedSec=0;$('loc-input').value='';show
 function doCollection(from){
   $('col-back-btn').dataset.from=from||'welcome';
   $('col-total').textContent=collection.length+' total';
+  askBackup(null); lastBackupNote();
   var el=$('col-list');
   if(!collection.length){el.innerHTML='<div class="empty">Nothing yet. Go outside.</div>';}
   else{el.innerHTML=TIERS.map(function(tier){var items=collection.filter(function(f){return f.rarity===tier;});if(!items.length)return'';return'<div class="tier-block"><div class="tier-hdr"><div class="find-dot dot-'+tier+'"></div><span class="tier-label">'+tier+'</span><span class="tier-count">· '+items.length+'</span></div><div class="tier-items">'+items.map(findCardHTML).join('')+'</div></div>';}).join('');}
   show('s-collection');
 }
 
+/* ── what it has cost: counted from the usage Anthropic returns, at Haiku 5.5's list price
+   (src/shared/models.js; ApiSpend.test.tsx keeps the two alike). ── */
+var PRICE={input:0.1,output:0.5}, SPEND_KEY='touch-grass-backup'.replace('-backup','')+':usage';
+function monthOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function readSpend(){try{return JSON.parse(lsGet(SPEND_KEY))||{};}catch(e){return {};}}
+function countSpend(u){
+  var all=readSpend(), k=monthOf(new Date()), m=all[k]||{requests:0,dollars:0};
+  m.requests++; m.dollars+=(((u&&u.input_tokens)||0)*PRICE.input+((u&&u.output_tokens)||0)*PRICE.output)/1e6;
+  all[k]=m; lsSet(SPEND_KEY,JSON.stringify(all));
+}
+function money(d){return d<0.01?'under a cent':'about $'+d.toFixed(2);}
+function spendRow(label,m){return '<div class="r"><div>'+label+(m.requests?'<span>'+m.requests+(m.requests===1?' request':' requests')+'</span>':'')+'</div><b>'+money(m.dollars)+'</b></div>';}
+function showSpend(){
+  var all=readSpend(), now=monthOf(new Date()), months=Object.keys(all).filter(function(k){return /^\d{4}-\d{2}$/.test(k);}).sort().reverse(), m=all[now], el=$('spend');
+  el.classList.toggle('hidden',!getKey()&&!months.length);
+  var before=months.filter(function(k){return k!==now;}), sum={requests:0,dollars:months.reduce(function(n,k){return n+Number(all[k].dollars);},0)};
+  var big=m?money(m.dollars):'';
+  el.innerHTML='<h3>What it has cost</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
+    +(m?spendRow('Finds',{requests:Number(m.requests),dollars:Number(m.dollars)}):'')
+    +(before.length?'<details><summary>Earlier months</summary>'+before.map(function(k){return spendRow(new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),{requests:Number(all[k].requests),dollars:Number(all[k].dollars)});}).join('')+spendRow('All of it',sum)+'</details>':'')
+    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Haiku 5.5, at list prices. It is an estimate: the Anthropic Console has the bill, and anything earlier.</p>';
+}
+
 /* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */
-var BACKUP_KIND='touch-grass-backup';
-function saveBackup(){
-  if(!collection.length&&!sessions.length){$('backup-note').textContent='Nothing to back up yet.';return;}
-  var json=JSON.stringify({kind:BACKUP_KIND,version:1,exportedAt:new Date().toISOString(),collection:collection,sessions:sessions},null,2);
-  var url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a'),d=new Date();
-  a.href=url; a.download=BACKUP_KIND+'-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  $('backup-note').textContent='Saved to your downloads: '+collection.length+' finds, '+sessions.length+' walks.';
+var BACKUP_KIND='touch-grass-backup', waiting=null;
+function say(t){$('backup-note').textContent=t;}
+function dayName(d){return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});}
+function lastBackupNote(){var at=lsGet(BACKUP_KIND+':last'); say(at&&!isNaN(Date.parse(at))?'Last saved on '+dayName(at)+'.':'No backup saved yet.');}
+function askBackup(data){
+  waiting=data;
+  $('backup-do').classList.toggle('hidden',!!data); $('backup-ask').classList.toggle('hidden',!data);
+  if(data) $('backup-q').textContent='Add the backup'+(isNaN(Date.parse(data.exportedAt))?'':' from '+dayName(data.exportedAt))+' to what is on this device?';
+}
+async function saveBackup(){
+  if(!collection.length&&!sessions.length){say('There’s nothing to back up yet.');return;}
+  var d=new Date(), at=d.toISOString();
+  var json=JSON.stringify({kind:BACKUP_KIND,version:1,exportedAt:at,collection:collection,sessions:sessions},null,2);
+  var name=BACKUP_KIND+'-'+monthOf(d)+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+  var file=new File([json],name,{type:'application/json'}), done='Backup saved to your downloads.', shared=false;
+  // The share sheet where files can be shared (Drive is two taps away), a download everywhere else.
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Touch Grass backup'}); shared=true; done='Backup shared.';} }
+  catch(e){ if(e&&e.name==='AbortError') return; }
+  if(!shared){
+    var url=URL.createObjectURL(file),a=document.createElement('a'); a.href=url; a.download=name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},10000);
+  }
+  lsSet(BACKUP_KIND+':last',at); say(done);
 }
 // Finds are drawn as HTML (findCardHTML), so nothing from a file may carry a tag.
 function plain(v,max){return typeof v==='string'?v.replace(/[<>&"]/g,'').slice(0,max):'';}
-function loadBackup(text){
+function readBackup(text){
   var data=null; try{data=JSON.parse(text);}catch(e){}
-  if(!data||data.kind!==BACKUP_KIND||data.version!==1||!Array.isArray(data.collection)||!Array.isArray(data.sessions)){$('backup-note').textContent='That file isn’t a Touch Grass backup. Nothing was changed.';return;}
+  if(!data||data.kind!==BACKUP_KIND||data.version!==1||!Array.isArray(data.collection)||!Array.isArray(data.sessions)){say('That file isn’t a Touch Grass backup. Nothing was changed.');return;}
+  lastBackupNote(); askBackup(data);
+}
+function addBackup(){
+  var data=waiting; if(!data) return;
   var key=function(f){return f.when+'|'+plain(f.name,200);}, have=new Set(collection.map(key)), walks=new Set(sessions.map(function(x){return x.start;}));
   var finds=data.collection.filter(function(f){return f&&typeof f==='object'&&plain(f.name,200)&&TIERS.includes(f.rarity);})
     .map(function(f){return {name:plain(f.name,200),note:plain(f.note,600),rarity:f.rarity,location:plain(f.location,120),when:typeof f.when==='number'?f.when:plain(f.when,40)};})
@@ -794,13 +862,14 @@ function loadBackup(text){
   collection=collection.concat(finds).slice(0,500); saveCol();
   sessions=sessions.concat(went).sort(function(a,b){return a.start-b.start;}); saveSessions();
   updateCounts(); doCollection($('col-back-btn').dataset.from);
-  $('backup-note').textContent='Added: finds '+finds.length+', walks '+went.length+'. The rest were already here.';
+  say('Added: finds '+finds.length+', walks '+went.length+'. The rest were already here.');
 }
 
 /* ── key modal ── */
 function showKeyModal(then){
   $('key-modal').classList.remove('hidden');
   $('key-input').value=getKey();
+  showSpend();
   $('key-save').onclick=function(){var v=$('key-input').value.trim();if(v){lsSet('tg_api_key',v);$('key-modal').classList.add('hidden');if(then)then();}};
 }
 
@@ -828,7 +897,9 @@ $('results-col-btn').addEventListener('click',function(){doCollection('results')
 $('col-back-btn').addEventListener('click',function(){var f=$('col-back-btn').dataset.from;show(f==='results'?'s-results':'s-welcome');});
 $('backup-save').addEventListener('click',saveBackup);
 $('backup-load').addEventListener('click',function(){$('backup-file').click();});
-$('backup-file').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(f)f.text().then(loadBackup);});
+$('backup-file').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(f)f.text().then(readBackup,function(){say('That file couldn’t be read. Nothing was changed.');});});
+$('backup-yes').addEventListener('click',addBackup);
+$('backup-no').addEventListener('click',function(){askBackup(null);});
 $('stats-back-btn').addEventListener('click',function(){show('s-welcome');});
 $('streak-back-btn').addEventListener('click',function(){show('s-welcome');});
 

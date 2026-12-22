@@ -3,9 +3,10 @@ import { Modal, Field, Button, SegmentedControl } from '../../ds'
 import { DIFFICULTIES, DIFFICULTY_LABELS } from '../lib/difficulty'
 import { useTheme } from '../lib/themeContext'
 import { testKey } from '../lib/generate'
-import { usageMonths } from '../lib/usage'
-import { BackupSection } from './BackupSection'
-import { Spend } from './Spend'
+import { usage } from '../lib/usage'
+import { lawBackup } from '../lib/backup'
+import { ApiSpend } from '../../shared/ApiSpend'
+import { BackupPanel } from '../../shared/BackupPanel'
 import styles from './SettingsModal.module.css'
 
 const THEMES = [
@@ -19,6 +20,8 @@ const TIER_HINTS = {
   complex: 'Every wrong answer comes from the same family of laws.',
   extreme: 'The nearest cousins of the right law, and the ones you tend to confuse.',
 }
+
+const backupSource = lawBackup.source()
 
 // The Anthropic key lets today's scenario be written fresh. It stays on this
 // device; nothing is sent anywhere but Anthropic.
@@ -77,13 +80,12 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty, apiKey,
           </p>
         )}
       </section>
-      {(apiKey || usageMonths().length > 0) && (
-        <section className={styles.section}>
-          <h3 className={styles.heading}>What it has cost</h3>
-          <Spend />
-        </section>
+      {(apiKey || usage.usageMonths().length > 0) && (
+        <section className={styles.section}><ApiSpend ledger={usage} hasKey={!!apiKey} /></section>
       )}
-      <BackupSection />
+      <section className={styles.section}>
+        <BackupPanel source={backupSource} what="your season, record and streak" without="your API key" />
+      </section>
     </Modal>
   )
 }

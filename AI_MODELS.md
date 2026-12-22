@@ -119,6 +119,9 @@ Behind a proxy (e.g. a Claude Code cloud session) Node's fetch needs
 
 ## Adding a new app that calls Claude
 
+Give it a ledger and show `<ApiSpend>` under the API key (`src/shared/CLAUDE.md`), so what it costs is where
+every other app says it.
+
 Import the model from `src/shared/anthropic` (or `models.js` from `api/`), use
 `noThinking(model)` if the reply should be short and thought-free, read replies
 with `extractAnthropicText`, then add a case to the live test (named `<App> — <request>`), the file to the

@@ -22,8 +22,10 @@ import {
 } from '../lib/gameState'
 import { snapshot } from '../lib/undo'
 import { SelectField } from '../../ds/components/SelectField'
-import { useBackup } from '../../shared/useBackup'
+import { ApiSpend } from '../../shared/ApiSpend'
+import { BackupPanel } from '../../shared/BackupPanel'
 import { lexi5Backup } from '../lib/backup'
+import { usage } from '../lib/usage'
 import styles from './Settings.module.css'
 import { extractAnthropicText, requestAnthropic, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
 import { curationRequest } from '../lib/curate'
@@ -34,8 +36,9 @@ const CURATE_TIMEOUT_MS = 30000
 // to steer the model away from obvious repeats at a fraction of the token cost.
 const MAX_EXCLUSION_SAMPLE = 150
 
+const backupSource = lexi5Backup.source()
+
 export function Settings({ open, onClose, config, updateConfig, onDictionaryChange, resetStats, gameState, onToast, onUndo, initialShowCurate = false }) {
-  const backup = useBackup(lexi5Backup)
   const [showCurate, setShowCurate] = useState(initialShowCurate)
   const [apiKey, setApiKey] = useState('')
   const [curating, setCurating] = useState(false)
@@ -129,6 +132,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
         throw new Error(`Status ${res.status}: ${errText}`)
       }
       const data = await res.json()
+      usage.recordUsage(model, data?.usage, new Date(), 'curate')
       // By block type, not position — a Sonnet reply may open with a thinking block.
       const text = extractAnthropicText(data)
       const match = text.match(/\[([\s\S]*?)\]/)
@@ -383,32 +387,18 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
                 </Button>
               )}
             </div>
+            <div className={styles.panelBox}><ApiSpend ledger={usage} hasKey={!!apiKey} /></div>
           </div>
         )}
 
-        <div className={styles.backup}>
-          <Button variant="ghost" onClick={backup.save}>Save a Backup</Button>
-          <Button variant="ghost" onClick={backup.choose}>Restore One</Button>
-          <input {...backup.input} />
+        <div className={styles.panelBox}>
+          <BackupPanel source={backupSource} what="your statistics, streaks and custom word list" />
         </div>
-        <p className={styles.curateDesc} role="status">
-          {backup.note ?? 'Statistics and your custom list are kept only on this device; a backup is one small file.'}
-        </p>
 
         <Button variant="ghost" onClick={() => setShowResetConfirm(true)} className={styles.dangerButton}>
           Reset Statistics
         </Button>
       </div>
-
-      <ConfirmModal
-        isOpen={!!backup.pendingFrom}
-        onCancel={backup.cancel}
-        title="Restore Backup"
-        message={`Replace the statistics, custom list and settings on this device with the backup from ${backup.pendingFrom}?`}
-        confirmText="Replace"
-        variant="danger"
-        onConfirm={backup.confirm}
-      />
 
       <ConfirmModal
         isOpen={showResetConfirm}

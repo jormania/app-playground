@@ -83,15 +83,18 @@ first app's tests prove the move was behaviour-preserving.
   and on a file that calls Claude but is missing from the live API check
   (`npm run test:live`, needs `ANTHROPIC_API_KEY`). Upgrading a model:
   [`AI_MODELS.md`](../../AI_MODELS.md).
-- [`apiUsage.ts`](apiUsage.ts) — `createUsageLedger({key, categories, other})`: what an app's
-  Claude calls have cost on this device, by month, model and job, at the list prices in
-  `models.js`. Promoted from The Long Listen, whose `app/usage.ts` keeps its key and categories.
-  Record every response that came back, kept or not: it was paid for.
-- [`backup.ts`](backup.ts) and [`useBackup.ts`](useBackup.ts) — a backup file for an app whose data is only in
-  localStorage: `createBackup({app, title, includes, check})`, where `includes` is an allowlist that keeps keys and
-  tokens out of the file and safe on a restore, and the hook behind the buttons. Law of the Day, Lexi5, Yoru and
-  Daily Stoic. **Touch Grass, Mat Days, InFlow, KeyPath and The Long Listen keep their own**: theirs merge, or live in
-  IndexedDB. Tempo's is a link.
+- [`apiUsage.ts`](apiUsage.ts) and [`ApiSpend.tsx`](ApiSpend.tsx) — what an app's Claude calls have cost on
+  this device. Each app has one ledger (`lib/usage`: `createUsageLedger({key, since, categories})`), records every
+  response that came back, kept or not (it was paid for), and shows `<ApiSpend>` **right under its API key**.
+  `ApiSpend.test.tsx` fails on an app that calls Claude without it. The three static Touch Grass pages carry a copy.
+- [`backup.ts`](backup.ts) and [`BackupPanel.tsx`](BackupPanel.tsx) — Backup, for an app whose data is only on the
+  device. **Every such app shows this panel**, so the title, the words, the order and the one question before
+  anything changes are the same everywhere; an app passes what is kept (`what`), what never goes in (`without`)
+  and a `BackupSource`. For localStorage, `createBackup({app, title, includes, check}).source()` is one: `includes`
+  is an allowlist that keeps keys and tokens out of the file and safe on a restore. Touch Grass, Mat Days, InFlow,
+  KeyPath and The Long Listen build their own source: theirs merge, or live in IndexedDB.
+- [`panelText.ts`](panelText.ts) — the words of both panels, in English and (for KeyPath) Romanian. Change a word
+  here, not in an app. `panels.module.css` takes the app's ink, font and `--color-accent`, or `--panel-accent`.
 - [`axisLockSlider.js`](axisLockSlider.js) — a touch-safe drag handler for range
   sliders inside a vertically scrolling list, where `touch-action: pan-y` on a native
   `<input type="range">` isn't reliably honoured.

@@ -197,8 +197,8 @@ batches: `Journey.scheduleTasteReading` waits three quiet minutes after the
 last save, and anything left when the page closed is read once on the next open
 (also at a week's start, or at once from the Notebook). Every response's
 `usage` is tallied per month and model on the device (`app/usage.ts`, counting shared in `src/shared/apiUsage.ts`,
-localStorage, list prices in `src/shared/models.js`) and shown in Settings →
-About as an estimate; the Console has the bill.
+localStorage, list prices in `src/shared/models.js`) and shown in Settings,
+under the Claude key (the shared `ApiSpend`, since 2026-12-22), as an estimate; the Console has the bill.
 
 Model: `MODEL_SONNET` (or `MODEL_HAIKU`, above) from `src/shared/models.js`, adaptive thinking and
 `output_config.format` json_schema, sent with `requestAnthropic` from

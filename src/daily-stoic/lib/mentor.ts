@@ -18,6 +18,7 @@ export interface MentorPrompt {
 }
 
 import { extractAnthropicText, MODEL_SONNET, noThinking } from '../../shared/anthropic';
+import { usage } from './usage';
 
 const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages';
 // A real Socratic driver needs range and judgement, so this defaults higher than
@@ -376,7 +377,9 @@ export async function requestMentor(
   });
   if (!res.ok) throw new Error(friendlyMentorError(res.status));
   // By block type, not position: a reply may open with a thinking block.
-  const text = extractAnthropicText(await res.json());
+  const reply = await res.json();
+  usage.recordUsage(MENTOR_MODEL, reply?.usage, new Date(), 'mentor');
+  const text = extractAnthropicText(reply);
   if (!text || !text.trim()) throw new Error('The mentor had nothing to say just now.');
   return text.trim();
 }
@@ -407,4 +410,5 @@ export async function verifyAnthropicKey(
     }),
   });
   if (!res.ok) throw new Error(friendlyMentorError(res.status));
+  await usage.recordReply(MENTOR_MODEL, res, 'ping');
 }

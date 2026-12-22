@@ -16,6 +16,8 @@ import { PRESETS, type Preset, type PresetId } from '../lib/theme'
 import { Callout, PageHead, Part } from '../components/Page'
 import { normalizeNotionId, runConnectionTest, type ConnectionTest } from '../lib/notion'
 import { verifyAnthropicKey } from '../lib/companion'
+import { usage } from '../lib/usage'
+import { ApiSpend } from '../../shared/ApiSpend'
 import { capabilities, enableReminders, notificationPermission, unregisterPeriodicSync, parseDailyTime, parseWeeklySlot, REMINDERS_DB } from '../lib/reminders'
 import { gatherDiagnostics, type NotifyDiagnostics } from '../../shared/notify/diagnostics'
 import { useDiagnosticsReveal } from '../../shared/notify/useDiagnosticsReveal'
@@ -524,6 +526,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
               Key works — the companion is ready.
             </Callout>
         )}
+        <ApiSpend ledger={usage} hasKey={!!form.anthropicKey.trim()} />
         <SupportingNote note="aiCompanion" />
       </div></Part>
 

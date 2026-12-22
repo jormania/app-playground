@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ApiSpend } from '../../shared/ApiSpend'
+import { usage } from '../lib/usage'
 import type { FocusEvent, KeyboardEvent } from 'react'
 import { Button, Field, SegmentedControl, SettingsToggle, ConfirmModal } from '../../ds'
 import { SilvaStore, resetDemoThings } from '../lib/store'
@@ -176,6 +178,7 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
           {...commitOnBlur(config.anthropicKey, (v) => onChange({ anthropicKey: v }))}
           hint="Without this, Tension is simply never offered."
         />
+        <ApiSpend ledger={usage} hasKey={!!config.anthropicKey} />
         {/* A separate opt-in from merely having the key set — sending a
          *  photograph to a third party is a different privacy trade than
          *  sending text for Tension, and gets its own explicit consent

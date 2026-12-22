@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download, Plus, Trash2, Upload, FileSpreadsheet, ShieldCheck, Eye } from 'lucide-react'
+import { Download, Plus, Trash2, FileSpreadsheet, ShieldCheck, Eye } from 'lucide-react'
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../../ds'
 import { hrefOf, navigate } from '../app/router'
 import { useMatDays } from '../app/state'
@@ -11,10 +11,12 @@ import { downloadText, stamp } from '../lib/download'
 import { fold } from '../lib/filter'
 import { CSV_COLUMNS, exportCsv, exportJson } from '../lib/importExport'
 import { toCsv } from '../lib/csv'
-import { daysBetween } from '../lib/recommend'
 import { localDate } from '../lib/practice'
 import { androidIntentUrl, canonicalUrl, isPackageName, parseVideoId } from '../lib/youtube'
 import { isBackup } from '../store/repo'
+import type { Backup } from '../domain/types'
+import type { BackupSource } from '../../shared/backup'
+import { BackupPanel } from '../../shared/BackupPanel'
 import { ImportPanel } from './ImportPanel'
 import { ChannelSync } from './ChannelSync'
 import { RELEASE } from '../app/release'
@@ -76,28 +78,33 @@ export function Settings() {
   const state = useMatDays()
   const { sessions, preferences, savePreferences, deleteSessions, restore, resetAll, toast, userData, setUserData, persisted, requestPersistence, history } = state
   const hidden = sessions.filter((x) => userData[x.id]?.excluded)
-  const backupAge = preferences.lastBackupAt ? daysBetween(preferences.lastBackupAt.slice(0, 10), localDate()) : null
   // The same rule as Today's reminder, so the two never disagree.
   const backupDue = backupNudge(history, { lastBackupAt: preferences.lastBackupAt }, localDate()) != null
-  const saveBackup = useSaveBackup()
+  const saveBackup = useSaveBackup({ quiet: true })
   const [q, setQ] = useState('')
-  const [confirm, setConfirm] = useState<null | 'demo' | 'reset' | { kind: 'delete'; id: string; title: string } | { kind: 'restore'; file: File }>(null)
+  const [confirm, setConfirm] = useState<null | 'demo' | 'reset' | { kind: 'delete'; id: string; title: string }>(null)
   const demos = sessions.filter((x) => x.isDemo)
   const list = useMemo(() => {
     const t = fold(q.trim())
     return [...sessions].filter((x) => !t || fold(x.title).includes(t)).sort((a, b) => a.title.localeCompare(b.title))
   }, [sessions, q])
 
-  const doRestore = async (file: File) => {
-    try {
-      const data: unknown = JSON.parse(await file.text())
-      if (!isBackup(data)) { toast('That file is not a Mat Days backup.', 'danger'); return }
+  const backup: BackupSource<Backup> = {
+    save: saveBackup,
+    last: () => preferences.lastBackupAt,
+    read: (text) => {
+      const refused = { ok: false as const, error: 'That file isn’t a Mat Days backup.' }
+      try {
+        const data: unknown = JSON.parse(text)
+        return isBackup(data) ? { ok: true, value: data, from: data.exportedAt ?? null } : refused
+      } catch {
+        return refused
+      }
+    },
+    restore: async (data) => {
       await restore(data)
-      toast('Backup restored', 'success')
-    } catch (e) {
-      console.error(e)
-      toast('The backup could not be read. Nothing was changed.', 'danger')
-    }
+      return { ok: true }
+    },
   }
 
   return (
@@ -256,27 +263,15 @@ export function Settings() {
 
       <section className={s.panel}>
         <h2>Backup</h2>
-        <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
-          Everything lives on this device only. On Android, Save a backup opens the share sheet so you can keep it in Drive. A backup holds your library, favourites, ratings, practice history, collections, series progress and preferences.
-          {' '}{preferences.lastBackupAt ? `Last saved ${backupAge === 0 ? 'today' : `${backupAge} days ago`}.` : 'No backup saved yet.'}
-        </p>
-        {backupDue && <p className={s.demoNote} style={{ marginBottom: 'var(--space-md)' }}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
-        <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
-          <ShieldCheck size={14} style={{ verticalAlign: '-2px' }} />{' '}
-          {persisted === true ? 'This browser has agreed to keep Mat Days’s data even when space runs low.'
-            : persisted === false ? <>The browser may clear Mat Days’s data if the device runs short of space. <button type="button" className={s.textLink} onClick={async () => toast((await requestPersistence()) ? 'Done: your data is protected' : 'The browser said no. Installing Mat Days to the home screen usually changes that.')}>Ask the browser to keep it</button></>
-            : 'Storage protection is unknown in this browser.'}
-        </p>
-        <div className={s.row}>
-          <Button variant="outline" onClick={() => void saveBackup()}>
-            <Download size={16} /> Save a backup
-          </Button>
-          <label className={s.fileButton}>
-            <Button variant="ghost" tabIndex={-1}><Upload size={16} /> Restore from backup</Button>
-            <input type="file" accept=".json,application/json" aria-label="Restore from a Mat Days backup file"
-              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setConfirm({ kind: 'restore', file: f }) }} />
-          </label>
-        </div>
+        <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences">
+          {backupDue && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
+          <p className={s.muted}>
+            <ShieldCheck size={14} style={{ verticalAlign: '-2px' }} />{' '}
+            {persisted === true ? 'This browser has agreed to keep Mat Days’s data even when space runs low.'
+              : persisted === false ? <>The browser may clear Mat Days’s data if the device runs short of space. <button type="button" className={s.textLink} onClick={async () => toast((await requestPersistence()) ? 'Done: your data is protected' : 'The browser said no. Installing Mat Days to the home screen usually changes that.')}>Ask the browser to keep it</button></>
+              : 'Storage protection is unknown in this browser.'}
+          </p>
+        </BackupPanel>
       </section>
 
       <section className={s.panel}>
@@ -305,10 +300,6 @@ export function Settings() {
         message={confirm && typeof confirm === 'object' && confirm.kind === 'delete' ? `“${confirm.title}” leaves your library. Your history for it is kept.` : ''}
         confirmText="Delete" variant="danger" onCancel={() => setConfirm(null)}
         onConfirm={async () => { if (confirm && typeof confirm === 'object' && confirm.kind === 'delete') await deleteSessions([confirm.id]); setConfirm(null) }} />
-      <ConfirmModal isOpen={!!confirm && typeof confirm === 'object' && confirm.kind === 'restore'} title="Restore this backup?"
-        message="Everything currently on this device is replaced by the backup's contents." confirmText="Restore" variant="danger"
-        onCancel={() => setConfirm(null)}
-        onConfirm={async () => { if (confirm && typeof confirm === 'object' && confirm.kind === 'restore') await doRestore(confirm.file); setConfirm(null) }} />
     </div>
   )
 }

@@ -6,13 +6,12 @@ export interface Backup {
   data: Record<string, unknown>
 }
 
-/** Everything KeyPath keeps on this phone, as one JSON document. */
+/** Everything KeyPath keeps on this phone, as one JSON document. Whoever saves it says so with markBackedUp. */
 export async function exportBackup(store: KeyValueStore, now = new Date()): Promise<Backup> {
   const data: Record<string, unknown> = {}
   for (const key of await store.keys()) {
     if (key.startsWith(PREFIX) && key !== K.meta) data[key] = await store.get(key)
   }
-  await markBackedUp(store, now)
   return { keypathBackup: 1, exportedAt: now.toISOString(), data }
 }
 
@@ -48,13 +47,8 @@ function damaged(data: Record<string, unknown>): boolean {
   return Object.entries(data).some(([k, v]) => SHAPES.some(([key, ok]) => key.test(k) && !ok(v)))
 }
 
-/**
- * Restore replaces what's on the phone with the backup's contents. The
- * backup goes in first and what it doesn't hold is cleared after, so a write
- * that fails part way (the phone's storage full) never leaves the phone
- * empty: what was there is put back, and the restore reports it failed.
- */
-export async function restoreBackup(store: KeyValueStore, text: string): Promise<number> {
+/** Read and check a backup file: what a restore needs, or a BackupError saying why not. */
+export function readBackupFile(text: string): Backup {
   let parsed: Backup
   try {
     parsed = JSON.parse(text)
@@ -64,8 +58,20 @@ export async function restoreBackup(store: KeyValueStore, text: string): Promise
   // A later format this version can't read: say so, rather than "not a backup".
   if (typeof parsed?.keypathBackup === 'number' && parsed.keypathBackup > 1) throw new BackupError('newer')
   if (parsed?.keypathBackup !== 1 || typeof parsed.data !== 'object' || parsed.data === null || Array.isArray(parsed.data)) throw new BackupError('not-keypath')
-  const entries = Object.entries(parsed.data).filter(([k]) => k.startsWith(PREFIX) && k !== K.meta)
-  if (damaged(Object.fromEntries(entries))) throw new BackupError('damaged')
+  if (damaged(Object.fromEntries(ownEntries(parsed)))) throw new BackupError('damaged')
+  return parsed
+}
+
+const ownEntries = (b: Backup) => Object.entries(b.data).filter(([k]) => k.startsWith(PREFIX) && k !== K.meta)
+
+/**
+ * Restore replaces what's on the phone with the backup's contents. The
+ * backup goes in first and what it doesn't hold is cleared after, so a write
+ * that fails part way (the phone's storage full) never leaves the phone
+ * empty: what was there is put back, and the restore reports it failed.
+ */
+export async function restoreBackup(store: KeyValueStore, text: string): Promise<number> {
+  const entries = ownEntries(readBackupFile(text))
   const before = new Map<string, unknown>()
   for (const key of await store.keys()) if (key.startsWith(PREFIX) && key !== K.meta) before.set(key, await store.get(key))
   try {

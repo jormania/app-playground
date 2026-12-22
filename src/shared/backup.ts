@@ -1,4 +1,5 @@
 import { shareFile } from './share'
+import { readJson, writeJson } from './storage'
 
 /**
  * A backup for an app that keeps its data in localStorage and nowhere else: one
@@ -11,8 +12,9 @@ import { shareFile } from './share'
  * phone's own notification switch) is never written to the file, and is left alone
  * when a backup is put back.
  *
- * Law of the Day, Lexi5, Yoru and Daily Stoic use it. Touch Grass, Mat Days, InFlow,
- * KeyPath and The Long Listen have their own: theirs merge, or live in IndexedDB.
+ * `source()` hands it to BackupPanel.tsx, which every app with a backup shows. Touch
+ * Grass, Mat Days, InFlow, KeyPath and The Long Listen build their own files (theirs
+ * merge, or live in IndexedDB) and give the panel a `BackupSource` of their own.
  */
 export interface BackupOptions {
   /** Names the file, and is checked on the way back: "law-of-the-day". */
@@ -34,6 +36,45 @@ export interface BackupFile {
 export type ParsedBackup = { ok: true; file: BackupFile } | { ok: false; error: string }
 export type SaveResult = 'shared' | 'downloaded' | 'cancelled' | 'empty'
 
+export type ReadBackup<T> =
+  /** `from`: when it was saved (ISO). `detail`: a sentence more for the question, such as what else will happen. */
+  | { ok: true; value: T; from: string | null; detail?: string }
+  | { ok: false; error: string }
+export type RestoredBackup = { ok: true; message?: string } | { ok: false; error: string }
+
+/** What BackupPanel asks of an app. */
+export interface BackupSource<T = unknown> {
+  save: () => Promise<SaveResult>
+  /** Check a chosen file before the question is asked, so one that would be refused never gets that far. */
+  read: (text: string) => ReadBackup<T> | Promise<ReadBackup<T>>
+  restore: (value: T) => RestoredBackup | Promise<RestoredBackup>
+  /** When one was last saved on this device (ISO); null or undefined for never. */
+  last: () => string | null | undefined | Promise<string | null | undefined>
+  /** Restoring adds to what is here instead of replacing it. */
+  adds?: boolean
+}
+
+/** Share a file where the phone can, download it where it can't. */
+export async function saveFile(name: string, json: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const r = await shareFile(new File([json], name, { type: 'application/json' }), title)
+  if (r.shared) return 'shared'
+  if (r.cancelled) return 'cancelled'
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return 'downloaded'
+}
+
+/** Today where the person is, for a file name. */
+export function dayStamp(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const parsed = (raw: string): unknown => {
   try {
     return JSON.parse(raw)
@@ -43,6 +84,9 @@ const parsed = (raw: string): unknown => {
 }
 
 export function createBackup({ app, title, includes, check }: BackupOptions) {
+  /** Outside every app's own prefix, so it never travels in a backup. */
+  const lastKey = `backup:last:${app}`
+
   function collect(): Record<string, string> {
     const data: Record<string, string> = {}
     for (let i = 0; i < localStorage.length; i++) {
@@ -91,25 +135,32 @@ export function createBackup({ app, title, includes, check }: BackupOptions) {
   async function save(): Promise<SaveResult> {
     const file = build()
     if (Object.keys(file.data).length === 0) return 'empty'
-    const now = new Date()
-    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    const name = `${app}-backup-${day}.json`
-    const json = JSON.stringify(file, null, 2)
-    const r = await shareFile(new File([json], name, { type: 'application/json' }), `${title} backup`)
-    if (r.shared) return 'shared'
-    if (r.cancelled) return 'cancelled'
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-    return 'downloaded'
+    const r = await saveFile(`${app}-backup-${dayStamp()}.json`, JSON.stringify(file, null, 2), `${title} backup`)
+    if (r !== 'cancelled') writeJson(lastKey, file.exportedAt)
+    return r
   }
 
-  return { build, parse, restore, save }
+  /**
+   * For BackupPanel. After a restore the page reloads: every screen reads its state
+   * from localStorage as it opens, so that picks it all up at once.
+   */
+  function source(reload: () => void = () => window.location.reload()): BackupSource<BackupFile> {
+    return {
+      save,
+      read: (text) => {
+        const r = parse(text)
+        return r.ok ? { ok: true, value: r.file, from: r.file.exportedAt } : r
+      },
+      restore: (file) => {
+        if (!restore(file)) return { ok: false, error: 'That backup didn’t fit on this device, so nothing was changed.' }
+        reload()
+        return { ok: true }
+      },
+      last: () => readJson<string | null>(lastKey, null),
+    }
+  }
+
+  return { build, parse, restore, save, source }
 }
 
 export type Backup = ReturnType<typeof createBackup>

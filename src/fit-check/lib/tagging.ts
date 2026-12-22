@@ -17,6 +17,7 @@
  */
 import { resizePhoto } from '../../shared/photo.ts'
 import { MODEL_HAIKU, noThinking, requestAnthropic } from '../../shared/anthropic.ts'
+import { usage } from './usage'
 import {
   CATEGORIES, COLOURS, STYLES, WARMTHS,
   coerceMany, coerceOne, vocabularyForPrompt,
@@ -210,6 +211,7 @@ export async function suggestTags(apiKey: string, photo: Blob): Promise<Suggeste
   }
 
   const payload = await res.json()
+  usage.recordUsage(MODEL, payload?.usage, new Date(), 'tag')
   const text = (payload?.content || [])
     .filter((b: { type?: string }) => b?.type === 'text')
     .map((b: { text?: string }) => b.text || '')

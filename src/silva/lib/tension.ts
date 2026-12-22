@@ -14,6 +14,7 @@
  */
 
 import { requestAnthropic, extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
+import { usage } from './usage'
 import type { Thing } from './notion'
 
 const PROXY_ENDPOINT = '/api/anthropic-proxy/v1/messages'
@@ -44,6 +45,7 @@ export async function confirmTension(apiKey: string, a: Thing, b: Thing): Promis
     )
     if (!res.ok) return false
     const payload = await res.json().catch(() => null)
+    usage.recordUsage(MODEL_HAIKU, payload?.usage, new Date(), 'tension')
     const text = extractAnthropicText(payload).trim().toLowerCase()
     return text.startsWith('yes')
   } catch {

@@ -660,6 +660,8 @@ button { -webkit-tap-highlight-color: transparent; }
   color: var(--tg-ink);
 }
 .tg-set-label-static { margin-bottom: 2px; }
+/* The shared spend and backup panels (src/shared), in the card's ink and serif. */
+.tg-panel { --panel-accent: var(--tg-gold-ink); font-family: var(--tg-serif); color: var(--tg-ink); }
 .tg-set-note {
   font-family: var(--tg-serif);
   font-size: 0.84rem;
