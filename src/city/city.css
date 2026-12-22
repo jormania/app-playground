@@ -108,7 +108,14 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .ct-menu__head { padding: 8px 12px 0; font-size: 0.8125rem; color: var(--color-faint); }
 
 /* ── What stays while you scroll: the bar, and the week under it ───────── */
-.ct-stick { position: sticky; top: 0; z-index: 20; margin: 0 -16px; padding: 0 16px; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+.ct-stick { position: sticky; top: 0; z-index: 20; margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid var(--color-border); }
+/* Glass, as Mat Days' top bar has it: the list shows through, softened. On a layer of its own, because a
+   backdrop-filter on the bar itself would shrink the "Show as" menu's full-screen scrim to the bar. */
+.ct-stick::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+@media (prefers-reduced-transparency: reduce) { .ct-stick::before { background: var(--color-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .ct-bar { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .ct-tabs { flex: 1; display: flex; gap: 2px; min-width: 0; margin-left: -2px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
 .ct-tabs::-webkit-scrollbar { display: none; }
