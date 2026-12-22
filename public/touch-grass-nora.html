@@ -340,7 +340,7 @@ input:focus { border-color:rgba(200,40,120,0.5); }
 
 /* ── constants ── */
 const DEF_LAT = 44.4268, DEF_LON = 26.1025;
-const MODEL   = 'claude-haiku-5-5'; // Haiku since 2026-12-22, as in the React Touch Grass; thinking kept off below, or it would eat max_tokens
+const MODEL   = 'claude-sonnet-5-5'; // thinking kept off below, as on 4.6: omitted, 5.5 would think and eat max_tokens
 const TIERS   = ['legendary','rare','uncommon','common'];
 
 const SKY = {
@@ -741,7 +741,7 @@ async function generateFinds(secs){
     +'Weave in the location, time, and weather. Make each find specific and vivid. '
     +'CRITICAL: every item must be genuinely distinct — vary between contemporary/traditional, kawaii/serious, urban/nature. No two finds may share a theme, type, or cultural register.';
   try{
-    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,thinking:{type:'disabled'},messages:[{role:'user',content:prompt}]})});
+    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,thinking:{type:'between_tools'},messages:[{role:'user',content:prompt}]})});
     var data=await res.json();
     if(res.ok) countSpend(data.usage);
     var raw=(data.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
@@ -793,9 +793,9 @@ function doCollection(from){
   show('s-collection');
 }
 
-/* ── what it has cost: counted from the usage Anthropic returns, at Haiku 5.5's list price
+/* ── what it has cost: counted from the usage Anthropic returns, at Sonnet 5.5's list price
    (src/shared/models.js; ApiSpend.test.tsx keeps the two alike). ── */
-var PRICE={input:0.1,output:0.5}, SPEND_KEY='touch-grass-nora-backup'.replace('-backup','')+':usage';
+var PRICE={input:2,output:10}, SPEND_KEY='touch-grass-nora-backup'.replace('-backup','')+':usage';
 function monthOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function readSpend(){try{return JSON.parse(lsGet(SPEND_KEY))||{};}catch(e){return {};}}
 function countSpend(u){
@@ -813,7 +813,7 @@ function showSpend(){
   el.innerHTML='<h3>What it has cost</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
     +(m?spendRow('Finds',{requests:Number(m.requests),dollars:Number(m.dollars)}):'')
     +(before.length?'<details><summary>Earlier months</summary>'+before.map(function(k){return spendRow(new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),{requests:Number(all[k].requests),dollars:Number(all[k].dollars)});}).join('')+spendRow('All of it',sum)+'</details>':'')
-    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Haiku 5.5, at list prices. It is an estimate: the Anthropic Console has the bill, and anything earlier.</p>';
+    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Sonnet 5.5, at list prices. It is an estimate: the Anthropic Console has the bill, and anything earlier.</p>';
 }
 
 /* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */

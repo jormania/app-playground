@@ -14,7 +14,7 @@ const good = {
   scenarioText: 'A junior analyst rewrites the director’s keynote overnight and tells the whole floor it was mostly her work.',
   explanationText: 'Making a superior look small invites resentment; the law warns against it. Let those above you feel clever.',
 }
-const usage = { input_tokens: 1000, output_tokens: 1000 } // $0.0006 on Haiku at list prices
+const usage = { input_tokens: 1000, output_tokens: 1000 } // $0.012 on Sonnet at list prices
 const reply = (value, stop_reason = 'end_turn') =>
   new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(value) }], stop_reason, usage }), { status: 200 })
 
@@ -26,7 +26,7 @@ describe('what the scenarios have cost', () => {
     const fetchImpl = vi.fn().mockResolvedValueOnce(reply({ ...good, explanationText: 'Short.' })).mockResolvedValueOnce(reply(good))
     expect(await generateFresh('sk-ant-x', law, laws, { fetchImpl })).toBeTruthy()
     const month = usageSummary()
-    expect(month.byCategory).toEqual([{ label: 'Daily scenarios', requests: 2, dollars: expect.closeTo(0.0012, 6) }])
+    expect(month.byCategory).toEqual([{ label: 'Daily scenarios', requests: 2, dollars: expect.closeTo(0.024, 6) }])
   })
 
   it('counts a refusal, but not a request Anthropic turned away', async () => {

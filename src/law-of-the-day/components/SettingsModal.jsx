@@ -52,8 +52,8 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty, apiKey,
         <h3 className={styles.heading}>Fresh scenarios</h3>
         <p className={styles.body}>
           With your own Anthropic API key, each day&rsquo;s scenario is newly written by Claude
-          (Haiku) when you open the app — a few seconds, a fraction of a cent, and only on days
-          you play. Without one, the scenarios built into the app are used.
+          (Sonnet) when you open the app — a few seconds, about a cent, and only on days you
+          play. Without one, the scenarios built into the app are used.
         </p>
         <Field
           label="Anthropic API key"

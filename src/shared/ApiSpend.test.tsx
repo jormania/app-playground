@@ -40,10 +40,10 @@ describe('ApiSpend', () => {
 
 describe('the static Touch Grass pages', () => {
   // They can't import models.js, so they carry the price; this keeps the two alike.
-  it.each(['touch-grass', 'touch-grass-vio', 'touch-grass-nora'])('%s prices Haiku as models.js does', (page) => {
+  it.each(['touch-grass', 'touch-grass-vio', 'touch-grass-nora'])('%s prices its Sonnet calls as models.js does', (page) => {
     const html = readFileSync(`public/${page}.html`, 'utf8')
-    expect(html).toContain(MODEL_HAIKU)
-    const p = PRICES[MODEL_HAIKU]
+    expect(html).toContain(MODEL_SONNET)
+    const p = PRICES[MODEL_SONNET]
     expect(html).toContain(`PRICE={input:${p.input},output:${p.output}}`)
   })
 })
