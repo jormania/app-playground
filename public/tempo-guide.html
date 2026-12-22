@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Tempo — Guide</title>
 <meta name="description" content="What Tempo is, how it works, and the five practices it comes with — movement rounds, focus cycles, sit–walk meditation, 4-7-8, and box breathing." />
-<meta name="theme-color" content="#F4F6F3" />
+<meta name="theme-color" content="#E6F1F4" />
 <script>
   // Follow the app's theme (shared localStorage key), set before paint to avoid a flash.
   try {
@@ -18,25 +18,27 @@
 <link rel="icon" type="image/svg+xml" href="/tempo-logo.svg" />
 <style>
   :root {
-    --bg: #f4f6f3;
-    --bg2: #eceff4;
+    --bg: #f7fafb;
+    --bg2: #edf4f6;
+    --top: #e6f1f4;
     --surface: #ffffff;
-    --border: #e3e6ea;
-    --ink: #1b1f24;
-    --muted: #5a636e;
-    --accent: #2f9187;
-    --accent-ink: #256b6f;
-    --maxw: 46rem;
+    --border: #d5e3e7;
+    --ink: #1b3138;
+    --muted: #4e666e;
+    --accent: #23687a;
+    --line: #6fa3b1;
+    --maxw: 40rem;
   }
   html[data-theme='dark'] {
-    --bg: #12151a;
-    --bg2: #171b22;
-    --surface: #1b1f25;
-    --border: #2b313a;
-    --ink: #e7eaee;
-    --muted: #aab2bd;
-    --accent: #57b0a6;
-    --accent-ink: #7cc6bd;
+    --bg: #10191c;
+    --bg2: #1d2b30;
+    --top: #15242a;
+    --surface: #172226;
+    --border: #2f444b;
+    --ink: #e2edf0;
+    --muted: #a2b6bc;
+    --accent: #8ec8d6;
+    --line: #5d919f;
   }
   * { box-sizing: border-box; }
   body {
@@ -44,31 +46,32 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
     color: var(--ink);
-    background: linear-gradient(165deg, var(--bg), var(--bg2));
+    background: linear-gradient(var(--top), var(--bg) 360px) no-repeat var(--bg);
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: var(--maxw); margin: 0 auto; padding: 3rem 1.25rem 5rem; }
   header { margin-bottom: 2.5rem; }
   .brand { display: flex; align-items: center; gap: 0.6rem; }
-  .brand svg { width: 34px; height: 34px; }
-  h1 { font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
+  .brand svg { width: 34px; height: 34px; color: var(--accent); }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2.1rem, 7vw, 2.75rem); line-height: 1.1; margin: 0; }
   .tagline { font-size: 1.15rem; color: var(--muted); margin: 0.5rem 0 0; }
-  h2 { font-size: 1.5rem; margin: 2.75rem 0 0.75rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1.5rem; margin: 2.75rem 0 0.75rem; }
   h3 { font-size: 1.15rem; margin: 1.5rem 0 0.35rem; }
   p { margin: 0.6rem 0; }
   ul { margin: 0.6rem 0; padding-left: 1.2rem; }
   li { margin: 0.3rem 0; }
-  a { color: var(--accent-ink); }
+  a { color: var(--accent); }
   .lede { font-size: 1.2rem; color: var(--ink); }
+  /* A passage under a hairline, headed by the practice's own rhythm. */
   .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 1.25rem 1.4rem;
-    margin: 1rem 0;
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 0;
   }
+  .rhythm { display: block; width: 100%; height: 30px; margin: 0 0 1.1rem; overflow: visible; }
+  .rhythm path { fill: none; stroke: var(--line); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
   .card h3 { margin-top: 0; }
-  .kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin: 0 0 0.2rem; font-weight: 600; }
+  .kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 0.2rem; font-weight: 600; }
   .muted { color: var(--muted); }
   kbd {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -78,7 +81,7 @@
   .theme-toggle {
     position: fixed; top: 14px; right: 14px; z-index: 50; width: 40px; height: 40px;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 1.15rem; line-height: 1;
   }
   .theme-toggle:hover { color: var(--ink); }
   footer { margin-top: 3rem; color: var(--muted); font-size: 0.9rem; }
@@ -90,7 +93,7 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <svg viewBox="0 0 64 64" aria-hidden><path d="M53.3 32 A21.3 21.3 0 1 1 42.7 13.6" fill="none" stroke="#2F9187" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="6.4" fill="#2F9187"/></svg>
+      <svg viewBox="0 0 64 64" aria-hidden><path d="M53.3 32 A21.3 21.3 0 1 1 42.7 13.6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="6.4" fill="currentColor"/></svg>
       <h1>Tempo</h1>
     </div>
     <p class="tagline">Gentle timers for movement, focus, and breath.</p>
@@ -102,8 +105,8 @@
 
   <h2>How it works</h2>
   <ul>
-    <li><strong>Choose a timer</strong> from the home screen. Each card shows what it’s set to and how long that takes, and changes are kept as you make them. The round <strong>▶</strong> on a card skips the setup screen and starts it as it stands.</li>
-    <li><strong>Set the numbers</strong> — lengths and counts — and read the one-line plan underneath, which says exactly what you’re about to run; then tap <em>Begin</em>. A big ring counts down the current step, tinted to its kind, with the step name in the middle, what comes next just below, and where you are in the practice’s own words (“Round 5 of 8”, “Set 2 of 3”, “Block 3 of 4”) with how much of the session is left. In the two breathing practices a soft disc behind the numbers swells as you breathe in, shrinks as you breathe out and rests during the holds, so you can follow along with your eyes half closed.</li>
+    <li><strong>Choose a timer</strong> from the home screen. Each card shows what it’s set to and how long that takes, and changes are kept as you make them. The line on it is the session’s rhythm, drawn to scale: up while you work, down while you rest, rising and falling with a breath. The round <strong>▶</strong> on a card skips the setup screen and starts it as it stands.</li>
+    <li><strong>Set the numbers</strong> — lengths and counts — and watch the line and the one-sentence plan above them, which show exactly what you’re about to run; then tap <em>Begin</em>. A big ring counts down the current step, with the step name in the middle: solid while you work, pale while you rest, so you can tell which from across the room. In the last quarter of a Move its arc turns warm. Below it are what comes next, the session’s line with a bead where you are, and your place in the practice’s own words (“Round 5 of 8”, “Set 2 of 3”, “Block 3 of 4”) with how much of the session is left. In the two breathing practices a soft disc behind the numbers swells as you breathe in, shrinks as you breathe out and rests during the holds, so you can follow along with your eyes half closed.</li>
     <li><strong>Cues.</strong> Movement, focus, and custom timers give a light <em>ding</em> at each change; the three breathing/meditation practices use a soft, uninterrupted <em>bell</em> instead. On a phone that supports it, a gentle vibration comes along too. In Settings (the gear) you set cue volume (Soft/Normal/Loud) and a single <strong>Sound</strong> switch turns every sound off at once without losing your other settings; vibration is separate and keeps working.</li>
     <li><strong>Spoken cues.</strong> Switch them on in Settings and Tempo says each step as it starts — “Rest, 20 seconds” — so you never need to look at the screen. <em>Steps + count</em> also counts the last three seconds aloud and calls “Halfway” in steps of a minute or more. It uses your phone’s own English voice, offline.</li>
     <li><strong>Practice cues, on each practice’s own screen.</strong> Rounds, Cycles and Custom have a <em>heads-up</em> before each change: a quiet tick, a glow on the ring and a light pulse for the last 3, 5 or 8 seconds (or off). Sit–Walk and Custom have an <em>interval chime</em> every 3, 5 or 10 minutes of practice, so you can feel time passing in a long session; paused time doesn’t count. Each has a ▶ to hear it first. Inside a session, the gear shows the same choices for the practice you’re in.</li>
@@ -117,39 +120,45 @@
   <p class="muted">Each is a well-worn method from movement or contemplative traditions. Here’s the gist of each, and where it comes from.</p>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 3L25.04 3C27.39 3 29.74 29 32.09 29L37.82 29C40.17 29 42.52 3 44.88 3L63.39 3C65.74 3 68.09 29 70.44 29L76.17 29C78.52 29 80.87 3 83.22 3L101.73 3C104.08 3 106.44 29 108.79 29L114.52 29C116.87 29 119.22 3 121.57 3L140.08 3C142.43 3 144.78 29 147.14 29L152.86 29C155.22 29 157.57 3 159.92 3L178.43 3C180.78 3 183.13 29 185.48 29L191.21 29C193.56 29 195.92 3 198.27 3L216.78 3C219.13 3 221.48 29 223.83 29L229.56 29C231.91 29 234.26 3 236.61 3L255.12 3C257.48 3 259.83 29 262.18 29L267.91 29C270.26 29 272.61 3 274.96 3L297 3"/></svg>
     <p class="kicker">Movement</p>
     <h3>Rounds</h3>
     <p>Alternating effort and rest, repeated — the backbone of interval training. The defaults (20 seconds on, 10 off, eight rounds) are a <strong>Tabata</strong> set, the protocol Dr. Izumi Tabata studied in the 1990s: short, hard efforts with brief recovery. But the same shape carries any interval work — a yoga flow held for time, calisthenics, mobility drills, a walk/jog. Add a warm-up if you like a moment to ease in, and raise <em>Sets</em> to repeat the whole block with a longer rest between sets.</p>
   </div>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 3L29.47 3C31.25 3 33.02 29 34.8 29L37.2 29C38.98 29 40.75 3 42.53 3L65.47 3C67.25 3 69.02 29 70.8 29L73.2 29C74.98 29 76.75 3 78.53 3L101.47 3C103.25 3 105.02 29 106.8 29L109.2 29C110.98 29 112.75 3 114.53 3L137.47 3C139.82 3 142.18 29 144.53 29L155.47 29C157.82 29 160.18 3 162.53 3L185.47 3C187.25 3 189.02 29 190.8 29L193.2 29C194.98 29 196.75 3 198.53 3L221.47 3C223.25 3 225.02 29 226.8 29L229.2 29C230.98 29 232.75 3 234.53 3L257.47 3C259.25 3 261.02 29 262.8 29L265.2 29C266.98 29 268.75 3 270.53 3L297 3"/></svg>
     <p class="kicker">Focus</p>
     <h3>Cycles</h3>
     <p>Focused stretches with real breaks between them. The defaults follow the <strong>Pomodoro Technique</strong> that Francesco Cirillo named in the late 1980s (after a tomato-shaped kitchen timer): work in ~25-minute bouts, take a short break, and a longer one every fourth cycle. Good for study, writing, or any deep work where the break matters as much as the push.</p>
   </div>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 25.88L130.14 25.88C132.49 25.88 134.84 14.7 137.19 14.7L162.81 14.7C165.16 14.7 167.51 25.88 169.86 25.88L297 25.88"/></svg>
     <p class="kicker">Meditation</p>
     <h3>Sit–Walk</h3>
     <p>A longer sitting practice, broken by slow, deliberate walking — the rhythm used in <strong>Vipassana</strong> retreats to rest the body and keep attention fresh across a long session. The default splits 45 minutes into 20 seated, 5 walking, 20 seated. When the bell moves you to <em>Walk</em>, rise and pace slowly and attentively; when it calls you back, settle in again. Add more seated blocks for a longer sit.</p>
   </div>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 29C8.16 29 13.32 3 18.47 3L22 3L42.02 3L45.55 3C55.87 3 66.18 29 76.5 29L76.5 29C81.66 29 86.82 3 91.97 3L95.5 3L115.52 3L119.05 3C129.37 3 139.68 29 150 29L150 29C155.16 29 160.32 3 165.47 3L169 3L189.02 3L192.55 3C202.87 3 213.18 29 223.5 29L223.5 29C228.66 29 233.82 3 238.97 3L242.5 3L262.52 3L266.05 3C276.37 3 286.68 29 297 29"/></svg>
     <p class="kicker">Breath</p>
     <h3>4-7-8 Breathing</h3>
     <p>A calming pranayama pattern popularised by Dr. Andrew Weil: breathe in through the nose for a count of four, hold for seven, and exhale slowly through the mouth for eight. The long exhale is the point — it’s what settles the body. Four breaths is the classic dose, often used to wind down or fall asleep. Let the bell mark each phase so you can keep your eyes closed. If a seven-second hold is a strain, set the pace to <em>Quick</em>: the 4·7·8 proportions stay, each count is shorter. <em>Slow</em> lengthens them once it comes easily.</p>
   </div>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 29C6.06 29 9.13 3 12.19 3L14.94 3L18.62 3L21.38 3C24.44 3 27.5 29 30.56 29L33.32 29L36.99 29L39.75 29C42.81 29 45.88 3 48.94 3L51.69 3L55.37 3L58.13 3C61.19 3 64.25 29 67.31 29L70.07 29L73.74 29L76.5 29C79.56 29 82.63 3 85.69 3L88.44 3L92.12 3L94.88 3C97.94 3 101 29 104.06 29L106.82 29L110.49 29L113.25 29C116.31 29 119.38 3 122.44 3L125.19 3L128.87 3L131.63 3C134.69 3 137.75 29 140.81 29L143.57 29L147.24 29L150 29C153.06 29 156.13 3 159.19 3L161.94 3L165.62 3L168.38 3C171.44 3 174.5 29 177.56 29L180.32 29L183.99 29L186.75 29C189.81 29 192.88 3 195.94 3L198.69 3L202.37 3L205.13 3C208.19 3 211.25 29 214.31 29L217.07 29L220.74 29L223.5 29C226.56 29 229.63 3 232.69 3L235.44 3L239.12 3L241.88 3C244.94 3 248 29 251.06 29L253.82 29L257.49 29L260.25 29C263.31 29 266.38 3 269.44 3L272.19 3L275.87 3L278.63 3C281.69 3 284.75 29 287.81 29L290.57 29L297 29"/></svg>
     <p class="kicker">Breath</p>
     <h3>Box Breathing</h3>
     <p>Four equal counts — in, hold, out, hold — like tracing the sides of a square. Widely taught for steadying the nervous system (it’s a staple of the calm-under-pressure toolkit used by athletes and first responders alike). Even and unhurried is the whole idea; four seconds a side is a gentle start, and you can lengthen each count as it becomes comfortable.</p>
   </div>
 
   <div class="card">
+    <svg class="rhythm" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 21.2L22.53 21.2C24.88 21.2 27.23 3 29.59 3L91.71 3C94.06 3 96.41 29 98.76 29L114.77 29C117.12 29 119.47 3 121.82 3L160.88 3C163.24 3 165.59 14.7 167.94 14.7L207 14.7C209.35 14.7 211.71 29 214.06 29L224.3 29L227.82 29C237.43 29 247.04 3 256.65 3L256.65 3C270.1 3 283.55 29 297 29"/></svg>
     <p class="kicker">Your own</p>
     <h3>Custom</h3>
-    <p>Build any sequence step by step — a name, a length in seconds or minutes, and what kind each step is (prepare, active, rest, or breathe; the kind only colours the ring). Reorder freely, and if you remove a step by mistake, Undo brings it back. It’s there for everything the presets don’t cover: a physio routine, a bedtime wind-down, a study ritual, a stretch series. Keep as many <strong>routines</strong> as you like, each with its own name (a morning stretch, a physio set, a wind-down), and play any of them several times through with <em>Play the whole routine</em>. The home card shows the one you last had open.</p>
+    <p>Build any sequence step by step — a name, a length in seconds or minutes, and what kind each step is (prepare, active, rest, or breathe; the kind only sets how the ring looks). Reorder freely, and if you remove a step by mistake, Undo brings it back. It’s there for everything the presets don’t cover: a physio routine, a bedtime wind-down, a study ritual, a stretch series. Keep as many <strong>routines</strong> as you like, each with its own name (a morning stretch, a physio set, a wind-down), and play any of them several times through with <em>Play the whole routine</em>. The home card shows the one you last had open.</p>
     <p><strong>Back up or share.</strong> Everything stays on your device — no account — and some browsers (Safari especially) clear a site’s storage after weeks unused. <em>Share as a link</em> on a routine, or <em>Back up Custom routines as a link</em> in Settings, makes a link that carries the routines themselves; keep it in a note or email it to yourself. Opening it in Tempo adds them back, beside what’s already there — on this phone, a new one, or a friend’s.</p>
   </div>
 

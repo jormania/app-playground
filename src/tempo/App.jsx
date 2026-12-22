@@ -9,7 +9,6 @@ import { loadActiveSession, clearActiveSession } from './lib/storage'
 import { usableSession } from './lib/validate'
 import { unlockAudio } from './lib/sound'
 import { unlockSpeech } from './lib/speech'
-import styles from './App.module.css'
 import { IMPORT_PREFIX, decodeRoutines, loadRoutines, mergeImported, persistRoutines } from './lib/routines'
 
 // Routines arriving in the link's hash (#import=…): a backup being restored or
@@ -84,8 +83,6 @@ export default function App() {
     setSegments([])
   }
 
-  const grad = mode ? mode.grad : 'home'
-
   let screen
   if (view === 'home') {
     screen = <ModePicker onSelect={handleSelectMode} onQuickStart={handleQuickStart} />
@@ -109,7 +106,7 @@ export default function App() {
   }
 
   return (
-    <div className={`${styles.shell} ${styles[grad] ?? styles.home}`} data-grad={grad}>
+    <>
       {screen}
       {incoming && view !== 'player' && (
         <ConfirmModal
@@ -125,6 +122,6 @@ export default function App() {
           onCancel={() => setIncoming(null)}
         />
       )}
-    </div>
+    </>
   )
 }

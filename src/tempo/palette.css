@@ -1,0 +1,92 @@
+/* Tempo's identity, layered on the design system (src/ds/tokens.css).
+ *
+ * The look: still water. One family of colour, a blue-green, at different
+ * depths. Practices no longer have a colour each: what tells them apart is their
+ * rhythm, drawn as a line (lib/rhythm.js). Steps are told apart by depth, which
+ * reads further off than hue: effort fills the ring, rest empties it.
+ *
+ * `--tp-ember` is the one warm colour, and it has one meaning: the last quarter
+ * of a Move step. Don't use it for anything else.
+ *
+ * Contrast and the one-family rule are held by palette.test.js.
+ */
+
+:root {
+  color-scheme: light;
+
+  --color-bg:        #f7fafb;
+  --color-bg-sunken: #eef4f6;
+  --color-surface:   #ffffff;
+  --color-surface-2: #edf4f6;
+  --color-border:    #e0eaed;
+  --color-border-2:  #bfd1d6;
+
+  --color-ink:   #1b3138;
+  --color-muted: #4e666e;
+  --color-faint: #566c73;
+
+  --color-accent:       #23687a;
+  --color-accent-hover: #1a5464;
+  --color-on-accent:    #ffffff;
+  --color-link:         #23687a;
+  --color-success:      #23687a;
+  --color-danger:       #a83a44;
+  --color-scrim:        rgba(27, 49, 56, 0.4);
+
+  /* The accent, thinned: a line still to come, a soft fill, a drawn line. */
+  --tp-line: #cbdde2;
+  --tp-soft: #dcebef;
+  --tp-mid:  #6fa3b1;
+  /* The ring's face while you work, and the digits on it. */
+  --tp-effort:    #23687a;
+  --tp-on-effort: #ffffff;
+  --tp-ember:     #e0686d;
+  --tp-top:       #e6f1f4;
+
+  --font-display: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* Numbers here line up by tabular figures, not a typewriter face. */
+  --font-mono:    'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  --radius-sm: 18px;
+  --radius-md: 22px;
+  --radius-lg: 26px;
+
+  --shadow-sm: none;
+  --shadow-md: 0 10px 40px rgba(35, 104, 122, 0.09);
+  --shadow-lg: 0 18px 60px rgba(27, 49, 56, 0.16);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg:        #10191c;
+  --color-bg-sunken: #0c1416;
+  --color-surface:   #172226;
+  --color-surface-2: #1d2b30;
+  --color-border:    #25353a;
+  --color-border-2:  #3d5259;
+
+  --color-ink:   #e2edf0;
+  --color-muted: #a2b6bc;
+  --color-faint: #90a5ab;
+
+  --color-accent:       #8ec8d6;
+  --color-accent-hover: #a9d7e2;
+  --color-on-accent:    #0d2229;
+  --color-link:         #8ec8d6;
+  --color-success:      #8ec8d6;
+  --color-danger:       #f09a9e;
+  --color-scrim:        rgba(5, 10, 12, 0.7);
+
+  --tp-line: #2f444b;
+  --tp-soft: #1f3239;
+  --tp-mid:  #5d919f;
+  --tp-effort:    #246a7c;
+  --tp-on-effort: #f3fafc;
+  --tp-ember:     #ef8a8c;
+  --tp-top:       #15242a;
+
+  --shadow-md: 0 10px 40px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.55);
+}

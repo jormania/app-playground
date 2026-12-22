@@ -359,3 +359,23 @@ reads as intended); the two 404s in development are Vercel's analytics script, w
 only when deployed. Browser flows re-run at 360×740: Return in name fields, Quick-pace 4-7-8,
 pause → reload → resume, Settings from home vs. mid-session, Exit's second tap, Rounds with
 sets through to Done, share-link import and an unreadable link. No console errors from the app.
+
+
+## The look: still water (2026-12-22)
+
+A visual redesign at the owner's ask. It replaces the per-practice colours and gradients and
+the per-step ring tints that the audit above had kept. No change to the engine, cues, storage
+or keyboard shortcuts. The rules, in `src/tempo/palette.css` and held by `palette.test.js`:
+
+- **One family of colour, a blue-green.** Don't bring back a colour per practice.
+- **A practice is told by its rhythm.** `lib/rhythm.js` draws a session's own segments as one
+  line, to scale: effort up, rest down, a breath rising and falling. It is on every home card,
+  live on the setup screens, and under the running ring with a bead where you are. It replaces
+  the two-icon headings.
+- **A step is told by depth, not hue** (`toneOf` in `CountdownRing`). Move fills the ring's face
+  and prints light digits on it; rest leaves it nearly empty; focus, sitting and breathing sit
+  between. This keeps the distance reading the ring was made bold for.
+- **One warm colour, one meaning.** `--tp-ember` is the arc in the last quarter of a Move, what
+  used to be blue, amber, red.
+- **Controls keep their large targets.** Only Pause/Resume is drawn as a surface; Back, Skip and
+  Exit are full-cell buttons without a box.

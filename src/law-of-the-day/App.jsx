@@ -5,18 +5,11 @@ import { buildOptions, gradeAnswer } from './lib/quiz'
 import { generateFresh } from './lib/generate'
 import {
   loadHistory, loadBestStreak, loadDifficulty, saveDifficulty, loadSeasonsCompleted,
-  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent,
+  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent, loadSeason,
 } from './lib/storage'
 import { computeStats } from './lib/stats'
-import {
-  normalizeDifficulty,
-  nextDifficulty,
-  difficultyLevel,
-  difficultyLabel,
-} from './lib/difficulty'
-import { useTheme } from './lib/themeContext'
-import { IconButton } from '../ds'
-import { IconGuide, IconStats, IconDifficulty, IconTheme, IconSettings } from './components/icons'
+import { normalizeDifficulty, nextDifficulty } from './lib/difficulty'
+import { IconGuide, IconRecord, IconSettings } from './components/icons'
 import { ScenarioView } from './components/ScenarioView'
 import { RevealView } from './components/RevealView'
 import { LockedView } from './components/LockedView'
@@ -27,7 +20,6 @@ import { Disclaimer } from './components/Disclaimer'
 import styles from './App.module.css'
 
 export default function App() {
-  const { pref: themePref, label: themeLabel, cycle: cycleTheme } = useTheme()
   const [status, setStatus] = useState(() => getDailyStatus(laws))
   const [difficulty, setDifficulty] = useState(() => normalizeDifficulty(loadDifficulty()))
   const [options, setOptions] = useState(() =>
@@ -37,7 +29,10 @@ export default function App() {
   const [statsOpen, setStatsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [apiKey, setApiKey] = useState(() => loadAnthropicKey())
-  const stats = computeStats(laws, loadHistory(), loadSeasonsCompleted())
+  const history = loadHistory()
+  const stats = computeStats(laws, history, loadSeasonsCompleted())
+  const season = loadSeason()
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const bestStreak = loadBestStreak()
 
   // Today's scenario, written fresh by Claude when a key is set (lib/generate.js).
@@ -76,10 +71,9 @@ export default function App() {
     ? { ...status.law, scenarioText: fresh.scenarioText, explanationText: fresh.explanationText }
     : status.law
 
-  // Cycle the difficulty tier. If the user hasn't answered yet, rebuild today's
+  // Change the difficulty tier. If the user hasn't answered yet, rebuild today's
   // distractors at the new tier so the change takes effect immediately.
-  function cycleDifficulty() {
-    const next = nextDifficulty(difficulty)
+  function changeDifficulty(next) {
     setDifficulty(next)
     saveDifficulty(next)
     if (status.phase === 'quiz' && !reveal && status.law) {
@@ -90,22 +84,27 @@ export default function App() {
   function handleAnswer(selectedId) {
     const correct = gradeAnswer(selectedId, status.law.id)
     const { streak } = recordAnswer(status.law.id, correct)
-    setReveal({ correct })
+    setReveal({ correct, chosen: correct ? null : laws.find((l) => l.id === selectedId)?.lawTitle })
     setStatus((prev) => ({ ...prev, streak }))
   }
 
   function handleContinue() {
+    window.scrollTo(0, 0)
     setStatus((prev) => ({ ...prev, phase: 'locked', lastResult: reveal }))
   }
 
   return (
     <div className={styles.shell}>
       <div className={styles.content}>
-        <div className={styles.titleRow}>
-          <h1 className={styles.title}>Law of the Day</h1>
-          <div className={styles.titleGroup}>
-            <IconButton
-              size="sm"
+        <header className={styles.titleRow}>
+          <div>
+            <h1 className={styles.title}>Law of the Day</h1>
+            <p className={styles.date}>{today}</p>
+          </div>
+          <div className={styles.tools}>
+            <button
+              type="button"
+              className={styles.tool}
               aria-label="Open the guide"
               title="Guide"
               onClick={() => {
@@ -118,56 +117,46 @@ export default function App() {
               }}
             >
               <IconGuide />
-            </IconButton>
-            <IconButton
-              size="sm"
-              aria-label="View your stats"
-              title="Stats"
-              onClick={() => setStatsOpen(true)}
-            >
-              <IconStats />
-            </IconButton>
-            <IconButton
-              size="sm"
-              aria-label={`Difficulty: ${difficultyLabel(difficulty)} (tap to change)`}
-              title={`Difficulty: ${difficultyLabel(difficulty)}`}
-              onClick={cycleDifficulty}
-            >
-              <IconDifficulty level={difficultyLevel(difficulty)} />
-            </IconButton>
-            <IconButton
-              size="sm"
-              aria-label={`Theme: ${themeLabel} (tap to change)`}
-              title={`Theme: ${themeLabel}`}
-              onClick={cycleTheme}
-            >
-              <IconTheme pref={themePref} />
-            </IconButton>
-            <IconButton
-              size="sm"
-              aria-label="Settings"
-              title="Settings"
-              onClick={() => setSettingsOpen(true)}
-            >
+            </button>
+            <button type="button" className={styles.tool} aria-label="Your record" title="Record" onClick={() => setStatsOpen(true)}>
+              <IconRecord />
+            </button>
+            <button type="button" className={styles.tool} aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
               <IconSettings />
-            </IconButton>
+            </button>
           </div>
-        </div>
+        </header>
         {status.phase === 'quiz' && !reveal && writing && <WritingView />}
         {status.phase === 'quiz' && !reveal && !writing && (
-          <ScenarioView law={displayLaw} options={options} onAnswer={handleAnswer} />
+          <ScenarioView
+            law={displayLaw}
+            options={options}
+            difficulty={difficulty}
+            onCycleDifficulty={() => changeDifficulty(nextDifficulty(difficulty))}
+            onAnswer={handleAnswer}
+          />
         )}
         {status.phase === 'quiz' && reveal && (
-          <RevealView law={displayLaw} correct={reveal.correct} onContinue={handleContinue} />
+          <RevealView law={displayLaw} laws={laws} correct={reveal.correct} chosen={reveal.chosen} onContinue={handleContinue} />
         )}
         {status.phase === 'locked' && (
-          <LockedView law={status.law} lastResult={status.lastResult} streak={status.streak} />
+          <LockedView
+            law={displayLaw}
+            laws={laws}
+            history={history}
+            lastResult={status.lastResult}
+            streak={status.streak}
+            seasonDay={season ? season.position + 1 : null}
+            onOpenRecord={() => setStatsOpen(true)}
+          />
         )}
         <Disclaimer />
       </div>
       <StatsModal
         open={statsOpen}
         onClose={() => setStatsOpen(false)}
+        laws={laws}
+        history={history}
         streak={status.streak}
         bestStreak={bestStreak}
         stats={stats}
@@ -176,6 +165,8 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         apiKey={apiKey}
+        difficulty={difficulty}
+        onDifficulty={changeDifficulty}
         onSaveKey={(key) => { saveAnthropicKey(key); setApiKey(key) }}
       />
     </div>

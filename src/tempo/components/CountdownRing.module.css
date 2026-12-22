@@ -3,6 +3,9 @@
    every screen instead of sitting small inside a big circle. */
 .wrap {
   --tint: var(--color-accent);
+  --track: var(--tp-soft);
+  --face: var(--tp-soft);
+  --digits: var(--color-ink);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -23,37 +26,41 @@
   transform: rotate(-90deg);
 }
 
-/* A wash of the step's colour behind the digits. */
+/* Work: the face fills, and the digits go light on it. */
+.wrap[data-tone='effort'] {
+  --face: var(--tp-effort);
+  --digits: var(--tp-on-effort);
+}
+
+/* Rest: nothing but a pale ring and room to breathe. */
+.wrap[data-tone='ease'] {
+  --tint: var(--tp-mid);
+  --face: var(--color-surface);
+}
+
+.wrap[data-last] {
+  --tint: var(--tp-ember);
+}
+
 .face {
-  fill: var(--tint);
-  fill-opacity: 0.13;
+  fill: var(--face);
   transition: fill 0.6s ease;
 }
 
-:global(html[data-theme='dark']) .face {
-  fill-opacity: 0.2;
-}
-
-/* The empty part of the ring, in the same colour, faint. */
 .track {
-  stroke: var(--tint);
-  stroke-opacity: 0.2;
-  transition: stroke 0.6s ease;
+  stroke: var(--track);
 }
 
 .progress {
   stroke: var(--tint);
   stroke-linecap: round;
-  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--tint) 55%, transparent));
   transition:
     stroke-dashoffset 0.25s linear,
     stroke 0.6s ease;
 }
 
 .bead {
-  fill: #fff;
-  stroke: var(--tint);
-  stroke-width: 1.2;
+  fill: var(--color-bg);
   transition:
     cx 0.25s linear,
     cy 0.25s linear;
@@ -64,10 +71,10 @@
 @keyframes ringPulse {
   0%,
   100% {
-    filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--tint) 55%, transparent));
+    filter: none;
   }
   50% {
-    filter: drop-shadow(0 0 7px var(--tint));
+    filter: drop-shadow(0 0 4px var(--tint));
   }
 }
 
@@ -83,6 +90,8 @@
   align-items: center;
   justify-content: center;
   text-align: center;
+  color: var(--digits);
+  transition: color 0.6s ease;
 }
 
 .svg,

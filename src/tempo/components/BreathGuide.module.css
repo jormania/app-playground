@@ -12,12 +12,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 45%,
-    color-mix(in srgb, var(--tint, #3e82b8) 42%, transparent),
-    color-mix(in srgb, var(--tint, #3e82b8) 18%, transparent) 70%
-  );
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tint, #3e82b8) 50%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   /* The scale is recomputed every second; a one-second linear glide between
      those points makes the motion continuous. */
   transition: transform 1s linear;

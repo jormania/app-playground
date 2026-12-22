@@ -1,0 +1,43 @@
+.line {
+  position: relative;
+  height: 24px;
+  width: 100%;
+}
+
+.line svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line path {
+  fill: none;
+  stroke: var(--tp-mid);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In a running session: still to come is faint, behind you is drawn in. */
+.line[data-live] > svg path { stroke: var(--tp-line); }
+
+.done {
+  position: absolute;
+  inset: 0;
+}
+
+.done path {
+  stroke: var(--color-accent);
+  stroke-width: 2.25;
+}
+
+.bead {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-bg);
+}

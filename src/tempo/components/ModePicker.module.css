@@ -12,61 +12,91 @@
   width: 100%;
   max-width: 48rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
 }
 
 .topActions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
+  margin-right: -10px;
 }
 
-.heading {
-  text-align: center;
-  max-width: 32rem;
-  margin-top: var(--space-xs);
+/* Quiet until touched: no box around each. */
+.topActions .tool {
+  width: 44px;
+  height: 44px;
+  color: var(--color-muted);
+  background: none;
+  border-color: transparent;
+  border-radius: 50%;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  color: var(--color-ink);
+.topActions .tool:hover {
+  color: var(--color-accent);
+  background: var(--tp-soft);
+}
+
+.topActions .tool[aria-label='Done reordering'] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.topActions .tool svg {
+  width: 21px;
+  height: 21px;
 }
 
 .title {
-  font-family: var(--font-display);
-  font-size: var(--text-display);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   margin: 0;
 }
 
+.mark {
+  width: 27px;
+  height: 27px;
+  color: var(--color-accent);
+}
+
 .subtitle {
-  font-family: var(--font-sans);
-  font-size: var(--text-lg);
+  flex-basis: 100%;
+  font-size: var(--text-sm);
   color: var(--color-muted);
-  margin: var(--space-xs) 0 0;
+  margin: 2px 0 0;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
   gap: var(--space-sm);
   width: 100%;
   max-width: 48rem;
 }
 
-/* Tempo's composition of the DS Card: a little tighter than the DS default,
-   so six practices fit a phone screen with less scrolling. The chrome
-   (border, shadow, focus ring, hover) stays the DS Card's own. */
-.card {
-  gap: var(--space-2xs);
-  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+/* The practice, its rhythm, and what Begin will run. The line does the work a
+   picture and a colour used to: no two practices draw alike. */
+.cardWrap .card,
+.cardStatic {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
   width: 100%;
+  padding: 16px 18px 15px;
+  background: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 6px 28px color-mix(in srgb, var(--tp-effort) 6%, transparent);
+}
+
+.cardWrap .card:active {
+  background: var(--tp-soft);
 }
 
 /* A card with its ▶ quick start, which sits over the card's right edge as a
@@ -76,24 +106,18 @@
   display: flex;
 }
 
-.cardWrap .card {
-  padding-right: calc(var(--space-md) + 48px);
-}
-
 .quick {
   position: absolute;
-  right: var(--space-md);
-  top: 50%;
-  transform: translateY(-50%);
+  right: 12px;
+  top: 12px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: none;
-  color: #fff;
-  background: var(--color-accent);
-  box-shadow: var(--shadow-sm);
+  color: var(--color-accent);
+  background: var(--tp-soft);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -102,107 +126,56 @@
   margin-left: 2px; /* optical centring of the triangle */
 }
 
+.quick:hover,
 .quick:active {
-  transform: translateY(-50%) scale(0.94);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .quick:focus-visible {
-  outline: 2px solid var(--color-link);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.quick[data-mode='rounds'] { background: #cb6a46; }
-.quick[data-mode='cycles'] { background: #5a61c7; }
-.quick[data-mode='custom'] { background: #8a774f; }
-.quick[data-mode='sitwalk'] { background: #3a8268; }
-.quick[data-mode='breath478'] { background: #3a79ab; }
-.quick[data-mode='box'] { background: #2a8279; }
-
-@media (prefers-reduced-motion: reduce) {
-  .quick:active { transform: translateY(-50%); }
-}
-
-/* Icon(s), name, and (right-aligned) when it was last opened, on one line. */
+/* Name and, beside it, when it was last opened. */
 .cardHead {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  margin-bottom: var(--space-3xs);
+  align-items: baseline;
+  gap: var(--space-xs);
+  padding-right: 54px;
 }
-
-/* Static card look used only while reordering (a real button can't nest the
-   up/down buttons). Mirrors the DS Card chrome without the press behaviour. */
-.cardStatic {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2xs);
-  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-.iconWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  color: var(--color-accent);
-}
-
-/* The small connector between a mode's two state icons — quiet, not another
-   brand colour, just enough to read "this, then that". */
-.iconArrow {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--color-faint);
-}
-.iconWrap[data-mode='rounds'] { color: #cb6a46; }
-.iconWrap[data-mode='cycles'] { color: #5a61c7; }
-.iconWrap[data-mode='custom'] { color: #94815c; }
-.iconWrap[data-mode='sitwalk'] { color: #3f8e72; }
-.iconWrap[data-mode='breath478'] { color: #3e82b8; }
-.iconWrap[data-mode='box'] { color: #2f9187; }
-
-:global(html[data-theme='dark']) .iconWrap[data-mode='rounds'] { color: #e38a66; }
-:global(html[data-theme='dark']) .iconWrap[data-mode='cycles'] { color: #8a90e4; }
-:global(html[data-theme='dark']) .iconWrap[data-mode='custom'] { color: #c2ad82; }
-:global(html[data-theme='dark']) .iconWrap[data-mode='sitwalk'] { color: #64b497; }
-:global(html[data-theme='dark']) .iconWrap[data-mode='breath478'] { color: #6aa6d8; }
-:global(html[data-theme='dark']) .iconWrap[data-mode='box'] { color: #57b0a6; }
 
 .cardTitle {
-  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  color: var(--color-ink);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
   min-width: 0;
 }
 
 .cardBlurb {
-  font-family: var(--font-sans);
+  padding-right: 54px;
   font-size: var(--text-sm);
+  line-height: 1.4;
   color: var(--color-muted);
+}
+
+.rhythm {
+  margin: 12px 0 8px;
 }
 
 /* What Begin will run, total first. */
 .lastUsed {
-  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--color-link);
-  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--color-muted);
 }
 
-/* "3d ago", pushed to the end of the title line: quieter than the summary,
-   so "what this card is set to" and "when you last opened it" don't blend. */
 .lastOpened {
-  margin-left: auto;
   flex-shrink: 0;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-faint);
 }
@@ -223,13 +196,9 @@
   gap: var(--space-sm);
   width: 100%;
   max-width: 48rem;
-  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
-  background: var(--color-surface-2);
-  border-radius: var(--radius-md);
 }
 
 .reorderHint {
-  font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--color-muted);
   margin: 0;

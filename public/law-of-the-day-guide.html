@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Law of the Day — Guide</title>
 <meta name="description" content="What Law of the Day is, how the daily quiz works, and how the season rotation and streak keep it interesting without repeating." />
-<meta name="theme-color" content="#fdf8ec" />
+<meta name="theme-color" content="#f6ecee" />
 <script>
   // Theme, applied before first paint to avoid a flash. Shared with the app
   // through one localStorage key: 'system' (the default) follows the OS, and
@@ -16,31 +16,32 @@
     var dark = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', dark ? '#12141c' : '#fdf8ec');
+    if (m) m.setAttribute('content', dark ? '#24171c' : '#f6ecee');
   } catch (e) {}
 </script>
 <link rel="icon" type="image/svg+xml" href="/law-of-the-day-logo.svg" />
 <style>
   :root {
-    --bg: #fdf8ec;
-    --bg2: #f0e4cc;
-    --surface: #fffcf4;
-    --border: #d9c8a6;
-    --ink: #1f1a12;
-    --muted: #57452c;
-    --accent: #9d4e12;
-    --accent-ink: #7a3a0a;
-    --maxw: 46rem;
+    --bg: #faf7f7;
+    --top: #f6ecee;
+    --surface: #fffdfd;
+    --soft: #f5e8eb;
+    --border: #e3cfd4;
+    --ink: #2b1a20;
+    --muted: #67505a;
+    --accent: #7d2a41;
+    --maxw: 40rem;
+    --serif: 'EB Garamond', 'EB Garamond Variable', Garamond, Baskerville, Georgia, serif;
   }
   html[data-theme='dark'] {
-    --bg: #12141c;
-    --bg2: #1d2233;
-    --surface: #232839;
-    --border: #3f4762;
-    --ink: #f5efe2;
-    --muted: #cdc4b2;
-    --accent: #f2b53c;
-    --accent-ink: #ffcd6a;
+    --bg: #191215;
+    --top: #24171c;
+    --surface: #221a1e;
+    --soft: #34222a;
+    --border: #4a363e;
+    --ink: #f0e6e8;
+    --muted: #c0abb1;
+    --accent: #e3a5b3;
   }
   * { box-sizing: border-box; }
   body {
@@ -48,31 +49,31 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
     color: var(--ink);
-    background: linear-gradient(165deg, var(--bg), var(--bg2));
+    background: linear-gradient(var(--top), var(--bg) 320px) no-repeat var(--bg);
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: var(--maxw); margin: 0 auto; padding: 3rem 1.25rem 5rem; }
   header { margin-bottom: 2.5rem; }
   .brand { display: flex; align-items: center; gap: 0.6rem; }
-  .brand svg { width: 34px; height: 34px; }
-  h1 { font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
+  .brand svg { width: 44px; height: 44px; flex: none; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
+  h1 { font-size: clamp(2.1rem, 8vw, 2.9rem); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
   .tagline { font-size: 1.15rem; color: var(--muted); margin: 0.5rem 0 0; }
-  h2 { font-size: 1.5rem; margin: 2.75rem 0 0.75rem; letter-spacing: -0.01em; }
-  h3 { font-size: 1.15rem; margin: 1.5rem 0 0.35rem; }
+  h2 { font-size: 1.7rem; line-height: 1.2; margin: 2.75rem 0 0.75rem; }
+  h3 { font-size: 1.3rem; line-height: 1.25; margin: 1.5rem 0 0.35rem; }
   p { margin: 0.6rem 0; }
   ul { margin: 0.6rem 0; padding-left: 1.2rem; }
   li { margin: 0.3rem 0; }
-  a { color: var(--accent-ink); }
-  .lede { font-size: 1.2rem; color: var(--ink); }
+  a { color: var(--accent); }
+  .lede { font-family: var(--serif); font-size: 1.3rem; line-height: 1.5; }
+  /* A passage under a hairline, not a box. */
   .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 1.25rem 1.4rem;
-    margin: 1rem 0;
+    border-top: 1px solid var(--border);
+    padding: 1.4rem 0;
+    scroll-margin-top: 1.25rem;
   }
   .card h3 { margin-top: 0; }
-  .kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin: 0 0 0.2rem; font-weight: 600; }
+  .kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 0.2rem; font-weight: 600; }
   .muted { color: var(--muted); }
   .theme-toggle {
     position: fixed; top: 14px; right: 14px; z-index: 50; width: 40px; height: 40px;
@@ -90,7 +91,7 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <svg viewBox="0 0 64 64" aria-hidden style="color: var(--accent)"><path d="M18 27 L24 37 L32 24 L40 37 L46 27 L43 44 L21 44 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5C62 3 72 9 80 16 90 22 95 34 94 47 97 60 90 72 82 80 74 90 62 95 50 94 37 97 26 91 18 82 8 75 4 62 6 50 3 38 9 26 18 18 26 9 38 3 50 5Z" fill="#8a2f48"/><circle cx="50" cy="50" r="33" fill="none" stroke="#702338" stroke-width="2.5"/><path d="M31 41 39 52 50 36 61 52 69 41 65 63H35Z" fill="none" stroke="#fdf1f3" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <h1>Law of the Day</h1>
     </div>
     <p class="tagline">A daily quiz built on Robert Greene's The 48 Laws of Power.</p>
@@ -101,15 +102,15 @@
   <h2>How it works</h2>
   <ul>
     <li><strong>One scenario a day.</strong> Read the short situation on the home screen — a contemporary, relatable moment where one of the 48 laws is quietly at play.</li>
-    <li><strong>Pick a law.</strong> Four options are shown, one of which is correct. Tapping an option is the answer — there's no separate submit step.</li>
-    <li><strong>See the reveal.</strong> You'll immediately see whether you were right, the correct law's name, and a short explanation of why the scenario demonstrates it.</li>
-    <li><strong>One attempt per day.</strong> Once you've answered, the day locks — your result stays visible until a new scenario unlocks at local midnight.</li>
+    <li><strong>Pick a law.</strong> Four options are shown, one of which is correct, each with its own small drawing. Tapping an option is the answer — there's no separate submit step.</li>
+    <li><strong>See the reveal.</strong> You'll immediately see whether you were right, the correct law's name, and a short explanation of why the scenario demonstrates it. Below that: the family the law belongs to, one thing to notice that day, and the laws it is most easily mistaken for.</li>
+    <li><strong>One attempt per day.</strong> Once you've answered, the day locks — the law stays open to read, scenario included, until a new one unlocks at local midnight.</li>
   </ul>
 
   <div class="card">
     <p class="kicker">Difficulty</p>
-    <h3>Three tiers, set by the meter icon</h3>
-    <p>Tap the meter icon next to the title to cycle through three levels. Difficulty is never about more options or a timer — it only changes <em>how close the three wrong answers sit to the right one</em>, so a harder tier means every option is a more tempting trap:</p>
+    <h3>Three tiers, set beside the question</h3>
+    <p>Tap the level next to “Which law is at play?” to cycle through three, or pick one in Settings. Difficulty is never about more options or a timer — it only changes <em>how close the three wrong answers sit to the right one</em>, so a harder tier means every option is a more tempting trap:</p>
     <ul>
       <li><strong>Standard.</strong> The wrong answers are a fair spread — usually easy to narrow down once you know the law.</li>
       <li><strong>Complex.</strong> Every wrong answer is drawn from the same strategic family as the right one (laws about concealment, reputation, force, and so on), so there are no throwaway options and the mix keeps changing.</li>
@@ -131,15 +132,15 @@
   </div>
 
   <div class="card">
-    <p class="kicker">Stats</p>
-    <h3>Tracking your progress</h3>
-    <p>Tap the chart icon next to the title to see your stats: your current streak and your best streak ever, how many scenarios you've answered in total, how many full seasons you've completed, how many of the 48 laws you've seen so far, your overall accuracy, and a per-law breakdown of every law you've answered. Scenarios answered can climb past 48 once you've been through more than one season — it's a running total, while laws seen is capped at the 48 you can ever have. A season is one full shuffled cycle through all 48 laws, so seasons completed grows every 48 answers. It's all computed from the same on-device history described below — nothing new is collected, it's just a view onto what's already there.</p>
+    <p class="kicker">Record</p>
+    <h3>The 48, one mark each</h3>
+    <p>Tap the four dots next to the title to open your record: all 48 laws, each a number until you meet it and its drawing from then on, shaded if you named it the last time it came up and dashed if you missed it. Tap a drawing to read the law and how often you got it right. Under it are your overall accuracy, your current and longest run of days, how many scenarios you've answered, and how many full seasons you've completed. Scenarios answered can climb past 48 once you've been through more than one season — it's a running total, while laws met is capped at the 48 there are. A season is one full shuffled cycle through all 48 laws, so seasons completed grows every 48 answers. It's all computed from the same on-device history described below — nothing new is collected, it's just a view onto what's already there.</p>
   </div>
 
   <div class="card">
     <p class="kicker">Theme</p>
     <h3>Light, dark, or whatever your phone is doing</h3>
-    <p>The half-filled disc next to the title cycles through three settings: <strong>System</strong> (the default — the app simply follows your phone's light/dark setting, switching with it if your phone switches at sunset), <strong>Light</strong>, and <strong>Dark</strong>. The icon shows which one you're on. Your choice carries across the app, this guide and the list of 48 laws, since all three share it.</p>
+    <p>Settings has three choices: <strong>System</strong> (the default — the app simply follows your phone's light/dark setting, switching with it if your phone switches at sunset), <strong>Light</strong>, and <strong>Dark</strong>. Your choice carries across the app, this guide and the list of 48 laws, since all three share it.</p>
   </div>
 
   <div class="card">

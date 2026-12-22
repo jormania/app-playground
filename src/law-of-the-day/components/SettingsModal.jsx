@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Modal, Field, Button } from '../../ds'
+import { Modal, Field, Button, SegmentedControl } from '../../ds'
+import { DIFFICULTIES, DIFFICULTY_LABELS } from '../lib/difficulty'
+import { useTheme } from '../lib/themeContext'
 import { testKey } from '../lib/generate'
 import styles from './SettingsModal.module.css'
 
-// One setting for now: the Anthropic key that lets today's scenario be written
-// fresh. It stays on this device; nothing is sent anywhere but Anthropic.
-export function SettingsModal({ open, onClose, apiKey, onSaveKey }) {
+const THEMES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+const TIERS = DIFFICULTIES.map((value) => ({ value, label: DIFFICULTY_LABELS[value] }))
+const TIER_HINTS = {
+  standard: 'A fair spread of wrong answers.',
+  complex: 'Every wrong answer comes from the same family of laws.',
+  extreme: 'The nearest cousins of the right law, and the ones you tend to confuse.',
+}
+
+// The Anthropic key lets today's scenario be written fresh. It stays on this
+// device; nothing is sent anywhere but Anthropic.
+export function SettingsModal({ open, onClose, difficulty, onDifficulty, apiKey, onSaveKey }) {
+  const { pref, setPref } = useTheme()
   const [draft, setDraft] = useState(apiKey)
   const [check, setCheck] = useState(null) // null | 'testing' | 'ok' | message
   useEffect(() => { if (open) { setDraft(apiKey); setCheck(null) } }, [open, apiKey])
@@ -18,6 +33,15 @@ export function SettingsModal({ open, onClose, apiKey, onSaveKey }) {
 
   return (
     <Modal open={open} onClose={onClose} title="Settings">
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Difficulty</h3>
+        <SegmentedControl size="sm" label="Difficulty" options={TIERS} value={difficulty} onChange={onDifficulty} />
+        <p className={styles.body}>{TIER_HINTS[difficulty]}</p>
+      </section>
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Theme</h3>
+        <SegmentedControl size="sm" label="Theme" options={THEMES} value={pref} onChange={setPref} />
+      </section>
       <section className={styles.section}>
         <h3 className={styles.heading}>Fresh scenarios</h3>
         <p className={styles.body}>

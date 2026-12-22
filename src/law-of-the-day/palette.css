@@ -1,93 +1,94 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Law of the Day — the app's own palette.
 
-   Two reasons this is a plain unlayered `:root` block in its own file rather
-   than the handful of overrides App.module.css used to carry on `.shell`:
+   The look: a private letter, sealed in wax. One family of colour, wine: the
+   paper, the hairlines, the ink, the accent and the wax are the same hue at
+   different depths. A right answer and a miss are told apart by weight, words
+   and shape, never by a second colour; only an error is allowed its own red.
+   EB Garamond for everything you read, Inter for everything you operate.
+   Hairlines and space, not boxes.
+
+   Two reasons this is a plain unlayered `:root` block in its own file:
 
    1. `ds/tokens.css` puts its defaults inside `@layer ds`, and unlayered CSS
-      beats layered CSS whatever order the bundler emits it in. That is the
-      documented way for an app to re-tint the system (see the header of
-      ds/tokens.css) — the same pattern Silva and Fit Check use.
-   2. The DS `Modal` renders through a portal into <body>, which is *outside*
-      `.shell`. Tokens scoped to the shell never reached it, so the stats
-      dialog kept rendering in the stock design-system blue while the rest of
-      the app was gold. At `:root` there is nothing left to miss.
+      beats layered CSS whatever order the bundler emits it in.
+   2. The DS `Modal` renders through a portal into <body>, outside the app's
+      shell, so tokens scoped to the shell would never reach it.
 
-   The scheme: parchment and bronze by day, midnight and gilt by night —
-   the "old book of strategy" the guide page already dresses in. Every text
-   colour here clears 4.5:1 against every surface it can land on, in both
-   themes, including the far end of the background gradient. The previous
-   palette was inherited Solarized: `--color-faint` sat at 2.3:1 on the light
-   background, which is why the disclaimer and the "come back tomorrow"
-   subtext were unreadable on a phone in daylight.
+   Contrast and the one-family rule are held by palette.test.js.
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
 
-  /* Surfaces — warm paper, back to front. */
-  --color-bg:        #f7f1e4;
-  --color-bg-sunken: #efe6d3;
-  --color-surface:   #fffcf4;
-  --color-surface-2: #f4ebd9;
-  --color-border:    #d9c8a6;
-  --color-border-2:  #ab8f5c;
+  --color-bg:        #faf7f7;
+  --color-bg-sunken: #f4eeef;
+  --color-surface:   #fffdfd;
+  --color-surface-2: #f6f0f1;
+  --color-border:    #eadfe2;
+  --color-border-2:  #cdb6bc;
 
-  /* Text — near-black warm ink, then two genuinely readable steps down. */
-  --color-ink:   #1f1a12;
-  --color-muted: #57452c;
-  --color-faint: #745d3c;
+  --color-ink:   #2b1a20;
+  --color-muted: #67505a;
+  --color-faint: #78606a;
 
-  /* Accents — bronze, with the secondary hues pitched to sit beside it. */
-  --color-accent:       #9d4e12;
-  --color-accent-hover: #7a3a0a;
-  --color-on-accent:    #fffcf4;
-  --color-success:      #256b3a;
-  --color-warning:      #8a5300;
-  --color-danger:       #a32121;
+  --color-accent:       #7d2a41;
+  --color-accent-hover: #651f33;
+  --color-on-accent:    #fff7f8;
+  --color-success:      #7d2a41;
+  --color-warning:      #67505a;
+  --color-danger:       #a32b2b;
 
-  --color-scrim: rgba(41, 30, 16, 0.55);
+  --color-scrim: rgba(43, 26, 32, 0.45);
 
-  /* The shell gradient, kept as tokens so the dark block only restates these. */
-  --lotd-grad-a: #fdf8ec;
-  --lotd-grad-b: #f0e4cc;
+  /* Sealing wax, and what is pressed into it. The same in both themes. */
+  --lotd-wax:      #8a2f48;
+  --lotd-wax-edge: #702338;
+  --lotd-on-wax:   #fdf1f3;
+  --lotd-soft:     #f5e8eb;
+  --lotd-line:     #e3cfd4;
+  /* The light at the top of the page. */
+  --lotd-top:      #f6ecee;
 
-  /* Warm the elevation to match the paper — neutral grey shadows read as dirt
-     on a cream surface. */
-  --shadow-sm: 0 1px 2px rgba(74, 52, 20, 0.10);
-  --shadow-md: 0 4px 12px rgba(74, 52, 20, 0.13);
-  --shadow-lg: 0 12px 32px rgba(74, 52, 20, 0.18);
+  --font-display: 'EB Garamond Variable', 'EB Garamond', Garamond, Georgia, serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  --radius-sm: 18px;
+  --radius-md: 22px;
+  --radius-lg: 22px;
+
+  --shadow-sm: none;
+  --shadow-md: 0 10px 40px rgba(94, 32, 52, 0.08);
+  --shadow-lg: 0 18px 60px rgba(43, 26, 32, 0.18);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg:        #171b28;
-  --color-bg-sunken: #12141c;
-  --color-surface:   #232839;
-  --color-surface-2: #2c3247;
-  --color-border:    #3f4762;
-  --color-border-2:  #626d92;
+  --color-bg:        #191215;
+  --color-bg-sunken: #140e11;
+  --color-surface:   #221a1e;
+  --color-surface-2: #2b2126;
+  --color-border:    #36292f;
+  --color-border-2:  #5d464e;
 
-  --color-ink:   #f5efe2;
-  --color-muted: #cdc4b2;
-  --color-faint: #ada285;
+  --color-ink:   #f0e6e8;
+  --color-muted: #c0abb1;
+  --color-faint: #a9939a;
 
-  /* Gilt on midnight. `--color-on-accent` has to flip to near-black here: a
-     primary Button fills with the accent, and white on gold is unreadable. */
-  --color-accent:       #f2b53c;
-  --color-accent-hover: #ffcd6a;
-  --color-on-accent:    #16181f;
-  --color-success:      #74d38a;
-  --color-warning:      #f2b53c;
-  --color-danger:       #ff8080;
+  --color-accent:       #e3a5b3;
+  --color-accent-hover: #eebbc6;
+  --color-on-accent:    #2a1219;
+  --color-success:      #e3a5b3;
+  --color-warning:      #c0abb1;
+  --color-danger:       #f29b94;
 
-  --color-scrim: rgba(8, 9, 13, 0.72);
+  --color-scrim: rgba(10, 6, 8, 0.7);
 
-  --lotd-grad-a: #12141c;
-  --lotd-grad-b: #1d2233;
+  --lotd-soft: #34222a;
+  --lotd-line: #4a363e;
+  --lotd-top:  #24171c;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.50);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.60);
+  --shadow-md: 0 10px 40px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.55);
 }

@@ -6,27 +6,14 @@ import {
   buildBoxSegments,
 } from './segments'
 import { formatLength } from './duration'
-import {
-  IconMove,
-  IconPause,
-  IconFocus,
-  IconBreak,
-  IconCustom,
-  IconSit,
-  IconWalk,
-  IconBreath,
-  IconBox,
-} from '../components/icons'
 
 // Single source of truth for the six panels. A "mode" bundles its identity, its
-// calm copy, its practice family (which drives the background gradient + the
-// sound cue), its numeric setup fields, and a pure `build()` that turns a config
+// calm copy, its sound cue, its numeric setup fields, and a pure `build()` that turns a config
 // into the flat segment list the engine plays. Adding a practice = adding an
 // entry here; no screen or engine change.
 //
-// family → gradient key + sound cue:
-//   movement/focus/custom use a neutral "ding"; the three mindfulness
-//   practices use a soft "bell".
+// cue: movement, focus and custom use a neutral "ding"; the three mindfulness
+// practices use a soft "bell".
 
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`
@@ -50,11 +37,7 @@ export const MODES = {
     name: 'Rounds',
     tagline: 'Move and rest, on repeat',
     blurb: 'Alternating movement and rest — for interval sessions, flows, or a Tabata set. Move when it says move, ease off when it says rest.',
-    family: 'movement',
-    grad: 'rounds',
     cue: 'ding',
-    Icon: IconMove,
-    Icon2: IconPause,
     defaults: { work: 20, rest: 10, rounds: 8, sets: 1, setRest: 60, warmup: 0 },
     fields: [
       { key: 'work', label: 'Move (sec)', min: 1, max: 600 },
@@ -87,11 +70,7 @@ export const MODES = {
     name: 'Cycles',
     tagline: 'Focus, then a real break',
     blurb: 'Focused stretches with breaks between them, and a longer breather every few rounds. The Pomodoro rhythm, if you want it — or your own.',
-    family: 'focus',
-    grad: 'cycles',
     cue: 'ding',
-    Icon: IconFocus,
-    Icon2: IconBreak,
     defaults: { focus: 25, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 4, totalCycles: 8 },
     fields: [
       { key: 'focus', label: 'Focus (min)', min: 1, max: 180 },
@@ -125,11 +104,7 @@ export const MODES = {
     name: 'Sit–Walk',
     tagline: 'Seated practice, walking between',
     blurb: 'Longer sitting broken by mindful walking — the traditional Vipassana rhythm. Sit, rise and walk slowly, then settle back down.',
-    family: 'mindfulness',
-    grad: 'sitwalk',
     cue: 'bell',
-    Icon: IconSit,
-    Icon2: IconWalk,
     defaults: { sit: 20, walk: 5, sits: 2 },
     fields: [
       { key: 'sit', label: 'Sit (min)', min: 1, max: 90 },
@@ -149,10 +124,7 @@ export const MODES = {
     name: '4-7-8 Breathing',
     tagline: 'Inhale 4 · hold 7 · exhale 8',
     blurb: 'A calming pranayama pattern: breathe in for four, hold for seven, and let a long eight-count exhale carry the tension out. A few rounds is plenty.',
-    family: 'mindfulness',
-    grad: 'breath478',
     cue: 'bell',
-    Icon: IconBreath,
     guide: 'breath',
     defaults: { cycles: 4, pace: 1 },
     fields: [
@@ -180,10 +152,7 @@ export const MODES = {
     name: 'Box Breathing',
     tagline: 'Four even counts, all the way round',
     blurb: 'In, hold, out, hold — every side the same length. A steadying, evenly-paced breath used to settle the nervous system before or after effort.',
-    family: 'mindfulness',
-    grad: 'box',
     cue: 'bell',
-    Icon: IconBox,
     guide: 'breath',
     defaults: { side: 4, cycles: 8 },
     fields: [
@@ -200,10 +169,7 @@ export const MODES = {
     name: 'Custom',
     tagline: 'Build your own sequence',
     blurb: 'Your own steps, in your own order — for anything the presets don’t cover: a stretch routine, a study ritual, a bedtime wind-down.',
-    family: 'custom',
-    grad: 'custom',
     cue: 'ding',
-    Icon: IconCustom,
     isCustom: true,
     // Custom stores its saved config as the step list itself, so summarize
     // reads that directly to show "what the last sequence is about". Unnamed

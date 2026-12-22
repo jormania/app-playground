@@ -1,54 +1,51 @@
+import { useState } from 'react'
 import { Modal } from '../../ds'
+import { Emblem } from './Emblem'
+import { Ledger } from './Ledger'
 import styles from './StatsModal.module.css'
 
-export function StatsModal({ open, onClose, streak, bestStreak, stats }) {
+export function StatsModal({ open, onClose, laws, history, streak, bestStreak, stats }) {
+  const [selected, setSelected] = useState(null)
+  const law = selected && laws.find((l) => l.id === selected)
+  const entry = law && history[law.id]
+  const times = entry ? entry.correctCount + entry.incorrectCount : 0
+
   return (
-    <Modal open={open} onClose={onClose} title="Your stats">
-      {/* Grouped in columns: streaks (current/best), volume (total answers/full
-          cycles), then coverage+quality (laws seen/accuracy) — each pair reads
-          top-to-bottom as "now" over "lifetime". */}
-      <div className={styles.summaryRow}>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{streak}</span>
-          <span className={styles.statLabel}>day streak</span>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{stats.totalAnswers}</span>
-          <span className={styles.statLabel}>scenarios answered</span>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{stats.lawsSeen}/{stats.totalLaws}</span>
-          <span className={styles.statLabel}>laws seen</span>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{bestStreak}</span>
-          <span className={styles.statLabel}>best streak</span>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{stats.seasonsCompleted}</span>
-          <span className={styles.statLabel}>seasons completed</span>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statValue}>{stats.accuracyPercent}%</span>
-          <span className={styles.statLabel}>accuracy</span>
-        </div>
+    <Modal open={open} onClose={onClose} title="Your record">
+      <p className={styles.lede}>
+        <strong>{stats.lawsSeen}</strong> of {stats.totalLaws} laws met
+        {stats.totalAnswers > 0 && <>, <strong>{stats.accuracyPercent}%</strong> of answers right</>}.
+      </p>
+
+      <Ledger laws={laws} history={history} selected={selected} onSelect={(id) => setSelected((was) => (was === id ? null : id))} />
+
+      <div aria-live="polite">
+        {entry ? (
+          <div className={styles.law}>
+            <Emblem id={law.id} className={styles.emblem} />
+            <div>
+              <h3 className={styles.lawTitle}>{law.lawTitle}</h3>
+              <p className={styles.count}>
+                Law {law.lawNumber} · right {entry.correctCount} of {times} time{times === 1 ? '' : 's'}
+              </p>
+            </div>
+            <p className={styles.why}>{law.explanationText}</p>
+          </div>
+        ) : (
+          <p className={styles.key}>
+            {stats.lawsSeen > 0
+              ? 'Shaded: named the last time it came up. Dashed: missed. A number is a law you haven’t met. Tap a drawing to read it.'
+              : 'Answer today’s law and its drawing takes the place of its number here.'}
+          </p>
+        )}
       </div>
-      {stats.perLaw.length > 0 ? (
-        <ul className={styles.lawList}>
-          {stats.perLaw.map((entry) => (
-            <li key={entry.lawId} className={styles.lawRow}>
-              <span className={styles.lawTitle}>
-                Law {entry.lawNumber} — {entry.lawTitle}
-              </span>
-              <span className={entry.lastAnsweredCorrect ? styles.correct : styles.incorrect}>
-                {entry.correctCount}/{entry.correctCount + entry.incorrectCount}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.empty}>Answer today's law to start building your stats.</p>
-      )}
+
+      <dl className={styles.facts}>
+        <div><dt>Days in a row</dt><dd>{streak}</dd></div>
+        <div><dt>Longest run</dt><dd>{bestStreak}</dd></div>
+        <div><dt>Scenarios answered</dt><dd>{stats.totalAnswers}</dd></div>
+        <div><dt>Seasons completed</dt><dd>{stats.seasonsCompleted}</dd></div>
+      </dl>
     </Modal>
   )
 }

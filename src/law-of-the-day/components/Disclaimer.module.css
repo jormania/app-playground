@@ -1,8 +1,8 @@
 .disclaimer {
-  margin: var(--space-lg) 0 0;
-  padding: 0 var(--space-md);
+  margin: 40px 0 0;
   font-size: var(--text-xs);
-  line-height: var(--leading-body);
-  color: var(--color-muted);
+  line-height: 1.55;
+  color: var(--color-faint);
   text-align: center;
+  text-wrap: balance;
 }

@@ -3,9 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   loadThemePref,
   saveThemePref,
-  nextThemePref,
   resolveTheme,
-  themePrefLabel,
   applyTheme,
   THEME_KEY,
 } from './theme'
@@ -73,22 +71,6 @@ describe('resolveTheme', () => {
   })
 })
 
-describe('nextThemePref', () => {
-  it('cycles system → light → dark → system', () => {
-    expect(nextThemePref('system')).toBe('light')
-    expect(nextThemePref('light')).toBe('dark')
-    expect(nextThemePref('dark')).toBe('system')
-  })
-})
-
-describe('themePrefLabel', () => {
-  it('names each preference', () => {
-    expect(themePrefLabel('system')).toBe('System')
-    expect(themePrefLabel('light')).toBe('Light')
-    expect(themePrefLabel('dark')).toBe('Dark')
-  })
-})
-
 describe('applyTheme', () => {
   it('puts the resolved theme on <html>, not the preference', () => {
     window.matchMedia = () => ({ matches: true })
@@ -100,10 +82,10 @@ describe('applyTheme', () => {
   })
 
   it('updates the theme-color meta tag to match the resolved theme', () => {
-    document.head.innerHTML = '<meta name="theme-color" content="#fdf8ec">'
+    document.head.innerHTML = '<meta name="theme-color" content="#f6ecee">'
     applyTheme('dark')
-    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#12141c')
+    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#24171c')
     applyTheme('light')
-    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#fdf8ec')
+    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#f6ecee')
   })
 })

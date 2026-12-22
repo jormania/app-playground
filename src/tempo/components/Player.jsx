@@ -12,6 +12,7 @@ import { usePreferences } from '../lib/preferencesContext'
 import { SettingsModal } from './SettingsModal'
 import { CountdownRing } from './CountdownRing'
 import { BreathGuide } from './BreathGuide'
+import { RhythmLine } from './RhythmLine'
 import { DurationPill } from './DurationPill'
 import { sumSeconds, formatClock, formatLength } from '../lib/duration'
 import {
@@ -349,6 +350,15 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     [playSegments, currentIndex],
   )
 
+  // How far through the plan this is, for the line under the ring. Time added to
+  // a step stretches that step, so the line never runs ahead of the clock.
+  const planned = useMemo(() => playSegments.reduce((sum, seg) => sum + seg.seconds, 0), [playSegments])
+  const plannedBefore = useMemo(
+    () => playSegments.slice(0, currentIndex).reduce((sum, seg) => sum + seg.seconds, 0),
+    [playSegments, currentIndex],
+  )
+  const elapsed = (plannedBefore + (currentSegment?.seconds ?? 0) * (1 - Math.min(1, fractionRemaining))) / planned
+
   return (
     <div className={styles.page} data-state={status}>
       <Button
@@ -381,12 +391,13 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
         <div className={styles.done}>
           <h1 className={styles.doneTitle}>Done — nicely paced.</h1>
           <p className={styles.doneNote}>That’s {mode.name.toLowerCase()} complete. Come back whenever it suits you.</p>
+          <RhythmLine segments={playSegments} elapsed={1} className={styles.doneLine} />
           <DurationPill seconds={totalDurationSeconds} />
           <div className={styles.controls}>
-            <Button variant="secondary" className={styles.secondaryControl} onClick={onExit}>
+            <Button variant="secondary" className={styles.doneControl} onClick={onExit}>
               Home
             </Button>
-            <Button className={styles.secondaryControl} onClick={handleRestart}>
+            <Button className={styles.doneControl} onClick={handleRestart}>
               Again
             </Button>
           </div>
@@ -438,6 +449,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                   'Last step'
                 )}
               </p>
+              <RhythmLine segments={playSegments} elapsed={elapsed} className={styles.rhythm} />
               <p className={styles.progress}>
                 {currentSegment?.progress ?? `Step ${currentIndex + 1} of ${totalSegments}`} ·{' '}
                 {formatClock(secondsRemaining + sessionRemaining)} left
@@ -452,33 +464,32 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                   height={30}
                   fill="currentColor"
                   stroke="none"
-                  className={styles.controlIcon}
                 />
                 <span className={styles.controlLabel}>Pause</span>
               </Button>
             ) : (
               <Button variant="secondary" className={styles.primaryControl} onClick={handleResume}>
-                <IconPlay width={30} height={30} className={styles.controlIcon} />
+                <IconPlay width={30} height={30} />
                 <span className={styles.controlLabel}>Resume</span>
               </Button>
             )}
-            <Button variant="secondary" className={styles.secondaryControl} onClick={back}>
-              <IconSkipBack width={26} height={26} className={styles.controlIcon} />
+            <Button variant="ghost" className={`${styles.secondaryControl} ${styles.quiet}`} onClick={back}>
+              <IconSkipBack width={26} height={26} />
               <span className={styles.controlLabel}>Back</span>
             </Button>
-            <Button variant="secondary" className={styles.secondaryControl} onClick={skip}>
-              <IconSkipForward width={26} height={26} className={styles.controlIcon} />
+            <Button variant="ghost" className={`${styles.secondaryControl} ${styles.quiet}`} onClick={skip}>
+              <IconSkipForward width={26} height={26} />
               <span className={styles.controlLabel}>Skip</span>
             </Button>
             <Button
-              variant={exitArmed ? 'primary' : 'secondary'}
-              className={styles.secondaryControl}
+              variant={exitArmed ? 'primary' : 'ghost'}
+              className={`${styles.secondaryControl} ${exitArmed ? '' : styles.quiet}`}
               onClick={handleExitRequest}
             >
               {exitArmed ? (
-                <IconConfirm width={26} height={26} className={styles.controlIcon} />
+                <IconConfirm width={26} height={26} />
               ) : (
-                <IconExitDoor width={26} height={26} className={styles.controlIcon} />
+                <IconExitDoor width={26} height={26} />
               )}
               <span className={styles.controlLabel}>{exitArmed ? 'Sure?' : 'Exit'}</span>
             </Button>

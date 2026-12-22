@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../shared/fonts/inter.css'
+import '../shared/fonts/eb-garamond.css'
 import '../ds/tokens.css'
 import './palette.css'
 import { ThemeProvider } from './lib/themeContext'

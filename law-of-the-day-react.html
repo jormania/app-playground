@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Law of the Day — 48 Laws of Power</title>
   <meta name="description" content="A daily multiple-choice quiz inspired by Robert Greene's The 48 Laws of Power. One scenario a day — guess the law, then see if you were right." />
-  <meta name="theme-color" content="#fdf8ec" />
+  <meta name="theme-color" content="#f6ecee" />
   <script>
     // Theme, applied before first paint to avoid a flash. Shared with the app
     // through one localStorage key: 'system' (the default) follows the OS, and
@@ -16,7 +16,7 @@
       var dark = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', dark ? '#12141c' : '#fdf8ec');
+      if (m) m.setAttribute('content', dark ? '#24171c' : '#f6ecee');
     } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="/law-of-the-day-logo.svg" />

@@ -1,82 +1,72 @@
-.summaryRow {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-xs);
-  margin-bottom: var(--space-md);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2xs);
-  padding: var(--space-sm) var(--space-2xs);
-  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface-2));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.statValue {
+.lede {
+  margin: 0 0 14px;
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.lede strong { font-weight: 600; color: var(--color-accent); }
+
+.key {
+  margin: 14px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.law {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lotd-line);
+}
+
+.emblem {
+  width: 48px;
+  height: 48px;
   color: var(--color-accent);
 }
 
-.statLabel {
+.lawTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.count {
+  margin: 3px 0 0;
   font-size: var(--text-xs);
-  line-height: 1.25;
   color: var(--color-muted);
 }
 
-.lawList {
-  list-style: none;
+.why {
+  grid-column: 1 / -1;
   margin: 0;
-  padding: 0;
-  max-height: 40vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 
-.lawRow {
+.facts { margin: 20px 0 0; }
+
+.facts div {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-2xs);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.lawRow:last-child {
-  border-bottom: none;
-}
-
-.lawTitle {
+  padding: 9px 0;
   font-size: var(--text-sm);
-  color: var(--color-ink);
+  border-top: 1px solid var(--color-border);
 }
 
-.correct {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-success);
-  white-space: nowrap;
-}
+.facts dt { color: var(--color-muted); }
 
-.incorrect {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-danger);
-  white-space: nowrap;
-}
-
-.empty {
+.facts dd {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-  text-align: center;
-  padding: var(--space-md) 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

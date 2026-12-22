@@ -8,8 +8,9 @@ import { plannedSegments } from '../lib/quickStart'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { useTheme } from '../lib/themeContext'
 import { usePreferences } from '../lib/preferencesContext'
+import { RhythmLine } from './RhythmLine'
 import { SettingsModal } from './SettingsModal'
-import { TempoMark, IconReorder, IconArrowUp, IconArrowDown, IconGuide, IconSettings } from './icons'
+import { TempoMark, IconMoon, IconSun, IconReorder, IconArrowUp, IconArrowDown, IconGuide, IconSettings } from './icons'
 import styles from './ModePicker.module.css'
 
 export function ModePicker({ onSelect, onQuickStart }) {
@@ -60,11 +61,16 @@ export function ModePicker({ onSelect, onQuickStart }) {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
+        <h1 className={styles.title}>
+          <TempoMark className={styles.mark} />
+          Tempo
+        </h1>
         <div className={styles.topActions}>
-          <IconButton aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
+          <IconButton className={styles.tool} aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
             <IconSettings />
           </IconButton>
           <IconButton
+            className={styles.tool}
             aria-label="Open the guide"
             title="Guide"
             onClick={() => {
@@ -80,6 +86,7 @@ export function ModePicker({ onSelect, onQuickStart }) {
             <IconGuide />
           </IconButton>
           <IconButton
+            className={styles.tool}
             selected={editing}
             aria-label={editing ? 'Done reordering' : 'Reorder timers'}
             title="Reorder"
@@ -88,22 +95,16 @@ export function ModePicker({ onSelect, onQuickStart }) {
             <IconReorder />
           </IconButton>
           <IconButton
+            className={styles.tool}
             aria-label={`Theme: ${themeLabel} (tap to switch)`}
             title={`Theme: ${themeLabel}`}
             onClick={cycle}
           >
-            {resolved === 'dark' ? '☾' : '☀'}
+            {resolved === 'dark' ? <IconMoon /> : <IconSun />}
           </IconButton>
         </div>
+        <p className={styles.subtitle}>Gentle timers for movement, focus and breath.</p>
       </header>
-
-      <div className={styles.heading}>
-        <div className={styles.brand}>
-          <TempoMark className={styles.mark} />
-          <h1 className={styles.title}>Tempo</h1>
-        </div>
-        <p className={styles.subtitle}>Gentle timers for movement, focus, and breath.</p>
-      </div>
 
       {editing && (
         <div className={styles.reorderBar}>
@@ -118,23 +119,12 @@ export function ModePicker({ onSelect, onQuickStart }) {
         {order.map((id, index) => {
           const mode = MODES[id]
           if (!mode) return null
-          const Icon = mode.Icon
-          const Icon2 = mode.Icon2
           const planned = plannedSegments(mode)
           const summary = summaryFor(mode, planned)
           const opened = lastOpened[id]
           const content = (
             <>
               <span className={styles.cardHead}>
-                <span className={styles.iconWrap} data-mode={mode.id} aria-hidden>
-                  <Icon />
-                  {Icon2 && (
-                    <>
-                      <span className={styles.iconArrow}>→</span>
-                      <Icon2 />
-                    </>
-                  )}
-                </span>
                 <span className={styles.cardTitle}>{mode.name}</span>
                 {opened?.last && !editing && (
                   <span className={styles.lastOpened}>
@@ -144,6 +134,7 @@ export function ModePicker({ onSelect, onQuickStart }) {
                 )}
               </span>
               <span className={styles.cardBlurb}>{mode.tagline}</span>
+              {planned && <RhythmLine segments={planned} className={styles.rhythm} />}
               {summary && <span className={styles.lastUsed}>{summary}</span>}
             </>
           )
@@ -184,7 +175,6 @@ export function ModePicker({ onSelect, onQuickStart }) {
                 <button
                   type="button"
                   className={styles.quick}
-                  data-mode={mode.id}
                   aria-label={`Start ${mode.name} now`}
                   title="Start now"
                   onClick={() => quickStart(id, planned)}

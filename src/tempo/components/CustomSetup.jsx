@@ -15,6 +15,7 @@ import {
 import { buildCustomSegments } from '../lib/segments'
 import { shareLink, SHARE_MESSAGES } from '../lib/shareLink'
 import { DurationPill } from './DurationPill'
+import { RhythmLine } from './RhythmLine'
 import { ModeCues } from './ModeCues'
 import { sumSeconds } from '../lib/duration'
 import styles from './Setup.module.css'
@@ -218,6 +219,8 @@ export function CustomSetup({ onStart, onBack }) {
           <DurationPill seconds={totalDurationSeconds} className={styles.headerDuration} />
         </div>
 
+        {segments.length > 0 && <RhythmLine segments={segments} className={styles.rhythm} />}
+
         <div className={rowStyles.routines} role="group" aria-label="Your routines">
           {routines.map((r) => (
             <button
@@ -243,7 +246,7 @@ export function CustomSetup({ onStart, onBack }) {
         />
 
         <p className={rowStyles.intro}>
-          Your own steps, in order. The type only sets the ring’s colour; every step is timed the same way.
+          Your own steps, in order. The type only sets how the ring looks; every step is timed the same way.
         </p>
 
         {rows.length === 0 ? (
@@ -370,7 +373,7 @@ export function CustomSetup({ onStart, onBack }) {
         )}
 
         <div className={styles.actions}>
-          <Button type="button" variant="secondary" className={styles.back} onClick={onBack}>
+          <Button type="button" variant="ghost" className={styles.back} onClick={onBack}>
             Back
           </Button>
           <Button type="submit" className={styles.submit} disabled={rows.length === 0}>

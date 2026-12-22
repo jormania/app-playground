@@ -3,6 +3,7 @@ import { Button, NumberStepper, SegmentedControl } from '../../ds'
 import { loadModeConfig, saveModeConfig } from '../lib/storage'
 import { cleanPresetConfig, isDefaultConfig } from '../lib/modes'
 import { DurationPill } from './DurationPill'
+import { RhythmLine } from './RhythmLine'
 import { ModeCues } from './ModeCues'
 import { sumSeconds } from '../lib/duration'
 import styles from './Setup.module.css'
@@ -21,7 +22,8 @@ export function PresetSetup({ mode, onStart, onBack }) {
 
   // Live total and plan, from the same `build()` Begin will run, so what's
   // shown here always matches what the Player gets.
-  const totalDurationSeconds = useMemo(() => sumSeconds(mode.build(config)), [mode, config])
+  const segments = useMemo(() => mode.build(config), [mode, config])
+  const totalDurationSeconds = sumSeconds(segments)
 
   function set(key, value) {
     setConfig((prev) => cleanPresetConfig(mode, { ...prev, [key]: value }))
@@ -29,7 +31,7 @@ export function PresetSetup({ mode, onStart, onBack }) {
 
   function handleSubmit(e) {
     e.preventDefault()
-    onStart(mode.build(config))
+    onStart(segments)
   }
 
   return (
@@ -38,6 +40,13 @@ export function PresetSetup({ mode, onStart, onBack }) {
         <div className={styles.header}>
           <h1 className={styles.title}>{mode.name}</h1>
           <DurationPill seconds={totalDurationSeconds} className={styles.headerDuration} />
+        </div>
+
+        <div className={styles.session}>
+          <RhythmLine segments={segments} className={styles.rhythm} />
+          <p className={styles.planText} aria-live="polite">
+            {mode.describe(config)}
+          </p>
         </div>
 
         <p className={styles.lede}>{mode.blurb}</p>
@@ -74,25 +83,20 @@ export function PresetSetup({ mode, onStart, onBack }) {
 
         <ModeCues modeId={mode.id} />
 
-        <div className={styles.plan}>
-          <p className={styles.planText} aria-live="polite">
-            {mode.describe(config)}
-          </p>
-          {!isDefaultConfig(mode, config) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={styles.reset}
-              onClick={() => setConfig(cleanPresetConfig(mode, mode.defaults))}
-            >
-              Reset to defaults
-            </Button>
-          )}
-        </div>
+        {!isDefaultConfig(mode, config) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={styles.reset}
+            onClick={() => setConfig(cleanPresetConfig(mode, mode.defaults))}
+          >
+            Reset to defaults
+          </Button>
+        )}
 
         <div className={styles.actions}>
-          <Button type="button" variant="secondary" className={styles.back} onClick={onBack}>
+          <Button type="button" variant="ghost" className={styles.back} onClick={onBack}>
             Back
           </Button>
           <Button type="submit" className={styles.submit}>

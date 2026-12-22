@@ -4,9 +4,7 @@ import {
   applyTheme,
   loadThemePref,
   saveThemePref,
-  nextThemePref,
   resolveTheme,
-  themePrefLabel,
   THEME_KEY,
 } from './theme'
 
@@ -42,8 +40,7 @@ export function ThemeProvider({ children }) {
     () => ({
       pref,
       theme,
-      label: themePrefLabel(pref),
-      cycle: () => setPref(nextThemePref),
+      setPref,
     }),
     [pref, theme, setPref],
   )

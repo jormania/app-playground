@@ -1,8 +1,7 @@
 // Theme — three-way: `system` (the default), `light`, `dark`.
 //
 // `system` is what a fresh install gets, so the app matches whatever the phone
-// is already doing; the toolbar button cycles System → Light → Dark → System,
-// which keeps the override *and* the way back to automatic on one control.
+// is already doing; Settings offers all three, side by side.
 //
 // One dedicated localStorage key shared by the app and the two standalone
 // static pages (same origin), so a single choice drives all three and a
@@ -13,10 +12,10 @@ import { systemPrefersDark } from '../../shared/theme.ts'
 
 export const THEME_KEY = 'lawofday:theme'
 
-// Browser-chrome colour per *resolved* theme (matches --lotd-grad-a in
-// palette.css — the top of the shell gradient, which is what sits under the
+// Browser-chrome colour per *resolved* theme (matches --lotd-top in
+// palette.css — the light at the top of the page, which is what sits under the
 // status bar).
-const THEME_COLOR = { light: '#fdf8ec', dark: '#12141c' }
+const THEME_COLOR = { light: '#f6ecee', dark: '#24171c' }
 
 const PREFS = ['system', 'light', 'dark']
 
@@ -44,18 +43,6 @@ export function saveThemePref(pref) {
 export function resolveTheme(pref, win) {
   if (pref === 'dark' || pref === 'light') return pref
   return systemPrefersDark(win) ? 'dark' : 'light'
-}
-
-/** System → Light → Dark → System. */
-export function nextThemePref(pref) {
-  const i = PREFS.indexOf(pref)
-  return PREFS[(i + 1) % PREFS.length]
-}
-
-export function themePrefLabel(pref) {
-  if (pref === 'light') return 'Light'
-  if (pref === 'dark') return 'Dark'
-  return 'System'
 }
 
 export function applyTheme(pref) {

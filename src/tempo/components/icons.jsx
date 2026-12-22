@@ -12,16 +12,6 @@ const base = {
   strokeLinejoin: 'round',
 }
 
-// Rounds — Move (a pulse/heartbeat line: effort, rhythm) and Rest (a short
-// pause between rounds — not sitting down, just not moving for a beat).
-export function IconMove(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <path d="M2 12h4l2-5 3.5 10L14 8l2 4h6" />
-    </svg>
-  )
-}
-
 export function IconPause(props) {
   return (
     <svg {...base} {...props} aria-hidden>
@@ -86,76 +76,13 @@ export function IconConfirm(props) {
   )
 }
 
-// Cycles — Focus (a clock face: timed attention) and Break (a cup — stepping
-// away from the work, not a workout rest and not a meditative sit).
+// A clock face, for a length of time.
 export function IconFocus(props) {
   return (
     <svg {...base} {...props} aria-hidden>
       <circle cx="12" cy="12" r="8.5" />
       <path d="M12 12V7" />
       <path d="M12 12h4" />
-    </svg>
-  )
-}
-
-export function IconBreak(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9Z" />
-      <path d="M16 10.6h1.6a2.4 2.4 0 0 1 0 4.8H16" />
-    </svg>
-  )
-}
-
-// Custom — a short stack of segments of different lengths: a built sequence.
-export function IconCustom(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <path d="M4 7h14" />
-      <path d="M4 12h9" />
-      <path d="M4 17h11" />
-    </svg>
-  )
-}
-
-// Sit–Walk — Sit (a seated figure over the ground) and Walk (a pair of
-// footprints, mid-stride): the two states of the one practice, in order.
-export function IconSit(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <circle cx="12" cy="6.5" r="2.4" />
-      <path d="M5 18c2.5-5 11.5-5 14 0" />
-      <path d="M4.5 18.5h15" />
-    </svg>
-  )
-}
-
-export function IconWalk(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <ellipse cx="9" cy="16.5" rx="2.4" ry="3.8" transform="rotate(-18 9 16.5)" />
-      <ellipse cx="16" cy="8.5" rx="2.4" ry="3.8" transform="rotate(18 16 8.5)" />
-    </svg>
-  )
-}
-
-// 4-7-8 — expanding ripples: the slow widening of the breath.
-export function IconBreath(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <circle cx="12" cy="12" r="2.5" />
-      <circle cx="12" cy="12" r="6" opacity="0.7" />
-      <circle cx="12" cy="12" r="9.5" opacity="0.4" />
-    </svg>
-  )
-}
-
-// Box breathing — a square path with a bead at the corner: the even four-count loop.
-export function IconBox(props) {
-  return (
-    <svg {...base} {...props} aria-hidden>
-      <rect x="5" y="5" width="14" height="14" rx="3" />
-      <circle cx="5" cy="5" r="1.7" fill="currentColor" stroke="none" />
     </svg>
   )
 }
@@ -222,6 +149,24 @@ export function TempoMark(props) {
         fill="none"
       />
       <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+    </svg>
+  )
+}
+
+// Theme — a sun by day, a moon by night: the theme you are in.
+export function IconSun(props) {
+  return (
+    <svg {...base} {...props} aria-hidden>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.8v2M12 19.2v2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M2.8 12h2M19.2 12h2M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" />
+    </svg>
+  )
+}
+
+export function IconMoon(props) {
+  return (
+    <svg {...base} {...props} aria-hidden>
+      <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" />
     </svg>
   )
 }
