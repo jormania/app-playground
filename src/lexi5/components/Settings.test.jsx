@@ -363,6 +363,21 @@ describe('Settings component', () => {
     expect(body.thinking).toEqual({ type: 'between_tools' })
   })
 
+  it('sends the curation request to the proxy with the four Anthropic headers and an abort signal', async () => {
+    await curateWith('["alien"]')
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    const [url, opts] = global.fetch.mock.calls.at(-1)
+    expect(url).toBe('/api/anthropic-proxy/v1/messages')
+    expect(opts.method).toBe('POST')
+    expect(opts.headers).toEqual({
+      'x-api-key': 'sk-ant-test-key',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json',
+    })
+    expect(opts.signal).toBeInstanceOf(AbortSignal)
+  })
+
   it('turns thinking off for Haiku, which would otherwise spend max_tokens on it', async () => {
     await curateWith('["alien"]')
     await waitFor(() => expect(global.fetch).toHaveBeenCalled())

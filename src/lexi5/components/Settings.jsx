@@ -23,7 +23,7 @@ import {
 import { snapshot } from '../lib/undo'
 import { SelectField } from '../../ds/components/SelectField'
 import styles from './Settings.module.css'
-import { extractAnthropicText, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
+import { extractAnthropicText, requestAnthropic, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
 import { curationRequest } from '../lib/curate'
 
 const CURATE_TIMEOUT_MS = 30000
@@ -117,16 +117,9 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
 
       const requestBody = curationRequest({ model, wordCount, theme: themeToUse, exclusions })
 
-      const res = await fetch('/api/anthropic-proxy/v1/messages', {
-        method: 'POST',
+      const res = await requestAnthropic(apiKey, requestBody, {
+        endpoint: '/api/anthropic-proxy/v1/messages',
         signal: controller.signal,
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-          'content-type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
       })
       if (!res.ok) {
         const errText = await res.text().catch(() => 'Unknown error')
