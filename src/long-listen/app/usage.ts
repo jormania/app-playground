@@ -17,5 +17,5 @@ export const CATEGORIES: UsageCategory[] = [
   { label: 'Learning your taste', ops: ['taste', 'continuity'] },
 ]
 /** Counted since October; by what it was for only from 26 October 2026, so that month has some "Not sorted". */
-export const usage = createUsageLedger({ key: 'long-listen:usage', since: '2026-10-09', categories: CATEGORIES, other: 'Other (key tests)' })
+export const usage = createUsageLedger({ app: 'long-listen-react', key: 'long-listen:usage', since: '2026-10-09', categories: CATEGORIES, other: 'Other (key tests)' })
 export const { categoryOf, recordUsage, usageSummary } = usage

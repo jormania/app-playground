@@ -2,6 +2,7 @@
 import { createUsageLedger } from '../../shared/apiUsage'
 
 export const usage = createUsageLedger({
+  app: 'law-of-the-day-react',
   key: 'lawofday:usage',
   since: '2026-12-22',
   categories: [

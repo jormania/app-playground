@@ -6,7 +6,7 @@ import { ApiSpend } from './ApiSpend'
 import { createUsageLedger } from './apiUsage'
 import { MODEL_HAIKU, MODEL_SONNET, PRICES } from './models.js'
 
-const ledger = createUsageLedger({ key: 'demo:usage', since: '2026-12-22', categories: [{ label: 'Finds', ops: ['find'] }] })
+const ledger = createUsageLedger({ app: 'demo', key: 'demo:usage', since: '2026-12-22', categories: [{ label: 'Finds', ops: ['find'] }] })
 beforeEach(() => localStorage.clear())
 afterEach(cleanup)
 

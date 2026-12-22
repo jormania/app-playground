@@ -84,9 +84,11 @@ first app's tests prove the move was behaviour-preserving.
   (`npm run test:live`, needs `ANTHROPIC_API_KEY`). Upgrading a model:
   [`AI_MODELS.md`](../../AI_MODELS.md).
 - [`apiUsage.ts`](apiUsage.ts) and [`ApiSpend.tsx`](ApiSpend.tsx) — what an app's Claude calls have cost on
-  this device. Each app has one ledger (`lib/usage`: `createUsageLedger({key, since, categories})`), records every
+  this device. Each app has one ledger (`lib/usage`: `createUsageLedger({app, key, since, categories})`), records every
   response that came back, kept or not (it was paid for), and shows `<ApiSpend>` **right under its API key**.
   `ApiSpend.test.tsx` fails on an app that calls Claude without it. The three static Touch Grass pages carry a copy.
+- [`spendLog.ts`](spendLog.ts) — one record per request, from every ledger, in one IndexedDB for the Cabinet's
+  Spending page (CABINET.md, "Spending"). Counts and prices only: never a key, a prompt or an answer.
 - [`backup.ts`](backup.ts) and [`BackupPanel.tsx`](BackupPanel.tsx) — Backup, for an app whose data is only on the
   device. **Every such app shows this panel**, so the title, the words, the order and the one question before
   anything changes are the same everywhere; an app passes what is kept (`what`), what never goes in (`without`)

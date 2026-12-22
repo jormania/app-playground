@@ -410,3 +410,32 @@ describe('?resetStats=1', () => {
     expect(window.location.search).toBe('')
   })
 })
+
+describe('Spending', () => {
+  it('opens from the coins in the header, is no tile, and Back returns to the grid', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    localStorage.setItem('lawofday:usage', JSON.stringify({ [new Date().toLocaleDateString('sv').slice(0, 7)]: { 'claude-sonnet-5-5': { requests: 3, input: 0, output: 100_000, cacheRead: 0, cacheWrite: 0, searches: 0 } } }))
+    renderApp()
+    await settle()
+    expect(tileLabels().some((l) => /spending/i.test(l))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Spending: $1.00 this month' }))
+    await screen.findByText('Top apps')
+    expect(screen.getByText('Law of the Day')).toBeTruthy()
+    expect(tileLabels()).not.toContain('Open Law of the Day')
+    await user.click(screen.getByRole('radio', { name: 'Reports' }))
+    expect(screen.getByText('What the money was for')).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: 'Requests' }))
+    expect(screen.getByRole('region', { name: 'Backup' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Back to the Cabinet' }))
+    expect(tileLabels()).toHaveLength(CABINET_APPS.length)
+  })
+
+  it('marks the coins when the month nears its budget', async () => {
+    localStorage.setItem('cabinet:spendingBudget', '1')
+    localStorage.setItem('touch-grass:usage', JSON.stringify({ [new Date().toLocaleDateString('sv').slice(0, 7)]: { requests: 1, dollars: 0.9 } }))
+    renderApp()
+    await settle()
+    expect(screen.getByRole('button', { name: /^Spending: 90¢ this month, close to your budget/ })).toBeTruthy()
+  })
+})

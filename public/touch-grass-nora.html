@@ -800,8 +800,20 @@ function monthOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2
 function readSpend(){try{return JSON.parse(lsGet(SPEND_KEY))||{};}catch(e){return {};}}
 function countSpend(u){
   var all=readSpend(), k=monthOf(new Date()), m=all[k]||{requests:0,dollars:0};
-  m.requests++; m.dollars+=(((u&&u.input_tokens)||0)*PRICE.input+((u&&u.output_tokens)||0)*PRICE.output)/1e6;
-  all[k]=m; lsSet(SPEND_KEY,JSON.stringify(all));
+  var cost=(((u&&u.input_tokens)||0)*PRICE.input+((u&&u.output_tokens)||0)*PRICE.output)/1e6;
+  m.requests++; m.dollars+=cost;
+  all[k]=m; lsSet(SPEND_KEY,JSON.stringify(all)); logSpend(u||{},cost);
+}
+// The same record, in the same database, as src/shared/spendLog.ts: the Cabinet's Spending page reads it.
+function logSpend(u,cost){
+  try{
+    var rnd=function(){return Math.random().toString(36).slice(2,10);}, dev=null; try{dev=JSON.parse(lsGet('spend:device'));}catch(e){}
+    if(!dev||typeof dev.id!=='string'){dev={id:rnd(),name:/Android/.test(navigator.userAgent)?'Android phone':/Windows/.test(navigator.userAgent)?'Windows computer':'Another device'};lsSet('spend:device',JSON.stringify(dev));}
+    var t=Date.now(), rec={id:dev.id+'-'+t+'-'+rnd(),t:t,app:'touch-grass-nora',job:'Finds',model:MODEL,input:u.input_tokens||0,output:u.output_tokens||0,cacheRead:0,cacheWrite:0,searches:0,dollars:cost,device:dev.id};
+    var open=indexedDB.open('spend-log');
+    open.onupgradeneeded=function(){open.result.createObjectStore('requests');};
+    open.onsuccess=function(){var db=open.result,tx=db.transaction('requests','readwrite');tx.objectStore('requests').put(rec,rec.id);tx.oncomplete=function(){db.close();};};
+  }catch(e){}
 }
 function money(d){return d<0.01?'under a cent':'about $'+d.toFixed(2);}
 function spendRow(label,m){return '<div class="r"><div>'+label+(m.requests?'<span>'+m.requests+(m.requests===1?' request':' requests')+'</span>':'')+'</div><b>'+money(m.dollars)+'</b></div>';}

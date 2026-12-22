@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { APPS } from '../apps-registry'
 import { SegmentedControl } from '../ds'
 import { useTheme } from './lib/themeContext'
@@ -8,8 +8,22 @@ import { loadOrder, saveOrder, loadLastOpened, clearLastOpened, loadSort, saveSo
 import { matchesSearch } from './lib/search'
 import { isAndroid, isIos } from './lib/browserSupport'
 import { AppTile } from './components/AppTile'
-import { BrandMark, IconCheck, IconClose, IconManual, IconMoon, IconPopular, IconRecent, IconReorder, IconSearch, IconSun } from './components/icons'
+import { spentThisMonth } from './lib/ledgers'
+import { price } from './lib/spending'
+import { useBackToClose } from '../shared/useBackToClose'
+import { readJson } from '../shared/storage'
+import { BrandMark, IconCheck, IconClose, IconCoins, IconManual, IconMoon, IconPopular, IconRecent, IconReorder, IconSearch, IconSun } from './components/icons'
 import styles from './App.module.css'
+
+// Not an app and not a tile: a page of the Cabinet's own, behind the coins in the header.
+const Spending = lazy(() => import('./components/Spending'))
+
+/** This month on this device, for the coins' label, and whether it is past 80% of the budget set on the page. */
+function spendingNow() {
+  const spent = spentThisMonth()
+  const budget = readJson('cabinet:spendingBudget', null)
+  return { spent, near: typeof budget === 'number' && budget > 0 && spent >= budget * 0.8 }
+}
 
 // The Cabinet lists every app that has a `kind` — the Vite+React PWAs
 // (kind: "react-vite") plus the hand-authored legacy HTML apps
@@ -71,6 +85,17 @@ export default function App() {
   const [linkHintDismissed, setLinkHintDismissed] = useState(() => loadLinkHintDismissed())
   const [query, setQuery] = useState('')
   const searchRef = useRef(null)
+  const [spendingOpen, setSpendingOpen] = useState(() => window.location.hash === '#spending')
+  const [spending, setSpending] = useState(spendingNow)
+  const scrollWas = useRef(0)
+  const closeSpending = useCallback(() => {
+    setSpendingOpen(false)
+    setSpending(spendingNow())
+    if (window.location.hash === '#spending') window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  }, [])
+  useBackToClose(spendingOpen, closeSpending)
+  // Back where you were in the grid, not at its top.
+  useEffect(() => { if (!spendingOpen && scrollWas.current) window.scrollTo(0, scrollWas.current) }, [spendingOpen])
   // `?resetStats=1` wipes the open-count/last-opened map only (order and
   // sort untouched) before the first read — a one-off escape hatch for
   // clearing noise built up during testing, matching Touch Grass's own `?`
@@ -134,6 +159,7 @@ export default function App() {
     function refresh() {
       setOrder(reconcileOrder(loadOrder()))
       setLastOpened(loadLastOpened())
+      setSpending(spendingNow())
       refreshInstalledByManifest()
     }
     function onVisibility() {
@@ -161,7 +187,7 @@ export default function App() {
   // the search box isn't even rendered.
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key !== '/' || editing) return
+      if (e.key !== '/' || editing || spendingOpen) return
       const tag = document.activeElement?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       e.preventDefault()
@@ -169,7 +195,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [editing])
+  }, [editing, spendingOpen])
 
   function move(file, dir) {
     setOrder((prev) => {
@@ -218,6 +244,14 @@ export default function App() {
     searchRef.current?.focus()
   }
 
+  if (spendingOpen) {
+    return (
+      <div className={styles.shell}>
+        <Suspense fallback={null}><Spending onClose={closeSpending} /></Suspense>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.shell}>
       <div className={styles.content}>
@@ -232,15 +266,27 @@ export default function App() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            className={styles.themeToggle}
-            aria-label={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'} (tap to switch)`}
-            title={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'}`}
-            onClick={toggle}
-          >
-            {theme === 'dark' ? <IconMoon /> : <IconSun />}
-          </button>
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={styles.coins}
+              aria-label={`Spending: ${price(spending.spent)} this month${spending.near ? ', close to your budget or past it' : ''}`}
+              title="Spending"
+              onClick={() => { scrollWas.current = window.scrollY; setSpendingOpen(true) }}
+            >
+              <IconCoins />
+              {spending.near && <span className={styles.coinsDot} />}
+            </button>
+            <button
+              type="button"
+              className={styles.themeToggle}
+              aria-label={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'} (tap to switch)`}
+              title={`Theme: ${theme === 'dark' ? 'Dark' : 'Light'}`}
+              onClick={toggle}
+            >
+              {theme === 'dark' ? <IconMoon /> : <IconSun />}
+            </button>
+          </div>
         </header>
 
         <div className={styles.controls}>

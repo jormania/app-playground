@@ -53,6 +53,10 @@ on:
       - vitest.live.config.js
       - .github/workflows/ai-models.yml
 
+# Only for the last step, which adds what the run cost to the spend-log branch.
+permissions:
+  contents: write
+
 jobs:
   live:
     runs-on: ubuntu-latest
@@ -87,9 +91,40 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           LIVE_SCOPE: ${{ github.event_name == 'schedule' && 'models' || 'all' }}
           LIVE_APPS: ${{ steps.gate.outputs.apps }}
+          SPEND_OUT: ${{ runner.temp }}/spent.json
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "::error::ANTHROPIC_API_KEY secret is not set — see AI_MODELS.md"
             exit 1
           fi
           npm run test:live
+      # What the run cost, for the Cabinet's Spending page (CABINET.md, "Spending"): counts
+      # and prices, no keys and no text. On a branch of its own, so it never deploys and
+      # never touches main. A failed check was paid for too, hence always(); a failure to
+      # record is only a warning, since the check itself is the point.
+      - name: Record what it cost
+        if: always() && steps.gate.outputs.needed == 'true'
+        run: |
+          fresh="$RUNNER_TEMP/spent.json"
+          [ -s "$fresh" ] || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            tree="$RUNNER_TEMP/spend-log-$attempt"
+            if git fetch --depth=1 origin spend-log; then
+              git worktree add --detach "$tree" FETCH_HEAD
+            else
+              # The first run ever: a branch with no history in common with main.
+              git worktree add --detach "$tree"
+              git -C "$tree" checkout --orphan "spend-log-new-$attempt"
+              git -C "$tree" rm -rfq .
+            fi
+            # Vercel reads the pushed commit's own vercel.json: this one says never to build it.
+            echo '{ "git": { "deploymentEnabled": false } }' > "$tree/vercel.json"
+            node scripts/append-check-spend.mjs "$fresh" "$tree/checks.json"
+            git -C "$tree" add vercel.json checks.json
+            git -C "$tree" commit -qm "Live check, run $GITHUB_RUN_ID"
+            git -C "$tree" push origin HEAD:refs/heads/spend-log && exit 0
+            sleep 5
+          done
+          echo "::warning::The run's cost couldn't be recorded on the spend-log branch"

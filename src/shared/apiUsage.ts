@@ -1,5 +1,6 @@
 import { readJson, writeJson } from './storage'
 import { PRICES, WEB_SEARCH_PRICE } from './models.js'
+import { logRequest } from './spendLog'
 
 /**
  * What an app's calls to Claude have cost on this device, from the `usage`
@@ -85,8 +86,9 @@ export function monthName(month: string, locale = 'en-GB'): string {
   return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** One app's ledger. `key` is its localStorage key; jobs are filed beside it, under `${key}:ops`. `since` is the day it began to count (YYYY-MM-DD). */
-export function createUsageLedger({ key, categories, other = 'Other', since }: { key: string; categories: UsageCategory[]; other?: string; since: string }) {
+/** One app's ledger. `key` is its localStorage key; jobs are filed beside it, under `${key}:ops`. `since` is the day it began to count (YYYY-MM-DD);
+ *  `app` is its file in the registry, without ".html", as the Cabinet's Spending page knows it. */
+export function createUsageLedger({ app, key, categories, other = 'Other', since }: { app: string; key: string; categories: UsageCategory[]; other?: string; since: string }) {
   const opsKey = `${key}:ops`
 
   function categoryOf(op: string): string {
@@ -104,6 +106,8 @@ export function createUsageLedger({ key, categories, other = 'Other', since }: {
       cacheWrite: u.cache_creation_input_tokens ?? 0,
       searches: u.server_tool_use?.web_search_requests ?? 0,
     }
+    const { requests: _one, ...tokens } = one
+    logRequest({ t: now.getTime(), app, job: op ? categoryOf(op) : null, model, ...tokens, dollars: costOf(model, one) })
     const all = readJson<Months>(key, {})
     const month = (all[monthKey(now)] ??= {})
     const t = (month[model] ??= empty())
@@ -151,7 +155,7 @@ export function createUsageLedger({ key, categories, other = 'Other', since }: {
     return Object.keys(readJson<Months>(key, {})).sort().reverse()
   }
 
-  return { since, categoryOf, recordUsage, recordReply, usageSummary, usageMonths }
+  return { app, since, categoryOf, recordUsage, recordReply, usageSummary, usageMonths }
 }
 
 export type UsageLedger = ReturnType<typeof createUsageLedger>

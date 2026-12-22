@@ -2,6 +2,7 @@
 import { createUsageLedger } from '../../shared/apiUsage'
 
 export const usage = createUsageLedger({
+  app: 'sol-odysseys-react',
   key: 'sol-odyssey:usage',
   since: '2026-12-22',
   categories: [

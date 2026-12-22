@@ -112,6 +112,9 @@ It needs the repository secret **`ANTHROPIC_API_KEY`** (Settings → Secrets and
 variables → Actions). Without it the run fails on purpose. A failed run is emailed,
 like every other workflow here.
 
+Each run's cost, request by request, is added to the `spend-log` branch for the Cabinet's
+Spending page (CABINET.md, "Spending").
+
 **It spends from the same key as the apps.** On 8–9 October 2026 it ran 19
 times in one working session — every push to two long PRs plus each merge, at
 1,024-token answers and six web searches a run — which was most of that day's
@@ -123,7 +126,7 @@ Behind a proxy (e.g. a Claude Code cloud session) Node's fetch needs
 ## Adding a new app that calls Claude
 
 Give it a ledger and show `<ApiSpend>` under the API key (`src/shared/CLAUDE.md`), so what it costs is where
-every other app says it.
+every other app says it. Add the ledger to `src/cabinet/lib/ledgers.js` too, for the Spending page.
 
 Import the model from `src/shared/anthropic` (or `models.js` from `api/`), use
 `noThinking(model)` if the reply should be short and thought-free, read replies

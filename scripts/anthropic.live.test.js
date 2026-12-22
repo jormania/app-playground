@@ -15,7 +15,8 @@
 // accepts the request, not whether the reply is any good, so an app handing
 // back null or its fallback afterwards is fine — only the status counts.
 
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { writeFileSync } from 'node:fs'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/shared/photo.ts', async (orig) => ({
   ...(await orig()),
@@ -36,6 +37,29 @@ const jpeg = () => new Blob([Buffer.from(JPEG_B64, 'base64')], { type: 'image/jp
 
 const realFetch = globalThis.fetch
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * What this run cost, one record a request in the shape of src/shared/spendLog.ts, written
+ * to SPEND_OUT when it is set. The workflow adds it to the `spend-log` branch, where the
+ * Cabinet's Spending page reads it. Counts and prices only: no key, no prompt, no answer.
+ */
+const spent = []
+let running = null
+async function count(model, res) {
+  try {
+    const { usage: u = {} } = await res.clone().json()
+    const { costOf } = await import('../src/shared/apiUsage.ts')
+    const tokens = {
+      input: u.input_tokens ?? 0, output: u.output_tokens ?? 0,
+      cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0,
+      searches: u.server_tool_use?.web_search_requests ?? 0,
+    }
+    const t = Date.now()
+    spent.push({ id: `github-${process.env.GITHUB_RUN_ID ?? 'local'}-${t}-${spent.length}`, t, app: 'github-checks', job: running, model, ...tokens, dollars: costOf(model, { requests: 1, ...tokens }), device: 'github' })
+  } catch {
+    // The check is what matters; an uncounted request is not a failed one.
+  }
+}
 
 /** What went out and what came back, per case. */
 let sent = []
@@ -59,6 +83,7 @@ async function tap(url, init = {}) {
     if (res.status !== 429 && res.status < 500) break
     await sleep(2000 * 2 ** i)
   }
+  if (res.ok) await count(body.model, res)
   const detail = res.ok ? '' : (await res.clone().text()).slice(0, 400)
   sent.push({ url: String(url), model: body.model, status: res.status, detail })
   return res
@@ -90,6 +115,9 @@ beforeAll(() => {
 })
 afterEach(() => {
   globalThis.fetch = realFetch
+})
+afterAll(() => {
+  if (process.env.SPEND_OUT) writeFileSync(process.env.SPEND_OUT, JSON.stringify(spent))
 })
 
 // Each case: an app's request, built by the app's own code.
@@ -218,6 +246,7 @@ describe.skipIf(!MODELS_ONLY)('live API: every model id still answers', () => {
     const models = await import('../src/shared/models.js')
     const ids = Object.entries(models).filter(([k]) => k.startsWith('MODEL_')).map(([, v]) => v)
     expect(ids.length).toBeGreaterThan(0)
+    running = 'Models still answer'
     const calls = await through(async (f) => {
       for (const model of ids) {
         await f(ENDPOINT, {
@@ -241,6 +270,7 @@ const chosen = (name) => APPS === 'all' || APPS.split(',').some((app) => name.st
 describe.skipIf(MODELS_ONLY)('live API: every app request is accepted', () => {
   for (const [name, run] of Object.entries(CASES).filter(([name]) => chosen(name))) {
     it(name, async () => {
+      running = name.split(' — ')[0]
       expectAccepted(await through(run))
     }, 90_000)
   }

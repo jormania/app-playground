@@ -160,3 +160,24 @@ export function BrandMark(props) {
     </svg>
   )
 }
+
+export function IconArrowLeft(props) {
+  return (
+    <svg {...base} strokeWidth={1.8} {...props} aria-hidden>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
+/** Spending: a small stack of coins, one set apart. Drawn for the header alone. */
+export function IconCoins(props) {
+  return (
+    <svg {...base} strokeWidth={1.5} {...props} aria-hidden>
+      <ellipse cx="9" cy="10" rx="6" ry="2.6" fill="currentColor" fillOpacity=".18" />
+      <path d="M3 10v3.4C3 14.8 5.7 16 9 16s6-1.2 6-2.6V10" />
+      <path d="M3 13.4v3.4C3 18.2 5.7 19.4 9 19.4s6-1.2 6-2.6v-3.4" />
+      <circle cx="18" cy="6.6" r="3.2" fill="currentColor" fillOpacity=".18" />
+      <path d="M18 5.4v2.4" />
+    </svg>
+  )
+}

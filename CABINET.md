@@ -54,6 +54,36 @@ than invented separately — see the comment atop
   row would cost the phone layout its fourth row of tiles. Manual order is the
   pinning.
 
+## Spending
+
+The coins in the header open **Spending** (`#spending`): what every app has asked of Claude
+and what it cost. It is a page of the Cabinet's own, not an app: no registry entry, tile,
+manifest or service worker. The code loads on the first tap
+([`components/Spending.jsx`](src/cabinet/components/Spending.jsx)); Back returns to the grid
+where you left it.
+
+- **Where the figures come from.** Every ledger (`src/shared/apiUsage.ts`) also writes one
+  record a request to a shared IndexedDB, `spend-log`
+  ([`src/shared/spendLog.ts`](src/shared/spendLog.ts)): time, app, job, model, tokens,
+  price; never a key, a prompt or an answer. Since 2026-12-22. What the monthly ledgers
+  counted before that shows in months and years as a remainder with no day
+  (`undatedRows` in [`lib/spending.js`](src/cabinet/lib/spending.js)), so nothing is lost or
+  counted twice.
+- **A new app that calls Claude** gives its ledger an `app` (its registry file, without
+  `.html`) and joins [`lib/ledgers.js`](src/cabinet/lib/ledgers.js); `spending.test.js` fails
+  until it does.
+- **The GitHub check** spends from the same key, where no app can see it. Its workflow
+  (`ai-models.yml`) adds each run's requests to `checks.json` on the branch **`spend-log`**,
+  which shares no history with `main` and never deploys (its own `vercel.json` says so). The
+  page fetches it from raw.githubusercontent.com, which works because the repository is
+  public; so are those figures. Don't delete or prune the branch. The nightly refactor runs
+  on the Claude subscription and has no per-request cost to show.
+- **Two devices** are joined by a file: Save a backup on one, Restore on the other. Requests
+  have ids, so restoring twice adds nothing twice.
+- **Claims it won't make.** No forecast before three whole logged days; no comparison with an
+  earlier stretch the log doesn't cover; no "unusual day" without a week of days to be unusual
+  against. All of it is an estimate at list prices: the Console has the bill.
+
 ## How install-detection works (and why there's no "not installed" error)
 
 The Cabinet asks the browser which of the react-vite sub-apps are already installed via
