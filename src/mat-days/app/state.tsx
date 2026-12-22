@@ -10,7 +10,7 @@ import {
 } from '../domain/types'
 import { EMPTY_FILTERS, lastPractisedMap, type Filters, type SortKey, upgradeFilters } from '../lib/filter'
 import { openRepo, type Snapshot, type MatDaysRepo } from '../store/repo'
-import { demosToRemove, rereadChannelSeries, runMigrations, SERIES_READER_VERSION } from '../lib/migrations'
+import { demosToRemove, rereadChannelSeries, runMigrations, SERIES_READER_VERSION, TAG_READER_VERSION } from '../lib/migrations'
 
 /**
  * The app's one store. Everything lives in memory (a catalogue of a few
@@ -128,13 +128,14 @@ export function StateProvider({ children, repo: injected, seed = [] }: { childre
         // the screen never shows a state the database doesn't hold.
         const demos = demosToRemove(s)
         if (demos.length) { await repo.deleteSessions(demos); s = await repo.load() }
-        const m = runMigrations(s, s.preferences.seriesReaderVersion)
-        const needsVersion = (s.preferences.seriesReaderVersion ?? 0) < SERIES_READER_VERSION
+        const m = runMigrations(s, s.preferences.seriesReaderVersion, new Date(), s.preferences.tagReaderVersion ?? 0)
+        const needsVersion = (s.preferences.seriesReaderVersion ?? 0) < SERIES_READER_VERSION ||
+          (s.preferences.tagReaderVersion ?? 0) < TAG_READER_VERSION
         if (m.sessionUpdates.length || m.progressUpdates.length || m.newEntries.length || needsVersion) {
           if (m.sessionUpdates.length) await repo.putSessions(m.sessionUpdates)
           for (const e of m.newEntries) await repo.putHistory(e)
           for (const p of m.progressUpdates) await repo.putProgress(p)
-          if (needsVersion) await repo.putPreferences({ ...s.preferences, seriesReaderVersion: SERIES_READER_VERSION })
+          if (needsVersion) await repo.putPreferences({ ...s.preferences, seriesReaderVersion: SERIES_READER_VERSION, tagReaderVersion: TAG_READER_VERSION })
           s = await repo.load()
         }
         if (alive) setSnap(s)

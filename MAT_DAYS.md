@@ -443,6 +443,26 @@ the last 30 days of history. Shared adjustments:
   `recommend.ts`); bulk edit and classification; optional
   YouTube Data API (env key, never required); instructor management UI.
 
+### Release 13 — 2026-12-22: filters that mean it
+
+"Build strength" returned 199 of 779 sessions, many of them stretches. Since Release 8 any
+mention of a word in a description counted: "stretch, strengthen and soothe" made a session
+Strength, "stagnant energy" made it Energise, "restorative postures" Posture, "a higher power"
+Challenging, and the titles of other videos linked from a description counted as well.
+
+- **`lib/reading.ts` is now the one place that reads a video**, and its title patterns are the ones
+  "Practise for" uses. A word in a title is enough. A description needs one phrase that says
+  what the practice does ("build strength") or several different hints, and a title that is plainly about
+  something else (a stretch, a bedtime practice) can veto it. "Increase flexibility, build
+  strength" as a list of yoga's general benefits is only a hint of either.
+- **Left out before reading:** links to other videos, what tomorrow's practice is, and more
+  everyday phrases.
+- **Some filters gained sessions** the old words missed (Restore has "restorative practice" and "rest day").
+- **`reading.test.ts` holds real videos both ways**, in and out. Extend it before a pattern.
+- **Saved libraries are tidied once** (`retidy`, `tagReaderVersion`): what the old reader
+  guessed and the new one doesn't is taken back. Goals and areas you added, intensities from how a
+  practice felt, and reviewed sessions stay. `readerBefore13.ts` is the old reader, frozen for that.
+
 ### Release 12 — 2026-12-22: lighter
 
 Release 11 drew each series as a woven mat with its own dye. The owner found it heavy and blocky, and

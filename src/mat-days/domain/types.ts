@@ -167,6 +167,8 @@ export interface Preferences {
   channelCheck?: { at: string; source: 'api' | 'rss'; found: number }
   /** Which version of the title reader last re-read channel sessions (see lib/migrations.ts). */
   seriesReaderVersion?: number
+  /** Which title-and-description reader this library's guesses were last tidied for (lib/migrations.ts). */
+  tagReaderVersion?: number
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {

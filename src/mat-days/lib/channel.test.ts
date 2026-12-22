@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { normaliseRecord, previewImport } from './importExport'
 import {
-  isPractice, minutesFromTitle, publishedDay, readTitle, scanChannel, seriesFromTitle, videoToRecord, type ChannelPage, type ChannelVideo,
+  isPractice, minutesFromTitle, publishedDay, scanChannel, seriesFromTitle, videoToRecord, type ChannelPage, type ChannelVideo,
 } from './channel'
+import { readTitle } from './reading'
 
 const v = (id: string, over: Partial<ChannelVideo> = {}): ChannelVideo => ({
   videoId: id.padEnd(11, 'x').slice(0, 11), title: `Video ${id}`, description: '', publishedAt: '2026-11-01T10:00:00Z', durationSeconds: 1200, ...over,

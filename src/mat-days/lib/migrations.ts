@@ -1,6 +1,8 @@
 import { BUILT_IN_SERIES } from '../data/series'
 import type { PracticeEntry, SeriesDef, SeriesProgress, Session, Snapshotish } from './migrationTypes'
-import { placeInSeries, readVideo } from './channel'
+import { placeInSeries } from './channel'
+import { readVideoBefore13 } from './readerBefore13'
+import { readVideo } from './reading'
 import { linkedSessions } from './series'
 
 /**
@@ -109,7 +111,44 @@ export function readDescriptions(sessions: Session[]): Session[] {
   return changed
 }
 
-export function runMigrations(snap: Snapshotish, seriesReaderVersion: number | undefined, now = new Date()) {
+/** Version of the style, area and goal reader; bump when guesses already saved should be tidied again. */
+export const TAG_READER_VERSION = 13
+
+/**
+ * Releases 8 to 12 took any mention of a word as a goal, so saved libraries
+ * hold guesses such as Strength on a hamstring stretch. Take back what
+ * that reader would have written and today's wouldn't. A value the old reader
+ * could not have written is yours (picked under "Good for", or typed)
+ * and stays; so does an intensity you set by saying how a practice felt.
+ * Sessions you reviewed yourself aren't touched. Runs once per library,
+ * so a goal you add afterwards is safe even where the old reader guessed it too.
+ */
+export function retidy(sessions: Session[], history: PracticeEntry[]): Session[] {
+  const felt = new Set(history.filter((h) => h.feel).map((h) => h.sessionId))
+  const changed: Session[] = []
+  for (const s of sessions) {
+    if (s.classificationSource !== 'inferred' || s.isDemo) continue
+    const old = readVideoBefore13(s.title, s.description)
+    const now = readVideo(s.title, s.description)
+    const keep = (mine: string[], was: string[], is: string[]) => mine.filter((v) => !was.includes(v) || is.includes(v))
+    const next: Session = {
+      ...s,
+      styles: keep(s.styles, old.styles, now.styles),
+      physicalFocus: keep(s.physicalFocus, old.physicalFocus, now.physicalFocus),
+      objectives: keep(s.objectives, old.objectives, now.objectives),
+      timeOfDay: keep(s.timeOfDay, old.timeOfDay, now.timeOfDay),
+      experienceLevel: keep(s.experienceLevel, old.experienceLevel, now.experienceLevel),
+      intensity: s.intensity === old.intensity && !felt.has(s.id) ? now.intensity : s.intensity,
+    }
+    const lists = ['styles', 'physicalFocus', 'objectives', 'timeOfDay', 'experienceLevel'] as const
+    if (next.intensity !== s.intensity || lists.some((k) => next[k].length !== s[k].length)) changed.push(next)
+  }
+  return changed
+}
+
+export function runMigrations(
+  snap: Snapshotish, seriesReaderVersion: number | undefined, now = new Date(), tagReaderVersion = TAG_READER_VERSION,
+) {
   // Cheap and idempotent, so it runs on every load: sessions imported since the
   // last load (a file, a backup) get their series too. The version is kept for
   // the record; it no longer gates the re-read.
@@ -118,6 +157,9 @@ export function runMigrations(snap: Snapshotish, seriesReaderVersion: number | u
   const byId = new Map(snap.sessions.map((s) => [s.id, s]))
   const touched = new Set<string>()
   for (const s of rereadChannelSeries(snap.sessions, defs)) { byId.set(s.id, s); touched.add(s.id) }
+  if (tagReaderVersion < TAG_READER_VERSION) {
+    for (const s of retidy([...byId.values()], snap.history)) { byId.set(s.id, s); touched.add(s.id) }
+  }
   for (const s of readDescriptions([...byId.values()])) { byId.set(s.id, s); touched.add(s.id) }
   const sessions = [...byId.values()]
   const sessionUpdates = [...touched].map((id) => byId.get(id)!)

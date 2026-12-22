@@ -1,6 +1,9 @@
 import type { PracticeEntry, Session, UserSessionData } from '../domain/types'
 import { DURATION_BUCKETS, type DurationBucketId } from '../domain/vocabulary'
-import { FOCUS_RULES } from './channel'
+import { AREA_RULES, titleSuits, type GoalId } from './reading'
+import { fold } from './text'
+
+export { fold }
 
 /**
  * The catalogue's search, filter and sort engine. Pure: (sessions, filters,
@@ -67,11 +70,6 @@ export function lastPractisedMap(history: PracticeEntry[]): Record<string, strin
   const out: Record<string, string> = {}
   for (const h of history) if (!out[h.sessionId] || h.date > out[h.sessionId]) out[h.sessionId] = h.date
   return out
-}
-
-/** Lower-cased and stripped of diacritics, so "flexibilité" finds "flexibilite". */
-export function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
 export function searchText(s: Session): string {
@@ -158,41 +156,40 @@ export interface Intention {
   hint: string
   /** What a classified session needs to match (all of it). */
   fields: Partial<Filters>
-  /** Words in the title or series that match too: most channel sessions carry no classification. */
-  words: string[]
+  /** The title patterns that match too (reading.ts), for sessions with no classification. */
+  title?: GoalId
 }
 
 /**
  * Today's "Practise for" cards. Each is one named filter, matched either by a
- * session's classification or by words in its title, since most of Adriene's
- * channel arrives without styles, goals or intensity filled in.
+ * session's classification or by its title (TITLE_GOALS in reading.ts), since much of
+ * Adriene's channel arrives without a goal filled in.
  */
 export const INTENTIONS: Intention[] = [
   { id: 'strength', label: 'Build strength', hint: 'Power, core, steady effort', fields: { objectives: ['Strength'] },
-    words: ['strength', 'strong', 'power', 'core', 'tone', 'toning', 'abs', 'arms', 'sweat', 'burn'] },
+    title: 'strength' },
   { id: 'flexibility', label: 'Improve flexibility', hint: 'Long holds, deep stretch', fields: { objectives: ['Flexibility'] },
-    words: ['flexib', 'stretch', 'hamstring', 'splits', 'hip open', 'deep', 'yin'] },
+    title: 'flexibility' },
   { id: 'restore', label: 'Restore and recover', hint: 'Soft, slow, supported', fields: { objectives: ['Recovery'] },
-    words: ['restor', 'recover', 'gentle', 'yin', 'sore', 'tired', 'sooth', 'heal', 'slow', 'rest ', 'self care', 'self-care', 'tlc', 'nurtur', 'comfort'] },
+    title: 'restore' },
   { id: 'mobility', label: 'Improve mobility', hint: 'Joints that move freely', fields: { objectives: ['Mobility'] },
-    words: ['mobility', 'mobilis', 'mobiliz', 'joint', 'spine', 'spinal', 'hips', 'release', 'stiff'] },
+    title: 'mobility' },
   { id: 'balance', label: 'Balance and stability', hint: 'Grounded and steady', fields: { objectives: ['Balance', 'Stability'] },
-    words: ['balance', 'stabil', 'stable', 'ground', 'steady', 'root'] },
+    title: 'balance' },
   { id: 'energise', label: 'Energise and wake up', hint: 'A brighter start', fields: { objectives: ['Energy'] },
-    words: ['energ', 'wake up', 'morning', 'boost', 'vitality', 'uplift', 'rise', 'awaken', 'fresh', 'power'] },
+    title: 'energise' },
   { id: 'relax', label: 'Relax and unwind', hint: 'Let the day go', fields: { objectives: ['Relaxation', 'Stress reduction'] },
-    words: ['relax', 'calm', 'unwind', 'stress', 'anxi', 'sleep', 'bedtime', 'before bed', 'evening', 'night', 'soothe', 'meditat', 'chill', 'pause', 'melt', 'nervous system'] },
+    title: 'relax' },
   { id: 'posture', label: 'Improve posture', hint: 'Back, chest, shoulders', fields: { objectives: ['Posture'] },
-    words: ['posture', 'back', 'shoulder', 'neck', 'desk', 'computer', 'tech', 'upper body', 'chest'] },
-  { id: 'short', label: 'Find a short practice', hint: 'Under fifteen minutes', fields: { customMax: 15 }, words: [] },
+    title: 'posture' },
+  { id: 'short', label: 'Find a short practice', hint: 'Under fifteen minutes', fields: { customMax: 15 } },
 ]
 
 /** An intention by id, including the body-area ones ("area:Hips"). */
 export function intentionById(id: string): Intention | undefined {
   if (id.startsWith('area:')) {
     const area = id.slice(5)
-    const words = FOCUS_RULES.find(([a]) => a === area)?.[1] ?? [area.toLowerCase()]
-    return { id, label: area, hint: '', fields: { focus: [area] }, words }
+    return { id, label: area, hint: '', fields: { focus: [area] } }
   }
   return INTENTIONS.find((x) => x.id === id)
 }
@@ -244,9 +241,9 @@ export function matchesIntention(s: Session, id: string): boolean {
   if (isExtra(s)) return false
   // Short is about length alone; the rest also accept the title's own words.
   if (matches(s, { ...EMPTY_FILTERS, ...i.fields }, NO_CONTEXT, '')) return true
-  if (!i.words.length) return false
-  const text = ` ${fold(`${s.title} ${s.series ?? ''}`).replace(/[^a-z0-9]+/g, ' ')} `
-  return i.words.some((w) => text.includes(` ${w}`))
+  if (i.title) return titleSuits(s.title, i.title)
+  const area = id.startsWith('area:') && AREA_RULES.find((r) => r.value === i.label)
+  return !!area && area.title.test(fold(s.title).replace(/[^a-z0-9-]+/g, ' '))
 }
 
 /**
