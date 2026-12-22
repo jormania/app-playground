@@ -16,7 +16,7 @@ import { useSeries } from './Series'
 import { hrefOf } from '../app/router'
 import { backupNudge, daysAway, dueForRepeat, gentleReturn, isUnavailable, momentOf, RETURN_AFTER_DAYS, shortTitle } from '../lib/today'
 import { useSaveBackup } from '../app/backup'
-import { WeekCloth } from '../components/WeekCloth'
+import { WeekDots } from '../components/WeekDots'
 import { Pose, type PoseName } from '../components/Pose'
 import { formatDay } from '../lib/practice'
 import { NextDay, PracticeBlock } from '../components/NextDay'
@@ -222,7 +222,7 @@ export function Discover() {
         : <TodayPick state={todayPick} kicker={returning ? `${away} days away · something short and soft` : undefined} />}
       {returning && lead && <ContinueSeries def={lead} soft />}
 
-      <WeekCloth history={history} today={today} target={preferences.weeklyTargetMinutes} href="#/practice" />
+      <WeekDots history={history} today={today} target={preferences.weeklyTargetMinutes} href="#/practice" />
 
       {backup != null && <BackupNudge count={backup} />}
 

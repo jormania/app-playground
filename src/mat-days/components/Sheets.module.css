@@ -33,7 +33,7 @@
 .group { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
 .group legend { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-xs); padding: 0; }
 .optional { color: var(--color-faint); font-size: var(--text-xs); margin-left: 4px; }
-.feels { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--color-border-2); border-radius: var(--radius-md); overflow: hidden; }
+.feels { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--color-border-2); border-radius: var(--radius-pill); overflow: hidden; }
 .feels button {
   min-height: 46px;
   border: 0;
@@ -45,13 +45,13 @@
 }
 .feels button + button { border-left: 1px solid var(--color-border); }
 .feels button:focus-visible { outline-offset: -3px; }
-.feels button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); }
+.feels button[aria-pressed='true'] { background: var(--sf-sage-soft); color: var(--color-accent); font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ratingAsk {
   display: grid;
   gap: var(--space-xs);
   padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
+  border-radius: var(--sf-radius);
   background: color-mix(in srgb, var(--sf-lavender) 14%, transparent);
   font-size: var(--text-sm);
 }

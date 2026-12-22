@@ -4,8 +4,10 @@
    wraps instead of widening everything, which on a phone looked like being zoomed in. */
 html, body { overflow-x: clip; }
 
+html { background: var(--color-bg); }
+body { background: var(--sf-dawn); }
+
 html, body {
-  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -16,7 +18,7 @@ html, body {
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.005em;
   line-height: var(--leading-tight);
   font-variant-numeric: lining-nums;

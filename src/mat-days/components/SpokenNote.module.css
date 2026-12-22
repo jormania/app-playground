@@ -6,7 +6,7 @@
   box-sizing: border-box;
   padding: 10px 14px;
   border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--sf-radius);
   background: var(--color-surface);
   color: var(--color-ink);
   font-family: var(--font-display);
@@ -19,12 +19,12 @@
 .box textarea.withMic { padding-right: 54px; }
 .mic {
   position: absolute;
-  top: 3px; right: 3px;
-  width: 44px; height: 44px;
+  top: 4px; right: 4px;
+  width: 42px; height: 42px;
   display: grid; place-items: center;
   padding: 0;
   border: 0;
-  border-radius: calc(var(--radius-md) - 3px);
+  border-radius: 50%;
   background: none;
   color: var(--color-accent);
   cursor: pointer;

@@ -64,7 +64,6 @@ export function Collections() {
               <a key={c.id} href={hrefOf({ name: 'collection', id: c.id })} className={s.collection}>
                 <h3>{c.name}</h3>
                 <span className={s.muted}>{items.length} {items.length === 1 ? 'session' : 'sessions'} · {minutes} min</span>
-                <span className={s.stripe} aria-hidden="true">{items.slice(0, 8).map((x) => <i key={x.id} />)}</span>
               </a>
             )
           })}

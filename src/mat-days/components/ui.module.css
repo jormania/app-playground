@@ -3,7 +3,7 @@
   align-items: center;
   gap: 0.4em;
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.01em;
   color: var(--color-ink);
 }
@@ -32,7 +32,7 @@
 .thumb {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-md);
+  border-radius: var(--sf-radius);
   overflow: hidden;
   background: var(--color-surface-2);
 }
@@ -84,7 +84,7 @@
   white-space: nowrap;
 }
 .chip:hover { border-color: var(--color-border-2); }
-.chipOn { background: var(--sf-sage-soft); border-color: var(--color-accent); color: var(--color-ink); }
+.chipOn { background: var(--sf-sage-soft); border-color: var(--sf-mid); color: var(--color-ink); }
 .lavender.chipOn { background: var(--sf-lavender-soft); border-color: var(--sf-lavender); }
 
 .repeat { display: inline-flex; align-items: center; gap: var(--space-sm); }
@@ -116,14 +116,14 @@ span.stepBtn { cursor: default; padding: 0 1px; height: auto; }
   gap: var(--space-md);
   margin: var(--space-2xl) 0 var(--space-sm);
 }
-.sectionHead h2 { font-size: 1.55rem; }
+.sectionHead h2 { font-size: 1.5rem; }
 
 .empty {
   text-align: center;
   padding: var(--space-2xl) var(--space-lg);
   color: var(--color-muted);
 }
-.empty > svg { width: 88px; color: var(--color-accent); margin-bottom: var(--space-sm); }
+.empty > svg { width: 88px; color: var(--sf-mid); margin-bottom: var(--space-sm); }
 .empty h3 { font-size: 1.5rem; color: var(--color-ink); margin-bottom: var(--space-xs); }
 .emptyBody { max-width: 38ch; margin: 0 auto; font-size: var(--text-sm); display: grid; gap: var(--space-md); justify-items: center; }
 
@@ -135,7 +135,7 @@ span.stepBtn { cursor: default; padding: 0 1px; height: auto; }
   border: 1px dashed var(--color-border-2);
   color: var(--color-muted);
 }
-.badgeLow { border-color: var(--color-warning); color: var(--color-warning); }
+.badgeLow { color: var(--color-muted); }
 .badgeDemo { border-style: solid; border-color: var(--sf-lavender); color: var(--sf-lavender-ink); background: var(--sf-lavender-soft); }
 
 /* Explore ↔ Collections: two underlined links, the current one marked. */

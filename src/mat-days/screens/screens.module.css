@@ -42,8 +42,7 @@
 .textLink:hover { text-decoration: underline; }
 
 .panel {
-  padding: var(--space-xl) 0 0;
-  border-top: 1px solid var(--color-border-2);
+  padding: 0;
 }
 
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
@@ -51,20 +50,19 @@
 .muted { color: var(--color-muted); font-size: var(--text-sm); }
 .stack { display: grid; gap: var(--space-md); }/* ── Discover ─────────────────────────────────────────────────────────── */
 
-.heroTitle { font-size: clamp(2.1rem, 8vw, 3.3rem); max-width: 14ch; }
+.heroTitle { font-size: clamp(2.2rem, 8.6vw, 3.4rem); line-height: 1.12; max-width: 14ch; }
 .heroTitle em { font-style: italic; color: var(--color-accent); }
 
 .intentions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
-  column-gap: var(--space-lg);
+  gap: var(--space-lg);
 }
 .intention {
   position: relative;
   text-align: left;
-  padding: var(--space-md) 0;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--color-border);
   background: none;
   color: var(--color-ink);
   cursor: pointer;
@@ -74,9 +72,9 @@
   gap: 2px;
 }
 .intention:hover { color: var(--color-accent); }
-.intention svg { width: 58px; height: 41px; margin-bottom: 4px; color: var(--color-accent); transition: transform var(--duration) var(--ease); }
+.intention svg { width: 54px; height: 38px; margin-bottom: 4px; color: var(--sf-mid); transition: transform var(--duration) var(--ease); }
 .intention:hover svg { transform: translateY(-2px); }
-.intention strong { font-family: var(--font-display); font-weight: 500; font-size: 1.08rem; line-height: 1.2; }
+.intention strong { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; line-height: 1.2; }
 .intention span { font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
 
 /* ── Explore ──────────────────────────────────────────────────────────── */
@@ -247,35 +245,26 @@
 .modes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
-  gap: 0 var(--space-lg);
+  gap: var(--space-md) var(--space-lg);
 }
 .mode {
-  position: relative;
   text-align: left;
-  padding: var(--space-md) 0 var(--space-md) var(--space-md);
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--color-border);
-  background: linear-gradient(var(--sf-lavender), var(--sf-lavender)) no-repeat 0 50% / 3px 0;
+  background: none;
   color: var(--color-ink);
   cursor: pointer;
   display: grid;
   align-content: start;
   gap: 2px;
-  transition: background-size var(--duration) var(--ease);
 }
-.mode[aria-pressed='true'] strong { color: var(--sf-lavender-ink); }
-.mode strong { font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; }
+.mode[aria-pressed='true'] strong { color: var(--color-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.mode strong { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; }
 .mode span { font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
-.mode[aria-pressed='true'] { background-size: 3px calc(100% - 24px); }
 
 .reveal {
   display: grid;
-  gap: var(--space-lg);
-  padding: var(--space-lg);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-2);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  gap: var(--space-md);
   animation: settle 520ms var(--ease);
 }
 @media (min-width: 700px) { .reveal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
@@ -314,19 +303,17 @@
 /* ── My Practice ─────────────────────────────────────────────────────── */
 
 .stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: var(--space-lg) 0 0;
-  border-block: 1px solid var(--color-border-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-xl);
+  margin: var(--space-xl) 0 0;
 }
 .stat {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  padding: var(--space-sm) 0;
 }
-.stat + .stat { padding-left: var(--space-md); border-left: 1px solid var(--color-border); }
-.stat dd { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; font-variant-numeric: lining-nums; }
+.stat dd { margin: 0; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; font-variant-numeric: lining-nums; }
 .stat dt { font-size: var(--text-sm); line-height: 1.35; color: var(--color-muted); }
 .month {
   font-size: 1.15rem;
@@ -380,16 +367,10 @@
 
 .collection h3 { font-size: 1.45rem; }
 .collection:hover h3 { color: var(--color-accent); }
-.stripe { display: flex; gap: 2px; margin-top: var(--space-xs); }
-.stripe i { flex: 1; height: 14px; border-radius: 1px; background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.13) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px), var(--dye-lavender); }
-.stripe i:nth-child(3n+1) { background-color: var(--dye-sage); }
-.stripe i:nth-child(3n+2) { background-color: var(--dye-ochre); }
 .seq {
   display: grid;
   gap: var(--space-sm);
-  padding: var(--space-md) 0;
-  border-block: 1px solid var(--color-border-2);
-  margin-bottom: var(--space-lg);
+  padding: 0 0 var(--space-lg);
 }
 .item {
   display: grid;
@@ -416,7 +397,7 @@
 
 /* ── Settings & catalogue ────────────────────────────────────────────── */
 
-.settings { display: grid; gap: var(--space-2xl); max-width: 760px; }
+.settings { display: grid; gap: calc(var(--space-2xl) + var(--space-md)); max-width: 760px; }
 .settings h2 { font-size: 1.6rem; margin-bottom: var(--space-sm); }
 .fileButton { position: relative; overflow: hidden; display: inline-flex; }
 .fileButton input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -461,53 +442,54 @@
 /* Each day shows its theme from Adriene's title, so the grid reads as a path. */
 .dayGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-md) var(--space-xs);
 }
 .dayTile {
-  position: relative;
-  min-height: 62px;
-  padding: 7px 9px;
-  border-radius: 5px;
-  border: 1px solid var(--color-border-2);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--color-ink);
-  font-family: var(--font-display);
-  font-variant-numeric: lining-nums;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  text-align: left;
-  gap: 2px;
   cursor: pointer;
-  transition: border-color var(--duration) var(--ease);
 }
-.dayNum { font-size: 1.2rem; line-height: 1.1; }
+/* A small circle to a day: open until practised, then softly filled. */
+.dayNum {
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-2);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-variant-numeric: lining-nums;
+  transition: background var(--duration) var(--ease), border-color var(--duration) var(--ease);
+}
 .dayTheme {
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
+  max-width: 100%;
+  font-size: var(--text-xs);
   line-height: 1.25;
   color: var(--color-muted);
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dayDone .dayTheme { color: inherit; }
-.dayTile svg { position: absolute; right: 4px; bottom: 4px; }
-.dayTile:hover { border-color: var(--color-accent); }
-.dayUnlinked { border-style: dashed; color: var(--color-muted); }
-/* A day practised is cloth, in the series' own dye. */
-.dayDone {
-  border: 0;
-  padding: 8px 10px;
-  color: var(--dye-ink);
-  background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px),
-    var(--dye);
+.dayTile svg { display: none; }
+.dayTile:hover .dayNum { border-color: var(--color-accent); }
+.dayUnlinked .dayNum { border-style: dashed; color: var(--color-muted); }
+.dayDone .dayNum { background: var(--sf-soft); border-color: transparent; }
+.dayNext .dayNum { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); color: var(--color-accent); }
+.dayNext .dayTheme { color: var(--color-accent); }
+/* One filled Start to a screen; the others are tinted. */
+.continue, .seq {
+  --start-fill: var(--sf-sage-soft);
+  --start-fill-hover: var(--sf-soft);
+  --start-ink: var(--color-accent);
 }
-.dayNext { border: 2px solid var(--color-accent); padding: 6px 8px; }
 .continue {
   display: grid;
   gap: var(--space-sm);
@@ -533,32 +515,26 @@
 
 .journey {
   display: grid;
-  gap: 0;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-2);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-  margin-bottom: var(--space-lg);
+  gap: var(--space-lg);
+  margin: var(--space-xs) 0 var(--space-xl);
 }
 .journeyTop {
   display: grid;
-  gap: var(--space-xs);
-  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  gap: var(--space-2xs);
 }
-.journeyName { font-family: var(--font-display); font-size: 1.7rem; font-weight: 500; line-height: 1.1; margin-bottom: 2px; }
-.journeyLine { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--space-md); margin-top: 4px; }
-.journeyKicker { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.2; font-variant-numeric: lining-nums; }
+.journeyName { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.1; }
+.journeyLine { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--space-md); max-width: 26rem; }
+.journeyKicker { font-size: var(--text-sm); color: var(--color-ink); }
 .journeyStarted { font-size: var(--text-sm); color: var(--color-muted); }
 .pacePill { font-family: var(--font-display); font-style: italic; font-size: 1.05rem; color: var(--sf-lavender-ink); }
 
-.upNext { display: grid; gap: var(--space-xs); margin: 0 var(--space-lg); padding: var(--space-md) 0 var(--space-lg); border-top: 1px solid var(--color-border); }
+.upNext { display: grid; gap: var(--space-xs); }
 .upNextLabel {
   font-family: var(--font-display);
   font-size: 1.3rem;
 }
 .upNextTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-.upNextDay { font-family: var(--font-display); font-size: 1.55rem; font-weight: 500; line-height: 1.15; font-variant-numeric: lining-nums; }
+.upNextDay { font-family: var(--font-display); font-size: 1.55rem; font-weight: 400; line-height: 1.15; font-variant-numeric: lining-nums; }
 .upNextTheme { font-family: var(--font-display); font-style: italic; font-size: 1.25rem; color: var(--color-accent); }
 .upNextMeta { font-size: var(--text-sm); color: var(--color-muted); }
 .upNextActions {
@@ -582,21 +558,19 @@
 .markDone:hover { background: var(--sf-sage-soft); }
 .journeyFoot {
   display: flex;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-border);
+  gap: var(--space-lg);
 }
 .footBtn {
-  flex: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 48px;
+  min-height: 40px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--color-ink);
+  color: var(--color-muted);
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.footBtn + .footBtn { border-left: 1px solid var(--color-border); }
-.footBtn:hover { background: var(--color-surface-2); }
+.footBtn:hover { color: var(--color-ink); }
 .footQuiet { color: var(--color-muted); }
 
 /* ── Settings rows ───────────────────────────────────────────────────── */
@@ -620,7 +594,7 @@
   height: 40px;
   width: 5.5rem;
   padding: 0 10px;
-  border-radius: var(--radius-md);
+  border-radius: var(--sf-radius);
   border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-ink);
@@ -654,7 +628,7 @@ input.settingInput:not([type='number']) { text-align: left; }
   gap: 6px;
   height: 72px;
   padding: 8px 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--sf-radius);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-muted);
@@ -690,12 +664,7 @@ input.settingInput:not([type='number']) { text-align: left; }
 .todayCard {
   display: grid;
   gap: var(--space-sm);
-  padding: var(--space-lg);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-2);
-  box-shadow: var(--shadow-md);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-xl);
 }
 .todayKicker {
   font-size: var(--text-sm);
@@ -710,31 +679,32 @@ input.settingInput:not([type='number']) { text-align: left; }
   text-decoration: none;
 }
 .todayPick > span { display: grid; gap: 4px; min-width: 0; }
-.todayThumb { width: 112px; border-radius: var(--radius-md); }
-.todayTitle { font-family: var(--font-display); font-weight: 500; font-size: 1.2rem; line-height: 1.2; overflow-wrap: anywhere; }
-.todayTimes { display: grid; grid-template-columns: repeat(3, 1fr) 48px; border: 1px solid var(--color-border-2); border-radius: var(--radius-md); overflow: hidden; }
+.todayThumb { width: 112px; border-radius: 12px; }
+.todayTitle { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; overflow-wrap: anywhere; }
+.todayTimes { display: flex; gap: 6px; }
 .todayTimes button {
-  min-height: 44px;
-  border: 0;
-  background: var(--color-surface);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-pill);
+  background: none;
   color: var(--color-ink);
   font: inherit;
   font-size: var(--text-sm);
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: background 240ms var(--ease), color 240ms var(--ease);
+  transition: background 240ms var(--ease), border-color 240ms var(--ease);
 }
-.todayTimes button + button { border-left: 1px solid var(--color-border); }
-.todayTimes button:focus-visible { outline-offset: -3px; }
-.todayTimes button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); }
+.todayTimes button[aria-pressed='true'] { background: var(--sf-sage-soft); border-color: var(--sf-mid); }
 
 .nudge {
   display: grid;
   gap: var(--space-sm);
-  padding-left: var(--space-md);
-  border-left: 2px solid var(--color-warning);
-  margin: var(--space-lg) 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--sf-lavender-soft);
+  margin: var(--space-xl) 0;
 }
 .nudge p { margin: 0; font-size: var(--text-sm); }
 .nudgePrimary {
@@ -773,26 +743,23 @@ input.settingInput:not([type='number']) { text-align: left; }
   margin-top: var(--space-xl);
 }
 .calendarHead { display: grid; justify-items: center; gap: 2px; }
-.calendarHead strong { font-family: var(--font-display); font-weight: 500; font-size: 1.35rem; }
+.calendarHead strong { font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; }
 .calendarHead span { font-size: var(--text-sm); }
-.calendarGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: var(--space-sm); }
+.calendarGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: var(--space-sm); }
 .calendarDow { text-align: center; font-size: var(--text-xs); color: var(--color-muted); }
 .calendarDay {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: 50%;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--color-muted);
 }
-.lvl1, .lvl2, .lvl3 {
-  --threads: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 3px);
-}
-.lvl1 { background: var(--threads), color-mix(in srgb, var(--dye-sage) 28%, var(--color-bg)); color: var(--color-ink); }
-.lvl2 { background: var(--threads), var(--cal-mid); color: var(--dye-ink); }
-.lvl3 { background: var(--threads), var(--cal-deep); color: var(--dye-ink); }
-.calendarToday { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.lvl1 { background: color-mix(in srgb, var(--sf-soft) 45%, transparent); color: var(--color-ink); }
+.lvl2 { background: var(--sf-soft); color: var(--color-ink); }
+.lvl3 { background: var(--sf-full); color: var(--color-ink); }
+.calendarToday { outline: 1.5px solid var(--color-accent); outline-offset: 1px; }
 
 /* Day sheet: Start, with a quiet tag to tick the day. */
 .dayActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
@@ -843,7 +810,7 @@ input.settingInput:not([type='number']) { text-align: left; }
 
 /* Series day sheet: thumbnail floated at the start, Adriene's description flowing around it. */
 .dayIntro { display: flow-root; color: inherit; text-decoration: none; }
-.dayIntroThumb { float: left; width: 128px; margin: 2px var(--space-md) var(--space-xs) 0; border-radius: var(--radius-md); }
+.dayIntroThumb { float: left; width: 128px; margin: 2px var(--space-md) var(--space-xs) 0; border-radius: var(--sf-radius); }
 .dayIntroText { font-size: var(--text-sm); line-height: 1.55; color: var(--color-ink-2, var(--color-muted)); }
 .dayIntro .entrySource { margin-bottom: 4px; }
 
@@ -858,15 +825,14 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 /* A series day whose thumbnail speaks for itself: Start beside it, the companion below. */
 .pickBeside { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-md); align-items: center; }
 .pickBesideThumb { display: grid; color: inherit; text-decoration: none; }
-.pickBesideActions { display: grid; gap: var(--space-xs); justify-items: center; min-width: 0; }
-.pickBesideActions > :first-child { justify-self: stretch; justify-content: center; }
+.pickBesideActions { display: grid; gap: var(--space-xs); justify-items: start; min-width: 0; }
 
 
 
 .titleTag { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 
 /* A day skipped by choice: settled but not practised. Quieter than done, never alarming. */
-.daySkipped { background: color-mix(in srgb, var(--color-muted) 10%, transparent); color: var(--color-muted); }
+.daySkipped .dayNum { border-color: transparent; background: var(--color-surface-2); color: var(--color-muted); }
 .daySkipped .dayTheme { text-decoration: line-through; text-decoration-thickness: 1px; }
 .dayTagSkipped { color: var(--color-muted); }
 .tagRow { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); }
@@ -886,18 +852,16 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 
 /* ── Series › the shelf ──────────────────────────────────────────────── */
 
-.shelves { display: grid; }
+.shelves { display: grid; gap: var(--space-lg); }
 @media (min-width: 760px) { .shelves { grid-template-columns: 1fr 1fr; column-gap: var(--space-2xl); } }
 .shelf {
   display: flex;
   align-items: flex-start;
   gap: var(--space-md);
-  padding: var(--space-md) 0;
-  border-top: 1px solid var(--color-border);
   color: inherit;
   text-decoration: none;
 }
-.shelfActive { grid-column: 1 / -1; padding-bottom: var(--space-lg); }
+.shelfActive { grid-column: 1 / -1; }
 .shelfText { display: grid; gap: 6px; flex: 1; min-width: 0; }
 .shelfHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); }
 .shelf h3 { font-size: 1.4rem; font-variant-numeric: lining-nums; }
@@ -906,7 +870,7 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 
 /* ── A session › the row of quiet actions ────────────────────────────── */
 
-.toolBar { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--color-border); }
+.toolBar { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-xs); }
 .toolBar button {
   display: grid;
   justify-items: center;
@@ -924,11 +888,13 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 
 /* Up next with its tags: they take the row under the thumbnail and Start. */
 .pickBeside:has(.tagRow) .pickBesideActions { display: contents; }
+.pickBeside:has(.tagRow) .pickBesideActions > :first-child { justify-self: start; }
 .pickBeside:has(.tagRow) .tagRow { grid-column: 1 / -1; justify-content: flex-start; }
 
 /* With room to spare, the panel, the month and the year keep a readable size. */
 @media (min-width: 700px) {
   .journey, .todayCard { max-width: 42rem; }
-  .calendar { max-width: 30rem; }
+  .reveal { max-width: 46rem; }
+  .calendar { max-width: 24rem; }
   .pickBeside { max-width: 28rem; }
 }

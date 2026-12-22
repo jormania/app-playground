@@ -4,15 +4,15 @@ import { Button, Field, Modal } from '../../ds'
 import { hrefOf } from '../app/router'
 import { useMatDays } from '../app/state'
 import { CompleteSheet } from '../components/Sheets'
-import { YearCloth } from '../components/Cloth'
-import { WeekCloth } from '../components/WeekCloth'
+import { YearDots } from '../components/BreathLine'
+import { WeekDots } from '../components/WeekDots'
 import { Empty, SectionHead, Thumb } from '../components/ui'
 import type { PracticeEntry, SeriesDef, Session } from '../domain/types'
 import { allSkips, dayTheme, linkedSessions } from '../lib/series'
 import { fold } from '../lib/filter'
 import { FEELS, shortTitle } from '../lib/today'
 import { cx } from '../../ds/lib/cx'
-import { depthOf, minutesByDate } from '../lib/weave'
+import { depthOf, minutesByDate } from '../lib/rhythm'
 import { repeatLabel } from '../domain/vocabulary'
 import { localDate, summarise } from '../lib/practice'
 import s from './screens.module.css'
@@ -192,7 +192,7 @@ export function Practice() {
         <div className={s.spread}>
           <div>
             <h1 className={s.pageTitle}>My Practice</h1>
-            <p className={s.lede}>Everything you’ve practised. Tap a dyed day for what you did then.</p>
+            <p className={s.lede}>Everything you’ve practised. Tap a shaded day for what you did then.</p>
           </div>
           <Button variant="outline" onClick={() => setLogging(true)}><Plus size={16} /> Log a practice</Button>
         </div>
@@ -204,7 +204,7 @@ export function Practice() {
         </Empty>
       ) : (
         <>
-          <WeekCloth history={history} today={today} target={target} />
+          <WeekDots history={history} today={today} target={target} />
 
           <dl className={s.stats}>
             <div className={s.stat}><dt>{total.sessions === 1 ? 'Practice' : 'Practices'}</dt><dd>{total.sessions}</dd></div>
@@ -213,7 +213,7 @@ export function Practice() {
           </dl>
 
           <SectionHead title="Your year on the mat" />
-          <YearCloth history={history} today={today} />
+          <YearDots history={history} today={today} />
 
           <PracticeCalendar history={history} skips={skips} today={today} onPick={setDay} />
 

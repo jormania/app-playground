@@ -15,9 +15,7 @@ import { repeatLabel } from '../domain/vocabulary'
 import { shortTitle } from '../lib/today'
 import { NextDay } from '../components/NextDay'
 import { SeriesBand } from '../components/SeriesBand'
-import { Mat, MatRoll } from '../components/Cloth'
-import cloth from '../components/cloth.module.css'
-import { clothOf } from '../lib/weave'
+import { BreathLine } from '../components/BreathLine'
 import s from './screens.module.css'
 
 const fmtShort = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
@@ -129,7 +127,7 @@ function JourneySummary({ def }: { def: SeriesDef }) {
   }
   return (
     <section className={s.summary} aria-label={`${def.name} completed`}>
-      <Mat def={def} done={done} />
+      <BreathLine def={def} done={done} />
       <span className={s.journeyKicker}>Journey complete</span>
       <h2 className={s.summaryTitle}>{done.size} of {def.length} {def.unit.toLowerCase()}s, {fmt(from)} to {fmt(to)}</h2>
       <p className={s.muted}>{minutes ? `${Math.round(minutes / 6) / 10} hours on the mat across ${entries.length} practices.` : 'Ticked off on the series.'}</p>
@@ -154,21 +152,20 @@ function kindLabel(def: SeriesDef) {
   return `${def.year ?? ''} · ${def.length} ${def.unit.toLowerCase()}s`.replace(/^ · /, '')
 }
 
-/** A series on the shelf: a rolled mat until you start it, then unrolled as far as you've come. */
+/** A series in the list: its words, and its breath line once you've started it. */
 function SeriesCard({ def }: { def: SeriesDef }) {
   const { progress, done, skipped, linked, next, pace: p } = useSeries(def)
   const status = progress?.status
   const open = status === 'active' || status === 'completed'
   return (
     <a href={hrefOf({ name: 'seriesDetail', id: def.id })} className={cx(s.shelf, status === 'active' && s.shelfActive)}>
-      {!open && <MatRoll def={def} />}
       <span className={s.shelfText}>
         <span className={s.shelfHead}>
           <h3>{def.name}</h3>
           <span className={s.muted}>{kindLabel(def)}</span>
           {def.kind === 'custom' && <YoursTag kind="series" />}
         </span>
-        {open && <Mat def={def} done={done} skipped={skipped} size={status === 'active' ? 'md' : 'sm'} />}
+        {open && <BreathLine def={def} done={done} skipped={skipped} />}
         {status === 'active' ? (
           <span className={s.muted}>{done.size} of {def.length} done{skipped.size ? ` · ${skipped.size} skipped` : ''}{next ? ` · next: ${def.unit} ${next}` : ''}{p ? ` · ${p.label}` : ''}</span>
         ) : status === 'completed' ? (
@@ -315,7 +312,7 @@ function DaySheet({ def, day, onClose }: { def: SeriesDef; day: number; onClose:
         {/* Start leads; ticking it off is a small tag beside it, not a second big button. */}
         <div className={s.dayActions}>
           {session
-            ? <StartPractice session={session} series={{ seriesId: def.id, day }} label={`Start ${label}`} />
+            ? <StartPractice session={session} compact series={{ seriesId: def.id, day }} label={`Start ${label}`} />
             : <PracticeLink url={daySearchUrl(def, day)} search label={`Find ${label} on YouTube`} onLaunch={() => markLaunched({ seriesId: def.id, day })} />}
           {active && (isDone
             ? <button type="button" className={cx(s.dayTag, s.dayTagOn)} aria-label={`Untick ${label}, done ${fmt(done.get(day)!)}`}
@@ -418,7 +415,6 @@ function SeriesDetailInner({ def, saveProgress, deleteSeriesDef, toast }: {
       ) : (
         <section className={s.seq}>
           {status === 'abandoned' && progress!.runs.length > 0 && <p>Abandoned {fmt(progress!.endedAt!)} after {progress!.runs.at(-1)?.daysDone} of {def.length}. Nothing is lost; begin again any time.</p>}
-          {!status && <MatRoll def={def} />}
           <div className={s.row}>
             <Button onClick={status ? () => setConfirm('restart') : start}>{status ? <><RotateCcw size={15} /> Start again</> : `Start ${def.name}`}</Button>
             {!status && <span className={s.muted}>Mat Days keeps your place, one {unit} at a time.</span>}
@@ -427,7 +423,7 @@ function SeriesDetailInner({ def, saveProgress, deleteSeriesDef, toast }: {
       )}
 
       <SectionHead title={`${def.unit}s`} />
-      <div className={cx(s.dayGrid, cloth[`dye_${clothOf(def).dye}`])}>
+      <div className={s.dayGrid}>
         {Array.from({ length: def.length }, (_, i) => i + 1).map((d) => {
           const linkedSession = linked.get(d)
           return (
@@ -436,7 +432,7 @@ function SeriesDetailInner({ def, saveProgress, deleteSeriesDef, toast }: {
               aria-label={`${def.unit} ${d}${done.has(d) ? ', done' : ''}${skipped.has(d) ? ', skipped' : ''}${d === next && status === 'active' ? ', next' : ''}${linkedSession ? `, ${linkedSession.title}` : ', not in library'}`}>
               <span className={s.dayNum}>{d}</span>
               {linkedSession && <span className={s.dayTheme}>{dayTheme(linkedSession.title, def) || `${linkedSession.durationMinutes} min`}</span>}
-              {done.has(d) && <Check size={12} strokeWidth={2.4} />}
+              {done.has(d) && <Check size={12} strokeWidth={2} />}
               {skipped.has(d) && <SkipForward size={12} strokeWidth={2.2} />}
             </button>
           )

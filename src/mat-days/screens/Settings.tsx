@@ -118,7 +118,7 @@ export function Settings() {
         <div className={s.rows}>
           <MinutesRow label="Usual practice length" hint="Suggestions prefer sessions this long or shorter."
             value={preferences.preferredMaxDuration} placeholder="Any" onChange={(v) => savePreferences({ ...preferences, preferredMaxDuration: v })} />
-          <MinutesRow label="Weekly goal" hint="Minutes a week, shown as a thread under the week’s cloth on Today and in My Practice."
+          <MinutesRow label="Weekly goal" hint="Minutes a week, shown beside your week on Today and in My Practice."
             value={preferences.weeklyTargetMinutes} placeholder="None" onChange={(v) => savePreferences({ ...preferences, weeklyTargetMinutes: v })} />
         </div>
       </section>

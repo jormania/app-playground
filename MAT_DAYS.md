@@ -9,25 +9,24 @@ Strict TypeScript on `src/ds/`. Entry: `mat-days-react.html` → `src/mat-days/m
 Listed in `apps-registry.js` (index.html card and The Cabinet) from Release 1.
 The release number shows at the foot of Settings (`app/release.ts`).
 
-## The mat
+## The look
 
-*(Release 11, 2026-12-22.)* The look is a journal beside a mat. The mat is the one drawn thing, and
-everything that shows progress is woven from it (`components/cloth.module.css`, logic in
-`lib/weave.ts`).
+*(Release 12, 2026-12-22.)* An airy room in the morning. Light, round and thin; it should feel like
+the space around a practice.
 
-- **A series is a mat, unrolled a day at a time** (`Mat` in `components/Cloth.tsx`): a dyed band for a
-  day practised, an undyed one for a day skipped or passed over, the roll at where you are (thinner as
-  it goes), a dot on the floor for each day left. Unstarted, it's rolled up on the Series page
-  (`MatRoll`).
-- **Each series has its own dye and weave** (`clothOf`). No two built-in series share both; one you made
-  takes its cloth from its id. The dyes are `--dye-*` in `styles/palette.css`, the same in light and dark.
-- **The week, the month and the year are cloth too**, dyed by minutes (`depthOf`): `WeekCloth`, the
-  calendar, `YearCloth`. They replace the rings. Never a streak, never a count of misses.
-- **Hairlines, not cards.** At most one raised panel to a screen: the practice Today or a series leads
-  with, or Surprise Me's pick. Labels are sentence case; Alegreya is for reading, Inter for operating.
-  Lavender italics are the app's own asides (the pace, the reason for a pick) and your notes.
-- **The figures under Practise for** (`components/Pose.tsx`) suggest a posture and don't teach it.
-- `lib/weave.test.ts` checks every ink against its ground at 4.5:1, in light and dark.
+- **One family of colour.** Paper, hairlines, ink and accent are one eucalyptus green at different
+  depths, in light and dark. Lavender is its one companion, for the app's asides (the pace, the reason
+  for a pick) and your own words. Only a warning or a deletion may be warm. A series, a collection or a
+  chart never gets a colour of its own: the thumbnails already bring theirs. `lib/rhythm.test.ts` fails
+  on a stray hue, and checks every ink at 4.5:1.
+- **Progress is a breath line** (`BreathLine`): a thin wave from a series' first day to its last, drawn
+  in as far as you've practised, with a small bead where you are. A skipped day stays faint.
+- **Days are dots and circles.** The week (`WeekDots`), the year (`YearDots`), the calendar and a series'
+  days: larger or fuller for a longer practice, never a solid block. Never a streak or a count of misses.
+- **Space before lines, lines before boxes.** No cards. Hairlines only between rows of a list.
+- **One filled button to a screen**, a pill; any other Start is tinted.
+- Alegreya at its lightest weight for reading, Inter for operating, labels in sentence case.
+- The figures under Practise for (`components/Pose.tsx`) suggest a posture and don't teach it.
 
 ### Speaking the note
 
@@ -444,11 +443,16 @@ the last 30 days of history. Shared adjustments:
   `recommend.ts`); bulk edit and classification; optional
   YouTube Data API (env key, never required); instructor management UI.
 
-### Release 11 — 2026-12-22: the mat
+### Release 12 — 2026-12-22: lighter
 
-- The look above, on every screen. New: the week as cloth on Today and My Practice, **Your year on the
-  mat**, a figure for each way to practise, and a finish moment that unrolls the series by the day just
-  done while the week takes its colour.
+Release 11 drew each series as a woven mat with its own dye. The owner found it heavy and blocky, and
+its colours unrelated. Replaced by The look, above, with new light and dark palettes. Don't bring back
+per-series colours, textures or solid progress bars.
+
+### Release 11 — 2026-12-22
+
+- The week and a new **Your year on the mat** by minutes practised, a figure for each way to practise,
+  and a finish moment that moves the series on by the day just done.
 - **The practice note can be spoken.**
 - Explore shows two sessions across on a phone. My Practice opens with the latest three months of
   history and a button for the rest. The session page's buttons are in order of use: Start, Mark as
@@ -476,7 +480,7 @@ A January journey is named only weeks before it starts, so it can't be in
 
 ### After Release 9 — the series band on Today, a tappable calendar
 
-- (The rings here and in the releases below became cloth in Release 11: see The mat.)
+- (The rings here and in the releases below are now a breath line and dots: see The look.)
 - Today's "Your next practice" is drawn as the series page draws its run: the
   progress band (`components/SeriesBand.tsx`: ring, days done, started, pace, and
   on Today the series name) above the next day in the shared `NextDay` shape. The

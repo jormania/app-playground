@@ -7,8 +7,8 @@ import { useMatDays } from '../app/state'
 import { localDate, newEntry, thisWeek } from '../lib/practice'
 import { doneDays, skippedDays, linkedSessions, seriesOfSession } from '../lib/series'
 import { FEELS, GOOD_FOR_AREAS, GOOD_FOR_GOALS, learnFromPractice, shortTitle } from '../lib/today'
-import { Mat } from './Cloth'
-import { WeekCloth } from './WeekCloth'
+import { BreathLine } from './BreathLine'
+import { WeekDots } from './WeekDots'
 import { SpokenNote } from './SpokenNote'
 import { Chip, RepeatRating } from './ui'
 import styles from './Sheets.module.css'
@@ -41,18 +41,18 @@ function nth(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 }
 
-/** A short pause after recording: the mat unrolls one more day, the week takes its colour, one line says where you are. */
+/** A short pause after recording: the series' line is drawn one day further, today's dot opens, one line says where you are. */
 function FinishMoment({ entry, step, line, onClose }: Finished & { onClose: () => void }) {
   const { preferences, history } = useMatDays()
-  const [unrolled, setUnrolled] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setUnrolled(true), 350); return () => clearTimeout(t) }, [])
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setDrawn(true), 350); return () => clearTimeout(t) }, [])
   // The entry just saved may not be in `history` for a moment; the week must show it either way.
   const all = history.some((h) => h.id === entry.id) ? history : [entry, ...history]
   return (
     <div className={styles.finish} role="status">
-      {step && <Mat def={step.def} done={unrolled ? step.after : step.before} skipped={step.skipped} />}
+      {step && <BreathLine def={step.def} done={drawn ? step.after : step.before} skipped={step.skipped} />}
       <p className={styles.finishLine}>{line}</p>
-      <WeekCloth history={all} today={localDate()} target={preferences.weeklyTargetMinutes} lit={entry.date} />
+      <WeekDots history={all} today={localDate()} target={preferences.weeklyTargetMinutes} lit={entry.date} />
       <p className={styles.namaste}>Namaste</p>
       <div className={styles.done}><Button onClick={onClose}>Done</Button></div>
     </div>

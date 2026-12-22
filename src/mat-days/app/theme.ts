@@ -5,7 +5,7 @@ import type { Preferences } from '../domain/types'
 /** Read by mat-days-react.html before first paint, so a dark choice never flashes ivory. */
 export const THEME_KEY = 'stillflow:theme'
 
-const COLORS = { light: '#f7f3ea', dark: '#1b1d1a' }
+const COLORS = { light: '#eef5ef', dark: '#19221e' }
 
 export function resolveTheme(choice: Preferences['theme'], systemDark: boolean): 'light' | 'dark' {
   return choice === 'system' ? (systemDark ? 'dark' : 'light') : choice

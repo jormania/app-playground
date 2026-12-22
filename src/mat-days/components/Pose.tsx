@@ -30,8 +30,8 @@ export type PoseName = keyof typeof POSES
 export function Pose({ name, className }: { name: PoseName; className?: string }) {
   const { d, head } = POSES[name]
   return (
-    <svg viewBox="0 0 48 34" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 31.5H45" strokeWidth="1.6" opacity="0.45" />
+    <svg viewBox="0 0 48 34" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 31.5H45" strokeWidth="1.2" opacity="0.5" />
       <path d={d} />
       <circle cx={head[0]} cy={head[1]} r="2.7" fill="currentColor" stroke="none" />
     </svg>

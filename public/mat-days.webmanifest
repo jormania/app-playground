@@ -7,8 +7,8 @@
   "scope": "/mat-days-react.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f7f3ea",
-  "theme_color": "#f7f3ea",
+  "background_color": "#eef5ef",
+  "theme_color": "#eef5ef",
   "categories": [
     "health",
     "fitness",

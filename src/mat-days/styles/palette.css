@@ -1,65 +1,67 @@
 /* Mat Days' identity, layered on the design system (src/ds/tokens.css).
  *
- * The look: a wellness journal left open on a linen table. Warm ivory paper,
- * sage for the one accent that means "go", lavender for discovery and for the
- * app's asides, and one woven thing: the mat (components/cloth.module.css).
- * Hairlines instead of cards; a literary serif (Alegreya) for anything you read,
- * Inter for everything you operate. One raised panel at most to a screen.
+ * The look: an airy room in the morning. One family of colour, eucalyptus green,
+ * runs through everything: the paper, the hairlines, the ink and the one accent
+ * are the same hue at different depths. Lavender, its quiet companion, is kept
+ * for the app's asides and your own words. Nothing else has a colour of its own.
+ *
+ * Space before lines, lines before boxes. Shapes are round and thin; no solid
+ * blocks, no hard shadows. A light literary serif (Alegreya) for anything you
+ * read, Inter for everything you operate.
  *
  * Only token VALUES are overridden here, plus a handful of `--sf-*` tokens the
  * DS has no slot for. Components never hard-code a colour.
  */
 
 :root {
-  --color-bg:        #f7f3ea;
-  --color-bg-sunken: #efe9dc;
-  --color-surface:   #fcfaf5;
-  --color-surface-2: #f1ebdf;
-  --color-border:    #e3dacb;
-  --color-border-2:  #c9bda8;
+  --color-bg:        #f9fbf8;
+  --color-bg-sunken: #f3f6f1;
+  --color-surface:   #ffffff;
+  --color-surface-2: #f0f4ee;
+  --color-border:    #e6ebe4;
+  --color-border-2:  #d3dcd2;
 
-  --color-ink:    #2e302c;
-  --color-muted:  #636458;
-  --color-faint:  #706e5f;
+  --color-ink:    #2f3a34;
+  --color-muted:  #5f6c64;
+  --color-faint:  #6a766e;
 
-  --color-accent:       #51704d;
-  --color-accent-hover: #42603f;
-  --color-on-accent:    #fbf9f3;
+  --color-accent:       #47715c;
+  --color-accent-hover: #3c6250;
+  --color-on-accent:    #ffffff;
 
-  --color-success: #51704d;
-  --color-warning: #8d5d26;
-  --color-danger:  #9c4437;
+  --color-success: #47715c;
+  --color-warning: #7d6533;
+  --color-danger:  #9b4f55;
 
-  --sf-sage-soft:     #e3eadc;
-  --sf-sand:          #eadfca;
-  --sf-lavender:      #8a7fb8;
-  --sf-lavender-ink:  #574d86;
-  --sf-lavender-soft: #ebe7f4;
-  --sf-thumb-a:       #dfe7d6;
-  --sf-thumb-b:       #ece2f0;
+  /* The accent, thinned: a line still to draw, a soft fill, a drawn line. */
+  --sf-line: #d6e0d7;
+  --sf-soft: #bfd4c5;
+  --sf-mid:  #86ad95;
+  /* The fullest a day is filled when a number sits on it. */
+  --sf-full: #9cbda8;
 
-  /* The dyes: one to a series (lib/weave.ts), and sage for the week, the month and the
-     year. The same in light and dark: cloth keeps its colour when the lamp is low. */
-  --dye-sage:     #55734f;
-  --dye-lavender: #6d629d;
-  --dye-clay:     #9c573c;
-  --dye-indigo:   #48608a;
-  --dye-ochre:    #87641f;
-  --dye-rose:     #97536a;
-  --dye-ink:      #fffaf0;
-  /* The calendar's two deeper steps carry a number, so both hold it at 4.5:1. */
-  --cal-mid:  var(--dye-sage);
-  --cal-deep: #3b5236;
+  --sf-sage-soft:     #e9f1ea;
+  --sf-sand:          #f0f4ee;
+  --sf-lavender:      #a29bc9;
+  --sf-lavender-ink:  #635b8c;
+  --sf-lavender-soft: #f1eff8;
+  --sf-thumb-a:       #e4ede5;
+  --sf-thumb-b:       #edeaf6;
+  /* First light, behind the top of every page. */
+  --sf-dawn-top: #eef5ef;
+  --sf-dawn: linear-gradient(var(--sf-dawn-top), #f5f4fa 190px, var(--color-bg) 420px) no-repeat var(--color-bg);
 
   --font-display: 'Alegreya Variable', 'Alegreya', Georgia, serif;
   --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
 
-  --radius-md: 9px;
-  --radius-lg: 13px;
+  /* The DS rounds its buttons and fields by --radius-md: at 22px, both are pills. */
+  --radius-md: 22px;
+  --sf-radius: 14px;
+  --radius-lg: 22px;
 
   --shadow-sm: none;
-  --shadow-md: 0 1px 0 rgba(46, 48, 44, 0.04), 0 6px 18px rgba(46, 48, 44, 0.06);
-  --shadow-lg: 0 18px 48px rgba(46, 48, 44, 0.16);
+  --shadow-md: 0 10px 40px rgba(77, 120, 98, 0.08);
+  --shadow-lg: 0 18px 60px rgba(47, 58, 52, 0.16);
 
   --sf-nav-h: 64px;
   /* Side margin of every screen; the header, rails and page edges all share it. */
@@ -77,35 +79,39 @@
 }
 
 :root[data-theme='dark'] {
-  --cal-mid:  #455b40;
-  --cal-deep: #5b7a55;
+  --color-bg:        #161c19;
+  --color-bg-sunken: #131815;
+  --color-surface:   #1d2421;
+  --color-surface-2: #232c28;
+  --color-border:    #28322d;
+  --color-border-2:  #3a4740;
 
-  --color-bg:        #1b1d1a;
-  --color-bg-sunken: #161815;
-  --color-surface:   #222520;
-  --color-surface-2: #2a2d27;
-  --color-border:    #343830;
-  --color-border-2:  #4a4f44;
+  --color-ink:    #e4ebe6;
+  --color-muted:  #a6b3ab;
+  --color-faint:  #95a39a;
 
-  --color-ink:    #e8e4d8;
-  --color-muted:  #b2ae9f;
-  --color-faint:  #97957f;
+  --color-accent:       #a5c9b3;
+  --color-accent-hover: #b9d8c5;
+  --color-on-accent:    #15201a;
+  --color-success:      #a5c9b3;
+  --color-warning:      #d3c08c;
+  --color-danger:       #e0a3a6;
 
-  --color-accent:       #9bb894;
-  --color-accent-hover: #b0caa8;
-  --color-on-accent:    #1b1d1a;
-  --color-success:      #9bb894;
-  --color-warning:      #d6a465;
-  --color-danger:       #e08c7d;
+  --sf-line: #33403a;
+  --sf-soft: #456053;
+  --sf-mid:  #6f9983;
+  --sf-full: #4a685b;
 
-  --sf-sage-soft:     #2b3428;
-  --sf-sand:          #2e2b24;
-  --sf-lavender:      #b3a8dc;
-  --sf-lavender-ink:  #cfc7ee;
-  --sf-lavender-soft: #2c2938;
-  --sf-thumb-a:       #2c3529;
-  --sf-thumb-b:       #322d3c;
+  --sf-sage-soft:     #22302a;
+  --sf-sand:          #232c28;
+  --sf-lavender:      #9e97c4;
+  --sf-lavender-ink:  #c3bde0;
+  --sf-lavender-soft: #262532;
+  --sf-thumb-a:       #22302a;
+  --sf-thumb-b:       #2b2a3a;
+  --sf-dawn-top: #19221e;
+  --sf-dawn: linear-gradient(var(--sf-dawn-top), #181e1f 190px, var(--color-bg) 420px) no-repeat var(--color-bg);
 
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 40px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.5);
 }
