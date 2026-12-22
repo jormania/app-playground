@@ -137,6 +137,8 @@ export default function Spending({ onClose }) {
   const firstMonth = all.reduce((min, r) => { const m = r.t === null ? r.month : monthKey(new Date(r.t)); return m < min ? m : min }, thisMonth)
   const firstLogged = all.reduce((min, r) => (r.t !== null && r.t < min ? r.t : min), Infinity)
   const current = kind !== 'month' || month === thisMonth
+  // Figures live in the browser that made them, so another one shows only GitHub's and looks like a reset.
+  const noneHere = data?.rows.every((r) => r.device === GITHUB)
 
   const title = { week: 'The last 7 days', days30: 'The last 30 days', month: monthName(month), year: 'The last 12 months' }[kind]
   const undatedNote = undated.requests > 0 && `${price(undated.dollars)} of this was counted by the month, before each request was logged, so it has no day or hour.`
@@ -181,6 +183,7 @@ export default function Spending({ onClose }) {
           {was && was.dollars > 0 && ` ${sum.dollars === was.dollars ? 'The same as' : `${price(Math.abs(sum.dollars - was.dollars))} ${sum.dollars > was.dollars ? 'more' : 'less'} than`} the ${kind === 'week' ? '7' : '30'} days before.`}
           {kind === 'month' && current && heading && ` At the last ${heading.days} days’ pace, about ${price(heading.dollars)} by ${say(heading.end, { day: 'numeric', month: 'long' })}.`}
         </p>
+        {noneHere && <p className={styles.note}>No app spending recorded in this browser. If you use the apps in another one, their figures are there.</p>}
         {kind === 'month' && current && <Budget spent={monthNow} heading={heading?.dollars} budget={budget} setBudget={setBudget} />}
       </div>
 
