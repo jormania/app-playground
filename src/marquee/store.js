@@ -7,6 +7,7 @@
 
 import { readJson, writeJson, removeJson } from '../shared/storage'
 import { parseNotionId } from '../shared/notionId'
+import { sharedElsewhere } from '../city/settings.js'
 import { createNotionClient, VENUES_DATABASE_ID, FINDINGS_DATABASE_ID } from './notionClient.js'
 import { createFixtureClient } from './fixtures.js'
 
@@ -17,6 +18,7 @@ const PREFS_KEY = 'marquee_prefs'
 const TRIAGE_KEY = 'marquee_triage'
 const DISMISSED_CHANGES_KEY = 'marquee_dismissed_changes'
 const WATCHLIST_KEY = 'marquee_watchlist'
+const CACHE_KEY = 'marquee_cache'
 
 export function getToken() { return readJson(TOKEN_KEY, '') }
 export function setToken(token) { writeJson(TOKEN_KEY, String(token || '').trim()) }
@@ -52,14 +54,28 @@ export const DEFAULT_PREFS = {
   viewMode: 'list',
   swipeEnabled: true,
   compactList: false,
+  fullscreen: false,
 }
 
 export function loadPrefs() {
-  return { ...DEFAULT_PREFS, ...readJson(PREFS_KEY, {}) }
+  // Compact rows are one choice for the three city apps; one that never had it takes the others'.
+  return { ...DEFAULT_PREFS, compactList: sharedElsewhere('compact', 'marquee') ?? false, ...readJson(PREFS_KEY, {}) }
 }
 
 export function savePrefs(prefs) {
   writeJson(PREFS_KEY, { ...DEFAULT_PREFS, ...prefs })
+}
+
+/** Venues and Wanderlist's rows as last read, so the app opens on them while it reads them again. Kept
+ *  with the database they came from, and never used for the demo. */
+const cacheOf = () => (isLive() ? `${venuesDb.get()}:${findingsDb.get()}` : null)
+export function loadCache() {
+  const c = readJson(CACHE_KEY, null)
+  return c && c.of === cacheOf() ? c : {}
+}
+export function saveCache(patch) {
+  const of = cacheOf()
+  if (of) writeJson(CACHE_KEY, { ...loadCache(), ...patch, of })
 }
 
 /** Per-production triage — which is now ONLY about ignoring.

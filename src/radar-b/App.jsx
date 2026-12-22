@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shareNative } from '../shared/share.js'
-import { enterFullscreen } from '../shared/fullscreen'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { dedupe, markSeen } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
-import { dayHeading, poolFreshnessDays, relativeDays } from './dates.js'
-import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, countsInView, matchesFilters, passesIntake } from './search.js'
+import { dayHeading, dayKey, isPast, poolFreshnessDays, relativeDays, startOfDay } from './dates.js'
+import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, countsInView, matchesFilters, passesIntake, inView } from './search.js'
 import { toSnapshot, diff, changeSignature, undismissedChanges } from './changes.js'
 import { signalLabel } from './signals.js'
 import { connectionState, relativeAge, nextFetchedAt } from './freshness.js'
@@ -18,11 +17,26 @@ import { SaveSheet } from './SaveSheet.jsx'
 import { SettingsModal } from './SettingsModal.jsx'
 import { Changes } from './Changes.jsx'
 import { FirstRunHint } from './FirstRunHint.jsx'
-import { SearchIcon, FilterIcon, SettingsIcon, GuideIcon, CloseIcon, RadarIcon, UndoIcon, RefreshIcon, BeeMark } from './icons.jsx'
+import { CheckSheet } from './CheckSheet.jsx'
+import { RadarIcon, UndoIcon, RefreshIcon, BeeMark } from './icons.jsx'
 import { useT, LangProvider } from './i18n.js'
-import { CityNav } from '../city/CityNav.jsx'
+import { Masthead } from '../city/Masthead.jsx'
+import { Bar } from '../city/Bar.jsx'
 import { WeekStrip } from '../city/WeekStrip.jsx'
-import { weekAhead } from './week.js'
+import { KindRow } from '../city/KindRow.jsx'
+import { FilterLine } from '../city/Sheet.jsx'
+import { DayHead, Elsewhere } from '../city/DayHead.jsx'
+import { Notice, useNotices } from '../city/Notice.jsx'
+import { CardsIcon, RowsIcon } from '../city/icons.jsx'
+import { useDays } from '../city/useDays.js'
+import { kindsIn } from '../city/kinds.js'
+import { clearHandoff, takeHandoff } from '../city/handoff.js'
+import { countByDay, findIn, publish, readLedger } from '../city/ledger.js'
+import { setShared, useSharedSettings } from '../city/settings.js'
+import { words } from '../city/words.js'
+import { plansByDay, toLedger, weekAhead } from './week.js'
+import { areaName } from './areas.js'
+import { addedSince, currentRun, endRun, getLink, RUN_MINUTES, startRun } from './run.js'
 import {
   getClient, isLive, loadPrefs, savePrefs, loadLocal, saveLocal, stampFirstSeen,
   readCache, writeCache,
@@ -51,21 +65,25 @@ function RadarB({ prefs, setPrefs }) {
   const [lastResult, setLastResult] = useState(null) // null until a refresh finishes this session
   const [now, setNow] = useState(() => new Date())
 
-  const [filters, setFilters] = useState(emptyFilters)
-  const [searching, setSearching] = useState(false)
+  // What came along from Marquee or Wanderlist: a day, a kind, a search, one event (src/city/handoff.js).
+  const [arrived] = useState(takeHandoff)
+  const [goTo, setGoTo] = useState(arrived?.day ?? null) // a day to scroll to once the list has it
+  const [goToEvent, setGoToEvent] = useState(arrived?.event ?? null)
+  useEffect(clearHandoff, [])
+  const [filters, setFilters] = useState(() => ({ ...emptyFilters(), query: arrived?.find ?? '', categories: arrived?.kind ? [arrived.kind] : [] }))
+  const [searching, setSearching] = useState(Boolean(arrived?.find))
   const [showFilters, setShowFilters] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showCheck, setShowCheck] = useState(false)
+  const [run, setRun] = useState(currentRun)
   const [open, setOpen] = useState(null)     // the event whose detail is showing
   // The stream's order when the detail opened (ids), for its Previous/Next. Frozen:
   // hiding or saving one mustn't shift the way forward (src/shared/useSwipePager).
   const [openOrder, setOpenOrder] = useState([])
   const [saving, setSaving] = useState(null) // the event being saved
-  const [saveBusy, setSaveBusy] = useState(false)
-  const [saveError, setSaveError] = useState(null)
   const [toast, setToast] = useState(null)   // { text, undo?: () => void }
   const [changesResult, setChangesResult] = useState(loadLastChanges)
   const [dismissedChangeKeys, setDismissedChangeKeys] = useState(loadDismissedChanges)
-  const searchRef = useRef(null)
 
   // ── Theme ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -215,7 +233,15 @@ function RadarB({ prefs, setPrefs }) {
     [pool, prefs.view, filters, now, prefs.intake, dismissed, seenIds, local.firstSeen],
   )
 
-  const allFacets = useMemo(() => facets(pool, now, prefs.intake), [pool, now, prefs.intake])
+  const inScope = useCallback(
+    (e) => !dismissed.has(e.id) && inView(e, prefs.view, now, { seenIds, firstSeen: local.firstSeen }),
+    [dismissed, prefs.view, now, seenIds, local.firstSeen],
+  )
+  const allFacets = useMemo(() => facets(pool, now, prefs.intake, filters, inScope), [pool, now, prefs.intake, filters, inScope])
+  const kinds = useMemo(
+    () => kindsIn(pool.filter((e) => passesIntake(e, prefs.intake) && !isPast(e, now) && inScope(e) && matchesFilters(e, { ...filters, categories: [] })), (e) => e.category),
+    [pool, now, prefs.intake, filters, inScope],
+  )
 
   // What each intake toggle is currently hiding, so Settings can state it rather
   // than leaving you to guess why the stream looks thin.
@@ -245,36 +271,61 @@ function RadarB({ prefs, setPrefs }) {
     return out
   }, [pool, now, prefs.intake, dismissed, seenIds, local.firstSeen, filters])
 
-  // ── The week ─ how full each of the next seven days is, and the lens that shows it. ──
-  const week = useMemo(
-    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t }),
-    [pool, filters, now, prefs.intake, dismissed, t],
+  // ── The week, and what the other two apps know about it ─────────────────
+  const demo = !isLive()
+  const plans = useMemo(() => plansByDay(data.saved), [data.saved])
+  const plansOn = useCallback((day) => plans.get(day) ?? [], [plans])
+  const marquee = useMemo(() => readLedger('marquee', { demo }), [demo])
+  const marqueeByDay = useMemo(
+    () => countByDay(filters.categories.length ? marquee.filter((i) => filters.categories.includes(i.kind)) : marquee),
+    [marquee, filters.categories],
   )
-  function pickDay(date) {
-    const day = week.find((d) => d.date === date)
-    if (!day?.view) return
-    setPrefs((p) => ({ ...p, view: day.view }))
-    // After the lens has drawn its days.
-    setTimeout(() => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
-  }
-  // The chosen lens can be past the edge of the bar, more so when a day chose it.
-  const lensesRef = useRef(null)
   useEffect(() => {
-    lensesRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
-  }, [prefs.view])
+    if (!pool.length) return
+    publish('radar', toLedger(pool.filter((e) => passesIntake(e, prefs.intake) && !dismissed.has(e.id)), now), { demo, now })
+  }, [pool, prefs.intake, dismissed, now, demo])
+  const week = useMemo(
+    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t, plans }),
+    [pool, filters, now, prefs.intake, dismissed, t, plans],
+  )
+  const days = useDays({ on: prefs.view === 'ahead', changed: stream })
+  function pickDay(date) {
+    if (prefs.view === 'ahead') { days.go(date); return }
+    setPrefs((p) => ({ ...p, view: 'ahead' }))
+    setGoTo(date)
+  }
+  // A day asked for before its list was drawn: from another app, or from another part of this one.
+  useEffect(() => {
+    if (!goTo || prefs.view !== 'ahead' || (loading && !stream.days.length)) return
+    days.go(goTo, { instant: true })
+    setGoTo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the list has been drawn
+  }, [goTo, prefs.view, stream, loading])
+  useEffect(() => {
+    if (!goToEvent || (loading && !pool.length)) return
+    const event = pool.find((e) => e.id === goToEvent)
+    if (event) openEvent(event)
+    if (event || !loading) setGoToEvent(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the pool has it
+  }, [goToEvent, pool, loading])
+  useSharedSettings('radar', () => setPrefs(loadPrefs()))
+  const today = dayKey(startOfDay(now))
+  const context = { day: days.active && days.active > today ? days.active : null, kind: filters.categories.length === 1 ? filters.categories[0] : null }
 
   // ── Filter feedback ─────────────────────────────────────────────────────
   // What's narrowing the stream, said in one line, so an empty or thin lens is
   // explained where you're looking rather than inside a closed sheet.
   const filtersOn = hasActiveFilters(filters)
-  const filterCount = filters.categories.length + filters.areas.length + filters.signals.length + (filters.maxCost != null ? 1 : 0)
+  // The kind is on its own row, in sight, so the funnel doesn't count it.
+  const filterCount = (filters.categories.length > 1 ? 1 : 0) + filters.when.length + filters.areas.length + filters.signals.length + (filters.maxCost != null ? 1 : 0)
   const searchOn = Boolean(filters.query.trim())
-  const filterSummary = [
-    ...filters.categories,
-    ...filters.areas,
-    ...filters.signals.map((s) => signalLabel(s, t)),
+  const filterParts = [
+    ...(filters.categories.length > 1 ? filters.categories.map((k) => words(prefs.lang)(k)) : []),
+    ...filters.when.map((w) => t(`when.${w}`)),
+    ...filters.areas.map((a) => areaName(a, t)),
+    ...filters.signals.map((x) => signalLabel(x, t)),
     filters.maxCost === 0 ? t('filters.free') : filters.maxCost ? t('filters.maxCost', { n: filters.maxCost }) : null,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean)
   // Clearing is one tap and the filters took several to set, so it carries Undo.
   const clearFilters = (keepQuery) => {
     const before = filters
@@ -311,7 +362,10 @@ function RadarB({ prefs, setPrefs }) {
 
   // ── Actions ─────────────────────────────────────────────────────────────
   function openEvent(event) {
-    setOpenOrder([...stream.days.flatMap((d) => d.events), ...stream.standing, ...stream.started].map((e) => e.id))
+    // As the page reads: what has started today sits after today's own, or first when today has none.
+    const [first, ...rest] = stream.days
+    const days = first?.key === today ? [...first.events, ...stream.started, ...rest.flatMap((d) => d.events)] : [...stream.started, ...stream.days.flatMap((d) => d.events)]
+    setOpenOrder([...days, ...stream.standing].map((e) => e.id))
     showEvent(event)
   }
   function showEvent(event) {
@@ -366,30 +420,64 @@ function RadarB({ prefs, setPrefs }) {
 
   // Swipe right opens the same draft the detail's Save button does — Radar-B never
   // writes to Wanderlist without one (SaveSheet.jsx).
-  function startSave(event) {
-    setSaveError(null)
-    setSaving(event)
-  }
-  const swipeProps = { swipeEnabled: prefs.swipe !== false, onSwipeHide: dismiss, onSwipeSave: startSave }
+  const rowProps = { compact: prefs.compact === true, swipeEnabled: prefs.swipe !== false, onSwipeHide: dismiss, onSwipeSave: setSaving }
 
+  // Throws when it can't: the sheet stays open and says so.
   async function confirmSave(draft) {
-    setSaveBusy(true)
-    setSaveError(null)
+    const entry = await getClient().saveToWanderlist(draft)
+    const name = draft.name
+    setData((d) => ({ ...d, saved: [...d.saved, entry] }))
+    setOpen(null)
+    setToast({
+      text: t('toast.saved', { name }),
+      undo: async () => {
+        try {
+          await getClient().unsaveFromWanderlist(entry.id)
+          setData((d) => ({ ...d, saved: d.saved.filter((e) => e.id !== entry.id) }))
+          setToast({ text: t('toast.unsaved', { name }) })
+        } catch { setToast({ text: t('toast.unsaveFailed') }) }
+      },
+    })
+  }
+
+  // ── Check: the search itself, on Claude's side (run.js) ─────────────────
+  async function check() {
+    if (!getLink()) { setShowCheck(true); return }
     try {
-      const entry = await getClient().saveToWanderlist(draft)
-      setData((d) => ({ ...d, saved: [...d.saved, entry] }))
-      setSaving(null)
-      setOpen(null)
-      setToast({ text: t('toast.saved', { name: draft.name || saving?.name || '' }) })
+      setRun(await startRun())
+      setToast({ text: t('check.started') })
     } catch (err) {
-      setSaveError(err.message)
-    } finally {
-      setSaveBusy(false)
+      const why = err.status === 401 ? t('check.refused') : /paused/i.test(err.message) ? t('check.paused') : err.message
+      setNoticeRun({ id: `failed:${Date.now()}`, text: t('check.failed', { error: why }) })
     }
   }
+  const [noticeRun, setNoticeRun] = useState(null)
+  // While it runs, read Notion once a minute; done when new rows arrive, or when its time is up.
+  const runRef = useRef(run)
+  runRef.current = run
+  useEffect(() => {
+    if (!run) return undefined
+    const tick = async () => {
+      setNow(new Date())
+      if (document.visibilityState !== 'visible') return
+      await load()
+      const at = runRef.current?.at
+      if (!at) return
+      const fresh = addedSince(dataRef.current.events, at)
+      const over = Date.now() - at > RUN_MINUTES * 60_000
+      if (!fresh && !over) return
+      endRun()
+      setRun(null)
+      if (fresh) setToast({ text: t('check.done', { n: fresh }) })
+      else setNoticeRun({ id: `ended:${at}`, text: t('check.nothing'), session: runRef.current?.session })
+    }
+    const timer = setInterval(tick, 60_000)
+    return () => clearInterval(timer)
+  }, [run, load, t])
 
   async function askRecommender() {
-    const text = toBrief(stream, prefs.view, t)
+    // The week ahead is a question; every date to come would be a list.
+    const text = toBrief({ ...stream, days: stream.days.slice(0, 7) }, prefs.view, t)
     const res = await shareNative({ name: 'Radar-B', description: text }, 'Radar-B')
     setToast(res.copied ? { text: t('toast.copied') } : res.shared ? null : { text: t('toast.copyFailed') })
   }
@@ -431,8 +519,6 @@ function RadarB({ prefs, setPrefs }) {
   // the detail, the save draft, the filters or Settings instead of leaving the app
   // (src/shared/useBackToClose). Declared in the order layers stack.
   useBackToClose(Boolean(open), () => setOpen(null))
-  useBackToClose(Boolean(saving), () => setSaving(null))
-  useBackToClose(showFilters, () => setShowFilters(false))
   useBackToClose(showSettings, () => setShowSettings(false))
 
   // The detail is a full-screen layer, not a ds Modal, so it needs its own Escape.
@@ -484,88 +570,72 @@ function RadarB({ prefs, setPrefs }) {
 
   // The filter and settings sheets are modal too (DS Modal traps focus); the
   // page behind them goes inert for the same reason as behind the detail.
-  const behindModal = Boolean(open || showFilters || showSettings || saving)
+  const behindModal = Boolean(open || showFilters || showSettings || saving || showCheck)
+  const notices = useNotices('radar', Math.max(0, ...Object.values(data.fetchedAt ?? {}).map(Number).filter(Number.isFinite)))
+  const dark = document.documentElement.dataset.theme === 'dark' || (prefs.theme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches))
+  const runMin = run ? Math.max(1, Math.round((now.getTime() - run.at) / 60_000)) : 0
+  // What a search finds elsewhere, while it is being typed here.
+  const found = searchOn ? { marquee: findIn(marquee, filters.query).length, wanderlist: findIn((data.saved ?? []).filter((e) => !e.attended).map((e) => ({ title: e.name, venue: e.venue, dates: [] })), filters.query).length } : {}
+  const datedSoon = marquee.filter((i) => i.dates.length).length
+
+  // Started earlier today: not among what is coming, and not declared over either, since nobody
+  // published an end time. Under its own heading, after today's, for when you are running late.
+  const startedGroup = stream.started.length > 0 && (
+    <section className="dayGroup startedGroup">
+      <h2 className="dayHeading ct-day">{t('app.startedToday')}</h2>
+      <div className="cards">
+        {stream.started.map((event) => (
+          <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...rowProps} />
+        ))}
+      </div>
+    </section>
+  )
 
   return (
-    <div className="app">
+    <div className="app ct-page">
       {/* While the detail is open it is a modal dialog: the stream behind it is
           `inert`, so Tab can't wander into cards you can't see and a screen
           reader doesn't read them. */}
       <header className="masthead" inert={behindModal ? true : undefined}>
-        <CityNav here="radar" label={t('app.cityNav')} />
-        <div className="ct-head">
-          <div className="ct-head__name">
-            {/* The B is a bee — the Eye-Bee-M rebus, played straight. The glyph
-                is decorative and `aria-hidden`; the heading's own label carries
-                the name, so assistive tech hears "Radar-B" and not a bee. */}
-            <h1 className="wordmark ct-word" aria-label="Radar-B">
-              <span aria-hidden="true">Radar-</span><BeeMark className="wordmarkBee" />
-            </h1>
-            {/* Tappable rather than a static label — the only other way to force a
-                refresh was leaving and returning to the tab. `disabled` while a
-                load is already in flight avoids piling up requests on a slow
-                connection from a double-tap. */}
-            <button type="button" className="ct-status" onClick={refresh} disabled={loading}
-              aria-label={t('app.refresh')} title={t('app.refresh')}>
-              <RefreshIcon className={`refreshIcon${loading ? ' spinning' : ''}`} aria-hidden="true" />
-              <span className="statusText">{loading ? t('app.refreshing') : refreshedLine ?? t('app.refresh').toLowerCase()}</span>
-            </button>
-          </div>
-          <div className="ct-acts">
-            <div role="group" aria-label={t('app.findGroup')}>
-            <button type="button" className="ct-icon" aria-label={searching ? t('app.closeSearch') : t('app.search')} title={searching ? t('app.closeSearch') : t('app.search')} aria-expanded={searching}
-              onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>
-              {searching ? <CloseIcon /> : <SearchIcon />}
-            </button>
-            <button type="button" className={`ct-icon${filterCount ? ' ct-icon--on' : ''}`}
-              aria-label={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
-              title={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
-              onClick={() => setShowFilters(true)}>
-              <FilterIcon />
-              {filterCount > 0 && <span className="iconBadge" aria-hidden="true">{filterCount}</span>}
-            </button>
-            </div>
-            <div role="group" aria-label={t('app.appGroup')}>
-            <a className="ct-icon" href="/radar-b-guide.html" target="_blank" rel="noopener" aria-label={t('app.guide')} title={t('app.guideTitle')}><GuideIcon /></a>
-            <button type="button" className="ct-icon" aria-label={t('app.settings')} title={t('app.settings')} onClick={() => setShowSettings(true)}><SettingsIcon /></button>
-            </div>
-          </div>
-        </div>
-
-        {searching && (
-          <div className="ct-search">
-            <input
-              ref={searchRef}
-              value={filters.query}
-              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-              placeholder={t('app.searchPlaceholder')}
-              aria-label={t('app.search')}
-              enterKeyHint="search"
-            />
-          </div>
-        )}
-
-        <div className="ct-bar">
-          <div className="lenses ct-tabs" role="tablist" aria-label={t('app.lenses')} ref={lensesRef}>
-            {VIEWS.map((view) => (
-              <button
-                key={view}
-                type="button"
-                role="tab"
-                className="ct-tab"
-                aria-selected={prefs.view === view}
-                onClick={() => setPrefs((p) => ({ ...p, view }))}
-              >
-                {viewLabel(view, t)}
-                {counts[view] > 0 && <span className="ct-count">{counts[view]}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* The B is a bee — the Eye-Bee-M rebus, played straight. Decorative: the heading's label is the name. */}
+        <Masthead here="radar" lang={prefs.lang} name="Radar-B" onTop={days.top} context={context}
+          word={<span className="wordmark" aria-hidden="true"><span>Radar-</span><BeeMark className="wordmarkBee" /></span>}
+          status={run ? t('check.running', { n: runMin }) : loading ? t('app.refreshing') : refreshedLine ?? t('app.refresh').toLowerCase()}
+          statusLabel={t('app.refresh')} onStatus={refresh} busy={loading}
+          action={{ label: t('check.label'), short: run ? words(prefs.lang)('checking') : words(prefs.lang)('check'), Icon: RefreshIcon, busy: Boolean(run), disabled: Boolean(run), onClick: check }}
+          search={{
+            value: filters.query, onChange: (query) => setFilters((f) => ({ ...f, query })), open: searching, onOpen: setSearching,
+            placeholder: t('app.searchPlaceholder'), label: t('app.search'),
+            note: <Elsewhere counts={found} context={{ ...context, find: filters.query }} lang={prefs.lang} />,
+          }}
+          filterCount={filterCount} onFilter={() => setShowFilters(true)}
+          dark={dark} onTheme={() => { const theme = dark ? 'light' : 'dark'; setShared('theme', theme); setPrefs((p) => ({ ...p, theme })) }}
+          guide="/radar-b-guide.html" onSettings={() => setShowSettings(true)}
+        />
+        <Bar lang={prefs.lang} label={t('app.lenses')} onTop={days.top}
+          tabs={VIEWS.map((id) => ({ id, label: viewLabel(id, t), count: id === 'ahead' ? 0 : counts[id] }))}
+          tab={prefs.view} onTab={(view) => { setPrefs((p) => ({ ...p, view })); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
+          views={[{ id: 'cards', label: words(prefs.lang)('cards'), Icon: CardsIcon }, { id: 'compact', label: words(prefs.lang)('compact'), Icon: RowsIcon }]}
+          view={prefs.compact ? 'compact' : 'cards'} onView={(v) => { const compact = v === 'compact'; setShared('compact', compact); setPrefs((p) => ({ ...p, compact })) }}>
+          <WeekStrip days={week} mark="cell" label={t('app.week')} locale={prefs.lang === 'ro' ? 'ro-RO' : 'en-GB'} active={days.active} onPick={pickDay} />
+        </Bar>
       </header>
 
       <main className="stream" inert={behindModal ? true : undefined}>
-        <WeekStrip days={week} mark="cell" label={t('app.week')} locale={prefs.lang === 'ro' ? 'ro-RO' : 'en-GB'} onPick={pickDay} />
+        <div className="streamTop">
+          <KindRow kinds={kinds} value={filters.categories} onChange={(categories) => setFilters((f) => ({ ...f, categories }))} lang={prefs.lang} />
+          <FilterLine parts={filterParts} onClear={() => clearFilters(true)} lang={prefs.lang} />
+          <div className="ct-notices">
+            {freshLine && notices.shows('fresh') && <Notice role="status" lang={prefs.lang} onAway={() => notices.putAway('fresh')}>{freshLine}</Notice>}
+            {/* Offline already says why nothing refreshed; the fetch error would only repeat it. */}
+            {errorText && conn.state !== 'offline' && notices.shows('error') && <Notice tone="care" role="alert" lang={prefs.lang} onAway={() => notices.putAway('error')}>{errorText}</Notice>}
+            {noticeRun && (
+              <Notice tone="care" role="status" lang={prefs.lang} onAway={() => setNoticeRun(null)}>
+                {noticeRun.text}{noticeRun.session && <> <a href={noticeRun.session} target="_blank" rel="noopener">{t('check.see')}</a></>}
+              </Notice>
+            )}
+          </div>
+        </div>
 
         <Changes
           result={changesResult ? { ...changesResult, changes: visibleChanges } : changesResult}
@@ -575,17 +645,6 @@ function RadarB({ prefs, setPrefs }) {
         />
 
         {!loading && pool.length > 0 && <FirstRunHint swipe={prefs.swipe !== false} />}
-
-        {filtersOn && (
-          <div className="filterBar">
-            <span className="filterBarText">{t('filters.active', { list: filterSummary })}</span>
-            <button type="button" className="ct-chip" onClick={() => clearFilters(true)}>{t('filters.clear')}</button>
-          </div>
-        )}
-
-        {freshLine && <p className="ct-note freshLine" role="status">{freshLine}</p>}
-        {/* Offline already says why nothing refreshed; the fetch error would only repeat it. */}
-        {errorText && conn.state !== 'offline' && <p className="ct-note ct-note--care" role="alert">{errorText}</p>}
 
         {loading && pool.length === 0 && (
           <div className="cards">
@@ -598,7 +657,7 @@ function RadarB({ prefs, setPrefs }) {
             <RadarIcon style={{ color: 'var(--color-faint)' }} />
             <h2>{t('empty.title')}</h2>
             <p>{t(`empty.${prefs.view}`)}</p>
-            {(filtersOn || searchOn) && <p>{t('empty.filtersActive')}</p>}
+            {(filtersOn || searchOn) ? <p>{t('empty.filtersActive')}</p> : prefs.view === 'ahead' && freshDays !== null && <p>{t('empty.fill', { when: relativeDays(freshDays, t) })}</p>}
             {elsewhere.length > 0 ? (
               <>
                 <p>{t('empty.elsewhere')}</p>
@@ -617,39 +676,38 @@ function RadarB({ prefs, setPrefs }) {
           </div>
         )}
 
+        {/* Open exhibitions but nothing with a date: said, with the way to where there is something. */}
+        {!loading && prefs.view === 'ahead' && stream.total > 0 && stream.days.length === 0 && !filtersOn && !searchOn && (
+          <div className="thin">
+            <p>{t('empty.ahead')} {freshDays !== null && t('empty.fill', { when: relativeDays(freshDays, t) })}</p>
+            <Elsewhere counts={{ marquee: datedSoon }} context={context} lang={prefs.lang} />
+          </div>
+        )}
+
+        {(stream.days[0]?.key !== today) && startedGroup}
         {stream.days.map((day) => (
-          <section key={day.key} id={`day-${day.key}`} className="dayGroup">
-            <h2 className="dayHeading ct-day">{dayHeading(day.key, now, t)}</h2>
-            <div className="cards">
-              {day.events.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
-              ))}
-            </div>
-          </section>
+          <Fragment key={day.key}>
+            <section data-day={day.key} className="dayGroup">
+              <DayHead title={dayHeading(day.key, now, t)} date={day.key} plans={plans.get(day.key)} counts={{ marquee: marqueeByDay.get(day.key) }} lang={prefs.lang}
+                context={{ kind: context.kind }} />
+              <div className="cards">
+                {day.events.map((event) => (
+                  <EventCard key={event.id} event={event} day={day.key} now={now} onOpen={openEvent} {...rowProps} />
+                ))}
+              </div>
+            </section>
+            {day.key === today && startedGroup}
+          </Fragment>
         ))}
 
         {stream.standing.length > 0 && (
-          <section className="dayGroup">
+          <section data-day="" className="dayGroup">
             {/* Long runs and undated things, kept out of the day groups — an
                 exhibition open for four months does not belong under "Saturday". */}
             <h2 className="dayHeading ct-day">{t('app.anytime')}</h2>
             <div className="cards">
               {stream.standing.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Started earlier today: not upcoming, so not among the day groups and not
-            in the lens count; not declared over either — nobody published an end
-            time. Last, under its own heading, so it is there if you're running late. */}
-        {stream.started.length > 0 && (
-          <section className="dayGroup startedGroup">
-            <h2 className="dayHeading ct-day">{t('app.startedToday')}</h2>
-            <div className="cards">
-              {stream.started.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
+                <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...rowProps} />
               ))}
             </div>
           </section>
@@ -703,10 +761,11 @@ function RadarB({ prefs, setPrefs }) {
           paging={!saving}
           now={now}
           onClose={() => setOpen(null)}
-          onSave={startSave}
+          onSave={setSaving}
           onDismiss={dismiss}
           onCalendar={() => setToast({ text: t('toast.calendar') })}
-          saving={saveBusy}
+          marquee={marquee}
+          lang={prefs.lang}
         />
       )}
 
@@ -714,32 +773,29 @@ function RadarB({ prefs, setPrefs }) {
         <SaveSheet
           event={saving}
           now={now}
-          busy={saveBusy}
-          error={saveError}
+          plansOn={plansOn}
           onCancel={() => setSaving(null)}
           onConfirm={confirmSave}
+          lang={prefs.lang}
         />
       )}
 
       {showFilters && (
         <FilterSheet filters={filters} facets={allFacets} onChange={setFilters} onClose={() => setShowFilters(false)}
-          resultCount={counts[prefs.view]} view={prefs.view} />
+          resultCount={counts[prefs.view]} lang={prefs.lang} />
+      )}
+
+      {showCheck && (
+        <CheckSheet lang={prefs.lang} onClose={() => setShowCheck(false)} onSaved={() => { setShowCheck(false); setToast({ text: t('check.saved') }) }} />
       )}
 
       {showSettings && (
         <SettingsModal
-          theme={prefs.theme}
-          onTheme={(theme) => setPrefs((p) => ({ ...p, theme }))}
-          lang={prefs.lang}
+          prefs={prefs}
+          onSet={(name, value) => setPrefs((p) => ({ ...p, [name]: value }))}
           onLang={(lang) => setPrefs((p) => ({ ...p, lang }))}
-          swipe={prefs.swipe !== false}
-          onSwipe={(swipe) => setPrefs((p) => ({ ...p, swipe }))}
-          fullscreen={prefs.fullscreen === true}
-          onFullscreen={(fullscreen) => {
-            // The tap that turns it on is a user gesture: use it, rather than wait for the next.
-            if (fullscreen) enterFullscreen()
-            setPrefs((p) => ({ ...p, fullscreen }))
-          }}
+          linked={Boolean(getLink())}
+          onCheck={() => { setShowSettings(false); setShowCheck(true) }}
           intake={prefs.intake}
           onIntake={(intake) => setPrefs((p) => ({ ...p, intake }))}
           hiddenCounts={hiddenCounts}

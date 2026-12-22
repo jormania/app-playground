@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatHuman, formatTime, expiryLabel, daysUntil, isPlannedPast } from './dates.js'
-import { BackIcon, NextIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon } from './icons.jsx'
+import { BackIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
@@ -8,6 +8,9 @@ import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
 import { useSwipePager } from '../shared/useSwipePager'
+import { Pager } from '../city/Pager.jsx'
+import { sameEvent } from '../city/ledger.js'
+import { hrefTo } from '../city/handoff.js'
 
 // Single-item detail view. Header grammar: Back + Edit sit together on the left as one
 // secondary-button pair; the one decision that changes the item's state — Mark attended —
@@ -20,7 +23,7 @@ import { useSwipePager } from '../shared/useSwipePager'
 // Previous/Next walk the order the item was opened from (App.jsx's viewOrder): a swipe
 // on the page, the arrow keys, or the pager at the foot. Shared gesture:
 // src/shared/useSwipePager.
-export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today, prev, next, position, count, onGo, paging = true }) {
+export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today, prev, next, position, count, onGo, paging = true, others = 0, radar = [], marquee = [] }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
   const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -30,6 +33,9 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   // Found or kept by one of the sister apps: said with that app's own mark (src/city).
   const from = /radar-b/i.test(source?.via ?? '') ? 'radar' : /marquee/i.test(source?.via ?? '') ? 'marquee' : null
   const place = splitPlace(entry.place)
+  const same = { title: entry.name, venue: place?.name || entry.place, dates: [entry.plannedDate, entry.dateExpiring].filter(Boolean) }
+  const inMarquee = entry.attended ? null : sameEvent(marquee, same)
+  const onRadar = entry.attended ? null : sameEvent(radar, same)
   // The category is the kicker above the title (and filters from there); Tags holds the tags.
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as Facts (MetaChips.jsx): no price on a thing tagged free.
@@ -141,10 +147,21 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
               {place.name && <span className="ev-place-name ct-place">{place.name}</span>}
               {place.address && <span className="ev-place-address">{place.address}</span>}
             </a>
-            {onChip && (
-              <button type="button" className="ev-place-more" onClick={() => onChip('place', entry.place)}>Everything here</button>
+            {/* Only what is still to go to, and only when there is any. */}
+            {onChip && others > 0 && (
+              <button type="button" className="ev-place-more" onClick={() => onChip('place', entry.place)}>{others} more on your list here</button>
             )}
           </div>
+        </section>
+      )}
+      {/* The same show in the other two, when they have it: its nights, and who recommended it. */}
+      {(onRadar || inMarquee) && (
+        <section className="ev-section" aria-labelledby="ev-h-also">
+          <h2 className="ct-label" id="ev-h-also">Also in</h2>
+          <p className="ev-also">
+            {inMarquee && <a className="ct-to ct-to--marquee" href={hrefTo('marquee', { event: inMarquee.id })}><i aria-hidden="true" /><span>Marquee: {inMarquee.dates.length} date{inMarquee.dates.length === 1 ? '' : 's'}{inMarquee.soldOut ? ', sold out' : ''}</span></a>}
+            {onRadar && <a className="ct-to ct-to--radar" href={hrefTo('radar', { event: onRadar.id })}><i aria-hidden="true" /><span>Radar-B{onRadar.good ? ': recommended' : ''}</span></a>}
+          </p>
         </section>
       )}
       {entry.tickets?.length > 0 && (
@@ -191,23 +208,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
       {/* Fixed to the bottom of the screen, outside the article: the article moves
           with a swipe (a transformed parent would carry a fixed child with it). */}
-      {(prev || next) && (
-        <nav className="ct-pager" aria-label="Other items">
-          {prev
-            ? <button type="button" className="prev" onClick={() => go('prev')}>
-                <span className="ct-pager__dir"><BackIcon /> Previous</span>
-                <span className="ct-pager__name">{prev.name || 'Untitled'}</span>
-              </button>
-            : <span />}
-          {count > 1 && <span className="ct-pager__pos" aria-label={`Item ${position} of ${count}`}>{position} / {count}</span>}
-          {next
-            ? <button type="button" className="next" onClick={() => go('next')}>
-                <span className="ct-pager__dir">Next <NextIcon /></span>
-                <span className="ct-pager__name">{next.name || 'Untitled'}</span>
-              </button>
-            : <span />}
-        </nav>
-      )}
+      <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} position={position} count={count} go={go} />
     </>
   )
 }

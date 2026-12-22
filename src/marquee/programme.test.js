@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  toProductions, byDate, dropStarted, domIdForDay, nextDayKeys, densityForDays,
+  toProductions, byDate, dropStarted, domIdForDay, densityForDays,
   categoryFor, categoriesInUse, venuesForCategory, visibleProductions, venueCategoryMap,
   cacheByVenue,
 } from './programme.js'
@@ -105,18 +105,6 @@ describe('domIdForDay', () => {
   })
 })
 
-describe('nextDayKeys', () => {
-  it('starts today and runs `count` calendar days, local not UTC', () => {
-    const now = new Date(2026, 8, 5, 23, 30) // 5 Sep 2026, 23:30 local
-    expect(nextDayKeys(now, 3)).toEqual(['2026-09-05', '2026-09-06', '2026-09-07'])
-  })
-
-  it('rolls across a month boundary correctly', () => {
-    const now = new Date(2026, 8, 29) // 29 Sep 2026
-    expect(nextDayKeys(now, 3)).toEqual(['2026-09-29', '2026-09-30', '2026-10-01'])
-  })
-})
-
 describe('densityForDays', () => {
   it('counts a production on EVERY date it shows, not only its first', () => {
     // A three-night run should light up all three days in the strip — the
@@ -211,7 +199,7 @@ describe('categoriesInUse', () => {
       event({ venue: 'ARCUB', title: 'Expoziție', date: '2026-09-06', category: 'art' }),
     ])
     // Order follows CATEGORY_ORDER, not discovery order.
-    expect(categoriesInUse(venues, productions)).toEqual(['play', 'event', 'art'])
+    expect(categoriesInUse(venues, productions)).toEqual(['play', 'art', 'event'])
   })
 
   it('still works with no productions argument at all — every existing call site', () => {

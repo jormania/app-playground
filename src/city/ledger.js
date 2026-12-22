@@ -1,0 +1,64 @@
+import { readJson, writeJson } from '../shared/storage'
+import { foldText } from '../shared/text'
+
+/**
+ * What Radar-B and Marquee hold, in brief, for the other two to read: all three are on one origin.
+ * Each writes only its own page of it (`city:radar`, `city:marquee`) whenever its list changes, and
+ * nothing depends on it: without it the apps simply say less about each other. Wanderlist writes
+ * none, since the other two read its Notion database themselves.
+ *
+ * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, soldOut, by }`. `demo` keeps sample
+ * data from being counted beside real data.
+ */
+const KEY = (app) => `city:${app}`
+const DAYS_AHEAD = 60, MOST = 500
+
+export function publish(app, items, { demo = false, now = new Date() } = {}) {
+  const from = dayKeyOf(now), to = dayKeyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD))
+  const kept = []
+  for (const item of items) {
+    const dates = [...new Set(item.dates)].filter((d) => d >= from && d <= to).sort()
+    if (dates.length || item.running) kept.push({ ...item, dates })
+    if (kept.length >= MOST) break
+  }
+  writeJson(KEY(app), { v: 1, demo, at: now.toISOString(), items: kept })
+}
+export function readLedger(app, { demo = false } = {}) {
+  const page = readJson(KEY(app), null)
+  return page?.v === 1 && Boolean(page.demo) === demo && Array.isArray(page.items) ? page.items : []
+}
+
+export function dayKeyOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+/** How many events each day holds: `Map(date → n)`. */
+export function countByDay(items) {
+  const out = new Map()
+  for (const { dates } of items) for (const d of dates) out.set(d, (out.get(d) ?? 0) + 1)
+  return out
+}
+
+const plain = (s) => foldText(s).replace(/[^a-z0-9]+/g, ' ').trim()
+/** Events whose title or venue holds every word searched for. */
+export function findIn(items, query) {
+  const words = plain(query).split(' ').filter(Boolean)
+  if (!words.length) return []
+  return items.filter((i) => { const hay = plain(`${i.title} ${i.venue ?? ''}`); return words.every((w) => hay.includes(w)) })
+}
+
+const within = (a, b) => a === b || (Math.min(a.length, b.length) >= 8 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)))
+/**
+ * The same event in the other app, or null. Strict, since a wrong match is worse than none: the
+ * titles agree (or one holds the other whole) and so do the venues; a missing venue on either side
+ * needs the same title and a day in common.
+ */
+export function sameEvent(items, { title, venue, dates = [] }) {
+  const t = plain(title), v = plain(venue)
+  if (!t) return null
+  return items.find((i) => {
+    const it = plain(i.title), iv = plain(i.venue)
+    if (!within(t, it)) return false
+    if (v && iv) return v.includes(iv) || iv.includes(v)
+    return t === it && i.dates.some((d) => dates.includes(d))
+  }) ?? null
+}

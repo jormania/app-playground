@@ -14,7 +14,8 @@ import { toFindingsPage, fromFindingsRow } from './wanderlist.js'
 import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
-import { notionProxy, PROXY_URL } from '../shared/notionClient.ts'
+import { PROXY_URL } from '../shared/notionClient.ts'
+import { patientProxy } from '../city/patient.js'
 
 export { PROXY_URL }
 
@@ -24,7 +25,7 @@ export const VENUES_DATABASE_ID = '7c2ed57e41b74660868f014e9965ff19'
 
 export { FINDINGS_DATABASE_ID }
 
-const proxy = notionProxy
+const proxy = patientProxy
 
 export function createNotionClient(token, { venuesDatabaseId = VENUES_DATABASE_ID, findingsDatabaseId = FINDINGS_DATABASE_ID, fetchImpl } = {}) {
   const call = fetchImpl

@@ -15,48 +15,25 @@ body {
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font-family: inherit; }
 button { cursor: pointer; }
-.container { max-width: 672px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
-main { padding: 12px 0 64px; }
+.container { max-width: 640px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+main { padding: 0 0 24px; }
+.over-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.over-list .ct-notices:empty { display: none; }
+.over-list__error { margin-bottom: 14px; }
 
 /* ── Masthead, bar and menus (MenuBar.jsx) ── */
 .menubar { display: contents; }
 .ct-word em { font-style: normal; color: var(--color-accent); }
-.bar-tools { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; }
-.sort-wrap { margin-right: -9px; }
-.status-wrap, .sort-wrap, .actions-overflow { position: relative; display: inline-flex; min-width: 0; }
-.pill-btn { max-width: 46vw; }
-.pill-btn span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.pill-btn .caret { flex: none; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid currentColor; }
 .ct-search .scope { flex: none; padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-accent); font: inherit; font-size: 0.875rem; cursor: pointer; }
 .ct-search .scope option { background: var(--color-surface); color: var(--color-ink); }
 
-.more-scrim { position: fixed; inset: 0; z-index: 60; }
-.more-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 61; display: flex; flex-direction: column; min-width: 200px; padding: 6px;
-  background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
-}
-.more-menu a, .more-menu button {
-  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none;
-  color: var(--color-ink); font-size: 0.9375rem; text-align: left; white-space: nowrap;
-}
-.more-menu .active { color: var(--color-accent); font-weight: 500; }
-@media (hover: hover) { .more-menu a:hover, .more-menu button:hover { background: var(--color-surface-2); } }
-.more-menu :is(a, button):focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.more-menu svg { flex: none; font-size: 17px; color: var(--color-muted); }
-.menu-divider { flex: none; height: 1px; margin: 4px 12px; background: var(--color-border); }
-.menu-heading { padding: 8px 12px 0; font-size: 0.8125rem; color: var(--color-faint); }
-
-/* A mark in the week: a planned day is an open stop, going fills it, a last day is coral. */
-.week-strip { margin: 0 0 20px; }
+/* A mark in the week: a planned day is an open stop, going fills it, a last day is rose. */
 .week-strip i { background: none; border: 1.75px solid var(--color-accent); }
 .week-strip i.going { background: var(--color-accent); }
 .week-strip i.expires { border: 0; border-radius: 1px; background: var(--color-warning); transform: rotate(45deg) scale(0.86); }
 
 /* ── Notices ── */
-.banner, .error-note, .hint-card { margin-bottom: 20px; }
-.banner { display: flex; align-items: center; gap: 12px; }
-.banner b { color: var(--color-ink); font-weight: 600; }
-.banner > span { flex: 1; }
+.error-note, .hint-card { margin-bottom: 18px; }
 .error-note { padding: 1px 0 1px 12px; border-left: 2px solid var(--color-danger); font-size: 0.875rem; line-height: 1.55; color: var(--color-danger); }
 .error-note a, .error-note .linklike { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .error-note .linklike { background: none; border: 0; padding: 0; font: inherit; }
@@ -64,47 +41,43 @@ main { padding: 12px 0 64px; }
 .pending-pill { font-size: 0.8125rem; color: var(--color-muted); white-space: nowrap; }
 .pending-pill::before { content: '↻ '; }
 
-/* ── The list, as a route ── */
-.list { display: flex; flex-direction: column; }
-.list-count { margin-bottom: 2px; font-size: 0.875rem; color: var(--color-muted); }
-/* The line runs through every stop, from the first one to the last. It stays still under a swipe. */
+/* ── The list, as a route ─────────────────────────────────────────────────
+   The card itself is ../city's; the route is this app's own: a line through every stop of a day. */
+.list { display: flex; flex-direction: column; gap: 18px; }
+.day { min-width: 0; }
 .stop { position: relative; padding-left: 24px; }
 .stop::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 1.5px dashed var(--color-border-2); opacity: 0.7; }
-.stop.first::before { top: 26px; }
-.stop.last::before { bottom: auto; height: 26px; }
+.stop.first::before { top: 20px; }
+.stop.last::before { bottom: auto; height: 20px; }
 .stop.first.last::before { display: none; }
-.stop::after { content: ''; position: absolute; left: 0; top: 19px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); }
+.stop::after { content: ''; position: absolute; left: 0; top: 10px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); pointer-events: none; }
 .stop.going::after { background: var(--color-accent); }
 .stop.soon::after { border-color: var(--color-warning); }
 .stop.soon.going::after { background: var(--color-warning); }
 .stop:is(.done, .past)::after { border-color: var(--color-border-2); background: var(--color-bg); }
-.past-divider { padding: 22px 0 4px 24px; }
+/* The stop is a button: going, or still deciding. */
+.stop__go { position: absolute; left: -14px; top: -4px; z-index: 2; width: 40px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.stop__go:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; }
+.stop + .stop .ct-card { border-top: 1px solid var(--color-border); }
+.ct-card { --ct-left: var(--color-accent); }
+.ct-behind__right { color: var(--color-accent); }
+.entry-row.attended :is(.ct-name, .ct-line__name, .ct-when, .ct-price) { color: var(--color-muted); }
+.ct-yes--ticket { border-color: transparent; color: var(--color-accent); margin-right: -6px; font-size: 20px; }
+.word.kind { color: var(--color-muted); }
 
-.entry-row { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 0 16px; background: var(--color-bg); text-align: left; cursor: pointer; }
-.stop + .stop .entry-row { border-top: 1px solid var(--color-border); }
-/* Swipe: right = attended, left = Plan. Each hint sits under the gap its own direction opens. */
-.row-swipe { position: relative; overflow: hidden; }
-.row-swipe > .entry-row { user-select: none; -webkit-user-select: none; transition: transform 0.02s linear; }
-.row-behind-attended, .row-behind-plan { display: inline-flex; align-items: center; gap: 6px; color: var(--color-accent); }
-.row-behind--right, .row-behind--left { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
-.row-behind--right .row-behind-attended, .row-behind--left .row-behind-plan { opacity: 1; }
-
-/* The card's one primary action (ListView.jsx, CalendarView.jsx): a real button on the name, whose
-   ::after covers the card, so a tap anywhere opens it. Every other control sits above that overlay. */
+/* The calendar's agenda: a real button on the name, whose ::after covers the card. */
 .agenda-card { position: relative; }
-.row-open, .agenda-open { display: block; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.row-open::after, .agenda-open::after { content: ''; position: absolute; inset: 0; }
-.row-open:focus-visible, .agenda-open:focus-visible { outline: none; }
-.row-open:focus-visible::after, .agenda-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 6px; }
-.entry-row :is(a, button:not(.row-open), [data-noswipe]), .agenda-card :is(a, button:not(.agenda-open)) { position: relative; z-index: 1; }
-@media (hover: hover) { :is(.entry-row, .agenda-card):hover .ct-name { color: var(--color-accent); } }
-.row-main { flex: 1; min-width: 0; }
-.row-name, .agenda-name { display: block; }
-:is(.entry-row, .agenda-card).attended :is(.ct-name, .ct-when) { color: var(--color-muted); }
-.row-side { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none; }
+.agenda-open { display: block; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.agenda-open::after { content: ''; position: absolute; inset: 0; }
+.agenda-open:focus-visible { outline: none; }
+.agenda-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 6px; }
+.agenda-card :is(a, button:not(.agenda-open)) { position: relative; z-index: 1; }
+@media (hover: hover) { .agenda-card:hover .ct-name { color: var(--color-accent); } }
+.agenda-name { display: block; }
+.agenda-card.attended :is(.ct-name, .ct-when) { color: var(--color-muted); }
 
 /* When: the deadline and the plan, in words. */
-.row-badges, .ev-badges { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ev-badges { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .ev-badges { margin: 6px 0 2px; }
 .expiry-pill, .attended-pill, .when-pill, .planned-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--color-muted); }
 :is(.expiry-pill, .attended-pill, .when-pill, .planned-pill) svg { flex: none; font-size: 14px; }
@@ -133,25 +106,15 @@ button.word:focus-visible, a.place-pin:focus-visible, .row-tool:focus-visible { 
 .row-tools { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 4px 0 -8px; }
 .row-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 0.875rem; }
 .row-tool svg { font-size: 15px; }
-.row-going { color: var(--color-muted); }
-.row-going.on { color: var(--color-accent); font-weight: 600; }
-.row-check { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1.5px solid var(--color-border-2); border-radius: 50%; background: none; color: var(--color-muted); font-size: 17px; }
-.row-check::after { content: ''; position: absolute; inset: -6px; }
-.row-check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-@media (hover: hover) { .row-check:hover { border-color: var(--color-accent); color: var(--color-accent); } }
-.row-check.on { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); animation: check-pop 0.28s ease; }
 @keyframes check-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.entry-row.compact { align-items: center; padding: 9px 0 10px; }
-.entry-row.compact .row-name { margin: 0; font-size: 1.125rem; }
-.entry-row.compact .row-tools { margin: 0 0 -6px; }
 
 .plan-name { font-size: 1.125rem !important; font-family: var(--font-display); font-weight: 600 !important; color: var(--color-ink) !important; }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; width: max-content; max-width: min(92vw, 34rem); }
+.toast { position: fixed; left: 50%; bottom: calc(14px + max(var(--ct-foot), var(--ct-pager, 0px)) + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; width: max-content; max-width: min(92vw, 34rem); }
 .toast > span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .toast-undo { flex: none; min-height: 44px; min-width: 44px; margin: -6px -8px -6px 0; border: 0; background: none; color: var(--color-accent); font-weight: 500; font-size: 0.875rem; }
 
 /* ── An item's own page ── */
-.entry-view, .editor { max-width: 640px; margin: 0 auto; }
+.entry-view, .editor { max-width: 640px; margin: 0 auto; padding-top: calc(10px + env(safe-area-inset-top)); }
 .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
 .detail-nav { display: flex; align-items: center; gap: 2px; margin-left: -10px; }
 .detail-nav .btn { border-color: transparent; background: none; color: var(--color-muted); padding: 0 10px; }
@@ -177,12 +140,12 @@ button.word:focus-visible, a.place-pin:focus-visible, .row-tool:focus-visible { 
 @media (hover: hover) { .ev-place a:hover span { text-decoration: underline; text-underline-offset: 3px; } }
 .ev-place a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 4px; }
 .ev-place-more { min-height: 36px; padding: 0; border: 0; background: none; color: var(--color-accent); font-size: 0.875rem; }
+.ev-also { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 1rem; }
 .ev-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 /* The page swipes to the next item (useSwipePager); pan-y keeps vertical scrolling with the browser. */
 .entry-view { touch-action: pan-y; }
 .entry-view.is-paging { user-select: none; }
 .entry-view.has-pager { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-body:has(.ct-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* ── Buttons ── */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 1px solid var(--color-border-2); border-radius: 10px; background: none; color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
@@ -481,7 +444,7 @@ body:has(.ct-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .row-check.on, .btn.done { animation: none; }
+  .btn.done { animation: none; }
 }
 
 /* "Are you sure?" (Ask.jsx) */

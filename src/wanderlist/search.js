@@ -4,6 +4,8 @@
 // everything. Kept pure and separate from React so it's cheap to test.
 import { daysUntil, todayKey } from './dates.js'
 import { foldText } from '../shared/text'
+import { byDay } from './byDay.js'
+import { splitPlace } from '../shared/findings.js'
 
 export const SCOPES = [
   { value: 'all', label: 'all' },
@@ -53,6 +55,8 @@ export function isIdea(entry) {
 // priority into Planned order — each answers one question, and combining Going-only *plus*
 // Planned-first sort already covers the "just my confirmed plans, soonest first" case.
 export const SORTS = [
+  // The three city apps' own order: each day ahead, then what has no date (byDay.js draws the groups).
+  { value: 'day', label: 'Day by day' },
   { value: 'expiring', label: 'Expiring first' },
   { value: 'planned', label: 'Planned first' },
   { value: 'going', label: 'Going first' },
@@ -87,6 +91,15 @@ export function filterByStatus(entries, status = 'todo') {
   if (status === 'ideas') return (entries || []).filter(isIdea)
   const attended = status === 'attended'
   return (entries || []).filter(e => Boolean(e?.attended) === attended)
+}
+
+/** Everything that shares one thing with an item you had open: a place (by the venue's name, since its
+ *  address may be written two ways) or a tag. Exact, unlike a search for the same words. */
+export function filterByShared(entries, only) {
+  if (!only) return entries || []
+  const name = (p) => { const s = splitPlace(p); return foldText(s?.name || s?.address || p || '') }
+  if (only.scope === 'place') return (entries || []).filter((e) => e.place && name(e.place) === name(only.value))
+  return (entries || []).filter((e) => (e.tags || []).includes(only.value))
 }
 
 // The two independent flags, ANDed together and with whatever Status already narrowed to.
@@ -153,6 +166,7 @@ export function sortEntries(entries, sort = 'expiring', today = todayKey()) {
     const added = String(addedRank(b)).localeCompare(String(addedRank(a)))
     return added !== 0 ? added : String(a?.name || '').localeCompare(String(b?.name || ''))
   }
+  if (sort === 'day') return byDay(list, today).flatMap((g) => g.entries)
   if (sort === 'az') {
     list.sort((a, b) => String(a?.name || '').localeCompare(String(b?.name || ''), undefined, { sensitivity: 'base' }))
   } else if (sort === 'added') {

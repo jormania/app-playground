@@ -9,7 +9,8 @@ import { readJson, writeJson, removeJson } from '../shared/storage'
 import { parseNotionId } from '../shared/notionId'
 import { createNotionClient, SUGGESTED_PAGE_ID, FINDINGS_DATABASE_ID, RADAR_DATABASE_ID } from './notionClient.js'
 import { createFixtureClient } from './fixtures.js'
-import { DEFAULT_INTAKE } from './search.js'
+import { DEFAULT_INTAKE, readView } from './search.js'
+import { sharedElsewhere } from '../city/settings.js'
 import { DEFAULT_LANG, isLang } from './i18n.js'
 
 const TOKEN_KEY = 'radarb_token'
@@ -50,7 +51,7 @@ export const suggestedPage = idSetting(SUGGESTED_KEY, SUGGESTED_PAGE_ID)
 // `swipe`: the card swipe gestures (left hides, right opens the Wanderlist save).
 // `fullscreen`: off unless asked for. It used to be always on, and read as the page
 // jumping into app mode on its own (src/shared/fullscreen.ts).
-export const DEFAULT_PREFS = { view: 'tonight', theme: 'system', lang: DEFAULT_LANG, swipe: true, fullscreen: false, intake: { ...DEFAULT_INTAKE } }
+export const DEFAULT_PREFS = { view: 'ahead', theme: 'system', lang: DEFAULT_LANG, swipe: true, fullscreen: false, compact: false, intake: { ...DEFAULT_INTAKE } }
 export function loadPrefs() {
   const raw = readJson(PREFS_KEY, {})
   // `intake` is merged key-by-key rather than replaced wholesale, so a toggle
@@ -58,7 +59,10 @@ export function loadPrefs() {
   // arriving as `undefined` (which reads as "off" and silently widens the pool).
   return {
     ...DEFAULT_PREFS,
+    // Compact rows are one choice for the three city apps; one that never had it takes the others'.
+    compact: sharedElsewhere('compact', 'radar') ?? false,
     ...raw,
+    view: readView(raw.view),
     // Guard the language too: an unknown id (a hand-edited value, or one from a
     // future version) must fall back rather than render every string as its key.
     lang: isLang(raw.lang) ? raw.lang : DEFAULT_LANG,

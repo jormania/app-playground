@@ -25,16 +25,17 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 test('off by default: tapping around never enters full screen', async () => {
   render(<App />)
-  await screen.findByRole('tab', { name: /Azi/ })
+  await screen.findByRole('tab', { name: /Ce urmează/ })
   fireEvent.click(document.body)
-  await userEvent.click(screen.getByRole('tab', { name: /Azi/ }))
+  await userEvent.click(screen.getByRole('tab', { name: /Ce urmează/ }))
   expect(request).not.toHaveBeenCalled()
 })
 
 test('turned on in Settings it enters with that tap; turned off it leaves at once', async () => {
   render(<App />)
-  await screen.findByRole('tab', { name: /Azi/ })
-  await userEvent.click(screen.getByRole('button', { name: /Setări/ }))
+  await screen.findByRole('tab', { name: /Ce urmează/ })
+  await userEvent.click(screen.getByRole('button', { name: 'Mai multe' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Setări' }))
   const toggle = screen.getByLabelText(/Ecran complet la atingere/)
   expect(toggle.checked).toBe(false)
   await userEvent.click(toggle)

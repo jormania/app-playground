@@ -270,6 +270,9 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
     databaseId,
     offline: false,
 
+    /** What was last read, with what is still waiting to be sent: to open on while the list is read again. */
+    cached() { return applyOutbox(getCache(), getOutbox()) },
+
     async listEntries() {
       const outbox = getOutbox()
       try {

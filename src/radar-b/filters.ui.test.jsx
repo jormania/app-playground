@@ -31,10 +31,10 @@ describe('the filter sheet', () => {
     vi.useFakeTimers({ now: noon, toFake: ['Date'] })
     onTestFinished(() => vi.useRealTimers())
     const sheet = await openFilters()
-    const count = () => sheet.querySelector('.filterCount').textContent
+    const count = () => sheet.querySelector('.ct-sheet__count').textContent
     const before = count()
-    expect(before).toMatch(/în „Azi” cu aceste filtre/)
-    await userEvent.click(within(sheet).getByRole('radio', { name: 'gratuit' }))
+    expect(before).toMatch(/^\d+ rămân$/)
+    await userEvent.click(within(sheet).getByRole('button', { name: 'gratuit' }))
     expect(count()).not.toBe(before)
   })
 
@@ -50,24 +50,23 @@ describe('the filter sheet', () => {
 describe('after the sheet closes', () => {
   test('a filter bar says what is on, and clears it', async () => {
     const sheet = await openFilters()
-    await userEvent.click(within(sheet).getByRole('radio', { name: 'gratuit' }))
+    await userEvent.click(within(sheet).getByRole('button', { name: 'gratuit' }))
     await userEvent.click(within(sheet).getByRole('button', { name: 'Gata' }))
-    const bar = document.querySelector('.filterBar')
-    expect(bar.textContent).toMatch(/Filtre:.*gratuit/)
-    await userEvent.click(within(bar).getByRole('button', { name: 'Șterge filtrele' }))
-    expect(document.querySelector('.filterBar')).toBeNull()
+    const bar = document.querySelector('.ct-narrow')
+    expect(bar.textContent).toMatch(/gratuit/)
+    await userEvent.click(within(bar).getByRole('button', { name: 'Șterge' }))
+    expect(document.querySelector('.ct-narrow')).toBeNull()
   })
 
   test('a search with nothing in this lens points to the lenses that do have it', async () => {
     render(<App />)
     await screen.findByRole('heading', { name: /Trio Nocturn/ })
     await userEvent.click(screen.getByRole('button', { name: 'Caută' }))
-    // The tour is nine days out on any weekday: never in "Azi", always in "Mai
-    // încolo". The Cărturești launch used here sits "this week", which on a
-    // Sunday (the week's last day) is today, so the lens wasn't empty.
+    // A tour nine days out is coming up, and not among what is open now.
+    await userEvent.click(screen.getByRole('tab', { name: /În curs/ }))
     await userEvent.type(screen.getByPlaceholderText(/./), 'Botanică')
     const empty = document.querySelector('.emptyLenses')
     expect(empty).not.toBeNull()
-    expect(within(empty).getAllByRole('button').some((b) => /Mai încolo/.test(b.textContent))).toBe(true)
+    expect(within(empty).getAllByRole('button').some((b) => /Ce urmează/.test(b.textContent))).toBe(true)
   })
 })

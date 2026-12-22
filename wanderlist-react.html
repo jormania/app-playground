@@ -26,6 +26,10 @@
       if (id === 'light') id = 'atlas-day';
       else if (id === 'dark') id = 'atlas-night';
       if (!(id in BAR)) id = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'atlas-night' : 'atlas-day';
+      if (localStorage.getItem('wanderlist_theme_auto') === id) {
+        var ids = Object.keys(BAR), dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if ((ids.indexOf(id) % 2 === 0) !== dark) id = ids[ids.indexOf(id) ^ 1];
+      }
       document.documentElement.setAttribute('data-theme', id);
       document.querySelector('meta[name="theme-color"]').setAttribute('content', BAR[id]);
     } catch (e) {}

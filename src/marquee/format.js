@@ -44,6 +44,14 @@ export function formatDay(key, { now = new Date(), relative = false, time = null
   return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
+/** One night in as few letters as say it: "Wed 23", and past a week "12 Jan". */
+export function formatNight(key, { now = new Date() } = {}) {
+  const date = parseDay(key)
+  if (!date) return ''
+  const days = Math.round((startOfDay(date) - startOfDay(now)) / DAY)
+  return date.toLocaleDateString('en-GB', days >= 0 && days < 7 ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' }).replace(',', '')
+}
+
 /** The date line under a production: one date, a range, or a count.
  *
  *  A run with more than one showing but only one distinct CALENDAR DATE (two

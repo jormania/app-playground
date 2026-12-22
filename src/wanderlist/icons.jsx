@@ -28,10 +28,6 @@ export const PlaceIcon = (p) => (
 export const TagIcon = (p) => (
   <svg {...base} {...p}><path d="M3.5 11.5l8-8 9 1 1 9-8 8z" /><circle cx="15.5" cy="8.5" r="1.4" /></svg>
 )
-// Source — a signal: a dot with two arcs (who vouched for it, e.g. Radar-B's sources).
-export const RadarIcon = (p) => (
-  <svg {...base} {...p}><circle cx="6" cy="18" r="1.6" /><path d="M5 12.5a6.5 6.5 0 0 1 6.5 6.5M5 7a12 12 0 0 1 12 12" /></svg>
-)
 // Link — a chain.
 export const LinkIcon = (p) => (
   <svg {...base} {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5" /></svg>
@@ -76,34 +72,16 @@ export const ListIcon = (p) => (
 )
 export const PlusIcon = (p) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>)
 export const BackIcon = (p) => (<svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>)
-export const NextIcon = (p) => (<svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>)
-export const GuideIcon = (p) => (
-  <svg {...base} {...p}><path d="M4 5.5A2 2 0 0 1 6 4h6v16H6a2 2 0 0 0-2 1.5z" /><path d="M20 5.5A2 2 0 0 0 18 4h-6v16h6a2 2 0 0 1 2 1.5z" /></svg>
-)
-export const GearIcon = (p) => (
-  <svg {...base} {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" /></svg>
-)
 export const CloseIcon = (p) => (<svg {...base} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>)
-export const SearchIcon = (p) => (<svg {...base} {...p}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>)
 export const MoreIcon = (p) => (
   <svg {...base} {...p}><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" /></svg>
 )
 export const StatsIcon = (p) => (
   <svg {...base} {...p}><path d="M5 21V11M12 21V4M19 21v-6" /><path d="M3 21h18" /></svg>
 )
-export const SortIcon = (p) => (
-  <svg {...base} {...p}><path d="M7 5v14M7 19l-3-3M7 5l3 3M17 19V5M17 5l-3 3M17 19l3-3" /></svg>
-)
 // External-link arrow (opens the event page / map).
 export const ExternalIcon = (p) => (
   <svg {...base} {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></svg>
-)
-// Sun / Moon — the light/dark toggle. Each shows the mode you'll switch TO.
-export const SunIcon = (p) => (
-  <svg {...base} {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
-)
-export const MoonIcon = (p) => (
-  <svg {...base} {...p}><path d="M21 12.8A8 8 0 1 1 11.2 3a6.4 6.4 0 0 0 9.8 9.8z" /></svg>
 )
 // Share — the classic three-nodes glyph (OS share sheet / copy).
 export const ShareIcon = (p) => (

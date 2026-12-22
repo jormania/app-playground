@@ -49,19 +49,19 @@ async function openLive() {
 describe('offline and failed refreshes, in live mode', () => {
   test('live and fresh: no status line at all', async () => {
     await openLive()
-    expect(document.querySelector('.freshLine')).toBeNull()
+    expect(document.querySelector('[role="status"].ct-notice')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   test('going offline says so and keeps the copy; coming back refreshes on its own', async () => {
     await openLive()
     await act(async () => { window.dispatchEvent(new Event('offline')) })
-    expect(document.querySelector('.freshLine').textContent).toMatch(/Ești offline — arăt copia citită din Notion chiar acum/)
+    expect(document.querySelector('[role="status"].ct-notice').textContent).toMatch(/Ești offline — arăt copia citită din Notion chiar acum/)
     const before = relay.calls
     await act(async () => { window.dispatchEvent(new Event('online')) })
     await settle()
     expect(relay.calls).toBeGreaterThan(before)
-    expect(document.querySelector('.freshLine')).toBeNull()
+    expect(document.querySelector('[role="status"].ct-notice')).toBeNull()
   })
 
   test('a failed refresh keeps the cache, does not bump its read time, and says how old the screen is', async () => {
@@ -85,7 +85,7 @@ describe('offline and failed refreshes, in live mode', () => {
     vi.stubGlobal('fetch', vi.fn((u, i) => new Promise((r) => { release = () => r(fakeFetch(u, i)) })))
     render(<App />)
     await act(async () => {})
-    expect(document.querySelector('.freshLine').textContent).toMatch(/Copia de pe dispozitiv, citită din Notion acum 2 zile/)
+    expect(document.querySelector('[role="status"].ct-notice').textContent).toMatch(/Copia de pe dispozitiv, citită din Notion acum 2 zile/)
     release()
   })
 })

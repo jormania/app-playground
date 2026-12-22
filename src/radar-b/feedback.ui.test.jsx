@@ -21,7 +21,7 @@ async function start() {
 describe('status line', () => {
   test('hiding names the event, and Undo brings it back by name', async () => {
     await start()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     await userEvent.click(screen.getByRole('button', { name: /Ascunde/ }))
     expect(status().textContent).toMatch(/Ascuns.*Lumin/)
     await userEvent.click(within(status()).getByRole('button', { name: /Anulează/ }))
@@ -33,15 +33,15 @@ describe('status line', () => {
     await start()
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     const sheet = screen.getByRole('dialog')
-    await userEvent.click(within(sheet).getByRole('radio', { name: 'gratuit' }))
+    await userEvent.click(within(sheet).getByRole('button', { name: 'gratuit' }))
     await userEvent.click(within(sheet).getByRole('button', { name: 'Gata' }))
     // The masthead button counts what's on.
     expect(screen.getByRole('button', { name: 'Filtre (1 active)' })).toBeTruthy()
-    await userEvent.click(within(document.querySelector('.filterBar')).getByRole('button', { name: 'Șterge filtrele' }))
+    await userEvent.click(within(document.querySelector('.ct-narrow')).getByRole('button', { name: 'Șterge' }))
     expect(status().textContent).toMatch(/Filtre șterse/)
-    expect(document.querySelector('.filterBar')).toBeNull()
+    expect(document.querySelector('.ct-narrow')).toBeNull()
     await userEvent.click(within(status()).getByRole('button', { name: /Anulează/ }))
-    expect(document.querySelector('.filterBar').textContent).toMatch(/gratuit/)
+    expect(document.querySelector('.ct-narrow').textContent).toMatch(/gratuit/)
   })
 
   test('the masthead refresh reports what it did', async () => {
@@ -65,11 +65,11 @@ describe('first visit', () => {
 })
 
 describe('masthead labels', () => {
-  test('every masthead control has a name and sits in a named group', async () => {
+  test('every masthead control has a name, and ⋯ leads to the guide and Settings', async () => {
     await start()
-    expect(screen.getByRole('group', { name: 'Caută și filtrează' })).toBeTruthy()
-    const app = screen.getByRole('group', { name: 'Ghid și setări' })
-    expect(within(app).getByRole('link', { name: 'Ghid' })).toBeTruthy()
-    expect(within(app).getByRole('button', { name: 'Setări' })).toBeTruthy()
+    for (const name of ['Caută evenimente noi în oraș', 'Caută', 'Filtre', 'Mai multe']) expect(screen.getByRole('button', { name })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Mai multe' }))
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent).slice(-2)).toEqual(['Cum funcționează', 'Setări'])
   })
 })

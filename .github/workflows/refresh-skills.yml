@@ -1,0 +1,34 @@
+# A skill edited here reaches the Claude app at once instead of within 12 hours.
+#
+# The app's copies are pointers that read SKILL.md from jsDelivr's mirror of main, which keeps its copy
+# that long. scripts/refresh-skill-mirror.mjs asks it to drop it and checks that the new text is served.
+# No secrets: the mirror's purge is public. A failure means the mirror is still on the old text.
+name: Refresh the skills Claude reads
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.claude/skills/**'
+      - 'scripts/refresh-skill-mirror.mjs'
+      - '.github/workflows/refresh-skills.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two pushes in a row: only the later text matters.
+concurrency:
+  group: refresh-skills
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node scripts/refresh-skill-mirror.mjs

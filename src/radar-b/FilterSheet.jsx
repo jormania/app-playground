@@ -1,109 +1,36 @@
-import { Modal, Button, ChoiceChips } from '../ds'
+import { FilterFoot, Sheet, SheetGroup } from '../city/Sheet.jsx'
 import { signalLabel } from './signals.js'
+import { areaName } from './areas.js'
+import { KIND_ICON } from '../city/icons.jsx'
+import { words } from '../city/words.js'
 import { useT } from './i18n.js'
 
-/** `label` turns a stored value into what the chip says. Signals are translated;
- *  categories and areas are the closed Notion vocabulary and are shown as stored
- *  (i18n.js, "What is deliberately NOT translated"). Every chip used to go
- *  through signalLabel, so a category chip read `signal.concert`.
- *  `name` is the row's accessible name — the same words as the heading above it. */
-function Chips({ name, options, selected, onToggle, label = (v) => v }) {
-  return (
-    <ChoiceChips
-      mode="many"
-      label={name}
-      className="facetChips"
-      options={options.map(([value, count]) => ({
-        value,
-        label: <>{label(value)}<span className="n"> {count}</span></>,
-      }))}
-      value={selected}
-      onChange={(next) => {
-        // ChoiceChips hands back the whole list; the sheet toggles one value at a time.
-        const flipped = [...next.filter((v) => !selected.includes(v)), ...selected.filter((v) => !next.includes(v))]
-        flipped.forEach(onToggle)
-      }}
-    />
-  )
-}
-
-/** A price ceiling — single-select, unlike the multi-select facet chips above,
- *  so it needs its own small component rather than reusing Chips. `null` means
- *  no ceiling (every event, priced or not); any other value EXCLUDES unpriced
- *  events on purpose (see matchesFilters) rather than assuming they're cheap,
- *  so the "no ceiling" option is worded to make that plain. ChoiceChips values
- *  are strings, so the ceiling goes in as text ("any" for null) and back out. */
-const PRICE_OPTIONS = [
-  { value: null, key: 'filters.anyPrice' },
-  { value: 0, key: 'filters.free' },
-  { value: 50, key: 'filters.upTo' },
-  { value: 100, key: 'filters.upTo' },
-]
-const priceKey = (v) => (v === null ? 'any' : String(v))
-
-function PriceChips({ name, value, onChange, t }) {
-  return (
-    <ChoiceChips
-      mode="one"
-      label={name}
-      className="facetChips"
-      options={PRICE_OPTIONS.map((opt) => ({ value: priceKey(opt.value), label: t(opt.key, { n: opt.value }) }))}
-      value={priceKey(value)}
-      onChange={(k) => onChange(PRICE_OPTIONS.find((o) => priceKey(o.value) === k).value)}
-    />
-  )
-}
-
-/** One sheet for every facet. Options are counted over the live pool, so a filter
- *  that would return nothing is never offered in the first place. */
-export function FilterSheet({ filters, facets, onChange, onClose, resultCount = null, view = null }) {
+/** The funnel's sheet: only questions that would narrow what is there, each answer with how much it
+ *  would leave (`facets`, search.js). The kind is here too, where several can be chosen at once. */
+export function FilterSheet({ filters, facets, onChange, onClose, resultCount, lang }) {
   const t = useT()
-  const toggle = (key) => (value) => {
-    const list = filters[key]
-    onChange({ ...filters, [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] })
-  }
-  const active = filters.categories.length + filters.areas.length + filters.signals.length + (filters.maxCost !== null ? 1 : 0)
-
+  const c = words(lang)
+  const set = (key) => (value) => onChange({ ...filters, [key]: value })
+  const active = filters.categories.length + filters.when.length + filters.areas.length + filters.signals.length + (filters.maxCost !== null ? 1 : 0)
+  const nothing = !Object.values(facets).some((list) => list.length)
   return (
-    <Modal open onClose={onClose} title={t('filters.title')}>
-      {facets.categories.length > 0 && <>
-        <p className="sectionTitle" style={{ marginTop: 0 }}>{t('filters.what')}</p>
-        <Chips name={t('filters.what')} options={facets.categories} selected={filters.categories} onToggle={toggle('categories')} />
-      </>}
-
-      {facets.areas.length > 0 && <>
-        <p className="sectionTitle">{t('filters.where')}</p>
-        <Chips name={t('filters.where')} options={facets.areas} selected={filters.areas} onToggle={toggle('areas')} />
-      </>}
-
-      {facets.signals.length > 0 && <>
-        <p className="sectionTitle">{t('filters.signals')}</p>
-        <Chips name={t('filters.signals')} options={facets.signals} selected={filters.signals} onToggle={toggle('signals')} label={(v) => signalLabel(v, t)} />
-        {/* A missing `family` tag is not a "no": most sources never say either way. */}
-        {filters.signals.includes('family') && <p className="hint filterHint">{t('filters.familyNote')}</p>}
-      </>}
-
-      <p className="sectionTitle">{t('filters.price')}</p>
-      <PriceChips name={t('filters.price')} value={filters.maxCost} onChange={(maxCost) => onChange({ ...filters, maxCost })} t={t} />
-      {filters.maxCost !== null && filters.maxCost > 0 && (
-        <p className="hint" style={{ margin: '-0.25rem 0 1rem' }}>
-          {t('filters.unpricedNote')}
-        </p>
-      )}
-
-      {/* Live feedback: what these filters leave in the lens you're on. */}
-      {resultCount !== null && (
-        <p className="filterCount" role="status" aria-live="polite">
-          {t('filters.matching', { n: resultCount, view: view ? t(`view.${view}`) : '' })}
-        </p>
-      )}
-
-      <div className="actions">
-        <Button variant="ghost" onClick={() => onChange({ ...filters, categories: [], areas: [], signals: [], maxCost: null })} disabled={!active}>
-          {t('filters.clear')}
-        </Button>
-        <Button onClick={onClose}>{t('filters.done')}</Button>
-      </div>
-    </Modal>
+    <Sheet title={t('filters.title')} onClose={onClose} lang={lang}
+      foot={<FilterFoot lang={lang} count={t('filters.matching', { n: resultCount })} active={active > 0} onDone={onClose}
+        onClear={() => onChange({ ...filters, categories: [], when: [], areas: [], signals: [], maxCost: null })} />}>
+      {nothing && <p className="ct-body">{t('filters.nothing')}</p>}
+      {facets.categories.length > 0 && <SheetGroup many label={t('filters.what')} value={filters.categories} onChange={set('categories')}
+        options={facets.categories.map(([value, count]) => ({ value, count, label: c(value), Icon: KIND_ICON[value] }))} />}
+      {facets.areas.length > 0 && <SheetGroup many label={t('filters.where')} value={filters.areas} onChange={set('areas')}
+        options={facets.areas.map(([value, count]) => ({ value, count, label: areaName(value, t) }))} />}
+      {facets.when.length > 0 && <SheetGroup many label={t('filters.when')} value={filters.when} onChange={set('when')}
+        options={facets.when.map(([value, count]) => ({ value, count, label: t(`when.${value}`) }))} />}
+      {facets.signals.length > 0 && <SheetGroup many label={t('filters.signals')} value={filters.signals} onChange={set('signals')}
+        options={facets.signals.map(([value, count]) => ({ value, count, label: signalLabel(value, t) }))}
+        // A missing `family` tag is not a "no": most sources never say either way.
+        note={filters.signals.includes('family') ? t('filters.familyNote') : null} />}
+      {facets.prices.length > 0 && <SheetGroup label={t('filters.price')} value={filters.maxCost} onChange={set('maxCost')}
+        options={[{ value: null, label: t('filters.anyPrice') }, ...facets.prices.map(([value, count]) => ({ value, count, label: value === 0 ? t('filters.free') : t('filters.upTo', { n: value }) }))]}
+        note={filters.maxCost > 0 ? t('filters.unpricedNote') : null} />}
+    </Sheet>
   )
 }

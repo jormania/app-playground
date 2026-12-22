@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Marquee — Guide</title>
 <meta name="description" content="What Marquee is, how a check works, how to read what changed, how venues are added and paused, and how a night you keep reaches Wanderlist." />
-<meta name="theme-color" content="#fcf9fb" />
+<meta name="theme-color" content="#fbf9fc" />
 <script>
   // Follow the app's theme (shared localStorage key), applied before first paint
   // so the guide never flashes the wrong palette on the way in from the app.
@@ -14,7 +14,7 @@
     if (p.theme === 'dark' || p.theme === 'light') {
       document.documentElement.setAttribute('data-theme', p.theme);
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', p.theme === 'dark' ? '#171016' : '#fcf9fb');
+      if (m) m.setAttribute('content', p.theme === 'dark' ? '#141017' : '#fbf9fc');
     }
   } catch (e) {}
 </script>
@@ -27,18 +27,18 @@
      explicitly — a system-only definition would leave the page borrowing
      whatever the host painted behind it. */
   :root {
-    --bg: #fcf9fb;
-    --bg2: #f6f0f4;
+    --bg: #fbf9fc;
+    --bg2: #f4f0f6;
     --surface: #ffffff;
-    --surface2: #f7f1f5;
-    --border: #e9dee6;
-    --border2: #937f8e;
-    --ink: #2a1c27;
-    --muted: #5b4a57;
-    --faint: #705d6b;
-    --accent: #7a2f5e;
-    --accent2: #5f2248;
-    --good: #7a2f5e;
+    --surface2: #f5f1f7;
+    --border: #e5dee9;
+    --border2: #8b7f93;
+    --ink: #241c2a;
+    --muted: #544a5b;
+    --faint: #685d70;
+    --accent: #7434a8;
+    --accent2: #5a2687;
+    --good: #7434a8;
     --warn: #94431c;
     --bad: #a33a20;
     --maxw: 48rem;
@@ -47,17 +47,17 @@
     --mono: 'JetBrains Mono', ui-monospace, monospace;
   }
   html[data-theme='dark'] {
-    --bg: #171016; --bg2: #110b10; --surface: #1f171e; --surface2: #291e27;
-    --border: #382a35; --border2: #86727f;
-    --ink: #f4eaf0; --muted: #c4b3bf; --faint: #a7939f;
-    --accent: #e0a0c8; --accent2: #ecb8d8; --good: #e0a0c8; --warn: #e79a72; --bad: #f08f72;
+    --bg: #141017; --bg2: #0f0b11; --surface: #1c171f; --surface2: #251e29;
+    --border: #322a38; --border2: #7e7286;
+    --ink: #f0eaf4; --muted: #bdb3c4; --faint: #9f93a7;
+    --accent: #be8af6; --accent2: #d0a8fa; --good: #be8af6; --warn: #e79a72; --bad: #f08f72;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
-      --bg: #171016; --bg2: #110b10; --surface: #1f171e; --surface2: #291e27;
-      --border: #382a35; --border2: #86727f;
-      --ink: #f4eaf0; --muted: #c4b3bf; --faint: #a7939f;
-      --accent: #e0a0c8; --accent2: #ecb8d8; --good: #e0a0c8; --warn: #e79a72; --bad: #f08f72;
+      --bg: #141017; --bg2: #0f0b11; --surface: #1c171f; --surface2: #251e29;
+      --border: #322a38; --border2: #7e7286;
+      --ink: #f0eaf4; --muted: #bdb3c4; --faint: #9f93a7;
+      --accent: #be8af6; --accent2: #d0a8fa; --good: #be8af6; --warn: #e79a72; --bad: #f08f72;
     }
   }
 
@@ -213,10 +213,10 @@
   The button reads <strong>Check venues</strong> (just <strong>Check</strong> on a narrow phone).
   When it finishes, a line at the foot of the screen says how many venues it read, how many
   showings it found, and how many couldn’t be read. Every other action answers in that same line:
-  ignoring a production, watching or un-watching one, pausing, adding, editing or removing a venue,
+  hiding a production, watching or un-watching one, pausing, adding, editing or removing a venue,
   putting away “what changed”. Where it can be taken back, the line carries <strong>Undo</strong>
   for a few seconds, and a new message replaces the last rather than piling up. A first visit gets
-  a short card explaining the check, the filter rows, the two swipes and the Venues tab.
+  a short card explaining the check, the two swipes and the Venues tab.
 </p>
 
 <p>
@@ -281,9 +281,11 @@
 
 <h3>The other two</h3>
 <p>
-  The three names at the very top lead to <strong>Radar-B</strong>, which finds what is on across the
+  The three names, at the foot of a phone and at the top of a wide screen, lead to <strong>Radar-B</strong>, which finds what is on across the
   city, and <strong>Wanderlist</strong>, where what you keep ends up. They share one design and differ
-  in colour: plum here, honey for Radar-B, map blue for Wanderlist.
+  in colour and mark: a violet ticket here, a honey cell for Radar-B, a blue ring for Wanderlist. The
+  day you are at and the kind you chose go along. Theme, swiping, full screen and compact rows are set
+  once, for all three.
 </p>
 
 <h2 id="programme"><span class="num">03</span>Reading the programme</h2>
@@ -291,8 +293,8 @@
 <p>
   Below the strip is everything currently listed, grouped by day. Each card is a
   <strong>production</strong> — a title at a venue — not a single showing, because a cinema listing
-  the same film six times should be one card, not six. Its dates sit underneath it, and a poster
-  appears wherever the venue published one — not every reader has one to give.
+  the same film six times should be one card, not six. Its first nights are named on it, a run from an earlier
+  day is folded under “more on”, and a poster appears wherever the venue published one — not every reader has one to give.
 </p>
 
 <ul>
@@ -308,7 +310,8 @@
 </ul>
 
 <p>
-  Individual dates are clickable: each one keeps that specific night. A date with a line through it
+  Tap a card for its own page. There every night is a button that keeps that night, with the
+  address, the venue’s page, and <strong>Hide</strong>. A date with a line through it
   is sold out, and can't be kept — there's nothing left to keep. The bulb in front of a
   date is lit while there are tickets for it and unlit when there are none. A date with a stronger outline is one this check specifically found changed — a run where one
   night just opened and another just sold out shows both, right on the dates they happened to.
@@ -334,33 +337,33 @@
 </div>
 
 <p>
-  <strong>Ignore</strong> silences a production permanently, including its future dates. Ignoring a
+  <strong>Hide</strong> silences a production permanently, including its future dates. Hiding a
   film you have no interest in means never seeing it again, not seeing it again on Thursday.
 </p>
 
 <p>
-  On a touch device, both are also a swipe on the card itself: right opens <strong>Keep</strong>
-  for its first date, left is <strong>Ignore</strong> — the two buttons under a different
-  finger, not a third action. Keeps the same "which date is that ambiguous mid-swipe" answer the
-  Keep button already gives: whichever date shows first, editable in the sheet that opens. Turn
-  it off in <a href="#settings">Settings</a> if a card full of dates makes an accidental swipe too
-  easy; the buttons keep working either way.
+  A swipe does both from the list: right opens <strong>Keep</strong> for its first date, which you can
+  change in the sheet, and left is <strong>Hide</strong>. Turn it off in <a href="#settings">Settings</a>
+  if it happens by accident; the round <strong>+</strong> keeps working. A warning about a venue
+  swipes away too, until the next check.
 </p>
 
 <p>
-  The icon at the right of the <strong>Programme</strong> and <strong>Venues</strong> bar switches between this list
-  and a <strong>poster wall</strong> — the same productions as a wall of covers instead of rows,
-  for the days a face is faster to recognise than a title. Same Keep and Ignore, same bulbs; just bigger posters and less text. Your choice is remembered.
+  The icon at the right of the <strong>Programme</strong> and <strong>Venues</strong> bar chooses between
+  <strong>Cards</strong>, <strong>Compact</strong> (two short lines each) and a <strong>poster wall</strong> — the same productions as a wall of covers instead of rows,
+  for the days a face is faster to recognise than a title. A tap opens the same page. Your choice is remembered.
 </p>
 
 <p>
-  Under the tabs, a row of seven days — today first — lights one to three bulbs by how much is on
+  Under the tabs, the week — today first — stays in sight while you scroll, and its outlined day is
+  the one you have reached. A sideways swipe looks at the next weeks, and a blue ring marks a day you
+  have something planned on in Wanderlist. It lights one to three bulbs by how much is on
   each one, measured against the rest of the week. Tap a day with something on it to jump straight
   there.
 </p>
 
 <p>
-  The filter chips are one chain, read top to bottom: <strong>type</strong> (Theatre, Cinema,
+  The kinds are a row on the page; the rest is behind the funnel. There the chips are one chain, read top to bottom: <strong>type</strong> (Theatre, Cinema,
   Concert…), then <strong>venue</strong>, then <strong>hall</strong> for a venue that has more
   than one — the National Theatre's seven, for instance. Each row stays on screen while you
   use the ones below it, and each one only ever lists what the row above it allows: the venues
@@ -377,22 +380,20 @@
 </p>
 
 <p>
-  Below that chain sits a smaller row of <em>facets</em>, one per state a card can be in:
+  Below that chain are <em>evenings</em> and <em>weekend</em>, then a row of <em>facets</em>, one per state a card can be in:
   <strong>Everything</strong>, <strong>Changed</strong>, <strong>On sale</strong>,
   <strong>Sold out</strong>, <strong>Kept</strong>, <strong>Watching</strong>,
-  <strong>Ignored</strong>. The first three are the venue's business, the last three are yours.
+  <strong>Hidden</strong>. The first three are the venue's business, the last three are yours.
   They cut across the chain rather than narrowing inside it, so they're kept apart from it: they
-  apply on top of whatever type, venue and hall you've already chosen. The row scrolls sideways
-  like the ones above it.
-</p>
+  apply on top of whatever type, venue and hall you've already chosen. </p>
 
 <p>
   A facet always overrides a setting that would empty it. If you've asked for sold-out runs to be
   hidden, or for things you've already kept to be hidden, pressing <strong>Sold out</strong> or
   <strong>Kept</strong> shows them anyway — that's plainly what you just asked for. The one
-  exception is <strong>Ignored</strong>: ignoring is a decision about that particular show rather
-  than a display preference, so only the Ignored facet brings ignored shows back, and only while
-  you're looking at it. That's also the easy way to un-ignore something without going into
+  exception is <strong>Hidden</strong>: hiding is a decision about that particular show rather
+  than a display preference, so only the Hidden facet brings hidden shows back, and only while
+  you're looking at it. That's also the easy way to bring something back without going into
   Settings.
 </p>
 
@@ -630,8 +631,8 @@
     production with one night still on sale is never hidden.
   </li>
   <li>
-    <strong>Show what you've ignored</strong> — brings ignored productions back into the list so you
-    can un-ignore them. Right after ignoring, the confirmation line’s <strong>Undo</strong> does
+    <strong>Show what you've hidden</strong> — brings hidden productions back into the list so you
+    can undo it. Right after hiding, the confirmation line’s <strong>Undo</strong> does
     the same; after that, this is how you undo it.
   </li>
   <li>
@@ -642,14 +643,6 @@
     <strong>Hide what's already in Wanderlist</strong> — hides a production once <em>every</em>
     date of its run is already kept there, the same "only when all of it" rule sold-out uses. A
     run with one night kept and others still undecided stays visible.
-  </li>
-  <li>
-    <strong>Swipe to Keep or Ignore</strong> — on by default. Turn it off to use the Keep and
-    Ignore buttons only, if a card full of dates makes an accidental swipe too easy.
-  </li>
-  <li>
-    <strong>Compact list</strong> — a smaller cover and tighter rows, for fitting more of the
-    programme on screen at once. The poster wall keeps its own size either way.
   </li>
 </ul>
 
@@ -745,7 +738,7 @@
     the venue didn’t publish one.
   </li>
   <li>
-    <strong>What you ignored is per-browser</strong> — along with your theme and view toggles.
+    <strong>What you hid is per-browser</strong> — along with your theme and view toggles.
     What you <em>kept</em> lives in Notion and is read back, so it follows you everywhere.
   </li>
 </ul>

@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 async function open() {
   render(<App />)
-  await screen.findByRole('tab', { name: /Azi/ })
+  await screen.findByRole('tab', { name: /Ce urmează/ })
   return screen.findByRole('heading', { name: /Trio Nocturn/ })
 }
 
@@ -63,7 +63,7 @@ describe('Radar-B when a refresh fails', () => {
     await open()
     failing.saved = true
     await refreshOnReturn()
-    const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button')
+    const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('.ct-card')
     expect(card.textContent).toMatch(/în Wanderlist/)
   })
 })
@@ -80,7 +80,7 @@ describe('Radar-B manual refresh', () => {
 describe('Radar-B back gesture and Escape', () => {
   test('Back closes the detail instead of leaving the app', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     expect(screen.getByRole('dialog')).toBeTruthy()
     await act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)) })
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -88,8 +88,8 @@ describe('Radar-B back gesture and Escape', () => {
 
   test('Back from the save draft returns to the detail, then to the list', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
-    await userEvent.click(screen.getByRole('button', { name: 'Salvează în Wanderlist' }))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
+    await userEvent.click(screen.getByRole('button', { name: 'Păstrează în Wanderlist' }))
     expect(screen.getAllByRole('dialog')).toHaveLength(2)
     await act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)) })
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
@@ -99,7 +99,7 @@ describe('Radar-B back gesture and Escape', () => {
 
   test('Escape closes the detail', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     fireEvent.keyDown(window, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })

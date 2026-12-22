@@ -1541,3 +1541,20 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
 - The refresh line sits under the name, whole, instead of being cut beside it ("mod …" at 360px).
 - Fixed: one Escape closed both the save draft and the event under it.
 - Source dates read "20 decembrie", not `2026-12-20`.
+
+## 33. Check, one list by day, and what flows between the apps (2026-12-22)
+
+- **Check** (`run.js`, `CheckSheet.jsx`, `api/routine-fire.js`) starts `/recommend in Bucharest` as a
+  Claude scheduled task with an API trigger. It draws on the owner's Claude plan, not API credits. The
+  Fire URL and token live in this browser (`radarb_run_link`) and pass through the relay, which keeps
+  nothing and only calls `api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`. Without a link, the
+  sheet opens claude.ai with the command typed. The app still does not scrape. New rows are noticed by
+  `addedAt`; a run is given 45 minutes. The skill's text is always the repo's: see
+  `.claude/skills/README.md`.
+- **Three parts instead of seven lenses**: Coming up, Running, New. The week row does what the day lenses
+  did (supersedes §32's strip and the lens sections above). An old remembered lens opens on Coming up.
+- **Filters** (`facets` in `search.js`): each count is what choosing it leaves, given the others; a group
+  that can't narrow is left out. New: evening, weekend, price.
+- Cards, keep sheet, notices, settings and hand-offs are `src/city/`'s; read its `CLAUDE.md`.
+- When nothing is dated ahead the page says so and points to Marquee: on this date the database had been
+  filled last on 19 December and held nothing dated after the 22nd.

@@ -29,8 +29,8 @@ reaches both apps; a change to a pager bar or its CSS reaches only the app it is
 
 Wanderlist shares a design with Radar-B and Marquee, which feed it: [`src/city/`](src/city/CLAUDE.md).
 Read that before restyling anything here. This app's own part is `palette.css` (a folded map: one
-family of map blue, coral only for time running out) and `wanderlist.css`. The list is a route with a
-stop per item; the week strip (`week.js`) leads into the calendar.
+family of map blue, rose only for time running out) and `wanderlist.css`. The list is a route with a
+stop per item, by day (`byDay.js`), and the week row goes to a day in it.
 
 **Atlas · Day / Night** is the app's own pair and the default, following the phone until one is
 picked. The six palettes from Journal of Delights stay as choices, in the same roles, with accents and
@@ -514,6 +514,17 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
 - **Phones**: the masthead is the wordmark alone; a list card's Category/Tags chips stay
   on one line (fading at the edge; the open item shows them all); the count line never
   wraps; toolbar controls are 34–36 px tall and still fit one row at 360 px.
+
+## The three city apps, closer (2026-12-22)
+
+- **By day is the default order** (`byDay.js`), moved to once for a list saved in another order. The other
+  orders are in the funnel's sheet, with Going and Tickets. Calendar is a "Show as".
+- **"n more on your list here"** replaces "Everything here": only the backlog, counted before you tap, by
+  the exact place, and without the search box or the keyboard (`filterByShared`).
+- **Tags filter from the item's page**, not from the row, where the whole card is one target. Going is a
+  tap on the stop.
+- **Theme** is light, dark or as the phone, shared with the other two; the palette is this app's own.
+- An item says when it is also in Marquee or on Radar-B. The rest is in `src/city/CLAUDE.md`.
 
 ## M5+ (parked)
 

@@ -5,7 +5,7 @@
    family of colour, map blue, the page, the hairlines, the ink and the accent
    being one hue at different depths, light and dark alike.
 
-   - One warm colour, coral (--color-warning), with one meaning: time is running
+   - One warm colour, rose (--color-warning), with one meaning: time is running
      out. A deadline within days, a plan whose day went by.
    - Going is a filled stop and a planned day an open one. What kind of thing it
      is, its tags, its price: said in words, not in a colour each.
@@ -37,10 +37,10 @@
   --color-accent-hover: #154468;
   --color-on-accent: #ffffff;
   --color-success: #1f5a8c;
-  --color-warning: #a63e22;
+  --color-warning: #b0264e;
   --color-danger: #a33a20;
   --city-radar: #b87f16;
-  --city-marquee: #7a2f5e;
+  --city-marquee: #7434a8;
   --city-wanderlist: #1f5a8c;
   --color-scrim: rgba(23, 36, 47, 0.42);
   color-scheme: light;
@@ -61,10 +61,10 @@
   --color-accent-hover: #abd0f0;
   --color-on-accent: #0f161d;
   --color-success: #8dbde8;
-  --color-warning: #f2a084;
+  --color-warning: #ff8fa6;
   --color-danger: #f08f80;
   --city-radar: #eab04e;
-  --city-marquee: #e0a0c8;
+  --city-marquee: #be8af6;
   --city-wanderlist: #8dbde8;
   --color-scrim: rgba(4, 8, 12, 0.66);
   color-scheme: dark;
@@ -85,10 +85,10 @@
   --color-accent-hover: #7bbae7;
   --color-on-accent: #002b36;
   --color-success: #5caae1;
-  --color-warning: #ee885e;
+  --color-warning: #ff8fa6;
   --color-danger: #eb8886;
   --city-radar: #eab04e;
-  --city-marquee: #e0a0c8;
+  --city-marquee: #be8af6;
   --city-wanderlist: #8dbde8;
   --color-scrim: rgba(4, 8, 12, 0.66);
   color-scheme: dark;
@@ -109,10 +109,10 @@
   --color-accent-hover: #185886;
   --color-on-accent: #ffffff;
   --color-success: #1c669b;
-  --color-warning: #a63d12;
+  --color-warning: #b0264e;
   --color-danger: #bb221f;
   --city-radar: #b87f16;
-  --city-marquee: #7a2f5e;
+  --city-marquee: #7434a8;
   --city-wanderlist: #1f5a8c;
   --color-scrim: rgba(23, 36, 47, 0.42);
   color-scheme: light;
@@ -133,10 +133,10 @@
   --color-accent-hover: #78c7e0;
   --color-on-accent: #1e1f2b;
   --color-success: #78c7e0;
-  --color-warning: #ff9b5e;
+  --color-warning: #ff8fa6;
   --color-danger: #ff798c;
   --city-radar: #eab04e;
-  --city-marquee: #e0a0c8;
+  --city-marquee: #be8af6;
   --city-wanderlist: #8dbde8;
   --color-scrim: rgba(4, 8, 12, 0.66);
   color-scheme: dark;
@@ -157,10 +157,10 @@
   --color-accent-hover: #295692;
   --color-on-accent: #ffffff;
   --color-success: #2f63a8;
-  --color-warning: #8f5524;
+  --color-warning: #b0264e;
   --color-danger: #b33528;
   --city-radar: #b87f16;
-  --city-marquee: #7a2f5e;
+  --city-marquee: #7434a8;
   --city-wanderlist: #1f5a8c;
   --color-scrim: rgba(23, 36, 47, 0.42);
   color-scheme: light;
@@ -181,10 +181,10 @@
   --color-accent-hover: #5ad4e6;
   --color-on-accent: #191919;
   --color-success: #5ad4e6;
-  --color-warning: #fd9353;
+  --color-warning: #ff8fa6;
   --color-danger: #fc618d;
   --city-radar: #eab04e;
-  --city-marquee: #e0a0c8;
+  --city-marquee: #be8af6;
   --city-wanderlist: #8dbde8;
   --color-scrim: rgba(4, 8, 12, 0.66);
   color-scheme: dark;
@@ -205,10 +205,10 @@
   --color-accent-hover: #5c43ae;
   --color-on-accent: #ffffff;
   --color-success: #684fbb;
-  --color-warning: #ac4019;
+  --color-warning: #b0264e;
   --color-danger: #b92a46;
   --city-radar: #b87f16;
-  --city-marquee: #7a2f5e;
+  --city-marquee: #7434a8;
   --city-wanderlist: #1f5a8c;
   --color-scrim: rgba(23, 36, 47, 0.42);
   color-scheme: light;

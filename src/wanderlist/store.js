@@ -1,6 +1,7 @@
 // The store decides WHICH client the app talks to, and owns the two BYO pieces of
 // config: the Notion token and which database to use. Rule: a saved token means live
 // Notion; no token means fixtures (demo) mode. Same contract as Journal of Delights.
+import { sharedElsewhere } from '../city/settings.js'
 import { parseNotionId } from './notion.js'
 import { createNotionClient, DEFAULT_DATABASE_ID } from './notionClient.js'
 import { createFixtureClient } from './fixtureClient.js'
@@ -45,11 +46,16 @@ export function isLive() {
 // two independent flags (Going only, Has tickets), and sort order across reloads — so the
 // app opens back up where you left it, not reset to defaults every time. Search text is
 // deliberately not persisted (stale search on reload would be more confusing than helpful).
-export const DEFAULT_VIEW_PREFS = { view: 'list', status: 'todo', sort: 'expiring', goingOnly: false, ticketsOnly: false, swipe: true, compact: false }
+export const DEFAULT_VIEW_PREFS = { view: 'list', status: 'todo', sort: 'day', byDay: true, goingOnly: false, ticketsOnly: false, swipe: true, fullscreen: false, compact: false }
 export function loadViewPrefs() {
   try {
     const raw = localStorage.getItem(VIEW_PREFS_KEY)
-    if (raw) return { ...DEFAULT_VIEW_PREFS, ...JSON.parse(raw) }
+    const saved = raw ? JSON.parse(raw) : {}
+    // The list went day by day on 2026-12-22, like the other two. The order before it was stored whether
+    // or not anyone had chosen it, so it is moved once (`byDay`); another chosen after that stands.
+    if (!saved.byDay) saved.sort = 'day'
+    // Compact rows are one choice for the three city apps; one that never had it takes the others'.
+    return { ...DEFAULT_VIEW_PREFS, compact: sharedElsewhere('compact', 'wanderlist') ?? false, ...saved, byDay: true }
   } catch { /* ignore */ }
   return { ...DEFAULT_VIEW_PREFS }
 }
@@ -60,7 +66,7 @@ export function saveViewPrefs(prefs) {
 // ── Theme ─────────────────────────────────────────────────────────────────────
 // The six palette presets and the shared `wanderlist_theme` key live in theme.js
 // (brought over from Journal of Delights); the header cycle button drives them.
-export { loadPreset, savePreset, applyPreset, nextPreset, presetById, modeOf, PRESETS, THEME_KEY } from './theme.js'
+export { loadPreset, savePreset, applyPreset, nextPreset, presetById, modeOf, themeMode, PRESETS, THEME_KEY } from './theme.js'
 
 // Used by Settings → "Test connection". Builds a live client from the values currently
 // typed (not yet saved) and does a cheap reachability check.

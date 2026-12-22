@@ -19,9 +19,9 @@ export const CATEGORY_LABEL = {
   play: 'Theatre',
   movie: 'Cinema',
   concert: 'Concert',
-  event: 'Event',
   art: 'Art',
   culture: 'Culture',
+  event: 'Event',
 }
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL)
 
@@ -238,23 +238,32 @@ export function byDate(productions) {
     }))
 }
 
+/** Every day in `dates` something is on, not only the days something begins: `also` holds the runs that
+ *  began earlier and play that day too. So each day the week strip counts has a place to go to. */
+export function withContinuing(days, productions, dates) {
+  const byDay = new Map(days.map((d) => [d.date, d]))
+  for (const date of dates) {
+    const also = productions.filter((p) => p.firstDate < date && p.showings.some((s) => s.date === date))
+    if (also.length) byDay.set(date, { date, productions: byDay.get(date)?.productions ?? [], also })
+  }
+  return [...byDay.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)))
+}
+
+/** Evening: any night with a start from 17:00. Weekend: any on a Saturday or a Sunday. */
+export const WHEN = { evening: 'Evenings, from 17:00', weekend: 'At the weekend' }
+export function fitsWhen(production, when) {
+  return production.showings.some((s) => {
+    if (when === 'evening') return Boolean(s.time) && s.time >= '17:00'
+    const [y, m, d] = String(s.date).split('-').map(Number)
+    return [0, 6].includes(new Date(y, m - 1, d).getDay())
+  })
+}
+
 /** The day-section id a week-strip cell scrolls to — one id per calendar day,
  *  distinct from `domIdFor`'s per-PRODUCTION id (a "what changed" row jumps to
  *  one card; a week-strip cell jumps to a whole day's worth). */
 export function domIdForDay(date) {
   return `day-${date}`
-}
-
-/** `count` calendar dates starting today (local, not UTC — see format.js's own
- *  `formatDay` for why the day boundary has to be computed this way rather
- *  than by adding milliseconds across a DST change). */
-export function nextDayKeys(now = new Date(), count = 7) {
-  const out = []
-  for (let i = 0; i < count; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
-    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
-  }
-  return out
 }
 
 /**

@@ -43,17 +43,24 @@ started from Chat. **A copy that must be manually re-synced is a copy that will 
 
 So the Chat copy no longer holds the skill. It holds
 [`claude-ai-stub.md`](recommend-in-bucharest/claude-ai-stub.md): frontmatter, and an
-instruction to fetch this repo's `SKILL.md` from its raw GitHub URL and follow it. The
+instruction to fetch this repo's `SKILL.md` from a mirror of `main` and follow it. The
 repo is public, so the canonical file **is** the URL — no build step, no `public/` copy,
 nothing to keep in sync:
 
 ```
-https://raw.githubusercontent.com/jormania/app-playground/main/.claude/skills/<name>/SKILL.md
+https://cdn.jsdelivr.net/gh/jormania/app-playground@main/.claude/skills/<name>/SKILL.md
 ```
+
+(jsDelivr's mirror rather than raw GitHub, which claude.ai's fetch could not reach; see the
+note at the foot of the stub.)
 
 **`git push` is now the deploy mechanism for skill changes.** The URL points at `main`, so
 a push takes effect on the next run with no paste. The trade is that a bad push is live
-immediately.
+immediately. The mirror by itself would keep the old text for up to 12 hours, so
+[`refresh-skills.yml`](../../.github/workflows/refresh-skills.yml) (2026-12-22) tells it to
+drop its copy whenever anything here changes on `main`, and fails, which emails you, if the
+new text isn't being served within a few minutes. A session or scheduled task with this repo
+attached reads the file itself and never waits.
 
 Two things in the stub must not drift: the frontmatter `description` (that string is what
 triggers the skill — keep it byte-identical to `SKILL.md`'s) and the URL. It contains no

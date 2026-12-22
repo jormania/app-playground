@@ -38,14 +38,14 @@ describe('status line', () => {
     expect(await screen.findByText(/^Checked 1 venue — 1 showing\./)).toBeTruthy();
   });
 
-  it('ignoring says so, and Undo brings the production back', async () => {
+  it('hiding says so, and Undo brings the production back', async () => {
     const user = userEvent.setup();
     stubScan();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
-    const card = (await screen.findByText('Demo Show')).closest('article');
-    await user.click(within(card).getByRole('button', { name: 'Ignore' }));
-    expect(await screen.findByText(/Ignored “Demo Show” — hidden from the programme\./)).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Demo Show' }));
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(await screen.findByText('Hidden: “Demo Show”.')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Demo Show', { selector: 'article *' })).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Demo Show', { selector: 'article *' })).toBeTruthy();
@@ -54,7 +54,7 @@ describe('status line', () => {
   it('pausing a venue says so, and Undo resumes it', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
     await user.click(await screen.findByRole('button', { name: 'Pause Teatrul Excelsior' }));
     expect(await screen.findByText(/Paused Teatrul Excelsior — skipped on each check\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Resume Teatrul Excelsior' })).toBeTruthy();
@@ -65,7 +65,7 @@ describe('status line', () => {
   it('removing a venue can be undone, bringing back the same venue', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
     await user.click(await screen.findByRole('button', { name: 'Remove Teatrul Excelsior' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('Removed Teatrul Excelsior.')).toBeTruthy();
@@ -78,7 +78,7 @@ describe('status line', () => {
   it('a new message replaces the last rather than stacking', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
     await user.click(await screen.findByRole('button', { name: 'Pause Teatrul Excelsior' }));
     await screen.findByText(/Paused Teatrul Excelsior/);
     await user.click(await screen.findByRole('button', { name: 'Pause Teatrul Unteatru' }));

@@ -20,8 +20,14 @@ afterEach(cleanup)
 async function open() {
   render(<App />)
   // The first paint is the skeleton; the fixture client resolves a tick later.
-  await screen.findByRole('tab', { name: /Azi/ })
+  await screen.findByRole('tab', { name: /Ce urmează/ })
   return screen.findByRole('heading', { name: /Trio Nocturn/ })
+}
+
+/** Settings is the last line of ⋯, in all three city apps. */
+async function openSettings() {
+  await userEvent.click(screen.getByRole('button', { name: 'Mai multe' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Setări' }))
 }
 
 describe('Radar-B in demo mode', () => {
@@ -42,14 +48,15 @@ describe('Radar-B in demo mode', () => {
 
   test('an event already in Wanderlist is marked, not offered again', async () => {
     await open()
-    const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button')
+    const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('.ct-card')
     expect(within(card).getByText('în Wanderlist')).toBeTruthy()
 
-    await userEvent.click(card)
+    await userEvent.click(within(card).getByRole('button'))
     // What a saved event offers is the way IN to Wanderlist — not a disabled
     // label restating the state section directly above it.
-    expect(screen.getByRole('link', { name: /Deschide în Wanderlist/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Salvează/ })).toBeNull()
+    const page = screen.getByRole('dialog')
+    expect(within(page).getByRole('link', { name: /Deschide în Wanderlist/ })).toBeTruthy()
+    expect(within(page).queryByRole('button', { name: /^Păstrează în Wanderlist$/ })).toBeNull()
   })
 
   test('a Wanderlist entry with no matching Radar find never appears — Radar-B shows what Radar found', async () => {
@@ -64,7 +71,7 @@ describe('Radar-B in demo mode', () => {
 
   test('the detail view shows every source that mentioned the event', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     const dialog = screen.getByRole('dialog')
     // Three from the venue-confirmed row plus Buletin from the merged duplicate.
     for (const name of ['Curatorial', 'B365', 'Combinatul Fondului Plastic', 'Buletin']) {
@@ -74,8 +81,7 @@ describe('Radar-B in demo mode', () => {
 
   test('an uncertain event says so rather than rendering a guess as fact', async () => {
     await open()
-    await userEvent.click(screen.getByRole('tab', { name: /Săptămâna/ }))
-    await userEvent.click(screen.getByRole('heading', { name: /Lansare de carte/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lansare de carte/ }).querySelector('button'))
     expect(screen.getByText(/Informație aproximativă/)).toBeTruthy()
   })
 
@@ -91,35 +97,33 @@ describe('Radar-B in demo mode', () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Caută' }))
     await userEvent.type(screen.getByPlaceholderText(/titlu, loc/), 'harta')
-    await userEvent.click(screen.getByRole('tab', { name: /Săptămâna/ }))
     expect(screen.getByRole('heading', { name: /Atelier de gravură/ })).toBeTruthy()
   })
 
   test('saving opens an editable draft rather than writing straight away', async () => {
     await open()
-    await userEvent.click(screen.getByRole('tab', { name: /Săptămâna/ }))
-    await userEvent.click(screen.getByRole('heading', { name: /Retrospectivă Agnès Varda/ }).closest('button'))
-    await userEvent.click(screen.getByRole('button', { name: /Salvează în Wanderlist/ }))
+    await userEvent.click(screen.getByRole('heading', { name: /Retrospectivă Agnès Varda/ }).querySelector('button'))
+    await userEvent.click(screen.getByRole('button', { name: 'Păstrează în Wanderlist' }))
 
     // The draft, pre-filled — and crucially still editable before anything is written.
     const name = screen.getByDisplayValue(/Retrospectivă Agnès Varda/)
     expect(name).toBeTruthy()
     expect(screen.getByDisplayValue(/Cinema Elvire Popesco, Bd. Dacia 77, București/)).toBeTruthy()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Salvează' }))
-    expect(await screen.findByText(/^Salvat în Wanderlist: Retrospectivă Agnès Varda/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Păstrează' }))
+    expect(await screen.findByText(/^Păstrat în Wanderlist: Retrospectivă Agnès Varda/)).toBeTruthy()
   })
 
   test('dismissing an event removes it from the stream', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     await userEvent.click(screen.getByRole('button', { name: /Ascunde/ }))
     expect(screen.queryByRole('heading', { name: /Lumin/ })).toBeNull()
   })
 
   test('the detail view offers a Google Maps link built from venue and address', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     const maps = within(screen.getByRole('dialog')).getByRole('link', { name: /Deschide în Maps/ })
     const href = maps.getAttribute('href')
     expect(href).toContain('google.com/maps/search/')
@@ -136,26 +140,27 @@ describe('Radar-B in demo mode', () => {
 
   test('links to the guide, both directly and from Settings', async () => {
     await open()
-    const guideLink = screen.getByRole('link', { name: 'Ghid' })
+    await userEvent.click(screen.getByRole('button', { name: 'Mai multe' }))
+    const guideLink = screen.getByRole('menuitem', { name: 'Cum funcționează' })
     expect(guideLink.getAttribute('href')).toBe('/radar-b-guide.html')
     expect(guideLink.getAttribute('target')).toBe('_blank')
+    await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
+    await openSettings()
     const links = screen.getAllByRole('link').filter((a) => a.getAttribute('href') === '/radar-b-guide.html')
     expect(links.length).toBeGreaterThan(0)
   })
 
   test('the price filter excludes unpriced events rather than assuming they are cheap', async () => {
     await open()
-    await userEvent.click(screen.getByRole('tab', { name: /Săptămâna/ }))
-    const before = screen.getAllByRole('heading').filter((h) => h.classList.contains('cardName'))
+    const before = screen.getAllByRole('heading').filter((h) => h.closest('.ct-card'))
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     // A real ceiling (as opposed to "gratuit", which needs no caveat) explains
     // the exclusion rule right where you'd set it.
-    await userEvent.click(screen.getByRole('radio', { name: 'până în 50 lei' }))
+    await userEvent.click(screen.getByRole('button', { name: 'până în 50 lei' }))
     expect(screen.getByText(/nu se încadrează automat/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Gata' }))
-    const after = screen.getAllByRole('heading').filter((h) => h.classList.contains('cardName'))
+    const after = screen.getAllByRole('heading').filter((h) => h.closest('.ct-card'))
     // Only the demo pool's actually-free events survive.
     expect(after.length).toBeGreaterThan(0)
     expect(after.length).toBeLessThan(before.length)
@@ -164,12 +169,12 @@ describe('Radar-B in demo mode', () => {
   test('clearing filters resets the price ceiling too', async () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'gratuit' }))
+    await userEvent.click(screen.getByRole('button', { name: 'gratuit' }))
     // The filter bar behind the sheet has its own clear button; this is the sheet's.
-    const clear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Șterge filtrele' })
+    const clear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Șterge' })
     expect(clear.disabled).toBe(false)
     await userEvent.click(clear)
-    expect(screen.getByRole('radio', { name: 'orice preț' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('button', { name: 'orice preț' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   test('demo mode says so, rather than rendering the sentinel inside a sentence', async () => {
@@ -193,26 +198,26 @@ describe('Radar-B in demo mode', () => {
   })
   test('the language toggle translates the whole shell, and sticks', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
-    await userEvent.selectOptions(screen.getByDisplayValue('Română'), 'en')
+    await openSettings()
+    await userEvent.click(screen.getByRole('radio', { name: 'English' }))
 
     // The change is immediate and reaches the shell behind the modal, not just
     // the settings panel: lens bar, toolbar labels and section headings all move.
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /^Today/ })).toBeTruthy()
-    expect(screen.queryByRole('tab', { name: /Azi/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /^Coming up/ })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: /Ce urmează/ })).toBeNull()
     expect(document.documentElement.lang).toBe('en')
 
     // And it survives a reload — the choice is a stored preference, not view state.
     cleanup()
     render(<App />)
-    expect(await screen.findByRole('tab', { name: /^Today/ })).toBeTruthy()
+    expect(await screen.findByRole('tab', { name: /^Coming up/ })).toBeTruthy()
   })
 
   test('event content itself stays in Romanian — only the UI is translated', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
-    await userEvent.selectOptions(screen.getByDisplayValue('Română'), 'en')
+    await openSettings()
+    await userEvent.click(screen.getByRole('radio', { name: 'English' }))
     await userEvent.keyboard('{Escape}')
     // Names come from Romanian sources; machine-translating them in the client
     // would be inventing text nobody wrote.
@@ -220,7 +225,7 @@ describe('Radar-B in demo mode', () => {
   })
   test('the detail actions row holds nothing dead or duplicated', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Lumin/ }).querySelector('button'))
     const dialog = screen.getByRole('dialog')
     // No disabled control: a saved event's row offers the way in to Wanderlist,
     // an unsaved one offers Save. Neither offers a label you cannot press.
@@ -230,12 +235,12 @@ describe('Radar-B in demo mode', () => {
 
   test('a saved event links into Wanderlist itself, not back to Notion', async () => {
     await open()
-    await userEvent.click(screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Trio Nocturn/ }).querySelector('button'))
     // An ANCHOR, not a scripted `window.open`. The Cabinet launches Radar-B into
     // an Android Custom Tab, which swallows a scripted popup without a word —
     // the reason this control did nothing on a phone while every plain link in
     // the same view worked. Asserting the href is asserting the thing that works.
-    const link = screen.getByRole('link', { name: /Deschide în Wanderlist/ })
+    const link = within(screen.getByRole('dialog')).getByRole('link', { name: /Deschide în Wanderlist/ })
     expect(link.getAttribute('href')).toMatch(/^\/wanderlist-react\.html#\/entry\/[0-9a-f]{32}$/)
     expect(link.getAttribute('href')).not.toMatch(/notion\.so/)
     // Same-origin, so deliberately in-tab: the back button returns to Radar-B.
@@ -247,7 +252,7 @@ describe('Radar-B in demo mode', () => {
     // A regression guard with a wider net than the two buttons that were broken:
     // in a Custom Tab NOTHING may depend on `window.open`, so a future "go there"
     // control has to be an anchor too.
-    await userEvent.click(screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: /Trio Nocturn/ }).querySelector('button'))
     const realOpen = window.open
     const opened = []
     window.open = (url) => { opened.push(url); return null }
@@ -356,7 +361,7 @@ describe('Radar-B in demo mode', () => {
     // A real browser follows pointerup with a click on the same button.
     fireEvent.click(el)
   }
-  const cardFor = (name) => screen.getByRole('heading', { name }).closest('button')
+  const cardFor = (name) => screen.getByRole('heading', { name }).querySelector('button')
 
   test('swiping a card left hides it, with an undo, and does not open the detail', async () => {
     await open()
@@ -370,11 +375,11 @@ describe('Radar-B in demo mode', () => {
   test('swiping a card right opens the Wanderlist draft — never a silent save', async () => {
     await open()
     swipe(cardFor(/Lumin/), 'right')
-    const sheet = await screen.findByRole('dialog', { name: 'Salvează în Wanderlist' })
+    const sheet = await screen.findByRole('dialog', { name: 'Păstrează în Wanderlist' })
     expect(within(sheet).getByDisplayValue(/Lumin/)).toBeTruthy()
     // Only the draft — the trailing click didn't also open the detail underneath.
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(screen.queryByText(/^Salvat în Wanderlist/)).toBeNull()
+    expect(screen.queryByText(/^Păstrat în Wanderlist/)).toBeNull()
   })
 
   test('an event already in Wanderlist has no swipe-right save', async () => {
@@ -392,8 +397,8 @@ describe('Radar-B in demo mode', () => {
 
   test('swipes can be switched off in Settings, which leaves the card a plain tap target', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Setări' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: /Glisare pe carduri/ }))
+    await openSettings()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Glisare pe rânduri/ }))
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     swipe(cardFor(/Lumin/), 'left')
@@ -411,9 +416,9 @@ describe('Previous / Next in the detail', () => {
   afterEach(() => { Element.prototype.animate = animate })
   test('walks the stream in its own order, in the reader’s language, and Back closes', async () => {
     await open()
-    const names = [...document.querySelectorAll('.cards .cardName')].map((h) => h.textContent)
+    const names = [...document.querySelectorAll('.cards .ct-name')].map((h) => h.textContent)
     expect(names.length).toBeGreaterThan(1)
-    await userEvent.click(screen.getByRole('heading', { name: names[0] }).closest('button'))
+    await userEvent.click(screen.getByRole('heading', { name: names[0] }).querySelector('button'))
     const nav = screen.getByRole('navigation', { name: 'Alte evenimente' })
     expect(within(nav).queryByRole('button', { name: /Anterior/ })).toBeNull()
     expect(within(nav).getByText(`1 din ${names.length}`)).toBeTruthy()

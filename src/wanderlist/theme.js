@@ -41,6 +41,10 @@ export const DEFAULT_PRESET = 'atlas-day'
 /** Set once this browser has been moved to Atlas (below), so a later choice of Solarized stands. */
 export const MOVED_KEY = 'wanderlist_atlas'
 
+/** Holds the palette that "as the phone" last came to. While it equals the stored palette, the app follows
+ *  the phone; anything else that writes a palette (the picker, the Cabinet) ends that by itself. */
+export const WANDERLIST_AUTO = 'wanderlist_theme_auto'
+
 const BY_ID = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
 
 /** Does the OS currently prefer dark? (false where matchMedia is unavailable.) */
@@ -64,6 +68,33 @@ export function presetById(id) {
 /** The resolved light/dark mode of a preset id (drives the header glyph + the guide's mode). */
 export function modeOf(id) {
   return presetById(id).mode
+}
+
+/** The same palette's other half: PRESETS alternates dark and light, pair by pair. */
+export function pairOf(id) {
+  return PRESETS[PRESETS.findIndex((p) => p.id === presetById(id).id) ^ 1].id
+}
+const inMode = (id, mode) => (modeOf(id) === mode ? id : pairOf(id))
+
+/** 'system', 'light' or 'dark': what the shared setting shows for this app. */
+export function themeMode(explicit) {
+  const s = storage(explicit)
+  try {
+    const id = s?.getItem(THEME_KEY)
+    return !id || s.getItem(WANDERLIST_AUTO) === id ? 'system' : modeOf(loadPreset(explicit))
+  } catch { return 'system' }
+}
+
+/** Set light, dark or as the phone, keeping the palette chosen: only its half changes. */
+export function wanderlistTheme(mode, explicit) {
+  const s = storage(explicit)
+  const id = inMode(loadPreset(explicit), mode === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : mode)
+  try {
+    s?.setItem(THEME_KEY, id)
+    if (mode === 'system') s?.setItem(WANDERLIST_AUTO, id)
+    else s?.removeItem(WANDERLIST_AUTO)
+  } catch { /* quota / private mode */ }
+  return id
 }
 
 /** The next preset in the cycle (wraps). Each step flips light↔dark by construction. */
@@ -94,7 +125,15 @@ export function loadPreset(explicit) {
       const moved = { 'solarized-dark': 'atlas-night', 'solarized-light': 'atlas-day' }[raw]
       if (moved) { s.setItem(THEME_KEY, moved); return moved }
     }
-    return normalizePreset(raw)
+    const id = normalizePreset(raw)
+    // Nothing chosen yet, or following the phone: this half or the other, as the phone is now.
+    if (s && (!raw || s.getItem(WANDERLIST_AUTO) === raw)) {
+      const now = inMode(id, systemPrefersDark() ? 'dark' : 'light')
+      s.setItem(THEME_KEY, now)
+      s.setItem(WANDERLIST_AUTO, now)
+      return now
+    }
+    return id
   } catch {
     return DEFAULT_PRESET
   }

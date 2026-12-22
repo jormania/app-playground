@@ -1,33 +1,55 @@
 import { buildStream } from './search.js'
-import { addDays, dayKey, startOfDay } from './dates.js'
-import { cardBadges } from './signals.js'
-
-/** The lenses that group by day, nearest first. */
-const DAY_LENSES = ['tonight', 'tomorrow', 'week', 'later']
+import { addDays, dayKey, daysBetween, formatTime, isPast, isRunningNow, spanOf, startOfDay } from './dates.js'
+import { cardBadges, signalsFor } from './signals.js'
+import { weeksFrom } from '../city/useDays.js'
+import { dayKeyOf } from '../city/ledger.js'
 
 /**
- * The next seven days for the week strip: what is on each one, and `view`, the first lens whose
- * stream has a group for that day, so a tap always lands on what was counted. Built from the
- * stream itself: long runs and what has already started are not on a day here either.
- * One mark per event, up to three, recommendations first.
+ * The days ahead for the week strip, in whole weeks up to the last one with something on it, and what
+ * is on each. Built from the stream itself, so a tap always lands on what was counted: long runs and
+ * what has already started are on no day here either. One mark per event, up to three, recommendations
+ * first. `plans` is a Map of day → what Wanderlist has planned.
  */
-export function weekAhead(pool, { filters, now, intake, dismissed, t }) {
-  const byDay = new Map()
-  for (const view of DAY_LENSES) {
-    for (const day of buildStream(pool, { view, filters, now, intake, dismissed }).days) {
-      if (!byDay.has(day.key)) byDay.set(day.key, { view, events: day.events })
-    }
-  }
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = dayKey(addDays(startOfDay(now), i))
-    const { view = null, events = [] } = byDay.get(date) ?? {}
+export function weekAhead(pool, { filters, now, intake, dismissed, t, plans }) {
+  const byDay = new Map(buildStream(pool, { view: 'ahead', filters, now, intake, dismissed }).days.map((d) => [d.key, d.events]))
+  const last = [...byDay.keys()].at(-1) ?? ''
+  return weeksFrom(dayKey(startOfDay(now)), last).map((date) => {
+    const events = byDay.get(date) ?? []
     const good = events.filter((e) => cardBadges(e).includes('recommended')).length
+    const planned = plans?.get(date)?.length ?? 0
     return {
       date,
-      view,
       count: events.length,
+      plan: planned > 0,
       marks: events.slice(0, 3).map((_, n) => (n < good ? 'recommended' : 'plain')),
-      title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null].filter(Boolean).join(', '),
+      title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null, planned ? t('week.planned', { n: planned }) : null].filter(Boolean).join(', '),
+    }
+  })
+}
+
+/** What Wanderlist has planned, by day: `Map(day → [{ id, name, time, going }])`. */
+export function plansByDay(saved) {
+  const out = new Map()
+  for (const e of saved ?? []) {
+    if (!e.plannedDate || e.attended) continue
+    if (!out.has(e.plannedDate)) out.set(e.plannedDate, [])
+    out.get(e.plannedDate).push({ id: e.findingsId ?? e.id, name: e.name, time: e.plannedTime ?? null, going: Boolean(e.going) })
+  }
+  for (const list of out.values()) list.sort((a, b) => String(a.time ?? '99').localeCompare(String(b.time ?? '99')))
+  return out
+}
+
+/** The pool as the other two apps read it (src/city/ledger.js). A run of more than a week is `running`:
+ *  open whenever you like, so it belongs to no evening. */
+export function toLedger(events, now) {
+  return events.filter((e) => !isPast(e, now)).map((e) => {
+    const span = spanOf(e)
+    const running = !span || span.openEnded || isRunningNow(e, now) || daysBetween(span.from, span.to) > 7
+    const dates = []
+    if (!running) for (let d = span.from; d <= span.to; d = addDays(d, 1)) dates.push(dayKeyOf(d))
+    return {
+      id: e.id, title: e.name, venue: e.venue ?? null, dates, running, kind: e.category ?? null,
+      time: e.hasTime && e.start ? formatTime(e.start) : null, good: signalsFor(e).includes('recommended'),
     }
   })
 }

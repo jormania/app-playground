@@ -91,21 +91,20 @@ describe('SettingsModal — Notify', () => {
 });
 
 describe('SettingsModal — Programme toggles added for gestures and density', () => {
-  it('Swipe to Keep or Ignore and Compact list both flip their own pref', () => {
+  it('swiping is set for the three apps at once', () => {
     const onPrefs = vi.fn();
     render(
       <SettingsModal
         open
-        prefs={{ ...prefs, swipeEnabled: true, compactList: false }}
+        prefs={{ ...prefs, swipeEnabled: true }}
         onPrefs={onPrefs}
         venues={[]}
         onClose={vi.fn()}
         onChanged={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByLabelText('Swipe to Keep or Ignore'));
+    fireEvent.click(screen.getByLabelText(/^Swipe on the rows/));
     expect(onPrefs).toHaveBeenCalledWith(expect.objectContaining({ swipeEnabled: false }));
-    fireEvent.click(screen.getByLabelText('Compact list'));
-    expect(onPrefs).toHaveBeenCalledWith(expect.objectContaining({ compactList: true }));
+    expect(JSON.parse(localStorage.getItem('radarb_prefs')).swipe).toBe(false);
   });
 });

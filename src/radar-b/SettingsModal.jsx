@@ -2,33 +2,13 @@ import { NotionPanel } from '../shared/NotionPanel'
 import { Modal, SegmentedControl } from '../ds'
 import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
 import { useT, LANGS } from './i18n.js'
-import { fullscreenAvailable } from '../shared/fullscreen'
+import { SharedSettings, Switch } from '../city/SharedSettings.jsx'
 
-/**
- * Settings, in four named sections rather than one undifferentiated list.
- *
- * The ordering is deliberate: what you'll actually revisit sits at the top
- * (what's allowed into the stream), the one-time plumbing sits below it, and
- * appearance and help are last. Previously every field — token, three database
- * ids, and the theme picker — sat in a flat column with no headings, which made
- * the gear read as a theme control (see the icon note in icons.jsx).
- */
-
-/** A labelled switch row. Kept local rather than pulled from ds/ because the
- *  "what this is hiding right now" count underneath is specific to this screen. */
-function Toggle({ label, hint, count, countLabel, checked, onChange }) {
-  return (
-    <label className="toggleRow">
-      <span className="toggleText">
-        <span className="toggleLabel">{label}</span>
-        <span className="hint">
-          {hint}
-          {count > 0 && <> · {countLabel}</>}
-        </span>
-      </span>
-      <input type="checkbox" className="ct-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
-  )
+/** Settings in the order the three city apps share: what is one choice for all three, this app's own
+ *  (what gets in, the language, Check), then Notion. */
+/** A switch that also says how much it is hiding right now. */
+function Toggle({ hint, count, countLabel, ...rest }) {
+  return <Switch {...rest} hint={<>{hint}{count > 0 && <> · {countLabel}</>}</>} />
 }
 
 /** What "Test connection" found, one line per thing Radar-B reads. A failure
@@ -57,7 +37,7 @@ export function ConnectionReport({ status, t }) {
   )
 }
 
-export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, swipe = true, onSwipe, fullscreen = false, onFullscreen, intake, onIntake, hiddenCounts = {} }) {
+export function SettingsModal({ prefs, onSet, onLang, linked, onCheck, onClose, onSaved, intake, onIntake, hiddenCounts = {} }) {
   const t = useT()
 
   const setIntake = (patch) => onIntake({ ...intake, ...patch })
@@ -82,7 +62,9 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
 
   return (
     <Modal open onClose={onClose} title={t('settings.title')}>
-      {/* ── 1. What gets in ─────────────────────────────────────────────── */}
+      <SharedSettings theme={prefs.theme} swipe={prefs.swipe !== false} fullscreen={prefs.fullscreen === true} onSet={onSet} lang={prefs.lang} />
+
+      {/* ── This app's own ──────────────────────────────────────────────── */}
       <h3 className="ct-section settingsSection">{t('settings.intake')}</h3>
       <p className="settingsIntro">
         {t('settings.intakeIntro')}
@@ -121,47 +103,22 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         onChange={(v) => setIntake({ hideDismissed: v })}
       />
 
-      {/* ── 2. Appearance ───────────────────────────────────────────────── */}
-      <h3 className="ct-section settingsSection">{t('settings.appearance')}</h3>
       <div className="field">
-        <span>{t('settings.theme')}</span>
-        <SegmentedControl
-          options={['system', 'light', 'dark'].map((value) => ({ value, label: t(`settings.theme${value[0].toUpperCase()}${value.slice(1)}`) }))}
-          value={theme}
-          onChange={onTheme}
-        />
+        <span>{t('settings.language')}</span>
+        <SegmentedControl options={LANGS.map((l) => ({ value: l.id, label: l.label }))} value={prefs.lang} onChange={onLang} />
       </div>
 
-      <label className="field">
-        <span>{t('settings.language')}</span>
-        <select value={lang} onChange={(e) => onLang(e.target.value)}>
-          {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-        </select>
-      </label>
+      <h3 className="ct-section settingsSection">{t('settings.check')}</h3>
+      <div className="checkRow">
+        <p className="hint">{linked ? t('settings.checkOn') : t('settings.checkOff')}</p>
+        <button type="button" className="ct-chip" onClick={onCheck}>{linked ? t('settings.checkEdit') : t('settings.checkSet')}</button>
+      </div>
 
-      <Toggle
-        label={t('settings.swipe')}
-        hint={t('settings.swipeHint')}
-        checked={swipe}
-        onChange={(v) => onSwipe?.(v)}
-      />
-
-      {/* Only where it can apply: a phone, in a browser tab or shortcut. An installed
-          app already has the whole screen, and a desktop has no use for it. */}
-      {fullscreenAvailable() && (
-        <Toggle
-          label={t('settings.fullscreen')}
-          hint={t('settings.fullscreenHint')}
-          checked={fullscreen}
-          onChange={(v) => onFullscreen?.(v)}
-        />
-      )}
-
-      {/* ── 3. Connection ───────────────────────────────────────────────── */}
+      {/* ── Notion ───────────────────────────────────────────────── */}
       <h3 className="ct-section settingsSection">{t('settings.connection')}</h3>
       <NotionPanel
         untitled
-        language={lang}
+        language={prefs.lang}
         guide="/radar-b-guide.html"
         without={t('settings.withoutNotion')}
         connected={isLive()}

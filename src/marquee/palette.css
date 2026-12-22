@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Marquee — the app's own palette.
 
-   The look: a theatre lobby at dusk. One family of colour, plum: the page, the
+   The look: a theatre lobby at dusk. One family of colour, velvet violet: the page, the
    hairlines, the ink and the accent are one hue at different depths, light and
    dark alike.
 
@@ -20,28 +20,28 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --color-bg: #fcf9fb;
-  --color-bg-sunken: #f6f0f4;
+  --color-bg: #fbf9fc;
+  --color-bg-sunken: #f4f0f6;
   --color-surface: #ffffff;
-  --color-surface-2: #f7f1f5;
-  --color-border: #e9dee6;
-  --color-border-2: #937f8e;
-  --color-ink: #2a1c27;
-  --color-muted: #5b4a57;
-  --color-faint: #705d6b;
-  --color-accent: #7a2f5e;
-  --color-accent-hover: #5f2248;
+  --color-surface-2: #f5f1f7;
+  --color-border: #e5dee9;
+  --color-border-2: #8b7f93;
+  --color-ink: #241c2a;
+  --color-muted: #544a5b;
+  --color-faint: #685d70;
+  --color-accent: #7434a8;
+  --color-accent-hover: #5a2687;
   --color-on-accent: #ffffff;
-  --color-success: #7a2f5e;
+  --color-success: #7434a8;
   --color-warning: #94431c;
   --color-danger: #a33a20;
   --lit: #855708;
   --bulb: #d99a24;
   --city-radar: #b87f16;
-  --city-marquee: #7a2f5e;
+  --city-marquee: #7434a8;
   --city-wanderlist: #1f5a8c;
 
-  --color-scrim: rgba(42, 28, 39, 0.42);
+  --color-scrim: rgba(35, 28, 42, 0.42);
   --ct-mark: var(--bulb);
   --segment-on-bg: transparent;
   --segment-on-ink: var(--color-accent);
@@ -59,54 +59,54 @@
    choice made in Settings. The :not() keeps an explicit light choice light. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-bg: #171016;
-    --color-bg-sunken: #110b10;
-    --color-surface: #1f171e;
-    --color-surface-2: #291e27;
-    --color-border: #382a35;
-    --color-border-2: #86727f;
-    --color-ink: #f4eaf0;
-    --color-muted: #c4b3bf;
-    --color-faint: #a7939f;
-    --color-accent: #e0a0c8;
-    --color-accent-hover: #ecb8d8;
-    --color-on-accent: #22121c;
-    --color-success: #e0a0c8;
+    --color-bg: #141017;
+    --color-bg-sunken: #0f0b11;
+    --color-surface: #1c171f;
+    --color-surface-2: #251e29;
+    --color-border: #322a38;
+    --color-border-2: #7e7286;
+    --color-ink: #f0eaf4;
+    --color-muted: #bdb3c4;
+    --color-faint: #9f93a7;
+    --color-accent: #be8af6;
+    --color-accent-hover: #d0a8fa;
+    --color-on-accent: #1a0f26;
+    --color-success: #be8af6;
     --color-warning: #e79a72;
     --color-danger: #f08f72;
     --lit: #eab04e;
     --bulb: #eab04e;
     --city-radar: #eab04e;
-    --city-marquee: #e0a0c8;
+    --city-marquee: #be8af6;
     --city-wanderlist: #8dbde8;
 
-    --color-scrim: rgba(9, 5, 8, 0.66);
+    --color-scrim: rgba(7, 5, 9, 0.66);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --color-bg: #171016;
-  --color-bg-sunken: #110b10;
-  --color-surface: #1f171e;
-  --color-surface-2: #291e27;
-  --color-border: #382a35;
-  --color-border-2: #86727f;
-  --color-ink: #f4eaf0;
-  --color-muted: #c4b3bf;
-  --color-faint: #a7939f;
-  --color-accent: #e0a0c8;
-  --color-accent-hover: #ecb8d8;
-  --color-on-accent: #22121c;
-  --color-success: #e0a0c8;
+  --color-bg: #141017;
+  --color-bg-sunken: #0f0b11;
+  --color-surface: #1c171f;
+  --color-surface-2: #251e29;
+  --color-border: #322a38;
+  --color-border-2: #7e7286;
+  --color-ink: #f0eaf4;
+  --color-muted: #bdb3c4;
+  --color-faint: #9f93a7;
+  --color-accent: #be8af6;
+  --color-accent-hover: #d0a8fa;
+  --color-on-accent: #1a0f26;
+  --color-success: #be8af6;
   --color-warning: #e79a72;
   --color-danger: #f08f72;
   --lit: #eab04e;
   --bulb: #eab04e;
   --city-radar: #eab04e;
-  --city-marquee: #e0a0c8;
+  --city-marquee: #be8af6;
   --city-wanderlist: #8dbde8;
 
-  --color-scrim: rgba(9, 5, 8, 0.66);
+  --color-scrim: rgba(7, 5, 9, 0.66);
   color-scheme: dark;
 }

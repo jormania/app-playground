@@ -16,9 +16,9 @@ afterEach(cleanup)
 
 async function openCard(name) {
   render(<App />)
-  await screen.findByRole('tab', { name: /Azi/ })
+  await screen.findByRole('tab', { name: /Ce urmează/ })
   const heading = await screen.findByRole('heading', { name })
-  const card = heading.closest('button')
+  const card = heading.querySelector('button')
   card.focus()
   await userEvent.click(card)
   return { card, dialog: await screen.findByRole('dialog') }
@@ -78,8 +78,7 @@ describe('add to calendar', () => {
 
   test('an uncertain event offers none', async () => {
     render(<App />)
-    await userEvent.click(await screen.findByRole('tab', { name: /Săptămâna/ }))
-    await userEvent.click((await screen.findByRole('heading', { name: /Cărturești Verona/ })).closest('button'))
+    await userEvent.click((await screen.findByRole('heading', { name: /Cărturești Verona/ })).querySelector('button'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByRole('link', { name: /Adaugă în calendar/ })).toBeNull()
   })
@@ -105,8 +104,7 @@ describe('field-level provenance', () => {
     localStorage.clear()
     __resetBackToClose()
     render(<App />)
-    await userEvent.click(await screen.findByRole('tab', { name: /Săptămâna/ }))
-    await userEvent.click((await screen.findByRole('heading', { name: /Cărturești Verona/ })).closest('button'))
+    await userEvent.click((await screen.findByRole('heading', { name: /Cărturești Verona/ })).querySelector('button'))
     expect((await screen.findByRole('dialog')).querySelector('details.fieldProv')).toBeNull()
   })
 

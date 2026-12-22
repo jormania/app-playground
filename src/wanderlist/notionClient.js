@@ -6,7 +6,8 @@
 import { toEntry, toNotionProps, ticketWriteEntry } from './notion.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
-import { notionProxy, PROXY_URL } from '../shared/notionClient.ts'
+import { PROXY_URL } from '../shared/notionClient.ts'
+import { patientProxy } from '../city/patient.js'
 
 // Gabriel's "Findings" database — the out-of-the-box default once a token is set. Any
 // user overrides it in Settings with their own copy.
@@ -18,7 +19,7 @@ export const UPLOAD_URL = '/api/notion-upload'
 // app is pinned to — only the calls below need to opt into it (see api/notion.js).
 const NOTION_FILES_VERSION = '2025-09-03'
 
-const proxy = notionProxy
+const proxy = patientProxy
 
 // Sends file bytes to the dedicated multipart relay (api/notion.js only speaks JSON — see
 // api/notion-upload.js's own header comment for why this is separate). Shared, generic

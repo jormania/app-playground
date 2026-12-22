@@ -77,6 +77,18 @@ export function buildFindingsIndex(findings) {
   return { byShowing, byProduction, size: (findings ?? []).length }
 }
 
+/** What is planned, by day, for the week strip and the days' headings: `Map(day → [{ id, name, time, going }])`. */
+export function plansByDay(rows) {
+  const out = new Map()
+  for (const r of rows ?? []) {
+    if (!r.plannedDate || r.attended) continue
+    if (!out.has(r.plannedDate)) out.set(r.plannedDate, [])
+    out.get(r.plannedDate).push({ id: r.id, name: r.name, time: r.plannedTime ?? null, going: Boolean(r.going) })
+  }
+  for (const list of out.values()) list.sort((a, b) => String(a.time ?? '99').localeCompare(String(b.time ?? '99')))
+  return out
+}
+
 export const EMPTY_INDEX = buildFindingsIndex([])
 
 /** The Findings rows that look like this exact showing (same venue, title, date). */
@@ -160,6 +172,8 @@ export function annotateSaved(productions, index) {
       // `savedForProduction` has already required the date, because nothing
       // else could tell which of four "Concert simfonic" nights a row meant.
       savedCount: rows.length,
+      // Which row to open: the soonest night of this run that is there.
+      savedId: rows.filter((row) => !row.date || dates.has(row.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]?.id ?? null,
       // "Saved" means a night of THIS run is in Wanderlist, or a row with no
       // date at all (nothing to say it is another night). A row on a date the
       // run doesn't list is another showing — usually one you've been to — and

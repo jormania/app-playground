@@ -11,6 +11,19 @@ import App from './App.jsx';
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
+/** The funnel's sheet, as a scope: the kinds are on the page's own row as well. */
+async function openFilter(user) {
+  await user.click(screen.getByRole('button', { name: /^Filter( \(|$)/ }));
+  return within(screen.getByRole('dialog', { name: 'Filter' }));
+}
+const press = async (user, name) => {
+  const sheet = await openFilter(user);
+  await user.click(sheet.getByRole('button', { name }));
+  await user.click(sheet.getByRole('button', { name: 'Done' }));
+};
+/** The names on the list, top to bottom. */
+const names = () => [...document.querySelectorAll('.prod h3')].map((el) => el.textContent);
+
 describe('Marquee, end to end in demo mode', () => {
   it('mounts on the programme with nothing checked yet', async () => {
     render(<App />);
@@ -21,7 +34,7 @@ describe('Marquee, end to end in demo mode', () => {
 
   it('lists the demo venues, every one of them with a working reader', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /^Venues/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Venues' }));
     // Every demo venue must resolve to a reader the client knows about — the
     // shape of an adapter shipped on one side of the registry contract but not
     // the other. (The WRITE half of that drift is notion.test.js's job.)
@@ -33,8 +46,9 @@ describe('Marquee, end to end in demo mode', () => {
 
   it('opens Settings — which is now only settings, no venue list', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    expect(await screen.findByText('Appearance')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'In all three apps' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
     // "Venue health" showed a strict subset of the Venues tab and moved there.
     expect(screen.queryByText('Venue health')).toBeNull();
@@ -42,7 +56,7 @@ describe('Marquee, end to end in demo mode', () => {
 
   it('opens the add-venue form and resolves a reader from a pasted URL', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /^Venues/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Venues' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Add venue' }));
     const url = await screen.findByLabelText(/Programme page URL/);
     fireEvent.change(url, { target: { value: 'https://www.mystage.ro/teatre/unteatru-2' } });
@@ -76,17 +90,17 @@ describe('Marquee, end to end in demo mode', () => {
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Demo Show');
 
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: 'Keep Demo Show' }));
     await screen.findByText('Keep in Wanderlist');
     await user.click(screen.getByRole('button', { name: 'Keep it' }));
 
-    const toast = await screen.findByText(/Kept “Demo Show”\./);
+    const toast = await screen.findByText(/Kept in Wanderlist: “Demo Show”\./);
     expect(toast).toBeTruthy();
     // Already reflected on the card, not just claimed by the toast.
     expect(await screen.findByText('in Wanderlist')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(screen.queryByText(/Kept “Demo Show”\./)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Kept in Wanderlist: “Demo Show”\./)).toBeNull());
     await waitFor(() => expect(screen.queryByText('in Wanderlist')).toBeNull());
 
     vi.unstubAllGlobals();
@@ -103,7 +117,7 @@ describe('Marquee, end to end in demo mode', () => {
     const programmeBox = screen.getByLabelText(/Search the programme/);
     await user.type(programmeBox, 'Tomcat');
 
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
     const venueBox = await screen.findByLabelText(/Search your venues/);
     expect(venueBox.value).toBe('');
     // The venue list is intact, not silently emptied by the other tab's query.
@@ -114,14 +128,14 @@ describe('Marquee, end to end in demo mode', () => {
     expect(screen.queryByText('Teatrul Excelsior')).toBeNull();
 
     // And back: the programme's own query survived the round trip.
-    await user.click(screen.getByRole('button', { name: 'Programme' }));
+    await user.click(screen.getByRole('tab', { name: 'Programme' }));
     expect(screen.getByLabelText(/Search the programme/).value).toBe('Tomcat');
   });
 
   it('says a venue search matched nothing, rather than "no venues yet"', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.type(await screen.findByLabelText(/Search your venues/), 'zzzz');
     expect(await screen.findByText(/Nothing matches/)).toBeTruthy();
@@ -137,14 +151,15 @@ describe('Marquee, end to end in demo mode', () => {
 
     // Type AND venue both there from the start — no level you have to
     // unlock something else to see.
-    expect(await screen.findByRole('button', { name: 'Theatre' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cinema' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Teatrul Excelsior' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cinema Union' })).toBeTruthy();
+    const sheet = await openFilter(user);
+    expect(await sheet.findByRole('button', { name: 'Theatre' })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Cinema' })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Teatrul Excelsior' })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Cinema Union' })).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Theatre' }));
-    expect(await screen.findByRole('button', { name: 'Teatrul Excelsior' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Cinema Union' })).toBeNull();
+    await user.click(sheet.getByRole('button', { name: 'Theatre' }));
+    expect(await sheet.findByRole('button', { name: 'Teatrul Excelsior' })).toBeTruthy();
+    expect(sheet.queryByRole('button', { name: 'Cinema Union' })).toBeNull();
   });
 
   it('picking a venue never widens its own type back out to every venue', async () => {
@@ -154,37 +169,39 @@ describe('Marquee, end to end in demo mode', () => {
     // must not widen the scope its parent set.
     const user = userEvent.setup();
     render(<App />);
+    const sheet = await openFilter(user);
 
-    await user.click(await screen.findByRole('button', { name: 'Theatre' }));
-    await user.click(await screen.findByRole('button', { name: 'Teatrul Excelsior' }));
+    await user.click(await sheet.findByRole('button', { name: 'Theatre' }));
+    await user.click(await sheet.findByRole('button', { name: 'Teatrul Excelsior' }));
 
-    expect(screen.queryByRole('button', { name: 'Cinema Union' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cinema Europa' })).toBeNull();
+    expect(sheet.queryByRole('button', { name: 'Cinema Union' })).toBeNull();
+    expect(sheet.queryByRole('button', { name: 'Cinema Europa' })).toBeNull();
     // And the top of the chain is still there, still visibly the thing that
     // scoped this — it used to hide itself entirely at this point.
-    expect(screen.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('the path says where you are, and its crumbs step back up the chain', async () => {
     const user = userEvent.setup();
     render(<App />);
+    const sheet = await openFilter(user);
 
-    await user.click(await screen.findByRole('button', { name: 'Theatre' }));
-    await user.click(await screen.findByRole('button', { name: 'Teatrul Excelsior' }));
+    await user.click(await sheet.findByRole('button', { name: 'Theatre' }));
+    await user.click(await sheet.findByRole('button', { name: 'Teatrul Excelsior' }));
 
-    const path = screen.getByRole('navigation', { name: 'Filter the programme' });
+    const path = sheet.getByRole('navigation', { name: 'Filter the programme' });
     expect(path.textContent).toContain('Theatre');
     expect(path.textContent).toContain('Teatrul Excelsior');
 
     // A crumb drops the levels BELOW it and keeps its own — back to Theatre
     // means the venue clears and the type stays.
-    await user.click(screen.getByRole('button', { name: 'Back to Theatre' }));
-    expect(screen.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Teatrul Excelsior' }).getAttribute('aria-pressed')).toBe('false');
+    await user.click(sheet.getByRole('button', { name: 'Back to Theatre' }));
+    expect(sheet.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.getByRole('button', { name: 'Teatrul Excelsior' }).getAttribute('aria-pressed')).toBe('false');
 
     // The root crumb clears the whole chain in one tap.
-    await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
-    expect(screen.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('false');
+    await user.click(sheet.getByRole('button', { name: 'Clear all filters' }));
+    expect(sheet.getByRole('button', { name: 'Theatre' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('an interdisciplinary venue appears under every category its CURRENT programme spans, not just its own default', async () => {
@@ -214,10 +231,11 @@ describe('Marquee, end to end in demo mode', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Cineva are să vină');
+    const sheet = await openFilter(user);
 
-    await user.click(screen.getByRole('button', { name: 'Theatre' }));
-    expect(await screen.findByRole('button', { name: 'ARCUB' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'ARCUB' }));
+    await user.click(sheet.getByRole('button', { name: 'Theatre' }));
+    expect(await sheet.findByRole('button', { name: 'ARCUB' })).toBeTruthy();
+    await user.click(sheet.getByRole('button', { name: 'ARCUB' }));
 
     // Theatre is still the scope, so ARCUB shows its play and not its
     // concert — the row and the label above it agree, which is the whole
@@ -228,10 +246,10 @@ describe('Marquee, end to end in demo mode', () => {
     // ARCUB is in Concert too, so switching the type above it leaves you
     // standing at ARCUB — an interdisciplinary venue is browsable through
     // the ordinary hierarchy rather than through a mode of its own.
-    await user.click(screen.getByRole('button', { name: 'Concert' }));
+    await user.click(sheet.getByRole('button', { name: 'Concert' }));
     expect(await screen.findByText('Teodora Brody')).toBeTruthy();
     expect(screen.queryByText('Cineva are să vină')).toBeNull();
-    expect(screen.getByRole('button', { name: 'ARCUB' }).getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.getByRole('button', { name: 'ARCUB' }).getAttribute('aria-pressed')).toBe('true');
 
     vi.unstubAllGlobals();
   });
@@ -257,16 +275,17 @@ describe('Marquee, end to end in demo mode', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Cineva are să vină');
+    const sheet = await openFilter(user);
 
-    await user.click(screen.getByRole('button', { name: 'Theatre' }));
-    await user.click(await screen.findByRole('button', { name: 'ARCUB' }));
-    expect(screen.getByRole('button', { name: 'ARCUB' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(sheet.getByRole('button', { name: 'Theatre' }));
+    await user.click(await sheet.findByRole('button', { name: 'ARCUB' }));
+    expect(sheet.getByRole('button', { name: 'ARCUB' }).getAttribute('aria-pressed')).toBe('true');
 
     // ARCUB has nothing under Cinema, so the venue clears rather than
     // stranding the view on it.
-    await user.click(screen.getByRole('button', { name: 'Cinema' }));
-    expect(screen.queryByRole('button', { name: 'ARCUB' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cinema' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(sheet.getByRole('button', { name: 'Cinema' }));
+    expect(sheet.queryByRole('button', { name: 'ARCUB' })).toBeNull();
+    expect(sheet.getByRole('button', { name: 'Cinema' }).getAttribute('aria-pressed')).toBe('true');
 
     vi.unstubAllGlobals();
   });
@@ -299,33 +318,34 @@ describe('Marquee, end to end in demo mode', () => {
     // Two different dates, so a day-grouped view would render two headings.
     expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole('button', { name: 'Theatre' }));
-    await user.click(await screen.findByRole('button', { name: 'ARCUB' }));
+    await press(user, 'ARCUB');
 
-    // Both showings still visible, but no date heading divides them.
-    expect(await screen.findByText('Teodora Brody')).toBeTruthy();
-    expect(screen.getByText('Cineva are să vină')).toBeTruthy();
+    // Both showings still visible, but no date heading divides them: each says its own day instead,
+    // and the days are still marked for the week row to follow.
+    expect(names()).toEqual(['Cineva are să vină', 'Teodora Brody']);
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect([...document.querySelectorAll('.prod .ct-when')].map((el) => /\b[25] Jan\b/.test(el.textContent))).toEqual([true, true]);
+    expect([...document.querySelectorAll('[data-day]')].map((el) => el.dataset.day)).toEqual(['2099-01-02', '2099-01-05']);
 
     vi.unstubAllGlobals();
   });
 
-  it('the layout toggle appears only where it does something', async () => {
-    // Check venues and Settings are always actionable; the List/Posters
-    // switch is not — with no programme on screen there is nothing to switch
+  it('“Show as” appears only where it does something', async () => {
+    // Check venues and ⋯ are always actionable; the way the list is shown
+    // is not — with no programme on screen there is nothing to switch
     // between, and it used to render anyway (including over the Venues tab),
     // silently changing a preference with nothing to show for it.
     const user = userEvent.setup();
     render(<App />);
     expect(screen.getByRole('button', { name: 'Check venues' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Show as/ })).toBeNull();
 
-    await user.click(await screen.findByRole('button', { name: /^Venues/ }));
-    expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull();
+    await user.click(await screen.findByRole('tab', { name: 'Venues' }));
+    expect(screen.queryByRole('button', { name: /^Show as/ })).toBeNull();
   });
 
-  it('once a programme is on screen, the toggle switches layout and persists the choice', async () => {
+  it('once a programme is on screen, “Show as” switches the layout and persists the choice', async () => {
     const user = userEvent.setup();
     const event = {
       key: 'excelsior:2099-01-01T20:00:demo-show',
@@ -348,12 +368,20 @@ describe('Marquee, end to end in demo mode', () => {
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Demo Show');
 
-    await user.click(await screen.findByRole('button', { name: 'Switch to poster view' }));
-    expect(await screen.findByRole('button', { name: 'Switch to list view' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Show as: Cards' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Posters' }));
+    expect(screen.getByRole('button', { name: 'Show as: Posters' })).toBeTruthy();
+    expect(document.querySelector('.poster-tile')).toBeTruthy();
 
     // Persisted, not just component state — the same prefs round trip every
     // other Settings toggle already uses.
     expect(JSON.parse(localStorage.getItem('marquee_prefs')).viewMode).toBe('posters');
+
+    // Compact is one choice for the three apps, so the other two have it too.
+    await user.click(screen.getByRole('button', { name: 'Show as: Posters' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Compact' }));
+    expect(document.querySelector('.prod .ct-line__name')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('radarb_prefs')).compact).toBe(true);
 
     vi.unstubAllGlobals();
   });
@@ -398,26 +426,24 @@ describe('Marquee — watching a sold-out show', () => {
     await screen.findByText('Demo Show');
 
     // Sold out cuts across the type/venue chain, so it is a facet, not a chip.
-    await user.click(screen.getByRole('button', { name: /^Sold out/ }));
-    expect(screen.queryByText('Other Show')).toBeNull();
-    expect(screen.getByText('Demo Show')).toBeTruthy();
+    await press(user, /^Sold out/);
+    expect(names()).toEqual(['Demo Show']);
 
-    await user.click(screen.getByRole('button', { name: 'Watch' }));
+    await user.click(screen.getByRole('button', { name: 'Watch Demo Show' }));
     await screen.findByText(/Watching “Demo Show”/);
     expect(JSON.parse(localStorage.getItem('marquee_watchlist'))['teatrul excelsior::demo show'].title)
       .toBe('Demo Show');
 
-    await user.click(screen.getByRole('button', { name: /^Watching/ }));
-    expect(screen.getByText('Demo Show')).toBeTruthy();
-    expect(screen.queryByText('Other Show')).toBeNull();
+    await press(user, /^Watching/);
+    expect(names()).toEqual(['Demo Show']);
 
     // Reload: the watch is storage, not component state.
     cleanup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Demo Show');
-    await user.click(screen.getByRole('button', { name: /^Watching/ }));
-    expect(screen.getByRole('button', { name: /✓ Watching/ })).toBeTruthy();
+    await press(user, /^Watching/);
+    expect(screen.getByRole('button', { name: 'Watching Demo Show' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('says so when a watched show comes back on a date nothing has seen', async () => {
@@ -475,10 +501,10 @@ describe('Marquee — the status facets, audited', () => {
     await screen.findByText('Other Show');
     expect(screen.queryByText('Demo Show')).toBeNull();
 
-    const facet = screen.getByRole('button', { name: /^Sold out/ });
+    const facet = (await openFilter(user)).getByRole('button', { name: /^Sold out/ });
     expect(facet.textContent).toContain('1');
     await user.click(facet);
-    expect(screen.getByText('Demo Show')).toBeTruthy();
+    expect(names()).toEqual(['Demo Show']);
   });
 
   it('clears the facet when you clear all filters', async () => {
@@ -490,13 +516,43 @@ describe('Marquee — the status facets, audited', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Demo Show');
-    await user.click(screen.getByRole('button', { name: /^Teatrul Excelsior/ }));
-    await user.click(screen.getByRole('button', { name: /^Sold out/ }));
-    expect(screen.queryByText('Other Show')).toBeNull();
+    const sheet = await openFilter(user);
+    await user.click(sheet.getByRole('button', { name: /^Teatrul Excelsior/ }));
+    await user.click(sheet.getByRole('button', { name: /^Sold out/ }));
+    expect(names()).toEqual(['Demo Show']);
 
-    await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
-    expect(screen.getByText('Other Show')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Everything' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(sheet.getByRole('button', { name: 'Clear all filters' }));
+    expect(names()).toEqual(['Demo Show', 'Other Show']);
+    expect(sheet.getByRole('button', { name: 'Everything' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('says what is narrowing the list over it, and takes it off from there', async () => {
+    const user = userEvent.setup();
+    stubScan([soldOut, onSale]);
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Check venues' }));
+    await screen.findByText('Demo Show');
+    await press(user, /^Sold out/);
+    expect(document.querySelector('.ct-narrow').textContent).toMatch(/Sold out/);
+    expect(screen.getByRole('button', { name: 'Filter (1 on)' })).toBeTruthy();
+    await user.click(within(document.querySelector('.ct-narrow')).getByRole('button', { name: 'Clear' }));
+    expect(document.querySelector('.ct-narrow')).toBeNull();
+    expect(names()).toEqual(['Demo Show', 'Other Show']);
+  });
+
+  it('a “What changed” line shows its show, whatever was hiding it', async () => {
+    const user = userEvent.setup();
+    stubScan([soldOut]);
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Check venues' }));
+    await screen.findByText('Demo Show');
+    stubScan([soldOut, onSale]);
+    await user.click(screen.getByRole('button', { name: 'Check venues' }));
+    await screen.findAllByText('Other Show');
+    await press(user, /^Sold out/);
+    expect(names()).toEqual(['Demo Show']);
+    await user.click(document.querySelector('.change'));
+    expect(names()).toEqual(['Demo Show', 'Other Show']);
   });
 
   it('keeps the facets reachable when the facet itself empties the view', async () => {
@@ -507,9 +563,9 @@ describe('Marquee — the status facets, audited', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Other Show');
-    await user.click(screen.getByRole('button', { name: /^Sold out/ }));
+    await press(user, /^Sold out/);
     expect(screen.getByText('Nothing here is sold out.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Everything' })).toBeTruthy();
+    expect((await openFilter(user)).getByRole('button', { name: 'Everything' })).toBeTruthy();
   });
 
   it('keeps the waiting list inside the venue you are looking at', async () => {
@@ -522,12 +578,13 @@ describe('Marquee — the status facets, audited', () => {
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Other Show');
 
-    await user.click(screen.getByRole('button', { name: /^Watching/ }));
+    const sheet = await openFilter(user);
+    await user.click(sheet.getByRole('button', { name: /^Watching/ }));
     expect(screen.getByText('Elsewhere')).toBeTruthy();
 
     // Now narrow to the venue that is actually on: a watch held at another
     // theatre is not part of what you're looking at.
-    await user.click(screen.getByRole('button', { name: /^Teatrul Excelsior/ }));
+    await user.click(sheet.getByRole('button', { name: /^Teatrul Excelsior/ }));
     expect(screen.queryByText('Elsewhere')).toBeNull();
   });
 });
@@ -558,36 +615,39 @@ describe('Marquee — every state a card can be in has a facet', () => {
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('On Sale Show');
 
-    const count = (name) => screen.getByRole('button', { name }).textContent;
+    const sheet = await openFilter(user);
+    const count = (name) => sheet.getByRole('button', { name }).textContent;
     expect(count(/^On sale/)).toContain('1');
     expect(count(/^Sold out/)).toContain('1');
     expect(count(/^Kept/)).toContain('0');
-    expect(count(/^Ignored/)).toContain('0');
+    expect(count(/^Hidden/)).toContain('0');
     // Nothing changed yet: the first check is a baseline, not news.
     expect(count(/^Changed/)).toContain('0');
 
-    await user.click(screen.getByRole('button', { name: /^On sale/ }));
-    expect(screen.getByText('On Sale Show')).toBeTruthy();
-    expect(screen.queryByText('Gone Show')).toBeNull();
+    await user.click(sheet.getByRole('button', { name: /^On sale/ }));
+    expect(names()).toEqual(['On Sale Show']);
   });
 
-  it('finds what you ignored without going through Settings', async () => {
+  it('finds what you hid without going through Settings', async () => {
     const user = userEvent.setup();
     stubScan([open, gone]);
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('On Sale Show');
 
-    // The card for the show on sale, not whichever comes first by date.
-    const card = screen.getByText('On Sale Show').closest('article');
-    await user.click(within(card).getByRole('button', { name: 'Ignore' }));
-    // Ignoring hides it, as it always did…
-    await waitFor(() => expect(screen.queryByText('On Sale Show')).toBeNull());
+    // From its own page, which closes on it.
+    await user.click(screen.getByRole('button', { name: 'On Sale Show' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'On Sale Show' })).getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(names()).toEqual(['Gone Show']));
     // …and the facet is the one place it comes back, without touching a setting.
-    expect(screen.getByRole('button', { name: /^Ignored/ }).textContent).toContain('1');
-    await user.click(screen.getByRole('button', { name: /^Ignored/ }));
-    expect(screen.getByText('On Sale Show')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Un-ignore' })).toBeTruthy();
+    const sheet = await openFilter(user);
+    expect(sheet.getByRole('button', { name: /^Hidden/ }).textContent).toContain('1');
+    await user.click(sheet.getByRole('button', { name: /^Hidden/ }));
+    await user.click(sheet.getByRole('button', { name: 'Done' }));
+    expect(names()).toEqual(['On Sale Show']);
+    await user.click(screen.getByRole('button', { name: 'On Sale Show' }));
+    expect(screen.getByRole('button', { name: 'Bring back' })).toBeTruthy();
   });
 
   it('shows only what the last check turned up, under Changed', async () => {
@@ -602,9 +662,8 @@ describe('Marquee — every state a card can be in has a facet', () => {
     // Twice over — the "What changed" strip names it as well as the card.
     await screen.findAllByText('On Sale Show');
 
-    await user.click(screen.getByRole('button', { name: /^Changed/ }));
-    const cards = () => Array.from(document.querySelectorAll('.prod__title')).map((el) => el.textContent);
-    expect(cards()).toEqual(['On Sale Show']);
+    await press(user, /^Changed/);
+    expect(names()).toEqual(['On Sale Show']);
   });
 
   it('says which facet emptied the list, in the facet’s own words', async () => {
@@ -613,7 +672,7 @@ describe('Marquee — every state a card can be in has a facet', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('On Sale Show');
-    await user.click(screen.getByRole('button', { name: /^Kept/ }));
+    await press(user, /^Kept/);
     expect(screen.getByText(/haven’t kept anything here yet/)).toBeTruthy();
   });
 });

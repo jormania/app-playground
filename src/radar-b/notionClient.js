@@ -19,7 +19,8 @@ import { toFindingsPage } from './wanderlist.js'
 import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
-import { notionProxy, PROXY_URL } from '../shared/notionClient.ts'
+import { PROXY_URL } from '../shared/notionClient.ts'
+import { patientProxy } from '../city/patient.js'
 
 export { PROXY_URL }
 /** The 📡 Radar database — the event-level companion the skill writes, created as a
@@ -30,7 +31,7 @@ export const RADAR_DATABASE_ID = 'fbe904166c9e40fcbf723417e15a17bf'
 export const SUGGESTED_PAGE_ID = '377d3e6d60db81a688e1c81e0604a9a0'
 export { FINDINGS_DATABASE_ID }
 
-const proxy = notionProxy
+const proxy = patientProxy
 
 /** Notion pages per query before giving up. 100 rows a page: far beyond any real
  *  Radar or Findings table, and a hard stop if a cursor ever comes back unchanged. */
@@ -159,6 +160,11 @@ export function createNotionClient(token, {
     async saveToWanderlist(draft) {
       const page = await call('pages', 'POST', toFindingsPage(draft, findingsDatabaseId))
       return fromFindingsPage(page)
+    },
+
+    /** Undo for a keep: the row it made goes to Notion's trash. */
+    async unsaveFromWanderlist(id) {
+      await call(`pages/${id}`, 'PATCH', { archived: true })
     },
 
     /**

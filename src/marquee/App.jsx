@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ConfirmModal, ToastStack, useToastStack } from '../ds'
-import {
-  Settings as SettingsIcon, Search as SearchIcon, X as ClearIcon,
-  RefreshCw as RefreshIcon, LayoutGrid as PostersIcon, List as ListIcon,
-  Star as StarIcon, Drama as TheatreIcon, Clapperboard as MovieIcon,
-  Music as ConcertIcon, Ticket as EventIcon, Image as ArtIcon, Landmark as CultureIcon,
-} from 'lucide-react'
-import { CityNav } from '../city/CityNav.jsx'
+import { RefreshCw as RefreshIcon } from 'lucide-react'
+import { Masthead } from '../city/Masthead.jsx'
+import { Bar } from '../city/Bar.jsx'
+import { KindRow } from '../city/KindRow.jsx'
+import { FilterLine } from '../city/Sheet.jsx'
+import { Elsewhere } from '../city/DayHead.jsx'
+import { Notice, useNotices } from '../city/Notice.jsx'
+import { CardsIcon, KIND_ICON, PostersIcon, RowsIcon } from '../city/icons.jsx'
+import { useDays, weeksFrom } from '../city/useDays.js'
+import { clearHandoff, takeHandoff } from '../city/handoff.js'
+import { countByDay, dayKeyOf, findIn, publish, readLedger, sameEvent } from '../city/ledger.js'
+import { setShared, useSharedSettings } from '../city/settings.js'
+import { neighbours } from '../shared/useSwipePager'
+import { createRequestQueue } from '../shared/requestQueue'
+import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
+import EventPage from './EventPage.jsx'
+import FilterSheet from './FilterSheet.jsx'
 import VenueList from './VenueList.jsx'
 import VenueForm from './VenueForm.jsx'
 import Changes from './Changes.jsx'
 import Programme from './Programme.jsx'
-import FilterCascade from './FilterCascade.jsx'
 import WeekStrip from './WeekStrip.jsx'
 import KeepSheet from './KeepSheet.jsx'
 import SettingsModal from './SettingsModal.jsx'
@@ -19,29 +28,23 @@ import FirstRunHint from './FirstRunHint.jsx'
 import { sortVenues, scannable, togglePaused, searchVenues, isActive } from './venues.js'
 import {
   toProductions, byDate, visibleProductions, searchProductions, dropStarted, productionId, domIdFor,
-  changedKeyMap, TRIAGE, venueCategoryMap, categoryFor, categoriesInUse, venuesForCategory, hallsInUse, nextDayKeys, densityForDays,
+  changedKeyMap, TRIAGE, venueCategoryMap, categoryFor, categoriesInUse, venuesForCategory, hallsInUse, densityForDays, withContinuing, fitsWhen, WHEN,
   troubleByVenue, cacheByVenue, CATEGORY_LABEL,
 } from './programme.js'
-import { annotateSaved, buildFindingsIndex, EMPTY_INDEX } from './findings.js'
+import { annotateSaved, buildFindingsIndex, EMPTY_INDEX, plansByDay } from './findings.js'
 import { summarize, wasRead, changeSignature, undismissedChanges } from './changes.js'
 import { runScan, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
 import { handCheckNote, localDay } from './venueHealth.js'
-import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist } from './store.js'
-import { FACET, FACETS, applyFacet, hidesFor } from './facets.js'
+import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist, loadCache, saveCache } from './store.js'
+import { FACET, FACETS, applyFacet, facetById, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
 import { writeNotifyPrefs, writeNotifyVenues, registerPeriodicSync, previewFromQuery } from './notify.js'
-import { GuideLink } from '../shared/GuideLink'
 
-/** One icon per real category (venues.js's CATEGORIES, not a hardcoded set —
- *  a category with no icon here still renders, just without one). */
-const CATEGORY_ICON = {
-  play: TheatreIcon,
-  movie: MovieIcon,
-  concert: ConcertIcon,
-  event: EventIcon,
-  art: ArtIcon,
-  culture: CultureIcon,
-}
+const VIEWS = [
+  { id: 'cards', label: 'Cards', Icon: CardsIcon },
+  { id: 'compact', label: 'Compact', Icon: RowsIcon },
+  { id: 'posters', label: 'Posters', Icon: PostersIcon },
+]
 
 /** Marquee.
  *
@@ -49,11 +52,23 @@ const CATEGORY_ICON = {
  *  and the venues (what gets read). The programme is the default because the
  *  venues are a thing you set up once and the programme is the thing you check.
  */
+const RefreshGlyph = ({ className }) => <RefreshIcon size={16} aria-hidden="true" className={className} />
+
+/** One write per venue after every check, slowly: twenty at once spent what the relay lets through in ten
+ *  seconds, and the next app opened was told to wait (2026-12-22). */
+const bookkeeping = createRequestQueue({ burstCapacity: 3, refillIntervalMs: 900 })
+
 export default function App() {
   const [client, setClient] = useState(() => getClient())
   const [tab, setTab] = useState('programme')
+  // What came along from Radar-B or Wanderlist: a day, a kind, a search, one show (src/city/handoff.js).
+  const [arrived] = useState(takeHandoff)
+  const [goTo, setGoTo] = useState(arrived?.day ?? null)
+  const [goToEvent, setGoToEvent] = useState(arrived?.event ?? null)
+  useEffect(clearHandoff, [])
+  const [kept] = useState(loadCache) // as last read, to open on
 
-  const [venues, setVenues] = useState([])
+  const [venues, setVenues] = useState(kept.venues ?? [])
   // Distinct from `loading`: this stays false when a load FAILS, and that is
   // exactly what the notify mirror below keys on — see writeNotifyVenues.
   const [venuesLoaded, setVenuesLoaded] = useState(false)
@@ -89,10 +104,12 @@ export default function App() {
   // read straight off them, which is what stopped the rows and the label
   // above them disagreeing about what was actually filtered (§9.60, and
   // FilterCascade.jsx's own header for the three mechanisms that caused it).
-  const [categoryFilter, setCategoryFilter] = useState(null)
+  const [categoryFilter, setCategoryFilter] = useState(arrived?.kind ?? null)
   const [venueFilter, setVenueFilter] = useState(null)
   const [hallFilter, setHallFilter] = useState(null)
-  const [search, setSearch] = useState('')
+  const [whenFilter, setWhenFilter] = useState([])
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [search, setSearch] = useState(arrived?.find ?? '')
   // The Venues tab has its own query rather than sharing the programme's.
   // Sharing looked tidier and behaved badly: a leftover "Tomcat" would carry
   // across on a tab switch and empty the venue list with no visible cause —
@@ -100,14 +117,17 @@ export default function App() {
   // was hiding (§9.29's finding).
   const [venueSearch, setVenueSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
-  const searchRef = useRef(null)
   const [keeping, setKeeping] = useState(null)
+  // The show whose page is open, and the order it was opened from, frozen for Previous and Next.
+  const [openId, setOpenId] = useState(null)
+  const [openOrder, setOpenOrder] = useState([])
 
   const [editing, setEditing] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [removing, setRemoving] = useState(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [findings, setFindings] = useState(EMPTY_INDEX)
+  const [findingRows, setFindingRows] = useState(kept.findings ?? [])
+  const findings = useMemo(() => (findingRows.length ? buildFindingsIndex(findingRows) : EMPTY_INDEX), [findingRows])
   const [findingsError, setFindingsError] = useState(null)
   const [prefs, setPrefs] = useState(() => loadPrefs())
   const { toasts, push: pushStack, dismiss: dismissToast } = useToastStack()
@@ -123,7 +143,7 @@ export default function App() {
   }, [pushStack, dismissToast])
   // A plain notice still up when a sheet opens would lie over the sheet's own buttons. One that
   // carries Undo stays: it is the only way back.
-  const sheetOpen = Boolean(keeping || formOpen || removing || settingsOpen)
+  const sheetOpen = Boolean(keeping || formOpen || removing || settingsOpen || filterOpen)
   useEffect(() => {
     if (!sheetOpen) return
     toasts.filter((x) => !x.actionLabel).forEach((x) => dismissToast(x.id))
@@ -135,7 +155,9 @@ export default function App() {
     setLoading(true)
     setError(null)
     try {
-      setVenues(await c.listVenues())
+      const list = await c.listVenues()
+      setVenues(list)
+      saveCache({ venues: list })
       setVenuesLoaded(true)
     } catch (err) {
       setError(err?.message || 'Could not load your venues.')
@@ -150,10 +172,12 @@ export default function App() {
    *  than blocking the programme. */
   const loadFindings = useCallback(async (c) => {
     try {
-      setFindings(buildFindingsIndex(await c.listFindings()))
+      const rows = await c.listFindings()
+      setFindingRows(rows)
+      saveCache({ findings: rows })
       setFindingsError(null)
     } catch (err) {
-      setFindings(EMPTY_INDEX)
+      // What was last read stays: a brief refusal must not offer what you have already kept.
       // Deliberately blunt: the same database is what keeping WRITES to, so a
       // read failure means saves will fail too. The old copy said only that
       // "already kept" was unknown, which let someone discover the real problem
@@ -178,7 +202,7 @@ export default function App() {
 
     const dark = prefs.theme === 'dark'
       || (prefs.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a141a' : '#f6f2ee')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141017' : '#fbf9fc')
   }, [prefs.theme])
 
   // Follow the OS while on "system": without this the chrome tint goes stale the
@@ -187,7 +211,7 @@ export default function App() {
     if (prefs.theme !== 'system') return undefined
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const sync = () => document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', mq.matches ? '#1a141a' : '#f6f2ee')
+      ?.setAttribute('content', mq.matches ? '#141017' : '#fbf9fc')
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [prefs.theme])
@@ -225,17 +249,6 @@ export default function App() {
   }, [])
 
   const onProgramme = tab === 'programme'
-  // Words still narrowing the list keep their box on screen, whichever tab they belong to.
-  const searchShown = searchOpen || Boolean(onProgramme ? search : venueSearch)
-  function toggleSearch() {
-    if (searchShown) {
-      ;(onProgramme ? setSearch : setVenueSearch)('')
-      setSearchOpen(false)
-    } else {
-      setSearchOpen(true)
-      setTimeout(() => searchRef.current?.focus(), 0)
-    }
-  }
 
   const sorted = useMemo(() => sortVenues(venues), [venues])
   // What the Venues tab actually lists. `sorted` stays the full set — the
@@ -350,12 +363,18 @@ export default function App() {
     return counts
   }, [byVenue])
 
+  const whenScope = useMemo(
+    () => (activeHallFilter ? byVenue.filter((p) => p.hall === activeHallFilter) : byVenue),
+    [byVenue, activeHallFilter],
+  )
+  const whenCounts = useMemo(() => Object.fromEntries(Object.keys(WHEN).map((w) => [w, whenScope.filter((p) => fitsWhen(p, w)).length])), [whenScope])
+
   // The same filtered set feeds both the day list and the week strip below —
   // computed once so the two never disagree about what's currently visible.
   const searched = useMemo(() => searchProductions(
-    activeHallFilter ? byVenue.filter((p) => p.hall === activeHallFilter) : byVenue,
+    whenScope.filter((p) => whenFilter.every((w) => fitsWhen(p, w))),
     search,
-  ), [byVenue, activeHallFilter, search])
+  ), [whenScope, whenFilter, search])
 
   // The status facet, applied last: it narrows whatever the cascade and the
   // search already chose rather than taking part in either. The preferences
@@ -367,13 +386,61 @@ export default function App() {
     [searched, statusFilter, triage, watchlist, changedKeys],
   )
 
-  const days = useMemo(() => byDate(visibleProductionsFlat), [visibleProductionsFlat])
+  // The days ahead in whole weeks, up to the last one with something on it.
+  const strip = useMemo(
+    () => weeksFrom(dayKeyOf(new Date()), visibleProductionsFlat.reduce((last, p) => (p.lastDate > last ? p.lastDate : last), '')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dayKey moves the first day on at midnight
+    [visibleProductionsFlat, dayKey],
+  )
+  const days = useMemo(() => withContinuing(byDate(visibleProductionsFlat), visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
+  const weekDensity = useMemo(() => densityForDays(visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
 
-  // Today plus the next six, and how many productions land on each — cheap
-  // enough (seven date constructions, one pass over the visible productions)
-  // to recompute on every render rather than chase exactly when "today"
-  // itself should invalidate a memo.
-  const weekDensity = densityForDays(visibleProductionsFlat, nextDayKeys(new Date()))
+  // ── What the other two apps know, and what this one tells them ──────────
+  const demo = client.mode === 'demo'
+  const plans = useMemo(() => plansByDay(findingRows), [findingRows])
+  const plansOn = useCallback((day) => plans.get(day) ?? [], [plans])
+  const radar = useMemo(() => readLedger('radar', { demo }), [demo])
+  const radarByDay = useMemo(() => countByDay(categoryFilter ? radar.filter((i) => i.kind === categoryFilter) : radar), [radar, categoryFilter])
+  useEffect(() => {
+    if (!scan) return
+    publish('marquee', productions.filter((p) => triage[p.id] !== TRIAGE.IGNORED).map((p) => ({
+      id: p.id, title: p.title, venue: p.venue, dates: p.showings.map((s) => s.date), time: p.showings[0]?.time ?? null,
+      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut,
+    })), { demo })
+  }, [scan, productions, triage, venueCategory, demo])
+
+  const shownDays = useDays({ on: onProgramme && days.length > 0, changed: days })
+  const pickDay = (date) => { if (onProgramme) shownDays.go(date); else { setTab('programme'); setGoTo(date) } }
+  useEffect(() => {
+    if (!goTo || !onProgramme || !days.length) return
+    shownDays.go(goTo, { instant: true })
+    setGoTo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the list has been drawn
+  }, [goTo, onProgramme, days])
+  useSharedSettings('marquee', () => setPrefs(loadPrefs()))
+  useFullscreenOnTap(prefs.fullscreen === true)
+  const today = dayKeyOf(new Date())
+  const context = { day: shownDays.active && shownDays.active > today ? shownDays.active : null, kind: categoryFilter }
+
+  // ── A show's own page ───────────────────────────────────────────────────
+  const opened = useMemo(() => productions.find((p) => p.id === openId) ?? null, [productions, openId])
+  const openShow = (production) => {
+    setOpenOrder([...new Set(days.flatMap((d) => [...d.productions, ...(d.also ?? [])]).map((p) => p.id))])
+    setOpenId(production.id)
+  }
+  useEffect(() => {
+    if (!goToEvent || !productions.length) return
+    const there = productions.find((p) => p.id === goToEvent)
+    if (there) openShow(there)
+    setGoToEvent(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the programme has it
+  }, [goToEvent, productions])
+  const pager = useMemo(() => {
+    if (!opened) return null
+    const byId = new Map(productions.map((p) => [p.id, p]))
+    const n = neighbours(openOrder, opened.id, (id) => byId.has(id))
+    return n.count < 2 || !n.position ? null : { prev: byId.get(n.prevId) ?? null, next: byId.get(n.nextId) ?? null, position: n.position, count: n.count }
+  }, [opened, openOrder, productions])
 
   /** Changing the type drops a venue the new type doesn't contain, and keeps
    *  one it does. That second half is what makes an interdisciplinary venue
@@ -405,6 +472,7 @@ export default function App() {
     // survived this, so pressing Everything on a Sold-out view cleared the
     // chain and left you looking at the same short list.
     setStatusFilter(null)
+    setWhenFilter([])
   }
 
   /** The three levels, top to leaf, exactly as the cascade draws them: each
@@ -413,23 +481,22 @@ export default function App() {
   const filterLevels = useMemo(() => [
     {
       id: 'type',
-      label: 'Type',
+      label: 'What kind',
       value: categoryFilter,
       valueLabel: categoryFilter ? CATEGORY_LABEL[categoryFilter] ?? categoryFilter : null,
       options: categories.map((c) => ({
         key: c,
         label: CATEGORY_LABEL[c] ?? c,
-        icon: CATEGORY_ICON[c],
+        icon: KIND_ICON[c],
         count: typeCounts.get(c) ?? 0,
       })),
-      allIcon: StarIcon,
       allCount: pool.length,
       onChange: handleTypeFilter,
       focus: () => { setVenueFilter(null); setHallFilter(null) },
     },
     {
       id: 'venue',
-      label: 'Venue',
+      label: 'Where',
       value: activeVenueFilter,
       options: venuesInScope.map((v) => ({ key: v.name, label: v.name, count: venueCounts.get(v.name) ?? 0 })),
       allCount: byType.length,
@@ -635,9 +702,10 @@ export default function App() {
     const was = triage[production.id] ?? null
     const ignoring = was !== TRIAGE.IGNORED
     setTriage(production.id, ignoring ? TRIAGE.IGNORED : null)
+    if (ignoring) setOpenId(null)
     pushToast({
       message: ignoring
-        ? `Ignored “${production.title}” — hidden from the programme.`
+        ? `Hidden: “${production.title}”.`
         : `“${production.title}” is back in the programme.`,
       actionLabel: 'Undo',
       onAction: () => setTriage(production.id, was),
@@ -684,12 +752,12 @@ export default function App() {
       for (const venueResult of result.venues) {
         if (!venueResult.venueId) continue
         try {
-          const saved = await client.recordScan(venueResult.venueId, {
+          const saved = await bookkeeping(() => client.recordScan(venueResult.venueId, {
             // Only a read moves Last Checked (§9.98); a failure is dated
             // inside Last Result by `summarize` instead.
             checkedAt: wasRead(venueResult) ? venueResult.checkedAt : null,
             result: summarize(venueResult),
-          })
+          }))
           setVenues((list) => list.map((v) => (v.id === saved.id ? saved : v)))
         } catch { /* bookkeeping only */ }
       }
@@ -763,7 +831,7 @@ export default function App() {
     // Radar-B's own dismissal toast uses: archive the page just created, which
     // Notion's trash can still recover even after the toast itself is gone.
     pushToast({
-      message: `Kept “${draft.name}”.`,
+      message: `Kept in Wanderlist: “${draft.name}”.`,
       tone: 'success',
       actionLabel: 'Undo',
       onAction: async () => {
@@ -795,9 +863,7 @@ export default function App() {
    *  with hideSoldOut on) this quietly does nothing rather than fighting those
    *  preferences too. */
   const handleOpenChange = (change) => {
-    setCategoryFilter(null)
-    setVenueFilter(null)
-    setHallFilter(null)
+    resetFilters()
     // The search narrows the programme exactly as the filters do, so a change
     // row pointing at something the current query excludes would scroll to a
     // card that isn't rendered — and quietly do nothing at all.
@@ -820,161 +886,69 @@ export default function App() {
     }, 0)
   }
 
+  const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches))
+  const view = prefs.viewMode === 'posters' ? 'posters' : prefs.compactList ? 'compact' : 'cards'
+  const setView = (v) => {
+    // Compact or not is one choice for the three apps; posters are this one's own.
+    if (v !== 'posters') setShared('compact', v === 'compact')
+    setPrefs((p) => ({ ...p, viewMode: v === 'posters' ? 'posters' : 'list', compactList: v === 'posters' ? p.compactList : v === 'compact' }))
+  }
+  const notices = useNotices('marquee', scan?.scannedAt ?? 'none')
+  // The kind is on its own row, in sight, so the funnel counts only what is behind it.
+  const narrowedBy = [activeVenueFilter, activeHallFilter, ...whenFilter.map((w) => WHEN[w]), statusFilter ? facetById(statusFilter)?.label : null].filter(Boolean)
+  const clearNarrowed = () => { setVenueFilter(null); setHallFilter(null); setWhenFilter([]); setStatusFilter(null) }
+  const words = onProgramme ? search : venueSearch
+  const found = onProgramme && search.trim()
+    ? { radar: findIn(radar, search).length, wanderlist: findIn(findingRows.filter((r) => !r.attended).map((r) => ({ title: r.name, venue: r.place, dates: [] })), search).length }
+    : {}
+
   return (
-    <div className="app">
+    <div className="app ct-page">
       <header>
-        <CityNav here="marquee" />
-        <div className="ct-head">
-          <div className="ct-head__name">
-            <h1 className="ct-word">Marquee</h1>
-            <p className="ct-status">
-              {client.mode === 'demo'
-                ? 'demo mode'
-                : scan?.scannedAt
-                  ? `checked ${formatDay(scan.scannedAt.slice(0, 10), { relative: true })}`
-                  : `${active.length} venue${active.length === 1 ? '' : 's'} watched`}
-            </p>
-          </div>
-          <div className="ct-acts">
-            {/* The one action the app exists for says what it does (feedback pass, 2026-12-21). */}
-            <button
-              type="button"
-              className="ct-do"
-              aria-label={scanning ? 'Checking venues…' : 'Check venues'}
-              title={active.length === 0 ? 'Every venue is paused — nothing to check' : 'Read every active venue’s programme now'}
-              onClick={handleScan}
-              disabled={scanning || loading || active.length === 0}
-            >
-              <RefreshIcon size={16} aria-hidden="true" className={scanning ? 'scan-icon--spinning' : ''} />
-              <span className="scan-long" aria-hidden="true">{scanning ? 'Checking…' : 'Check venues'}</span>
-              <span className="scan-short" aria-hidden="true">{scanning ? 'Reading' : 'Check'}</span>
-            </button>
-            <button type="button" className="ct-icon" aria-label={searchShown ? 'Close search' : 'Search'} title={searchShown ? 'Close search' : 'Search'}
-              aria-expanded={searchShown} onClick={toggleSearch}>
-              {searchShown ? <ClearIcon size={20} strokeWidth={1.6} /> : <SearchIcon size={20} strokeWidth={1.6} />}
-            </button>
-            <GuideLink href="/marquee-guide.html" className="ct-icon" />
-            <button type="button" className="ct-icon" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
-              <SettingsIcon size={20} strokeWidth={1.6} />
-            </button>
-          </div>
-        </div>
-        {/* On both tabs, searching whatever the tab in front shows; each keeps its own words. */}
-        {searchShown && (
-          <div className="ct-search">
-            <input
-              type="search"
-              ref={searchRef}
-              value={onProgramme ? search : venueSearch}
-              onChange={(e) => (onProgramme ? setSearch : setVenueSearch)(e.target.value)}
-              placeholder={onProgramme ? 'title or venue…' : 'name, area or address…'}
-              aria-label={onProgramme
-                ? 'Search the programme by title or venue'
-                : 'Search your venues by name, area or address'}
-            />
-            {(onProgramme ? search : venueSearch) && (
-              <button type="button" className="search__clear" aria-label="Clear search"
-                onClick={() => (onProgramme ? setSearch : setVenueSearch)('')}>
-                <ClearIcon size={16} />
-              </button>
-            )}
-          </div>
-        )}
+        <Masthead here="marquee" name="Marquee" onTop={shownDays.top} context={context}
+          status={demo
+            ? 'demo mode'
+            : scan?.scannedAt
+              ? `checked ${formatDay(scan.scannedAt.slice(0, 10), { relative: true })}`
+              : `${active.length} venue${active.length === 1 ? '' : 's'} watched`}
+          // The one action the app exists for says what it does (feedback pass, 2026-12-21).
+          action={{
+            label: scanning ? 'Checking venues…' : 'Check venues', short: scanning ? 'Reading' : 'Check', busy: scanning,
+            Icon: RefreshGlyph, onClick: handleScan, disabled: scanning || active.length === 0,
+            title: active.length === 0 ? 'Every venue is paused — nothing to check' : 'Read every active venue’s programme now',
+          }}
+          // On both tabs, searching whatever the tab in front shows; each keeps its own words.
+          search={{
+            value: words, onChange: onProgramme ? setSearch : setVenueSearch, open: searchOpen, onOpen: setSearchOpen,
+            placeholder: onProgramme ? 'title or venue…' : 'name, area or address…',
+            label: onProgramme ? 'Search the programme by title or venue' : 'Search your venues by name, area or address',
+            note: <Elsewhere counts={found} context={{ ...context, find: search }} />,
+          }}
+          filterCount={narrowedBy.length} onFilter={() => { setTab('programme'); setFilterOpen(true) }}
+          dark={dark} onTheme={() => { const theme = dark ? 'light' : 'dark'; setShared('theme', theme); setPrefs((p) => ({ ...p, theme })) }}
+          guide="/marquee-guide.html" onSettings={() => setSettingsOpen(true)}
+        />
       </header>
-
-      <div className="ct-bar">
-        <nav className="ct-tabs" aria-label="Views">
-          <button type="button" className="ct-tab" onClick={() => setTab('programme')} aria-current={tab === 'programme'}>
-            Programme
-          </button>
-          <button type="button" className="ct-tab" onClick={() => setTab('venues')} aria-current={tab === 'venues'}>
-            Venues
-          </button>
-        </nav>
-        {/* The layout you'd switch TO, and only where it does something: on the
-            Programme tab, with a programme on screen. */}
-        {tab === 'programme' && days.length > 0 && (
-          <button
-            type="button"
-            className="ct-icon bar__view"
-            aria-label={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
-            title={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
-            onClick={() => setPrefs((p) => ({ ...p, viewMode: p.viewMode === 'posters' ? 'list' : 'posters' }))}
-          >
-            {prefs.viewMode === 'posters' ? <ListIcon size={20} strokeWidth={1.6} /> : <PostersIcon size={20} strokeWidth={1.6} />}
-          </button>
-        )}
-      </div>
-
-      {/* Day navigation FIRST, fixed here right under the tabs — nothing below
-          it (category, venue, any filter) can ever move it, whatever gets
-          picked. It used to sit below the filter tiers, where a venue row
-          appearing or disappearing as you tried different categories visibly
-          shifted the one piece of chrome you use to orient by DAY, not by
-          filter. */}
-      {tab === 'programme' && scan && <WeekStrip density={weekDensity} />}
-
-      {/* The whole cascade, right under the week strip and above everything
-          else: type → venue → hall, every level that has a choice to offer
-          on screen at once, each scoped by the ones above it (§9.60). One
-          component rather than three rows assembled here, because the bug it
-          replaces was precisely three rows each deciding their own scope and
-          none of them agreeing. Programme-tab only: the Venues tab has its
-          own search, not this. */}
-      {tab === 'programme' && (<div className="filters">
-      <FilterCascade levels={filterLevels} onReset={resetFilters} />
-
-      {/* Facets, deliberately BELOW the cascade and styled apart from it: they
-          ask what STATE a production is in — changed, on sale, sold out, kept,
-          watched, ignored — and cut across type/venue/hall rather than
-          narrowing within them. Putting them in that chain would break the one
-          rule it keeps (§9.60). The row scrolls sideways like the cascade's own
-          rows rather than wrapping, and every facet is always drawn: a Kept
-          reading 0 is a real answer, the same way a venue reading 0 is. */}
-      {tab === 'programme' && scan && (searched.length > 0 || awaited.length > 0 || statusFilter) && (
-        <div className="facets" role="group" aria-label="Show">
-          <span className="facets__label" aria-hidden="true">Show</span>
-          <div className="facets__track">
-            <button
-              type="button"
-              className="ct-chip"
-              aria-pressed={!statusFilter}
-              title="Everything the cascade above and your Settings leave standing"
-              onClick={() => setStatusFilter(null)}
-            >
-              Everything
-            </button>
-            {FACETS.map((facet) => (
-              <button
-                key={facet.id}
-                type="button"
-                className="ct-chip"
-                aria-pressed={statusFilter === facet.id}
-                title={facet.title}
-                onClick={() => setStatusFilter(statusFilter === facet.id ? null : facet.id)}
-              >
-                {facet.label}
-                {/* Hidden from the accessible name, which is the label alone —
-                    otherwise every chip announces as "Kept 0" and no two are
-                    addressable by the name a person would actually say. */}
-                <span className="ct-count" aria-hidden="true">{facetCounts.get(facet.id) ?? 0}</span>
-              </button>
-            ))}
-          </div>
+      <Bar label="Views" onTop={shownDays.top}
+        tabs={[{ id: 'programme', label: 'Programme' }, { id: 'venues', label: 'Venues' }]} tab={tab}
+        onTab={(id) => { setTab(id); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
+        views={onProgramme && scan ? VIEWS : null} view={view} onView={setView}>
+        {onProgramme && scan && <WeekStrip density={weekDensity} active={shownDays.active} plans={plans} onPick={pickDay} />}
+      </Bar>
+      {onProgramme && scan && (
+        <div className="narrow">
+          <KindRow kinds={categories.map((kind) => ({ kind, count: typeCounts.get(kind) ?? 0 }))} value={categoryFilter ? [categoryFilter] : []} onChange={([kind = null]) => handleTypeFilter(kind)} />
+          <FilterLine parts={narrowedBy} onClear={clearNarrowed} />
         </div>
       )}
-      </div>)}
 
-      <main className={`main ${prefs.compactList ? 'main--compact' : ''}`}>
-        {client.mode === 'demo' && (
-          <p className="ct-note">
-            Demo: real venues, read live. Edits and keeps stay on this page, not in Notion.
-          </p>
-        )}
-
-        {error && <p className="warn warn--stop" role="alert">{error}</p>}
+      <main className="main">
+        <div className="ct-notices">
+          {demo && notices.shows('demo') && <Notice onAway={() => notices.putAway('demo')}>Demo: real venues, read live. Edits and keeps stay on this page, not in Notion.</Notice>}
+          {error && <Notice tone="care" role="alert" onAway={() => setError(null)}>{error}</Notice>}
+          {findingsError && notices.shows('findings') && <Notice tone="care" onAway={() => notices.putAway('findings')}>{findingsError}</Notice>}
+        </div>
         {!loading && <FirstRunHint swipe={prefs.swipeEnabled !== false} />}
-        {findingsError && <p className="warn">{findingsError}</p>}
 
         {tab === 'programme' ? (
           <>
@@ -993,7 +967,12 @@ export default function App() {
               changedKeys={changedKeys}
               search={search}
               venueFilter={activeVenueFilter}
-              viewMode={prefs.viewMode}
+              view={view}
+              plans={plans}
+              radarByDay={radarByDay}
+              context={{ kind: categoryFilter }}
+              notices={notices}
+              onOpen={openShow}
               swipeEnabled={prefs.swipeEnabled}
               onKeep={(showing, production) => setKeeping({ showing, production })}
               onIgnore={handleIgnore}
@@ -1050,6 +1029,24 @@ export default function App() {
         onClose={() => { setFormOpen(false); setEditing(null) }}
       />
 
+      {opened && (
+        <EventPage
+          production={opened} venue={venues.find((v) => v.name === opened.venue) ?? null} category={categoryFor(opened, venueCategory)} changedKeys={changedKeys}
+          hidden={triage[opened.id] === TRIAGE.IGNORED} watching={Boolean(watchlist[opened.id])} savedId={opened.savedId}
+          radar={sameEvent(radar, { title: opened.title, venue: opened.venue, dates: opened.showings.map((s) => s.date) })}
+          onKeep={(showing, production) => setKeeping({ showing, production })} onHide={handleIgnore} onWatch={handleWatch} onClose={() => setOpenId(null)}
+          prev={pager?.prev} next={pager?.next} position={pager?.position} count={pager?.count} onGo={(p) => setOpenId(p.id)} paging={!keeping}
+        />
+      )}
+
+      {filterOpen && (
+        <FilterSheet
+          levels={filterLevels} onReset={resetFilters} when={whenFilter} onWhen={setWhenFilter} whenCounts={whenCounts}
+          status={statusFilter} onStatus={setStatusFilter} facetCounts={facetCounts}
+          count={`${visibleProductionsFlat.length} left`} active={Boolean(categoryFilter || narrowedBy.length)} onClear={resetFilters} onClose={() => setFilterOpen(false)}
+        />
+      )}
+
       <KeepSheet
         open={Boolean(keeping)}
         showing={keeping?.showing}
@@ -1058,6 +1055,7 @@ export default function App() {
         demo={client.mode === 'demo'}
         findings={findings}
         findingsUnavailable={Boolean(findingsError)}
+        plansOn={plansOn}
         onSave={handleKeep}
         onClose={() => setKeeping(null)}
       />

@@ -1,7 +1,7 @@
 import { Poster } from './Poster.jsx'
-import { TRIAGE, domIdFor, primaryChangeKind, domIdForDay } from './programme.js'
+import { TRIAGE, domIdFor, primaryChangeKind } from './programme.js'
 import { CHANGE_LABEL } from './changes.js'
-import { formatDay, formatRun, formatSeatsLeft, formatSeatsOf, seatsAreScarce } from './format.js'
+import { formatRun, formatSeatsLeft, formatSeatsOf, seatsAreScarce } from './format.js'
 
 /** One production as a cover, not a row.
  *
@@ -9,9 +9,9 @@ import { formatDay, formatRun, formatSeatsLeft, formatSeatsOf, seatsAreScarce } 
  *  built to be recognised — a theatre lobby's actual look, per marquee.css's own
  *  header ("a theatre lobby at dusk"), and the poster this app already fetches
  *  for every reader that has one (§9.12) spent on a 56×80 thumbnail. Same data,
- *  same Keep/Ignore actions as the list — a second layout over the same
+ *  and a tap opens the same page a row does — a second layout over the same
  *  productions, not a second feature. */
-function PosterTile({ production, triage, changedKeys = new Map(), onKeep, onIgnore }) {
+function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgnore }) {
   const ignored = triage[production.id] === TRIAGE.IGNORED
   const soldOut = production.allSoldOut
   const changeKind = primaryChangeKind(production, changedKeys)
@@ -42,21 +42,17 @@ function PosterTile({ production, triage, changedKeys = new Map(), onKeep, onIgn
       <button
         type="button"
         className="poster-tile__ignore"
-        aria-label={ignored ? `Un-ignore ${production.title}` : `Ignore ${production.title}`}
+        aria-label={ignored ? `Bring back ${production.title}` : `Hide ${production.title}`}
         onClick={() => onIgnore(production)}
       >
         ×
       </button>
 
-      {/* Same rule as the list card: a fully sold-out run has nothing left to
-          keep, so the tile stops being a Keep button. It stays a tile — the
-          poster, the sold-out band and the title all still read. */}
       <button
         type="button"
         className="poster-tile__frame"
-        disabled={soldOut}
-        onClick={() => onKeep(production.showings[0], production)}
-        title={soldOut ? `${production.title} — sold out` : `Keep ${production.title}`}
+        onClick={() => onOpen?.(production)}
+        aria-label={production.title}
       >
         <Poster src={production.image} className="poster-tile__poster" />
         {/* A box-office sold-out treatment — a diagonal band across the
@@ -98,34 +94,14 @@ function PosterTile({ production, triage, changedKeys = new Map(), onKeep, onIgn
   )
 }
 
-/** The same `days` (`byDate`'s output) the list view renders, as a wall of
- *  covers grouped under a date heading instead of a column of rows.
- *
- *  `flat` (Programme.jsx passes it once a specific venue is selected) drops
- *  the date heading and section id — `days` is then already the single
- *  flattened group Programme.jsx built, kept in the same `[{date,
- *  productions}]` shape purely so this component doesn't need a second prop
- *  shape to handle. */
-export default function PosterGrid({ days, triage, changedKeys = new Map(), onKeep, onIgnore, flat = false }) {
+/** One day's productions as a wall of covers. The day's heading is Programme.jsx's, the same over
+ *  every way of showing it. */
+export default function PosterGrid({ productions, triage, changedKeys = new Map(), onOpen, onIgnore }) {
   return (
-    <>
-      {days.map((day) => (
-        <section key={day.date ?? 'flat'} id={flat ? undefined : domIdForDay(day.date)} className="day">
-          {!flat && <h2 className="ct-day">{formatDay(day.date)}</h2>}
-          <ul className="poster-grid">
-            {day.productions.map((production) => (
-              <PosterTile
-                key={production.id}
-                production={production}
-                triage={triage}
-                changedKeys={changedKeys}
-                onKeep={onKeep}
-                onIgnore={onIgnore}
-              />
-            ))}
-          </ul>
-        </section>
+    <ul className="poster-grid">
+      {productions.map((production) => (
+        <PosterTile key={production.id} production={production} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} />
       ))}
-    </>
+    </ul>
   )
 }

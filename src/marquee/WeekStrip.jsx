@@ -1,5 +1,4 @@
 import { WeekStrip as Strip } from '../city/WeekStrip.jsx'
-import { domIdForDay } from './programme.js'
 
 /** Below 70% of the week's median reads quiet; above 130% reads busy. Wide
  *  enough that an ordinary Tuesday-to-Thursday wobble stays one level. */
@@ -62,30 +61,29 @@ const LEVEL_LABEL = {
   3: 'one of the week’s busiest',
 }
 
-/** Seven cells, today first — the app's own equivalent of Loom's heatmap
- *  ("how loaded is this week"): "am I free Thursday, and is anything on?"
- *  Density shading over the same productions the day list below shows (the
- *  current filters and search apply here too), so the strip and the list
- *  never disagree about what's on which night — and so the shading re-scales
- *  when a filter narrows the week. Tapping a day with something on scrolls to
- *  it; an empty day is shown, not hidden — a genuinely quiet Tuesday is a real
- *  answer — but isn't interactive, since there is nowhere to jump to. */
-export default function WeekStrip({ density }) {
+/** The days ahead, a week at a time, over the same productions the list shows (filters and search apply
+ *  here too, so the two never disagree). Each week is measured against itself: "one of the busiest" is a
+ *  claim about that week. `active` is the day you have scrolled to, and a tap goes to one. */
+export default function WeekStrip({ density, active, plans, onPick }) {
   if (!density || density.length === 0) return null
-
-  const levels = dotLevels(density)
-
+  const levels = []
+  for (let i = 0; i < density.length; i += 7) levels.push(...dotLevels(density.slice(i, i + 7)))
   return (
     <Strip
       mark="bulb"
-      label="This week, at a glance"
-      days={density.map(({ date, count }, i) => ({
-        date,
-        count,
-        marks: Array(levels[i]).fill(''),
-        title: count === 0 ? 'Nothing on' : `${count} production${count === 1 ? '' : 's'} · ${LEVEL_LABEL[levels[i]]}`,
-      }))}
-      onPick={(date) => document.getElementById(domIdForDay(date))?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      label="Day by day"
+      active={active}
+      onPick={onPick}
+      days={density.map(({ date, count }, i) => {
+        const planned = plans?.get(date)?.length ?? 0
+        return {
+          date,
+          count,
+          plan: planned > 0,
+          marks: Array(levels[i]).fill(''),
+          title: [count === 0 ? 'Nothing on' : `${count} production${count === 1 ? '' : 's'} · ${LEVEL_LABEL[levels[i]]}`, planned ? `${planned} planned` : null].filter(Boolean).join(', '),
+        }
+      })}
     />
   )
 }

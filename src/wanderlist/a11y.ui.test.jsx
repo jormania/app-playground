@@ -105,7 +105,7 @@ describe('agenda cards', () => {
 describe('list rows', () => {
   test('a row holds no nested controls and opens from its name with Enter', async () => {
     render(<App />)
-    const name = await screen.findByText(/Cărturești Carusel/, { selector: '.row-name' })
+    const name = await screen.findByText(/Cărturești Carusel/, { selector: '.ct-open *' })
     const row = name.closest('.entry-row')
     expect(row.getAttribute('role')).toBeNull()
     for (const el of row.querySelectorAll('button, a')) {
@@ -118,10 +118,10 @@ describe('list rows', () => {
 })
 
 describe('menus', () => {
-  test('Filter: opens onto the active option, arrows move, Escape closes and returns focus', async () => {
+  test('Show as: opens onto the active option, arrows move, Escape closes and returns focus', async () => {
     render(<App />)
-    await screen.findByText(/Cărturești Carusel/, { selector: '.row-name' })
-    const trigger = screen.getByRole('button', { name: /^Filter/ })
+    await screen.findByText(/Cărturești Carusel/, { selector: '.ct-open *' })
+    const trigger = screen.getByRole('button', { name: /^Show as/ })
     await userEvent.click(trigger)
     const active = document.activeElement
     expect(active.getAttribute('role')).toBe('menuitemradio')
@@ -133,26 +133,30 @@ describe('menus', () => {
     await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('false'))
     expect(document.activeElement).toBe(trigger)
   })
+})
 
-  test('choosing a sort option closes the menu, applies it and returns focus', async () => {
+describe('the filter sheet', () => {
+  test('the order is chosen there, and Escape gives focus back to the funnel', async () => {
     render(<App />)
-    await screen.findByText(/Cărturești Carusel/, { selector: '.row-name' })
-    const trigger = screen.getByRole('button', { name: 'Sort order' })
+    await screen.findByText(/Cărturești Carusel/, { selector: '.ct-open *' })
+    const trigger = screen.getByRole('button', { name: 'Filter' })
     await userEvent.click(trigger)
-    const options = screen.getAllByRole('menuitemradio')
-    const other = options.find(o => o.getAttribute('aria-checked') === 'false')
+    const order = within(screen.getByRole('group', { name: 'Order' }))
+    const other = order.getAllByRole('button').find((o) => o.getAttribute('aria-pressed') === 'false')
     await userEvent.click(other)
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+    // In any other order there are no days to head.
+    expect(document.querySelectorAll('.list .day')).toHaveLength(1)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(trigger)
-    await userEvent.click(trigger)
-    expect(screen.getAllByRole('menuitemradio').find(o => o.textContent === other.textContent).getAttribute('aria-checked')).toBe('true')
   })
 })
 
 describe('modal', () => {
   test('Settings: Escape closes it and focus goes back to the ⋯ button', async () => {
     render(<App />)
-    await screen.findByText(/Cărturești Carusel/, { selector: '.row-name' })
+    await screen.findByText(/Cărturești Carusel/, { selector: '.ct-open *' })
     const more = screen.getByRole('button', { name: 'More' })
     await userEvent.click(more)
     await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
@@ -164,7 +168,7 @@ describe('modal', () => {
 
   test('a click on the scrim closes it; a click inside does not', async () => {
     render(<App />)
-    await screen.findByText(/Cărturești Carusel/, { selector: '.row-name' })
+    await screen.findByText(/Cărturești Carusel/, { selector: '.ct-open *' })
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
     const dialog = await screen.findByRole('dialog', { name: /Settings/ })

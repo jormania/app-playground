@@ -2,11 +2,14 @@
 // screen renders. Pure — App.jsx passes state in and renders what comes back.
 
 import { fold } from './dedupe.js'
-import { lensesFor, isRunningNow, isPast, hasStarted, dayKey, spanOf, startOfDay } from './dates.js'
+import { addDays, formatTime, lensesFor, isRunningNow, isPast, hasStarted, dayKey, spanOf, startOfDay } from './dates.js'
 import { signalsFor, sortForStream } from './signals.js'
 import { isIdea, isNonEvent } from './model.js'
 
-export const VIEWS = ['tonight', 'tomorrow', 'weekend', 'week', 'later', 'running', 'new']
+export const VIEWS = ['ahead', 'running', 'new']
+/** The lenses by day that `ahead` took the place of (2026-12-22): one list of days with the week over
+ *  it says all five. An app that still remembers one opens on `ahead`. */
+export const readView = (view) => (VIEWS.includes(view) ? view : 'ahead')
 
 /** Lens labels are translated (`view.<id>` in i18n.js). Kept short in both
  *  languages: seven of them share one horizontally-scrolling bar, and a long
@@ -16,7 +19,7 @@ export function viewLabel(view, t) {
 }
 
 export function emptyFilters() {
-  return { query: '', categories: [], areas: [], signals: [], maxCost: null }
+  return { query: '', categories: [], when: [], areas: [], signals: [], maxCost: null }
 }
 
 /**
@@ -51,7 +54,7 @@ export function passesIntake(event, intake = DEFAULT_INTAKE) {
 }
 
 export function hasActiveFilters(filters) {
-  return Boolean(filters.categories.length || filters.areas.length || filters.signals.length || filters.maxCost !== null)
+  return Boolean(filters.categories.length || filters.areas.length || filters.when?.length || filters.signals.length || filters.maxCost !== null)
 }
 
 /** Everything a query can match. Source names are in here deliberately — "what did
@@ -83,6 +86,7 @@ export function matchesFilters(event, filters) {
   if (!matchesQuery(event, filters.query)) return false
   if (filters.categories.length && !filters.categories.includes(event.category)) return false
   if (filters.areas.length && !filters.areas.includes(event.area)) return false
+  if (filters.when?.length && !filters.when.every((w) => fitsWhen(event, w))) return false
   if (filters.signals.length) {
     const sigs = new Set(signalsFor(event))
     if (!filters.signals.every((s) => sigs.has(s))) return false
@@ -108,6 +112,7 @@ export function isNewToYou(event, seenIds, firstSeen, now = new Date()) {
 }
 
 export function inView(event, view, now, ctx = {}) {
+  if (view === 'ahead') return !isPast(event, now)
   if (view === 'running') return isRunningNow(event, now)
   if (view === 'new') return isNewToYou(event, ctx.seenIds ?? new Set(), ctx.firstSeen, now)
   return lensesFor(event, now).has(view)
@@ -165,19 +170,52 @@ export function buildStream(events, { view, filters, now = new Date(), intake = 
   }
 }
 
-/** Facets for the filter sheet, counted over what's actually in the pool — an
- *  option that would return nothing is never offered. */
-export function facets(events, now = new Date(), intake = DEFAULT_INTAKE) {
-  const count = (values) => {
-    const map = new Map()
-    for (const v of values) if (v) map.set(v, (map.get(v) ?? 0) + 1)
-    return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ro'))
+/** Evening: a published start from 17:00. Weekend: open on a Saturday or a Sunday, a run included. */
+export const WHEN = ['evening', 'weekend']
+export function fitsWhen(event, when) {
+  if (when === 'evening') return Boolean(event.hasTime && event.start) && formatTime(event.start) >= '17:00'
+  const span = spanOf(event)
+  if (!span) return false
+  if (span.openEnded) return true
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(span.from, i)
+    if (d > span.to) return false
+    if (d.getDay() === 0 || d.getDay() === 6) return true
   }
-  const live = events.filter((e) => passesIntake(e, intake) && !isPast(e, now))
+  return true
+}
+
+/** The price answers worth offering: free, and each ceiling. */
+export const PRICES = [0, 50, 100]
+
+/**
+ * What the filter sheet offers. Each number is what choosing it would leave with everything else as
+ * it is now, in the part of the list you are in, so it never promises something that turns out empty.
+ *
+ * An answer that would change nothing is not a question: a group where every answer holds the whole
+ * list ("art 5" of five exhibitions) is left out, and so is one with a single answer that does. What
+ * is already chosen always stays, or there would be no way to take it off.
+ */
+export function facets(events, now = new Date(), intake = DEFAULT_INTAKE, filters = emptyFilters(), inScope = () => true) {
+  const live = events.filter((e) => passesIntake(e, intake) && !isPast(e, now) && inScope(e))
+  const group = (key, valuesOf, { none = [], order } = {}) => {
+    const scope = live.filter((e) => matchesFilters(e, { ...filters, [key]: none }))
+    const chosen = key === 'maxCost' ? (filters.maxCost === null ? [] : [filters.maxCost]) : filters[key] ?? []
+    const map = new Map(chosen.map((v) => [v, 0]))
+    for (const e of scope) for (const v of valuesOf(e)) if (v !== null && v !== undefined) map.set(v, (map.get(v) ?? 0) + 1)
+    const list = [...map.entries()].sort(order ?? ((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'ro')))
+    return chosen.length || list.some(([, n]) => n < scope.length) ? list : []
+  }
+  const priced = (e) => PRICES.filter((max) => matchesFilters(e, { ...emptyFilters(), maxCost: max }))
+  const byOrder = (all) => (a, b) => all.indexOf(a[0]) - all.indexOf(b[0])
   return {
-    categories: count(live.map((e) => e.category)),
-    areas: count(live.map((e) => e.area)),
-    signals: count(live.flatMap((e) => signalsFor(e))),
+    categories: group('categories', (e) => [e.category]),
+    when: group('when', (e) => WHEN.filter((w) => fitsWhen(e, w)), { order: byOrder(WHEN) }),
+    areas: group('areas', (e) => [e.area]),
+    // Free is a price, and is asked there.
+    signals: group('signals', (e) => signalsFor(e).filter((s) => s !== 'free')),
+    // A higher ceiling that lets nothing more in is the same answer twice.
+    prices: group('maxCost', priced, { none: null, order: byOrder(PRICES) }).filter(([v, n], i, all) => v === filters.maxCost || i === 0 || n > all[i - 1][1]),
   }
 }
 

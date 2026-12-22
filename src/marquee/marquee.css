@@ -9,48 +9,28 @@ button { color: inherit; font: inherit; }
 
 .app {
   max-width: 640px; margin: 0 auto;
-  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(4rem + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding-top: env(safe-area-inset-top); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
 }
 
-/* ── Masthead ──────────────────────────────────────────────────────────── */
-.scan-icon--spinning { animation: scan-spin 900ms linear infinite; }
-@keyframes scan-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .scan-icon--spinning { animation: none; } }
-/* The date of the last check is worth a second line beside the button. */
-.ct-status { white-space: normal; }
-/* "Check" alone on a phone, so the row never wraps; the full name stays the accessible one. */
-.scan-short { display: none; }
-@media (max-width: 480px) { .scan-long { display: none; } .scan-short { display: inline; } }
-.bar__view { margin-left: auto; margin-right: -9px; }
-.search__clear { position: relative; display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; }
-.search__clear::after { content: ''; position: absolute; inset: -14px; }
-
 /* ── Page ──────────────────────────────────────────────────────────────── */
-.main { display: flex; flex-direction: column; gap: 20px; padding-top: 16px; }
+.narrow { display: grid; gap: 10px; }
+.main { display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
+.main > .ct-notices:empty { display: none; }
 .empty, .listcount, .footnote { margin: 0; color: var(--color-muted); font-size: 0.875rem; line-height: 1.55; }
 .footnote { color: var(--color-faint); font-size: 0.8125rem; }
 .warn { margin: 0; color: var(--color-warning); font-size: 0.875rem; line-height: 1.5; }
 .warn--stop { color: var(--color-danger); }
 
-/* ── The filters: type → venue → hall, then a state across them (§9.60) ───
-   Every level is one line that scrolls sideways and never wraps, under a label in a gutter of its
-   own, so a row scrolled halfway along still says what it is. One pill for all of them: the label
-   says which level it is, not a different shape. */
-.filters { margin: 6px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
-.cascade__path { display: flex; align-items: center; margin: 2px 0 6px; font-size: 0.8125rem; color: var(--color-muted); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* ── The filters, in the funnel's sheet: kind → where → hall (§9.60) ─────
+   Every level at once, each under its own name, wrapping: in a sheet there is the room a page hasn't. */
+.cascade { display: flex; flex-direction: column; gap: 12px; }
+.cascade__path { display: flex; align-items: center; margin: 0; font-size: 0.8125rem; color: var(--color-muted); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
 .cascade__path::-webkit-scrollbar { display: none; }
 .cascade__crumb { flex: none; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--color-accent); cursor: pointer; }
 .cascade__crumb--here { display: inline-flex; align-items: center; color: var(--color-ink); cursor: default; }
 .cascade__sep { padding: 0 5px; color: var(--color-faint); }
-.cascade__row, .facets { display: grid; grid-template-columns: 3.1rem minmax(0, 1fr); align-items: center; }
-.cascade__label, .facets__label { font-size: 0.8125rem; color: var(--color-faint); }
-.cascade__track, .facets__track {
-  display: flex; align-items: center; gap: 6px; margin-right: -16px; padding: 4px 28px 4px 2px;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-}
-.cascade__track::-webkit-scrollbar, .facets__track::-webkit-scrollbar { display: none; }
+.cascade__label { display: block; margin-bottom: 6px; font-size: 0.8125rem; color: var(--color-faint); }
+.cascade__track { display: flex; flex-wrap: wrap; gap: 8px 6px; padding: 1px; }
 
 /* A level appears and goes as a whole: 0fr → 1fr animates to a height nobody measured. `useReveal`
    (FilterCascade.jsx) puts the class on a frame after mount, so there is something to animate from. */
@@ -72,9 +52,8 @@ button { color: inherit; font: inherit; }
 .change--sold-out .change__kind, .change--cancelled .change__kind { color: var(--color-muted); }
 
 /* Venues that could not be read: said once, with the reason, never mixed with the programme. */
-.trouble { display: grid; gap: 10px; }
 .trouble__row--parser-broken, .trouble__row--unreachable { border-color: var(--color-danger); }
-.trouble__when { color: var(--color-muted); }
+.trouble__when { color: var(--color-faint); }
 
 /* Watched, with nothing listed: the night you missed is over and no scan holds the show. */
 .awaited__head { display: flex; align-items: baseline; gap: 8px; }
@@ -86,39 +65,24 @@ button { color: inherit; font: inherit; }
 .awaited__where { font-size: 0.8125rem; color: var(--color-muted); }
 
 /* ── Programme ─────────────────────────────────────────────────────────── */
-.day { margin-top: 8px; scroll-margin-top: 64px; }
-.prod { position: relative; overflow: hidden; scroll-margin-top: 64px; }
-.prod + .prod { border-top: 1px solid var(--color-border); }
-.prod--ignored .prod__body > * { opacity: 0.6; }
+.prod--ignored .ct-card__body > * { opacity: 0.6; }
 
 /* Landed on from "What changed": a ring says "here", then goes. */
 .prod--flash { animation: prod-flash 1.6s ease-out; }
 @keyframes prod-flash { 0%, 35% { box-shadow: inset 0 0 0 2px var(--color-accent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 
-/* The swipe's two hints, under the body and seen only through the gap it opens (useSwipeAction). */
-.prod__behindKeep { color: var(--city-wanderlist); }
-.prod__behindIgnore { color: var(--color-danger); }
-.prod__behind--right { background: color-mix(in srgb, var(--city-wanderlist) 12%, transparent); }
-.prod__behind--left { background: color-mix(in srgb, var(--color-danger) 12%, transparent); }
-.prod__behind--right .prod__behindKeep, .prod__behind--left .prod__behindIgnore { opacity: 1; }
-
-.prod__body {
-  position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; padding: 14px 0 16px;
-  background: var(--color-bg); user-select: none; transition: transform 0.02s linear;
-}
-/* Every card has the slot, poster or not, so titles start from one edge. */
-.prod__poster { width: 76px; height: 110px; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; background: var(--color-surface-2); }
+/* Every card has the slot, poster or not, so titles start from one edge; the words sit centred beside it. */
+.prod__poster { flex: none; align-self: flex-start; width: 58px; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; background: var(--color-surface-2); }
 .prod__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .prod__poster--placeholder { color: var(--color-border-2); }
-.prod__poster--placeholder svg { width: 28px; height: 28px; }
-.prod__title a { color: inherit; text-decoration: none; }
-.prod__title a:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-/* Settings → Compact list: more of the programme on the screen at once. */
-.main--compact .prod__body { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; padding: 9px 0 10px; }
-.main--compact .prod__poster { width: 44px; height: 62px; }
-.main--compact .prod__title { font-size: 1.0625rem; margin: 0; }
-.main--compact .prod__chips, .main--compact .prod__dates { margin-top: 4px; }
+.prod__poster--placeholder svg { width: 24px; height: 24px; }
+/* Runs that began earlier and are on that day too. */
+.also { border-top: 1px solid var(--color-border); }
+.also > summary { padding: 10px 0; font-size: 0.8125rem; color: var(--color-muted); cursor: pointer; }
+.also > summary:focus-visible { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
+.day > .ct-dayhead:last-of-type + .also { border-top: 0; }
+/* One venue's list has no day headings, so the line between two rows crosses from day to day. */
+.day--flat + .day--flat { border-top: 1px solid var(--color-border); }
 
 /* Small facts, in words. A bulb in front when it is about getting in. */
 .chip { display: inline-flex; align-items: center; gap: 6px; }
@@ -132,6 +96,15 @@ button { color: inherit; font: inherit; }
 .chip--changed-sold-out { color: var(--color-muted); }
 
 /* The nights of a run, each a bulb: lit while there are tickets, unlit when there are none. */
+.hall { color: var(--color-faint); }
+.nights { display: flex; gap: 0 10px; overflow: hidden; font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.night { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.night > i { flex: none; box-sizing: border-box; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
+.night--open > i { border: 0; background: var(--bulb); }
+.night--out { color: var(--color-faint); text-decoration: line-through; }
+.night--kept { color: var(--city-wanderlist); }
+.bulb { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 6px; vertical-align: 0.5px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
+.bulb--lit { border: 0; background: var(--bulb); }
 .prod__dates { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; padding: 0; }
 .date { gap: 7px; min-height: 32px; padding: 0 11px 0 9px; font-variant-numeric: tabular-nums; }
 .date > i { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
@@ -143,10 +116,13 @@ button { color: inherit; font: inherit; }
 [class*="date--changed-"] { border-color: var(--color-accent); color: var(--color-ink); }
 .date--changed-returned { border-width: 1.5px; font-weight: 600; }
 
-.prod__actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
-.action-keep { border-color: var(--color-accent); color: var(--color-accent); font-weight: 500; }
-.action-ignore { border-color: transparent; }
-.action-ignore:hover { border-color: var(--color-danger); color: var(--color-danger); }
+/* ── A show's own page (EventPage.jsx) ─────────────────────────────────── */
+.event__poster { flex: none; width: 116px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--color-surface-2); }
+.event__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.event__poster--placeholder { display: none; }
+.event__about { overflow-wrap: anywhere; }
+.event__about p { margin: 0; white-space: pre-line; }
+.event__about p + p { margin-top: 0.85em; }
 
 /* ── Posters ───────────────────────────────────────────────────────────── */
 /* Three across on a phone, four with room: covers to recognise, not a list to read. */
@@ -155,7 +131,6 @@ button { color: inherit; font: inherit; }
 .poster-tile { position: relative; min-width: 0; }
 .poster-tile--ignored { opacity: 0.6; }
 .poster-tile__frame { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: none; cursor: pointer; position: relative; }
-.poster-tile__frame:disabled { cursor: not-allowed; }
 .poster-tile__frame:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .poster-tile__poster { width: 100%; aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; background: var(--color-surface-2); }
 .poster-tile__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -231,16 +206,10 @@ button { color: inherit; font: inherit; }
 /* The gutter keeps text clear of the dialog's scrollbar. */
 .vform, .settings { padding-right: 0.6rem; }
 .vform { display: flex; flex-direction: column; gap: 16px; }
-.vform__row { display: flex; gap: 12px; }
-.vform__row > * { flex: 1 1 8rem; min-width: 0; }
-@media (max-width: 30rem) { .vform__row { flex-direction: column; gap: 16px; } .vform__row > * { flex: none; } }
 .vform__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .vform__test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: -6px; }
 .vform__testhint { font-size: 0.8125rem; color: var(--color-muted); }
-.sheet__context { margin: 0; font-size: 0.875rem; color: var(--color-accent); }
 .reader { margin: -8px 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--color-muted); }
 .reader--warn { color: var(--color-warning); }
 .settings { display: flex; flex-direction: column; gap: 32px; }
 .settings section { display: flex; flex-direction: column; gap: 8px; }
-.settings__label { margin: 0; font-size: 0.875rem; font-weight: 500; }
-.settings__hint { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--color-muted); }

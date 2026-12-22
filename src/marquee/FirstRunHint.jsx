@@ -19,9 +19,9 @@ export default function FirstRunHint({ swipe = true }) {
     <section className="ct-hint" aria-labelledby="marquee-hint-title">
       <p id="marquee-hint-title" className="ct-hint__title">How it works</p>
       <ul>
-        <li><strong>Check venues</strong> reads every active venue’s own page and lists what’s on, by day.</li>
-        <li>The rows under the tabs narrow it: type, then venue, then hall. <strong>Show</strong> picks a state, such as on sale or kept.</li>
-        {swipe && <li>Swipe a production right to keep a night in Wanderlist, left to ignore it.</li>}
+        <li><strong>Check</strong> reads every active venue’s own page and lists what’s on, by day.</li>
+        <li>The row of days stays at the top and shows where you are; tap a day to go to it. The funnel narrows by venue, hall, evening or what is on sale.</li>
+        {swipe && <li>Tap a show for its page. Swipe it right (or tap +) to keep a night in Wanderlist, left to hide it.</li>}
         <li><strong>Venues</strong> is where you add, pause or test the places Marquee reads.</li>
       </ul>
       <div className="ct-hint__acts">

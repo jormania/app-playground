@@ -71,8 +71,9 @@ describe('intake rules', () => {
     const pool = [
       ev({ name: 'a', category: 'concert', start: '2026-08-20' }),
       ev({ name: 'b', category: 'venue', start: '2026-08-20' }),
+      ev({ name: 'c', category: 'play', start: '2026-08-20' }),
     ]
-    expect(facets(pool, WED).categories).toEqual([['concert', 1]])
+    expect(facets(pool, WED).categories).toEqual([['concert', 1], ['play', 1]])
   })
 })
 

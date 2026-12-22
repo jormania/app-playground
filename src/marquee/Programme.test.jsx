@@ -90,7 +90,7 @@ describe('Programme — the poster slot renders for every card, cover or not', (
   })
 })
 
-describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)', () => {
+describe('Programme — swipe to keep or hide', () => {
   function drag(el, path) {
     fireEvent.pointerDown(el, { pointerId: 1, clientX: path[0].x, clientY: path[0].y, pointerType: 'touch', button: 0 })
     for (const { x, y } of path.slice(1)) fireEvent.pointerMove(el, { pointerId: 1, clientX: x, clientY: y })
@@ -102,7 +102,7 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
     const { container } = render(
       <Programme {...baseProps} onIgnore={onIgnore} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />,
     )
-    const body = container.querySelector('.prod__body')
+    const body = container.querySelector('.ct-card__body')
     drag(body, [{ x: 200, y: 0 }, { x: 100, y: 0 }])
     fireEvent.pointerUp(body, { pointerId: 1, clientX: 100, clientY: 0 })
     expect(onIgnore).toHaveBeenCalledTimes(1)
@@ -117,14 +117,14 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
     const { container } = render(
       <Programme {...baseProps} onKeep={onKeep} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />,
     )
-    const body = container.querySelector('.prod__body')
+    const body = container.querySelector('.ct-card__body')
     drag(body, [{ x: 100, y: 0 }, { x: 200, y: 0 }])
     fireEvent.pointerUp(body, { pointerId: 1, clientX: 200, clientY: 0 })
     expect(onKeep).toHaveBeenCalledTimes(1)
     expect(onKeep.mock.calls[0][0].date).toBe('2026-09-23')
   })
 
-  it('a swipe starting on a real control (the title link, a date button) fires neither', () => {
+  it('a swipe starting on the round button fires neither', () => {
     const onIgnore = vi.fn()
     const onKeep = vi.fn()
     const days = byDate(toProductions([
@@ -134,11 +134,11 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
     render(
       <Programme {...baseProps} onIgnore={onIgnore} onKeep={onKeep} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />,
     )
-    const dateButton = screen.getAllByRole('button', { name: /Sep/ })[0]
-    drag(dateButton, [{ x: 200, y: 0 }, { x: 100, y: 0 }])
-    fireEvent.pointerUp(dateButton, { pointerId: 1, clientX: 100, clientY: 0 })
-    drag(dateButton, [{ x: 100, y: 0 }, { x: 200, y: 0 }])
-    fireEvent.pointerUp(dateButton, { pointerId: 1, clientX: 200, clientY: 0 })
+    const yes = screen.getByRole('button', { name: 'Keep Tomcat' })
+    drag(yes, [{ x: 200, y: 0 }, { x: 100, y: 0 }])
+    fireEvent.pointerUp(yes, { pointerId: 1, clientX: 100, clientY: 0 })
+    drag(yes, [{ x: 100, y: 0 }, { x: 200, y: 0 }])
+    fireEvent.pointerUp(yes, { pointerId: 1, clientX: 200, clientY: 0 })
     expect(onIgnore).not.toHaveBeenCalled()
     expect(onKeep).not.toHaveBeenCalled()
   })
@@ -150,7 +150,7 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
     const { container } = render(
       <Programme {...baseProps} onIgnore={onIgnore} onKeep={onKeep} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />,
     )
-    const body = container.querySelector('.prod__body')
+    const body = container.querySelector('.ct-card__body')
     drag(body, [{ x: 200, y: 0 }, { x: 160, y: 0 }])
     fireEvent.pointerUp(body, { pointerId: 1, clientX: 160, clientY: 0 })
     drag(body, [{ x: 160, y: 0 }, { x: 190, y: 0 }])
@@ -159,7 +159,7 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
     expect(onKeep).not.toHaveBeenCalled()
   })
 
-  it('does nothing in either direction when swipeEnabled is false, buttons still work', () => {
+  it('does nothing in either direction when swipeEnabled is false, the round button still works', () => {
     const onIgnore = vi.fn()
     const onKeep = vi.fn()
     const days = byDate(toProductions([event()]))
@@ -173,21 +173,31 @@ describe('Programme — swipe to Keep/Ignore (promoted from Loom’s ThreadRow)'
         swipeEnabled={false}
       />,
     )
-    const body = container.querySelector('.prod__body')
+    const body = container.querySelector('.ct-card__body')
     drag(body, [{ x: 200, y: 0 }, { x: 100, y: 0 }])
     fireEvent.pointerUp(body, { pointerId: 1, clientX: 100, clientY: 0 })
     expect(onIgnore).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ignore' }))
-    expect(onIgnore).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Tomcat' }))
+    expect(onKeep).toHaveBeenCalledTimes(1)
+  })
+
+  it('a tap opens its page; the end of a swipe does not', () => {
+    const onOpen = vi.fn()
+    const { container } = render(<Programme {...baseProps} onOpen={onOpen} days={byDate(toProductions([event()]))} venues={[]} />)
+    const name = screen.getByRole('button', { name: 'Tomcat' })
+    drag(name, [{ x: 200, y: 0 }, { x: 100, y: 0 }])
+    fireEvent.pointerUp(container.querySelector('.ct-card__body'), { pointerId: 1, clientX: 100, clientY: 0 })
+    fireEvent.click(name)
+    expect(onOpen).not.toHaveBeenCalled()
+    fireEvent.click(name)
+    expect(onOpen).toHaveBeenCalledTimes(1)
   })
 })
 
-describe('Programme — the viewMode prop switches layouts', () => {
-  // The List/Posters SWITCH itself lives in App.jsx's topbar now (three icon
-  // buttons, freeing the vertical space this row used to take) — Programme
-  // only has to render whichever layout `viewMode` says, which is what these
-  // pin down.
+describe('Programme — the view prop switches layouts', () => {
+  // The choice itself is the "Show as" menu in the bar (src/city/Bar.jsx); Programme only has to
+  // render whichever layout `view` says, which is what these pin down.
   it('defaults to the list', () => {
     const days = byDate(toProductions([event()]))
     const { container } = render(
@@ -204,7 +214,7 @@ describe('Programme — the viewMode prop switches layouts', () => {
         {...baseProps}
         days={days}
         venues={[{ name: 'Teatrul Excelsior', category: 'play' }]}
-        viewMode="posters"
+        view="posters"
       />,
     )
     expect(container.querySelector('.poster-grid')).toBeTruthy()
@@ -298,9 +308,6 @@ describe('Programme — the seat count', () => {
     render(<Programme {...baseProps} days={days} venues={venues} />)
     expect(screen.queryByText('229 seats left')).toBeNull()
     expect(screen.getByText('tickets')).toBeTruthy()
-    // Both nights still show their own count on their own button.
-    expect(screen.getByText(/110 left/)).toBeTruthy()
-    expect(screen.getByText(/119 left/)).toBeTruthy()
   })
 
   it('names the tight night when there is one, instead of summing the run', () => {
@@ -316,27 +323,15 @@ describe('Programme — the seat count', () => {
     expect(screen.queryByText('119 seats left')).toBeNull()
   })
 
-  it('colours the tight night on its own button and leaves the roomy one plain', () => {
+  it('names the nights of a run on one line, lit or struck through, and how many more there are', () => {
     const days = byDate(toProductions([
-      event({ key: 'a', date: '2026-09-27', time: '19:00', ticketState: 'open', seatsLeft: 9, seatsTotal: 220 }),
-      event({ key: 'b', date: '2026-10-30', time: '19:00', ticketState: 'open', seatsLeft: 110, seatsTotal: 220 }),
+      event({ key: 'a', date: '2026-09-23', ticketState: 'open' }), event({ key: 'b', date: '2026-09-24', ticketState: 'sold-out' }),
+      event({ key: 'c', date: '2026-09-25' }), event({ key: 'd', date: '2026-10-02', ticketState: 'open' }),
     ]))
     const { container } = render(<Programme {...baseProps} days={days} venues={venues} />)
-    const marks = [...container.querySelectorAll('.date__seats')]
-    expect(marks).toHaveLength(2)
-    expect(marks[0].className).toContain('date__seats--scarce')
-    expect(marks[1].className).not.toContain('date__seats--scarce')
-  })
-
-  it('marks the scarce night itself, not just the run', () => {
-    const days = byDate(toProductions([
-      event({ key: 'a', date: '2026-09-23', time: '17:00', ticketState: 'open', seatsLeft: 2 }),
-      event({ key: 'b', date: '2026-09-23', time: '20:00', ticketState: 'sold-out' }),
-    ]))
-    const { container } = render(<Programme {...baseProps} days={days} venues={venues} />)
-    const dates = [...container.querySelectorAll('.date')]
-    expect(dates[0].textContent).toContain('2 left')
-    expect(dates[1].textContent).not.toContain('left')
+    const nights = [...container.querySelectorAll('.prod')[0].querySelectorAll('.night')]
+    expect(nights.map((n) => n.className)).toEqual(['night night--open', 'night night--out', 'night', 'night'])
+    expect(nights.at(-1).textContent).toBe('+1')
   })
 
   it('says nothing at all about seats on a sold-out card', () => {
@@ -356,7 +351,7 @@ describe('Programme — watching a sold-out production', () => {
   it('offers Watch where a sold-out card used to offer a disabled Keep', () => {
     const onWatch = vi.fn()
     render(<Programme {...baseProps} days={soldOut()} venues={venues} onWatch={onWatch} />)
-    const watch = screen.getByRole('button', { name: 'Watch' })
+    const watch = screen.getByRole('button', { name: 'Watch Tomcat' })
     fireEvent.click(watch)
     expect(onWatch).toHaveBeenCalledTimes(1)
     expect(onWatch.mock.calls[0][0].title).toBe('Tomcat')
@@ -390,30 +385,8 @@ describe('Programme — watching a sold-out production', () => {
   })
 })
 
-// §9.64 — the audit's card-level findings.
-describe('Programme — a watch you can always call off', () => {
+describe('Programme — an empty list', () => {
   const venues = [{ name: 'Teatrul Excelsior', category: 'play' }]
-
-  it('offers a way off the watchlist once the show is back on sale', () => {
-    // The watch outlives the sell-out that started it, so a returned show
-    // renders the Keep branch — and rendered no way to stop watching, while
-    // being too listed to appear in "nothing listed yet". The mark was stuck.
-    const onWatch = vi.fn()
-    const days = byDate(toProductions([event({ ticketState: 'open' })]))
-    render(
-      <Programme {...baseProps} days={days} venues={venues} onWatch={onWatch}
-        watchlist={{ 'teatrul excelsior::tomcat': { title: 'Tomcat', venue: 'Teatrul Excelsior' } }} />,
-    )
-    expect(screen.getByRole('button', { name: 'Keep' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Watching/ }))
-    expect(onWatch).toHaveBeenCalledTimes(1)
-  })
-
-  it('leaves an unwatched card exactly as it was — two buttons, not three', () => {
-    const days = byDate(toProductions([event({ ticketState: 'open' })]))
-    render(<Programme {...baseProps} days={days} venues={venues} />)
-    expect(screen.queryByRole('button', { name: /Watching/ })).toBeNull()
-  })
 
   it('says which filter emptied the list, rather than blaming the scan', () => {
     // "Nothing upcoming at any of your venues" is false with a facet on —
@@ -426,47 +399,6 @@ describe('Programme — a watch you can always call off', () => {
     expect(screen.getByText(/Nothing you’re watching is on right now/)).toBeTruthy()
   })
 })
-
-// §9.82 — the venue's programme page called a night sold out while its own
-// ticketing still answered with seats. Neither could be shown to be wrong, so
-// the card shows both halves instead of picking one.
-describe('Programme — a contested showing', () => {
-  const venues = [{ name: 'Teatrul Excelsior', category: 'play' }];
-  const contested = () => byDate(toProductions([
-    event({ key: 'a', time: '17:00', ticketState: 'open', seatsLeft: 2, listingSoldOut: true }),
-    event({ key: 'b', time: '20:00', ticketState: 'open', seatsLeft: 2, listingSoldOut: false }),
-  ]));
-
-  it('prints the seat count AND the venue’s denial on the contested night', () => {
-    render(<Programme {...baseProps} days={contested()} venues={venues} />);
-    // The count is what makes it worth a try...
-    expect(screen.getAllByText(/2 left/).length).toBeGreaterThan(0);
-    // ...and the mark is why it might not work.
-    expect(screen.getByText(/venue says sold out/)).toBeTruthy();
-  });
-
-  it('marks only the contested night, never the one nobody disagreed about', () => {
-    const { container } = render(<Programme {...baseProps} days={contested()} venues={venues} />);
-    expect(container.querySelectorAll('.date__contested')).toHaveLength(1);
-  });
-
-  it('leaves the showing keepable — the whole point is that it might be buyable', () => {
-    // A sold-out date is disabled so it can't be kept. A contested one must
-    // not be: the seats are the reason to look at it at all.
-    const { container } = render(<Programme {...baseProps} days={contested()} venues={venues} />);
-    const dates = [...container.querySelectorAll('.date')];
-    expect(dates.every((d) => !d.disabled)).toBe(true);
-  });
-
-  it('says nothing at all when no reader found a disagreement', () => {
-    const days = byDate(toProductions([
-      event({ key: 'a', time: '17:00', ticketState: 'open', seatsLeft: 2 }),
-      event({ key: 'b', time: '20:00', ticketState: 'open', seatsLeft: 2 }),
-    ]));
-    const { container } = render(<Programme {...baseProps} days={days} venues={venues} />);
-    expect(container.querySelectorAll('.date__contested')).toHaveLength(0);
-  });
-});
 
 describe('Programme — a partial read is warned about, and its shows stay', () => {
   it('lists the venue in amber with the note, and still shows its show', () => {

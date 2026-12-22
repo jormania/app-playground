@@ -409,28 +409,39 @@ venues, Facebook                   ▼
   intended shape. It's a PWA — install it from the Cabinet or straight from the page.
 </p>
 
-<h3>Lenses, not a calendar</h3>
-<p>The row across the top is how you move through time. Each one carries a count.</p>
-
+<h3>Three parts, and the week</h3>
 <div class="tablewrap">
 <table>
-  <thead><tr><th>Lens</th><th>What it shows</th></tr></thead>
+  <thead><tr><th>Part</th><th>What it shows</th></tr></thead>
   <tbody>
-    <tr><td><strong>Azi</strong></td><td>Everything happening today. The default.</td></tr>
-    <tr><td><strong>Mâine</strong></td><td>Tomorrow.</td></tr>
-    <tr><td><strong>Weekend</strong></td><td>Friday–Sunday. During the weekend this means <em>this</em> one, not next.</td></tr>
-    <tr><td><strong>Săptămâna</strong></td><td>The rest of <em>this calendar week</em>, ending Sunday — not a rolling seven days, so next weekend correctly falls under “Mai încolo”.</td></tr>
-    <tr><td><strong>Mai încolo</strong></td><td>Beyond that — things worth planning ahead for.</td></tr>
-    <tr><td><strong>În curs</strong></td><td>Exhibitions and long runs open right now. A date-first view buries these; they appear on their opening day and never again. This is where they live.</td></tr>
-    <tr><td><strong>Noi</strong></td><td>Events that arrived in the last refresh that you haven't opened yet. The answer to <em>"what haven't I heard about?"</em></td></tr>
+    <tr><td><strong>Ce urmează</strong></td><td>Everything with a date ahead of it, day by day. The default.</td></tr>
+    <tr><td><strong>În curs</strong></td><td>Exhibitions and long runs open right now, which a list by date would bury under their opening day.</td></tr>
+    <tr><td><strong>Noi</strong></td><td>What arrived in the last refresh and you haven't opened yet.</td></tr>
   </tbody>
 </table>
 </div>
-
 <p>
-  An event can answer to several lenses at once — a festival running Friday to Sunday is
-  in <em>Azi</em> on Friday <em>and</em> in <em>Weekend</em>. Forcing one bucket is how
-  calendars lose things.
+  Under them is the week, today first, and it stays in sight while you scroll. Each day has a cell of
+  honeycomb per event, up to three; a honey one is a recommendation. The outlined day is the one you
+  have scrolled to, a tap goes to a day, and a sideways swipe looks at the next weeks. A blue ring
+  marks a day you have something planned on in Wanderlist. The icon at the right of the same bar
+  chooses <strong>Carduri</strong> or <strong>Compact</strong>.
+</p>
+
+<h3>Caută: a new check of the city</h3>
+<p>
+  <strong>Caută</strong> starts <code>/recommend in Bucharest</code> in your own Claude account. It
+  uses your Claude plan, never API credits. The run takes some minutes and goes on with the app
+  closed; what it finds appears here by itself. It needs a private link once:
+</p>
+<ol>
+  <li>On <a href="https://claude.ai/code/routines">claude.ai/code/routines</a>, open the scheduled task that runs the command, or make one. Give it the <strong>Notion</strong> connector and the <code>app-playground</code> repository, and leave it switched on: a paused task refuses to start.</li>
+  <li>Edit it, and under <strong>Trigger</strong> press <strong>+</strong>, choose <strong>API</strong>, then <strong>Generate token</strong>.</li>
+  <li>In Radar-B press <strong>Caută</strong> and paste the <strong>Fire URL</strong> and the token, which Claude shows only once. They stay on this device; all the token can do is start that task.</li>
+</ol>
+<p>
+  Until then, <strong>Deschide Claude</strong> in the same panel opens a conversation with the command
+  already written, to send yourself. The name's own line, under <em>Radar-B</em>, only reads Notion again.
 </p>
 
 <h3>Reading a card</h3>
@@ -464,19 +475,13 @@ venues, Facebook                   ▼
   doesn't belong under "Saturday".
 </p>
 
-<h3>The week</h3>
-<p>
-  Under the lenses, the next seven days, today first. Each has a cell of honeycomb per event,
-  up to three; a honey one is a recommendation. Tap a day and the right lens opens on it. The
-  counts follow your filters. The same strip opens Marquee and Wanderlist, with their own marks.
-</p>
-
 <h3>The other two</h3>
 <p>
-  The three names at the very top lead to <strong>Marquee</strong>, which watches your venues, and
+  The three names, at the foot of a phone and at the top of a wide screen, lead to <strong>Marquee</strong>, which watches your venues, and
   <strong>Wanderlist</strong>, where what you save ends up. They share one design and differ in
-  colour: honey here, plum there, map blue for Wanderlist. So <em>în Wanderlist</em> is blue
-  wherever you read it.
+  colour and mark: a honey cell here, a violet ticket for Marquee, a blue ring for Wanderlist. The
+  day you are at and the kind you chose go along with you. Theme, swiping, full screen and compact
+  rows are set once, for all three.
 </p>
 
 <h3>Search and filters</h3>
@@ -488,13 +493,14 @@ venues, Facebook                   ▼
   <code>jazz control</code> means both words, not either.
 </p>
 <p>
-  The filter sheet offers category, neighbourhood and signal chips — counted over what's
-  actually in the pool, so a filter that would return nothing is never offered.
+  The kinds of event are a row on the page. The funnel has the rest: kind, neighbourhood, evenings or
+  weekend, good to know, price. The number on each is what choosing it would leave, given the others,
+  and a question whose every answer changes nothing is left out.
 </p>
 
 <div class="note">
   <p>
-    Search is for what you can name. The lenses are for what you can't — Google is good
+    Search is for what you can name. The list is for what you can't — Google is good
     at questions you already know how to ask; this is meant to be good at showing you
     things you didn't know existed.
   </p>
@@ -513,7 +519,7 @@ venues, Facebook                   ▼
   <li><strong>Why might I care?</strong> — the editorial summary, plus who recommended it</li>
   <li><strong>How do I go?</strong> — <strong>Bilete</strong>, or <strong>Pagina evenimentului</strong> when that link goes somewhere the source list doesn't already offer</li>
   <li><strong>Where did this come from?</strong> — <strong>De unde știm</strong>, every source with its date and link</li>
-  <li><strong>Can I save it?</strong> — <strong>Salvează în Wanderlist</strong>, or, if it's already saved, <strong>Deschide în Wanderlist</strong></li>
+  <li><strong>Can I save it?</strong> — <strong>Păstrează în Wanderlist</strong>, or, if it's already saved, <strong>Deschide în Wanderlist</strong></li>
 </ol>
 
 <h4>Deschide în Wanderlist</h4>
@@ -543,12 +549,10 @@ venues, Facebook                   ▼
   <strong>Anulează</strong> for six seconds.
 </p>
 <p>
-  The masthead's four buttons sit in two groups: <strong>Caută</strong> and
-  <strong>Filtre</strong> (a funnel, with a small count when any filter is on), then
-  <strong>Ghid</strong> and <strong>Setări</strong>. Each says its
-  name in its tooltip, and to a screen reader. The
-  <strong>↻</strong> under the name reloads, and on a first visit a short card explains
-  tap, swipe, the lenses and the refresh.
+  At the top, the same in Marquee and Wanderlist: <strong>Caută</strong>, the magnifier, the funnel
+  (with a count when any filter is on) and <strong>⋯</strong>, which has the look, this guide and
+  Settings. Warnings swipe away, or close with their ✕, until the next refresh of the data. On a
+  first visit a short card explains the rest.
 </p>
 
 <h4>Ascunde (dismissing)</h4>
@@ -644,7 +648,7 @@ venues, Facebook                   ▼
 <p>
   Radar-B handles the first two. Wanderlist handles the things you decide to keep. There
   is <strong>no favourites list, no stars, no bookmarks</strong> in Radar-B — a parallel
-  store would just be a second place to lose things. <em>Salvează în Wanderlist</em>
+  store would just be a second place to lose things. <em>Păstrează în Wanderlist</em>
   writes one row into your <code>Findings</code> database, and from then on the event
   lives there.
 </p>
@@ -772,7 +776,7 @@ venues, Facebook                   ▼
 
 <h3>Romanian or English</h3>
 <p>
-  <strong>Setări → Aspect → Limbă</strong> switches the whole interface between Romanian
+  <strong>Setări → Limbă</strong> switches the whole interface between Romanian
   and English, instantly, and remembers the choice. What it <em>doesn't</em> translate is
   deliberate: <strong>event names, summaries and venues stay in Romanian</strong> — they're
   written by Romanian sources, and translating them in the browser would be inventing text
@@ -783,7 +787,7 @@ venues, Facebook                   ▼
 
 <h3>Connecting your own Notion</h3>
 <ol>
-  <li>Open <strong>Setări</strong> (the sliders icon at the right of the masthead).</li>
+  <li>Open <strong>Setări</strong>, the last line under <strong>⋯</strong>.</li>
   <li>Paste your <strong>Notion integration token</strong>. It stays in this browser only — it's relayed per request through <code>/api/notion</code>, which stores nothing.</li>
   <li>The three links below it can stay empty: the built-in databases are used. Each accepts a pasted Notion URL or a bare id.</li>
   <li><strong>Testează și conectează</strong> checks each one, then keeps them.</li>
@@ -887,17 +891,17 @@ venues, Facebook                   ▼
 
 <h2 id="trouble"><span class="num">11</span>Troubleshooting</h2>
 
-<h4>The stream is empty on every lens</h4>
+<h4>Nothing is coming up</h4>
 <p>
-  Most likely 📡 Radar hasn't been filled yet. Run <code>/recommend in Bucharest</code>.
+  Most likely 📡 Radar hasn't been filled yet. Press <strong>Caută</strong>.
   If you've already run it, check Setări → <em>Testează</em>, and confirm your Notion
   integration is shared with the Radar database.
 </p>
 
-<h4>"Liniște" on one lens but not others</h4>
+<h4>The days ahead are thin</h4>
 <p>
-  Normal. There genuinely may be nothing tonight. Try <strong>Weekend</strong> or
-  <strong>În desfășurare</strong> — the sources publish Thursday and Friday, so early in
+  Normal. There genuinely may be nothing tonight. Try
+  <strong>În curs</strong> — the sources publish Thursday and Friday, so early in
   the week is naturally thin.
 </p>
 

@@ -61,7 +61,7 @@ describe('KeepSheet', () => {
     expect(field('name').value).toBe('Ana Coman');
     expect(field('place').value).toBe('Expirat Halele Carol, Str. Istrati 1, București');
     expect(field('cost').value).toBe('50');
-    expect(field('planned date').value).toBe('2026-08-26');
+    expect(field('^day').value).toBe('2026-08-26');
   });
 
   it('never marks a draft as going, regardless of what the showing looked like', async () => {
@@ -71,7 +71,7 @@ describe('KeepSheet', () => {
     // hold, which is the thing worth a test rather than a rendered sentence.
     const onSave = vi.fn().mockResolvedValue();
     open({ onSave });
-    fireEvent.submit(document.querySelector('form.vform'));
+    fireEvent.submit(document.querySelector('form.ct-sheet__form'));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0].going).toBe(false);
   });
@@ -80,11 +80,11 @@ describe('KeepSheet', () => {
     const { rerender } = open();
     // The DS Modal portals out of the render container, so presence is checked on
     // the document rather than on `container`.
-    expect(document.querySelector('form.vform')).toBeTruthy();
+    expect(document.querySelector('form.ct-sheet__form')).toBeTruthy();
     expect(() => rerender(
       <KeepSheet open={false} showing={undefined} venue={venue} onSave={vi.fn()} onClose={vi.fn()} />,
     )).not.toThrow();
-    expect(document.querySelector('form.vform')).toBeNull();
+    expect(document.querySelector('form.ct-sheet__form')).toBeNull();
   });
 
   it('hands the draft to onSave and then closes', async () => {
@@ -92,7 +92,7 @@ describe('KeepSheet', () => {
     const onClose = vi.fn();
     open({ onSave, onClose });
 
-    fireEvent.submit(document.querySelector('form.vform'));
+    fireEvent.submit(document.querySelector('form.ct-sheet__form'));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0]).toMatchObject({
@@ -110,7 +110,7 @@ describe('KeepSheet', () => {
     const onClose = vi.fn();
     open({ onSave: vi.fn().mockRejectedValue(new Error('Notion said no')), onClose });
 
-    fireEvent.submit(document.querySelector('form.vform'));
+    fireEvent.submit(document.querySelector('form.ct-sheet__form'));
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Notion said no');
@@ -127,7 +127,7 @@ describe('KeepSheet', () => {
       expect(screen.queryByRole('button', { name: /keep it/i })).toBeNull();
 
       // Even submitting the form directly must not write a second row.
-      fireEvent.submit(document.querySelector('form.vform'));
+      fireEvent.submit(document.querySelector('form.ct-sheet__form'));
       await waitFor(() => expect(onSave).not.toHaveBeenCalled());
     });
 
@@ -136,7 +136,7 @@ describe('KeepSheet', () => {
       open({ findings: already, onSave });
 
       fireEvent.click(screen.getByRole('button', { name: /keep a second copy/i }));
-      fireEvent.submit(document.querySelector('form.vform'));
+      fireEvent.submit(document.querySelector('form.ct-sheet__form'));
 
       await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     });
@@ -153,7 +153,7 @@ describe('KeepSheet', () => {
       // It says a sibling exists, but the save is allowed — a second night is a
       // second thing, not a duplicate.
       expect(screen.getByText(/Another date of/i)).toBeTruthy();
-      fireEvent.submit(document.querySelector('form.vform'));
+      fireEvent.submit(document.querySelector('form.ct-sheet__form'));
       await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     });
 
@@ -165,7 +165,7 @@ describe('KeepSheet', () => {
         findings: already,
         onSave,
       });
-      fireEvent.submit(document.querySelector('form.vform'));
+      fireEvent.submit(document.querySelector('form.ct-sheet__form'));
       await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     });
   });
@@ -186,7 +186,7 @@ describe('KeepSheet', () => {
     open({ onSave });
 
     fireEvent.change(field('name'), { target: { value: 'Ana Coman — Hidden Gems' } });
-    fireEvent.submit(document.querySelector('form.vform'));
+    fireEvent.submit(document.querySelector('form.ct-sheet__form'));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0].name).toBe('Ana Coman — Hidden Gems');

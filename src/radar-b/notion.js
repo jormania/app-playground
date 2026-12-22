@@ -132,7 +132,7 @@ export function fromRadarPage(page) {
   if (sources.some((s) => s.kind === 'recommendation') && !signals.includes('recommended')) {
     signals.push('recommended')
   }
-  return normalizeEvent({
+  const event = normalizeEvent({
     id: page.id,
     key: plain(p.Key),
     name: plain(p.Name) ?? '(fără titlu)',
@@ -157,6 +157,9 @@ export function fromRadarPage(page) {
     dismissed: checkbox(p.Dismissed),
     dismissedAt: dateStart(p['Dismissed At']),
   })
+  // When the skill wrote it: what tells a Check's news apart (run.js).
+  event.addedAt = page.created_time ?? null
+  return event
 }
 
 function firstFileUrl(prop) {

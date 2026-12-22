@@ -6,6 +6,7 @@ import {
   testConnection, PRESETS,
 } from './store.js'
 import { loadServerPrefs, saveServerPrefs, getLocalPrefs, sendTestReminder } from './remindersConfig.js'
+import { SharedSettings } from '../city/SharedSettings.jsx'
 import Modal from './Modal.jsx'
 import { CheckIcon } from './icons.jsx'
 
@@ -47,7 +48,7 @@ function ThemePicker({ preset, onSetPreset }) {
 // are BYO and stored only in this browser (relayed to Notion through the proxy). The
 // reminder prefs, by contrast, are saved server-side (Vercel KV) so the daily cron can
 // read them with the app closed — see remindersConfig.js.
-export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, swipe = true, onSwipe, compact = false, onCompact }) {
+export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, shared, onShared }) {
   const live = Boolean(getToken())
   // Notion comes first until it is connected, and then takes the place it has in every app.
   // Decided as Settings opens, so the panel doesn't move under a finger.
@@ -135,9 +136,13 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
     <Modal title="Settings" onClose={onClose}>
       {!connectedFirst && notion}
 
-      {/* ── Appearance ── */}
       <div className="field">
-        <h4 className="ct-section">Appearance</h4>
+        <SharedSettings {...shared} swipeNote="Right marks attended, left opens the plan" onSet={onShared} />
+      </div>
+
+      {/* ── Palette ── this app's own; light or dark above picks its half. */}
+      <div className="field">
+        <h4 className="ct-section">Palette</h4>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
           Atlas is the app’s own, by day and by night. The other six are here if you prefer them.
           The guide follows your choice.
@@ -145,22 +150,9 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         <ThemePicker preset={preset} onSetPreset={onSetPreset} />
       </div>
 
-      {/* ── List ── applies immediately and stays on this device, like the palette. */}
-      <div className="field">
-        <h4 className="ct-section">List</h4>
-        <label className="check-row">
-          <input type="checkbox" className="ct-switch" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
-          <span>Compact rows — name and dates only, nearly twice as many on screen</span>
-        </label>
-        <label className="check-row">
-          <input type="checkbox" className="ct-switch" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
-          <span>Swipe on list cards — right marks attended, left opens Plan</span>
-        </label>
-      </div>
-
       {/* ── Email reminder ── */}
       <div className="field">
-        <h4 className="ct-section">Email reminder</h4>
+        <h4 className="ct-section">Reminders</h4>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
           One email around <b>7pm the evening before</b> — for anything unattended that's
           <b> Expiring</b>, <b>Planned</b>, or <b>Going</b> the next day, each labelled with

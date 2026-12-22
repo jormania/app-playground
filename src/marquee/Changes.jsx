@@ -1,6 +1,10 @@
+import { useState } from 'react'
 import { X as ClearIcon } from 'lucide-react'
 import { CHANGE, CHANGE_LABEL } from './changes.js'
 import { formatDay, formatSeatsLeft } from './format.js'
+
+/** How many are shown before "All": the programme is what you came for. */
+const FIRST = 3
 
 /** What changed since you last looked — the strip at the top that is the diff's
  *  output and nothing else.
@@ -14,6 +18,7 @@ import { formatDay, formatSeatsLeft } from './format.js'
  *  list would just be clutter; a fresh check produces a fresh (and un-dismissed)
  *  one on its own. */
 export default function Changes({ scan, dismissed = false, onDismiss, onOpen }) {
+  const [all, setAll] = useState(false)
   if (!scan || dismissed) return null
 
   let body
@@ -34,26 +39,24 @@ export default function Changes({ scan, dismissed = false, onDismiss, onOpen }) 
     body = (
       <>
         <ul className="changes__list">
-          {scan.changes.map((change) => (
+          {(all ? scan.changes : scan.changes.slice(0, FIRST)).map((change) => (
             <li key={`${change.kind}:${change.key}`}>
               <button type="button" className={`change ct-news change--${change.kind}`} onClick={() => onOpen?.(change)}>
-                <span className="change__kind ct-news__kind">
-                  {CHANGE_LABEL[change.kind]}
-                  {/* A return worth one seat is still a return, and still
-                      worth showing — but it should not read like a return
-                      worth a house (§9.68). */}
-                  {formatSeatsLeft(change.seatsLeft) && ` — ${formatSeatsLeft(change.seatsLeft)}`}
-                </span>
                 <span className="ct-news__title">{change.title}</span>
                 <span className="ct-news__meta">
-                  {change.venue}
-                  {change.date ? ` · ${formatDay(change.date, { time: change.time })}` : ''}
-                  {change.time ? ` · ${change.time}` : ''}
+                  <span className="change__kind ct-news__kind">
+                    {CHANGE_LABEL[change.kind]}
+                    {/* A return worth one seat should not read like a return worth a house (§9.68). */}
+                    {formatSeatsLeft(change.seatsLeft) && `, ${formatSeatsLeft(change.seatsLeft)}`}
+                  </span>
+                  {change.date ? ` · ${formatDay(change.date, { time: change.time })}` : ''}{change.time ? ` ${change.time}` : ''}
+                  {change.venue ? ` · ${change.venue}` : ''}
                 </span>
               </button>
             </li>
           ))}
         </ul>
+        {scan.changes.length > FIRST && !all && <button type="button" className="ct-all" onClick={() => setAll(true)}>All {scan.changes.length}</button>}
         {scan.changes.some((c) => c.kind === CHANGE.CANCELLED) && (
           <p className="changes__note">
             “Gone from the programme” means the venue stopped listing it — usually a cancellation,

@@ -1,6 +1,10 @@
+import { useState } from 'react'
 import { formatWhen } from './dates.js'
 import { CloseIcon } from './icons.jsx'
 import { useT } from './i18n.js'
+
+/** How many are shown before "All": the stream is what you came for. */
+const FIRST = 3
 
 /** What changed since you last looked — modeled directly on Marquee's
  *  Changes.jsx (same empty-state-first structure, same dismiss-until-next-check
@@ -13,6 +17,7 @@ import { useT } from './i18n.js'
  *  produces a fresh (and un-dismissed) list on its own. */
 export function Changes({ result, now, dismissed = false, onDismiss, onOpen }) {
   const t = useT()
+  const [all, setAll] = useState(false)
   if (!result || dismissed) return null
 
   let body
@@ -23,19 +28,18 @@ export function Changes({ result, now, dismissed = false, onDismiss, onOpen }) {
   } else {
     body = (
       <ul className="changesList">
-        {result.changes.map((change) => (
+        {(all ? result.changes : result.changes.slice(0, FIRST)).map((change) => (
           <li key={`${change.kind}:${change.key}`}>
             <button type="button" className={`change ct-news change--${change.kind}`} onClick={() => onOpen?.(change)}>
-              <span className="ct-news__kind">{t(`changes.kind.${change.kind}`)}</span>
               <span className="ct-news__title">{change.name}</span>
               <span className="ct-news__meta">
-                {change.venue}
-                {change.venue ? ' · ' : ''}
-                {formatWhen(change, now, t)}
+                <span className="ct-news__kind">{t(`changes.kind.${change.kind}`)}</span>
+                {' · '}{formatWhen(change, now, t)}{change.venue ? ` · ${change.venue}` : ''}
               </span>
             </button>
           </li>
         ))}
+        {result.changes.length > FIRST && !all && <li><button type="button" className="ct-all" onClick={() => setAll(true)}>{t('changes.all', { n: result.changes.length })}</button></li>}
       </ul>
     )
   }

@@ -18,13 +18,17 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 async function open() {
   render(<App />)
-  return screen.findByText(NAME, { selector: '.row-name' })
+  return screen.findByText(NAME, { selector: '.ct-open *' })
 }
 
-const rowFor = (name) => screen.getByText(name, { selector: '.row-name' }).closest('.entry-row')
-// What a tap on the card hits in a real browser: the name's open-button, whose ::after
-// covers the card (ListView.jsx). Without layout, happy-dom can't route a click there.
-const openFor = (name) => screen.getByText(name, { selector: '.row-name' }).closest('button')
+// The stop on the route and its card.
+const rowFor = (name) => screen.getByText(name, { selector: '.ct-open *' }).closest('.stop')
+// What a tap on the card hits in a real browser: the name's button, whose ::after covers the
+// card (src/city/Card.jsx). Without layout, happy-dom can't route a click there.
+const openFor = (name) => screen.getByText(name, { selector: '.ct-open *' }).closest('button')
+
+// What the page says once you are back on the list.
+const onList = () => screen.getByRole('tablist', { name: 'Which part of the list' })
 
 // A horizontal touch drag well past useSwipeAction's 72px threshold, followed by the
 // click a real browser fires on pointerup.
@@ -40,38 +44,40 @@ function swipe(el, dir) {
 describe('Wanderlist list swipes', () => {
   test('swipe right marks attended: the row leaves the Backlog, and Undo brings it back', async () => {
     await open()
-    swipe(rowFor(NAME), 'right')
-    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.row-name' })).toBeNull())
+    swipe(openFor(NAME), 'right')
+    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.ct-open *' })).toBeNull())
     // The swipe didn't also open the entry: the list is still what's on screen.
-    expect(screen.getByText(/curiosit/)).toBeTruthy()
+    expect(onList()).toBeTruthy()
     const toast = screen.getByRole('status')
     expect(within(toast).getByText(/Marked attended/)).toBeTruthy()
     await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByText(NAME, { selector: '.row-name' })).toBeTruthy()
+    expect(await screen.findByText(NAME, { selector: '.ct-open *' })).toBeTruthy()
   })
 
   test('swipe left opens Plan; saving a date shows it on the row without opening the entry', async () => {
     await open()
-    swipe(rowFor(NAME), 'left')
+    swipe(openFor(NAME), 'left')
     const sheet = await screen.findByRole('dialog', { name: 'Plan it' })
     fireEvent.change(within(sheet).getByLabelText(/Planned/), { target: { value: '2027-01-15' } })
     await userEvent.click(within(sheet).getByRole('checkbox', { name: /going/ }))
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save plan' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const row = rowFor(NAME)
-    expect(within(row).getByText(/going/)).toBeTruthy()
-    expect(within(row).getByText(/15 Jan/)).toBeTruthy()
+    // Under its day now, so the row only has to say that you are going.
+    expect(within(row).getByText(/^going/)).toBeTruthy()
+    expect(row.closest('[data-day]').dataset.day).toBe('2027-01-15')
+    expect(within(row.closest('.day')).getByRole('heading', { level: 2 }).textContent).toMatch(/15 January/)
   })
 
   test('cancelling Plan changes nothing', async () => {
     await open()
-    swipe(rowFor(NAME), 'left')
+    swipe(openFor(NAME), 'left')
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Plan it' })).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(within(rowFor(NAME)).queryByText(/planned|going/)).toBeNull()
   })
 
-  test('a drag that starts on a rail button is a tap on that button, not a swipe', async () => {
+  test('a drag that starts on the round button is a tap on that button, not a swipe', async () => {
     await open()
     const row = rowFor(NAME)
     const check = within(row).getByRole('button', { name: 'Mark attended' })
@@ -93,13 +99,13 @@ describe('Wanderlist list swipes', () => {
     await open()
     await userEvent.click(openFor(NAME))
     expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
-    expect(screen.queryByText(/curiosit/)).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
   })
 
-  test('the ✓ rail also offers Undo once the row drops off the Backlog', async () => {
+  test('the round ✓ also offers Undo once the row drops off the Backlog', async () => {
     await open()
     await userEvent.click(within(rowFor(NAME)).getByRole('button', { name: 'Mark attended' }))
-    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.row-name' })).toBeNull())
+    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.ct-open *' })).toBeNull())
     expect(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' })).toBeTruthy()
   })
 
@@ -107,7 +113,7 @@ describe('Wanderlist list swipes', () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
-    await userEvent.click(screen.getByRole('checkbox', { name: /Swipe on list cards/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Swipe on the rows/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     // On the card's surface, i.e. its open-overlay — where a real finger lands.
     swipe(openFor(NAME), 'right')
@@ -125,7 +131,7 @@ describe('Wanderlist navigation', () => {
     await open()
     await openEntry()
     await back()
-    expect(screen.getByText(/curiosit/)).toBeTruthy()
+    expect(onList()).toBeTruthy()
   })
 
   test('Back from editing an item returns to that item, then to the list', async () => {
@@ -135,7 +141,7 @@ describe('Wanderlist navigation', () => {
     await back()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
     await back()
-    expect(screen.getByText(/curiosit/)).toBeTruthy()
+    expect(onList()).toBeTruthy()
   })
 
   test('Cancel in the editor goes back to the item it came from', async () => {
@@ -185,9 +191,9 @@ describe('Wanderlist editing', () => {
     await userEvent.click(await openEntry())
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }))
-    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.row-name' })).toBeNull())
+    await waitFor(() => expect(screen.queryByText(NAME, { selector: '.ct-open *' })).toBeNull())
     await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByText(NAME, { selector: '.row-name' })).toBeTruthy()
+    expect(await screen.findByText(NAME, { selector: '.ct-open *' })).toBeTruthy()
   })
 
   test('adding something already on the list says so', async () => {
@@ -210,14 +216,12 @@ describe('Wanderlist editing', () => {
 })
 
 describe('Wanderlist compact rows', () => {
-  test('Settings → Compact rows drops the description and chips from the list, not from the item', async () => {
+  test('“Show as” → Compact drops the description and tags from the list, not from the item', async () => {
     await open()
     const desc = /spiral bookshop keeps a quiet/
     expect(within(rowFor(NAME)).getByText(desc)).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'More' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
-    await userEvent.click(screen.getByRole('checkbox', { name: /Compact rows/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show as: Cards' }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Compact' }))
     expect(within(rowFor(NAME)).queryByText(desc)).toBeNull()
     expect(within(rowFor(NAME)).getByRole('button', { name: 'Mark attended' })).toBeTruthy()
     await userEvent.click(openFor(NAME))
@@ -230,11 +234,11 @@ describe('feedback on every quick action', () => {
 
   test('Going says what it did, and Undo turns it back', async () => {
     await open()
-    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'Mark as going' }))
+    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: /^Mark as going/ }))
     const toast = screen.getByRole('status')
     expect(within(toast).getByText(/^Going — Guided walk/)).toBeTruthy()
     await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
-    expect(await within(rowFor(WALK)).findByRole('button', { name: 'Mark as going' })).toBeTruthy()
+    expect(await within(rowFor(WALK)).findByRole('button', { name: /^Mark as going/ })).toBeTruthy()
   })
 
   test('a Going write that fails takes its toast back down and says why', async () => {
@@ -242,15 +246,21 @@ describe('feedback on every quick action', () => {
     const store = await import('./store.js')
     const real = store.getClient()
     vi.spyOn(store, 'getClient').mockReturnValue({ ...real, updateEntry: async () => { throw new Error('Notion said no') } })
-    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'Mark as going' }))
+    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: /^Mark as going/ }))
     expect(await screen.findByText('Notion said no')).toBeTruthy()
     expect(screen.queryByText(/^Going — Guided walk/)).toBeNull()
   })
 
   test('tapping a tag says what the list now shows', async () => {
     await open()
-    await userEvent.click(within(rowFor(WALK)).getByRole('button', { name: 'walk' }))
-    expect(within(screen.getByRole('status')).getByText(/Showing everything with “walk”/)).toBeTruthy()
+    await userEvent.click(openFor(WALK))
+    await userEvent.click(within(await screen.findByRole('region', { name: 'Tags' })).getByRole('button', { name: 'walk' }))
+    const line = document.querySelector('.ct-narrow')
+    expect(line.textContent).toMatch(/walk/)
+    expect(document.querySelectorAll('.ct-open').length).toBeLessThan(7)
+    await userEvent.click(within(line).getByRole('button', { name: 'Clear' }))
+    expect(document.querySelector('.ct-narrow')).toBeNull()
+    expect(document.querySelectorAll('.ct-open').length).toBe(7)
   })
 
   test('saving a new item says it was added', async () => {
@@ -266,5 +276,25 @@ describe('feedback on every quick action', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull()
     expect(localStorage.getItem('wanderlist_hint_seen')).toBe('1')
+  })
+})
+
+describe('more at the same place', () => {
+  const PLACE = 'Teatrul Odeon, Calea Victoriei 40-42, București'
+  const seed = [
+    { id: 'p1', name: 'Hamlet', place: PLACE, attended: false }, { id: 'p2', name: 'Livada de vișini', place: PLACE, attended: false },
+    { id: 'p3', name: 'Seen last year', place: PLACE, attended: true }, { id: 'p4', name: 'Somewhere else', place: 'ARCUB', attended: false },
+  ]
+  test('says how many are still on the list there, shows only those, and leaves the keyboard down', async () => {
+    const store = await import('./store.js')
+    const real = store.getClient()
+    vi.spyOn(store, 'getClient').mockReturnValue({ ...real, cached: () => seed, listEntries: async () => seed })
+    render(<App />)
+    await userEvent.click((await screen.findByText('Hamlet', { selector: '.ct-open *' })).closest('button'))
+    await userEvent.click(screen.getByRole('button', { name: '1 more on your list here' }))
+    const names = [...document.querySelectorAll('.ct-open')].map((n) => n.textContent)
+    // The backlog there, never what you have been to.
+    expect(names.sort()).toEqual(['Hamlet', 'Livada de vișini'])
+    expect(document.activeElement?.tagName).not.toBe('INPUT')
   })
 })

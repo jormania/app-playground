@@ -2,38 +2,14 @@
 // library for six glyphs.
 const base = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
-export const SearchIcon = (p) => (
-  <svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-)
-// A funnel, not three bars: bars sat right beside Settings' sliders and the two
-// read as one glyph twice (feedback pass, 2026-12-21).
-export const FilterIcon = (p) => (
-  <svg {...base} {...p}><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" /></svg>
-)
 export const CloseIcon = (p) => (
   <svg {...base} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>
-)
-// A gear rendered with thin 8-way spokes (the earlier version) reads as a sun
-// at 20px — exactly the confusion a settings glyph must avoid, since a sun is
-// already the theme icon's own vocabulary. "Sliders" is the standard alternative
-// wherever a gear stops being legible at icon size, and it reads unambiguously
-// as "more than one adjustable setting" rather than "toggle a mode".
-export const SettingsIcon = (p) => (
-  <svg {...base} {...p}>
-    <path d="M4 6h9M17 6h3M4 12h3M9 12h11M4 18h13M21 18h-1" />
-    <circle cx="15" cy="6" r="2.2" fill="var(--color-bg, #fff)" />
-    <circle cx="6.5" cy="12" r="2.2" fill="var(--color-bg, #fff)" />
-    <circle cx="18" cy="18" r="2.2" fill="var(--color-bg, #fff)" />
-  </svg>
 )
 export const ExternalIcon = (p) => (
   <svg {...base} width="14" height="14" {...p}><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
 )
 export const BackIcon = (p) => (
   <svg {...base} {...p}><path d="M15 5l-7 7 7 7" /></svg>
-)
-export const NextIcon = (p) => (
-  <svg {...base} {...p}><path d="M9 5l7 7-7 7" /></svg>
 )
 // A bare minus read as "collapse" or "remove one", not "hide this event" — and
 // sat next to a bare chevron with no visual distinction between "go back" and
@@ -53,9 +29,6 @@ export const CalendarIcon = (p) => (
 
 export const CheckIcon = (p) => (
   <svg {...base} width="14" height="14" {...p}><path d="M4 12.5l5 5L20 6.5" /></svg>
-)
-export const GuideIcon = (p) => (
-  <svg {...base} {...p}><path d="M4 5.5c2-1 5-1 8 0 3-1 6-1 8 0v13c-2-1-5-1-8 0-3-1-6-1-8 0z" /><path d="M12 5.5v13" /></svg>
 )
 
 /** Shown in the masthead when the status line has nothing to report — see

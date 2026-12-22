@@ -5147,6 +5147,7 @@ report known shows as cancelled. Anything else where the shows should be is stil
 `parser-broken`, and `scan.js` logs the page's words to the server log for the next time.
 Sala Mare is also let to other producers; those nights are sold elsewhere
 (biletlateatru.ro) and aren't on the theatre's own page.
+
 ## 9.104 One design with Radar-B and Wanderlist (2026-12-22)
 
 UI only; no adapter, scan or Notion schema change. The three city apps share a design,
@@ -5164,3 +5165,19 @@ UI only; no adapter, scan or Notion schema change. The three city apps share a d
   under "How it's read", open when there is no reader.
 - **Back** closes the dialog on top (`BackCloses`). A plain message is dismissed when a sheet opens,
   since it lay over the sheet's buttons; one with Undo stays.
+
+## 9.105 The three city apps, closer (2026-12-22)
+
+UI and bookkeeping only; no adapter or schema change. The shared parts are described in
+[`src/city/CLAUDE.md`](src/city/CLAUDE.md).
+
+- **Violet, not plum**: beside Radar-B's honey and Wanderlist's old coral the mark read as another orange.
+- **A production has its own page** (`EventPage.jsx`). Nights are chosen there; the card names the first
+  three. Keep / Hide / Bring back replace Keep / Ignore.
+- **The cascade and the facets are in the funnel's sheet**, with evenings and weekend; the kinds stay on
+  the page. One venue's list still has no day headings (§9.58), but its days are marked for the week row.
+- **A run is on each of its days**, folded under "more on, from earlier days" (`withContinuing`).
+- **The last programme is kept** across a visit to another app (`loadCache`).
+- **A "What changed" row clears every filter** before it goes to its card.
+- **`recordScan` writes are paced** (three, then one every 0.9 s): fifteen at once spent the relay's
+  allowance and Wanderlist, opened next, was refused.

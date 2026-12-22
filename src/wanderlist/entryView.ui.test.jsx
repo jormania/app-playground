@@ -46,6 +46,10 @@ test('chips and the place still filter the list', async () => {
   expect(onChip).toHaveBeenLastCalledWith('tags', 'expo')
   await userEvent.click(screen.getByRole('button', { name: /art/ }))
   expect(onChip).toHaveBeenLastCalledWith('category', 'art')
-  await userEvent.click(screen.getByRole('button', { name: 'Everything here' }))
+  // Nothing else there is still ahead: nothing to lead to.
+  expect(screen.queryByRole('button', { name: /on your list here/ })).toBeNull()
+  cleanup()
+  view({ onChip, others: 2 })
+  await userEvent.click(screen.getByRole('button', { name: '2 more on your list here' }))
   expect(onChip).toHaveBeenLastCalledWith('place', entry.place)
 })

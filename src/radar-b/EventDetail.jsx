@@ -4,11 +4,15 @@ import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, fo
 import { signalsFor, signalLabel, freshness } from './signals.js'
 import { mapUrlFor, appUrlFor } from './wanderlist.js'
 import { fold } from './dedupe.js'
-import { BackIcon, NextIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
+import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
 import { useT } from './i18n.js'
 import { splitPlace } from '../shared/findings.js'
 import { Hero } from './Hero.jsx'
 import { useSwipePager } from '../shared/useSwipePager'
+import { Pager } from '../city/Pager.jsx'
+import { sameEvent } from '../city/ledger.js'
+import { hrefTo } from '../city/handoff.js'
+import { areaName } from './areas.js'
 import { canExport, icsHref, icsFilename } from './ics.js'
 import { showsFieldProvenance, fieldProvenance, conflictCount, hasConflict, originLabel, valueLabel } from './provenance.js'
 
@@ -148,7 +152,7 @@ function Differs({ onShow }) {
  * stream behind it `inert`, Escape and Back close it (App), and focus returns
  * to the card that opened it.
  */
-export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, prev, next, position, count, onGo, paging = true, onCalendar }) {
+export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next, position, count, onGo, paging = true, onCalendar, marquee = [], lang }) {
   const t = useT()
   const headingRef = useRef(null)
   const provRef = useRef(null)
@@ -201,6 +205,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
   const exportable = canExport(event)
   const fieldRows = showsFieldProvenance(event) ? fieldProvenance(event) : []
   const nConflicts = conflictCount(event)
+  // The same show on Marquee's list, with its nights and tickets, when it plays at a venue watched there.
+  const there = sameEvent(marquee, { title: event.name, venue: event.venue, dates: span ? [isoDay(span.from)] : [] })
   const headingId = `detail-name-${String(event.id ?? 'x').replace(/[^\w-]/g, '')}`
 
   function showProvenance() {
@@ -282,7 +288,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
                     `Address`, and a Findings row has only one combined `Place`.
                     Rendering both verbatim printed the same line twice. */}
                 {showAddress && <div className="muted">{event.address}</div>}
-                {area && <div className="faint">{area}</div>}
+                {area && <div className="faint">{areaName(area, t)}</div>}
                 {mapUrl && <div><a className="detailLink" href={mapUrl} target="_blank" rel="noreferrer">{t('detail.openMaps')} <ExternalIcon /></a></div>}
               </dd>
             </div>
@@ -302,6 +308,13 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
             <div className="detailRow"><dt className="ct-label">{t('detail.who')}</dt><dd>{event.organizer}</dd></div>
           )}
         </dl>
+
+        {there && (
+          <div className="detailRow">
+            <p className="ct-label">{t('app.inMarquee')}</p>
+            <a className="ct-to ct-to--marquee" href={hrefTo('marquee', { event: there.id })}><i aria-hidden="true" /><span>{t(there.soldOut ? 'app.nightsOut' : 'app.nights', { n: there.dates.length })}</span></a>
+          </div>
+        )}
 
         {/* ── 3. Why ── */}
         {event.summary && <p className="detailSummary">{event.summary}</p>}
@@ -360,8 +373,8 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
               </a>
             ))
             : (
-              <Button onClick={() => onSave(event)} disabled={saving} aria-label={saving ? t('detail.saving') : t('detail.save')}>
-                {saving ? t('detail.saving') : <><span className="lblFull">{t('detail.save')}</span><span className="lblShort">{t('detail.saveShort')}</span></>}
+              <Button onClick={() => onSave(event)} aria-label={t('detail.save')}>
+                <span className="lblFull">{t('detail.save')}</span><span className="lblShort">{t('detail.saveShort')}</span>
               </Button>
             )}
         </div>
@@ -437,23 +450,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
 
       {/* Fixed to the bottom of the screen, outside .detailInner: that moves with a
           swipe, and a transformed parent would carry a fixed child with it. */}
-      {(prev || next) && (
-        <nav className="ct-pager" aria-label={t('detail.pager')}>
-          {prev
-            ? <button type="button" className="prev" onClick={() => go('prev')}>
-                <span className="ct-pager__dir"><BackIcon /> {t('detail.prev')}</span>
-                <span className="ct-pager__name">{prev.name}</span>
-              </button>
-            : <span />}
-          {count > 1 && <span className="ct-pager__pos">{t('detail.position', { n: position, total: count })}</span>}
-          {next
-            ? <button type="button" className="next" onClick={() => go('next')}>
-                <span className="ct-pager__dir">{t('detail.next')} <NextIcon /></span>
-                <span className="ct-pager__name">{next.name}</span>
-              </button>
-            : <span />}
-        </nav>
-      )}
+      <Pager prev={prev?.name} next={next?.name} position={position} count={count} go={go} lang={lang} />
     </div>
   )
 }

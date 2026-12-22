@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { matchesQuery, matchesFilters, emptyFilters, buildStream, facets, toBrief, isNewToYou } from './search.js'
+import { matchesQuery, matchesFilters, emptyFilters, buildStream, facets, fitsWhen, readView, toBrief, isNewToYou } from './search.js'
 import { normalizeEvent } from './model.js'
 
 const ev = (over) => normalizeEvent({ name: 'x', ...over })
@@ -137,5 +137,35 @@ describe('toBrief', () => {
     const brief = toBrief(stream, 'tonight')
     expect(brief).toContain('1. Trio Nocturn — Control, centru (https://x.example)')
     expect(brief).toContain('Care dintre ele mi s-ar potrivi?')
+  })
+})
+
+describe('filters that are worth asking', () => {
+  const at = new Date('2026-12-22T10:00:00+02:00')
+  const e = (id, over = {}) => normalizeEvent({ id, radarId: id, name: id, venue: 'V', hasTime: true, start: '2026-12-23T19:00:00+02:00', category: 'art', area: 'centru', ...over })
+  test('a group where every answer holds everything is left out (five exhibitions, "art 5")', () => {
+    const f = facets([e('a'), e('b')], at)
+    expect([f.categories, f.areas, f.when]).toEqual([[], [], []])
+  })
+  test('each number is what choosing it would leave, with the other filters as they are', () => {
+    const pool = [e('a'), e('b', { category: 'concert' }), e('c', { category: 'concert', area: 'dorobanti', start: '2026-12-26T11:00:00+02:00' })]
+    expect(facets(pool, at).categories).toEqual([['concert', 2], ['art', 1]])
+    expect(facets(pool, at, undefined, { ...emptyFilters(), areas: ['dorobanti'] }).categories).toEqual([])
+    expect(facets(pool, at).when).toEqual([['evening', 2], ['weekend', 1]])
+  })
+  test('what is chosen stays on offer even when nothing is left', () => {
+    expect(facets([e('a'), e('b', { category: 'concert' })], at, undefined, { ...emptyFilters(), categories: ['movie'] }).categories).toContainEqual(['movie', 0])
+  })
+  test('a higher price ceiling that lets nothing more in is not offered twice', () => {
+    expect(facets([e('a', { cost: 0 }), e('b', { cost: 40 }), e('c', { cost: null })], at).prices).toEqual([[0, 1], [50, 2]])
+  })
+  test('evening and weekend', () => {
+    expect(fitsWhen(e('x'), 'evening')).toBe(true)
+    expect(fitsWhen(e('x', { start: '2026-12-23', hasTime: false }), 'evening')).toBe(false)
+    expect(fitsWhen(e('x'), 'weekend')).toBe(false)
+    expect(fitsWhen(e('run', { start: '2026-12-21', hasTime: false, end: '2027-01-30' }), 'weekend')).toBe(true)
+  })
+  test('a remembered day lens opens on what is coming up', () => {
+    expect(['tonight', 'weekend', 'later', undefined, 'running', 'new'].map(readView)).toEqual(['ahead', 'ahead', 'ahead', 'ahead', 'running', 'new'])
   })
 })

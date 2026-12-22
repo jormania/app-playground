@@ -254,13 +254,17 @@ export function createFixtureClient() {
       // Demo mode still round-trips, so the "saved" state is real for the session.
       const entry = normalizeEvent({
         id: `demo-saved-${saved.length + 1}`,
-        name: draft.name, start: draft.plannedDate, hasTime: false,
+        name: draft.name, start: draft.plannedDate, hasTime: false, plannedDate: draft.plannedDate, plannedTime: draft.plannedTime,
         venue: draft.place, category: draft.category, summary: draft.description,
         sources: [{ name: 'Wanderlist', date: draft.dateAdded, kind: 'saved' }],
         origin: 'wanderlist', saved: true,
       })
       saved.push(entry)
       return entry
+    },
+    async unsaveFromWanderlist(id) {
+      const at = saved.findIndex((e) => e.id === id)
+      if (at >= 0) saved.splice(at, 1)
     },
     async probe() { return { ok: true, hasRows: true } },
   }

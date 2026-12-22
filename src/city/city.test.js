@@ -51,10 +51,10 @@ describe('the city palettes', () => {
     expect(low).toEqual([])
   })
 
-  // Honey, plum, map blue. Trouble, brass, honey in the cell and the sisters' colours are the exceptions.
+  // Honey, violet, map blue. Trouble, brass, honey in the cell and the sisters' colours are the exceptions.
   it.each([
     [PALETTES[0], 28, 48], [PALETTES[1], 28, 48],
-    [PALETTES[2], 285, 340], [PALETTES[3], 285, 340],
+    [PALETTES[2], 265, 292], [PALETTES[3], 262, 292],
     [PALETTES[4], 195, 220], [PALETTES[5], 195, 220],
   ])('keep to one family of colour: %s', ([, t], from, to) => {
     const stray = Object.entries(t).filter(([name, hex]) => {

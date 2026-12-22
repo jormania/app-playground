@@ -6,25 +6,44 @@
 :root {
   /* A cell of honeycomb. */
   --ct-cell: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  /* A ticket, notched at both ends. */
+  --ct-ticket: polygon(0 0, 100% 0, 100% 30%, 86% 50%, 100% 70%, 100% 100%, 0 100%, 0 70%, 14% 50%, 0 30%);
   --ct-ring: 2px solid var(--color-accent);
 }
 
-/* ── The three names ───────────────────────────────────────────────────── */
-.ct-nav { display: flex; gap: 2px; margin-left: -8px; padding-top: 6px; }
-.ct-nav__app {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px;
-  font-size: 0.8125rem; color: var(--color-muted); text-decoration: none; white-space: nowrap;
+/* ── The three names ───────────────────────────────────────────────────────
+   At the foot of a phone, in reach of the thumb; over the masthead where there is room. */
+.ct-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+  background: var(--color-bg); border-top: 1px solid var(--color-border);
 }
-.ct-nav__app[aria-current] { color: var(--color-ink); font-weight: 500; }
+.ct-nav__app {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 8px; border: 0; background: none;
+  font: inherit; font-size: 0.875rem; color: var(--color-muted); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.ct-nav__app[aria-current] { color: var(--color-ink); font-weight: 600; box-shadow: inset 0 2px 0 -0.5px var(--color-accent); }
 @media (hover: hover) { a.ct-nav__app:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; } }
 .ct-nav__app:focus-visible { outline: var(--ct-ring); outline-offset: -4px; border-radius: 10px; }
-.ct-nav__app i { width: 9px; height: 9px; box-sizing: border-box; }
-.ct-nav__app--radar i { width: 10px; height: 10px; background: var(--city-radar); clip-path: var(--ct-cell); }
-.ct-nav__app--marquee i { border-radius: 50%; background: var(--city-marquee); }
-.ct-nav__app--wanderlist i { border-radius: 50%; border: 2.5px solid var(--city-wanderlist); }
+@media (min-width: 700px) {
+  .ct-nav { position: static; display: flex; gap: 2px; margin-left: -8px; padding: 6px 0 0; border: 0; }
+  .ct-nav__app { min-height: 40px; }
+  .ct-nav__app[aria-current] { box-shadow: none; }
+}
+
+/* Each app's mark, told apart by shape as well as colour: a cell, a ticket, a stop. */
+.ct-nav__app i, .ct-to i { flex: none; box-sizing: border-box; display: inline-block; }
+.ct-nav__app--radar i, .ct-to--radar i { width: 12px; height: 12px; background: var(--city-radar); clip-path: var(--ct-cell); }
+.ct-nav__app--marquee i, .ct-to--marquee i { width: 14px; height: 9px; background: var(--city-marquee); clip-path: var(--ct-ticket); }
+.ct-nav__app--wanderlist i, .ct-to--wanderlist i { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--city-wanderlist); }
+/* A few words that lead to another app: its mark, then what is there. */
+.ct-to { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; color: var(--color-muted); text-decoration: none; }
+.ct-to > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .ct-to:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; } }
+.ct-to:focus-visible { outline: var(--ct-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* ── Masthead ──────────────────────────────────────────────────────────── */
-.ct-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 8px; }
+.ct-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 6px; }
 .ct-head__name { min-width: 0; }
 .ct-word {
   margin: 0; font-family: var(--font-display); font-size: 1.875rem; font-weight: 700;
@@ -34,6 +53,10 @@
   display: block; max-width: 100%; margin: 3px 0 0; font-size: 0.8125rem; line-height: 1.35;
   color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+button.ct-status { position: relative; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+button.ct-status::after { content: ''; position: absolute; inset: -10px 0 -10px; }
+button.ct-status:disabled { cursor: default; }
+button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; border-radius: 4px; }
 .ct-acts { display: flex; align-items: center; gap: 0; flex: none; margin-right: -9px; }
 .ct-icon {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
@@ -44,8 +67,10 @@
 .ct-icon[aria-expanded="true"], .ct-icon--on { color: var(--color-accent); }
 @media (hover: hover) { .ct-icon:hover { color: var(--color-ink); background: var(--color-surface-2); } }
 .ct-icon:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
-/* Named groups of icons, for assistive tech; no box of their own. */
-.ct-acts [role="group"] { display: contents; }
+.ct-badge { position: absolute; top: 3px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 11.5px; line-height: 16px; text-align: center; }
+.ct-spin { animation: ct-spin 900ms linear infinite; }
+@keyframes ct-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ct-spin { animation: none; } }
 /* The one thing the app is for: Check, Add. */
 .ct-do {
   display: inline-flex; align-items: center; gap: 6px; height: 38px; margin-right: 5px; padding: 0 14px;
@@ -56,7 +81,8 @@
 .ct-do:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
 @media (hover: hover) { .ct-do:hover:not(:disabled) { background: var(--color-accent-hover); } }
 
-/* The narrowest phones: name, action and icons still share the row. */
+/* Name, action and three icons share one row on every phone. */
+@media (max-width: 400px) { .ct-word { font-size: 1.6875rem; } .ct-do { height: 36px; padding: 0 12px; margin-right: 3px; } .ct-icon { width: 36px; } }
 @media (max-width: 350px) {
   .ct-word { font-size: 1.5rem; }
   .ct-do { padding: 0 11px; }
@@ -64,21 +90,39 @@
   .ct-icon { width: 34px; }
 }
 
-/* ── The bar that stays ────────────────────────────────────────────────── */
-.ct-bar {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px;
-  background: var(--color-bg); border-bottom: 1px solid var(--color-border); padding: 7px 0;
+/* ── A short menu under an icon ────────────────────────────────────────── */
+.ct-menu { position: relative; display: inline-flex; flex: none; }
+.ct-menu__scrim { position: fixed; inset: 0; z-index: 60; }
+.ct-menu__list {
+  position: absolute; right: 4px; top: calc(100% + 4px); z-index: 61; display: flex; flex-direction: column; min-width: 208px; padding: 6px;
+  background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
 }
-.ct-tabs { display: flex; gap: 2px; min-width: 0; }
+.ct-menu__list :is(a, button) {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none;
+  color: var(--color-ink); font: inherit; font-size: 0.9375rem; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.ct-menu__list svg { flex: none; font-size: 18px; color: var(--color-muted); }
+.ct-menu__list [aria-checked="true"], .ct-menu__list [aria-checked="true"] svg { color: var(--color-accent); font-weight: 500; }
+.ct-menu__list :is(a, button):focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
+@media (hover: hover) { .ct-menu__list :is(a, button):hover { background: var(--color-surface-2); } }
+.ct-menu__head { padding: 8px 12px 0; font-size: 0.8125rem; color: var(--color-faint); }
+
+/* ── What stays while you scroll: the bar, and the week under it ───────── */
+.ct-stick { position: sticky; top: 0; z-index: 20; margin: 0 -16px; padding: 0 16px; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+.ct-bar { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ct-tabs { flex: 1; display: flex; gap: 2px; min-width: 0; margin-left: -2px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.ct-tabs::-webkit-scrollbar { display: none; }
+.ct-views { margin-right: -9px; }
 .ct-tab {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px;
-  min-height: 36px; padding: 0 13px; border: 1.5px solid transparent; border-radius: 999px; background: none;
+  min-height: 34px; padding: 0 12px; border: 1.5px solid transparent; border-radius: 999px; background: none;
   color: var(--color-muted); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer;
 }
-.ct-tab::after { content: ''; position: absolute; inset: -6px -1px; }
+.ct-tab::after { content: ''; position: absolute; inset: -5px -1px; }
 .ct-tab:is([aria-selected="true"], [aria-current="true"]) { border-color: var(--color-accent); color: var(--color-accent); font-weight: 500; }
-.ct-tab:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
+.ct-tab:focus-visible { outline: var(--ct-ring); outline-offset: 0; }
 @media (hover: hover) { .ct-tab:hover { color: var(--color-ink); } }
+@media (max-width: 350px) { .ct-tab { padding: 0 9px; } }
 .ct-count { font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ── Search ────────────────────────────────────────────────────────────── */
@@ -95,39 +139,123 @@
 .ct-search input::-webkit-search-cancel-button { display: none; }
 
 /* ── The week ──────────────────────────────────────────────────────────── */
-.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); margin: 10px 0 4px; }
+.week-strip { display: flex; margin: 0 -6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.week-strip::-webkit-scrollbar { display: none; }
+.week-strip__week { position: relative; flex: 0 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); scroll-snap-align: start; padding: 1px 0 6px; }
+/* Where you are in the list. It slides from day to day as you scroll. */
+.week-strip__here { position: absolute; left: 0; top: 1px; bottom: 6px; width: calc(100% / 7); padding: 0 3px; pointer-events: none; }
+.week-strip__here::before { content: ''; display: block; height: 100%; box-sizing: border-box; border: 1.5px solid var(--color-accent); border-radius: 12px; }
 .week-strip__day {
-  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 62px;
-  padding: 5px 0 6px; border: 0; border-radius: 12px; background: none; color: var(--color-ink); font: inherit; cursor: pointer;
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; height: 50px;
+  padding: 4px 0 0; border: 0; border-radius: 12px; background: none; color: var(--color-ink); font: inherit; cursor: pointer;
 }
 .week-strip__day:disabled { cursor: default; }
 .week-strip__day:disabled .week-strip__num { color: var(--color-faint); font-weight: 400; }
 .week-strip__day:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
-@media (hover: hover) { .week-strip__day:hover:not(:disabled) { background: var(--color-surface-2); } }
-.week-strip__dow { font-size: 0.75rem; line-height: 1.35; color: var(--color-faint); }
-.week-strip__num { font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; line-height: 1.25; font-variant-numeric: lining-nums; }
-.week-strip__day--today .week-strip__num { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.week-strip__dots { display: flex; gap: 3px; height: 10px; align-items: center; }
-.week-strip__dots i { width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; background: var(--ct-mark, var(--color-accent)); }
-.week-strip--cell i { width: 8px; height: 8px; border-radius: 0; clip-path: var(--ct-cell); }
+@media (hover: hover) { .week-strip__day:hover:not(:disabled) .week-strip__num { color: var(--color-accent); } }
+.week-strip__dow { font-size: 0.75rem; line-height: 1.25; color: var(--color-faint); }
+.week-strip__num { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.1; font-variant-numeric: lining-nums; }
+.week-strip__day--today .week-strip__dow { color: var(--color-accent); font-weight: 600; }
+.week-strip__day[aria-current] :is(.week-strip__num, .week-strip__dow) { color: var(--color-accent); }
+/* A day you have something planned on, in Wanderlist. */
+.week-strip__day--plan::after { content: ''; position: absolute; top: 18px; left: calc(50% + 10px); width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; border: 1.75px solid var(--city-wanderlist); }
+.week-strip__dots { display: flex; gap: 3px; height: 9px; align-items: center; }
+.week-strip__dots i { width: 6px; height: 6px; box-sizing: border-box; border-radius: 50%; background: var(--ct-mark, var(--color-accent)); }
+.week-strip--cell i { width: 7px; height: 7px; border-radius: 0; clip-path: var(--ct-cell); }
+
+/* ── What kind ─────────────────────────────────────────────────────────── */
+.ct-kinds { display: flex; gap: 6px; margin: 0 -16px; padding: 12px 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.ct-kinds::-webkit-scrollbar { display: none; }
+.ct-kinds svg { font-size: 16px; }
+.ct-narrow { display: flex; align-items: center; gap: 10px; font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted); }
+.ct-narrow > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ct-elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 6px; font-size: 0.8125rem; color: var(--color-faint); }
 
 /* ── A day, and what is on it ──────────────────────────────────────────── */
-.ct-day { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; line-height: 1.2; color: var(--color-ink); }
-.ct-when { font-size: 0.875rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--color-accent); }
-.ct-name { margin: 2px 0 3px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.2; color: var(--color-ink); overflow-wrap: anywhere; }
-.ct-where { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--color-muted); }
+.ct-day { margin: 0; font-family: var(--font-display); font-size: 1.3125rem; font-weight: 600; line-height: 1.2; color: var(--color-ink); }
+/* What the other two know about that day. */
+.ct-dayhead__more { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
+.ct-dayhead__more .ct-to { max-width: 100%; }
+/* Heading over the rows that belong to no day. */
+.ct-day small { margin-left: 8px; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 400; color: var(--color-faint); }
+.ct-when { margin: 0; font-size: 0.8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--color-accent); }
+.ct-name { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.18; color: var(--color-ink); overflow-wrap: anywhere; text-wrap: pretty; }
+.ct-where { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
 .ct-about {
-  margin: 6px 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--color-muted);
+  margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted);
   display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.ct-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; margin-top: 7px; font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted); }
+.ct-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+/* Facts that only describe (a tag, how many sources), beside the ones that change a decision. */
+.ct-facts .ct-quiet { color: var(--color-faint); }
 /* "In Wanderlist", in that app's colour, wherever it is said. */
 .ct-kept { color: var(--city-wanderlist); }
 .ct-kept::before { content: '✓ '; }
 
-/* Swipe: what each direction does, in the gap it opens. Kept leads to Wanderlist. */
+/* The card (Card.jsx): a cover if the app has one, then the words as one block, centred beside it by
+   what is inked (capitals to last baseline), as The Long Listen sets a sleeve. The round button sits
+   beside the last line or two, so the name above it has the full width. */
+.ct-card { position: relative; overflow: hidden; }
+.ct-card + .ct-card { border-top: 1px solid var(--color-border); }
+.ct-card :is(h3, p) { margin: 0; }
+.ct-card h3 { font-size: inherit; line-height: 0; }
+.ct-card__body { position: relative; background: var(--color-bg); user-select: none; -webkit-user-select: none; cursor: pointer; transition: transform 0.02s linear; }
+.ct-row { display: flex; gap: 12px; padding: 10px 0; }
+.ct-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.ct-row__text > :first-child { text-box: trim-start cap alphabetic; }
+.ct-row__text .ct-name { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-card .ct-when > span { display: inline-flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
+/* One line for each kind of information: what doesn't fit fades, and the page has it. */
+.ct-card :is(.ct-where, .ct-facts) { white-space: nowrap; overflow: hidden; }
+.ct-card .ct-where { text-overflow: ellipsis; }
+.ct-card .ct-facts { flex-wrap: nowrap; -webkit-mask-image: linear-gradient(to right, black calc(100% - 18px), transparent); mask-image: linear-gradient(to right, black calc(100% - 18px), transparent); }
+.ct-card .ct-facts > * { flex: none; }
+.ct-card .ct-facts .ct-to { min-height: 0; }
+.ct-card .ct-when { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 500; }
+/* A figure to read down the right edge. */
+.ct-price { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-ink); white-space: nowrap; }
+.ct-row__foot { display: flex; align-items: center; gap: 10px; }
+.ct-row__foot > :first-child { flex: 1; min-width: 0; }
+.ct-row__side { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
+/* The name is the button; its ::after makes the whole card one. Whatever else can be pressed sits above it. */
+.ct-open { display: block; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ct-open::after { content: ''; position: absolute; inset: 0; }
+.ct-open:focus-visible { outline: none; }
+.ct-open:focus-visible::after { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
+@media (hover: hover) { .ct-card:hover :is(.ct-name, .ct-line__name) { color: var(--color-accent); } }
+
+/* The one "yes" of a card, at the right edge in every app. */
+.ct-yes { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; box-sizing: border-box; border: 1.5px solid var(--color-border-2); border-radius: 50%; background: none; color: var(--color-muted); font-size: 17px; text-decoration: none; cursor: pointer; }
+.ct-yes::after { content: ''; position: absolute; inset: -7px; }
+.ct-yes:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
+.ct-yes:disabled { opacity: 0.6; }
+.ct-yes--kept { border-color: var(--city-wanderlist); color: var(--city-wanderlist); }
+.ct-yes--on { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+@media (hover: hover) { .ct-yes:not(.ct-yes--on, .ct-yes--kept):hover { border-color: var(--color-accent); color: var(--color-accent); } }
+
+/* Compact: when · the name on one line · where and how much on another. */
+.ct-line { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 5px 0 6px; }
+.ct-line__when { align-self: start; font-size: 0.8125rem; line-height: 1.4375rem; font-variant-numeric: tabular-nums; color: var(--color-accent); white-space: nowrap; }
+.ct-line__when small { display: block; margin-top: -3px; font-size: 0.75rem; line-height: 1.2; color: var(--color-muted); }
+/* On its own, with no hour over it: level with the name. */
+.ct-line__when small:only-child { margin-top: 0; line-height: inherit; }
+.ct-line__main { min-width: 0; }
+.ct-line__name { display: block; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 600; line-height: 1.4375rem; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-line .ct-open { width: 100%; }
+.ct-line__facts { display: flex; justify-content: space-between; gap: 10px; font-size: 0.8125rem; line-height: 1.1rem; color: var(--color-muted); }
+.ct-line__facts > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-line .ct-yes { width: 28px; height: 28px; font-size: 15px; }
+.ct-line .ct-yes::after { inset: -8px; }
+
+/* Swipe: what each direction does, in the gap it opens. Right is the yes; left puts it away, unless the
+   app says otherwise (--ct-left). */
 .ct-behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
-.ct-behind > * { opacity: 0; }
+.ct-behind > * { opacity: 0; display: inline-flex; align-items: center; gap: 6px; }
+.ct-behind__right { color: var(--city-wanderlist); }
+.ct-behind__left { color: var(--ct-left, var(--color-danger)); }
+.ct-behind--right { background: color-mix(in srgb, var(--city-wanderlist) 12%, transparent); }
+.ct-behind--left { background: color-mix(in srgb, var(--ct-left, var(--color-danger)) 12%, transparent); }
+.ct-behind--right .ct-behind__right, .ct-behind--left .ct-behind__left { opacity: 1; }
 
 /* ── Pills to choose with ──────────────────────────────────────────────── */
 .ct-chip {
@@ -145,6 +273,17 @@
 .ct-note { margin: 0; padding: 1px 0 1px 12px; border-left: 2px solid var(--color-border-2); font-size: 0.875rem; line-height: 1.55; color: var(--color-muted); }
 .ct-note--care { border-color: var(--color-warning); color: var(--color-ink); }
 
+.ct-notices { display: grid; gap: 8px; overflow: hidden; }
+.ct-notice { display: flex; align-items: flex-start; gap: 6px; padding-left: 12px; border-left: 2px solid var(--color-border-2); font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted); }
+.ct-notice--care { border-color: var(--color-warning); }
+.ct-notice b, .ct-notice strong { color: var(--color-ink); font-weight: 600; }
+.ct-notice__text { flex: 1; min-width: 0; padding: 1px 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; cursor: pointer; }
+.ct-notice__text--whole { display: block; }
+.ct-notice__text a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+.ct-notice__away { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -3px -6px 0 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-faint); font-size: 15px; cursor: pointer; }
+.ct-notice__away::after { content: ''; position: absolute; inset: -8px; }
+.ct-notice__away:focus-visible { outline: var(--ct-ring); outline-offset: 0; }
+
 /* First visit only. */
 .ct-hint { padding: 1px 0 1px 14px; border-left: 2px solid var(--color-accent); font-size: 0.875rem; line-height: 1.55; color: var(--color-muted); }
 .ct-hint__title { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.3; color: var(--color-ink); }
@@ -154,10 +293,14 @@
 .ct-hint__acts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── What changed ──────────────────────────────────────────────────────── */
-.ct-news { display: flex; flex-direction: column; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-top: 1px solid var(--color-border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ct-news__kind { font-size: 0.8125rem; line-height: 1.4; color: var(--color-accent); }
+/* One thing that changed: its name, then what and where on one line. */
+.ct-news { display: flex; flex-direction: column; width: 100%; min-height: 44px; padding: 5px 0; border: 0; border-top: 1px solid var(--color-border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ct-news > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-news__title { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; color: var(--color-ink); }
-.ct-news__meta { font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+.ct-news__meta { font-size: 0.8125rem; line-height: 1.35; color: var(--color-muted); }
+.ct-news__kind { color: var(--color-accent); }
+.ct-all { min-height: 40px; padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.ct-all:focus-visible { outline: var(--ct-ring); outline-offset: 2px; border-radius: 4px; }
 @media (hover: hover) { .ct-news:hover .ct-news__title { color: var(--color-accent); } }
 .ct-news:focus-visible { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
 
@@ -169,6 +312,26 @@
 .ct-label { margin: 0 0 2px; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; color: var(--color-faint); }
 .ct-body { font-size: 1rem; line-height: 1.65; color: var(--color-ink); }
 .ct-place { font-size: 1rem; font-weight: 600; line-height: 1.45; color: var(--color-ink); }
+
+/* Over the list, so Back returns to where you were in it. */
+.ct-over { position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: var(--color-bg); color: var(--color-ink); }
+.ct-over__in { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y; }
+.ct-over__in :is(h1, h2, p, ul) { margin: 0; }
+.ct-over__in--moving { user-select: none; }
+.ct-over__bar { display: flex; justify-content: space-between; margin: 0 -8px; }
+.ct-over__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--color-muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.ct-over__btn svg { font-size: 19px; }
+.ct-over__btn:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
+@media (hover: hover) { .ct-over__btn:hover { color: var(--color-ink); background: var(--color-surface-2); } }
+.ct-over__head { display: flex; align-items: center; gap: 16px; }
+.ct-over__head > :last-child { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ct-over__head .ct-title { font-size: clamp(1.375rem, 6vw, 2rem); }
+.ct-over__part .ct-label { margin-bottom: 2px; }
+.ct-over__acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+.ct-over__acts .ct-btn { padding: 0 10px; }
+.ct-link { display: inline-block; padding: 8px 0; font-size: 0.875rem; color: var(--color-accent); text-decoration: none; }
+@media (hover: hover) { .ct-link:hover { text-decoration: underline; } }
+@media (prefers-reduced-motion: no-preference) { .ct-over { animation: ct-in 160ms ease; } }
 
 /* Previous and next, at the foot. */
 .ct-pager {
@@ -185,8 +348,43 @@
 .ct-pager__name { max-width: 100%; font-size: 0.875rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-pager__pos { font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--color-faint); white-space: nowrap; }
 
-/* ── Settings ──────────────────────────────────────────────────────────── */
+/* ── Settings, and the panel that rises from the foot ──────────────────── */
 .ct-section { margin: 0; padding: 0; border: 0; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; line-height: 1.3; color: var(--color-ink); }
+.ct-settings { display: flex; flex-direction: column; gap: 6px; }
+.ct-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 5px 0; cursor: pointer; }
+.ct-set__label { display: block; font-size: 0.9375rem; line-height: 1.4; color: var(--color-ink); }
+.ct-set__hint, .ct-group__note { display: block; margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-faint); }
+
+.ct-scrim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; background: var(--color-scrim); }
+.ct-sheet { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 88dvh; border-radius: 18px 18px 0 0; background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); }
+.ct-sheet__head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 18px; }
+.ct-sheet__form { display: flex; flex-direction: column; min-height: 0; }
+.ct-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 18px 14px; display: flex; flex-direction: column; gap: 14px; }
+.ct-sheet__foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); }
+.ct-sheet__count { flex: 1; margin: 0; font-size: 0.875rem; color: var(--color-muted); }
+@media (min-width: 700px) { .ct-scrim { align-items: center; } .ct-sheet { max-width: 460px; border-radius: 18px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-scrim { animation: ct-in 160ms ease; }
+  .ct-sheet { animation: ct-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .week-strip__here { transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+@keyframes ct-in { from { opacity: 0; } }
+@keyframes ct-up { from { transform: translateY(40px); opacity: 0; } }
+.ct-group { display: flex; flex-direction: column; gap: 5px; }
+.ct-group__row { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+
+.ct-field { display: block; min-width: 0; }
+.ct-field > .ct-label { display: block; margin-bottom: 4px; }
+.ct-field :is(input, select, textarea) { display: block; width: 100%; min-height: 44px; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--color-border-2); border-radius: 10px; outline: 0; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 1rem; line-height: 1.45; }
+.ct-field textarea { resize: vertical; }
+.ct-field :is(input, select, textarea):focus { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.ct-field__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.ct-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border: 1px solid var(--color-border-2); border-radius: 10px; background: none; color: var(--color-ink); font: inherit; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.ct-btn:disabled { opacity: 0.55; cursor: default; }
+.ct-btn:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
+.ct-btn--main { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.ct-btn--care { border-color: var(--color-danger); color: var(--color-danger); }
 
 /* A slip of the app's own paper, as the design system's ToastStack draws it. */
 .ct-toast {
@@ -205,3 +403,11 @@ input[type="checkbox"].ct-switch { appearance: none; position: relative; flex: n
 input[type="checkbox"].ct-switch:checked { background: var(--color-accent); }
 .ct-switch:checked::after { translate: 20px 0; }
 .ct-switch:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
+
+/* ── The foot of the page ──────────────────────────────────────────────── */
+/* Nothing hides under the names, and a message sits above them. */
+:root { --ct-foot: 0px; }
+@media (max-width: 699px) { :root { --ct-foot: 51px; } }
+body:has(.ct-pager) { --ct-pager: 62px; }
+body { --toast-offset: max(var(--ct-foot), var(--ct-pager, 0px)); }
+.ct-page { padding-bottom: calc(40px + var(--ct-foot) + env(safe-area-inset-bottom)); }

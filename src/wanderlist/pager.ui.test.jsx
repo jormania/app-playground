@@ -20,13 +20,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 async function openRow(i) {
   render(<App />)
-  await screen.findAllByText(/./, { selector: '.row-name' })
-  const names = [...document.querySelectorAll('.row-name')].map(n => n.textContent)
-  await userEvent.click(document.querySelectorAll('.row-name')[i].closest('button'))
+  await screen.findAllByText(/./, { selector: '.ct-open *' })
+  const names = [...document.querySelectorAll('.ct-open')].map(n => n.textContent)
+  await userEvent.click(document.querySelectorAll('.ct-open')[i])
   return names
 }
 const title = () => document.querySelector('.entry-view h1').textContent
-const pager = () => screen.getByRole('navigation', { name: 'Other items' })
+const pager = () => screen.getByRole('navigation', { name: 'Other events' })
 
 test('the first item offers Next only, named, with its place in the list', async () => {
   const names = await openRow(0)
@@ -34,7 +34,7 @@ test('the first item offers Next only, named, with its place in the list', async
   const nav = pager()
   expect(within(nav).queryByRole('button', { name: /Previous/ })).toBeNull()
   expect(within(nav).getByRole('button', { name: new RegExp(`Next.*${names[1].slice(0, 10)}`) })).toBeTruthy()
-  expect(within(nav).getByLabelText(`Item 1 of ${names.length}`)).toBeTruthy()
+  expect(within(nav).getByText(`1 of ${names.length}`)).toBeTruthy()
 })
 
 test('Next and Previous walk the list; the title takes focus; Back returns to the list', async () => {
@@ -47,7 +47,7 @@ test('Next and Previous walk the list; the title takes focus; Back returns to th
   expect(title()).toBe(names[0])
   await userEvent.click(screen.getByRole('button', { name: 'Back' }))
   expect(document.querySelector('.entry-view')).toBeNull()
-  expect(document.querySelectorAll('.row-name').length).toBe(names.length)
+  expect(document.querySelectorAll('.ct-open').length).toBe(names.length)
 })
 
 test('arrow keys and a touch swipe page as well', async () => {

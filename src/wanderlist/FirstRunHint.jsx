@@ -18,13 +18,13 @@ export default function FirstRunHint({ swipe = true }) {
     <aside className="hint-card ct-hint" aria-label="How Wanderlist works">
       <p className="ct-hint__title">How Wanderlist works</p>
       <ul>
-        <li><b>Tap a card</b> to open it. Tap a tag or a place to see everything that shares it.</li>
+        <li><b>Tap a card</b> to open it. The row of days stays at the top and shows where you are; tap a day to go to it.</li>
         {swipe && <li><b>Swipe right</b> to mark it attended, <b>left</b> to plan a date. Undo is always offered.</li>}
         <li>
-          The list is a route. A filled stop is one you are going to, a coral one is about to end, and
-          the <span className="hint-ico"><CheckIcon /></span> beside it says you have been.
+          The list is a route. Tap a stop to fill it when you are going; the
+          {' '}<span className="hint-ico"><CheckIcon /></span> at the right says you have been.
         </li>
-        <li><span className="hint-ico"><MoreIcon /></span> holds the map, stats, theme, the guide and settings.</li>
+        <li><span className="hint-ico"><MoreIcon /></span> holds the map, stats, theme, the guide and settings, and the names at the foot lead to Radar-B and Marquee.</li>
       </ul>
       <div className="ct-hint__acts">
         <button type="button" className="ct-do" onClick={close}>Got it</button>

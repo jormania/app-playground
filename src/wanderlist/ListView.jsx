@@ -1,226 +1,123 @@
-import { Fragment, useRef, useState } from 'react'
-import { useSwipeAction } from '../shared/useSwipeAction'
-import { expiryLabel, daysUntil, formatMedium, formatTime, isPastExpired, isPlannedPast } from './dates.js'
-import { CheckIcon, CheckCircleIcon, ExternalIcon, HourglassIcon, CalendarIcon, TicketIcon } from './icons.jsx'
-import { PlaceLine, Facts } from './MetaChips.jsx'
+import { useState } from 'react'
+import { daysUntil, expiryLabel, formatMedium, formatTime, isPlannedPast } from './dates.js'
+import { TicketIcon } from './icons.jsx'
+import { categoryGlyph } from './categoryIcons.js'
+import { splitPlace, splitSource } from './sections.js'
+import { byDay } from './byDay.js'
 import Lightbox from './Lightbox.jsx'
 import TicketsModal from './TicketsModal.jsx'
-import { openTickets, safeHref } from './links.js'
+import { openTickets } from './links.js'
 import { haptic } from './haptics.js'
+import { Card, Yes } from '../city/Card.jsx'
+import { DayHead } from '../city/DayHead.jsx'
 
-// Primary read view: the triaged, sorted backlog as cards. Expiring-soon items carry a
-// warm pill and (via App's sort) float up; attended items dim and sink.
-//
-// Semantics: the row is a plain container, not a button. Its one primary action —
-// open the item — is a real <button> on the name, whose ::after stretches over the whole
-// card (wanderlist.css, .row-open), so a tap anywhere on the card still opens it. The
-// tick, the Going/Tickets/Link words, the photo and the tags are separate controls
-// layered above that overlay: each is reachable by Tab, works with Enter/Space, and
-// never opens the item by accident. (It used to be a div role="button" wrapping those
-// buttons and links — interactive content nested in a button, which screen readers
-// flatten into one control.)
-function ExpiryPill({ dateKey, today }) {
-  const n = daysUntil(dateKey, today)
-  if (n == null) return null
-  const urgency = n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
-  return <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(dateKey, today)}</span>
-}
+const CITY = { 'Radar-B': 'radar', Marquee: 'marquee' }
 
-// One list row. With swipes on (Settings → Swipe on cards, default on) it slides over a
-// reveal layer: right marks it attended — which drops it off the Backlog — and left opens
-// the Plan sheet (Planned Date, time, Going). Same directions as Marquee and Radar-B
-// (`src/shared/useSwipeAction`): right is the positive action.
-function EntryRow({ e, today, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets }) {
-  const { dx, revealing, bind } = useSwipeAction({
-    disabled: !swipeEnabled,
-    onSwipeRight: () => { haptic(); onToggleAttended(e) },
-    onSwipeLeft: () => { haptic(); onPlan?.(e) },
-  })
-  // The row's own click would follow the pointerup of a swipe and open the entry on top
-  // of what the swipe just did — a drag that moved the row at all isn't a tap.
-  const dragged = useRef(false)
-
-  const tools = !compact && (safeHref(e.link) || e.tickets?.length > 0)
-
-  const rowEl = (
-    <div
-      className={`entry-row${e.attended ? ' attended' : ''}${compact ? ' compact' : ''}`}
-      {...(swipeEnabled ? {
-        style: { touchAction: 'pan-y', transform: dx ? `translateX(${dx}px)` : undefined },
-        // A drag starting on a rail button, link or chip is a tap on that control. The
-        // card's own open-overlay (.row-open) is the card itself, so it swipes.
-        onPointerDown: ev => {
-          dragged.current = false
-          const control = ev.target.closest('a, button, [data-noswipe]')
-          if (!control || control.classList.contains('row-open')) bind.onPointerDown(ev)
-        },
-        onPointerMove: bind.onPointerMove,
-        onPointerUp: ev => { if (dx !== 0) dragged.current = true; bind.onPointerUp(ev) },
-        onPointerCancel: bind.onPointerCancel,
-      } : {})}
-    >
-      <div className="row-main">
-        <div className="row-badges ct-when">
-          {e.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
-          {!e.attended && e.dateExpiring && <ExpiryPill dateKey={e.dateExpiring} today={today} />}
-          {e.plannedDate && (
-            <span className={`when-pill${isPlannedPast(e, today) ? ' slipped' : ''}${e.going ? ' going' : ''}`}>
-              <CalendarIcon /> {isPlannedPast(e, today) ? 'was planned' : e.going ? 'going' : 'planned'} {formatMedium(e.plannedDate, today)}
-              {e.plannedTime ? `, ${formatTime(e.plannedTime)}` : ''}
-            </span>
-          )}
-          {e.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
-        </div>
-        <button
-          type="button"
-          className="row-open"
-          onClick={() => {
-            // The click a browser fires after a swipe's pointerup isn't a tap.
-            if (dragged.current) { dragged.current = false; return }
-            onOpen(e)
-          }}
-        >
-          <span className="row-name ct-name">{e.name || 'Untitled'}</span>
-        </button>
-        {/* Compact (Settings → List) keeps what you scan a backlog for — the name and its
-            dates — and leaves the rest to the open item. */}
-        {!compact && <PlaceLine place={e.place} placeUrl={e.placeUrl} onChip={onChip} />}
-        {!compact && e.description && <div className="row-excerpt ct-about">{e.description}</div>}
-        {!compact && <Facts category={e.category} tags={e.tags} cost={e.cost} onChip={onChip} />}
-        {(tools || e.plannedDate) && (
-          <div className="row-tools">
-            {/* Going is the fast way to the editor's own checkbox, and only once there is a
-                planned day to be going TO. */}
-            {e.plannedDate && (
-              <button
-                type="button"
-                className={`row-tool row-going${e.going ? ' on' : ''}`}
-                title={e.going ? 'Going — tap to mark still deciding' : 'Still deciding — tap to mark going'}
-                aria-label={e.going ? 'Mark as still deciding' : 'Mark as going'}
-                aria-pressed={e.going}
-                onClick={ev => { ev.stopPropagation(); haptic(); onToggleGoing(e) }}
-              >
-                {e.going ? <CheckIcon /> : <CalendarIcon />} {e.going ? 'Going' : 'Going?'}
-              </button>
-            )}
-            {!compact && e.tickets?.length > 0 && (
-              <button
-                type="button"
-                className="row-tool"
-                title={`${e.tickets.length} ticket${e.tickets.length === 1 ? '' : 's'} on file — tap to open`}
-                aria-label="Open tickets"
-                onClick={ev => {
-                  ev.stopPropagation()
-                  haptic()
-                  // Exactly one ticket has an obvious target — open it directly. More
-                  // than one has no single "the" ticket, so list them instead of
-                  // jumping straight to the full entry.
-                  if (e.tickets.length > 1) onTickets(e)
-                  else openTickets(e, onOpen)
-                }}
-              >
-                <TicketIcon /> Tickets
-              </button>
-            )}
-            {!compact && safeHref(e.link) && (
-              <a className="row-tool" href={safeHref(e.link)} target="_blank" rel="noopener" title="Open link"
-                 onClick={ev => { ev.stopPropagation(); haptic() }}><ExternalIcon /> Link</a>
-            )}
-          </div>
-        )}
-      </div>
-      {/* Beside the card only what stays put: its photo, and the tick, there on or off. */}
-      <div className="row-side">
-        <button
-          className={`row-check${e.attended ? ' on' : ''}`}
-          title={e.attended ? 'Mark as not attended' : 'Mark attended'}
-          aria-label={e.attended ? 'Mark as not attended' : 'Mark attended'}
-          aria-pressed={e.attended}
-          onClick={ev => { ev.stopPropagation(); haptic(); onToggleAttended(e) }}
-        >
-          <CheckIcon />
-        </button>
-        {!compact && e.photo && (
-          <button
-            type="button"
-            className="photo-thumb photo-thumb-sm"
-            title="Has a photo — tap to view"
-            aria-label="Open photo"
-            onClick={ev => { ev.stopPropagation(); haptic(); onPhoto(e.photo.url) }}
-          ><img src={e.photo.url} alt="" loading="lazy" /></button>
-        )}
-      </div>
-    </div>
-  )
-
-  if (!swipeEnabled) return rowEl
-
+/** When, in words: under a day's own heading the hour is enough, elsewhere the date goes with it. */
+function When({ e, day, today }) {
+  if (e.attended) return <span className="attended-pill">attended{e.plannedDate ? ` ${formatMedium(e.plannedDate, today)}` : ''}</span>
+  const late = isPlannedPast(e, today)
+  const here = day && e.plannedDate === day
+  const time = e.plannedTime ? formatTime(e.plannedTime) : null
+  const n = daysUntil(e.dateExpiring, today)
+  // An item's last day matters while it is still to come and isn't simply the evening it is planned for.
+  const last = n != null && e.dateExpiring !== e.plannedDate ? expiryLabel(e.dateExpiring, today) : n === 0 && !here ? expiryLabel(e.dateExpiring, today) : null
   return (
-    <div className="row-swipe">
-      <div className={`row-behind ct-behind${revealing ? ` row-behind--${revealing}` : ''}`} aria-hidden="true">
-        <span className="row-behind-attended">{e.attended ? '↺ Not attended' : '✓ Attended'}</span>
-        <span className="row-behind-plan">Plan <CalendarIcon /></span>
-      </div>
-      {rowEl}
+    <>
+      {e.plannedDate && (
+        <span className={`when-pill${late ? ' slipped' : ''}${e.going ? ' going' : ''}`}>
+          {late ? 'was planned' : e.going ? 'going' : 'planned'}{here ? '' : ` ${formatMedium(e.plannedDate, today)}`}{time ? ` ${time}` : ''}
+        </span>
+      )}
+      {last && <span className={`expiry-pill ${n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'}`}>{last}</span>}
+      {e.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
+    </>
+  )
+}
+
+/** The compact row's narrow column. */
+function lead(e, day, today) {
+  const time = e.plannedTime ? formatTime(e.plannedTime) : null
+  if (day) return e.plannedDate === day ? [time ?? (e.going ? 'going' : null), time && e.going ? 'going' : null] : [null, 'last day']
+  const date = e.plannedDate ?? e.dateExpiring
+  return date ? [formatMedium(date, today).replace(/ \d{4}$/, ''), time] : null
+}
+
+/**
+ * One item, on the card the three city apps share (src/city/Card.jsx). Right marks it attended, which
+ * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Its stop on the route,
+ * at the left, says whether you are going, and a tap on it changes that.
+ */
+function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, first, last }) {
+  const n = e.attended ? null : daysUntil(e.dateExpiring, today)
+  const stop = ['stop', first && 'first', last && 'last', e.attended && 'done', e.going && !e.attended && 'going', compact && 'stop--compact',
+    !e.attended && !day && (e.plannedDate || e.dateExpiring) && 'past', n != null && n >= 0 && n <= 3 && !(e.plannedDate >= today && e.plannedDate <= e.dateExpiring) && 'soon'].filter(Boolean).join(' ')
+  const { body, source } = splitSource(e.description)
+  const place = splitPlace(e.place)
+  const free = (e.tags || []).includes('free')
+  const price = free ? 'free' : e.cost != null && e.cost !== '' ? `${e.cost} lei` : null
+  const attend = () => { haptic(); onToggleAttended(e) }
+  const canGo = e.plannedDate && !e.attended && !isPlannedPast(e, today)
+  const from = CITY[source?.via]
+  const facts = [
+    e.category && <span key="c" className="word kind">{categoryGlyph(e.category)}{e.category}</span>,
+    ...(e.tags || []).filter((t) => t !== 'free').map((t) => <span key={t} className="ct-quiet">{t}</span>),
+    source && <span key="s" className={from ? `ct-to ct-to--${from} ct-quiet` : 'ct-quiet'}>{from && <i aria-hidden="true" />}<span>{source.via}</span></span>,
+  ].filter(Boolean)
+  return (
+    <div className={stop}>
+      {canGo && (
+        <button type="button" className="stop__go" aria-pressed={e.going} onClick={() => { haptic(); onToggleGoing(e) }}
+          aria-label={`${e.going ? 'Mark as still deciding' : 'Mark as going'}: ${e.name || 'Untitled'}`} title={e.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'} />
+      )}
+      <Card
+        className={`entry-row${e.attended ? ' attended' : ''}`} title={e.name || 'Untitled'} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
+        when={(e.attended || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
+        about={body || null} where={place ? place.name || place.address : null} facts={facts.length > 0 && facts}
+        lead={lead(e, day, today)} brief={[place?.name || place?.address, e.category].filter(Boolean).join(' · ')}
+        // Tickets on file are what you look for at the door, so they open from here.
+        more={e.tickets?.length > 0 && (
+          <button type="button" className="ct-yes ct-yes--ticket" aria-label="Open tickets" title={`${e.tickets.length} ticket${e.tickets.length === 1 ? '' : 's'} on file`}
+            // One ticket has an obvious target; more than one is a list to choose from.
+            onClick={() => { haptic(); if (e.tickets.length > 1) onTickets(e); else openTickets(e, onOpen) }}><TicketIcon /></button>
+        )}
+        aside={e.photo && (
+          <button type="button" className="photo-thumb photo-thumb-sm" title="View the photo" aria-label="Open photo" onClick={() => { haptic(); onPhoto(e.photo.url) }}>
+            <img src={e.photo.url} alt="" loading="lazy" />
+          </button>
+        )}
+        yes={<Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
+        right={{ label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
+        left={{ label: 'Plan', run: () => { haptic(); onPlan?.(e) } }}
+      />
     </div>
   )
 }
 
-export default function ListView({ entries, total, onOpen, onChip, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, sort }) {
+/** The backlog as a route: a stop for each item, day by day (byDay.js) or in another order you chose. */
+export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
 
   if (!entries.length) {
-    return (
-      <div className="empty">
-        <p>{emptyMessage || 'Nothing here yet. Add the first thing you mean to go and see.'}</p>
-      </div>
-    )
+    return <div className="empty"><p>{emptyMessage || 'Nothing here yet. Add the first thing you mean to go and see.'}</p></div>
   }
 
-  const shown = entries.length
-  // "Curiosities threading through your city" over a bare count of "things" — the same
-  // register as the masthead's "a city worth wandering", not a plain tally.
-  const noun = shown === 1 ? 'curiosity' : 'curiosities'
-  const prefix = (total != null && shown !== total) ? `${shown} of ${total}` : `${shown}`
-  const countText = `${prefix} ${noun} threading through your city`
-
+  const groups = sort === 'day' ? byDay(entries, today) : [{ entries }]
   return (
     <div className="list">
-      <div className="list-count">{countText}</div>
-      {entries.map((e, i) => {
-        // The "past" tier: Expiring sort sinks unattended items whose deadline has passed;
-        // Planned/Going sort sinks unattended items whose Planned Date has slipped by —
-        // same bottom-tier idea, keyed off whichever date that sort orders by.
-        const isPast = sort === 'expiring' ? isPastExpired : (sort === 'planned' || sort === 'going') ? isPlannedPast : null
-        const sunk = Boolean(isPast && isPast(e, today))
-        const divider = sunk && !(i > 0 && isPast(entries[i - 1], today))
-        // Where this stop is on the route (wanderlist.css): the line starts and ends at a stop.
-        const n = e.attended ? null : daysUntil(e.dateExpiring, today)
-        const last = i === entries.length - 1
-        const stop = ['stop', i === 0 && 'first', last && 'last', e.attended && 'done', e.going && !e.attended && 'going',
-          sunk && 'past', !sunk && n != null && n >= 0 && n <= 3 && 'soon'].filter(Boolean).join(' ')
-        return (
-        <Fragment key={e.id}>
-          {divider && <h2 className="past-divider ct-day">Past</h2>}
-          <div className={stop}>
-          <EntryRow
-            e={e}
-            today={today}
-            onOpen={onOpen}
-            onChip={onChip}
-            onToggleAttended={onToggleAttended}
-            onToggleGoing={onToggleGoing}
-            onPlan={onPlan}
-            swipeEnabled={swipeEnabled}
-            compact={compact}
-            onPhoto={setLightboxSrc}
-            onTickets={setTicketsFor}
-          />
-          </div>
-        </Fragment>
-        )
-      })}
+      {groups.map((g) => (
+        <section key={g.day ?? g.title ?? 'all'} className="day" data-day={g.day ?? (sort === 'day' ? '' : undefined)}>
+          {g.day
+            ? <DayHead title={g.title} date={g.day} counts={{ radar: counts.radar?.get(g.day), marquee: counts.marquee?.get(g.day) }} context={context} />
+            : g.title && groups.length > 1 && <h2 className="ct-day">{g.title}<small>{g.entries.length}</small></h2>}
+          {g.entries.map((e, i) => (
+            <EntryRow key={e.id} e={e} day={g.day} today={today} first={i === 0} last={i === g.entries.length - 1}
+              onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onPlan={onPlan}
+              swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} />
+          ))}
+        </section>
+      ))}
       {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
       {ticketsFor && <TicketsModal entry={ticketsFor} onClose={() => setTicketsFor(null)} />}
     </div>

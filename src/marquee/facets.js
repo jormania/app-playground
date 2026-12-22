@@ -106,11 +106,11 @@ export const FACETS = [
   },
   {
     id: FACET.IGNORED,
-    label: 'Ignored',
-    title: 'Only what you’ve ignored — the one place they show without changing a setting',
+    label: 'Hidden',
+    title: 'Only what you’ve hidden — the one place they show without changing a setting',
     test: (p, { triage }) => triage?.[p.id] === TRIAGE.IGNORED,
     lifts: { hideIgnored: false },
-    empty: 'You haven’t ignored anything here.',
+    empty: 'You haven’t hidden anything here.',
   },
 ]
 

@@ -4,10 +4,11 @@ import './palette.css'
 import '../city/city.css'
 import './wanderlist.css'
 import { isTransient } from './offlineClient.js'
-import { getClient, isLive, loadPreset, savePreset, applyPreset, nextPreset, presetById, modeOf, THEME_KEY, loadViewPrefs, saveViewPrefs } from './store.js'
+import { getClient, isLive, loadPreset, savePreset, applyPreset, modeOf, themeMode, loadViewPrefs, saveViewPrefs } from './store.js'
 import { todayKey } from './dates.js'
-import { triage, filterByStatus, filterByFlags, filterBySearch } from './search.js'
+import { triage, filterByStatus, filterByFlags, filterBySearch, filterByShared, FLAGS } from './search.js'
 import MenuBar from './MenuBar.jsx'
+import FilterSheet from './FilterSheet.jsx'
 import FirstRunHint from './FirstRunHint.jsx'
 import ListView from './ListView.jsx'
 import CalendarView from './CalendarView.jsx'
@@ -21,6 +22,19 @@ import SyncBanner from './SyncBanner.jsx'
 import Ask from './Ask.jsx'
 import { WeekStrip } from '../city/WeekStrip.jsx'
 import { weekAhead } from './week.js'
+import { dayOf } from './byDay.js'
+import { splitPlace } from './sections.js'
+import { KindRow } from '../city/KindRow.jsx'
+import { FilterLine } from '../city/Sheet.jsx'
+import { Elsewhere } from '../city/DayHead.jsx'
+import { Notice, useNotices } from '../city/Notice.jsx'
+import { useDays } from '../city/useDays.js'
+import { kindsIn } from '../city/kinds.js'
+import { clearHandoff, takeHandoff } from '../city/handoff.js'
+import { countByDay, findIn, readLedger } from '../city/ledger.js'
+import { setShared, useSharedSettings } from '../city/settings.js'
+import { words } from '../city/words.js'
+import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { useConfirm } from '../shared/useConfirm'
 import { useBackToClose } from '../shared/useBackToClose'
 import { neighbours } from '../shared/useSwipePager'
@@ -39,7 +53,12 @@ function emptyMessage(filtering, status, totalCount) {
 }
 
 export default function App() {
-  const [entries, setEntries] = useState([])
+  // Opens on what was last read, while it is read again (offlineClient's `cached`).
+  const [entries, setEntries] = useState(() => getClient().cached?.() ?? [])
+  // What came along from Radar-B or Marquee: a day, a kind, a search (src/city/handoff.js).
+  const [arrived] = useState(takeHandoff)
+  useEffect(clearHandoff, [])
+  const [goTo, setGoTo] = useState(arrived?.day ?? null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [focus, setFocus] = useState(null)      // null | {kind:'view', entry} | {kind:'edit', initial}
@@ -63,37 +82,54 @@ export default function App() {
   const [initialViewPrefs] = useState(loadViewPrefs)
   const [view, setView] = useState(initialViewPrefs.view) // 'list' | 'calendar'
   const [status, setStatus] = useState(initialViewPrefs.status)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(arrived?.find ?? '')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [kinds, setKinds] = useState(arrived?.kind ? [arrived.kind] : [])
+  const [only, setOnly] = useState(null) // { scope: 'place' | 'tags', value }: what one item shares with others
+  const [showFilter, setShowFilter] = useState(false)
   const [scope, setScope] = useState('all')
   const [sort, setSort] = useState(initialViewPrefs.sort)
   const [goingOnly, setGoingOnly] = useState(initialViewPrefs.goingOnly)
   const [ticketsOnly, setTicketsOnly] = useState(initialViewPrefs.ticketsOnly)
   const [swipe, setSwipe] = useState(initialViewPrefs.swipe !== false)
   const [compact, setCompact] = useState(Boolean(initialViewPrefs.compact))
+  const [fullscreen, setFullscreen] = useState(initialViewPrefs.fullscreen === true)
+  useFullscreenOnTap(fullscreen)
   const [planFor, setPlanFor] = useState(null)   // the entry the Plan sheet is open on
   // The order an open item was reached from (ids), for its Previous/Next: the list as
   // filtered and sorted, or the calendar by date. Frozen at open — see useSwipePager.
   const [viewOrder, setViewOrder] = useState([])
   const [toast, setToast] = useState(null)       // null | { text, undo? }
   const [preset, setPresetState] = useState(loadPreset())
+  const [mode, setMode] = useState(() => themeMode())
 
   const today = todayKey()
   const open = useMemo(() => entries.filter((e) => !e.attended).length, [entries])
-  const week = useMemo(() => weekAhead(entries, today), [entries, today])
-  const [calendarDay, setCalendarDay] = useState(null) // a day picked in the week strip
-
   // Apply <html data-theme> + mobile bar colour and persist whenever the preset changes.
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
 
   // Remember the last view/status/flags/sort so a reload opens back up where you left it.
-  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe, compact }) }, [view, status, sort, goingOnly, ticketsOnly, swipe, compact])
+  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe, fullscreen, compact }) }, [view, status, sort, goingOnly, ticketsOnly, swipe, fullscreen, compact])
 
-  // Live-sync the palette with the guide (and other tabs) via the shared theme key.
-  useEffect(() => {
-    const onStorage = (e) => { if (e.key === THEME_KEY) setPresetState(loadPreset()) }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
+  // What another tab, another of the three apps or the guide changed, and the phone going dark at dusk.
+  const reread = useCallback(() => {
+    setPresetState(loadPreset())
+    setMode(themeMode())
+    const p = loadViewPrefs()
+    setSwipe(p.swipe !== false)
+    setCompact(Boolean(p.compact))
+    setFullscreen(p.fullscreen === true)
   }, [])
+  useSharedSettings('wanderlist', reread)
+  useEffect(() => {
+    const phone = window.matchMedia?.('(prefers-color-scheme: dark)')
+    phone?.addEventListener?.('change', reread)
+    return () => phone?.removeEventListener?.('change', reread)
+  }, [reread])
+  const setSharedHere = (name, value) => {
+    setShared(name, value)
+    reread()
+  }
 
   // Opening an item or the editor swaps content in place — the page never navigates, so
   // scroll to the top so a long detail/editor doesn't land mid-page. Coming back puts the
@@ -125,11 +161,13 @@ export default function App() {
   }, [])
 
   const lastLoadRef = useRef(0)
+  const [reads, setReads] = useState(0) // when the list was last asked for: a notice put away comes back with the next
   const toastRef = useRef(null)
   // `force` skips the transient-failure backoff (reconnecting, Retry); `includeBlocked`
   // also retries changes Notion refused (only from the Retry button).
   const load = useCallback(async ({ force = false, includeBlocked = false } = {}) => {
     lastLoadRef.current = Date.now()
+    setReads(lastLoadRef.current)
     setLoading(true)
     setLoadError('')
     const client = getClient()
@@ -153,7 +191,8 @@ export default function App() {
       setFocus(f => (f?.kind === 'view' ? { kind: 'view', entry: list.find(e => e.id === f.entry.id) || f.entry } : f))
       refreshSync(client)
     } catch (err) {
-      setLoadError(err.message || 'Could not load your list.')
+      // Notion's "slow down" passes by itself; the list on screen stands meanwhile.
+      setLoadError(err.status === 429 ? 'Notion asked for a short pause. This is your list as last read; tap the line under the name to read it again.' : err.message || 'Could not load your list.')
       refreshSync(client)
     } finally {
       setLoading(false)
@@ -205,18 +244,46 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
-  const filtered = useMemo(
-    () => triage(entries, { status, query, scope, sort, today, goingOnly, ticketsOnly }),
-    [entries, status, query, scope, sort, today, goingOnly, ticketsOnly]
+  // Which part of the list, and what is asked of it: everything but the order and the kind.
+  const asked = useMemo(
+    () => filterByShared(filterBySearch(filterByFlags(filterByStatus(entries, status), { goingOnly, ticketsOnly }), query, scope), only),
+    [entries, status, goingOnly, ticketsOnly, query, scope, only]
   )
-  // Calendar uses the same status + flags + search filter (so markers respect
-  // Backlog/Attended, Going-only/Has-tickets, and any search), but not the list sort — the
-  // grid places entries by their dates.
-  const calendarEntries = useMemo(
-    () => filterBySearch(filterByFlags(filterByStatus(entries, status), { goingOnly, ticketsOnly }), query, scope),
-    [entries, status, query, scope, goingOnly, ticketsOnly]
-  )
-  const filtering = query.trim().length > 0 || goingOnly || ticketsOnly
+  const kindRow = useMemo(() => kindsIn(asked, e => e.category), [asked])
+  const calendarEntries = useMemo(() => (kinds.length ? asked.filter(e => kinds.includes(e.category)) : asked), [asked, kinds])
+  // The calendar places things by date; the list has an order.
+  const filtered = useMemo(() => triage(calendarEntries, { status: 'all', sort, today }), [calendarEntries, sort, today])
+  const filtering = query.trim().length > 0 || goingOnly || ticketsOnly || Boolean(only) || kinds.length > 0
+  const flags = FLAGS.filter(f => ({ goingOnly, ticketsOnly })[f.key]).map(f => f.key)
+  const flagCounts = useMemo(() => {
+    const base = filterByStatus(entries, status)
+    return Object.fromEntries(FLAGS.map(f => [f.key, filterByFlags(base, { [f.key]: true }).length]))
+  }, [entries, status])
+
+  // ── The week, and what the other two apps know about it ──
+  const demo = !live
+  const week = useMemo(() => weekAhead(calendarEntries, today), [calendarEntries, today])
+  const radar = useMemo(() => readLedger('radar', { demo }), [demo])
+  const marquee = useMemo(() => readLedger('marquee', { demo }), [demo])
+  const counts = useMemo(() => {
+    const of = list => countByDay(kinds.length ? list.filter(i => kinds.includes(i.kind)) : list)
+    return { radar: of(radar), marquee: of(marquee) }
+  }, [radar, marquee, kinds])
+  const listed = !focus && view === 'list'
+  const days = useDays({ on: listed && sort === 'day', changed: filtered })
+  // A day to go to: from another app, or from the week while the list is in another order.
+  function pickDay(date) {
+    if (sort === 'day' && filtered.some(e => dayOf(e, today) === date)) { days.go(date); return }
+    setSort('day')
+    setGoTo(date)
+  }
+  useEffect(() => {
+    if (!goTo || !listed || sort !== 'day' || !filtered.length) return
+    days.go(goTo, { instant: true })
+    setGoTo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the list has been drawn that way
+  }, [goTo, listed, sort, filtered])
+  const context = { day: days.active && days.active > today ? days.active : null, kind: kinds.length === 1 ? kinds[0] : null }
 
   // Calendar order for Previous/Next: dated entries by their date, as the grid reads.
   const calendarOrder = useMemo(
@@ -246,17 +313,21 @@ export default function App() {
     openFocus({ kind: 'edit', initial: {} })
   }
 
-  // Tapping a chip filters by it across the whole list (status → all and both flags off so
-  // nothing is hidden; returns to the list so the results are visible).
-  function filterByChip(chipScope, value) {
-    setScope(chipScope)
-    setQuery(value)
-    setStatus('all')
+  // What an item shares with others, from its own page or from Stats: a place, a tag, a kind. It is the
+  // backlog that is asked, what you could still go to, never what you have been to; Stats counts the whole
+  // list, so it asks the whole list. Said in the line over the list, not typed into the search box, which
+  // brought the keyboard up over what you wanted to read (2026-12-22).
+  function filterByChip(chipScope, value, part = 'todo') {
+    setQuery('')
+    setSearchOpen(false)
+    setKinds(chipScope === 'category' ? [value] : [])
+    setOnly(chipScope === 'category' ? null : { scope: chipScope, value })
+    setStatus(part)
     setGoingOnly(false)
     setTicketsOnly(false)
     setView('list')
     setFocus(null)
-    showToast({ text: `Showing everything with “${value}” — close search to see all` })
+    listScrollRef.current = 0
   }
 
   async function handleSave({ photoAction, ticketsAction, ...entry }) {
@@ -342,8 +413,12 @@ export default function App() {
       setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: list.find(e => e.id === entry.id) || updated } : f))
       return true
     } catch (err) {
-      setSaveError(err.message || 'Could not update — reloading.')
-      load()
+      setSaveError(err.status === 429 ? 'Notion asked for a short pause, so that change was not saved. Try it again in a moment.' : err.message || 'Could not update — reloading.')
+      // After "slow down", what was tried is taken back here: asking again at once would only fail twice.
+      if (err.status === 429) {
+        setEntries(list => list.map(e => (e.id === entry.id ? entry : e)))
+        setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry } : f))
+      } else load()
       return false
     }
   }
@@ -441,6 +516,10 @@ export default function App() {
     })
   }
 
+  // How many more on the backlog are at the same place: what "2 more on your list here" says and leads to.
+  const othersAt = (entry) => (entry.place ? filterByShared(entries.filter(e => !e.attended && e.id !== entry.id), { scope: 'place', value: entry.place }).length : 0)
+  const notices = useNotices('wanderlist', reads)
+
   function onSettingsChanged() {
     const now = isLive()
     setLive(now)
@@ -449,51 +528,68 @@ export default function App() {
   }
 
   return (
-    <div className="container">
+    <div className="container ct-page">
       {/* The masthead and its bar belong to the list. Over an open item or the editor, which bring
           their own way back, they only pushed the content down a phone screen. */}
       {!focus && <MenuBar
         statusLine={live ? `${open} to go and see` : 'demo mode'}
+        loading={loading} onRefresh={() => load({ force: true })}
         status={status}
-        onStatus={(s) => { setStatus(s); setFocus(null) }}
+        onStatus={(part) => { setStatus(part); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
         query={query}
         scope={scope}
         onQuery={setQuery}
         onScope={setScope}
-        sort={sort}
-        onSort={setSort}
-        goingOnly={goingOnly}
-        onGoingOnly={setGoingOnly}
-        ticketsOnly={ticketsOnly}
-        onTicketsOnly={setTicketsOnly}
-        view={view}
-        onView={(v) => { setCalendarDay(null); setView(v) }}
+        searchOpen={searchOpen}
+        onSearchOpen={setSearchOpen}
+        searchNote={<Elsewhere counts={query.trim() ? { radar: findIn(radar, query).length, marquee: findIn(marquee, query).length } : {}} context={{ ...context, find: query }} />}
+        filterCount={flags.length + (sort === 'day' ? 0 : 1) + (kinds.length > 1 ? 1 : 0)}
+        onFilter={() => setShowFilter(true)}
+        view={view === 'calendar' ? 'calendar' : compact ? 'compact' : 'cards'}
+        onView={(v) => {
+          setView(v === 'calendar' ? 'calendar' : 'list')
+          // Compact or not is one choice for the three apps; the calendar is this one's own.
+          if (v !== 'calendar') { setShared('compact', v === 'compact'); setCompact(v === 'compact') }
+        }}
         onAdd={openAdd}
         onMap={() => setShowMap(true)}
         onStats={() => setShowStats(true)}
         onSettings={() => setShowSettings(true)}
-        themeMode={modeOf(preset)}
-        themeName={presetById(preset).name}
-        onCycleTheme={() => { const next = nextPreset(preset); setPresetState(next); showToast({ text: `Theme: ${presetById(next).name}` }) }}
-      />}
+        dark={modeOf(preset) === 'dark'}
+        onTheme={() => setSharedHere('theme', modeOf(preset) === 'dark' ? 'light' : 'dark')}
+        context={context}
+        onTop={days.top}
+      >
+        {view === 'list' && entries.length > 0 && <WeekStrip days={week} mark="stop" label="Day by day" active={days.active} onPick={pickDay} />}
+      </MenuBar>}
 
       <main>
         <div>
-          {!focus && view === 'list' && entries.length > 0 && (
-            <WeekStrip days={week} mark="stop" label="The week ahead"
-              onPick={(date) => { setCalendarDay(date); setView('calendar') }} />
-          )}
-          {!live && !focus && (
-            <div className="banner ct-note">
-              <span><b>Demo mode.</b> These are sample things to do on this device. Connect Notion to keep your own.</span>
-              <button className="ct-chip" onClick={() => setShowSettings(true)}>Connect</button>
+          {!focus && (
+            <div className="over-list">
+              <KindRow kinds={kindRow} value={kinds} onChange={setKinds} />
+              <FilterLine
+                parts={[
+                  only && (only.scope === 'place' ? `At ${splitPlace(only.value)?.name || only.value}` : only.value),
+                  ...(kinds.length > 1 ? kinds.map(k => words('en')(k)) : []),
+                  ...FLAGS.filter(f => flags.includes(f.key)).map(f => f.label),
+                ].filter(Boolean)}
+                onClear={() => { setOnly(null); setKinds([]); setGoingOnly(false); setTicketsOnly(false) }}
+              />
+              <div className="ct-notices">
+                {!live && notices.shows('demo') && (
+                  <Notice onAway={() => notices.putAway('demo')} action={<button type="button" className="ct-chip" onClick={() => setShowSettings(true)}>Connect</button>}>
+                    <b>Demo mode.</b> Sample things to do, kept on this device.
+                  </Notice>
+                )}
+                {loadError && notices.shows('load') && <Notice tone="care" aria-live="polite" onAway={() => notices.putAway('load')}>{loadError}</Notice>}
+              </div>
             </div>
           )}
           {!focus && !loading && <FirstRunHint swipe={swipe} />}
           {live && !focus && (
             <SyncBanner sync={sync} offline={offline} onRetry={retrySync} onDiscard={discardChange} />
           )}
-          {loadError && <div className="error-note" aria-live="polite">{loadError}</div>}
           {/* A real id that isn't in this list: filtered out, not yet synced, or
               this browser is in demo mode. Notion is where it definitely is. */}
           {deepLinkMiss && !focus && (
@@ -506,7 +602,7 @@ export default function App() {
           )}
           {/* Save/toggle errors surface here whenever the editor (which shows its own
               copy) isn't open — otherwise a failed ✓-toggle from the list was silent. */}
-          {saveError && focus?.kind !== 'edit' && <div className="error-note" aria-live="polite">{saveError}</div>}
+          {saveError && focus?.kind !== 'edit' && <Notice tone="care" className="over-list__error" aria-live="polite" onAway={() => setSaveError('')}>{saveError}</Notice>}
 
           <Ask question={question} />
           {focus?.kind === 'edit' ? (
@@ -528,6 +624,9 @@ export default function App() {
               onEdit={(e) => { setSaveError(''); setFocus({ kind: 'edit', initial: e }) }}
               onPlan={setPlanFor}
               onChip={filterByChip}
+              others={othersAt(focus.entry)}
+              radar={radar}
+              marquee={marquee}
               onToggleAttended={toggleAttended}
               saving={saving}
               today={today}
@@ -546,8 +645,6 @@ export default function App() {
           ) : view === 'calendar' ? (
             <CalendarView
               entries={calendarEntries}
-              key={calendarDay ?? 'today'}
-              startOn={calendarDay}
               today={today}
               onOpen={(e) => openView(e, calendarOrder)}
               onChip={filterByChip}
@@ -555,9 +652,9 @@ export default function App() {
           ) : (
             <ListView
               entries={filtered}
-              total={entries.length}
               onOpen={(e) => openView(e, filtered.map(f => f.id))}
-              onChip={filterByChip}
+              counts={counts}
+              context={{ kind: context.kind }}
               onToggleAttended={toggleAttendedFromList}
               onToggleGoing={toggleGoing}
               onPlan={setPlanFor}
@@ -578,13 +675,11 @@ export default function App() {
       {showSettings && (
         <SettingsModal
           preset={preset}
-          onSetPreset={setPresetState}
+          onSetPreset={(id) => { savePreset(id); setSharedHere('theme', modeOf(id)) }}
+          shared={{ theme: mode, swipe, fullscreen }}
+          onShared={reread}
           onClose={() => setShowSettings(false)}
           onChanged={onSettingsChanged}
-          swipe={swipe}
-          compact={compact}
-          onCompact={setCompact}
-          onSwipe={setSwipe}
         />
       )}
       {planFor && (
@@ -598,7 +693,13 @@ export default function App() {
           )}
         </div>
       )}
-      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={filterByChip} />}
+      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value) => filterByChip(what, value, 'all')} />}
+      {showFilter && (
+        <FilterSheet kinds={kindRow} value={kinds} onKinds={setKinds} flags={flags} flagCounts={flagCounts}
+          onFlags={(on) => { setGoingOnly(on.includes('goingOnly')); setTicketsOnly(on.includes('ticketsOnly')) }}
+          sort={sort} onSort={setSort} count={`${filtered.length} left`} active={flags.length > 0 || kinds.length > 0 || sort !== 'day'}
+          onClear={() => { setGoingOnly(false); setTicketsOnly(false); setKinds([]); setSort('day') }} onClose={() => setShowFilter(false)} />
+      )}
       {showMap && (
         <MapModal
           entries={entries}

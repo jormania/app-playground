@@ -31,12 +31,19 @@ describe('WeekStrip', () => {
     expect(cells[2].disabled).toBe(false);  // 4
   });
 
-  it('scrolls to the matching day section on click', () => {
-    document.body.innerHTML = '<section id="day-2026-09-06"></section>';
-    const scrollIntoView = document.getElementById('day-2026-09-06').scrollIntoView = vi.fn();
-    render(<WeekStrip density={density()} />);
+  it('hands over the day tapped, and marks the one you are at', () => {
+    const onPick = vi.fn();
+    render(<WeekStrip density={density()} active="2026-09-07" onPick={onPick} />);
     fireEvent.click(screen.getByTitle(/^1 production ·/));
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(onPick).toHaveBeenCalledWith('2026-09-06');
+    expect(document.querySelector('[aria-current="date"]').textContent).toContain('7');
+  });
+
+  it('a day something is planned on is ringed, and can be gone to even with nothing listed', () => {
+    render(<WeekStrip density={density()} plans={new Map([['2026-09-05', [{ name: 'Hamlet' }]]])} onPick={vi.fn()} />);
+    const day = screen.getByTitle('Nothing on, 1 planned');
+    expect(day.className).toContain('week-strip__day--plan');
+    expect(day.disabled).toBe(false);
   });
 
   it('a disabled (empty) day does not throw when clicked', () => {

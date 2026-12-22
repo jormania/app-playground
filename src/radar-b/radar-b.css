@@ -23,118 +23,42 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 .app {
   max-width: 640px; min-height: 100dvh; margin: 0 auto;
   /* Clear of the notch and the home indicator when installed. */
-  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+  padding-top: env(safe-area-inset-top); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
 }
 
 /* One region to make inert behind a dialog, without a box: the bar inside it sticks to the page. */
 .masthead { display: contents; }
 
-button.ct-status { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
-button.ct-status::after { content: ''; position: absolute; inset: -4px 0 -12px; }
-.refreshIcon { flex: none; width: 13px; height: 13px; }
-.refreshIcon.spinning { animation: meta-spin 0.9s linear infinite; }
-@keyframes meta-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .refreshIcon.spinning { animation: none; } }
-.statusText { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wordmark { display: flex; align-items: center; gap: 0.02em; }
+.wordmark { display: inline-flex; align-items: center; gap: 0.02em; }
 .wordmarkBee { width: 1.1em; height: 1.1em; display: block; }
 
-/* Seven lenses run past the edge of a phone, and fade where they do. */
-.lenses {
-  flex: 1; margin: 0 -16px 0 0; padding: 0 28px 0 0; overflow-x: auto; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-}
-.lenses::-webkit-scrollbar { display: none; }
-
-.iconBadge { position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 11.5px; line-height: 16px; text-align: center; }
-
 /* In the week, a recommendation is honey and the rest are only counted. */
-.week-strip { margin: 0; }
 .week-strip i.recommended { background: var(--honey); }
 .week-strip i.plain { background: var(--color-border-2); }
 
 /* ── Stream ────────────────────────────────────────────────────────────── */
 
 .stream {
-  padding: var(--space-md) 0 var(--space-2xl);
+  padding-bottom: var(--space-lg);
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
+  gap: 18px;
 }
+.streamTop { display: grid; gap: 10px; }
+.streamTop > :empty { display: none; }
+.thin p { margin: 0 0 6px; font-size: 0.875rem; line-height: 1.5; color: var(--color-muted); }
 
-.dayGroup {
-  scroll-margin-top: 64px;
-}
-.cards {
-  display: flex;
-  flex-direction: column;
-}
+.cards { margin-top: 2px; }
 
-/* ── Event card ────────────────────────────────────────────────────────── */
-
-.card {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 14px 0 16px;
-  border: 0;
-  background: var(--color-bg);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.cards > * + * { border-top: 1px solid var(--color-border); }
-.card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: var(--radius-sm); }
-
-@media (hover: hover) { .card:hover .cardName { color: var(--color-accent); } }
-
-/* Swipe: the card slides over a reveal layer (same two-layer shape as Marquee's
-   .prod__behind). Right = save to Wanderlist (accent), left = hide (danger). Each
-   hint sits under the gap its own direction opens. */
-.cardSwipe {
-  position: relative;
-  overflow: hidden;
-}
-.cardSwipe > .card {
-  user-select: none;
-  -webkit-user-select: none;
-  transition: transform 0.02s linear;
-}
-
-.cardBehindSave { color: var(--city-wanderlist); }
-.cardBehindHide { color: var(--color-danger); }
-.cardBehind--right { background: color-mix(in srgb, var(--city-wanderlist) 12%, transparent); }
-.cardBehind--right .cardBehindSave { opacity: 1; }
-.cardBehind--left { background: color-mix(in srgb, var(--color-danger) 12%, transparent); }
-.cardBehind--left .cardBehindHide { opacity: 1; }
-
-.cardWhere .area::before { content: ' · '; }
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.badge.recommended {
-  color: var(--color-ink);
-  font-weight: var(--weight-medium);
-}
-.badge.recommended::before { content: ''; flex: none; width: 11px; height: 11px; background: var(--honey); clip-path: var(--ct-cell); }
-
-.price {
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-}
+/* ── Event card ─ the shape is ../city's; honey is a recommendation ────── */
+.badge.recommended { color: var(--color-ink); }
+/* The honeycomb cell: worth your evening. */
+.cell { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -0.5px; background: var(--honey); clip-path: var(--ct-cell); }
+.area { color: var(--color-faint); }
 
 /* An uncertain or stale row is dimmed rather than hidden — the brief's "do not
    present uncertain information with false precision". */
-.card.uncertain .cardName { color: var(--color-muted); }
-/* Its "approximate" note is a translated word in the markup (cardTiming), not a
-   CSS `content:` string — that one was Romanian in both languages. */
-.cardWhenNote { color: var(--color-faint); }
+.card.uncertain :is(.ct-name, .ct-line__name) { color: var(--color-muted); }
 .staleNote {
   color: var(--color-warning);
 }
@@ -277,7 +201,6 @@ button.ct-status::after { content: ''; position: absolute; inset: -4px 0 -12px; 
 .detailInner { touch-action: pan-y; }
 .detailInner.isPaging { user-select: none; }
 /* Room under the detail for the bar, so its last line never hides beneath it. */
-body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area-inset-bottom)); }
 .detailInner.hasPager { padding-bottom: calc(var(--space-2xl) + 64px + env(safe-area-inset-bottom)); }
 .actions { display: flex; gap: var(--space-xs); margin-top: var(--space-lg); flex-wrap: wrap; }
 .actions > * { flex: 1 1 auto; }
@@ -383,20 +306,7 @@ body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area
 
 .emptyLenses { justify-content: center; margin: var(--space-xs) 0 var(--space-sm); }
 
-/* What's narrowing the stream, in one quiet line above it. */
-.filterBar {
-  display: flex; align-items: center; gap: var(--space-xs);
-  font-size: var(--text-xs); color: var(--color-muted);
-}
-.filterBarText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.filterBar .ct-chip { flex: none; }
-.filterCount { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-xs); }
-.filterHint { margin: -0.25rem 0 1rem; }
-
 .chipRow { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-bottom: var(--space-md); }
-
-.facetChips { margin-bottom: var(--space-md); }
-.facetChips .n { font-size: var(--text-xs); margin-left: 4px; }
 
 .field { display: block; margin-bottom: var(--space-md); }
 .field > span {
@@ -477,7 +387,7 @@ body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area
    undo affordance rather than being silently irreversible. */
 .toast {
   position: fixed;
-  bottom: calc(var(--space-lg) + env(safe-area-inset-bottom));
+  bottom: calc(14px + max(var(--ct-foot), var(--ct-pager, 0px)) + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -505,6 +415,12 @@ body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area
 
 /* ── Settings: sections and toggles ───────────────────────────────────────── */
 
+.checkRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.checkRow .hint { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-faint); }
+.checkIntro { margin: 0; font-size: 0.9375rem; line-height: 1.55; }
+.checkSteps { margin: 0; padding-left: 1.3em; font-size: 0.875rem; line-height: 1.55; color: var(--color-muted); }
+.checkSteps li + li { margin-top: 6px; }
+.checkBad { color: var(--color-warning); }
 .settingsIntro {
   font-size: var(--text-sm);
   color: var(--color-muted);
@@ -513,24 +429,6 @@ body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area
 }
 .ct-section:not(:first-child) { margin-top: var(--space-xl); }
 .settingsSection { margin-bottom: var(--space-2xs); }
-
-.toggleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-xs) 0;
-  cursor: pointer;
-}
-.toggleRow + .toggleRow { border-top: 1px solid var(--color-border); }
-.toggleText { flex: 1; min-width: 0; display: block; }
-.toggleLabel { display: block; font-size: var(--text-sm); color: var(--color-ink); }
-.toggleRow .hint {
-  display: block;
-  font-size: var(--text-xs);
-  color: var(--color-faint);
-  line-height: var(--leading-body);
-  margin-top: 2px;
-}
 
 /* The status region stays mounted; the pill inside it comes and goes. */
 .toastRegion { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 60; }
@@ -542,4 +440,3 @@ body:has(.ct-pager) .toast { bottom: calc(var(--space-lg) + 64px + env(safe-area
   overflow: hidden;
 }
 .toastUndo { min-height: 36px; }
-
