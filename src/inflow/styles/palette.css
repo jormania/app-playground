@@ -1,40 +1,62 @@
-/* InFlow's palette: a quiet ledger — warm paper, ink, one deep green.
+/* ─────────────────────────────────────────────────────────────────────────
+   InFlow — the app's own palette.
+
+   The look: a river seen from the bank. One family of colour, river green: the
+   page, the hairlines, the ink and the accent are the same hue at different
+   depths, with a slate-teal beside it for "information". One warm colour, clay,
+   with one meaning: money going out, or something that needs you. An error
+   alone has its own red.
+
+   - Money coming in is told as a line: components/Stream.tsx, the period's
+     running total against the one before.
+   - Shares of a whole are told by depth, deepest first, in the order their key
+     lists them; never by a colour each.
+   - Hairlines and space, not boxes. Flat colour: no gradients, washes or tints
+     behind anything you read. What is chosen is outlined, not filled.
+
    Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults
-   (see the comment atop that file). Only roles change; the scale is the DS's. */
+   (see the comment atop that file). Only roles change; the scale is the DS's.
+   Contrast and the one-family rule are held by palette.test.ts.
+   ───────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --color-bg:        #f4f3ef;
-  --color-bg-sunken: #ecebe5;
+  --color-bg:        #f8faf9;
+  --color-bg-sunken: #eff4f1;
   --color-surface:   #ffffff;
-  --color-surface-2: #f3f2ed;
-  --color-border:    #e2dfd7;
-  --color-border-2:  #c9c5ba;
+  --color-surface-2: #edf3f0;
+  --color-border:    #dce6e1;
+  /* Edges of things you operate: fields, chips, switches. 3:1 on the page. */
+  --color-border-2:  #7f948a;
 
-  --color-ink:   #1d2321;
-  --color-muted: #545c58;
-  --color-faint: #7c8480;
+  --color-ink:   #17241f;
+  --color-muted: #475851;
+  --color-faint: #5b6c65;
 
-  --color-accent:       #1e6b57;
-  --color-accent-hover: #175747;
+  --color-accent:       #1a6652;
+  --color-accent-hover: #124d3d;
   --color-on-accent:    #ffffff;
-  --color-success:      #2f7d4f;
-  --color-warning:      #a85f0c;
-  --color-danger:       #b3412f;
+  --color-success:      #1a6652;
+  --color-warning:      #8a4f17;
+  --color-danger:       #a5382b;
+  --color-scrim: rgba(23, 36, 31, 0.45);
 
-  /* Chart series — validated with the dataviz checker on #ffffff (2026-11-25):
-     taxable, non-taxable, needs review. Fixed order, never cycled. */
-  --chart-1: #0a8a6c;
-  --chart-2: #5d6fc4;
-  --chart-3: #c07a22;
-  /* Slots 4–5 for part-to-whole bars; the five validated together (dataviz validator, light + dark). */
-  --chart-4: #b5577e;
-  --chart-5: #1a8fc9;
-  --chart-other: #a8a49a;
-  --chart-ghost: #d9d6cd;
-  --chart-grid: #ebe9e3;
+  /* What came in or was kept · information · what went out or needs a look. */
+  --chart-1: #2a7f67;
+  --chart-2: #3d7080;
+  --chart-3: #b06a2c;
+  /* Shares of a whole, largest first: one hue by depth (Donut). */
+  --part-1: #12493a;
+  --part-2: #27705b;
+  --part-3: #4c9780;
+  --part-4: #82b8a5;
+  --part-5: #b2d3c7;
+  --part-other: #d3ddd8;
+  /* The period before, and the rules behind a chart. */
+  --chart-ghost: #b3c4bc;
+  --chart-grid: #e3ebe7;
 
-  --inflow-up:   #2f7d4f;
-  --inflow-down: #b3412f;
+  --inflow-up:   #1a6652;
+  --inflow-down: #8a4f17;
 
   /* Lifts the DS toast stack above the tab bar and the add button, so a
      toast never sits on the controls you reach for next. */
@@ -42,36 +64,39 @@
 }
 
 :root[data-theme="dark"] {
-  --color-bg:        #101312;
-  --color-bg-sunken: #0b0e0d;
-  --color-surface:   #181c1a;
-  --color-surface-2: #1f2422;
-  --color-border:    #2c3330;
-  --color-border-2:  #3d4642;
+  --color-bg:        #0f1613;
+  --color-bg-sunken: #0a100d;
+  --color-surface:   #161e1b;
+  --color-surface-2: #1c2622;
+  --color-border:    #26332d;
+  --color-border-2:  #667b72;
 
-  --color-ink:   #e7ebe8;
-  --color-muted: #a8b1ac;
-  --color-faint: #78827d;
+  --color-ink:   #e6efeb;
+  --color-muted: #abbbb4;
+  --color-faint: #8d9f97;
 
-  --color-accent:       #5bbf9c;
-  --color-accent-hover: #74cfae;
-  --color-on-accent:    #0d1311;
-  --color-success:      #6cc48d;
-  --color-warning:      #e0a95a;
-  --color-danger:       #ef8a77;
+  --color-accent:       #74c9ac;
+  --color-accent-hover: #91d8c0;
+  --color-on-accent:    #0b1511;
+  --color-success:      #74c9ac;
+  --color-warning:      #e0a872;
+  --color-danger:       #f0948a;
+  --color-scrim: rgba(5, 9, 7, 0.66);
 
-  /* Validated on #191919. */
-  --chart-1: #3a9c7d;
-  --chart-2: #7f8bd0;
-  --chart-3: #c48a3a;
-  --chart-4: #c56a90;
-  --chart-5: #3a9fd6;
-  --chart-other: #5c625f;
-  --chart-ghost: #2f3633;
-  --chart-grid: #232927;
+  --chart-1: #55ad91;
+  --chart-2: #7db0c0;
+  --chart-3: #cf9158;
+  --part-1: #d2ede2;
+  --part-2: #9ad2bd;
+  --part-3: #64ab92;
+  --part-4: #417f6a;
+  --part-5: #2c594a;
+  --part-other: #31403a;
+  --chart-ghost: #475a51;
+  --chart-grid: #1e2924;
 
-  --inflow-up:   #6cc48d;
-  --inflow-down: #ef8a77;
+  --inflow-up:   #74c9ac;
+  --inflow-down: #e0a872;
 }
 
 html { background: var(--color-bg); }

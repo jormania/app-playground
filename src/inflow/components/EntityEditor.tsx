@@ -72,7 +72,7 @@ export function EntityEditor({ kind, entity, open, onClose, onSaved, onDelete }:
               {h(<p className={styles.hint}>Kind and country only decide the VAT suggestion: an EU business is reverse charge. Individuals also count toward the intro-client insight.</p>)}
               <TextInput label="Contact (optional)" value={c.contact} onChange={(v) => set({ contact: v })} />
               <TextArea label="Notes" value={c.notes} onChange={(v) => set({ notes: v })} />
-              <SettingsToggle label="Archived" hint={h('Hidden from the pickers; history and reports keep it.')} checked={c.archived} onChange={(e) => set({ archived: e.target.checked })} />
+              {draft.id && <SettingsToggle label="Archived" hint={h('Hidden from the pickers; history and reports keep it.')} checked={c.archived} onChange={(e) => set({ archived: e.target.checked })} />}
             </>
           )
         })()}
@@ -126,7 +126,7 @@ export function EntityEditor({ kind, entity, open, onClose, onSaved, onDelete }:
                 </>
               )}
               <TextArea label="Notes" value={v.notes} onChange={(x) => set({ notes: x })} />
-              <SettingsToggle label="Archived" hint={h('Hidden from the pickers; history and reports keep it.')} checked={v.archived} onChange={(e) => set({ archived: e.target.checked })} />
+              {draft.id && <SettingsToggle label="Archived" hint={h('Hidden from the pickers; history and reports keep it.')} checked={v.archived} onChange={(e) => set({ archived: e.target.checked })} />}
             </>
           )
         })()}

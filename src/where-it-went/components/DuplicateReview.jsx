@@ -110,7 +110,7 @@ export default function DuplicateReview({
             }}>
               <div style={{ display: 'flex', gap: 'var(--space-xs)', alignItems: 'center', marginBottom: 'var(--space-sm)', flexWrap: 'wrap' }}>
                 <span style={{
-                  fontSize: '0.65rem', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                  fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)', textTransform: 'uppercase', letterSpacing: '0.5px',
                   backgroundColor: group.confidence === 'high'
                     ? `color-mix(in srgb, ${tone} 20%, transparent)`

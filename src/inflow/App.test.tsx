@@ -584,7 +584,7 @@ describe('stage 6: shorter form, more ways in', () => {
     await screen.findByTestId('period-total')
     await go('#/reports/deals')
     const add = (await screen.findAllByRole('button', { name: /^\+ Add a cost at / }))[0]
-    const venue = add.textContent!.replace('+ Add a cost at ', '')
+    const venue = add.getAttribute('aria-label')!.replace('+ Add a cost at ', '')
     await user.click(add)
     const dialog = await screen.findByRole('dialog')
     const pick = within(dialog).getByLabelText(/^Venue/) as HTMLSelectElement
@@ -857,7 +857,7 @@ describe('clients & work', () => {
     const list = screen.getByLabelText('Clients, most kept first')
     const items = within(list).getAllByRole('listitem').filter((li) => li.parentElement?.tagName === 'OL')
     expect(items.length).toBeGreaterThan(3)
-    expect(within(items[0]).getByText(/sessions? · .* a session/)).toBeTruthy()
+    expect(items[0].textContent).toMatch(/sessions? · .* a session/)
     await user.click(screen.getByRole('radio', { name: 'Work' }))
     const work = screen.getByLabelText('Work types, most kept first')
     await user.click(within(work).getByText('Workshop'))

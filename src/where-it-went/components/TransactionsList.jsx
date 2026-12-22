@@ -7,7 +7,7 @@ import DuplicateReview from './DuplicateReview';
 import { Button } from '../../ds/components/Button';
 import { Modal } from '../../ds/components/Modal';
 import { AlertModal, ConfirmModal } from '../../ds';
-import { getCategoryColor } from '../lib/colors';
+import { getCategoryColor, categoryInk } from '../lib/colors';
 import { formatCurrency } from '../lib/currency';
 import { filterByPeriod, parseTxDate } from '../lib/period';
 import { applyFilters } from '../lib/filtering';
@@ -258,7 +258,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
     <span
       title="Saved on this device — not yet synced to Notion"
       style={{
-        fontSize: '0.6rem', fontWeight: 'var(--weight-bold)', padding: '1px 5px',
+        fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '1px 5px',
         borderRadius: 'var(--radius-sm)', textTransform: 'uppercase', letterSpacing: '0.5px',
         backgroundColor: 'color-mix(in srgb, var(--color-warning) 18%, transparent)',
         color: 'var(--color-warning)', whiteSpace: 'nowrap', flex: 'none'
@@ -387,7 +387,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
                       </div>
                     )}
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 'var(--weight-medium)', fontSize: 'var(--text-base)', color: 'var(--color-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontWeight: 'var(--weight-medium)', fontSize: 'var(--text-base)', lineHeight: 1.3, color: 'var(--color-ink)', overflowWrap: 'anywhere' }}>
                         {tx.reconciled && <span title="Reconciled" style={{ color: 'var(--color-success)', marginRight: '6px', fontSize: '14px' }}>✓</span>}
                         {tx.description}
                       </div>
@@ -406,7 +406,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
                       <span style={{
                         fontSize: 'var(--text-xs)', padding: '2px 8px',
                         background: isUnknownCat ? 'color-mix(in srgb, var(--color-muted) 10%, transparent)' : `color-mix(in srgb, ${catColor} 10%, transparent)`,
-                        color: isUnknownCat ? 'var(--color-muted)' : catColor,
+                        color: isUnknownCat ? 'var(--color-muted)' : categoryInk(catColor),
                         border: `1px solid ${isUnknownCat ? 'var(--color-border)' : `color-mix(in srgb, ${catColor} 30%, transparent)`}`,
                         borderRadius: 'var(--radius-pill)', display: 'inline-block',
                         maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'

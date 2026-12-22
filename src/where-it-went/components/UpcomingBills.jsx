@@ -115,7 +115,7 @@ export default function UpcomingBills({ bills, transactions, categories, horizon
             {isIncome ? '+' : '−'}{formatCurrency(item.amount)}
           </div>
           {item.originalAmount != null && item.originalCurrency && (
-            <div style={{ fontSize: '11px', color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
               ({Number(item.originalAmount).toLocaleString('en-US', { maximumFractionDigits: 2 })} {item.originalCurrency})
             </div>
           )}

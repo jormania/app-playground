@@ -23,6 +23,24 @@ Periods: this week (Monday-based), this month, last month, this year, custom. On
 selection drives Overview, Income, Costs and Reports; no screen has a range of its own.
 Expected payments and costs still due show in Income and Costs whatever the period.
 
+### The look: a river (22 Dec 2026)
+The rules are in the header of `src/inflow/styles/palette.css`; `palette.test.ts` holds the contrast,
+the one family and "no gradients".
+
+- **The running line** (`components/Stream.tsx`, `lib/stream.ts`) under the headline: income as it
+  added up, over a lighter line for the whole period before. Bars stay for "how much each week".
+- **Hairlines and space, not boxes.** A section is a heading under a line. A payment is a row: its
+  title and amount, then everything else as plain facts with dots between. Only what needs you
+  (overdue, expected, refunded, needs review) is in clay.
+- **Shares are told by depth**, the largest deepest, in the key's order. Green came in, clay went
+  out or needs a look, slate-teal informs.
+- **What is chosen is outlined.** The solid green button is kept for a form's one main action.
+- **Names wrap; figures never do.** Nothing is cut with "…" on a phone.
+- **Charts are drawn at their real width** (`components/useWidth.ts`): scaled from 640, their labels
+  were 6 px tall on a phone.
+- **Tap to read, tap again to let go** (`components/usePick.ts`), on every chart. Touch is left out
+  of the hover preview: phones send an "enter" before each tap, which undid it.
+
 ### Entering things
 - **Income:** amount + client is enough. The client field is a search box (see *Clients at
   scale*): with nothing typed it lists recent clients, then businesses. A client's last
@@ -86,14 +104,14 @@ venues).
   copies the sentence form (`reviewSummary`).
 - *Main movers*: the biggest changes vs the period before, across clients, venues and
   activities (at most three from one), with a client who stopped included. Drawn either side
-  of zero: green up, amber down.
+  of zero: green up, clay down.
 - *Who carries the income*: a donut by client, venue, activity or source.
 - *Act*: pain points and wins.
 
 A section index under the tabs lights the section in view and scrolls to it. A comparison that
 reaches before the first record says so instead of quoting "+1644%".
 
-Charts follow the dataviz skill's validated palette (`--chart-1…5`, light and dark).
+Charts use the app's own family of colour (see *The look*).
 Part-to-whole is a donut (`components/Donut.tsx`: five named slices plus "Other", tap a slice
 or its key row to narrow the screen) on the Overview and in the Review, Income ("Where it came
 from") and Costs ("Where it went"). *(An earlier version used a segmented bar, `ShareBar`; it
@@ -212,8 +230,8 @@ share has no break-even.
 ### Information mapping (25 Nov 2026)
 No paragraphs to read where facts can be laid out.
 - **The Review's summary** is rows (`reviewHighlights`): came in, you kept, top client, biggest
-  rise, biggest drop, needs a look. Each row has an icon tile coloured by how it reads: green good,
-  amber bad, blue neutral. The printout's *In short* uses the same rows. The sentence form
+  rise, biggest drop, needs a look. Each row has an icon coloured by how it reads: green good,
+  clay bad, slate neutral. The printout's *In short* uses the same rows. The sentence form
   (`reviewSummary`) survives only for *Copy summary*.
 - **The tour** gives two to four ticked points per step *(now at most three; see The welcome guide)*.
 - **Settings → Features:** each twisty lists what the feature adds (ticks) and one "Off:" line.

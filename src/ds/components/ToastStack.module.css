@@ -17,19 +17,35 @@
   align-items: center;
   gap: var(--space-sm, 12px);
   padding: var(--space-sm, 12px) var(--space-md, 16px);
+  /* A slip in the app's own paper and ink, with a mark for how it went: a solid slab of
+     success green covered what was being typed and shouted over every "Saved". */
+  border: 1px solid var(--color-border-2, #c9ced6);
   border-radius: var(--radius-md, 10px);
-  background: var(--color-ink, #1b1f24);
-  color: var(--color-surface, #ffffff);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink, #1b1f24);
   box-shadow: var(--shadow-md, 0 4px 16px rgba(16, 20, 26, 0.2));
   pointer-events: auto;
   animation: rise var(--duration, 180ms) var(--ease, cubic-bezier(0.4, 0, 0.2, 1));
 }
 
-.toast.success {
+.toast::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-muted, #5a636e);
+}
+
+.toast.success::before {
   background: var(--color-success, #2f7a4f);
 }
 
 .toast.danger {
+  border-color: var(--color-danger, #b3261e);
+}
+
+.toast.danger::before {
   background: var(--color-danger, #b3261e);
 }
 
@@ -47,10 +63,23 @@
   font: inherit;
   font-weight: var(--weight-medium, 500);
   font-size: var(--text-sm, 0.875rem);
-  color: inherit;
+  color: var(--color-accent, #3b6ef5);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
+}
+
+/* 20 px to look at, 44 to press. */
+.close,
+.action {
+  position: relative;
+}
+
+.close::after,
+.action::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
 }
 
 .close {

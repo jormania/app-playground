@@ -196,3 +196,16 @@ export function formatPeriodLabel(period, now = new Date(), { short = false } = 
   if (/^\d{4}$/.test(p)) return p;
   return 'This period';
 }
+
+/** A trip's dates as people write them: "10 – 15 May 2025", "28 Dec 2026 – 3 Jan 2027". */
+export function tripDates(start, end) {
+  const a = parseTxDate(start);
+  if (!a) return start || '';
+  const b = parseTxDate(end);
+  const full = { day: 'numeric', month: 'short', year: 'numeric' };
+  if (!b || +b === +a) return a.toLocaleDateString('en-GB', full);
+  const year = a.getFullYear() === b.getFullYear();
+  const month = year && a.getMonth() === b.getMonth();
+  const from = month ? String(a.getDate()) : a.toLocaleDateString('en-GB', year ? { day: 'numeric', month: 'short' } : full);
+  return `${from} – ${b.toLocaleDateString('en-GB', full)}`;
+}

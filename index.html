@@ -105,10 +105,10 @@
 <footer class="site-footer">
   <div class="container">
     <p class="footer-brand"><svg aria-hidden="true" focusable="false"><use href="#snowflake"/></svg>Cone of Cold</p>
-    <!-- Upkeep: the cabinet tidies itself every morning. The badge is a
-         static image so it says pass/fail even when the API below is
-         unreachable; the line next to it adds the part a badge can't — when,
-         and whether anything is waiting to be looked at.
+    <!-- Upkeep: the cabinet tidies itself every morning. Each row starts as
+         GitHub's own badge, a static image that says pass/fail even when the
+         API below is unreachable; once the API answers, the badge gives way to
+         the same thing in words, with when.
          `?branch=main` is load-bearing: without it a failing run on any branch
          colours the badge, so an unmerged PR sitting red for a day reads here as
          "the site is broken". These say what main does, which is what the footer
@@ -117,23 +117,27 @@
          The links carry the same filter in the Actions UI's own spelling
          (`?query=branch%3Amain`, not `?branch=`), so clicking a badge lands on
          the runs it is reporting rather than on every branch's. -->
-    <div class="footer-upkeep">
-      <a href="https://github.com/jormania/app-playground/actions/workflows/daily-refactor.yml?query=branch%3Amain"
-         target="_blank" rel="noopener" title="Daily refactor — workflow runs on main">
-        <img src="https://github.com/jormania/app-playground/actions/workflows/daily-refactor.yml/badge.svg?branch=main"
-             alt="Daily refactor workflow status" height="20" loading="lazy" decoding="async">
-      </a>
-      <a href="https://github.com/jormania/app-playground/actions/workflows/ci.yml?query=branch%3Amain"
-         target="_blank" rel="noopener" title="CI — tests, typecheck and lint on main">
-        <img src="https://github.com/jormania/app-playground/actions/workflows/ci.yml/badge.svg?branch=main"
-             alt="CI status" height="20" loading="lazy" decoding="async">
-      </a>
-      <span class="upkeep-line" id="upkeep-line" hidden></span>
-    </div>
-    <!-- Build provenance + the gauges that only show up when they matter.
-         Rendered from <meta> tags stamped by vite.config.js — no network. -->
-    <div class="build-line" id="build-line" hidden></div>
-    <p class="footer-credit">© <span id="footer-year">2026</span> Cone of Cold · built with Claude · runs in your browser · <a href="https://github.com/jormania/app-playground" target="_blank" rel="noopener">GitHub</a></p>
+    <dl class="footer-facts">
+      <div>
+        <dt>Daily upkeep</dt>
+        <dd id="upkeep-run"><a href="https://github.com/jormania/app-playground/actions/workflows/daily-refactor.yml?query=branch%3Amain"
+           target="_blank" rel="noopener" title="Daily refactor — workflow runs on main"><img
+             src="https://github.com/jormania/app-playground/actions/workflows/daily-refactor.yml/badge.svg?branch=main"
+             alt="Daily refactor workflow status" height="20" loading="lazy" decoding="async"></a></dd>
+      </div>
+      <div>
+        <dt>Checks</dt>
+        <dd id="checks-run"><a href="https://github.com/jormania/app-playground/actions/workflows/ci.yml?query=branch%3Amain"
+           target="_blank" rel="noopener" title="CI — tests, typecheck and lint on main"><img
+             src="https://github.com/jormania/app-playground/actions/workflows/ci.yml/badge.svg?branch=main"
+             alt="CI status" height="20" loading="lazy" decoding="async"></a></dd>
+      </div>
+      <div id="queue-row" hidden><dt>In the queue</dt><dd id="queue-line"></dd></div>
+      <!-- Build provenance + the gauges that only show up when they matter.
+           Rendered from <meta> tags stamped by vite.config.js — no network. -->
+      <div id="build-row" hidden><dt>This build</dt><dd id="build-line"></dd></div>
+    </dl>
+    <p class="footer-credit"><span>© <span id="footer-year">2026</span> Cone of Cold</span> <span>built with Claude</span> <span>runs in your browser</span> <span><a href="https://github.com/jormania/app-playground" target="_blank" rel="noopener">GitHub</a></span></p>
   </div>
 </footer>
 
@@ -388,12 +392,11 @@ if (deployDate && !isNaN(deployDate)) {
 }
 
 // ─────────────────────────────────────────────────────
-// UPKEEP LINE — the daily refactor workflow, in one line.
+// UPKEEP — the daily refactor and the checks, each in one line.
 //
 // The repo is public, so the Actions API answers unauthenticated (60/hr per
 // IP). Everything here is best-effort: rate limit, offline, a blocked request
-// or a shape change all leave the line hidden and the badge above it doing its
-// job alone. Nothing on this page should break because GitHub had a bad
+// or a shape change all leave the badges in place, doing the job alone. Nothing on this page should break because GitHub had a bad
 // minute.
 // ─────────────────────────────────────────────────────
 const UPKEEP_REPO = "jormania/app-playground";
@@ -444,11 +447,13 @@ const SIZE_HOT  = 40 * 1024 * 1024;
 // Below this the scheduled run is within a few mornings of going hungry.
 const BACKLOG_LOW = 3;
 
-const upkeepEl = document.getElementById("upkeep-line");
+const queueRowEl  = document.getElementById("queue-row");
+const queueLineEl = document.getElementById("queue-line");
+const fact = (html, cls) => `<span class="fact${cls ? " " + cls : ""}">${html}</span>`;
 
-// The half of the line that needs no network: how much work is queued for the
-// scheduled run, and whether any of it is waiting on a nod from you. Rendered
-// first so a rate-limited or offline GitHub costs only the run status.
+// The half that needs no network: how much work is queued for the scheduled
+// run, and whether any of it is waiting on a nod from you. Rendered first, so
+// a rate-limited or offline GitHub costs only the run status.
 function backlogParts() {
   const parts = [];
   const href = `https://github.com/${UPKEEP_REPO}/blob/main/REFACTOR_BACKLOG.md`;
@@ -456,74 +461,66 @@ function backlogParts() {
 
   if (Number.isFinite(open) && buildMeta("build-backlog-open") !== "") {
     const low = open <= BACKLOG_LOW;
-    parts.push(
-      `<a class="${low ? "gauge hot" : ""}" href="${href}" target="_blank" rel="noopener" ` +
+    parts.push(fact(
+      `<a href="${href}" target="_blank" rel="noopener" ` +
       `title="${low ? "Running low — the scheduled run takes two items every morning" : "Items queued in REFACTOR_BACKLOG.md"}">` +
-      `backlog ${open}</a>`
-    );
+      `${open} ${open === 1 ? "item" : "items"}</a>`, low ? "gauge hot" : ""));
   }
 
   const proposed = Number(buildMeta("build-backlog-proposed"));
   if (proposed > 0) {
-    parts.push(
-      `<a class="gauge" href="${href}" target="_blank" rel="noopener" ` +
+    parts.push(fact(
+      `<a href="${href}" target="_blank" rel="noopener" ` +
       `title="The agent's own ideas — they sit under ## Proposed until you move one up">` +
-      `${proposed} proposed</a>`
-    );
+      `${proposed} proposed</a>`, "gauge"));
   }
   return parts;
 }
 
-function paintUpkeep(parts) {
-  if (!upkeepEl || !parts.length) return;
-  upkeepEl.innerHTML = parts.join(" · ");
-  upkeepEl.hidden = false;
+function paintQueue(parts) {
+  if (!parts.length) return;
+  queueLineEl.innerHTML = parts.join(" ");
+  queueRowEl.hidden = false;
 }
 
-async function renderUpkeep() {
-  if (!upkeepEl) return;
+const upkeepGet = async (path) => {
+  const r = await fetch(`${UPKEEP_API}${path}`, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+};
 
-  const get = async (path) => {
-    const r = await fetch(`${UPKEEP_API}${path}`, { headers: { Accept: "application/vnd.github+json" } });
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json();
-  };
-
+// One workflow's last run on main, in words, in place of its badge.
+async function renderRun(el, workflow) {
   try {
-    const runs = await get("/actions/workflows/daily-refactor.yml/runs?per_page=1");
+    const runs = await upkeepGet(`/actions/workflows/${workflow}/runs?branch=main&per_page=1`);
     const run  = runs && runs.workflow_runs && runs.workflow_runs[0];
     if (!run) return;
-
-    const verdict = run.status !== "completed"
-      ? "running now"
-      : (UPKEEP_VERDICT[run.conclusion] || run.conclusion || "finished");
-
-    const parts = [
-      `last run <a href="${esc(run.html_url)}" target="_blank" rel="noopener">#${esc(run.run_number)}</a>`,
-      `${esc(verdict)} ${esc(upkeepAgo(run.run_started_at || run.created_at))}`,
-    ];
-
-    // A second, independent request: if it fails we still show the run line.
-    try {
-      const pulls   = await get("/pulls?state=open&per_page=100");
-      const waiting = (pulls || []).filter(p => p.head && /^claude\/refactor-/.test(p.head.ref)).length;
-      if (waiting) {
-        const stalled = waiting >= REFACTOR_PR_CAP;
-        const near    = waiting >= REFACTOR_PR_CAP - 1;
-        parts.push(
-          `<a class="waiting${near ? " gauge hot" : ""}" title="${stalled
-            ? "The workflow has stopped opening PRs until some of these are merged or closed"
-            : `The workflow stops opening new PRs at ${REFACTOR_PR_CAP} open`}" ` +
-          `href="https://github.com/${UPKEEP_REPO}/pulls?q=is%3Apr+is%3Aopen+head%3Aclaude%2Frefactor-" target="_blank" rel="noopener">` +
-          `${waiting} / ${REFACTOR_PR_CAP} ${stalled ? "— refactor paused" : "waiting for review"}</a>`
-        );
-      }
-    } catch (_) { /* leave the count off */ }
-
-    paintUpkeep([...parts, ...backlogParts()]);
+    const running = run.status !== "completed";
+    const verdict = running ? "running now" : (UPKEEP_VERDICT[run.conclusion] || run.conclusion || "finished");
+    const tone = running ? "" : run.conclusion === "success" ? "good" : "bad";
+    el.innerHTML = fact(`<i class="mark" aria-hidden="true"></i>${esc(verdict)}`, tone) + " " +
+      fact(esc(upkeepAgo(run.run_started_at || run.created_at))) + " " +
+      fact(`<a href="${esc(run.html_url)}" target="_blank" rel="noopener">run ${esc(run.run_number)}</a>`);
   } catch (_) {
-    // The badges above already communicate pass/fail. Stay quiet.
+    // The badge already says pass or fail. Stay quiet.
   }
+}
+
+// How many of the agent's pull requests wait for a look.
+async function renderWaiting() {
+  try {
+    const pulls   = await upkeepGet("/pulls?state=open&per_page=100");
+    const waiting = (pulls || []).filter(p => p.head && /^claude\/refactor-/.test(p.head.ref)).length;
+    if (!waiting) return;
+    const stalled = waiting >= REFACTOR_PR_CAP;
+    const near    = waiting >= REFACTOR_PR_CAP - 1;
+    paintQueue([...backlogParts(), fact(
+      `<a title="${stalled
+        ? "The workflow has stopped opening PRs until some of these are merged or closed"
+        : `The workflow stops opening new PRs at ${REFACTOR_PR_CAP} open`}" ` +
+      `href="https://github.com/${UPKEEP_REPO}/pulls?q=is%3Apr+is%3Aopen+head%3Aclaude%2Frefactor-" target="_blank" rel="noopener">` +
+      `${waiting} of ${REFACTOR_PR_CAP} ${stalled ? "waiting, upkeep paused" : "waiting for review"}</a>`, near ? "gauge hot" : "gauge")]);
+  } catch (_) { /* leave the count off */ }
 }
 
 // ─────────────────────────────────────────────────────
@@ -535,17 +532,17 @@ function renderBuildLine() {
   const el = document.getElementById("build-line");
   if (!el) return;
   const parts = [];
-  const bit = (html, cls) => `<span class="bit${cls ? " " + cls : ""}">${html}</span>`;
+  const bit = fact;
 
   const sha = buildMeta("build-commit");
   if (sha) {
     parts.push(bit(
-      `build <a href="https://github.com/${UPKEEP_REPO}/commit/${esc(sha)}" target="_blank" rel="noopener">${esc(sha)}</a>`
+      `<a href="https://github.com/${UPKEEP_REPO}/commit/${esc(sha)}" target="_blank" rel="noopener">${esc(sha)}</a>`
     ));
   }
 
   if (deployDate && !isNaN(deployDate)) {
-    parts.push(bit(`deployed ${deployDate.toLocaleString(undefined, {
+    parts.push(bit(`${deployDate.toLocaleString(undefined, {
       day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
     })}`));
   }
@@ -596,11 +593,20 @@ function renderBuildLine() {
   // between parts, and each part is nowrap, so the line wraps only
   // between parts and never inside one.
   el.innerHTML = parts.join(" ");
-  el.hidden = false;
+  document.getElementById("build-row").hidden = false;
 }
 
-paintUpkeep(backlogParts());
-renderUpkeep();
+// No badge either (offline, or a blocker): a plain link rather than an empty row.
+for (const img of document.querySelectorAll(".footer-facts img")) {
+  const plain = () => img.replaceWith("see its runs");
+  if (img.complete && !img.naturalWidth && img.currentSrc) plain();
+  else img.addEventListener("error", plain, { once: true });
+}
+
+paintQueue(backlogParts());
+renderRun(document.getElementById("upkeep-run"), "daily-refactor.yml");
+renderRun(document.getElementById("checks-run"), "ci.yml");
+renderWaiting();
 renderBuildLine();
 
 readURL();

@@ -359,7 +359,7 @@ export function Settings() {
               <p className={styles.hint} style={{ margin: 0 }}><Lock size={12} aria-hidden /> Kept apart from your data, on this device only. Nothing of it comes with you.</p>
               <div className={styles.buttonPair}>
                 <Button variant="secondary" onClick={() => setConfirm('reset')}>Reset demo</Button>
-                <Button variant="danger" onClick={() => setConfirm('clear')}>Clear demo data</Button>
+                <Button variant="secondary" className={styles.dangerText} onClick={() => setConfirm('clear')}>Clear demo data</Button>
               </div>
             </>
           ) : (

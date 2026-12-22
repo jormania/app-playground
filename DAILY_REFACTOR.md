@@ -288,14 +288,14 @@ a person learns to ignore the alert that matters.
 The front page footer carries the automation's vital signs, in three layers that
 degrade independently:
 
-- **Two workflow badges** — Daily refactor and CI — static images from GitHub, so
-  they still say pass/fail when the API below is unreachable.
-- **The upkeep line**: last run number, verdict, how long ago, how many
-  `claude/refactor-*` PRs are waiting against the six that pause the workflow,
-  and backlog depth. Two unauthenticated GitHub calls, the second independent of
-  the first, every failure silent — but backlog depth is stamped at build time,
-  so it paints first and survives a rate-limited or offline GitHub alone.
-- **The build line**: commit, deploy time, branch when it isn't `main`, and gauges
+- **Daily upkeep** and **Checks**: the last run on `main` of the refactor and of CI, in words
+  (passed, how long ago, which run). Each row starts as GitHub's own static badge and keeps it
+  when the API below is unreachable, so it always says pass or fail.
+- **In the queue**: backlog depth, proposals, and how many `claude/refactor-*` PRs are waiting
+  against the six that pause the workflow. Three unauthenticated GitHub calls in all, each
+  independent of the others and every failure silent; backlog depth is stamped at build time, so
+  it paints first and survives a rate-limited or offline GitHub alone.
+- **This build**: commit, deploy time, branch when it isn't `main`, and gauges
   for the two Vercel ceilings this repo has actually hit. Both appear only once
   they have something to say — the serverless-function count (visible from 10, red
   at the 12 cap), and the built size of `dist/` (visible from 20 MB, red at 40 MB,

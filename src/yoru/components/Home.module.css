@@ -104,23 +104,23 @@
 
 .tagline {
   margin: 0;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-size: var(--text-sm);
   letter-spacing: 0.08em;
 }
 
-/* First-run only: a faint nudge that everything lives behind the glyph. */
+/* First-run only: a quiet nudge that everything lives behind the glyph. Shown once, so it has to be
+   readable that once. */
 .hint {
   margin: 0;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-size: var(--text-xs);
   letter-spacing: 0.14em;
-  opacity: 0.6;
   animation: hintIn 1.6s var(--ease) both;
 }
 @keyframes hintIn {
   from { opacity: 0; }
-  to { opacity: 0.6; }
+  to { opacity: 1; }
 }
 
 .begin {

@@ -356,7 +356,7 @@ export default function TransactionForm({ transactions = [], categories, account
               <span 
                 title={(trips.find(t => t.id === tripId) || {}).name || 'Assigned to Trip'}
                 style={{ 
-                  fontSize: '10px', 
+                  fontSize: 'var(--text-xs)', 
                   backgroundColor: 'var(--color-surface-2)', 
                   color: 'var(--color-ink)', 
                   padding: '2px 6px', 
@@ -445,12 +445,12 @@ export default function TransactionForm({ transactions = [], categories, account
                 boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.05)'
               }}
             />
-            <span style={{ position: 'absolute', right: '8px', color: 'var(--color-muted)', fontSize: '10px', fontWeight: 'var(--weight-bold)' }}>{BASE_CURRENCY}</span>
+            <span style={{ position: 'absolute', right: '8px', color: 'var(--color-muted)', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)' }}>{BASE_CURRENCY}</span>
           </div>
           <div
             title={rateNote || undefined}
             style={{
-              flex: 1, fontSize: '11px', color: 'var(--color-muted)', minWidth: 0,
+              flex: 1, fontSize: 'var(--text-xs)', color: 'var(--color-muted)', minWidth: 0,
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
             }}
           >
@@ -471,7 +471,7 @@ export default function TransactionForm({ transactions = [], categories, account
       <Field
         label="Description" type="text" value={description} list="desc-suggestions"
         labelRight={autoFilledHint ? (
-          <span style={{ fontSize: '11px', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <FileText size={12} strokeWidth={2.5} />
             Auto-filled from history
           </span>
@@ -500,7 +500,7 @@ export default function TransactionForm({ transactions = [], categories, account
           {selectedCat?.description && (
             <details style={{ marginTop: '2px' }}>
               <summary style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', cursor: 'pointer', userSelect: 'none', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '10px' }}>▶</span> Category description
+                <span style={{ fontSize: 'var(--text-xs)' }}>▶</span> Category description
               </summary>
               <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '4px', fontStyle: 'italic', lineHeight: '1.4', paddingLeft: '14px' }}>
                 {selectedCat.description}

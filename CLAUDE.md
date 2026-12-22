@@ -84,6 +84,8 @@ reconciling anything. Rules that apply from any app:
 - **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
   anything that erases → `<AppLinks>` (guide, and the way back to the Cabinet), last and once per
   app; `settingsLinks.test.js` checks it. Notion may lead until it is connected.
+- **Restyling an app?** Read "What the redesigns taught" in [`src/ds/README.md`](src/ds/README.md) first: reading and
+  touch rules every app follows, whatever its style.
 - **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that
   runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
 - **Device-only data or a theme setting in a new app** joins the Cabinet's "All my apps" page:
@@ -201,7 +203,7 @@ by design.
 | KeyPath | `src/keypath/` | strict TS, DS — piano tutor, in progress; its own `CLAUDE.md`, and [`KEYPATH.md`](KEYPATH.md) |
 | The Long Listen | `src/long-listen/` | strict TS, DS — orchestral curator; its own `CLAUDE.md`, and [`LONG_LISTEN.md`](LONG_LISTEN.md) |
 | Mat Days | `src/mat-days/` | strict TS, DS — yoga library and practice companion; [`MAT_DAYS.md`](MAT_DAYS.md): never invent video metadata |
-| InFlow | `src/inflow/` | strict TS, DS — freelancer income, optional costs/P&L and tax, Notion or device; [`INFLOW.md`](INFLOW.md): tax rulesets are frozen per year, stored reserves are never recomputed. The Revolut CSV import (`lib/import/`, experimental, off by default, never switched on by "Everything") must never guess: an unknown column, decimal mark or date order goes to manual mapping, and its fixtures stay invented |
+| InFlow | `src/inflow/` | strict TS, DS — freelancer income, optional costs/P&L and tax, Notion or device; [`INFLOW.md`](INFLOW.md): the look (one river-green family, a running line, hairlines) is ruled by the header of `styles/palette.css` and its test; tax rulesets are frozen per year, stored reserves are never recomputed. The Revolut CSV import (`lib/import/`, experimental, off by default, never switched on by "Everything") must never guess: an unknown column, decimal mark or date order goes to manual mapping, and its fixtures stay invented |
 | Journal of Delights | `src/journal/` | JSX, legacy, no typecheck — [`JOURNAL.md`](JOURNAL.md) first (sync, conflicts, the commonplace layer); takes Wanderlist's UI improvements at the owner's ask, see [`LEGACY.md`](LEGACY.md) |
 | Kettlebell Training | `src/kettlebell/` | JSX, legacy, no typecheck |
 | Touch Grass | `src/touch-grass/` | JSX, legacy, no typecheck |

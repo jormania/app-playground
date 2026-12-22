@@ -7,8 +7,21 @@
    every KPI value, bar segment and callout border using them was silently
    colourless. */
 :root {
-  --color-brass:  #b58900; /* Solarized yellow — distinct from --color-warning's orange */
-  --color-purple: #6c71c4; /* Solarized violet */
+  --color-brass:  #7d5f00; /* Solarized yellow, deep enough to read — distinct from --color-warning's orange */
+  --color-purple: #5358ab; /* Solarized violet, likewise */
+}
+/* Solarized's own text tones reach only 3–4:1 on its cream. The same hues, taken deeper, for the
+   light theme's text, figures and controls (4.5:1; contrast.test.js). */
+:root:not([data-theme="dark"]) {
+  --color-ink:          #2f474f;
+  --color-muted:        #4a6068;
+  --color-faint:        #566c73;
+  --color-accent:       #1b6699;
+  --color-accent-hover: #155480;
+  --color-on-accent:    #ffffff;
+  --color-success:      #566300;
+  --color-warning:      #a03a0e;
+  --color-danger:       #b8231f;
 }
 :root[data-theme="dark"] {
   --color-brass:  #c69a53; /* bronze — distinct from --color-warning's #e0af68 */
@@ -479,9 +492,9 @@ select option {
   --space-sm: 4px;
   --space-xs: 2px;
   --text-lg: 1rem;
-  --text-base: 0.85rem;
-  --text-sm: 0.75rem;
-  --text-xs: 0.65rem;
+  --text-base: 0.875rem;
+  --text-sm: 0.8rem;
+  --text-xs: 0.75rem;
 }
 
 /* 6. Modern Layout (Sidebar on Desktop, Bottom Tabs on Mobile) */
@@ -649,7 +662,7 @@ select option {
   }
   .layout-modern .nav-tab-text {
     display: block !important;
-    font-size: 0.65rem !important;
+    font-size: 0.72rem !important;
     font-weight: 600 !important;
     letter-spacing: -0.2px;
   }

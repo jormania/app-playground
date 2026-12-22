@@ -282,7 +282,7 @@ export default function SubscriptionEditorModal({ isOpen, onClose, sub, data, on
             </div>
             <div
               title={rateNote || undefined}
-              style={{ flex: 1, fontSize: '11px', color: 'var(--color-muted)', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              style={{ flex: 1, fontSize: 'var(--text-xs)', color: 'var(--color-muted)', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {rateLoading
                 ? 'Fetching rate…'

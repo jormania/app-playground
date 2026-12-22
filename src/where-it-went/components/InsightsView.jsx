@@ -134,7 +134,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: ACT */}
       <div style={{ marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 15%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Act</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Act</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Immediate Attention & Action</h2>
         </div>
 
@@ -201,7 +201,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: REVIEW */}
       <div style={{ marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 15%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Review</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Review</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Current Standing</h2>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
@@ -218,7 +218,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: UNDERSTAND */}
       <div style={{ marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-success)', backgroundColor: 'color-mix(in srgb, var(--color-success) 15%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Understand</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-success)', backgroundColor: 'color-mix(in srgb, var(--color-success) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Understand</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Core Financial Architecture</h2>
         </div>
 
@@ -441,7 +441,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: EXPLORE */}
       <div style={{ marginBottom: 'var(--space-xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-warning)', backgroundColor: 'color-mix(in srgb, var(--color-warning) 15%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Explore</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-warning)', backgroundColor: 'color-mix(in srgb, var(--color-warning) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Explore</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Spending Habits & Trends</h2>
         </div>
 
@@ -497,7 +497,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       <div style={{ fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', rowGap: '4px' }}>
                         {vendor.name}
                         <span style={{
-                          fontSize: '10px', padding: '1px 6px', borderRadius: 'var(--radius-pill)',
+                          fontSize: 'var(--text-xs)', padding: '1px 6px', borderRadius: 'var(--radius-pill)',
                           textTransform: 'uppercase', letterSpacing: '0.03em', fontWeight: 'var(--weight-bold)',
                           whiteSpace: 'nowrap', flexShrink: 0,
                           color: vendor.isEssential ? 'var(--color-muted)' : 'var(--color-warning)',
@@ -515,7 +515,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Spend</div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Spend</div>
                       <div style={{ fontWeight: 'var(--weight-bold)', color: vendor.isEssential ? 'var(--color-ink)' : 'var(--color-danger)', fontSize: 'var(--text-base)' }}>
                         {formatCurrency(vendor.total)}
                       </div>
@@ -546,7 +546,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginBottom: '2px' }}>
                       <span style={{ fontWeight: 'var(--weight-medium)' }}>{tx.description}</span>
                       {tx.categoryName && (
-                        <span style={{ fontSize: '10px', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)', padding: '2px 6px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)', padding: '2px 6px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
                           {tx.categoryName}
                         </span>
                       )}
@@ -603,19 +603,19 @@ export default function InsightsView({ data, period, filterProps, config, initia
               {behavioral.travelAnalysis.count > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', backgroundColor: 'var(--color-surface-2)', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', marginBottom: 'var(--space-md)', width: '100%', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Total Spend</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Total Spend</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-brass)', fontSize: 'var(--text-base)' }}>{formatCurrency(behavioral.travelAnalysis.totalSpend)}</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Share of Budget</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Share of Budget</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>{(behavioral.travelAnalysis.shareOfTotalExpense * 100).toFixed(1)}%</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Avg Transaction</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Avg Transaction</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>{formatCurrency(behavioral.travelAnalysis.averageTxAmount)}</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Transactions</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Transactions</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>{behavioral.travelAnalysis.count}</div>
                   </div>
                 </div>
@@ -710,7 +710,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                         <li key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: idx === behavioral.travelAnalysis.topExpenses.length - 1 ? 'none' : '1px solid var(--color-border)', fontSize: 'var(--text-sm)' }}>
                           <div>
                             <span style={{ fontWeight: 'var(--weight-medium)' }}>{tx.description}</span>
-                            <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
                           </div>
                           <span style={{ fontWeight: 'var(--weight-bold)', whiteSpace: 'nowrap', flexShrink: 0, marginLeft: 'var(--space-sm)' }}>{formatCurrency(tx.amount)}</span>
                         </li>
@@ -754,41 +754,41 @@ export default function InsightsView({ data, period, filterProps, config, initia
               {behavioral.propertyAnalysis.count > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', backgroundColor: 'var(--color-surface-2)', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', marginBottom: 'var(--space-md)', width: '100%', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Net Cash Flow</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Net Cash Flow</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: behavioral.propertyAnalysis.netFlow >= 0 ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--text-base)' }}>
                       {behavioral.propertyAnalysis.netFlow >= 0 ? '+' : ''}{formatCurrency(behavioral.propertyAnalysis.netFlow)}
                     </div>
                     {behavioral.propertyAnalysis.prevNetFlow !== undefined && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {behavioral.propertyAnalysis.diffFlowFromPrev === 0 ? 'Stable' : `${behavioral.propertyAnalysis.diffFlowFromPrev > 0 ? '+' : ''}${formatCurrency(behavioral.propertyAnalysis.diffFlowFromPrev)} vs prev`}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Rental Income</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Rental Income</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-success)', fontSize: 'var(--text-base)' }}>{formatCurrency(behavioral.propertyAnalysis.totalIncome)}</div>
                     {behavioral.propertyAnalysis.prevTotalIncome !== undefined && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {behavioral.propertyAnalysis.diffIncomeFromPrev === 0 ? 'Stable' : `${behavioral.propertyAnalysis.diffIncomeFromPrev > 0 ? '+' : ''}${formatCurrency(behavioral.propertyAnalysis.diffIncomeFromPrev)} vs prev`}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Expenses</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Expenses</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-danger)', fontSize: 'var(--text-base)' }}>{formatCurrency(behavioral.propertyAnalysis.totalExpense)}</div>
                     {behavioral.propertyAnalysis.prevTotalExpense !== undefined && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {behavioral.propertyAnalysis.diffExpenseFromPrev === 0 ? 'Stable' : `${behavioral.propertyAnalysis.diffExpenseFromPrev > 0 ? '+' : ''}${formatCurrency(behavioral.propertyAnalysis.diffExpenseFromPrev)} vs prev`}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Expense Ratio</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Expense Ratio</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>
                       {behavioral.propertyAnalysis.expenseRatio !== null ? `${(behavioral.propertyAnalysis.expenseRatio * 100).toFixed(0)}%` : '0%'}
                     </div>
                     {behavioral.propertyAnalysis.diffRatioFromPrev !== null && behavioral.propertyAnalysis.diffRatioFromPrev !== undefined && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {Math.round(behavioral.propertyAnalysis.diffRatioFromPrev * 100) === 0 ? 'Stable' : `${behavioral.propertyAnalysis.diffRatioFromPrev > 0 ? '+' : ''}${Math.round(behavioral.propertyAnalysis.diffRatioFromPrev * 100)}% pts`}
                       </div>
                     )}
@@ -810,12 +810,12 @@ export default function InsightsView({ data, period, filterProps, config, initia
                   {/* Compact Net Cash Flow Trend */}
                   {behavioral.propertyAnalysis.cashFlowTrend && behavioral.propertyAnalysis.cashFlowTrend.length > 1 && (
                     <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-surface-2)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', marginBottom: 'var(--space-lg)' }}>
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}><Emoji of="📈" inline />Net Cash Flow Trend</div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}><Emoji of="📈" inline />Net Cash Flow Trend</div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: '6px' }}>
                         {behavioral.propertyAnalysis.cashFlowTrend.map((item, idx) => (
                           <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--color-surface)', padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--color-border)' }}>
-                            <span style={{ color: 'var(--color-muted)', fontSize: '11px' }}>{item.month}</span>
-                            <span style={{ fontWeight: 'var(--weight-bold)', fontSize: '11px', color: item.net >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                            <span style={{ color: 'var(--color-muted)', fontSize: 'var(--text-xs)' }}>{item.month}</span>
+                            <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-xs)', color: item.net >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
                               {item.net >= 0 ? '+' : ''}{formatCurrency(item.net)}
                             </span>
                           </div>
@@ -887,11 +887,11 @@ export default function InsightsView({ data, period, filterProps, config, initia
                           <li key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: idx === behavioral.propertyAnalysis.topExpenses.length - 1 ? 'none' : '1px solid var(--color-border)', fontSize: 'var(--text-sm)' }}>
                             <div>
                               <span style={{ fontWeight: 'var(--weight-medium)' }}>{tx.description}</span>
-                              <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
                             </div>
                             <span style={{ fontWeight: 'var(--weight-bold)', textAlign: 'right', flexShrink: 0, marginLeft: 'var(--space-sm)' }}>
                               <div style={{ whiteSpace: 'nowrap' }}>{formatCurrency(tx.amount)}</div>
-                              <div style={{ fontSize: '11px', color: 'var(--color-muted)', fontWeight: 'normal' }}>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', fontWeight: 'normal' }}>
                                 {tx.percentageOfExpense ? `${tx.percentageOfExpense.toFixed(0)}% of total` : ''}
                               </div>
                             </span>
@@ -937,29 +937,29 @@ export default function InsightsView({ data, period, filterProps, config, initia
               {behavioral.noraAnalysis.count > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', backgroundColor: 'var(--color-surface-2)', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', marginBottom: 'var(--space-md)', width: '100%', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Share of Budget</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Share of Budget</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-purple)', fontSize: 'var(--text-base)' }}>{(behavioral.noraAnalysis.shareOfTotalExpense * 100).toFixed(1)}%</div>
                     {behavioral.noraAnalysis.diffShareFromPrev !== null && behavioral.noraAnalysis.diffShareFromPrev !== undefined && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {Math.round(behavioral.noraAnalysis.diffShareFromPrev * 100) === 0 ? 'Stable' : `${behavioral.noraAnalysis.diffShareFromPrev > 0 ? '+' : ''}${(behavioral.noraAnalysis.diffShareFromPrev * 100).toFixed(1)}% pts`}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Support This Period</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Support This Period</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>{formatCurrency(behavioral.noraAnalysis.totalSpend)}</div>
                     {behavioral.noraAnalysis.prevTotalSpend > 0 && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', marginTop: '1px' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '1px' }}>
                         {behavioral.noraAnalysis.diffFromPrev === 0 ? 'Stable' : `${behavioral.noraAnalysis.diffFromPrev > 0 ? '+' : ''}${formatCurrency(behavioral.noraAnalysis.diffFromPrev)} vs prev`}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Primary Focus</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Primary Focus</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)', lineHeight: 1.2 }}>{behavioral.noraAnalysis.primaryFocusText}</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Transactions</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '2px' }}>Transactions</div>
                     <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', fontSize: 'var(--text-base)' }}>{behavioral.noraAnalysis.count}</div>
                   </div>
                 </div>
@@ -996,7 +996,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       )}
                       
                       {/* Recurring Commitments */}
-                      <div style={{ fontSize: '11px', fontWeight: 'var(--weight-bold)', color: 'var(--color-muted)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.03em' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', color: 'var(--color-muted)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.03em' }}>
                         Recurring Commitments
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
@@ -1020,7 +1020,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
                       </div>
 
                       {/* Activities & Enrichment */}
-                      <div style={{ fontSize: '11px', fontWeight: 'var(--weight-bold)', color: 'var(--color-muted)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.03em' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', color: 'var(--color-muted)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.03em' }}>
                         Activities & Enrichment
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1078,11 +1078,11 @@ export default function InsightsView({ data, period, filterProps, config, initia
                           <li key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: idx === behavioral.noraAnalysis.topExpenses.length - 1 ? 'none' : '1px solid var(--color-border)', fontSize: 'var(--text-sm)' }}>
                             <div>
                               <span style={{ fontWeight: 'var(--weight-medium)' }}>{tx.description}</span>
-                              <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{new Date(tx.date).toLocaleDateString()}</div>
                             </div>
                             <span style={{ fontWeight: 'var(--weight-bold)', textAlign: 'right', flexShrink: 0, marginLeft: 'var(--space-sm)' }}>
                               <div style={{ whiteSpace: 'nowrap' }}>{formatCurrency(tx.amount)}</div>
-                              <div style={{ fontSize: '11px', color: 'var(--color-muted)', fontWeight: 'normal' }}>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', fontWeight: 'normal' }}>
                                 {tx.percentageOfSpend ? `${tx.percentageOfSpend.toFixed(0)}% of total` : ''}
                               </div>
                             </span>

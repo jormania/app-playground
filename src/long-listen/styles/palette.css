@@ -6,6 +6,10 @@
    app/theme.ts and long-listen-react.html. */
 
 :root {
+  /* A choice is outlined, not filled (src/ds/components/SegmentedControl). */
+  --segment-on-bg: var(--color-surface);
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
   color-scheme: light;
   /* Spotify's icon, its own black or white file, never recoloured (components/SpotifyMark.tsx). */
   --spotify-mark: url('/long-listen-spotify-icon-black.svg');

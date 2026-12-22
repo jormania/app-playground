@@ -20,3 +20,6 @@ export function getCategoryColor(categoryName) {
   const index = Math.abs(hash) % CHART_COLORS.length;
   return CHART_COLORS[index];
 }
+
+/** A category's colour as text: the same hue, carried by the ink, so its name reads on its own tint. */
+export const categoryInk = (color) => `color-mix(in srgb, ${color} 28%, var(--color-ink))`;

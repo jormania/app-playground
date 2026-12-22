@@ -90,7 +90,7 @@
 .figure + .figure { padding-left: var(--space-sm); border-left: 1px solid var(--color-border); }
 .figValue { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.15; color: var(--color-ink); overflow-wrap: anywhere; }
 .figText { font-family: var(--loom-thread); font-size: 1.05rem; }
-.figLabel { font-family: var(--font-sans); font-size: 11px; line-height: 1.3; color: var(--color-muted); }
+.figLabel { font-family: var(--font-sans); font-size: 12px; line-height: 1.3; color: var(--color-muted); }
 
 /* The cloth: weeks down, days across, the week's woven total at the end. */
 .cloth { display: flex; flex-direction: column; gap: 4px; }
@@ -100,7 +100,7 @@
   gap: 4px;
   align-items: center;
 }
-.clothHead span { text-align: center; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.06em; color: var(--color-faint); }
+.clothHead span { text-align: center; font-family: var(--font-display); font-size: 12px; letter-spacing: 0.06em; color: var(--color-faint); }
 .week {
   width: 100%;
   margin: 0;
@@ -114,7 +114,7 @@
 }
 .week:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
 .weekOn { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.weekLabel { font-family: var(--font-sans); font-size: 11px; color: var(--color-muted); white-space: nowrap; padding-left: 2px; }
+.weekLabel { font-family: var(--font-sans); font-size: 12px; color: var(--color-muted); white-space: nowrap; padding-left: 2px; }
 .weekTotal { font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--color-accent); text-align: right; padding-right: 2px; }
 
 .cell {
@@ -152,7 +152,7 @@
   gap: 4px var(--space-md);
   margin: var(--space-sm) 0 0;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-muted);
 }
 .key { display: inline-flex; align-items: center; gap: 6px; }
@@ -165,10 +165,11 @@
   border-radius: 5px;
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg-sunken) 55%, transparent);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 600;
+  color: var(--color-ink);
 }
-.keyWoven { background: color-mix(in srgb, var(--color-accent) 55%, transparent); color: var(--color-ink); }
+.keyWoven { background: color-mix(in srgb, var(--color-accent) 76%, var(--color-bg-sunken)); color: var(--color-on-accent); }
 .tip { margin: var(--space-xs) 0 0; font-family: var(--loom-thread); font-style: italic; font-size: var(--text-sm); color: var(--color-faint); }
 
 /* The open week: what was woven, day by day. */

@@ -243,7 +243,7 @@ export default function TripExportModal({ trip, data, onClose }) {
                     </div>
                     <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)', flexShrink: 0, textAlign: 'right' }}>
                       <div style={{ whiteSpace: 'nowrap' }}>{Math.abs(t.amount).toFixed(0)}</div>
-                      <div style={{ fontSize: '10px', color: 'var(--color-muted)', fontWeight: 'normal', marginTop: '2px' }}>{BASE_CURRENCY}</div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', fontWeight: 'normal', marginTop: '2px' }}>{BASE_CURRENCY}</div>
                     </div>
                   </div>
                 );

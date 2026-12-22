@@ -26,10 +26,11 @@
   --color-border-2: #cdbb93;
   --color-ink: #2b2116;
   --color-muted: #5f513c;
-  --color-faint: #7a6a50;
+  --color-faint: #6f6047;
   --color-accent: #8a5f17;
   --color-accent-hover: #74500f;
   --color-on-accent: #fffaf0;
+  --color-bad: #a3352a;
   --color-ring: color-mix(in srgb, var(--color-accent) 35%, transparent);
   --color-scrim: rgba(43, 33, 22, 0.42);
   --shadow-sm: 0 1px 2px rgba(60, 42, 16, 0.07);
@@ -58,6 +59,7 @@
   --color-accent: #d4a65c;
   --color-accent-hover: #e3bd7e;
   --color-on-accent: #1a130a;
+  --color-bad: #ef9080;
   --color-scrim: rgba(5, 4, 2, 0.66);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
@@ -402,8 +404,8 @@ button { font: inherit; }
 .tag-chip:hover { color: var(--color-ink); border-color: var(--color-border-2); }
 
 .tag-chip[aria-pressed='true'] {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-accent);
+  background: transparent;
   border-color: var(--color-accent);
 }
 
@@ -642,7 +644,7 @@ button { font: inherit; }
   color: var(--color-border-2);
 }
 .card-meta .meta-latest { color: var(--color-accent); font-weight: 600; }
-.card-meta .meta-mono { font-family: var(--font-mono); font-size: 0.6875rem; }
+.card-meta .meta-mono { font-family: var(--font-mono); font-size: 0.75rem; }
 
 .card-actions {
   display: flex;
@@ -693,14 +695,15 @@ button { font: inherit; }
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-accent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
   border-radius: 10px;
   transition: background-color var(--duration) var(--ease), transform 100ms var(--ease);
 }
 
 .btn-launch svg { width: 15px; height: 15px; }
-.btn-launch:hover { background: var(--color-accent-hover); }
+.btn-launch:hover { background: var(--color-surface-2); border-color: var(--color-accent); }
 .btn-launch:active { transform: scale(0.97); }
 
 /* ── Empty state ────────────────────────────────────────────────────────── */
@@ -824,77 +827,80 @@ button { font: inherit; }
 }
 
 /* ── Footer: a technical signature ───────────────────────────────────────── */
+/* A colophon: facts under hairlines, in the page's own type. */
 .site-footer {
-  padding: 24px 0 max(32px, env(safe-area-inset-bottom));
+  padding: 28px 0 max(36px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border);
-  font-size: 0.75rem;
-  color: var(--color-faint);
-  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-muted);
 }
 
 .footer-brand {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-serif);
-  font-size: 1.125rem;
-  color: var(--color-muted);
+  font-size: 1.375rem;
+  color: var(--color-ink);
 }
 
-.footer-brand svg { width: 18px; height: 18px; color: var(--color-accent); }
+.footer-brand svg { width: 20px; height: 20px; color: var(--color-accent); }
 
-.footer-upkeep {
-  display: flex;
+.footer-facts { margin: 14px 0 0; }
+.footer-facts > div {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  gap: 12px;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 14px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border);
+}
+.footer-facts > div[hidden] { display: none; }
+.footer-facts dt { color: var(--color-faint); }
+.footer-facts dd { margin: 0; color: var(--color-ink); }
+.footer-facts img { display: block; opacity: 0.75; }
+
+/* Each part carries the dot after it, so a line that wraps never starts with
+   one, and is unbreakable, so it wraps only between parts. */
+.fact { white-space: nowrap; }
+.fact:not(:last-child)::after,
+.footer-credit > span:not(:last-child)::after { content: '\00a0·'; color: var(--color-faint); }
+.fact.msg { font-style: italic; white-space: normal; }
+.fact.gauge, .fact.branch { color: var(--color-accent); }
+.fact .mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--color-faint);
+}
+.fact.good .mark { background: var(--color-accent); }
+.fact.bad { color: var(--color-bad); font-weight: 600; }
+.fact.bad .mark { background: var(--color-bad); }
+.fact.hot { color: var(--color-bad); }
+
+.site-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-2);
+  text-underline-offset: 3px;
+}
+.site-footer a:hover { color: var(--color-accent); text-decoration-color: currentColor; }
+
+@media (min-width: 760px) {
+  .footer-facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+}
+@media (max-width: 560px) {
+  .fact.msg { display: none; }
+  .fact:has(+ .msg:last-child)::after { content: none; }
 }
 
-.footer-upkeep img { display: block; opacity: 0.7; transition: opacity var(--duration) var(--ease); }
-.footer-upkeep a:hover img { opacity: 1; }
 
-.upkeep-line,
-.build-line {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1.9;
-  color: var(--color-faint);
-}
-
-.build-line { margin-top: 8px; }
-
-.upkeep-line a,
-.build-line a {
-  color: var(--color-muted);
-  text-decoration: none;
-  border-bottom: 1px solid var(--color-border-2);
-}
-
-.upkeep-line a:hover,
-.build-line a:hover { color: var(--color-accent); }
-
-.upkeep-line .waiting { color: var(--color-accent); }
-
-/* Separators belong to the part that follows them, so a part hidden at a
-   given width takes its own dot with it, and each part is unbreakable, so the
-   line wraps only between parts. */
-.build-line .bit { white-space: nowrap; }
-.build-line .bit + .bit::before { content: '·\00a0'; color: var(--color-border-2); }
-.build-line .msg { font-style: italic; }
-.build-line .branch { color: var(--color-accent); font-style: normal; }
-@media (max-width: 560px) { .build-line .msg { display: none; } }
-
-/* Gauges appear only when they have something to say: accent to glance at,
-   the warning tone to act on. */
-.gauge { color: var(--color-accent); white-space: nowrap; }
-.gauge.hot { color: #b5432a; }
-:root[data-theme='dark'] .gauge.hot { color: #e58a6f; }
-
-.footer-credit { margin-top: 12px; }
-.footer-credit a { color: var(--color-muted); }
-.footer-credit a:hover { color: var(--color-accent); }
+.footer-credit { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-border); color: var(--color-faint); }
+.footer-credit > span { white-space: nowrap; }
 
 /* ── Wider screens ──────────────────────────────────────────────────────── */
 @media (max-width: 380px) {

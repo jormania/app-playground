@@ -5,11 +5,13 @@
  * ends, a legend for two series, a hover readout on every bar, and the
  * fixed three-hue order for taxability.
  */
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Bucket } from '../lib/period'
 import { compact, delta, lei, percent } from '../lib/money'
 import { monthLabel, shortDate, weekdayShort } from '../lib/dates'
 import type { BreakdownRow } from '../lib/analytics'
+import { usePick } from './usePick'
+import { useWidth } from './useWidth'
 import styles from '../styles/ui.module.css'
 
 export interface TrendChartProps {
@@ -23,55 +25,57 @@ export interface TrendChartProps {
 
 export function TrendChart({ buckets, current, previous, previousLabel }: TrendChartProps) {
   // The mouse previews a bar; a tap (or click) keeps it chosen until tapped again or cleared.
-  const [hovered, setHovered] = useState<number | null>(null)
-  const [picked, setPicked] = useState<number | null>(null)
-  const hover = hovered ?? picked
-  const W = 640
-  const H = 180
+  const pick = usePick<number>()
+  const hover = pick.at
+  const [ref, W] = useWidth<HTMLDivElement>()
+  const H = 168
   const top = 12
   const bottom = 22
-  const left = 4
+  const left = 0
+  // The scale's figures have a margin of their own, so no bar runs under them.
+  const right = 34
   const plotH = H - top - bottom
   const max = Math.max(1, ...current, ...previous)
   const n = buckets.length
-  const slot = (W - left) / n
-  const barW = Math.max(3, Math.min(34, slot * 0.36))
+  const slot = (W - left - right) / n
+  const barW = Math.max(3, Math.min(18, slot * 0.34))
   const y = (v: number) => top + plotH - (v / max) * plotH
   const ticks = [0.5, 1].map((f) => f * max)
-  const showEvery = n > 16 ? Math.ceil(n / 8) : 1
+  // As many labels as fit side by side: about 34 px each.
+  const showEvery = Math.max(1, Math.ceil(34 / slot))
   const h = hover ?? -1
 
   return (
-    <div>
+    <div ref={ref}>
       <div className={styles.legend} aria-hidden>
         <span><span className={styles.swatch} style={{ background: 'var(--color-accent)' }} />This period</span>
         <span><span className={styles.swatch} style={{ background: 'var(--chart-ghost)' }} />{capitalise(previousLabel)}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img" aria-label={`Income per ${n <= 7 ? 'day' : 'period'}: ${buckets.map((b, i) => `${b.label} ${lei(current[i])}`).join(', ')}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className={styles.chart} role="img" aria-label={`Income per ${n <= 7 ? 'day' : 'period'}: ${buckets.map((b, i) => `${b.label} ${lei(current[i])}`).join(', ')}`}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={left} x2={W} y1={y(t)} y2={y(t)} className={styles.gridLine} />
-            <text x={W} y={y(t) - 4} textAnchor="end" className={styles.chartLabel}>{compact(t)}</text>
+            <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} className={styles.gridLine} />
+            <text x={W} y={y(t) + 4} textAnchor="end" className={styles.chartLabel}>{compact(t)}</text>
           </g>
         ))}
-        <line x1={left} x2={W} y1={top + plotH} y2={top + plotH} className={styles.gridLine} />
+        <line x1={left} x2={W - right} y1={top + plotH} y2={top + plotH} className={styles.gridLine} />
         {buckets.map((b, i) => {
           const cx = left + slot * i + slot / 2
           const curH = (current[i] / max) * plotH
           const prevH = (previous[i] / max) * plotH
           return (
-            <g key={b.from} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)} onClick={() => setPicked((p) => (p === i ? null : i))} className={styles.barGroup}>
+            <g key={b.from} {...pick.hover(i)} onClick={() => pick.toggle(i)} className={styles.barGroup}>
               <rect x={left + slot * i} y={top} width={slot} height={plotH + bottom} className={styles.barHit} />
               {prevH > 0 && <path d={barPath(cx + barW * 0.15, top + plotH, barW, prevH)} className={styles.barPrev} />}
               {curH > 0 && <path d={barPath(cx - barW * 1.15, top + plotH, barW, curH)} className={styles.barCur} opacity={h === -1 || h === i ? 1 : 0.55} />}
-              {(i % showEvery === 0 || n <= 16) && (
+              {i % showEvery === 0 && (
                 <text x={cx} y={H - 6} textAnchor="middle" className={styles.chartLabel}>{b.label}</text>
               )}
             </g>
           )
         })}
       </svg>
-      <Readout buckets={buckets} current={current} previous={previous} previousLabel={previousLabel} index={hover} onClear={() => { setPicked(null); setHovered(null) }} />
+      <Readout buckets={buckets} current={current} previous={previous} previousLabel={previousLabel} index={hover} onClear={pick.clear} />
     </div>
   )
 }
@@ -243,7 +247,7 @@ export interface MoverRow {
  * What moved most, read at a glance: grouped into what fell and what rose (the bigger movement
  * first), each row its name in full (wrapping, never cut), the change beside it, what it is with
  * before → now under it, and a thin bar the width of the change across the row. Rises are green,
- * drops amber; the sign and the heading say the direction too, never colour alone.
+ * drops clay; the sign and the heading say the direction too, never colour alone.
  */
 export function MoversChart({ rows, onSelect, prevLabel }: { rows: MoverRow[]; onSelect?: (key: string) => void; prevLabel: string }) {
   if (!rows.length) return <p className={styles.hint}>Nothing moved against {prevLabel}.</p>
@@ -282,35 +286,35 @@ export function MoversChart({ rows, onSelect, prevLabel }: { rows: MoverRow[]; o
 /** Income and costs month by month, side by side, with what was kept in the readout. */
 export function MonthlyPair({ months, income, costs }: { months: { label: string; from: string }[]; income: number[]; costs: number[] }) {
   // As on the trend chart: the mouse previews a month; a tap keeps it chosen.
-  const [hovered, setHovered] = useState<number | null>(null)
-  const [picked, setPicked] = useState<number | null>(null)
-  const hover = hovered ?? picked
-  const W = 640
-  const H = 170
+  const pick = usePick<number>()
+  const hover = pick.at
+  const [ref, W] = useWidth<HTMLDivElement>()
+  const H = 160
   const top = 12
   const bottom = 22
   const plotH = H - top - bottom
   const max = Math.max(1, ...income, ...costs)
   const n = months.length
-  const slot = W / Math.max(1, n)
-  const barW = Math.max(3, Math.min(26, slot * 0.32))
+  const right = 34
+  const slot = (W - right) / Math.max(1, n)
+  const barW = Math.max(3, Math.min(18, slot * 0.32))
   const y = (v: number) => top + plotH - (v / max) * plotH
-  const every = n > 14 ? Math.ceil(n / 8) : 1
+  const every = Math.max(1, Math.ceil(34 / slot))
   return (
-    <div>
+    <div ref={ref}>
       <div className={styles.legend} aria-hidden>
         <span><span className={styles.swatch} style={{ background: 'var(--chart-1)' }} />Income</span>
         <span><span className={styles.swatch} style={{ background: 'var(--chart-3)' }} />Costs</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img"
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className={styles.chart} role="img"
         aria-label={`Income and costs by month: ${months.map((m, i) => `${m.label} ${lei(income[i])} in, ${lei(costs[i])} out`).join('; ')}`}>
-        <line x1={0} x2={W} y1={y(max)} y2={y(max)} className={styles.gridLine} />
-        <text x={W} y={y(max) - 3} textAnchor="end" className={styles.chartLabel}>{compact(max)}</text>
-        <line x1={0} x2={W} y1={top + plotH} y2={top + plotH} className={styles.gridLine} />
+        <line x1={0} x2={W - right} y1={y(max)} y2={y(max)} className={styles.gridLine} />
+        <text x={W} y={y(max) + 4} textAnchor="end" className={styles.chartLabel}>{compact(max)}</text>
+        <line x1={0} x2={W - right} y1={top + plotH} y2={top + plotH} className={styles.gridLine} />
         {months.map((m, i) => {
           const cx = slot * i + slot / 2
           return (
-            <g key={m.from} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)} onClick={() => setPicked((p) => (p === i ? null : i))} className={styles.barGroup}>
+            <g key={m.from} {...pick.hover(i)} onClick={() => pick.toggle(i)} className={styles.barGroup}>
               <rect x={slot * i} y={top} width={slot} height={plotH + bottom} className={styles.barHit} />
               {income[i] > 0 && <path d={barPath(cx - barW - 1, top + plotH, barW, top + plotH - y(income[i]))} fill="var(--chart-1)" opacity={hover === null || hover === i ? 1 : 0.5} />}
               {costs[i] > 0 && <path d={barPath(cx + 1, top + plotH, barW, top + plotH - y(costs[i]))} fill="var(--chart-3)" opacity={hover === null || hover === i ? 1 : 0.5} />}
@@ -325,7 +329,7 @@ export function MonthlyPair({ months, income, costs }: { months: { label: string
         const out = one ? costs[hover] : costs.reduce((a, b) => a + b, 0)
         return (
           <ChartReadout title={one ? monthLabel(months[hover].from) : n > 1 ? `${monthLabel(months[0].from)} – ${monthLabel(months[n - 1].from)}` : 'Whole period'}
-            hint="Tap a month for its figures" clearLabel="All months" onClear={one ? () => { setPicked(null); setHovered(null) } : undefined}
+            hint="Tap a month for its figures" clearLabel="All months" onClear={one ? pick.clear : undefined}
             figures={[
               { label: 'Income', value: inn, swatch: 'var(--chart-1)' },
               { label: 'Costs', value: out, swatch: 'var(--chart-3)' },

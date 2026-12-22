@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="InFlow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#f4f3ef" />
+  <meta name="theme-color" content="#f8faf9" />
   <script>
     // Applies the saved light/dark choice (or the phone's) before first paint.
     // Kept in step with useTheme in src/inflow/App.tsx.
@@ -17,7 +17,7 @@
       var choice = JSON.parse(localStorage.getItem('inflow:theme') || '"system"');
       var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101312');
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f1613');
     } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="/inflow-logo.svg" />

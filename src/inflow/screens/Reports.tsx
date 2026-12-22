@@ -16,7 +16,7 @@ import type { CostPreset } from '../components/CostForm'
 import { EarningsReport } from './Earnings'
 import { PROFILE } from '../domain/vocabulary'
 import { sum, type Dimension } from '../lib/analytics'
-import { daysBetween, yearOf } from '../lib/dates'
+import { daysBetween, yearOf, shortDate } from '../lib/dates'
 import { breakEven, buildCashFlow, buildPnl, monthColumns } from '../lib/finance'
 import { lei, percent, round2 } from '../lib/money'
 import { download, toCsv } from '../store/backup'
@@ -195,7 +195,7 @@ function PnlReport({ onAddCost }: { onAddCost: () => void }) {
           <li>Cash basis: income when received, costs when paid.</li>
           <li>Equipment, loan repayments and drawings are in Cash flow, not here.</li>
           {due.length > 0 && <li>{due.length} {due.length === 1 ? 'cost is' : 'costs are'} due and not counted until paid ({lei(due.reduce((s, c) => s + c.amountRon, 0))}).</li>}
-          {range.to > today && <li>The period runs to {range.to}; figures are to date.</li>}
+          {range.to > today && <li>The period runs to {shortDate(range.to, 0)}; figures are to date.</li>}
         </ul>
       </section>
     </>
@@ -237,8 +237,8 @@ function CashFlowReport() {
       </div>
       <ul className={styles.notes}>
         <li>{cf.relative
-          ? 'No opening balance set, so balances start from zero. Set your cash on a date in Settings → Costs for real balances.'
-          : `From ${lei(settings.openingCash)} in cash on ${settings.openingCashDate}. Ends the period at ${lei(end)}.`}</li>
+          ? 'No opening balance set, so balances start from zero. Set your cash on a date in Settings → Costs and cash flow for real balances.'
+          : `From ${lei(settings.openingCash)} in cash on ${shortDate(settings.openingCashDate, 0)}. Ends the period at ${lei(end)}.`}</li>
         <li>No depreciation (not cash); equipment shows when bought.</li>
       </ul>
     </section>

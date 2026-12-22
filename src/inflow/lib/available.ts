@@ -14,7 +14,7 @@
  * *not* counted as available: that money is earmarked for the tax still owed. Expected payments
  * are left out entirely: nothing is counted before it arrives.
  *
- * With an opening cash balance set (Reports → Cash flow), the starting point is the cash on hand
+ * With an opening cash balance set (Settings → Costs and cash flow), the starting point is the cash on hand
  * on 1 January (or on the opening date, if later), so the figure is a cash estimate; without one,
  * it starts from zero on 1 January and reads as "this year's money".
  *

@@ -86,6 +86,7 @@ export function DealsReport({ onAddCost }: { onAddCost?: (preset: CostPreset) =>
         <div className={styles.dealList}>
           {deals.map((d) => <VenueRow key={d.venue.id} d={d} best={best} onAddCost={onAddCost} history={dealHistory(data.records.filter((r) => r.status === 'received' && r.date >= range.from && r.date <= range.to), d.venue)} />)}
         </div>
+        {onAddCost && <p className={styles.hint}>A cost added here is money actually paid (an invoice, a month's rent): it counts in Profit and Cash flow. This page reads the deals instead, so nothing is counted twice.</p>}
       </section>
     </>
   )
@@ -132,14 +133,15 @@ function VenueRow({ d, best, onAddCost, history }: { d: VenueDeal; best: number;
           </ul>
         </div>
       )}
-      {(v.deal === 'fixed' || v.deal === 'share' || v.deal === 'hybrid') && <BreakEven d={d} />}
-      <WhatIf d={d} />
-      {onAddCost && (
-        <button type="button" className={styles.linkButton} style={{ justifySelf: 'start' }} onClick={() => onAddCost({ venueId: v.id, group: 'direct', category: 'venue_hire' })}>
-          + Add a cost at {v.name}
-        </button>
-      )}
-      {onAddCost && <p className={styles.hint} style={{ margin: 0 }}>A cost here is money actually paid (an invoice, a month's rent): it counts in Profit and Cash flow. This page reads the deal above instead, so nothing is counted twice.</p>}
+      <div className={styles.dealActions}>
+        {(v.deal === 'fixed' || v.deal === 'share' || v.deal === 'hybrid') && <BreakEven d={d} />}
+        <WhatIf d={d} />
+        {onAddCost && (
+          <button type="button" className={styles.linkButton} aria-label={`+ Add a cost at ${v.name}`} onClick={() => onAddCost({ venueId: v.id, group: 'direct', category: 'venue_hire' })}>
+            + Add a cost
+          </button>
+        )}
+      </div>
     </article>
   )
 }

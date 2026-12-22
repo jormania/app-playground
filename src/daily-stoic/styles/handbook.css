@@ -8,6 +8,10 @@
    nothing for a colour held in a CSS variable, so every tint here is a color-mix. */
 
 :root {
+  /* A choice is outlined, not filled (src/ds/components/SegmentedControl). */
+  --segment-on-bg: transparent;
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
   --hb-serif: "Fraunces Variable", Fraunces, Georgia, serif;
   --hb-rule: color-mix(in srgb, var(--color-text-secondary) 26%, transparent);
   --hb-rule-strong: color-mix(in srgb, var(--color-text-secondary) 48%, transparent);

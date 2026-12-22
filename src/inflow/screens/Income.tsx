@@ -18,7 +18,7 @@ import { BackBar } from '../components/BackBar'
 import { readJson, writeJson } from '../../shared/storage'
 import { monthLabel, monthShort, parseDate, weekdayShort } from '../lib/dates'
 import { lei, money } from '../lib/money'
-import { inRange } from '../lib/period'
+import { inRange, inWords } from '../lib/period'
 import { refundState, type RefundState } from '../lib/refunds'
 import { download, recordsCsv } from '../store/backup'
 import { ClientPicker } from '../components/ClientPicker'
@@ -106,7 +106,7 @@ export function Income({ onOpen }: { onOpen: (id: string) => void }) {
     <>
       <BackBar />
       <div className={styles.toolbar}>
-        <input className={styles.search} type="search" placeholder="Search payments, clients, venues…" value={filter.query}
+        <input className={styles.search} type="search" placeholder="Search payments" value={filter.query}
           onChange={(e) => set({ query: e.target.value })} aria-label="Search income" />
         <Button size="sm" className={styles.hit} variant={showFilters ? 'primary' : 'secondary'} onClick={() => setShowFilters((s) => !s)}>Filters{active.length ? ` (${active.length})` : ''}</Button>
         {on('import') && <a href="#/import" className={styles.linkButton} title="Experimental">Import from Revolut</a>}
@@ -166,11 +166,11 @@ export function Income({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </div>
 
-      {data.records.some((r) => r.status === 'received') && <WhereFrom list={earned(receivedList)} data={data} onPick={(patch) => set(patch)} empty={range.label.toLowerCase()} onWiden={() => setPeriod({ preset: 'year' })} />}
+      {data.records.some((r) => r.status === 'received') && <WhereFrom list={earned(receivedList)} data={data} onPick={(patch) => set(patch)} empty={inWords(range.label)} onWiden={() => setPeriod({ preset: 'year' })} />}
 
       {list.length === 0 ? (
         <div className={styles.empty}>
-          {data.records.length === 0 ? 'No income yet. Tap “Add income” to record your first payment.' : 'Nothing matches these filters.'}
+          {data.records.length === 0 ? 'No income yet. Tap “Add income” to record your first payment.' : active.length || filter.query ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
         </div>
       ) : visible.map(([month, rs, cut]) => (
         <div key={month} className={styles.group}>
@@ -226,14 +226,14 @@ function EntryRow({ r, data, large, today, onOpen, tax, currencies, refund }: { 
   const client = data.clients.find((c) => c.id === r.clientId)?.name
   const venue = data.venues.find((v) => v.id === r.venueId)?.name
   const activity = r.category ? ACTIVITY[r.category] : null
-  const taxClass = r.taxability === 'taxable' ? styles.tagTax : r.taxability === 'non_taxable' ? styles.tagNon : styles.tagReview
+  const taxClass = r.taxability === 'review' ? styles.tagReview : ''
   return (
     <button type="button" className={styles.entry} onClick={() => onOpen(r.id)} aria-label={`${r.description}, ${money(r.amount, r.currency)}, ${r.date}`}>
       <span className={styles.entryDate}>
         <span className={styles.entryDay}>{parseDate(r.date).getDate()}</span>
         <span className={styles.entryDow}>{r.status === 'expected' ? monthShort(r.date) : weekdayShort(r.date)}</span>
       </span>
-      <span style={{ minWidth: 0 }}>
+      <span className={styles.entryBody}>
         <span className={styles.entryTitle} style={{ display: 'block' }}>{r.description}</span>
         <span className={styles.entrySub} style={{ display: 'block' }}>{[client, venue, activity].filter(Boolean).join(' · ') || '—'}</span>
         <span className={styles.tags}>
@@ -243,9 +243,10 @@ function EntryRow({ r, data, large, today, onOpen, tax, currencies, refund }: { 
           {tax && <>
           <span className={`${styles.tag} ${taxClass} ${r.classification === 'suggested' ? styles.tagSuggested : ''}`}
             title={r.classification === 'suggested' ? 'Suggested, not yet confirmed' : 'Confirmed'}>
-            {TAXABILITY[r.taxability]}{r.taxability === 'taxable' ? ` · ${TAX_HANDLING[r.taxHandling].toLowerCase()}` : ''}{r.classification === 'suggested' ? ' ?' : ''}
+            {TAXABILITY[r.taxability]}{r.taxability === 'taxable' ? `, ${TAX_HANDLING[r.taxHandling].toLowerCase()}` : ''}{r.classification === 'suggested' ? ' ?' : ''}
           </span>
           <span className={styles.tag}>{VAT_SHORT[r.vat]}</span>
+          {r.taxReserve !== null && r.taxReserve > 0 && <span className={styles.tag}>set aside {lei(r.taxReserve)}</span>}
           </>}
           {refund === 'full' && <span className={`${styles.tag} ${styles.tagAlert}`}>Refunded</span>}
           {refund === 'partial' && <span className={`${styles.tag} ${styles.tagAlert}`}>Partly refunded</span>}
@@ -257,7 +258,6 @@ function EntryRow({ r, data, large, today, onOpen, tax, currencies, refund }: { 
       <span className={styles.entryAmount}>
         <span className={styles.entryAmountMain} style={{ display: 'block' }}>{currencies ? money(r.amount, r.currency) : lei(r.amountRon)}</span>
         {currencies && r.currency !== 'RON' && <span className={styles.entryAmountSub} style={{ display: 'block' }}>{lei(r.amountRon)}</span>}
-        {tax && r.taxReserve !== null && r.taxReserve > 0 && <span className={styles.entryAmountSub} style={{ display: 'block' }}>set aside {lei(r.taxReserve)}</span>}
       </span>
     </button>
   )
@@ -271,7 +271,7 @@ function RefundRow({ r, onOpen, currencies }: { r: IncomeRecord; onOpen: (id: st
         <span className={styles.entryDay}>{parseDate(r.date).getDate()}</span>
         <span className={styles.entryDow}>{weekdayShort(r.date)}</span>
       </span>
-      <span style={{ minWidth: 0 }}>
+      <span className={styles.entryBody}>
         <span className={styles.entryTitle} style={{ display: 'block' }}>{r.description}</span>
         <span className={styles.tags}><span className={`${styles.tag} ${styles.tagAlert}`}>Refund</span></span>
       </span>

@@ -32,9 +32,9 @@ export default function MonthlyDigest({ transactions = [], categories = [], titl
   }, [transactions, period, categories]);
 
   return (
-    <div className="card-container stagger-1" style={{ flex: 1, padding: 'var(--space-lg)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+    <div className="card-container stagger-1" style={{ flex: '1 1 260px', minWidth: 0, padding: 'var(--space-lg)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
       <h3 style={{ margin: '0 0 var(--space-md) 0', color: 'var(--color-ink)', fontSize: 'var(--text-lg)' }}>{title}</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-md)' }}>
         <div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Income</div>
           <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--weight-bold)', color: 'var(--color-success)' }}>{formatCurrency(data.income)}</div>
@@ -49,7 +49,7 @@ export default function MonthlyDigest({ transactions = [], categories = [], titl
         </div>
         <div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Top Expense</div>
-          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', overflowWrap: 'anywhere' }}>
             {data.topCategory ? `${data.topCategory.name} (${formatCurrency(data.topCatAmount)})` : 'None'}
           </div>
         </div>

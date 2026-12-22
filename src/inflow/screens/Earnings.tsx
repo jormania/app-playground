@@ -90,7 +90,7 @@ function EarnRow({ r, rank, maxIncome }: { r: EarningsRow; rank: number; maxInco
           <span className={styles.earnRank}>{rank}</span>
           <span className={styles.earnName}>{r.name}</span>
           <b className={`${styles.earnValue} ${r.kept < 0 ? styles.down : styles.earnKept}`}>{lei(r.kept)}</b>
-          <span className={styles.earnMeta}>{r.sessions} {r.sessions === 1 ? 'session' : 'sessions'} · {lei(r.keptPerSession)} a session{r.keptPerHour !== null && r.hoursCoverage === 1 ? ` · ${lei(r.keptPerHour)} an hour` : ''}</span>
+          <span className={styles.earnMeta}><span>{r.sessions} {r.sessions === 1 ? 'session' : 'sessions'}</span> · <span>{lei(r.keptPerSession)} a session</span>{r.keptPerHour !== null && r.hoursCoverage === 1 && <> · <span>{lei(r.keptPerHour)} an hour</span></>}</span>
           <span className={styles.earnBar} aria-hidden>
             <span className={styles.earnBarKept} style={{ width: `${keptW}%` }} />
             <span className={styles.earnBarCosts} style={{ width: `${costW}%` }} />

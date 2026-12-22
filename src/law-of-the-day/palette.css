@@ -41,6 +41,11 @@
 
   --color-scrim: rgba(43, 26, 32, 0.45);
 
+  /* A choice is outlined, not filled (src/ds/components/SegmentedControl). */
+  --segment-on-bg: var(--color-surface);
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
+
   /* Sealing wax, and what is pressed into it. The same in both themes. */
   --lotd-wax:      #8a2f48;
   --lotd-wax-edge: #702338;

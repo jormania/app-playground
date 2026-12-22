@@ -7,8 +7,8 @@
   "scope": "/inflow-react.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f3ef",
-  "theme_color": "#1e6b57",
+  "background_color": "#f8faf9",
+  "theme_color": "#1a6652",
   "icons": [
     {
       "src": "/coneofcold-icon-192.png",

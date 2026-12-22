@@ -13,13 +13,15 @@ import { DIM_FILTER, EMPTY_FILTER, useInflow } from '../app/state'
 import { usePeriodData } from '../app/usePeriod'
 import { TrendChart } from '../components/charts'
 import { Donut } from '../components/Donut'
+import { Stream } from '../components/Stream'
 import { useCountUp } from '../components/useCountUp'
 import {
-  asExpected, breakdown, concentration, NO_ENTITY, outstanding, series, suggestExpected, sum, type Dimension,
+  asExpected, breakdown, concentration, earned, NO_ENTITY, outstanding, series, suggestExpected, sum, type Dimension,
 } from '../lib/analytics'
 import { daysBetween, shortDate, yearOf } from '../lib/dates'
 import { delta, lei, money, percent } from '../lib/money'
-import { alignedPrevious, buckets, type Bucket } from '../lib/period'
+import { alignedPrevious, buckets, inRange, type Bucket, inWords } from '../lib/period'
+import { stream } from '../lib/stream'
 import { insights } from '../lib/insights'
 import { InsightList } from '../components/insightsUi'
 import { ReceiveActions } from '../components/ReceiveActions'
@@ -71,6 +73,12 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
     return { bs, current: series(data.records, bs), previous: series(data.records, pb) }
   }, [data.records, range, prevWhole])
 
+  // The same payments as the figure above it: received, cost recovery apart.
+  const flow = useMemo(() => {
+    const whole = earned(data.records.filter((r) => r.status === 'received' && inRange(r.date, prevWhole)))
+    return stream(cur, whole, range, prevWhole, today)
+  }, [data.records, cur, range, prevWhole, today])
+
   const rows = useMemo(() => breakdown(data, cur, before, dim), [data, cur, before, dim])
   const clientRows = useMemo(() => breakdown(data, cur, before, 'client'), [data, cur, before])
   const conc = concentration(clientRows)
@@ -118,7 +126,7 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
       <BackupNudge />
       <section className={`${styles.panel} ${styles.hero}`} aria-label="Income this period">
         <div>
-          <div className={styles.heroLabel}>{range.label} · {shortDate(range.from)} – {shortDate(range.to, yearOf(today))}</div>
+          <div className={styles.heroLabel}>{period.preset === 'custom' ? range.label : `${range.label} · ${shortDate(range.from)} – ${shortDate(range.to, yearOf(today))}`}</div>
           <div className={styles.heroValue} data-testid="period-total">{lei(heroTotal)}</div>
           <div className={styles.heroMeta}>
             <span className={`${styles.delta} ${d.direction === 'up' || d.direction === 'new' ? styles.up : d.direction === 'down' ? styles.down : styles.flat}`}>
@@ -127,14 +135,15 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
               {d.text}
             </span>
             <span>vs {prev.label}{prev.to !== prevWhole.to ? ' to date' : ''} ({lei(prevSummary.total)})</span>
-            <span>{summary.count} {summary.count === 1 ? 'payment' : 'payments'}</span>
           </div>
+          <div className={styles.heroMeta}>{summary.count} {summary.count === 1 ? 'payment' : 'payments'}</div>
           {summary.costRecovery > 0 && (
             <div className={styles.heroMeta}>
               <span title="Money back for costs you paid on a client's behalf: not earnings">+ {lei(summary.costRecovery)} cost recovery (reimbursements, not earnings)</span>
             </div>
           )}
         </div>
+        <Stream data={flow} from={range.from} to={range.to} previousLabel={prevWhole.label} />
         {targetFor > 0 && (
           <div className={styles.heroTarget}>
             <div className={styles.progress} role="progressbar" aria-label="Target" aria-valuenow={Math.round((summary.total / targetFor) * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -203,7 +212,7 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
           </div>
           <SegmentedControl size="sm" options={DIMS} value={dim} onChange={(v) => setDim(v as Dimension)} label="Break down by" />
           <div style={{ marginTop: 'var(--space-md)' }}>
-            <Donut key={dim} parts={rows.map((r) => ({ id: r.id, name: r.name, value: r.total }))} caption={range.label.toLowerCase()}
+            <Donut key={dim} parts={rows.map((r) => ({ id: r.id, name: r.name, value: r.total }))} caption={inWords(range.label)}
               label={`Income by ${dim}`} onSelect={(id) => go({ [DIM_FILTER[dim]]: id })} />
           </div>
           {dim === 'client' && conc && conc.level !== 'healthy' && (
@@ -222,7 +231,7 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
               </div>
               <div className={styles.rows}>
                 {owed.records.slice(0, 4).map((r) => (
-                  <div key={r.id} className={styles.expectedRow}>
+                  <div key={r.id} className={styles.expectedItem}>
                     <button type="button" className={styles.row} onClick={() => onOpen(r.id)}>
                       <span className={styles.rowName}>{r.description}</span>
                       <span className={styles.rowValue}>{money(r.amount, r.currency)}</span>
@@ -246,7 +255,7 @@ export function Overview({ onOpen, onAddCost, onAdd }: { onOpen: (id: string) =>
                   {suggested.slice(0, 3).map((x) => {
                     const who = data.clients.find((c) => c.id === x.from.clientId)?.name ?? x.from.description
                     return (
-                      <div key={x.key} className={styles.expectedRow}>
+                      <div key={x.key} className={styles.expectedItem}>
                         <div className={`${styles.row} ${styles.suggestRow}`}>
                           <span className={styles.rowName}>{who}</span>
                           <span className={styles.rowValue}>{money(x.from.amount, x.from.currency)}</span>
@@ -379,7 +388,7 @@ function AvailablePanel({ onAddCost }: { onAddCost?: () => void }) {
           <div className={`${styles.row} ${styles.line} ${styles.availTotal}`}><span>Estimated available to spend</span><span className="num">{v.available < 0 ? '− ' : ''}{lei(Math.abs(v.available))}</span></div>
         </div>
         <p className={styles.hint}>
-          Expected payments are left out until they arrive.{!a.hasOpening && ' Set your cash on hand (Reports → Cash flow) to start from what is actually in the bank.'}
+          Expected payments are left out until they arrive.{!a.hasOpening && ' Set your cash on hand (Settings → Costs and cash flow) to start from what is actually in the bank.'}
           {a.trackTax && ' Tax still unpaid from last year isn’t included: if you owe some, it comes out of this too.'} An estimate from what is recorded, not advice; the tax part is only as good as the tax estimate behind it.
         </p>
       </details>

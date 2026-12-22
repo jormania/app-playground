@@ -74,7 +74,7 @@
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
 }
 
@@ -155,9 +155,12 @@
 }
 
 .curateProgressText {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   font-variant-numeric: tabular-nums;
 }
 
 .panelBox { width: 100%; margin-top: 12px; }
+
+/* The plain button on the dark table: the tile's own green is too deep to read as text there. */
+.advanced [data-variant='ghost'] { color: var(--panel-accent, var(--color-accent)); }

@@ -3,6 +3,7 @@
  * the income, then the pain points and wins. Clients & work lives in
  * Earnings.tsx, venue deals in VenueDeals.tsx.
  */
+import { inWords } from '../lib/period'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Copy, PiggyBank, Trophy, Wallet } from 'lucide-react'
 import { useInflow, EMPTY_FILTER, DIM_FILTER } from '../app/state'
@@ -55,9 +56,9 @@ export function SectionIndex({ items: all = REVIEW_SECTIONS }: { items?: IndexIt
     return () => { cancelAnimationFrame(f); io.disconnect() }
   }, [key])
   return (
-    <div className={styles.subTabs} role="list" aria-label="On this page">
+    <div className={styles.subTabs} role="group" aria-label="On this page">
       {items.map((x) => (
-        <button key={x.id} type="button" role="listitem" className={styles.subTab} aria-current={active === x.id ? 'true' : undefined}
+        <button key={x.id} type="button" className={styles.subTab} aria-current={active === x.id ? 'true' : undefined}
           onClick={() => { setActive(x.id); document.getElementById(x.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
           {x.label}
         </button>
@@ -161,7 +162,7 @@ export function ReviewReport() {
             {(['client', 'venue', 'activity', 'source'] as Dimension[]).map((x) => <option key={x} value={x}>by {DIMENSION_NOUN[x].toLowerCase()}</option>)}
           </select>
         </div>
-        <Donut key={dim} parts={parts} caption={range.label.toLowerCase()} label={`Income by ${DIMENSION_NOUN[dim].toLowerCase()}`} onSelect={(id) => open({ [DIM_FILTER[dim]]: id })} />
+        <Donut key={dim} parts={parts} caption={inWords(range.label)} label={`Income by ${DIMENSION_NOUN[dim].toLowerCase()}`} onSelect={(id) => open({ [DIM_FILTER[dim]]: id })} />
       </section>
 
       {on('insights') && (

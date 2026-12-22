@@ -545,14 +545,13 @@ export default function App() {
           demo flag. Previously a first-run user saw a full ledger of invented
           transactions with nothing saying they weren't real. */}
       {showingSampleData && (
-        <div style={{ backgroundColor: 'var(--color-warning)', color: 'var(--color-bg)', padding: 'var(--space-sm) var(--space-md)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-sm)', position: 'relative', zIndex: 100, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-sm)' }}>
-            Sample data — nothing here is yours, and nothing you change is saved to Notion.
+        <div style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-ink)', borderBottom: '2px solid var(--color-warning)', padding: 'var(--space-xs) var(--space-md)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-sm)', position: 'relative', zIndex: 100, flexWrap: 'wrap' }}>
+          <span style={{ flex: '1 1 180px', fontSize: 'var(--text-sm)', lineHeight: 1.35 }}>
+            <b style={{ color: 'var(--color-warning)' }}>Sample data.</b> Nothing here is yours or saved to Notion.
           </span>
           <button
             className="wiw-key"
-            className="wiw-key"
-            style={{ padding: '4px 10px', fontSize: 'var(--text-xs)', background: 'var(--color-bg)', color: 'var(--color-ink)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontWeight: 'var(--weight-bold)', flex: 'none' }}
+            style={{ fontFamily: 'inherit', padding: '8px 12px', fontSize: 'var(--text-xs)', background: 'var(--color-bg)', color: 'var(--color-ink)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontWeight: 'var(--weight-bold)', flex: 'none' }}
             onClick={() => (hasNotionConfig
               ? handleConfigSave({ ...config, demoMode: false })
               : handleTabChange('settings'))}

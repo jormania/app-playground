@@ -51,3 +51,25 @@ switch. `ChoiceGroup` heads one such row (a small accent heading, an optional li
 `HintedAction` puts a line under a button saying what it does — for a form where two buttons are a real choice.
 Its heading reads the app's `--font-label`, `--label-size` and `--label-track` when they are set. First used by
 The Long Listen's sitting card; the rest of the apps move over through REFACTOR_BACKLOG R-063 and R-064.
+
+## What the redesigns taught (December 2026)
+
+Learned app by app in the 2026-12 redesigns and carried across. They are about reading and
+touching, not style: each app keeps its own palette, type and character.
+
+- **One family of colour, and one warm or strong colour with one meaning.** Shares of a whole are
+  told by depth, in the order their key lists them (InFlow). Hold it with a `palette.test`.
+- **4.5:1 for text, 3:1 for lines and edges, in both themes; nothing under about 11.5 px**, a
+  chart's labels included. Draw a chart at its real width: a 640-wide drawing scaled to a phone
+  had 6 px labels.
+- **Names wrap, figures never do.** Cut with "…" only where one line is the point (Loom's
+  threads, The Long Listen's date line).
+- **A choice may be outlined.** An app drawn in hairlines sets `--segment-on-bg`,
+  `--segment-on-ink` and `--segment-on-edge` in its palette. Raised-key and tile apps
+  (WhereItWent, Lexi5, KeyPath) keep the fill.
+- **`ToastStack` is a slip of the app's paper** with a mark for how it went, not a coloured slab.
+- **A tap is not a hover.** A phone sends `mouseenter` just before a tap, so a chart that both
+  previews on enter and toggles on click undoes itself. Preview for `pointerType === 'mouse'` only
+  (`src/inflow/components/usePick.ts`).
+- **Dates as people write them**, never `2026-12-05`, outside exports.
+- **Room under the last line** for whatever floats at the foot of the screen.

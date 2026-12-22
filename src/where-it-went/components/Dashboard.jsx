@@ -5,7 +5,7 @@ import { Button } from '../../ds/components/Button';
 import { Modal } from '../../ds/components/Modal';
 import { AlertModal } from '../../ds';
 import TransactionForm from './TransactionForm';
-import { getCategoryColor } from '../lib/colors';
+import { getCategoryColor, categoryInk } from '../lib/colors';
 import { CategoryIcon } from './CategoryIcon';
 import Sparkline from './Sparkline';
 import { formatCurrency, formatCurrencyCompact } from '../lib/currency';
@@ -626,13 +626,13 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
                     onKeyDown={rowKeyHandler(tx)}
                   >
                     <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                      <div style={{ fontWeight: 'var(--weight-medium)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.description}</div>
+                      <div style={{ fontWeight: 'var(--weight-medium)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{tx.description}</div>
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
                         {txDate ? txDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date'}
                         <span style={{
                           padding: '1px 6px',
                           background: isUnknownCat ? 'color-mix(in srgb, var(--color-muted) 10%, transparent)' : `color-mix(in srgb, ${catColor} 10%, transparent)`,
-                          color: isUnknownCat ? 'var(--color-muted)' : catColor,
+                          color: isUnknownCat ? 'var(--color-muted)' : categoryInk(catColor),
                           border: `1px solid ${isUnknownCat ? 'var(--color-border)' : `color-mix(in srgb, ${catColor} 30%, transparent)`}`,
                           borderRadius: 'var(--radius-pill)'
                         }}>

@@ -3,6 +3,7 @@
  * filters are the same dimensions as income (venue, client, activity) plus
  * the kind of cost.
  */
+import { inWords } from '../lib/period'
 import { useMemo, useState } from 'react'
 import { Download, PieChart, Repeat, X } from 'lucide-react'
 import { Button } from '../../ds'
@@ -147,7 +148,7 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
         </section>
       )}
       <div className={styles.toolbar}>
-        <input className={styles.search} type="search" placeholder="Search costs, venues, categories…" value={filter.query}
+        <input className={styles.search} type="search" placeholder="Search costs" value={filter.query}
           onChange={(e) => set({ query: e.target.value })} aria-label="Search costs" />
         <Button size="sm" className={styles.hit} variant={showFilters ? 'primary' : 'secondary'} onClick={() => setShowFilters((s) => !s)}>Filters{active.length ? ` (${active.length})` : ''}</Button>
       </div>
@@ -196,11 +197,11 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
         )}
       </div>
 
-      {data.costs.some((c) => c.status === 'paid') && <WhereWent costs={pnl} data={data} onPick={(patch) => set(patch)} empty={range.label.toLowerCase()} onWiden={() => setPeriod({ preset: 'year' })} />}
+      {data.costs.some((c) => c.status === 'paid') && <WhereWent costs={pnl} data={data} onPick={(patch) => set(patch)} empty={inWords(range.label)} onWiden={() => setPeriod({ preset: 'year' })} />}
 
       {list.length === 0 ? (
         <div className={styles.empty}>
-          {data.costs.length === 0 ? 'No costs yet. Tap “Add cost” to record rent, a room hire or a subscription.' : 'Nothing matches these filters.'}
+          {data.costs.length === 0 ? 'No costs yet. Tap “Add cost” to record rent, a room hire or a subscription.' : active.length || filter.query ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
         </div>
       ) : groups.map(([key, cs]) => (
         <div key={key} className={styles.group}>
@@ -225,15 +226,15 @@ function CostRow({ c, data, today, onOpen, reimbursed }: { c: CostRecord; data: 
         <span className={styles.entryDay}>{parseDate(c.date).getDate()}</span>
         <span className={styles.entryDow}>{c.status === 'due' ? monthShort(c.date) : weekdayShort(c.date)}</span>
       </span>
-      <span style={{ minWidth: 0 }}>
+      <span className={styles.entryBody}>
         <span className={styles.entryTitle} style={{ display: 'block' }}>{c.description}</span>
         <span className={styles.entrySub} style={{ display: 'block' }}>{[COST_CATEGORY[c.category], venue, client].filter(Boolean).join(' · ')}</span>
         <span className={styles.tags}>
           {c.status === 'due' && <span className={`${styles.tag} ${styles.tagAlert}`}>{c.date < today ? 'Overdue' : 'Due'}</span>}
-          <span className={`${styles.tag} ${c.group === 'direct' ? styles.tagReview : c.group === 'operating' ? styles.tagNon : ''}`}>{COST_GROUP_PLAIN[c.group]}</span>
+          <span className={styles.tag}>{COST_GROUP_PLAIN[c.group]}</span>
           {c.activity && <span className={styles.tag}>{ACTIVITY[c.activity]}</span>}
           {c.recurring && <span className={styles.tag}><Repeat size={10} aria-hidden /> recurring</span>}
-          {reimbursed && <span className={`${styles.tag} ${styles.tagNon}`} title={`${lei(reimbursed.recovered)} back of ${lei(c.amountRon)}`}>{reimbursed.state === 'full' ? 'reimbursed' : `partly reimbursed · ${lei(reimbursed.recovered)}`}</span>}
+          {reimbursed && <span className={styles.tag} title={`${lei(reimbursed.recovered)} back of ${lei(c.amountRon)}`}>{reimbursed.state === 'full' ? 'reimbursed' : `partly reimbursed · ${lei(reimbursed.recovered)}`}</span>}
         </span>
       </span>
       <span className={styles.entryAmount}>

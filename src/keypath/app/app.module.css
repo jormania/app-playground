@@ -518,9 +518,9 @@ details[open] > .groupHead .groupChevron {
 }
 .todayWhat {
   font-weight: var(--weight-bold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  /* A song's whole name: a second line rather than "Litt…". */
+  overflow-wrap: anywhere;
 }
 .stickerRow {
   display: flex;

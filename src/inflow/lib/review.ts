@@ -5,6 +5,7 @@
  *
  * Pure, so the Review screen and the printable report say the same thing.
  */
+import { inWords } from './period'
 import type { InflowData, IncomeRecord } from '../domain/types'
 import { breakdown, DIMENSION_NOUN, keyOf, nameOf, sum, type BreakdownRow, type Dimension } from './analytics'
 import { monthLabel, shortDate } from './dates'
@@ -95,7 +96,7 @@ export interface ReviewInput {
 export function reviewSummary({ data, cur, before, prevLabel, kept, insights, periodLabel, prevFrom, firstRecord }: ReviewInput): string {
   const total = sum(cur)
   const prev = sum(before)
-  if (total === 0 && prev === 0) return `Nothing came in ${periodLabel.toLowerCase()} or ${prevLabel}.`
+  if (total === 0 && prev === 0) return `Nothing came in ${inWords(periodLabel)} or ${prevLabel}.`
   const out: string[] = []
   const d = delta(total, prev)
   const partial = !!(prevFrom && firstRecord && firstRecord > prevFrom && prev > 0)

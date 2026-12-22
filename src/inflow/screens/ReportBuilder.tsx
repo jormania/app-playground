@@ -5,6 +5,7 @@
  * sections, rows, notes — waits behind "Adjust", for when you need it.
  * Print saves it as PDF (every browser offers that); HTML keeps a copy.
  */
+import { inWords } from '../lib/period'
 import { useMemo, useRef, useState } from 'react'
 import { Download, Printer } from 'lucide-react'
 import { Button } from '../../ds'
@@ -91,7 +92,7 @@ export function ReportBuilder() {
           <div className={styles.periodLine}>
             <span>{shortDate(opt.from, year)} – {shortDate(opt.to, year)}</span>
             {(opt.from !== range.from || opt.to !== range.to) && (
-              <button type="button" className={styles.linkButton} onClick={() => set({ from: range.from, to: range.to })}>Use {range.label.toLowerCase()}</button>
+              <button type="button" className={styles.linkButton} onClick={() => set({ from: range.from, to: range.to })}>Use {inWords(range.label)}</button>
             )}
             {(opt.from !== `${year}-01-01` || opt.to !== `${year}-12-31`) && (
               <button type="button" className={styles.linkButton} onClick={() => set({ from: `${year}-01-01`, to: `${year}-12-31` })}>Use {year}</button>

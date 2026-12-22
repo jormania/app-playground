@@ -23,6 +23,7 @@ import { ordinal } from '../lib/period';
 import { DEFAULT_LEAD_DAYS } from '../lib/upcoming';
 import { readFailed, discardFailed } from '../lib/outbox';
 import { defaultTheme } from '../lib/theme';
+import { tripDates } from '../lib/period';
 import { readJson, writeJson } from '../lib/storage';
 import ReminderSettings from './ReminderSettings';
 import { Emoji } from './Emoji';
@@ -65,7 +66,7 @@ function CollapsibleSection({ id, title, action, children }) {
         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', gap: 'var(--space-sm)' }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-          <span aria-hidden style={{ fontSize: '11px', color: 'var(--color-muted)', display: 'inline-block', transition: 'transform 0.15s', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
+          <span aria-hidden style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', display: 'inline-block', transition: 'transform 0.15s', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
           <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{title}</span>
         </span>
         {/* Buttons ("+ Add Subscription" etc.) live in the summary row itself
@@ -685,7 +686,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
                               : `Every ${ordinal(sub.dayOfMonth)} of the month`}
                         </span>
                         <span style={{
-                          fontSize: '0.65rem', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
                           borderRadius: 'var(--radius-sm)',
                           backgroundColor: sub.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
                           color: sub.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
@@ -750,7 +751,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
                           {catName}
                         </span>
                         <span style={{
-                          fontSize: '0.65rem', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
                           borderRadius: 'var(--radius-sm)',
                           backgroundColor: tpl.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
                           color: tpl.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
@@ -878,14 +879,14 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
                           <Emoji of="📍" inline />{trip.destination}
                         </div>
                       )}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '6px' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px var(--space-xs)', marginTop: '6px' }}>
                         {trip.startDate && (
                           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                            <Emoji of="📅" inline />{trip.startDate}{trip.endDate ? ` → ${trip.endDate}` : ''}
+                            <Emoji of="📅" inline />{tripDates(trip.startDate, trip.endDate)}
                           </span>
                         )}
                         <span style={{
-                          fontSize: '0.65rem', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
                           borderRadius: 'var(--radius-sm)', backgroundColor: statusBg, color: statusColor,
                           textTransform: 'uppercase', letterSpacing: '0.5px'
                         }}>

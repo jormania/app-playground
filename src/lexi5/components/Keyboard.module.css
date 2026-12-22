@@ -70,7 +70,7 @@
 
 .actionKey {
   flex: 1.5;
-  font-size: clamp(0.6rem, 2.9vw, 0.74rem);
+  font-size: clamp(0.7rem, 3.2vw, 0.78rem);
   max-width: 65px;
 }
 

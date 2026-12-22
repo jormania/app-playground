@@ -56,7 +56,7 @@ function useRoute(): Route {
   return route
 }
 
-const THEME_COLOR = { light: '#f4f3ef', dark: '#101312' }
+const THEME_COLOR = { light: '#f8faf9', dark: '#0f1613' }
 
 function useTheme(choice: ThemeChoice) {
   useEffect(() => {
@@ -215,8 +215,8 @@ function Shell() {
           <div key={`${screen}-${workspace}`} className={`${styles.screen} ${styles.screenIn}`}>
             {workspace === 'demo' && screen !== 'settings' && screen !== 'manual' && (
               <div className={`${styles.banner} ${styles.bannerInfo}`} role="status">
-                <span>You're exploring a demo practice. Your own data is kept apart.</span>
-                <button type="button" className={styles.linkButton} onClick={() => setWorkspace('mine')}>Switch to my data</button>
+                <span title="Your own data is kept apart.">You're exploring a demo practice.</span>
+                <button type="button" className={styles.linkButton} aria-label="Switch to my data" onClick={() => setWorkspace('mine')}>My data</button>
               </div>
             )}
             {screen === 'overview' && <Overview onOpen={open} onAdd={() => open(null)} onAddCost={(p) => openCost(null, p)} />}

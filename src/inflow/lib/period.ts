@@ -4,7 +4,7 @@
  * drill-down never disagree about what "this month" means.
  */
 import {
-  addDays, addMonths, daysBetween, endOfMonth, monthShort, parseDate, startOfMonth,
+  addDays, addMonths, daysBetween, endOfMonth, monthShort, parseDate, shortDate, startOfMonth,
   startOfWeek, toDateString, weekdayShort,
 } from './dates'
 
@@ -49,7 +49,7 @@ export function resolvePeriod(choice: PeriodChoice, today: string): Range {
       let from = choice.from || startOfMonth(today)
       let to = choice.to || today
       if (from > to) [from, to] = [to, from]
-      return { from, to, label: `${from} – ${to}` }
+      return { from, to, label: spanLabel(from, to) }
     }
   }
 }
@@ -90,6 +90,16 @@ export function comparableSoFar(cur: Range, prev: Range, today: string): Range {
   const to = addDays(prev.from, elapsed)
   return { ...prev, to: to > prev.to ? prev.to : to }
 }
+
+/** "1 – 15 Dec 2026", "28 Nov – 15 Dec 2026", "20 Dec 2025 – 5 Jan 2026"; one day is just that day. */
+export function spanLabel(from: string, to: string): string {
+  if (from === to) return shortDate(from, 0)
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))} – ${shortDate(to, 0)}`
+  return `${from.slice(0, 4) === to.slice(0, 4) ? shortDate(from) : shortDate(from, 0)} – ${shortDate(to, 0)}`
+}
+
+/** The period's name inside a sentence: "this month"; dates keep their capitals ("1 – 15 Dec 2026"). */
+export const inWords = (label: string): string => label.replace(/^(This|Last) /, (w) => w.toLowerCase())
 
 export function inRange(date: string, r: { from: string; to: string }): boolean {
   return date >= r.from && date <= r.to
