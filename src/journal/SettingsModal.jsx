@@ -1,3 +1,4 @@
+import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { useState } from 'react'
 import {
@@ -56,6 +57,9 @@ function ThemePicker({ preset, onSetPreset }) {
 // "Test connection" verifies them before you commit.
 export default function SettingsModal({ preset, onSetPreset, onClose, onChanged }) {
   const live = Boolean(getToken())
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(live)
 
   const [remindersOn, setRemindersOn] = useState(getRemindersEnabled())
   const [nudgeOn, setNudgeOn] = useState(getRemindersNudge())
@@ -89,37 +93,39 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged 
 
   const labelStyle = { fontFamily: 'var(--mono)', fontSize: 11.5, color: 'var(--muted)', marginBottom: 6, display: 'block' }
 
+  const notion = (
+    <div className="field" style={{ marginTop: 22 }}>
+      <NotionPanel
+        template="https://app.notion.com/p/Journal-of-Delights-Starter-Template-390d3e6d60db811ca03ed1fa20412f78"
+        guide="/journal-of-delights-guide.html"
+        without="These are sample delights, kept on this device."
+        connected={live}
+        saved={{ token: getToken(), db: hasCustomDatabase() ? getDatabaseId() : '' }}
+        links={[{ key: 'db', label: 'Journal database', optional: true, hint: 'Empty, the app’s built-in database is used, which only its owner’s integration can open.' }]}
+        test={test}
+        onSave={save}
+        onDisconnect={disconnect}
+      />
+    </div>
+  )
+
   return (
     <Modal title="Settings" onClose={onClose}>
-        <NotionPanel
-          template="https://app.notion.com/p/Journal-of-Delights-Starter-Template-390d3e6d60db811ca03ed1fa20412f78"
-          guide="/journal-of-delights-guide.html"
-          without="These are sample delights, kept on this device."
-          connected={live}
-          saved={{ token: getToken(), db: hasCustomDatabase() ? getDatabaseId() : '' }}
-          links={[{ key: 'db', label: 'Journal database', optional: true, hint: 'Empty, the app’s built-in database is used, which only its owner’s integration can open.' }]}
-          test={test}
-          onSave={save}
-          onDisconnect={disconnect}
-        />
+        {!connectedFirst && notion}
 
         <div className="field" style={{ marginTop: 22 }}>
-          <ReminderPanel
-            what="At 9 in the evening, if today’s delight isn’t written yet; at 7, when past years share this day."
-            items={[
-              { id: 'all', label: 'Gentle reminders', on: remindersOn, onChange: setReminders },
-              { id: 'nudge', label: 'Evening nudge', on: nudgeOn, onChange: (on) => { setRemindersNudge(on); setNudgeOn(on) } },
-              { id: 'day', label: 'On this day', on: onThisDayOn, onChange: (on) => { setRemindersOnThisDay(on); setOnThisDayOn(on) } },
-            ]}
-            sample={{ title: 'Journal of Delights', body: 'What delighted you today?' }}
-            diagnostics={{ dbName: REMINDERS_DB, keys: DIAG_KEYS }}
-          />
+          <label style={labelStyle}>Appearance</label>
+          <p className="hint" style={{ marginBottom: 10 }}>
+            Pick a palette — three dark, three light. The header <b>◐</b> button cycles through
+            them in order; this jumps straight to one.
+          </p>
+          <ThemePicker preset={preset} onSetPreset={onSetPreset} />
         </div>
 
         <div className="field" style={{ marginTop: 22 }}>
           <label style={labelStyle} id="set-dictation">Dictation</label>
           <p className="hint" style={{ marginBottom: 8 }}>
-            A <b>Dictate</b> button beside the entry, to speak a delight instead of typing it. Your
+            A microphone beside the entry, to speak a delight instead of typing it. Your
             browser turns the speech into text using its maker’s online speech service (Google’s, in
             Chrome), so the audio leaves this device while you dictate. This app records and keeps
             nothing, and only adds finished phrases to the end of what you’ve written.
@@ -143,14 +149,21 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged 
         </div>
 
         <div className="field" style={{ marginTop: 22 }}>
-          <label style={labelStyle}>Appearance</label>
-          <p className="hint" style={{ marginBottom: 10 }}>
-            Pick a palette — three dark, three light. The header <b>◐</b> button cycles through
-            them in order; this jumps straight to one.
-          </p>
-          <ThemePicker preset={preset} onSetPreset={onSetPreset} />
+          <ReminderPanel
+            what="At 9 in the evening, if today’s delight isn’t written yet; at 7, when past years share this day."
+            items={[
+              { id: 'all', label: 'Gentle reminders', on: remindersOn, onChange: setReminders },
+              { id: 'nudge', label: 'Evening nudge', on: nudgeOn, onChange: (on) => { setRemindersNudge(on); setNudgeOn(on) } },
+              { id: 'day', label: 'On this day', on: onThisDayOn, onChange: (on) => { setRemindersOnThisDay(on); setOnThisDayOn(on) } },
+            ]}
+            sample={{ title: 'Journal of Delights', body: 'What delighted you today?' }}
+            diagnostics={{ dbName: REMINDERS_DB, keys: DIAG_KEYS }}
+          />
         </div>
 
+        {connectedFirst && notion}
+
+        <AppLinks guide="/journal-of-delights-guide.html" />
     </Modal>
   )
 }

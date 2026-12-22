@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import React, { useState, useEffect, useRef } from 'react'
 import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountBannerSnooze } from '../lib/priceTracking'
 import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
@@ -90,6 +91,9 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
   }
   const savedToken = localStorage.getItem('cd_notion_token') || ''
   const savedDb = localStorage.getItem('cd_notion_db') || ''
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(Boolean(savedToken && savedDb))
   // Its own save, apart from SAVE_SETTINGS below: a connection takes effect once it has been tested.
   const connect = (token, db) => {
     localStorage.setItem('cd_notion_token', token)
@@ -284,6 +288,24 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
     return () => window.removeEventListener('keydown', handleEsc)
   }, [])
 
+  const notion = (
+    <div className="cd-form-group" style={{ '--panel-accent': 'var(--cd-accent-cyan)' }}>
+      <NotionPanel
+        guide="/click-deck-guide.html"
+        without="This is a demo collection, kept in this browser."
+        connected={Boolean(savedToken && savedDb)}
+        saved={{ token: savedToken, db: savedDb }}
+        links={[{ key: 'db', label: 'Games database', hint: 'Your copy of the Click Deck Starter Template, shared with your integration.' }]}
+        test={async ({ token, db }) => {
+          await notionProxy(token, `databases/${parseNotionId(db)}`, 'GET')
+          return { ok: true, message: 'Connected. Your collection is there.' }
+        }}
+        onSave={({ token, db }) => connect(token, db)}
+        onDisconnect={() => connect('', '')}
+      />
+    </div>
+  )
+
   return (
     <div className="cd-modal-overlay">
       <div className="cd-modal cd-panel" style={{ maxWidth: '500px' }} role="dialog" aria-modal="true" aria-labelledby="cd-settings-title">
@@ -292,21 +314,7 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
         </div>
         
-        <div className="cd-form-group" style={{ '--panel-accent': 'var(--cd-accent-cyan)' }}>
-          <NotionPanel
-            guide="/click-deck-guide.html"
-            without="This is a demo collection, kept in this browser."
-            connected={Boolean(savedToken && savedDb)}
-            saved={{ token: savedToken, db: savedDb }}
-            links={[{ key: 'db', label: 'Games database', hint: 'Your copy of the Click Deck Starter Template, shared with your integration.' }]}
-            test={async ({ token, db }) => {
-              await notionProxy(token, `databases/${parseNotionId(db)}`, 'GET')
-              return { ok: true, message: 'Connected. Your collection is there.' }
-            }}
-            onSave={({ token, db }) => connect(token, db)}
-            onDisconnect={() => connect('', '')}
-          />
-        </div>
+        {!connectedFirst && notion}
 
         <div className="cd-form-group">
           <label>AESTHETIC THEME</label>
@@ -410,6 +418,8 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
             {releaseBannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{releaseBannerStatus}</div>}
           </div>
         </div>
+
+        {connectedFirst && notion}
 
         <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
@@ -585,6 +595,8 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           )}
           {studiosStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.6rem' }}>{studiosStatus}</div>}
         </div>
+
+        <div style={{ '--panel-accent': 'var(--cd-accent-cyan)' }}><AppLinks guide="/click-deck-guide.html" rule={false} /></div>
 
         <div className="cd-modal-actions">
           <button onClick={onClose}>CANCEL</button>

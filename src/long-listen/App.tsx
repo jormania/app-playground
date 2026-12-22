@@ -7,7 +7,7 @@ import { ROOM_LABEL, currentRoom, enterRoom, keyIn, type Room } from './app/room
 import { RoomMark } from './components/RoomMark'
 import { readSessionJson, writeSessionJson } from '../shared/storage'
 import { GUIDE_URL } from './app/links'
-import { useNewVersion } from './app/freshness'
+import { useNewVersion } from '../shared/freshness'
 import { LandedPrompt } from './components/LandedPrompt'
 import { NowListening } from './components/NowListening'
 import { HeardWitness } from './app/HeardWitness'
@@ -106,7 +106,8 @@ function Shell() {
     const fixed = route.name === 'season' ? `Season ${route.n}` : STATIC_TITLES[route.name]
     if (fixed) setTitle(fixed)
   }, [route])
-  const newer = useNewVersion()
+  // CrashScreen says a newer version is ready, as in every app. Out of sight, this one takes it by itself.
+  useNewVersion({ hidden: true })
   // The nav slides rather than wraps; keep the current section's tab in view.
   useEffect(() => {
     // Only sideways: scrollIntoView would also move the page.
@@ -150,11 +151,6 @@ function Shell() {
             </a>
           ))}
         </nav>}
-        {newer && (
-          <p className={s.updateBar} role="status">
-            A newer version of the app is ready. <button className={s.textButton} onClick={() => window.location.reload()}>Reload</button>
-          </p>
-        )}
         <SyncBanner offline={!online} offlineNote="Everything here still reads. The curator, Spotify and Notion wait for a connection." />
         {settings.demo && <p className={s.demo}>Demo curator — canned programmes, for development only</p>}
       </header>

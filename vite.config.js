@@ -84,6 +84,33 @@ function buildMetaPlugin() {
   };
 }
 
+let outDir = 'dist'
+const rememberOutDir = { name: 'remember-out-dir', configResolved(config) { outDir = config.build.outDir } }
+
+/**
+ * Keeps in a precache only what one page can load: its entry script, and every script, style
+ * and font those name in turn. Written after matching names ("assets/sol*.js") left out the
+ * chunks Rollup shares between apps, 33 of Sol Odyssey's 37 files by December 2026, so
+ * neither app that precaches could open offline.
+ */
+function onlyWhatPageLoads(page) {
+  return (entries) => {
+    const known = new Map(entries.map((e) => [e.url.split('/').pop(), e]))
+    const keep = new Set()
+    const read = (url) => {
+      const text = readFileSync(resolve(__dirname, outDir, url), 'utf8')
+      for (const name of text.match(/[\w.~-]+\.(?:js|css|woff2)/g) ?? []) {
+        const entry = known.get(name)
+        if (!entry || !entry.url.startsWith('assets/') || keep.has(entry.url)) continue
+        keep.add(entry.url)
+        if (!name.endsWith('.woff2')) read(entry.url)
+      }
+    }
+    read(page)
+    return { manifest: entries.filter((e) => !e.url.startsWith('assets/') || keep.has(e.url)), warnings: [] }
+  }
+}
+
 // PWA for Sol Odyssey only. Distinct service-worker + manifest filenames keep it from
 // colliding with Touch Grass's hand-written sw.js. We register the SW
 // ourselves from the Sol Odyssey entry (injectRegister: null), scoped to its page.
@@ -104,15 +131,9 @@ function solOdysseyPWA() {
       'coneofcold-icon-512-maskable.png',
     ],
     workbox: {
-      // Precache Sol Odyssey's shell so it boots offline: its entry HTML, its own JS/CSS, the
-      // shared React runtime chunk it needs, and its self-hosted fonts. Scoped so the other
-      // apps' bundles are never swept in.
-      globPatterns: [
-        'sol-odysseys-react.html',
-        'assets/sol*.{js,css}',
-        'assets/jsx-runtime-*.js',
-        'assets/*.woff2',
-      ],
+      // Precache Sol Odyssey's shell so it boots offline: its page and everything that loads.
+      globPatterns: ['sol-odysseys-react.html', 'assets/*.{js,css,woff2}'],
+      manifestTransforms: [onlyWhatPageLoads('sol-odysseys-react.html')],
       navigateFallback: null,
       // Pull the reminders logic (periodic-sync + notificationclick) into the generated worker.
       importScripts: ['sol-odyssey-notify.js'],
@@ -157,14 +178,9 @@ function clickDeckPWA() {
       'click-deck-icon-512-maskable.png',
     ],
     workbox: {
-      // Precache Click Deck's shell so it boots offline: its entry HTML, its own JS/CSS,
-      // and the shared React runtime chunk it needs. Scoped so the other apps' bundles
-      // are never swept in.
-      globPatterns: [
-        'click-deck-react.html',
-        'assets/clickDeck*.{js,css}',
-        'assets/jsx-runtime-*.js',
-      ],
+      // Precache Click Deck's shell so it boots offline: its page and everything that loads.
+      globPatterns: ['click-deck-react.html', 'assets/*.{js,css}'],
+      manifestTransforms: [onlyWhatPageLoads('click-deck-react.html')],
       navigateFallback: null,
       // Click Deck loads JetBrains Mono from Google Fonts (not self-hosted like Sol
       // Odyssey), so cache the stylesheet + woff2 responses at runtime instead of via
@@ -399,6 +415,7 @@ function devBodyRelay(path, handler, name) {
 
 export default defineConfig({
   plugins: [
+    rememberOutDir,
     react(),
     buildMetaPlugin(),
     solOdysseyPWA(),

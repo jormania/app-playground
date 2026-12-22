@@ -89,6 +89,8 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
+  if (req.cache === 'no-store') return;
   // Dynamic responses are never this worker's business. The app keeps its
   // own caches with their own lifetimes (the link-preview TTL in
   // lib/linkPreviewCache.ts, the collection mirror in lib/collectionCache.ts);

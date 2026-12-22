@@ -54,6 +54,9 @@ export interface BackupSource<T = unknown> {
   adds?: boolean
 }
 
+/** Thrown by `save` with a sentence for the person; the panel shows it as it is. */
+export class BackupNote extends Error {}
+
 /** Share a file where the phone can, download it where it can't. */
 export async function saveFile(name: string, json: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const r = await shareFile(new File([json], name, { type: 'application/json' }), title)
@@ -132,11 +135,14 @@ export function createBackup({ app, title, includes, check }: BackupOptions) {
     }
   }
 
+  /** When this app was last backed up, said by whoever saved the file. */
+  const mark = (at: string) => { writeJson(lastKey, at) }
+
   async function save(): Promise<SaveResult> {
     const file = build()
     if (Object.keys(file.data).length === 0) return 'empty'
     const r = await saveFile(`${app}-backup-${dayStamp()}.json`, JSON.stringify(file, null, 2), `${title} backup`)
-    if (r !== 'cancelled') writeJson(lastKey, file.exportedAt)
+    if (r !== 'cancelled') mark(file.exportedAt)
     return r
   }
 
@@ -160,7 +166,7 @@ export function createBackup({ app, title, includes, check }: BackupOptions) {
     }
   }
 
-  return { build, parse, restore, save, source }
+  return { build, parse, restore, save, source, mark, last: () => readJson<string | null>(lastKey, null) }
 }
 
 export type Backup = ReturnType<typeof createBackup>

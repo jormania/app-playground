@@ -84,6 +84,22 @@ where you left it.
   earlier stretch the log doesn't cover; no "unusual day" without a week of days to be unusual
   against. All of it is an estimate at list prices: the Console has the bill.
 
+## All my apps
+
+The sliders in the header open **All my apps** (`#all`), a page like Spending:
+
+- **Backup** ([`lib/allBackups.js`](src/cabinet/lib/allBackups.js)): one file with each app's own
+  backup in it, exactly as that app would save it, so its own rules decide what goes in, what
+  counts as readable, and whether a restore replaces or adds. No key or token is ever in it. On a
+  restore you pick the apps, and what they hold now is downloaded first. Apps that keep their data
+  in Notion aren't in it. **A new app with data only on the device joins `PARTS`.**
+- **Light and dark** ([`lib/appThemes.js`](src/cabinet/lib/appThemes.js)): writes each app's own
+  stored choice; there is no shared setting, so an app changed later simply differs, and the page
+  names it. Palette apps get the palette's other half. The Journal, Wanderlist, Sol Odyssey, Loom
+  and WhereItWent can't follow the phone, so "As the phone" gives them what it shows now. Yoru,
+  Click Deck, KeyPath, Touch Grass and Kettlebell have no such choice. **A new app with one joins
+  `THEMED`.**
+
 ## How install-detection works (and why there's no "not installed" error)
 
 The Cabinet asks the browser which of the react-vite sub-apps are already installed via
@@ -379,6 +395,9 @@ add it while still iterating. When it is:
 5. `npm test` — the registry test (`src/apps-registry.test.js`) checks every
    `react-vite` entry has a manifest path, and `src/apps-registry.tags.test.js`
    checks the tags' shape (closed list, one to four, order, a purpose tag).
+
+6. If it keeps data only on the device, or has a light/dark setting, add it to
+   "All my apps" (above).
 
 That's it — the Cabinet's grid and index.html's card grid both update
 automatically from the one registry entry.

@@ -8,6 +8,7 @@ import '../shared/fonts/inter.css'
 import './fonts.css'
 import { App } from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { UpdateNotice } from '../shared/UpdateNotice'
 import { watchInstalled } from '../shared/installFlag'
 import { loadDictionary, loadGuesses } from './lib/gameState'
 import { readJson } from '../shared/storage'
@@ -57,6 +58,7 @@ Promise.all([
         <ErrorBoundary>
           <App />
         </ErrorBoundary>
+        <UpdateNotice />
       </React.StrictMode>
     )
   })

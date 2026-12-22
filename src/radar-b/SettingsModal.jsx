@@ -1,3 +1,4 @@
+import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { Modal } from '../ds'
 import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
@@ -121,26 +122,7 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         onChange={(v) => setIntake({ hideDismissed: v })}
       />
 
-      {/* ── 2. Connection ───────────────────────────────────────────────── */}
-      <h3 className="settingsSection">{t('settings.connection')}</h3>
-      <NotionPanel
-        untitled
-        language={lang}
-        guide="/radar-b-guide.html"
-        without={t('settings.withoutNotion')}
-        connected={isLive()}
-        saved={{ token: getToken(), radar: isLive() ? radarDb.get() : '', findings: isLive() ? findingsDb.get() : '', suggested: isLive() ? suggestedPage.get() : '' }}
-        links={[
-          { key: 'radar', label: t('settings.radarDb'), hint: t('settings.radarDbHint'), optional: true },
-          { key: 'findings', label: t('settings.findingsDb'), hint: t('settings.findingsDbHint'), optional: true },
-          { key: 'suggested', label: t('settings.suggestedPage'), hint: t('settings.suggestedPageHint'), optional: true },
-        ]}
-        test={test}
-        onSave={save}
-        onDisconnect={() => { clearToken(); onSaved() }}
-      />
-
-      {/* ── 3. Appearance ───────────────────────────────────────────────── */}
+      {/* ── 2. Appearance ───────────────────────────────────────────────── */}
       <h3 className="settingsSection">{t('settings.appearance')}</h3>
       <label className="field">
         <span>{t('settings.theme')}</span>
@@ -176,13 +158,26 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         />
       )}
 
-      {/* ── 4. Help ───────────────────────────────────── */}
-      <h3 className="settingsSection">{t('settings.help')}</h3>
-      <p className="provenanceNote" style={{ marginTop: 0 }}>
-        {t('settings.guideNote', { link: '' })}{' '}
-        <a href="/radar-b-guide.html" target="_blank" rel="noopener">{t('settings.guideLink')}</a>.
-      </p>
+      {/* ── 3. Connection ───────────────────────────────────────────────── */}
+      <h3 className="settingsSection">{t('settings.connection')}</h3>
+      <NotionPanel
+        untitled
+        language={lang}
+        guide="/radar-b-guide.html"
+        without={t('settings.withoutNotion')}
+        connected={isLive()}
+        saved={{ token: getToken(), radar: isLive() ? radarDb.get() : '', findings: isLive() ? findingsDb.get() : '', suggested: isLive() ? suggestedPage.get() : '' }}
+        links={[
+          { key: 'radar', label: t('settings.radarDb'), hint: t('settings.radarDbHint'), optional: true },
+          { key: 'findings', label: t('settings.findingsDb'), hint: t('settings.findingsDbHint'), optional: true },
+          { key: 'suggested', label: t('settings.suggestedPage'), hint: t('settings.suggestedPageHint'), optional: true },
+        ]}
+        test={test}
+        onSave={save}
+        onDisconnect={() => { clearToken(); onSaved() }}
+      />
 
+      <AppLinks guide="/radar-b-guide.html" language={lang} />
     </Modal>
   )
 }

@@ -1036,3 +1036,6 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (max-height: 720px) {
   .tg-tf-living .tg-tf-head, .tg-tf-tonight .tg-tf-head { max-width: 56%; }
 }
+
+/* The "newer version" line (src/shared/UpdateNotice.tsx) on parchment. */
+body { --panel-surface: #f6ecd2; --panel-ink: var(--tg-ink); --panel-accent: var(--tg-gold-ink); }

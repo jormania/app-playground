@@ -44,6 +44,8 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
+  if (req.cache === 'no-store') return;
 
   if (req.mode === 'navigate') {
     e.respondWith(

@@ -12,11 +12,16 @@ import { spentThisMonth } from './lib/ledgers'
 import { price } from './lib/spending'
 import { useBackToClose } from '../shared/useBackToClose'
 import { readJson } from '../shared/storage'
-import { BrandMark, IconCheck, IconClose, IconCoins, IconManual, IconMoon, IconPopular, IconRecent, IconReorder, IconSearch, IconSun } from './components/icons'
+import { BrandMark, IconCheck, IconClose, IconCoins, IconManual, IconMoon, IconPopular, IconRecent, IconReorder, IconSearch, IconSliders, IconSun } from './components/icons'
 import styles from './App.module.css'
 
-// Not an app and not a tile: a page of the Cabinet's own, behind the coins in the header.
-const Spending = lazy(() => import('./components/Spending'))
+// Not apps and not tiles: pages of the Cabinet's own, each behind a mark in the header.
+const PAGES = {
+  spending: lazy(() => import('./components/Spending')),
+  // What can be done for every app at once: a backup, light and dark. Behind the sliders.
+  all: lazy(() => import('./components/AllApps')),
+}
+const pageInHash = () => { const p = window.location.hash.slice(1); return Object.hasOwn(PAGES, p) ? p : null }
 
 /** This month on this device, for the coins' label, and whether it is past 80% of the budget set on the page. */
 function spendingNow() {
@@ -85,17 +90,18 @@ export default function App() {
   const [linkHintDismissed, setLinkHintDismissed] = useState(() => loadLinkHintDismissed())
   const [query, setQuery] = useState('')
   const searchRef = useRef(null)
-  const [spendingOpen, setSpendingOpen] = useState(() => window.location.hash === '#spending')
+  const [page, setPage] = useState(pageInHash)
   const [spending, setSpending] = useState(spendingNow)
   const scrollWas = useRef(0)
-  const closeSpending = useCallback(() => {
-    setSpendingOpen(false)
+  const openPage = (name) => { scrollWas.current = window.scrollY; setPage(name) }
+  const closePage = useCallback(() => {
+    setPage(null)
     setSpending(spendingNow())
-    if (window.location.hash === '#spending') window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    if (pageInHash()) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   }, [])
-  useBackToClose(spendingOpen, closeSpending)
+  useBackToClose(page !== null, closePage)
   // Back where you were in the grid, not at its top.
-  useEffect(() => { if (!spendingOpen && scrollWas.current) window.scrollTo(0, scrollWas.current) }, [spendingOpen])
+  useEffect(() => { if (!page && scrollWas.current) window.scrollTo(0, scrollWas.current) }, [page])
   // `?resetStats=1` wipes the open-count/last-opened map only (order and
   // sort untouched) before the first read — a one-off escape hatch for
   // clearing noise built up during testing, matching Touch Grass's own `?`
@@ -187,7 +193,7 @@ export default function App() {
   // the search box isn't even rendered.
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key !== '/' || editing || spendingOpen) return
+      if (e.key !== '/' || editing || page) return
       const tag = document.activeElement?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       e.preventDefault()
@@ -195,7 +201,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [editing, spendingOpen])
+  }, [editing, page])
 
   function move(file, dir) {
     setOrder((prev) => {
@@ -244,10 +250,11 @@ export default function App() {
     searchRef.current?.focus()
   }
 
-  if (spendingOpen) {
+  if (page) {
+    const Page = PAGES[page]
     return (
       <div className={styles.shell}>
-        <Suspense fallback={null}><Spending onClose={closeSpending} /></Suspense>
+        <Suspense fallback={null}><Page onClose={closePage} /></Suspense>
       </div>
     )
   }
@@ -272,10 +279,13 @@ export default function App() {
               className={styles.coins}
               aria-label={`Spending: ${price(spending.spent)} this month${spending.near ? ', close to your budget or past it' : ''}`}
               title="Spending"
-              onClick={() => { scrollWas.current = window.scrollY; setSpendingOpen(true) }}
+              onClick={() => openPage('spending')}
             >
               <IconCoins />
               {spending.near && <span className={styles.coinsDot} />}
+            </button>
+            <button type="button" className={styles.coins} aria-label="All my apps: backup, light and dark" title="All my apps" onClick={() => openPage('all')}>
+              <IconSliders />
             </button>
             <button
               type="button"

@@ -29,6 +29,8 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
+  if (req.cache === 'no-store') return;
 
   // Navigations are network-first so a fresh deploy shows immediately; falls back
   // to cache when offline.

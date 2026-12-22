@@ -1099,4 +1099,4 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .btn.ask-danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
 
 /* The shared panels (src/shared/panels.module.css) in this app's colours. */
-body { --panel-accent: var(--blue); --panel-danger: var(--red); --color-ink: var(--ink); }
+body { --panel-accent: var(--blue); --panel-danger: var(--red); --panel-surface: var(--bg2); --color-ink: var(--ink); }

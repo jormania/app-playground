@@ -699,3 +699,6 @@ a.cd-random-cover-wrapper {
     scroll-behavior: auto !important;
   }
 }
+
+/* The "newer version" line (src/shared/UpdateNotice.tsx) in the deck's own colours. */
+body { --panel-surface: var(--cd-bg-panel); --panel-ink: var(--cd-text-primary); --panel-accent: var(--cd-accent-cyan); }

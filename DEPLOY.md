@@ -20,6 +20,13 @@ Vercel does; the front-page footer shows the count from 10 up. Prefer folding a 
 proxy into an existing same-app endpoint (extra query param/mode) over a new file
 when the count is tight.
 
+## The two generated service workers
+
+Sol Odyssey and Click Deck precache their files with Workbox. `onlyWhatPageLoads` in
+`vite.config.js` follows the page's scripts to decide which: matching file names missed the chunks
+Rollup shares between apps, and until 2026-12-22 neither app opened offline. Don't go back to
+name patterns.
+
 ## Deployment Storage
 
 **Deployment Storage is 10 GB on Hobby, charged per RETAINED deployment** — not per

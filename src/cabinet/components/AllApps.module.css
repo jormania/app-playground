@@ -1,0 +1,17 @@
+/* The rest is Spending's page (Spending.module.css): the same account-book look. */
+.modes { padding: 6px 0; }
+.modes [role='radio'] { white-space: nowrap; }
+
+.choose { display: grid; }
+.choose label { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--color-border); cursor: pointer; }
+.choose input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); }
+.choose span { min-width: 0; overflow-wrap: anywhere; }
+.choose small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+
+.inside summary { width: fit-content; min-height: 44px; line-height: 44px; font-weight: 500; color: var(--color-accent); cursor: pointer; list-style: none; }
+.inside summary::-webkit-details-marker { display: none; }
+.inside summary::after { content: '+'; margin-inline-start: 8px; }
+.inside[open] summary::after { content: '−'; }
+.inside dl { margin: 0 0 12px; }
+.inside dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.4; }
+.inside dd { margin: 0; color: var(--color-muted); }

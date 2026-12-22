@@ -178,7 +178,7 @@ export default function App() {
         <p>
           Built with hip drive and questionable jokes. Form first — when in doubt, go lighter.
         </p>
-        <a href="/">↑ Cone of Cold — back to all apps</a>
+        <a href="/cabinet.html">All my apps</a>
       </footer>
     </>
   );

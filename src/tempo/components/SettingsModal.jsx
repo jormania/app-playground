@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { useState } from 'react'
 import { Modal, SegmentedControl, SettingsToggle, Button } from '../../ds'
 import { BackupPanel } from '../../shared/BackupPanel'
@@ -176,9 +177,6 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
             Appearance
           </h3>
           <SegmentedControl size="sm" label="Theme" options={THEME_OPTIONS} value={resolved} onChange={setTheme} />
-          <a className={styles.guideLink} href="/tempo-guide.html" target="_blank" rel="noopener">
-            Open the guide →
-          </a>
         </section>
 
         <section className={styles.group}>
@@ -193,6 +191,7 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
             </div>
           </BackupPanel>
         </section>
+        <AppLinks guide="/tempo-guide.html" />
       </div>
     </Modal>
   )

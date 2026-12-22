@@ -65,7 +65,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `AppLinks`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -81,6 +81,13 @@ reconciling anything. Rules that apply from any app:
   (one Anthropic key for all apps, and what it has cost), `<NotionPanel>`, `<ReminderPanel>`,
   `<BackupPanel>` (data only on the device; `<BackupReminder>` on the front screen), and
   `<SyncBanner>` for offline and unsynced changes. `Dictated` is the one microphone.
+- **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
+  anything that erases → `<AppLinks>` (guide, and the way back to the Cabinet), last and once per
+  app; `settingsLinks.test.js` checks it. Notion may lead until it is connected.
+- **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that
+  runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
+- **Device-only data or a theme setting in a new app** joins the Cabinet's "All my apps" page:
+  `PARTS` in `src/cabinet/lib/allBackups.js`, `THEMED` in `appThemes.js`.
 - **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
   in its own dialog style. `noBrowserDialogs.test.js` enforces it.
 - Every `react-vite` app calls `watchInstalled('<file>.html')` from
@@ -98,8 +105,9 @@ forever (if one already has, unregister it and clear caches once in DevTools →
 Application). All apps share one origin, so **nothing may claim the root**: each manifest
 declares an `id` and a `scope` narrower than `/`, each worker registers with an
 explicit `scope` (only Touch Grass's legacy `/sw.js` is root-scoped), and each
-worker's `activate` deletes only caches under its own `CACHE_PREFIX`.
-`scripts/pwa-scope.test.js` enforces all three; CABINET.md, "Update (2026-09-24)",
+worker's `activate` deletes only caches under its own `CACHE_PREFIX`. A worker also leaves
+`no-store` requests alone, or `UpdateNotice` compares a page with itself.
+`scripts/pwa-scope.test.js` enforces all four; CABINET.md, "Update (2026-09-24)",
 has the incident behind it.
 
 **PWA icon:** every manifest (and Sol Odyssey's in `vite.config.js`) uses the shared

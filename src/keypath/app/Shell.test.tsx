@@ -184,7 +184,7 @@ describe('KeyPath shell, after the audit', () => {
     await createPlayer('Nora')
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     const headings = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)
-    expect(headings).toEqual(['Player', 'Language and names', 'Playing a song', 'Claude', 'Reminder', 'Progress and backup', 'Keyboard'])
+    expect(headings).toEqual(['Player', 'Language and names', 'Playing a song', 'Keyboard', 'Reminder', 'Claude', 'Progress and backup'])
     const player = within(screen.getByRole('region', { name: 'Player' }))
     for (const name of ['Edit name and avatar', 'Switch player', 'Delete this player']) expect(player.getByRole('button', { name })).toBeTruthy()
   })

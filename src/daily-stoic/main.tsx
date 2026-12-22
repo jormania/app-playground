@@ -9,6 +9,7 @@ import { watchInstalled } from '../shared/installFlag';
 import { registerPeriodicSync } from '../shared/notify/periodicSync';
 import { ThemeProvider } from './lib/themeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { UpdateNotice } from '../shared/UpdateNotice';
 
 watchInstalled('daily-stoic-react.html');
 
@@ -47,5 +48,6 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </ThemeProvider>
     </ErrorBoundary>
+    <UpdateNotice />
   </StrictMode>
 );

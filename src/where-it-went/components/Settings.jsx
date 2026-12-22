@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks';
 import { NotionPanel } from '../../shared/NotionPanel';
 import { useState, lazy, Suspense } from 'react';
 import { ClaudePanel } from '../../shared/ClaudePanel';
@@ -147,6 +148,9 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
   const [status, setStatus] = useState({ type: '', msg: '' });
   const [showScrubPrompt, setShowScrubPrompt] = useState(false);
   const [testing, setTesting] = useState(false);
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(Boolean(config.token && config.transactionsDb) && !config.demoMode);
   const [scrubProgress, setScrubProgress] = useState(null);
   const [editingSub, setEditingSub] = useState(null);
   const [isAddingSub, setIsAddingSub] = useState(false);
@@ -301,14 +305,55 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
     if (onThemeChange) onThemeChange(newTheme);
   };
 
+  const notion = (
+    <CollapsibleSection id="connection" title="Notion">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+        <NotionPanel
+          untitled
+          guide="/where-it-went-guide.html"
+          without="You see sample data."
+          connected={Boolean(token && transactionsDb) && !config.demoMode}
+          saved={{ token, categoriesDb, accountsDb, transactionsDb, subscriptionsDb, tripsDb }}
+          links={[
+            { key: 'categoriesDb', label: 'Categories database' },
+            { key: 'accountsDb', label: 'Accounts database' },
+            { key: 'transactionsDb', label: 'Transactions database' },
+            { key: 'subscriptionsDb', label: 'Subscriptions database', optional: true },
+            { key: 'tripsDb', label: 'Trips database', optional: true },
+          ]}
+          test={testNotion}
+          onSave={connectNotion}
+          onDisconnect={handleClear}
+          extra={
+            <SettingsToggle
+              label="Remember me on this device"
+              hint="On, the app reopens without reconnecting. Off keeps the token only for this browser tab, for a shared or public computer."
+              checked={rememberDevice}
+              onChange={e => setRememberDevice(e.target.checked)}
+            />
+          }
+        />
+        {features.quickTemplates && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <Field label="Quick Templates Database ID or Link" type="text" value={templatesDb} onChange={e => setTemplatesDb(e.target.value)} />
+            {!templatesDb && categoriesDb && accountsDb && (
+              <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+                <Button variant="outline" size="sm" onClick={handleCreateTemplatesDb}>
+                  Initialize Quick Templates Database
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </CollapsibleSection>
+  );
+
   return (
     <div style={{ maxWidth: '500px', display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', color: 'var(--color-ink)', marginBottom: '4px' }}>Notion Integration</h2>
-          <p style={{ color: 'var(--color-muted)', margin: 0, fontSize: 'var(--text-sm)' }}>
-            Connect your own Notion databases. Leave these empty to explore with sample data instead.
-          </p>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', color: 'var(--color-ink)', }}>Settings</h2>
         </div>
         <button
           className="wiw-key"
@@ -324,47 +369,43 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
         </button>
       </div>
 
-      <CollapsibleSection id="connection" title="Connection Details">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <NotionPanel
-            untitled
-            guide="/where-it-went-guide.html"
-            without="You see sample data."
-            connected={Boolean(token && transactionsDb) && !config.demoMode}
-            saved={{ token, categoriesDb, accountsDb, transactionsDb, subscriptionsDb, tripsDb }}
-            links={[
-              { key: 'categoriesDb', label: 'Categories database' },
-              { key: 'accountsDb', label: 'Accounts database' },
-              { key: 'transactionsDb', label: 'Transactions database' },
-              { key: 'subscriptionsDb', label: 'Subscriptions database', optional: true },
-              { key: 'tripsDb', label: 'Trips database', optional: true },
-            ]}
-            test={testNotion}
-            onSave={connectNotion}
-            onDisconnect={handleClear}
-            extra={
-              <SettingsToggle
-                label="Remember me on this device"
-                hint="On, the app reopens without reconnecting. Off keeps the token only for this browser tab, for a shared or public computer."
-                checked={rememberDevice}
-                onChange={e => setRememberDevice(e.target.checked)}
-              />
-            }
-          />
-          {features.quickTemplates && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <Field label="Quick Templates Database ID or Link" type="text" value={templatesDb} onChange={e => setTemplatesDb(e.target.value)} />
-              {!templatesDb && categoriesDb && accountsDb && (
-                <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-                  <Button variant="outline" size="sm" onClick={handleCreateTemplatesDb}>
-                    Initialize Quick Templates Database
-                  </Button>
+      {failedJobs.length > 0 && (
+        <div style={{ }}>
+          <h2 style={{ margin: '0 0 var(--space-xs) 0', fontSize: 'var(--text-lg)', color: 'var(--color-danger)' }}>
+            Changes Notion rejected
+          </h2>
+          <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+            These were saved on your device while offline, but Notion refused them. Retry once
+            you have fixed the cause, or discard them.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+            {failedJobs.map(job => (
+              <div key={job.id} style={{
+                display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap',
+                padding: 'var(--space-sm)', backgroundColor: 'var(--color-surface)',
+                border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', minWidth: 0
+              }}>
+                <div style={{ flex: 1, minWidth: '140px' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-ink)' }}>
+                    {job.op === 'add' ? 'Add' : job.op === 'update' ? 'Edit' : 'Delete'}
+                    {job.payload?.description ? ` — ${job.payload.description}` : ''}
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger)' }}>{job.lastError}</div>
                 </div>
-              )}
-            </div>
-          )}
+                <Button size="sm" variant="secondary" onClick={async () => { await onRetryFailed(job.id); setFailedJobs(readFailed()); }}>
+                  Retry
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { discardFailed(job.id); setFailedJobs(readFailed()); }}>
+                  Discard
+                </Button>
+              </div>
+            ))}
+          </div>
         </div>
-      </CollapsibleSection>
+      )}
+
+      {!connectedFirst && notion}
+
       <CollapsibleSection id="features" title="Feature Toggles">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
           <SettingsToggle
@@ -386,7 +427,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
             onChange={e => handleFeatureToggle('quickTemplates', e.target.checked)}
           />
           {features.cashFlow !== false && (
-            <div style={{ paddingLeft: 'calc(var(--space-lg) + 24px)', marginTop: 'calc(-1 * var(--space-sm))' }}>
+            <div style={{ marginTop: 'calc(-1 * var(--space-sm))' }}>
               <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', marginBottom: '4px' }}>Cash flow trend line</div>
               <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginBottom: '8px', maxWidth: '400px', lineHeight: 1.4 }}>Overlay a mathematical trend line on the chart to visualize your spending momentum.</div>
               <SegmentedControl
@@ -565,58 +606,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
           />
         </div>
       </CollapsibleSection>
-
-      <CollapsibleSection id="ai" title="AI & Automation">
-        <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-          Supercharge your transaction logging with Claude AI. Instead of strict keyword rules, you can 
-          type natural phrases and the AI will perfectly categorize them, match exact accounts, and 
-          infer dates.
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <SettingsToggle
-            label="Enable AI Parser"
-            hint="Replaces the local Smart Text Entry parser with a Claude-powered cloud engine."
-            checked={features.aiParser === true}
-            onChange={e => handleFeatureToggle('aiParser', e.target.checked)}
-          />
-          <ClaudePanel app="where-it-went" ledger={usage} />
-        </div>
-      </CollapsibleSection>
-
-      {failedJobs.length > 0 && (
-        <div style={{ marginTop: 'var(--space-xl)', paddingTop: 'var(--space-xl)', borderTop: '1px solid var(--color-border)' }}>
-          <h2 style={{ margin: '0 0 var(--space-xs) 0', fontSize: 'var(--text-lg)', color: 'var(--color-danger)' }}>
-            Changes Notion rejected
-          </h2>
-          <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-            These were saved on your device while offline, but Notion refused them. Retry once
-            you have fixed the cause, or discard them.
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            {failedJobs.map(job => (
-              <div key={job.id} style={{
-                display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap',
-                padding: 'var(--space-sm)', backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', minWidth: 0
-              }}>
-                <div style={{ flex: 1, minWidth: '140px' }}>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-ink)' }}>
-                    {job.op === 'add' ? 'Add' : job.op === 'update' ? 'Edit' : 'Delete'}
-                    {job.payload?.description ? ` — ${job.payload.description}` : ''}
-                  </div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger)' }}>{job.lastError}</div>
-                </div>
-                <Button size="sm" variant="secondary" onClick={async () => { await onRetryFailed(job.id); setFailedJobs(readFailed()); }}>
-                  Retry
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => { discardFailed(job.id); setFailedJobs(readFailed()); }}>
-                  Discard
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {features.budgeting !== false && data?.categories && (
         <CollapsibleSection id="budgets" title="Budget Limits">
@@ -924,6 +913,25 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
         </CollapsibleSection>
       )}
 
+      {connectedFirst && notion}
+
+      <CollapsibleSection id="ai" title="AI & Automation">
+        <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+          Supercharge your transaction logging with Claude AI. Instead of strict keyword rules, you can 
+          type natural phrases and the AI will perfectly categorize them, match exact accounts, and 
+          infer dates.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+          <SettingsToggle
+            label="Enable AI Parser"
+            hint="Replaces the local Smart Text Entry parser with a Claude-powered cloud engine."
+            checked={features.aiParser === true}
+            onChange={e => handleFeatureToggle('aiParser', e.target.checked)}
+          />
+          <ClaudePanel app="where-it-went" ledger={usage} />
+        </div>
+      </CollapsibleSection>
+
       <CollapsibleSection id="export" title="Data Export">
         <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
           Download your entire transaction history as a CSV or HTML file for backup or analysis in other tools.
@@ -956,6 +964,8 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
           </Button>
         </div>
       </div>
+
+      <AppLinks guide="/where-it-went-guide.html" />
 
       <Suspense fallback={null}>
         {(isAddingTrip || editingTrip) && (

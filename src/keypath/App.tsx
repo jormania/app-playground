@@ -64,7 +64,7 @@ export default function App() {
   // The screen stays on for as long as KeyPath is open — hands are on the
   // keys, not the phone. Chrome drops the lock when the page is hidden; the
   // hook takes it back when the page is visible again.
-  useWakeLock(true)
+  useWakeLock(true, { busy: false })
 
   useEffect(() => {
     readEnvironment().then(setEnv)

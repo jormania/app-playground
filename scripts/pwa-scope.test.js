@@ -128,3 +128,16 @@ describe('service workers serve the manifest from the network', () => {
     expect(first).toContain('fetch(e.request)')
   })
 })
+
+// "A newer version is ready" (src/shared/freshness.ts) asks for the page with `no-store`.
+// A worker that answered from its cache would only ever find the build already running.
+describe('asking for a newer version', () => {
+  const RETIRED = new Set(['stillflow-sw.js'])
+  const workers = readdirSync(PUBLIC).filter((f) => /sw\.js$/.test(f) && !RETIRED.has(f))
+  it.each(workers)('%s lets a no-store request through', (file) => {
+    const code = readFileSync(join(PUBLIC, file), 'utf8')
+    const pass = code.indexOf("if (req.cache === 'no-store') return;")
+    expect(pass).toBeGreaterThan(0)
+    expect(pass).toBeLessThan(code.lastIndexOf('caches.open('))
+  })
+})

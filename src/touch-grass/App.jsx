@@ -12,6 +12,7 @@ import Stage from './Stage.jsx'
 import Locus from './Locus.jsx'
 import { useAmbientSound } from './useAmbientSound.js'
 import { DEFAULT_MIX, MIX_VERSION, MAX_CUSTOM_MIXES, describeMix } from './mix.js'
+import { HISTORY_CAP, HISTORY_STORAGE, LAST_BACKUP, MIX_STORAGE, MIXES_STORAGE, loadCustomMixes, loadHistory, loadMix } from './stored.js'
 import { buildBackup, backupFileName, parseBackup, mergeHistory, mergeMixes } from './backup.js'
 import { saveFile } from '../shared/backup'
 import { useClaudeKey } from '../shared/claudeKey'
@@ -39,15 +40,9 @@ const SIGNS_STORAGE = 'tg-react-signs'
 const MOTION_STORAGE = 'tg-react-motion'
 const CALL_STORAGE = 'tg-react-call'
 const REMINDER_STORAGE = 'tg-react-walknotice'
-const HISTORY_STORAGE = 'tg-react-history'
 const VIEW_STORAGE = 'tg-react-view'
 const THRESHOLD_STORAGE = 'tg-react-threshold'
-const MIX_STORAGE = 'tg-react-mix'
-const MIXES_STORAGE = 'tg-react-mixes'
 const THRESHOLD_MODES = ['almanac', 'tonight', 'arc']
-// Raised from 300 (2026-12): a find is ~300 bytes, so a thousand is ~300 KB, far
-// inside localStorage's budget. The format is unchanged.
-const HISTORY_CAP = 1000
 
 function loadState() {
   try {
@@ -96,43 +91,6 @@ function loadThreshold() {
   return THRESHOLD_MODES.includes(v) ? v : 'almanac' // default: the living-world almanac
 }
 
-// The stored mix carries a version stamp; a mix saved under an older engine
-// (whose numbers meant something else) is dropped rather than misread.
-function loadMix() {
-  try {
-    const raw = localStorage.getItem(MIX_STORAGE)
-    if (raw) {
-      const s = JSON.parse(raw)
-      if (s && s._v === MIX_VERSION) return { ...DEFAULT_MIX, ...s }
-    }
-  } catch (_) {}
-  return { ...DEFAULT_MIX }
-}
-
-// user-saved Chorus blends: { _v, list: [{ id, name, mix }] } — versioned the
-// same way, so pre-rewrite saves are cleared rather than played at wrong levels
-function loadCustomMixes() {
-  try {
-    const raw = localStorage.getItem(MIXES_STORAGE)
-    if (raw) {
-      const s = JSON.parse(raw)
-      if (s && s._v === MIX_VERSION && Array.isArray(s.list)) return s.list
-    }
-  } catch (_) {}
-  return []
-}
-
-function loadHistory() {
-  try {
-    const raw = localStorage.getItem(HISTORY_STORAGE)
-    if (raw) {
-      const h = JSON.parse(raw)
-      if (Array.isArray(h)) return h
-    }
-  } catch (_) {}
-  return []
-}
-
 // which panel was open (Keeper / Reliquary / stepped-back Threshold), so closing
 // and reopening the PWA returns to the exact screen
 function loadView() {
@@ -145,8 +103,6 @@ function loadView() {
   } catch (_) {}
   return { settings: false, reliquary: false, departure: false }
 }
-
-const LAST_BACKUP = 'backup:last:touch-grass'
 
 export default function App() {
   const [state, setState] = useState(loadState)

@@ -6,6 +6,7 @@ import { DEFAULT_PROFILE_SETTINGS, ProfileRepo, type Profile, type ProfileSettin
 import { hrefOf, navigate, useRoute, type Route } from './router'
 import { indexedDbStore, type KeyValueStore } from './store'
 import { useWakeLock } from '../../shared/useWakeLock'
+import { useBusy } from '../../shared/busy'
 import { useReminderSync } from './reminder'
 import { WhoIsPlaying } from './screens/WhoIsPlaying'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -125,7 +126,9 @@ export function Shell({ store = indexedDbStore }: { store?: KeyValueStore }) {
   // on Home, the lists and Settings, and went dark between songs). Chrome drops
   // the lock when the page is hidden, so leaving the app or locking the phone
   // still lets it sleep; the hook takes the lock back on return.
-  useWakeLock(true)
+  useWakeLock(true, { busy: false })
+  // Nothing speaks up while she plays: only on Home and in Settings.
+  useBusy(route.name !== 'start' && route.name !== 'home' && route.name !== 'settings')
 
   // Diagnostics is its own download: fetched once KeyPath has settled, so it is cached for offline.
   useEffect(() => {

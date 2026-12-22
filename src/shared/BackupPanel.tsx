@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { BackupSource, ReadBackup } from './backup'
+import { BackupNote, type BackupSource, type ReadBackup } from './backup'
 import { KeepData } from './KeepData'
 import { dayName, panelText, type PanelLanguage } from './panelText'
 import styles from './panels.module.css'
@@ -17,6 +17,9 @@ interface Props<T> {
   untitled?: boolean
   /** Anything of the app's own to say or do under the buttons. */
   children?: ReactNode
+  /** What is in the chosen file, to pick from before it is put back (the Cabinet's backup of every app). */
+  choose?: (value: T, onChange: (value: T) => void) => ReactNode
+  canRestore?: (value: T) => boolean
 }
 
 /**
@@ -25,7 +28,7 @@ interface Props<T> {
  * is changed. What goes in the file is the app's (`source`); the words, the order
  * and the look are this panel's.
  */
-export function BackupPanel<T>({ source, what, without, language = 'en', disabled = false, untitled = false, children }: Props<T>) {
+export function BackupPanel<T>({ source, what, without, language = 'en', disabled = false, untitled = false, children, choose, canRestore }: Props<T>) {
   const t = panelText(language)
   const [last, setLast] = useState<string | null | undefined>(undefined)
   const [note, setNote] = useState<string | null>(null)
@@ -48,8 +51,9 @@ export function BackupPanel<T>({ source, what, without, language = 'en', disable
       const r = await source.save()
       if (r !== 'cancelled') setNote(t[r])
       setLast((await source.last()) ?? null)
-    } catch {
-      setNote(t.saveFailed)
+    } catch (e) {
+      // A source with something particular to say says it; anything else is only "try again".
+      setNote(e instanceof BackupNote ? e.message : t.saveFailed)
     }
   }
 
@@ -88,8 +92,9 @@ export function BackupPanel<T>({ source, what, without, language = 'en', disable
       {waiting ? (
         <div role="alertdialog" aria-label={source.adds ? t.addAsk(from) : t.replaceAsk(from)} style={{ display: 'grid', gap: 12 }}>
           <p><strong>{source.adds ? t.addAsk(from) : t.replaceAsk(from)}</strong>{waiting.detail && ` ${waiting.detail}`}</p>
+          {choose?.(waiting.value, (value) => setWaiting({ ...waiting, value }))}
           <div className={styles.actions}>
-            <button type="button" className={`${styles.button} ${styles.main}`} disabled={busy} onClick={() => void restore()}>
+            <button type="button" className={`${styles.button} ${styles.main}`} disabled={busy || canRestore?.(waiting.value) === false} onClick={() => void restore()}>
               {busy ? t.restoring : source.adds ? t.add : t.replace}
             </button>
             <button type="button" className={styles.button} disabled={busy} onClick={() => setWaiting(null)}>{t.cancel}</button>

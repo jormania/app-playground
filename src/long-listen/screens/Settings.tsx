@@ -1,3 +1,5 @@
+import { AppLinks } from '../../shared/AppLinks'
+import { holdsJourney } from '../app/portable'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
 import { checkNotebook, relayCaller } from '../notion/mirror'
@@ -14,7 +16,7 @@ import { LevelScale } from '../components/LevelScale'
 import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
 import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
-import { PREFIX, checkBackup, type Repo } from '../store/repo'
+import { checkBackup } from '../store/repo'
 import { go } from '../app/router'
 import { usage } from '../app/usage'
 import type { BackupSource } from '../../shared/backup'
@@ -130,12 +132,6 @@ export function SettingsScreen() {
         <ExplorationSections />
       </Part>
 
-      <Part title="Connections" intro="Keys and tokens stay on this device and go only to the service they belong to.">
-        <ClaudeSection />
-        <SpotifySection />
-        <NotionSection />
-      </Part>
-
       <Part title="The app">
         <Card>
           <Setting label="Theme">
@@ -156,6 +152,12 @@ export function SettingsScreen() {
         </Card>
       </Part>
 
+      <Part title="Connections" intro="Keys and tokens stay on this device and go only to the service they belong to.">
+        <SpotifySection />
+        <NotionSection />
+        <ClaudeSection />
+      </Part>
+
       <Part title={side ? "The side room’s data" : "Your data"} intro={side ? "Everything lives on this device. The side room keeps a journey of its own: a backup or a fresh start here is the side room’s alone, and the main hall is untouched." : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side room keeps its own."}>
         <DataSections />
       </Part>
@@ -168,6 +170,8 @@ export function SettingsScreen() {
           </Steps>
         </Card>
       </Part>
+
+      <AppLinks guide={GUIDE_URL} />
 
       {import.meta.env.DEV && (
         <Part title="Development">
@@ -432,10 +436,6 @@ function TimeZoneField() {
 }
 
 /** Is there a journey here to lose? Any week at all; a new device has only its settings. */
-async function holdsJourney(repo: Repo): Promise<boolean> {
-  return (await repo.store.keys()).some((k) => k.startsWith(`${PREFIX}week:`))
-}
-
 type Busy = { busy: 'restore' | 'fresh' | null; setBusy: (b: 'restore' | 'fresh' | null) => void }
 
 /** The backup and the fresh start, never both at once: each replaces the journey the other is working on. */

@@ -1,3 +1,5 @@
+import { AppLinks } from '../../../shared/AppLinks'
+import { GUIDE_URL } from './Home'
 import { ReminderPanel } from '../../../shared/ReminderPanel'
 import { useEffect, useState } from 'react'
 import { Bell, ChevronDown, HardDrive, Languages, Music, Piano, Sparkles, UserRound, type LucideIcon } from 'lucide-react'
@@ -354,13 +356,23 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         </Row>
       </Section>
 
-      {/* The coach's note: on or off for this player; the key is the phone's. */}
-      <Section title="settingsCoach" icon={Sparkles} now={savedKey ? `${t('coachToggle')}: ${t(settings.coach ? 'pSettingOn' : 'pSettingOff')}` : t('soundOff')}>
-        <SettingsToggle label={t('coachToggle')} hint={t('coachToggleHint')} checked={settings.coach} onChange={(e) => void updateSetting('coach', e.target.checked)} />
+      {/* The Yamaha: its connection and the hardware tests. */}
+      <Section title="settingsKeyboard" icon={Piano} now={t('settingsSound', { level: sound.level === 0 ? t('soundOff').toLowerCase() : sound.level })}>
+        <Row label={t('soundLevel')} hint={t('soundLevelHint')} id="settings-sound">
+          <div className={styles.soundRow}>
+            <input type="range" min={0} max={100} step={5} value={sound.level} onChange={(e) => changeSound(Number(e.target.value))} aria-label={t('soundLevel')} className={styles.soundSlider} />
+            <span className={styles.muted} aria-hidden>
+              {sound.level === 0 ? t('soundOff') : sound.level}
+            </span>
+          </div>
+        </Row>
         <div className={styles.row}>
-          <ClaudePanel app="keypath" ledger={usage} language={settings.language} labelOf={(l) => (SPEND_LABELS[l] ? t(SPEND_LABELS[l]) : l)}>
-            <p className={styles.hint}>{t('coachKeyHint')}</p>
-          </ClaudePanel>
+          <div>
+            <Button variant="outline" onClick={() => navigate({ name: 'diagnostics' })}>
+              {t('diagnostics')}
+            </Button>
+          </div>
+          <p className={styles.hint}>{t('diagnosticsHint')}</p>
         </div>
       </Section>
 
@@ -384,6 +396,16 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         </ReminderPanel>
       </Section>
 
+      {/* The coach's note: on or off for this player; the key is the phone's. */}
+      <Section title="settingsCoach" icon={Sparkles} now={savedKey ? `${t('coachToggle')}: ${t(settings.coach ? 'pSettingOn' : 'pSettingOff')}` : t('soundOff')}>
+        <SettingsToggle label={t('coachToggle')} hint={t('coachToggleHint')} checked={settings.coach} onChange={(e) => void updateSetting('coach', e.target.checked)} />
+        <div className={styles.row}>
+          <ClaudePanel app="keypath" ledger={usage} language={settings.language} labelOf={(l) => (SPEND_LABELS[l] ? t(SPEND_LABELS[l]) : l)}>
+            <p className={styles.hint}>{t('coachKeyHint')}</p>
+          </ClaudePanel>
+        </div>
+      </Section>
+
       {/* What's on this phone: the family's progress, and keeping it safe. */}
       <Section title="settingsPhone" icon={HardDrive} now={backupNow} start={at === 'backup'}>
         <div className={styles.row}>
@@ -399,25 +421,7 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         </div>
       </Section>
 
-      {/* The Yamaha: its connection and the hardware tests. */}
-      <Section title="settingsKeyboard" icon={Piano} now={t('settingsSound', { level: sound.level === 0 ? t('soundOff').toLowerCase() : sound.level })}>
-        <Row label={t('soundLevel')} hint={t('soundLevelHint')} id="settings-sound">
-          <div className={styles.soundRow}>
-            <input type="range" min={0} max={100} step={5} value={sound.level} onChange={(e) => changeSound(Number(e.target.value))} aria-label={t('soundLevel')} className={styles.soundSlider} />
-            <span className={styles.muted} aria-hidden>
-              {sound.level === 0 ? t('soundOff') : sound.level}
-            </span>
-          </div>
-        </Row>
-        <div className={styles.row}>
-          <div>
-            <Button variant="outline" onClick={() => navigate({ name: 'diagnostics' })}>
-              {t('diagnostics')}
-            </Button>
-          </div>
-          <p className={styles.hint}>{t('diagnosticsHint')}</p>
-        </div>
-      </Section>
+      <AppLinks guide={GUIDE_URL} language={settings.language} />
       <p className={styles.hint}>{t('release', { n: RELEASE })}</p>
     </main>
   )

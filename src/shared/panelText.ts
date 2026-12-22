@@ -49,6 +49,13 @@ const en = {
     unsaved: 'This browser wouldn’t store the key, so it wasn’t saved.',
   },
 
+  newer: 'A newer version is ready.',
+  reload: 'Reload',
+  reloading: 'Loading…',
+  linksTitle: 'More',
+  guide: 'Guide',
+  cabinet: 'All my apps',
+
   optional: '(optional)',
   notionTitle: 'Notion',
   notionConnected: 'Connected.',
@@ -164,6 +171,13 @@ const ro: typeof en = {
     error: 'Nu a mers. Încearcă din nou mai târziu.',
     unsaved: 'Browserul nu a vrut să păstreze cheia, așa că nu a fost salvată.',
   },
+
+  newer: 'E gata o versiune mai nouă.',
+  reload: 'Reîncarcă',
+  reloading: 'Se încarcă…',
+  linksTitle: 'Mai multe',
+  guide: 'Ghid',
+  cabinet: 'Toate aplicațiile',
 
   optional: '(opțional)',
   notionTitle: 'Notion',

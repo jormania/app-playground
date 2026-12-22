@@ -1,3 +1,4 @@
+import { AppLinks } from '../shared/AppLinks';
 import { NotionPanel, type NotionCheck, type NotionValues } from '../shared/NotionPanel';
 import { useState, useReducer } from 'react';
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../ds';
@@ -187,46 +188,6 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
         </section>
 
         <section className="hb-part flex flex-col gap-4">
-          <PartHead>Notion</PartHead>
-          <NotionPanel
-            untitled
-            guide="/daily-stoic-guide.html"
-            without="Your journal is kept on this device."
-            connected={connected}
-            saved={{ token, db: database }}
-            links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
-            test={testNotion}
-            onSave={({ token: newToken, db }) => {
-              localStorage.setItem('daily-stoic:notion-token', newToken);
-              localStorage.setItem('daily-stoic:notion-db', db);
-              setToken(newToken);
-              setDatabase(db);
-            }}
-            onDisconnect={handleDisconnect}
-          />
-        </section>
-
-        {!isLite && (
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>The Socratic Mentor</PartHead>
-          <p className="hb-meta">
-            An optional AI guide who reads your practice — the frictions you foresee, the promises you
-            keep or break, the passions you admit — and drives it forward: a Stoic challenge each
-            morning, a reckoning each night. It is <strong>Socratic</strong> —
-            it asks the question you can’t dodge and never merely echoes you.
-          </p>
-          <p className="hb-meta">No reply is ever saved.</p>
-          <ClaudePanel app="daily-stoic" ledger={usage} />
-          <SettingsToggle
-            label="Enable the mentor"
-            hint="Show the mentor’s morning challenge and evening reckoning in the daily journey. The Commitments ledger works with or without this."
-            checked={mentorEnabled}
-            onChange={(e) => handleToggleMentor(e.target.checked)}
-          />
-        </section>
-        )}
-
-        <section className="hb-part flex flex-col gap-4">
           <PartHead>Appearance</PartHead>
           <SegmentedControl
             options={THEME_OPTIONS}
@@ -297,6 +258,46 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
         </section>
 
         <section className="hb-part flex flex-col gap-4">
+          <PartHead>Notion</PartHead>
+          <NotionPanel
+            untitled
+            guide="/daily-stoic-guide.html"
+            without="Your journal is kept on this device."
+            connected={connected}
+            saved={{ token, db: database }}
+            links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
+            test={testNotion}
+            onSave={({ token: newToken, db }) => {
+              localStorage.setItem('daily-stoic:notion-token', newToken);
+              localStorage.setItem('daily-stoic:notion-db', db);
+              setToken(newToken);
+              setDatabase(db);
+            }}
+            onDisconnect={handleDisconnect}
+          />
+        </section>
+
+        {!isLite && (
+        <section className="hb-part flex flex-col gap-4">
+          <PartHead>The Socratic Mentor</PartHead>
+          <p className="hb-meta">
+            An optional AI guide who reads your practice — the frictions you foresee, the promises you
+            keep or break, the passions you admit — and drives it forward: a Stoic challenge each
+            morning, a reckoning each night. It is <strong>Socratic</strong> —
+            it asks the question you can’t dodge and never merely echoes you.
+          </p>
+          <p className="hb-meta">No reply is ever saved.</p>
+          <ClaudePanel app="daily-stoic" ledger={usage} />
+          <SettingsToggle
+            label="Enable the mentor"
+            hint="Show the mentor’s morning challenge and evening reckoning in the daily journey. The Commitments ledger works with or without this."
+            checked={mentorEnabled}
+            onChange={(e) => handleToggleMentor(e.target.checked)}
+          />
+        </section>
+        )}
+
+        <section className="hb-part flex flex-col gap-4">
           <PartHead>Backup</PartHead>
           <BackupPanel
             untitled
@@ -322,6 +323,8 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
             </Button>
           </div>
         </section>
+
+        <AppLinks guide="/daily-stoic-guide.html" />
 
         {isDiagnosticsVisible && (
           <div className="hb-part text-xs font-mono text-text-secondary overflow-auto" role="dialog">

@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { createNightSoundscape } from '../lib/soundscape'
@@ -374,6 +375,7 @@ export default function Settings({ settings, onChange, onClose }) {
 
         <div className={styles.backup}>
           <BackupPanel source={backupSource} what="your blends and settings" />
+          <AppLinks guide="/yoru-guide.html" />
         </div>
       </div>
 

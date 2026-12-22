@@ -79,7 +79,7 @@
 /* Destructive actions — delete, scrub, anything that removes data. */
 .danger {
   background: var(--color-danger, #d64545);
-  color: #ffffff;
+  color: var(--color-on-danger, #ffffff);
   border-color: transparent;
 }
 .danger:hover:not(:disabled) {

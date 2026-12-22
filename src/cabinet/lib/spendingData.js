@@ -9,7 +9,7 @@ import { CHECKS_APP, undatedRows } from './spending'
 /** Written by .github/workflows/ai-models.yml after each run, on a branch of its own so it never deploys. */
 export const CHECKS_URL = 'https://raw.githubusercontent.com/jormania/app-playground/spend-log/checks.json'
 export const GITHUB = 'github'
-const LAST = 'backup:last:spending'
+export const SPENDING_LAST = 'backup:last:spending'
 const BUDGET = 'cabinet:spendingBudget'
 
 const text = (v, max = 120) => (typeof v === 'string' && v.length > 0 && v.length <= max ? v : null)
@@ -64,20 +64,26 @@ export async function fetchChecks(fetchImpl = fetch) {
   }
 }
 
+/** Every request of every device but GitHub's, as a backup file, or null when there is none. */
+export async function spendingFile() {
+  const { me, devices, rows } = await loadSpending()
+  const own = rows.filter((r) => r.device !== GITHUB)
+  if (own.length === 0) return null
+  const { [GITHUB]: _github, ...names } = devices
+  const exportedAt = new Date().toISOString()
+  return { app: 'spending', version: 1, exportedAt, device: me, devices: names, requests: own.filter((r) => r.t !== null), undated: own.filter((r) => r.t === null) }
+}
+
 /** For the shared BackupPanel: a copy to keep, and the way one device's spending reaches another's. */
 export function spendingSource(after = () => {}) {
   return {
     adds: true,
-    last: () => readJson(LAST, null),
+    last: () => readJson(SPENDING_LAST, null),
     save: async () => {
-      const { me, devices, rows } = await loadSpending()
-      const own = rows.filter((r) => r.device !== GITHUB)
-      if (own.length === 0) return 'empty'
-      const { [GITHUB]: _github, ...names } = devices
-      const exportedAt = new Date().toISOString()
-      const file = { app: 'spending', version: 1, exportedAt, device: me, devices: names, requests: own.filter((r) => r.t !== null), undated: own.filter((r) => r.t === null) }
+      const file = await spendingFile()
+      if (!file) return 'empty'
       const r = await saveFile(`spending-backup-${dayStamp()}.json`, JSON.stringify(file), 'Spending backup')
-      if (r !== 'cancelled') writeJson(LAST, exportedAt)
+      if (r !== 'cancelled') writeJson(SPENDING_LAST, file.exportedAt)
       return r
     },
     read: (raw) => {

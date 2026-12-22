@@ -1,4 +1,5 @@
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
+import { UpdateNotice } from './UpdateNotice'
 
 /**
  * Last line of defence for every app: a render that throws shows this instead
@@ -7,7 +8,8 @@ import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'r
  *
  * Styled inline with the browser's own system colours, on purpose: it has to
  * work when the app's CSS is what failed, and the legacy apps may not import
- * src/ds. `dark` holds it dark whatever the phone is set to (Yoru).
+ * src/ds. While all is well it only adds UpdateNotice, "a newer version is ready".
+ * `dark` holds it dark whatever the phone is set to (Yoru).
  */
 
 interface Props { app: string; dark?: boolean; children: ReactNode }
@@ -55,7 +57,7 @@ export class CrashScreen extends Component<Props, State> {
 
   render() {
     const { failed, error, where, copied } = this.state
-    if (!failed) return this.props.children
+    if (!failed) return <>{this.props.children}<UpdateNotice /></>
     return (
       <main role="alert" style={{
         colorScheme: this.props.dark ? 'dark' : 'light dark', background: 'Canvas', color: 'CanvasText',

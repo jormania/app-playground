@@ -136,6 +136,8 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
+  if (req.cache === 'no-store') return;
 
   // Navigations (HTML documents) are network-first: a fresh deploy must show up
   // immediately rather than serving a stale page that points at old hashed assets.

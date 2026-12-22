@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useBusy } from './busy'
 
 /**
  * Keeps the screen awake while `active` is true. No-ops silently if the Wake Lock
@@ -7,8 +8,12 @@ import { useEffect, useRef } from 'react'
  * Promoted out of src/tempo/lib/useWakeLock.js once a third app (Lexi5) needed the
  * same behavior — src/tempo and src/yoru now re-export this so their import paths
  * are unchanged.
+ *
+ * While it holds, nothing talks over the app (busy.ts). `busy: false` for an app whose
+ * screen stays on all the time (KeyPath).
  */
-export function useWakeLock(active: boolean): void {
+export function useWakeLock(active: boolean, { busy = true }: { busy?: boolean } = {}): void {
+  useBusy(active && busy)
   const sentinelRef = useRef<WakeLockSentinel | null>(null)
 
   useEffect(() => {

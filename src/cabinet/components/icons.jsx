@@ -181,3 +181,14 @@ export function IconCoins(props) {
     </svg>
   )
 }
+
+// "All my apps": two sliders, for what is set once and holds everywhere.
+export function IconSliders(props) {
+  return (
+    <svg {...base} {...props} aria-hidden>
+      <path d="M4 8h9M18.5 8H20M4 16h1.5M11 16h9" />
+      <circle cx="15.75" cy="8" r="2.75" />
+      <circle cx="8.25" cy="16" r="2.75" />
+    </svg>
+  )
+}

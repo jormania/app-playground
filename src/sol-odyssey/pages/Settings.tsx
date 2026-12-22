@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useState } from 'react'
 import { Save, Trash2, X } from 'lucide-react'
@@ -81,6 +82,9 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings, update, reload } = useSettings()
   const { preset, setPreset } = useTheme()
   const [clearing, setClearing] = useState(false)
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(isConfigured(settings))
   const [form, setForm] = useState<Record<StringKey, string>>(() =>
     Object.fromEntries(STRING_KEYS.map((k) => [k, settings[k]])) as Record<StringKey, string>,
   )
@@ -103,6 +107,38 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
     setSaved(true)
   }
 
+  const notion = (
+    <Part title="Notion connection"><div className="so-stack">
+      <NotionPanel
+        untitled
+        template="https://app.notion.com/p/Sol-Odyssey-Starter-Template-38fd3e6d60db8194b97ce4a920572617"
+        guide="/sol-odyssey-guide.html"
+        without="Sol Odyssey keeps your record there, so it needs it to begin."
+        connected={isConfigured(settings)}
+        saved={{ token: settings.token, dsOdysseys: settings.dsOdysseys, dsCheckins: settings.dsCheckins, dsReflections: settings.dsReflections }}
+        links={[
+          { key: 'dsOdysseys', label: 'Odysseys database' },
+          { key: 'dsCheckins', label: 'Check-ins database' },
+          { key: 'dsReflections', label: 'Weekly Reflections database' },
+        ]}
+        test={async ({ token, dsOdysseys, dsCheckins, dsReflections }) => {
+          const r = await runConnectionTest({ token, dsOdysseys, dsCheckins, dsReflections })
+          const found = r.odysseys.length
+          return {
+            ok: r.unreachable.length === 0 && r.issues.length === 0,
+            message: r.unreachable.length > 0 ? 'Not every database could be reached.'
+              : r.issues.length > 0 ? 'Connected, but your databases are missing some properties. Add these so saving works.'
+              : found > 0 ? `Connected. ${found} active ${found === 1 ? 'Odyssey' : 'Odysseys'} found.`
+              : 'Connected. No Odyssey is active yet, as expected before you’ve started one.',
+            details: <ConnectionDetails test={r} />,
+          }
+        }}
+        onSave={({ token, dsOdysseys, dsCheckins, dsReflections }) => update({ token, dsOdysseys, dsCheckins, dsReflections })}
+        onDisconnect={() => update({ token: '' })}
+      />
+    </div></Part>
+  )
+
   return (
     <div className="so-page">
       <div className="flex items-start justify-between gap-3">
@@ -116,35 +152,7 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         never on a server or baked into the app.
       </p>
 
-      <Part title="Notion connection"><div className="so-stack">
-        <NotionPanel
-          untitled
-          template="https://app.notion.com/p/Sol-Odyssey-Starter-Template-38fd3e6d60db8194b97ce4a920572617"
-          guide="/sol-odyssey-guide.html"
-          without="Sol Odyssey keeps your record there, so it needs it to begin."
-          connected={isConfigured(settings)}
-          saved={{ token: settings.token, dsOdysseys: settings.dsOdysseys, dsCheckins: settings.dsCheckins, dsReflections: settings.dsReflections }}
-          links={[
-            { key: 'dsOdysseys', label: 'Odysseys database' },
-            { key: 'dsCheckins', label: 'Check-ins database' },
-            { key: 'dsReflections', label: 'Weekly Reflections database' },
-          ]}
-          test={async ({ token, dsOdysseys, dsCheckins, dsReflections }) => {
-            const r = await runConnectionTest({ token, dsOdysseys, dsCheckins, dsReflections })
-            const found = r.odysseys.length
-            return {
-              ok: r.unreachable.length === 0 && r.issues.length === 0,
-              message: r.unreachable.length > 0 ? 'Not every database could be reached.'
-                : r.issues.length > 0 ? 'Connected, but your databases are missing some properties. Add these so saving works.'
-                : found > 0 ? `Connected. ${found} active ${found === 1 ? 'Odyssey' : 'Odysseys'} found.`
-                : 'Connected. No Odyssey is active yet, as expected before you’ve started one.',
-              details: <ConnectionDetails test={r} />,
-            }
-          }}
-          onSave={({ token, dsOdysseys, dsCheckins, dsReflections }) => update({ token, dsOdysseys, dsCheckins, dsReflections })}
-          onDisconnect={() => update({ token: '' })}
-        />
-      </div></Part>
+      {!connectedFirst && notion}
 
       <Part title="You & your buddy"><div className="so-stack">
         <p className="so-note">
@@ -241,6 +249,13 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
             />
           </div>
         </div>
+        <div className="so-row">
+          <Button onClick={handleSave}>
+            <Save size={18} aria-hidden />
+            Save to this device
+          </Button>
+          {saved && <span className="so-note" role="status">Saved.</span>}
+        </div>
       </div></Part>
 
       <Part title="Appearance"><div className="so-stack">
@@ -303,24 +318,6 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         <SupportingNote note="stateCheckin" />
       </div></Part>
 
-      <Part title="AI companion" aside="optional"><div className="so-stack">
-        <p className="so-note">
-          A gentle reflective witness for the in-between — it mirrors back what you write on a
-          check-in or weekly reflection. It’s optional and never replaces your human buddy, who
-          stays the heart of the process. It needs a Claude key and the switch below; your text goes
-          straight to Anthropic under your key — never to a server of ours.
-        </p>
-        <ClaudePanel app="sol-odyssey" ledger={usage} />
-        <Switch
-          label="Enable the AI companion"
-          description="When on, a “Reflect with your companion” appears wherever you’ve written something to reflect on — your daily check-in (once today is logged), your weekly reflection, and your safety line. It mirrors back your own words."
-          checked={settings.companionEnabled}
-          onCheckedChange={(v) => update({ companionEnabled: v })}
-        />
-
-        <SupportingNote note="aiCompanion" />
-      </div></Part>
-
       <Part title="Reminders" aside="optional"><div className="so-stack">
         <ReminderPanel
           untitled
@@ -349,6 +346,26 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         <SupportingNote note="reminders" />
       </div></Part>
 
+      {connectedFirst && notion}
+
+      <Part title="AI companion" aside="optional"><div className="so-stack">
+        <p className="so-note">
+          A gentle reflective witness for the in-between — it mirrors back what you write on a
+          check-in or weekly reflection. It’s optional and never replaces your human buddy, who
+          stays the heart of the process. It needs a Claude key and the switch below; your text goes
+          straight to Anthropic under your key — never to a server of ours.
+        </p>
+        <ClaudePanel app="sol-odyssey" ledger={usage} />
+        <Switch
+          label="Enable the AI companion"
+          description="When on, a “Reflect with your companion” appears wherever you’ve written something to reflect on — your daily check-in (once today is logged), your weekly reflection, and your safety line. It mirrors back your own words."
+          checked={settings.companionEnabled}
+          onCheckedChange={(v) => update({ companionEnabled: v })}
+        />
+
+        <SupportingNote note="aiCompanion" />
+      </div></Part>
+
       <Part title="This device"><div className="so-stack">
         <p className="so-note">
           Everything above is stored only in this browser. Clearing it removes your Notion token and
@@ -362,13 +379,8 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         </div>
       </div></Part>
 
-      <section className="so-row">
-        <Button onClick={handleSave}>
-          <Save size={18} aria-hidden />
-          Save to this device
-        </Button>
-        {saved && <span className="so-note" role="status">Saved.</span>}
-      </section>
+
+      <AppLinks guide="/sol-odyssey-guide.html" />
 
       <Modal open={clearing} onClose={() => setClearing(false)} title="Clear data on this device?">
         <p className="so-note">

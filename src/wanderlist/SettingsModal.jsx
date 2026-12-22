@@ -1,3 +1,4 @@
+import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { useState, useEffect } from 'react'
 import {
@@ -49,6 +50,9 @@ function ThemePicker({ preset, onSetPreset }) {
 // read them with the app closed — see remindersConfig.js.
 export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, swipe = true, onSwipe, compact = false, onCompact }) {
   const live = Boolean(getToken())
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(live)
 
   // Reminders
   const localPrefs = getLocalPrefs()
@@ -115,8 +119,8 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
 
   const labelStyle = { fontFamily: 'var(--mono)', fontSize: 11.5, color: 'var(--muted)', marginBottom: 6, display: 'block' }
 
-  return (
-    <Modal title="Settings" onClose={onClose}>
+  const notion = (
+    <div className="field" style={{ marginTop: 22 }}>
       <NotionPanel
         guide="/wanderlist-guide.html"
         without="These are sample things to do, kept on this device."
@@ -127,6 +131,35 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         onSave={save}
         onDisconnect={disconnect}
       />
+    </div>
+  )
+
+  return (
+    <Modal title="Settings" onClose={onClose}>
+      {!connectedFirst && notion}
+
+      {/* ── Appearance ── */}
+      <div className="field" style={{ marginTop: 22 }}>
+        <label style={labelStyle}>Appearance</label>
+        <p style={{ marginTop: 0, marginBottom: 10 }}>
+          Pick a palette — three dark, three light. The header <b>◐</b> button cycles through
+          them in order, and the guide follows your choice.
+        </p>
+        <ThemePicker preset={preset} onSetPreset={onSetPreset} />
+      </div>
+
+      {/* ── List ── applies immediately and stays on this device, like the palette. */}
+      <div className="field" style={{ marginTop: 22 }}>
+        <label style={labelStyle}>List</label>
+        <label className="check-row">
+          <input type="checkbox" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
+          <span>Compact rows — name and dates only, nearly twice as many on screen</span>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
+          <span>Swipe on list cards — right marks attended, left opens Plan</span>
+        </label>
+      </div>
 
       {/* ── Email reminder ── */}
       <div className="field" style={{ marginTop: 22 }}>
@@ -137,7 +170,7 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
           which it is. Sent server-side, so it reaches you even with the app closed.
         </p>
 
-        {!live && <p className="hint">Connect Notion above to set up reminders.</p>}
+        {!live && <p className="hint">Connect Notion to set up reminders.</p>}
 
         {live && (
           <>
@@ -179,29 +212,9 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         )}
       </div>
 
-      {/* ── Appearance ── */}
-      <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>Appearance</label>
-        <p style={{ marginTop: 0, marginBottom: 10 }}>
-          Pick a palette — three dark, three light. The header <b>◐</b> button cycles through
-          them in order, and the guide follows your choice.
-        </p>
-        <ThemePicker preset={preset} onSetPreset={onSetPreset} />
-      </div>
+      {connectedFirst && notion}
 
-      {/* ── List ── applies immediately and stays on this device, like the palette. */}
-      <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>List</label>
-        <label className="check-row">
-          <input type="checkbox" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
-          <span>Compact rows — name and dates only, nearly twice as many on screen</span>
-        </label>
-        <label className="check-row">
-          <input type="checkbox" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
-          <span>Swipe on list cards — right marks attended, left opens Plan</span>
-        </label>
-      </div>
-
+      <AppLinks guide="/wanderlist-guide.html" />
     </Modal>
   )
 }

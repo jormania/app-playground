@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import React, { useState, useEffect, useId, useRef } from 'react'
 import { Monitor, Sun, Moon } from 'lucide-react'
 import { SettingsToggle } from '../../ds'
@@ -391,6 +392,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
         <Button variant="ghost" onClick={() => setShowResetConfirm(true)} className={styles.dangerButton}>
           Reset Statistics
         </Button>
+        <AppLinks guide="/lexi5-guide.html" />
       </div>
 
       <ConfirmModal

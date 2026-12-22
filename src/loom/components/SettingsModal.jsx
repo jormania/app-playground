@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { ConfirmModal } from '../../ds/components/Dialogs'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
@@ -35,7 +36,8 @@ function ThemePicker({ current, onPick }) {
               <span style={{ background: accent }} />
               <span style={{ background: ink }} />
             </span>
-            <span className={styles.themeName}>{p.name}{selected ? ' ✓' : ''}</span>
+            <span className={styles.themeName}>{p.name}</span>
+            {selected && <span className={styles.tick} aria-hidden="true">✓</span>}
           </button>
         )
       })}
@@ -66,7 +68,8 @@ function VoicePicker({ voice, onPick }) {
             aria-pressed={selected}
             onClick={() => onPick(o.id)}
           >
-            <span className={styles.themeName}>{o.name}{selected ? ' ✓' : ''}</span>
+            <span className={styles.themeName}>{o.name}</span>
+            {selected && <span className={styles.tick} aria-hidden="true">✓</span>}
             <span className={styles.voiceHint}>{o.hint}</span>
           </button>
         )
@@ -78,6 +81,9 @@ function VoicePicker({ voice, onPick }) {
 export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState, notify }) {
   const theme = useTheme()
   const lex = useLexicon()
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(mode === 'live')
   const [moved, setMoved] = useState(null) // count moved from the demo store
   const toMove = useMemo(
     () => (open && mode === 'live' ? demoThreadsToMove(readDemoThreads(), threads) : []),
@@ -110,34 +116,56 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
     notify?.('Disconnected from Notion — back to the demo on this device')
   }
 
+  const notion = (
+    <div className={`${styles.section} ${styles.connect}`}>
+    <h3 className={styles.sectionTitle}>Notion</h3>
+    <NotionPanel
+      untitled
+      guide="/loom-guide.html"
+      without={`These are sample ${lex.t('threads')}, kept on this device.`}
+      connected={mode === 'live'}
+      saved={{ token: getToken(), db: hasCustomDatabase() ? getDatabaseId() : '', page: getConfigPage() }}
+      links={[
+        { key: 'db', label: 'Threads database', optional: true, hint: 'Your copy of the Starter Template (see the guide). Empty, Loom uses the built-in database, which only its owner’s integration can open.' },
+        { key: 'page', label: 'Settings page', optional: true, hint: 'A page to keep rhythms, drafts and skein order in step between devices. Share it with your integration too.' },
+      ]}
+      test={async ({ token, db }) => {
+        const r = await testConnection(token, db)
+        return { ok: true, message: r.hasEntries ? 'Connected. Threads found.' : 'Connected. The database is empty.' }
+      }}
+      onSave={save}
+      onDisconnect={disconnect}
+    >
+      {mode === 'live' && configState === 'error' && getConfigPage() && (
+        <p className={styles.sectionHint}>Couldn’t reach the settings page. Check that it is shared with your integration.</p>
+      )}
+    </NotionPanel>
+    </div>
+  )
+
   return (
     <Modal open={open} onClose={onClose} title={lex.t('Guild')}>
       <div className={styles.body}>
-        {/* ── Notion connection ── */}
-        <div className={`${styles.section} ${styles.connect}`}>
-        <h3 className={styles.sectionTitle}>Notion</h3>
-        <NotionPanel
-          untitled
-          guide="/loom-guide.html"
-          without={`These are sample ${lex.t('threads')}, kept on this device.`}
-          connected={mode === 'live'}
-          saved={{ token: getToken(), db: hasCustomDatabase() ? getDatabaseId() : '', page: getConfigPage() }}
-          links={[
-            { key: 'db', label: 'Threads database', optional: true, hint: 'Your copy of the Starter Template (see the guide). Empty, Loom uses the built-in database, which only its owner’s integration can open.' },
-            { key: 'page', label: 'Settings page', optional: true, hint: 'A page to keep rhythms, drafts and skein order in step between devices. Share it with your integration too.' },
-          ]}
-          test={async ({ token, db }) => {
-            const r = await testConnection(token, db)
-            return { ok: true, message: r.hasEntries ? 'Connected. Threads found.' : 'Connected. The database is empty.' }
-          }}
-          onSave={save}
-          onDisconnect={disconnect}
-        >
-          {mode === 'live' && configState === 'error' && getConfigPage() && (
-            <p className={styles.sectionHint}>Couldn’t reach the settings page. Check that it is shared with your integration.</p>
-          )}
-        </NotionPanel>
+        {!connectedFirst && notion}
+
+        {/* ── Appearance ── */}
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Appearance</h3>
+          <p className={styles.sectionHint}>Two moods, Twilight and Parchment. The guide follows your choice.</p>
+          <ThemePicker current={theme.themeId} onPick={theme.setTheme} />
         </div>
+
+        {/* ── Vocabulary ── */}
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Vocabulary</h3>
+          <p className={styles.sectionHint}>
+            Loom speaks the loom-house tongue by default. Prefer plain planner words? Switch the whole
+            app over — every feature works exactly the same, only the names change.
+          </p>
+          <VoicePicker voice={lex.voice} onPick={lex.setVoice} />
+        </div>
+
+        {connectedFirst && notion}
 
         {/* ── Your data ── */}
         <div className={styles.section}>
@@ -160,23 +188,7 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
           {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
         </div>
 
-        {/* ── Appearance ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Appearance</h3>
-          <p className={styles.sectionHint}>Two moods, Twilight and Parchment. The guide follows your choice.</p>
-          <ThemePicker current={theme.themeId} onPick={theme.setTheme} />
-        </div>
-
-        {/* ── Vocabulary ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Vocabulary</h3>
-          <p className={styles.sectionHint}>
-            Loom speaks the loom-house tongue by default. Prefer plain planner words? Switch the whole
-            app over — every feature works exactly the same, only the names change.
-          </p>
-          <VoicePicker voice={lex.voice} onPick={lex.setVoice} />
-        </div>
-
+        <AppLinks guide="/loom-guide.html" />
         <p className={styles.tribute}>For Bobbin, and for the Guild of Weavers. ✧</p>
       </div>
       <ConfirmModal

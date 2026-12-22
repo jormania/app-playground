@@ -1,3 +1,4 @@
+import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { Modal, SegmentedControl, SettingsToggle } from '../ds'
 import { getToken, setToken, clearToken, venuesDb, findingsDb, isLive, clientFor } from './store.js'
@@ -140,15 +141,7 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
           />
         </section>
 
-        <section>
-          <h3 className="settings__head">Help</h3>
-          <p className="settings__hint">
-            <a href="/marquee-guide.html" target="_blank" rel="noreferrer noopener">
-              Read the guide
-            </a>{' '}
-            — what a check does, how to read “what changed”, and what each failure means.
-          </p>
-        </section>
+        <AppLinks guide="/marquee-guide.html" />
       </div>
     </Modal>
   )

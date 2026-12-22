@@ -52,7 +52,8 @@ first app's tests prove the move was behaviour-preserving.
   Sol Odyssey's `buildRelayInit` is a pure `RequestInit` builder whose caller does
   the fetch. They share about ten lines with it and differ everywhere else (R-003).
 - [`useWakeLock.ts`](useWakeLock.ts) — keeps the screen awake through the Wake Lock
-  API, degrading silently where it is unsupported.
+  API, degrading silently where it is unsupported. It also marks the app busy (`busy.ts`);
+  `{ busy: false }` where the screen stays on for reasons other than something running (KeyPath).
 - [`theme.ts`](theme.ts) — the theme **mechanism** only: `systemPrefersDark`, the
   `matchMedia` probe; `useThemeSync(key, {load, save, apply})`, the persist and
   cross-tab-sync pair; and `useSystemThemeFollow(active, onChange)`, the listener for
@@ -110,6 +111,9 @@ first app's tests prove the move was behaviour-preserving.
   and a `BackupSource`. For localStorage, `createBackup({app, title, includes, check}).source()` is one: `includes`
   is an allowlist that keeps keys and tokens out of the file and safe on a restore. Touch Grass, Mat Days, InFlow,
   KeyPath and The Long Listen build their own source: theirs merge, or live in IndexedDB.
+  `choose` and `canRestore` let the Cabinet's backup of every app pick what to put back; no other app needs them.
+- [`AppLinks.tsx`](AppLinks.tsx) — the last row of every Settings: Guide · All my apps. `rule={false}` where the part
+  above already ends in a line.
 - [`BackupReminder.tsx`](BackupReminder.tsx) — one line on an app's front screen after a month without a backup, saved
   from there or put off a fortnight. KeyPath (a week), Mat Days (practices) and The Long Listen (four weeks) pass
   their own `due`. Yoru has none: nobody wants it at bedtime. [`KeepData.tsx`](KeepData.tsx), inside the backup
@@ -179,6 +183,11 @@ first app's tests prove the move was behaviour-preserving.
   own**: Lexi5's can clear its saved data, Daily Stoic's is in the app's look. KeyPath
   has both: its own per screen, this one around the shell. It catches errors thrown
   while drawing, not ones in event handlers or failed requests.
+- [`UpdateNotice.tsx`](UpdateNotice.tsx), [`freshness.ts`](freshness.ts), [`busy.ts`](busy.ts) — "A newer version is
+  ready", with Reload, in every app through `CrashScreen` (Lexi5 and Daily Stoic draw it themselves). Production only.
+  It compares the entry script of the page on the site with the running one, never reloads by itself, and stays quiet
+  while anything is `useBusy`. Its colours are `--panel-surface`, `--panel-ink` and `--panel-accent`, falling back to
+  the DS tokens: an app without those sets them on `body`. The Long Listen also reloads by itself while out of sight.
 - [`text.ts`](text.ts) — `foldText` (lowercase, diacritics stripped, for search) and
   `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
   `sections.js` re-export them); Journal of Delights' search and entry view use them.

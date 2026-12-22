@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { useMemo, useState } from 'react'
 import { Download, Plus, Trash2, FileSpreadsheet, Eye } from 'lucide-react'
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../../ds'
@@ -273,6 +274,8 @@ export function Settings() {
         <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>Erase every Mat Days record on this device. Save a backup first if you might want it back.</p>
         <Button variant="danger" onClick={() => setConfirm('reset')}>Erase all data on this device</Button>
       </section>
+
+      <AppLinks />
 
       <footer className={s.stack} style={{ textAlign: 'center', padding: 'var(--space-lg) 0' }}>
         <Wordmark size="sm" />

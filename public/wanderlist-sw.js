@@ -32,6 +32,8 @@ self.addEventListener('fetch', function (e) {
   }
   var req = e.request;
   if (req.method !== 'GET') return;
+  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
+  if (req.cache === 'no-store') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // let cross-origin (e.g. Vercel insights) pass through
 

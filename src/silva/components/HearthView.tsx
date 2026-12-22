@@ -1,3 +1,4 @@
+import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useState } from 'react'
 import { ClaudePanel } from '../../shared/ClaudePanel'
@@ -23,15 +24,29 @@ export interface HearthViewProps {
  *  DEFAULT_*_DATABASE_ID) — there's nothing else to configure per device. */
 export function HearthView({ config, onChange, indexing = null, themeChoice, onThemeChange }: HearthViewProps) {
   const [confirmingReset, setConfirmingReset] = useState(false)
+  // Notion comes first until it is connected, and then takes the place it has in every app.
+  // Decided as Settings opens, so the panel doesn't move under a finger.
+  const [connectedFirst] = useState(Boolean(config.notionToken))
+
+  const notion = (
+    <section className={styles.section}>
+      <h4 className={styles.sectionTitle}>Notion</h4>
+      <NotionPanel
+        untitled
+        without="You are walking the demo forest."
+        connected={Boolean(config.notionToken)}
+        saved={{ token: config.notionToken }}
+        links={[]}
+        test={({ token }) => new SilvaStore(token).testConnection()}
+        onSave={({ token }) => onChange({ notionToken: token })}
+        onDisconnect={() => onChange({ notionToken: '' })}
+      />
+    </section>
+  )
 
   return (
     <div className={styles.wrap}>
-      {/* A PWA installed from the home screen never passes index.html's app
-       *  card, so this is the only route back to the guide once installed —
-       *  same reasoning as Fit Check's Settings. */}
-      <a className={styles.guideLink} href="/silva-guide.html" target="_blank" rel="noopener noreferrer">
-        How Silva works — a short guide
-      </a>
+      {!connectedFirst && notion}
 
       <section className={styles.section}>
         <h4 className={styles.sectionTitle}>Appearance</h4>
@@ -47,20 +62,6 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
             { value: 'light', label: 'Daylight' },
             { value: 'dark', label: 'Night' },
           ]}
-        />
-      </section>
-
-      <section className={styles.section}>
-        <h4 className={styles.sectionTitle}>Notion</h4>
-        <NotionPanel
-          untitled
-          without="You are walking the demo forest."
-          connected={Boolean(config.notionToken)}
-          saved={{ token: config.notionToken }}
-          links={[]}
-          test={({ token }) => new SilvaStore(token).testConnection()}
-          onSave={({ token }) => onChange({ notionToken: token })}
-          onDisconnect={() => onChange({ notionToken: '' })}
         />
       </section>
 
@@ -124,6 +125,8 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
         )}
       </section>
 
+      {connectedFirst && notion}
+
       <section className={styles.section}>
         <h4 className={styles.sectionTitle}>Claude</h4>
         <p className={styles.sectionHint}>
@@ -156,6 +159,8 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
           </Button>
         </section>
       )}
+
+      <AppLinks guide="/silva-guide.html" rule={false} />
 
       <ConfirmModal
         isOpen={confirmingReset}

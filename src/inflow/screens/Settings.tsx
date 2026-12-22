@@ -3,6 +3,7 @@
  * Notion), the demo, the tax profile, targets, the clients/sources/venues
  * lists, backup, appearance. Every section folds away behind a twisty.
  */
+import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel, type NotionCheck, type NotionValues } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
 import { Check, Lock, Minus } from 'lucide-react'
@@ -174,57 +175,6 @@ export function Settings() {
 
   return (
     <div className={styles.settingsList}>
-      <Section id="data" title="Your data" sub={workspace === 'demo' ? 'Demo' : settings.mode === 'notion' && settings.notionToken ? 'Notion' : 'This device'}>
-        <div className={styles.settingsGroup}>
-          <SegmentedControl label="Showing" value={workspace} onChange={(v) => (v === 'demo' ? void loadDemo() : setWorkspace('mine'))}
-            options={[{ value: 'mine', label: 'My data' }, { value: 'demo', label: 'Demo practice' }]} />
-          {workspace === 'demo' ? (
-            <>
-              <div className={styles.factChips} aria-label="In the demo">
-                {['2 years', '35 clients', '7 rooms · fixed & share', '4 currencies', 'Costs & tax', 'Retreats & courses'].map((c) => <span key={c}>{c}</span>)}
-              </div>
-              <p className={styles.hint} style={{ margin: 0 }}><Lock size={12} aria-hidden /> Kept apart from your data, on this device only. Nothing of it comes with you.</p>
-              <div className={styles.buttonPair}>
-                <Button variant="secondary" onClick={() => setConfirm('reset')}>Reset demo</Button>
-                <Button variant="danger" onClick={() => setConfirm('clear')}>Clear demo data</Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <SegmentedControl label="Data mode" value={settings.mode} onChange={(v) => (v === 'device' ? switchToDevice() : updateSettings({ mode: 'notion' }))}
-                options={[{ value: 'device', label: 'This device' }, { value: 'notion', label: 'Notion' }]} />
-              {settings.mode === 'device' ? (
-                <div className={styles.factChips} aria-label="On this device">
-                  <span>Works offline</span><span>This browser only</span><span>Back up below</span>
-                </div>
-              ) : (
-                <>
-                  <NotionPanel
-                    connected={Boolean(settings.notionToken && settings.incomeDbId)}
-                    without={STARTER_STEPS.join('. ') + '.'}
-                    saved={{ token: settings.notionToken, income: settings.incomeDbId }}
-                    links={[{ key: 'income', label: 'Income database', hint: 'Clients, Sources and Venues are found through its relations, Costs beside it on the same page.' }]}
-                    test={testNotion}
-                    onSave={({ token, income }) => {
-                      updateSettings({ notionToken: token, incomeDbId: parseNotionId(income), mode: 'notion' })
-                      toast({ message: 'Notion connected', tone: 'success' })
-                    }}
-                    onDisconnect={() => updateSettings({ notionToken: '', mode: 'device' })}
-                    actions={<Button variant="secondary" onClick={() => void reload()}>Reload from Notion</Button>}
-                  />
-                  {settings.notionToken && settings.incomeDbId && deviceHasOwnData && (
-                    <div className={`${styles.banner} ${styles.bannerInfo}`}>
-                      <span>This device has payments you entered before connecting.</span>
-                      <Button size="sm" className={styles.hit} variant="secondary" disabled={!!copying} onClick={() => setConfirm('copy')}>{copying ?? 'Copy them to Notion'}</Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </Section>
-
       <Section id="appearance" title="Appearance & guide">
         <div className={styles.settingsGroup}>
           <div>
@@ -237,7 +187,6 @@ export function Settings() {
           <SettingsToggle label="Welcome guide on opening" hint={h('The short tour of InFlow.')} checked={settings.showTour} onChange={(e) => updateSettings({ showTour: e.target.checked })} />
           <div className={styles.buttonRow}>
             <Button variant="secondary" onClick={() => window.dispatchEvent(new Event('inflow:tour'))}>Show the guide now</Button>
-            <a href="#/manual" className={styles.linkButton}>Read the manual</a>
           </div>
         </div>
       </Section>
@@ -398,6 +347,57 @@ export function Settings() {
         </div>
       </Section>
 
+      <Section id="data" title="Your data" sub={workspace === 'demo' ? 'Demo' : settings.mode === 'notion' && settings.notionToken ? 'Notion' : 'This device'}>
+        <div className={styles.settingsGroup}>
+          <SegmentedControl label="Showing" value={workspace} onChange={(v) => (v === 'demo' ? void loadDemo() : setWorkspace('mine'))}
+            options={[{ value: 'mine', label: 'My data' }, { value: 'demo', label: 'Demo practice' }]} />
+          {workspace === 'demo' ? (
+            <>
+              <div className={styles.factChips} aria-label="In the demo">
+                {['2 years', '35 clients', '7 rooms · fixed & share', '4 currencies', 'Costs & tax', 'Retreats & courses'].map((c) => <span key={c}>{c}</span>)}
+              </div>
+              <p className={styles.hint} style={{ margin: 0 }}><Lock size={12} aria-hidden /> Kept apart from your data, on this device only. Nothing of it comes with you.</p>
+              <div className={styles.buttonPair}>
+                <Button variant="secondary" onClick={() => setConfirm('reset')}>Reset demo</Button>
+                <Button variant="danger" onClick={() => setConfirm('clear')}>Clear demo data</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <SegmentedControl label="Data mode" value={settings.mode} onChange={(v) => (v === 'device' ? switchToDevice() : updateSettings({ mode: 'notion' }))}
+                options={[{ value: 'device', label: 'This device' }, { value: 'notion', label: 'Notion' }]} />
+              {settings.mode === 'device' ? (
+                <div className={styles.factChips} aria-label="On this device">
+                  <span>Works offline</span><span>This browser only</span><span>Back up below</span>
+                </div>
+              ) : (
+                <>
+                  <NotionPanel
+                    connected={Boolean(settings.notionToken && settings.incomeDbId)}
+                    without={STARTER_STEPS.join('. ') + '.'}
+                    saved={{ token: settings.notionToken, income: settings.incomeDbId }}
+                    links={[{ key: 'income', label: 'Income database', hint: 'Clients, Sources and Venues are found through its relations, Costs beside it on the same page.' }]}
+                    test={testNotion}
+                    onSave={({ token, income }) => {
+                      updateSettings({ notionToken: token, incomeDbId: parseNotionId(income), mode: 'notion' })
+                      toast({ message: 'Notion connected', tone: 'success' })
+                    }}
+                    onDisconnect={() => updateSettings({ notionToken: '', mode: 'device' })}
+                    actions={<Button variant="secondary" onClick={() => void reload()}>Reload from Notion</Button>}
+                  />
+                  {settings.notionToken && settings.incomeDbId && deviceHasOwnData && (
+                    <div className={`${styles.banner} ${styles.bannerInfo}`}>
+                      <span>This device has payments you entered before connecting.</span>
+                      <Button size="sm" className={styles.hit} variant="secondary" disabled={!!copying} onClick={() => setConfirm('copy')}>{copying ?? 'Copy them to Notion'}</Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </Section>
+
       {workspace === 'mine' && (
         <Section id="backup" title="Backup & export" sub={lastBackup ? `last backup ${shortDate(lastBackup, Number(today.slice(0, 4)))}` : settings.mode === 'device' || !settings.notionToken ? 'no backup yet' : undefined}>
           <BackupPanel
@@ -413,6 +413,8 @@ export function Settings() {
           </div>
         </Section>
       )}
+
+      <AppLinks guide="#/manual" />
 
       {on('tax') && (
         <p className={styles.hint} style={{ textAlign: 'center' }}>

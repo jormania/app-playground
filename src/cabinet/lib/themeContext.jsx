@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import { useThemeSync } from '../../shared/theme.ts'
+import { systemPrefersDark, useThemeSync } from '../../shared/theme.ts'
 import { applyTheme, loadThemePref, saveThemePref, toggleTheme, THEME_KEY } from './theme'
 
 const ThemeContext = createContext(null)
@@ -14,7 +14,7 @@ export function ThemeProvider({ children }) {
   })
 
   const value = useMemo(
-    () => ({ theme, toggle: () => setTheme(toggleTheme) }),
+    () => ({ theme, toggle: () => setTheme(toggleTheme), setTo: (mode) => setTheme(mode === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : mode) }),
     [theme, setTheme],
   )
 
