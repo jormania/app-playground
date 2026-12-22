@@ -3,6 +3,9 @@ import { Modal, Field, Button, SegmentedControl } from '../../ds'
 import { DIFFICULTIES, DIFFICULTY_LABELS } from '../lib/difficulty'
 import { useTheme } from '../lib/themeContext'
 import { testKey } from '../lib/generate'
+import { usageMonths } from '../lib/usage'
+import { BackupSection } from './BackupSection'
+import { Spend } from './Spend'
 import styles from './SettingsModal.module.css'
 
 const THEMES = [
@@ -46,8 +49,8 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty, apiKey,
         <h3 className={styles.heading}>Fresh scenarios</h3>
         <p className={styles.body}>
           With your own Anthropic API key, each day&rsquo;s scenario is newly written by Claude
-          (Sonnet) when you open the app — a few seconds, about a cent, and only on days you
-          play. Without one, the scenarios built into the app are used.
+          (Haiku) when you open the app — a few seconds, a fraction of a cent, and only on days
+          you play. Without one, the scenarios built into the app are used.
         </p>
         <Field
           label="Anthropic API key"
@@ -74,6 +77,13 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty, apiKey,
           </p>
         )}
       </section>
+      {(apiKey || usageMonths().length > 0) && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>What it has cost</h3>
+          <Spend />
+        </section>
+      )}
+      <BackupSection />
     </Modal>
   )
 }

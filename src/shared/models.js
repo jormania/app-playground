@@ -29,7 +29,7 @@ const NO_THINKING = {
 
 /**
  * List prices, USD per million tokens, for an app that shows what it has spent
- * (The Long Listen, Settings → About). From platform.claude.com/docs/en/about-claude/pricing,
+ * (The Long Listen and Law of the Day, both in Settings). From platform.claude.com/docs/en/about-claude/pricing,
  * 2026-10-09; update with the ids. Cache reads are 0.05x input on Sonnet 5.5 and
  * 0.1x on Haiku 5.5, 5-minute cache writes 1.25x on both. Haiku 5.5's rates
  * rise fivefold for a prompt over 100,000 tokens, which no app here sends.

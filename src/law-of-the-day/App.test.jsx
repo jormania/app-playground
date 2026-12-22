@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import laws from './data/laws.json'
 import { getTodayKey } from './lib/rotation'
+import { lawBackup } from './lib/backup'
 import { neighbours } from './lib/record'
 import { ThemeProvider } from './lib/themeContext'
 import App from './App'
@@ -59,6 +60,42 @@ describe('Law of the Day', () => {
     expect(localStorage.getItem('lawofday:difficulty')).toBe('"complex"')
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('radio', { name: 'Complex' }).getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('what it asks Claude for', () => {
+  it('stops after two tries in a day that go wrong, and shows the built-in scenario', async () => {
+    set('anthropicKey', 'sk-ant-test')
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 529 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      for (let i = 0; i < 4; i++) {
+        open()
+        expect(await screen.findByText(LAW.scenarioText)).toBeTruthy()
+        cleanup()
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Settings → Backup', () => {
+  it('carries the season and the record, never the key, and refuses a season that isn’t the 48', () => {
+    set('anthropicKey', 'sk-ant-secret')
+    set('history', { 3: { correctCount: 1, incorrectCount: 0, lastAnsweredCorrect: true } })
+    const text = JSON.stringify(lawBackup.build())
+    expect(text).not.toContain('sk-ant')
+    const good = lawBackup.parse(text)
+    expect(good.ok).toBe(true)
+    localStorage.removeItem('lawofday:history')
+    expect(lawBackup.restore(good.file)).toBe(true)
+    expect(JSON.parse(localStorage.getItem('lawofday:history'))[3].correctCount).toBe(1)
+    expect(localStorage.getItem('lawofday:anthropicKey')).toBe('"sk-ant-secret"')
+
+    set('season', { order: [1, 2, 3], position: 0 })
+    expect(lawBackup.parse(JSON.stringify(lawBackup.build())).ok).toBe(false)
   })
 })
 

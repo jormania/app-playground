@@ -98,6 +98,26 @@ export function loadFreshContent(dateKey, lawId) {
   return entry && entry.dateKey === dateKey && entry.lawId === lawId ? entry : null
 }
 
+// How often today's scenario has been asked for. A request cut off (the app closed
+// while it was being written, no answer in time) may still be paid for, so a day that
+// goes wrong stops asking after two and keeps the built-in scenario.
+const FRESH_TRIES = 2
+
+export function mayAskFresh(dateKey) {
+  const tries = read('freshTries', null)
+  return tries?.dateKey !== dateKey || tries.count < FRESH_TRIES
+}
+
+export function countFreshTry(dateKey) {
+  const tries = read('freshTries', null)
+  write('freshTries', { dateKey, count: (tries?.dateKey === dateKey ? tries.count : 0) + 1 })
+}
+
+/** A new key deserves its own tries. */
+export function clearFreshTries() {
+  write('freshTries', null)
+}
+
 export function saveFreshContent(dateKey, lawId, content) {
   write('fresh', { dateKey, lawId, scenarioText: content.scenarioText, explanationText: content.explanationText })
 }

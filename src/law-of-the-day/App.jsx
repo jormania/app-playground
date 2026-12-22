@@ -5,7 +5,7 @@ import { buildOptions, gradeAnswer } from './lib/quiz'
 import { generateFresh } from './lib/generate'
 import {
   loadHistory, loadBestStreak, loadDifficulty, saveDifficulty, loadSeasonsCompleted,
-  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent, loadSeason,
+  loadAnthropicKey, saveAnthropicKey, loadFreshContent, saveFreshContent, mayAskFresh, countFreshTry, clearFreshTries, loadSeason,
 } from './lib/storage'
 import { computeStats } from './lib/stats'
 import { normalizeDifficulty, nextDifficulty } from './lib/difficulty'
@@ -44,7 +44,8 @@ export default function App() {
   const [fresh, setFresh] = useState(() => (lawId ? loadFreshContent(todayKey, lawId) : null))
   const [writing, setWriting] = useState(false)
   useEffect(() => {
-    if (status.phase !== 'quiz' || reveal || !lawId || !apiKey || fresh) return
+    if (status.phase !== 'quiz' || reveal || !lawId || !apiKey || fresh || !mayAskFresh(todayKey)) return
+    countFreshTry(todayKey)
     let cancelled = false
     const controller = new AbortController()
     // A request that hangs shouldn't hold the quiz hostage: after 45 s, the bundled text.
@@ -167,7 +168,7 @@ export default function App() {
         apiKey={apiKey}
         difficulty={difficulty}
         onDifficulty={changeDifficulty}
-        onSaveKey={(key) => { saveAnthropicKey(key); setApiKey(key) }}
+        onSaveKey={(key) => { clearFreshTries(); saveAnthropicKey(key); setApiKey(key) }}
       />
     </div>
   )

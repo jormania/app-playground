@@ -8,10 +8,14 @@
 // and the result is kept for that day (storage.js), so it costs one request at
 // most per day used. Without a key, or if anything fails, the bundled text in
 // laws.json is shown — it always was the fallback.
-import { requestAnthropic, extractAnthropicText, MODEL_SONNET, noThinking } from '../../shared/anthropic'
+import { requestAnthropic, extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
+import { recordUsage } from './usage'
 import { titleLeakWords, scenarioLeaksTitle } from './leakCheck'
 
-const MODEL = MODEL_SONNET
+// Haiku since 2026-12-22, at a twentieth of Sonnet's price: two short paragraphs, with
+// examples to follow, checked in code and sent back once if they fail. If the scenarios
+// ever read flat or fit the wrong law, MODEL_SONNET here is the whole way back.
+const MODEL = MODEL_HAIKU
 const MAX_ATTEMPTS = 2
 const MIN_FIELD_CHARS = 30
 
@@ -32,11 +36,11 @@ const SCHEMA = {
 export function generationRequest(system, messages) {
   return {
     model: MODEL,
-    max_tokens: 2000,
+    // Room for the thinking as well as the two paragraphs; only what's used is paid for.
+    max_tokens: 4000,
     thinking: { type: 'adaptive' },
     system,
-    // Explicit, because Sonnet 5.5 recalibrated its effort levels; medium leaves
-    // the thinking well inside max_tokens for two short paragraphs.
+    // Medium: some thought about whether the situation fits this law and no other.
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
     messages,
   }
@@ -115,6 +119,8 @@ export async function generateFresh(apiKey, law, laws, { fetchImpl, signal } = {
       const res = await requestAnthropic(apiKey.trim(), generationRequest(system, messages), { fetchImpl, signal })
       if (!res.ok) return null
       const payload = await res.json()
+      // Before any check: a refused or rejected draft is paid for too.
+      recordUsage(MODEL, payload?.usage, new Date(), 'scenario')
       if (payload?.stop_reason === 'refusal' || payload?.stop_reason === 'max_tokens') return null
       const text = extractAnthropicText(payload)
       let candidate = null
@@ -135,7 +141,11 @@ export async function testKey(apiKey, { fetchImpl } = {}) {
   if (!apiKey?.trim()) return 'Add a key first.'
   try {
     const res = await requestAnthropic(apiKey.trim(), pingRequest(), { fetchImpl })
-    if (res.ok) return 'ok'
+    if (res.ok) {
+      const payload = await res.json().catch(() => null)
+      recordUsage(MODEL, payload?.usage, new Date(), 'ping')
+      return 'ok'
+    }
     if (res.status === 401 || res.status === 403) return 'Anthropic didn’t accept that key.'
     if (res.status === 400) return 'The key works, but the request was refused — the account may have no credit left.'
     if (res.status === 429 || res.status === 529) return 'Anthropic is busy just now. Try again in a minute.'

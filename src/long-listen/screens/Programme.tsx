@@ -197,15 +197,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       .catch(() => {})
   }, [b.programme.id, b.comparisons.length, spotify, repo, bump, curatorReady, journey, online, p.weekKey, week.key, setAside])
 
-  // This week's programme gathers its further reading once, by itself.
+  // Further reading is a web search, the dearest thing the app used to do unasked: only its button starts it.
   const [searching, setSearching] = useState(false)
-  useEffect(() => {
-    // Only the week's own programme searches by itself; "more of this theme" has a button (each search costs a little).
-    if (!isCurrent || p.extends || b.resourcesSearched || searching) return
-    setSearching(true)
-    journey.resources(p.id).then(() => bump()).catch(() => {}).finally(() => setSearching(false))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCurrent, b.resourcesSearched, p.id])
 
   const own = isOwnEvening(p, b.members)
   const first = b.firstExploration
@@ -1227,7 +1220,7 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
         <>
           <p className={s.quiet}>{b.resourcesSearched ? 'Nothing trustworthy turned up this time.' : `Programme notes, essays and talks to go with this ${b.programme.sitting ? 'evening' : 'week'}.`}</p>
           <div className={s.actions}>
-            <button className={`${s.outlineButton} ${s.smallButton}`} onClick={onSearch} disabled={!curatorReady}>{b.resourcesSearched ? 'Look again' : 'Find some'}</button>
+            <button className={`${s.outlineButton} ${s.smallButton}`} onClick={onSearch} disabled={!curatorReady}>{b.resourcesSearched ? 'Look again' : 'Ask the curator for some'}</button>
           </div>
           {!curatorReady && <NeedsKey />}
         </>

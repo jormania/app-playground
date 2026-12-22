@@ -36,7 +36,7 @@ interface Props {
   hear?: { playing: boolean; onToggle: () => void } | null
   /** The song to try after this one, when there is one. */
   next?: { title: string; onOpen: () => void } | null
-  /** What the coach is told, once it's ready; the note shows only with a key, online, and the report on. */
+  /** What the coach is told, once it's ready; its fold shows only with a key and the report on, and asks when opened. */
   coach?: FactsInput | null
   /** Two players at one keyboard: each one's stars, for their own hand. */
   together?: { name: string; avatar: string; hand: 'right' | 'left'; stars: number }[] | null

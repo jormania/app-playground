@@ -142,8 +142,8 @@ week), *Left open* (earlier weeks), *How it landed*, and
 its own programme snapshot with `extends` = the week's programme, the same
 exploration (`extraProgrammeIds`), told everything the thread has covered this
 week included, so nothing comes back; it counts towards the thread, appears in
-the Journal and Threads, and gets its further reading by button, not
-automatically (each search costs a little).
+the Journal and Threads. Further reading is by button on every programme, the
+week's own included since 2026-12-22 (each search costs a little).
 
 **A fresh start** (Settings → The app): saves an archive (a normal backup
 file) to the downloads, moves every page the app wrote in Notion to Notion's
@@ -196,7 +196,7 @@ web search capped at three) — are on `MODEL_HAIKU` (`modelFor(op)` in
 batches: `Journey.scheduleTasteReading` waits three quiet minutes after the
 last save, and anything left when the page closed is read once on the next open
 (also at a week's start, or at once from the Notebook). Every response's
-`usage` is tallied per month and model on the device (`app/usage.ts`,
+`usage` is tallied per month and model on the device (`app/usage.ts`, counting shared in `src/shared/apiUsage.ts`,
 localStorage, list prices in `src/shared/models.js`) and shown in Settings →
 About as an estimate; the Console has the bill.
 
@@ -2299,3 +2299,4 @@ mirror (above), built, audited, and fixed after the audit.
 - **A stand-in asked for again (21 December 2026).** When the curator's recording and every stand-in are all missing from Spotify, the stand-in's line says "Spotify doesn't carry this one either" with **Ask the curator again**: a fresh list, every one tried ruled out, the count begun again (`journey.compare(..., { fresh: true })`). The compare prompt (`compare@2026-12-21.1`) now puts being on Spotify ahead of contrast for a stand-in, names the kinds of release usually there and not, and spreads its five across labels and decades. The curator still sees nothing from Spotify.
 - **Nowhere to play it (21 December 2026).** A work whose every recording Spotify lacks (the curator's and its stand-in's, `nowhereToPlay` in `domain/standIns.ts`) is never brought back as still waiting: not on This week's line, not in the Library's *Still to hear*, not as a sitting's starting point, not in the curator's context (left out silently: nothing from Spotify is said). A work not yet looked up still counts as playable. The programme prompt (`programme@2026-12-21.1`) now asks for works, not only recordings, that are streaming: a week of rarely recorded music keeps to its recorded works. Prompted by Vieru's Country, where most works had no recording on Spotify.
 - **No Spotify link in Just the music (21 December 2026).** Listen along's "or open in Spotify" is gone in *Just the music*: Spotify is opened from the full view. It still shows in the full view when there is no cover to tap.
+- **Further reading only when asked for (22 December 2026, after the owner's question about needless calls).** The week's own programme used to run its web search by itself on first opening: up to three searches at a cent each plus the reading, whether or not the links were ever looked at. It now waits for *Ask the curator for some*, as every other programme already did. What still runs by itself: the listening companion's notes for confirmed recordings, a stand-in for a recording Spotify lacks, and the reading of feedback into taste, all on Haiku except the stand-in.

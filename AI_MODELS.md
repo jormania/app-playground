@@ -5,8 +5,8 @@ Every app that calls Claude takes its model from one file,
 
 | Constant | Today | Used by |
 |---|---|---|
-| `MODEL_HAIKU` | `claude-haiku-5-5` | The Long Listen's taste, continuity, explain and resources jobs (`modelFor` in `curator.js`), Touch Grass, WhereItWent, Fit Check, Sol Odyssey, Silva, KeyPath (coach, weekly note, key test), Lexi5 (default) |
-| `MODEL_SONNET` | `claude-sonnet-5-5` | Daily Stoic mentor, Law of the Day (`src/law-of-the-day/lib/generate.js`, your key), The Long Listen's curator (`src/long-listen/curator/`), KeyPath Studio, Lexi5 (option) |
+| `MODEL_HAIKU` | `claude-haiku-5-5` | The Long Listen's taste, continuity, explain and resources jobs (`modelFor` in `curator.js`), Touch Grass, WhereItWent, Fit Check, Sol Odyssey, Silva, KeyPath (coach, weekly note, key test), Lexi5 (default), Law of the Day (`src/law-of-the-day/lib/generate.js`, since 2026-12-22) |
+| `MODEL_SONNET` | `claude-sonnet-5-5` | Daily Stoic mentor, The Long Listen's curator (`src/long-listen/curator/`), KeyPath Studio, Lexi5 (option) |
 
 No app uses Opus. The daily-refactor workflow picks its own models
 (`scripts/pick-model.mjs`, see DAILY_REFACTOR.md) — that is Claude Code, not the
@@ -15,7 +15,26 @@ API, and is outside all of this.
 `src/shared/models.test.js` fails the suite if a model id is written anywhere
 else in `src/` or `api/` (tests excepted). The static pages in `public/` are
 hand-authored and not covered — the three `touch-grass*.html` pages carry their
-own id and are no longer in use.
+own id (Haiku since 2026-12-22; Sonnet before).
+
+## When an app may ask
+
+Reviewed across every app on 2026-12-22. **A call waits for a tap, unless its answer is what
+the screen is for.** KeyPath's coach note and The Long Listen's further reading used to break
+that, and now wait. What still asks by itself, all on Haiku and well under a cent a time:
+
+- Law of the Day: the day's scenario, once a day, two tries at most when it fails.
+- Touch Grass (React): the home screen's invitation, once per opening or change of hour or weather;
+  a find on coming back from a walk.
+- Fit Check: tags for a photo just added. Silva: the text of a page photo (opt-in), and one yes/no
+  question before it offers a tension.
+- The Long Listen: the companion's notes for a programme's confirmed recordings, taste read from
+  feedback in batches, a thread's week when it ends. One is on Sonnet: a stand-in for a recording
+  Spotify lacks.
+
+Sonnet is kept where judgement or invention is the product: the curator's directions and
+programmes, concert reading, the Studio's musical answer, the Stoic mentor. Every one of those
+is asked for by a tap.
 
 ## Why there is no "always latest"
 

@@ -13,7 +13,7 @@ import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { PREFIX, checkBackup, type Repo } from '../store/repo'
 import { go } from '../app/router'
-import { COUNTED_BY_JOB_FROM, modelLabel, monthKey, monthName, previousMonth, usageSummary } from '../app/usage'
+import { COUNTED_BY_JOB_FROM, dollarsLabel, modelLabel, monthKey, monthName, previousMonth, requestsLabel, usageSummary } from '../app/usage'
 import { RELEASE } from '../app/release'
 import s from '../styles/editorial.module.css'
 import { Twisty } from '../components/Twisty'
@@ -199,9 +199,6 @@ function SpendLine() {
   )
 }
 
-const dollars = (d: number | null) => (d === null ? 'not priced here' : d < 0.01 ? 'under a cent' : `about $${d.toFixed(2)}`)
-const count = (n: number) => `${n} ${n === 1 ? 'request' : 'requests'}`
-
 /** One month's spend: the total, each model, and what it was for. */
 function MonthSpend({ month, current = false, version }: { month: string; current?: boolean; version: number }) {
   const [m, setM] = useState(() => usageSummary(month))
@@ -210,12 +207,12 @@ function MonthSpend({ month, current = false, version }: { month: string; curren
   const forWhat = (
     <>
       {m.byCategory.map((c) => (
-        <p key={c.label} className={s.settingText}>{c.label}: {dollars(c.dollars)}, {count(c.requests)}</p>
+        <p key={c.label} className={s.settingText}>{c.label}: {dollarsLabel(c.dollars)}, {requestsLabel(c.requests)}</p>
       ))}
       {m.unsorted && (
         <p className={s.settingText}>
           {m.byCategory.length > 0
-            ? `Before ${COUNTED_BY_JOB_FROM}, not sorted: ${dollars(m.unsorted.dollars)}, ${count(m.unsorted.requests)}.`
+            ? `Before ${COUNTED_BY_JOB_FROM}, not sorted: ${dollarsLabel(m.unsorted.dollars)}, ${requestsLabel(m.unsorted.requests)}.`
             : current
               ? `Not sorted yet: requests are filed by what they were for from ${COUNTED_BY_JOB_FROM}, and none has been made since.`
               : `Not sorted: requests are filed by what they were for only from ${COUNTED_BY_JOB_FROM}.`}
@@ -226,11 +223,11 @@ function MonthSpend({ month, current = false, version }: { month: string; curren
   return (
     <>
       <p className={s.settingText}>
-        {current ? 'Claude this month' : `Claude in ${monthName(month)}`}, on this device: {dollars(m.dollars)}{current ? ' — an estimate at list prices; the Anthropic Console has the bill.' : '.'}
+        {current ? 'Claude this month' : `Claude in ${monthName(month)}`}, on this device: {dollarsLabel(m.dollars)}{current ? ' — an estimate at list prices; the Anthropic Console has the bill.' : '.'}
       </p>
       {m.byModel.map((b) => (
         <p key={b.model} className={s.settingText}>
-          {modelLabel(b.model)}: {dollars(b.dollars)}, {count(b.requests)}
+          {modelLabel(b.model)}: {dollarsLabel(b.dollars)}, {requestsLabel(b.requests)}
         </p>
       ))}
       {current ? <Steps summary="What it was for">{forWhat}</Steps> : forWhat}

@@ -778,9 +778,13 @@ itself is unchanged; the note is added (`songs/coach.ts`, `CoachNote.tsx`).
   most, in her language (`tu` in Romanian). A note naming a bar the song
   doesn't have, or running long, cut off or refused, is dropped
   (`checkNote`): nothing shows rather than something wrong.
-- **Never in the way**: the report shows at once; "Your coach is writing a
-  note…" waits beside it for up to 15 seconds. No key, offline, the report
-  set to Off, or any failure: no note, and no message about it.
+- **Only when she opens it** (since 2026-12-22): the note is a fold under the
+  report, *Your coach · Open for a note on how it went*, closed on every report.
+  Opening it asks Claude, once per attempt; closing and opening again shows the
+  same note. Until then it was asked for after every song, read or not. It waits
+  up to 15 seconds; with no answer it says so and offers *Ask again*. No key,
+  or the report set to Off: no fold. The weekly note and the Studio's answers
+  were always on a button, so nothing in KeyPath asks Claude by itself.
 - **The model**: Claude Haiku 5.5 (thinking off) through `src/shared/anthropic.ts`,
   as the repo's other apps call Claude: BYO key, straight from the browser. A
   small fraction of a cent a note (Haiku 4.5, used until 2026-10-09, cost ten

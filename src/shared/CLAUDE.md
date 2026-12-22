@@ -83,6 +83,15 @@ first app's tests prove the move was behaviour-preserving.
   and on a file that calls Claude but is missing from the live API check
   (`npm run test:live`, needs `ANTHROPIC_API_KEY`). Upgrading a model:
   [`AI_MODELS.md`](../../AI_MODELS.md).
+- [`apiUsage.ts`](apiUsage.ts) — `createUsageLedger({key, categories, other})`: what an app's
+  Claude calls have cost on this device, by month, model and job, at the list prices in
+  `models.js`. Promoted from The Long Listen, whose `app/usage.ts` keeps its key and categories.
+  Record every response that came back, kept or not: it was paid for.
+- [`backup.ts`](backup.ts) and [`useBackup.ts`](useBackup.ts) — a backup file for an app whose data is only in
+  localStorage: `createBackup({app, title, includes, check})`, where `includes` is an allowlist that keeps keys and
+  tokens out of the file and safe on a restore, and the hook behind the buttons. Law of the Day, Lexi5, Yoru and
+  Daily Stoic. **Touch Grass, Mat Days, InFlow, KeyPath and The Long Listen keep their own**: theirs merge, or live in
+  IndexedDB. Tempo's is a link.
 - [`axisLockSlider.js`](axisLockSlider.js) — a touch-safe drag handler for range
   sliders inside a vertically scrolling list, where `touch-action: pan-y` on a native
   `<input type="range">` isn't reliably honoured.

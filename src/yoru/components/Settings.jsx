@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { createNightSoundscape } from '../lib/soundscape'
+import { useBackup } from '../../shared/useBackup'
+import { yoruBackup } from '../lib/backup'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
 import Mixer from './Mixer'
 import styles from './Settings.module.css'
@@ -85,6 +87,7 @@ const MAX_MIX_NAME_LEN = 18
 // deeper, in the Mixer. Settings owns the single live sound preview, so both the
 // scene here and every mixer control are auditioned by ear before a session.
 export default function Settings({ settings, onChange, onClose }) {
+  const backup = useBackup(yoruBackup)
   const [mixerOpen, setMixerOpen] = useState(false)
   const [addingMix, setAddingMix] = useState(false)
   const [mixName, setMixName] = useState('')
@@ -367,6 +370,28 @@ export default function Settings({ settings, onChange, onClose }) {
             />
           </div>
         )}
+
+        <div className={styles.row}>
+          <span className={styles.label}>backup</span>
+          {backup.pendingFrom ? (
+            <>
+              <p className={styles.backupNote} role="status">replace your blends and settings with the backup from {backup.pendingFrom}?</p>
+              <div className={styles.backupRow}>
+                <button type="button" className={styles.mixerBtn} onClick={backup.confirm}>replace</button>
+                <button type="button" className={styles.mixerBtn} onClick={backup.cancel}>cancel</button>
+              </div>
+            </>
+          ) : (
+            <div className={styles.backupRow}>
+              <button type="button" className={styles.mixerBtn} onClick={backup.save}>save</button>
+              <button type="button" className={styles.mixerBtn} onClick={backup.choose}>restore</button>
+            </div>
+          )}
+          <input {...backup.input} />
+          <p className={styles.backupNote} role="status">
+            {backup.note ?? 'your blends live only on this device. a backup is one small file.'}
+          </p>
+        </div>
       </div>
 
       <button type="button" className={styles.done} onClick={onClose}>

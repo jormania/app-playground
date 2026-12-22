@@ -222,7 +222,7 @@ describe('Play screen', () => {
     expect(log.find((e) => e.type === 'song_finished')).toMatchObject({ songId: 'Three notes', stars: 3, hit: 3, total: 3, wrong: 0 })
   })
 
-  it('adds the coach’s note under the report when the phone has a key, and not when the player turned it off', async () => {
+  it('asks for the coach’s note only when its fold is opened, once, and offers none when the player turned it off', async () => {
     localStorage.setItem('keypath:anthropicKey', JSON.stringify('sk-ant-test'))
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Steady and even. Next, try it at full speed with the song keeping time.' }], stop_reason: 'end_turn' }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -231,13 +231,40 @@ describe('Play screen', () => {
       fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
       tap(target()!)
       await playThrough([60, 62, 64])
+      // Folded: nothing is asked for until she wants it.
+      const label = await screen.findByText(/Your coach/)
+      expect(fetchMock).not.toHaveBeenCalled()
+      const fold = label.closest('details')!
+      const toggle = (open: boolean) => act(() => {
+        fold.open = open
+        fold.dispatchEvent(new Event('toggle'))
+      })
+      toggle(true)
       expect(await screen.findByText('Steady and even. Next, try it at full speed with the song keeping time.')).toBeTruthy()
-      expect(screen.getByText(/Your coach/)).toBeTruthy()
+      toggle(false)
+      toggle(true)
       // Asked once, with the facts of this attempt and none of her name.
       expect(fetchMock).toHaveBeenCalledTimes(1)
       const body = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string
       expect(body).toContain('Three notes')
       expect(body).not.toContain('Nora')
+
+      // No answer: she asked, so it says so, and only the button asks again.
+      cleanup()
+      fetchMock.mockClear()
+      fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 529 }))
+      await setUp({ onWrong: 'wait' }, '#/play/Three%20notes')
+      fireEvent.click(await screen.findByRole('button', { name: /Start/ }))
+      tap(target()!)
+      await playThrough([60, 62, 64])
+      const again = (await screen.findByText(/Your coach/)).closest('details')!
+      act(() => {
+        again.open = true
+        again.dispatchEvent(new Event('toggle'))
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Ask again' }))
+      expect(await screen.findByText(/Steady and even/)).toBeTruthy()
+      expect(fetchMock).toHaveBeenCalledTimes(2)
 
       cleanup()
       fetchMock.mockClear()

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import laws from '../data/laws.json'
 import { generateFresh, generationRequest, testKey, validateGenerated, buildPrompt } from './generate'
-import { MODEL_SONNET } from '../../shared/models.js'
+import { MODEL_HAIKU } from '../../shared/models.js'
 
 // Law 1, "Never Outshine the Master": its distinctive words are outshine + master.
 const law = laws.find((l) => l.id === 1)
@@ -15,9 +15,9 @@ function reply(content, stop = 'end_turn') {
 }
 
 describe('generationRequest', () => {
-  it('asks Sonnet for the two fields as structured JSON, with adaptive thinking', () => {
+  it('asks Haiku for the two fields as structured JSON, with adaptive thinking', () => {
     const body = generationRequest('sys', [{ role: 'user', content: 'x' }])
-    expect(body.model).toBe(MODEL_SONNET)
+    expect(body.model).toBe(MODEL_HAIKU)
     expect(body.thinking).toEqual({ type: 'adaptive' })
     expect(body.output_config.format.type).toBe('json_schema')
     expect(body.output_config.format.schema.required).toEqual(['scenarioText', 'explanationText'])

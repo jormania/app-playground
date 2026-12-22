@@ -279,6 +279,12 @@ input:focus { border-color:rgba(120,100,80,0.4); }
       <p class="muted" id="col-total"></p>
     </div>
     <div class="col-list" id="col-list"></div>
+    <div class="link-row">
+      <button class="btn-link" id="backup-save">Save a backup</button>
+      <button class="btn-link" id="backup-load">Restore one</button>
+      <input type="file" id="backup-file" accept=".json,application/json" aria-label="Backup file" hidden>
+    </div>
+    <p class="muted" id="backup-note" role="status" style="text-align:center;font-size:12px;"></p>
     <button class="btn" id="col-back-btn" style="margin-top:16px;">← Back</button>
   </div>
 </div>
@@ -310,7 +316,7 @@ input:focus { border-color:rgba(120,100,80,0.4); }
 
 /* ── constants ── */
 const DEF_LAT = 44.4268, DEF_LON = 26.1025;
-const MODEL   = 'claude-sonnet-5-5'; // thinking kept off below, as on 4.6: omitted, 5.5 would think and eat max_tokens
+const MODEL   = 'claude-haiku-5-5'; // Haiku since 2026-12-22, as in the React Touch Grass; thinking kept off below, or it would eat max_tokens
 const TIERS   = ['legendary','rare','uncommon','common'];
 
 const SKY = {
@@ -710,7 +716,7 @@ async function generateFinds(secs){
     +'Weave in the location, time, and weather. Keep the tone soft, unhurried, and warm. '
     +'CRITICAL: every item must be genuinely distinct — vary sensory modality (visual, auditory, tactile, spatial), scale, and emotional register. No two finds may share a theme, image, or type of moment.';
   try{
-    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,thinking:{type:'between_tools'},messages:[{role:'user',content:prompt}]})});
+    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,thinking:{type:'disabled'},messages:[{role:'user',content:prompt}]})});
     var data=await res.json();
     var raw=(data.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
     return JSON.parse(raw.replace(/```json|```/g,'').trim());
@@ -760,6 +766,33 @@ function doCollection(from){
   show('s-collection');
 }
 
+/* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */
+var BACKUP_KIND='touch-grass-vio-backup';
+function saveBackup(){
+  if(!collection.length&&!sessions.length){$('backup-note').textContent='Nothing to back up yet.';return;}
+  var json=JSON.stringify({kind:BACKUP_KIND,version:1,exportedAt:new Date().toISOString(),collection:collection,sessions:sessions},null,2);
+  var url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a'),d=new Date();
+  a.href=url; a.download=BACKUP_KIND+'-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  $('backup-note').textContent='Saved to your downloads: '+collection.length+' finds, '+sessions.length+' walks.';
+}
+// Finds are drawn as HTML (findCardHTML), so nothing from a file may carry a tag.
+function plain(v,max){return typeof v==='string'?v.replace(/[<>&"]/g,'').slice(0,max):'';}
+function loadBackup(text){
+  var data=null; try{data=JSON.parse(text);}catch(e){}
+  if(!data||data.kind!==BACKUP_KIND||data.version!==1||!Array.isArray(data.collection)||!Array.isArray(data.sessions)){$('backup-note').textContent='That file isn’t a Touch Grass Thrive backup. Nothing was changed.';return;}
+  var key=function(f){return f.when+'|'+plain(f.name,200);}, have=new Set(collection.map(key)), walks=new Set(sessions.map(function(x){return x.start;}));
+  var finds=data.collection.filter(function(f){return f&&typeof f==='object'&&plain(f.name,200)&&TIERS.includes(f.rarity);})
+    .map(function(f){return {name:plain(f.name,200),note:plain(f.note,600),rarity:f.rarity,location:plain(f.location,120),when:typeof f.when==='number'?f.when:plain(f.when,40)};})
+    .filter(function(f){return !have.has(key(f));});
+  var went=data.sessions.filter(function(x){return x&&Number.isFinite(x.start)&&Number.isFinite(x.duration)&&!walks.has(x.start);})
+    .map(function(x){return {start:x.start,duration:x.duration,location:plain(x.location,120)};});
+  collection=collection.concat(finds).slice(0,500); saveCol();
+  sessions=sessions.concat(went).sort(function(a,b){return a.start-b.start;}); saveSessions();
+  updateCounts(); doCollection($('col-back-btn').dataset.from);
+  $('backup-note').textContent='Added: finds '+finds.length+', walks '+went.length+'. The rest were already here.';
+}
+
 /* ── key modal ── */
 function showKeyModal(then){
   $('key-modal').classList.remove('hidden');
@@ -789,6 +822,9 @@ $('walks-btn').addEventListener('click',showStats);
 $('view-col-btn').addEventListener('click',function(){doCollection('welcome');});
 $('results-col-btn').addEventListener('click',function(){doCollection('results');});
 $('col-back-btn').addEventListener('click',function(){var f=$('col-back-btn').dataset.from;show(f==='results'?'s-results':'s-welcome');});
+$('backup-save').addEventListener('click',saveBackup);
+$('backup-load').addEventListener('click',function(){$('backup-file').click();});
+$('backup-file').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(f)f.text().then(loadBackup);});
 $('stats-back-btn').addEventListener('click',function(){show('s-welcome');});
 $('streak-back-btn').addEventListener('click',function(){show('s-welcome');});
 

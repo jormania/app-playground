@@ -65,7 +65,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `anthropic`, `apiUsage`, `backup`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -173,7 +173,7 @@ by design.
 | Sol Odyssey | `src/sol-odyssey/` | strict TS — its own `CLAUDE.md` and `DESIGN.md` govern that directory |
 | Daily Stoic | `src/daily-stoic/` | strict TS, DS — [`DAILY_STOIC.md`](DAILY_STOIC.md) |
 | Tempo | `src/tempo/` | JSX, DS — [`TEMPO_AUDIT.md`](TEMPO_AUDIT.md) records the 2026-12-08 audit, what changed, and the look (one blue-green family, a rhythm line per practice; its last section); the engine's clock is sleep-corrected (`lib/sessionClock.js`), keep it. Any "check Tempo" includes the audit's *Pending device checks* (music interruption first) |
-| Law of the Day | `src/law-of-the-day/` | JSX, DS — today's scenario is written in the browser by Sonnet on a BYO key (`lib/generate.js`); no server function, no cron. The look (one wine family, sealed letter) is ruled by the header of `palette.css`; each law's drawing is in `data/emblems.js`, mirrored to `public/law-of-the-day-emblems.svg` by its test |
+| Law of the Day | `src/law-of-the-day/` | JSX, DS — today's scenario is written in the browser by Haiku on a BYO key (`lib/generate.js`), and Settings shows what that has cost (`lib/usage.js`); no server function, no cron. The look (one wine family, sealed letter) is ruled by the header of `palette.css`; each law's drawing is in `data/emblems.js`, mirrored to `public/law-of-the-day-emblems.svg` by its test |
 | Yoru | `src/yoru/` | JSX, DS — [`YORU.md`](YORU.md) |
 | The Cabinet | `src/cabinet/` | JSX, DS — [`CABINET.md`](CABINET.md) |
 | Loom | `src/loom/` | JSX, DS — [`LOOM.md`](LOOM.md) |
