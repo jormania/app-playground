@@ -122,6 +122,12 @@ export function isWaitingRoomUrl(url) {
   }
 }
 
+/** A page's visible words, from its main part when it names one. */
+function pageText(html) {
+  const main = /<(main|article)\b[\s\S]*<\/\1>/i.exec(html)?.[0] ?? html
+  return main.replace(/<(script|style|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 /**
  * One cheap question, asked only when a request already failed: *where* were we
  * being sent?
@@ -782,6 +788,9 @@ export async function scanVenue(venue, {
     // sentence now points at the cause instead of at our reader (§9.95, §9.98).
     // Only asked once the read is already empty, like the bot check above.
     const rendered = events.length === 0 ? jsRendered(pages) : null
+    // What the page did say, for the server log only: it is what tells a programme with
+    // nothing on it from a layout that changed, and a site can't always be opened from here.
+    if (events.length === 0 && typeof pages[0]?.body === 'string') console.warn(`[marquee] ${adapter.id}: nothing read. The page says: ${pageText(pages[0].body).slice(0, 1500)}`)
     if (rendered) {
       return finish({
         ...base,
