@@ -249,6 +249,30 @@ describe('createOfflineClient', () => {
   });
 });
 
+describe('undo of a delete', () => {
+  it('takes a delete that never left back out of the queue', async () => {
+    const wrapped = createOfflineClient({ restoreTransaction: vi.fn() });
+    enqueue('update', { id: 't2', updates: {} });
+    enqueue('delete', { id: 't1' });
+    await wrapped.restoreTransaction(tx());
+    expect(readOutbox().map(j => j.op)).toEqual(['update']);
+  });
+
+  it('asks Notion for the same page back, or queues that when it cannot be reached', async () => {
+    const client = { restoreTransaction: vi.fn().mockResolvedValueOnce().mockRejectedValueOnce(new NotionError('gateway', 502)).mockResolvedValue() };
+    const wrapped = createOfflineClient(client);
+    await wrapped.restoreTransaction(tx());
+    expect(client.restoreTransaction).toHaveBeenCalledWith('t1');
+    expect(readOutbox()).toEqual([]);
+    await wrapped.restoreTransaction(tx());
+    const [job] = readOutbox();
+    expect(job.op).toBe('restore');
+    expect(applyLocally([], job)[0]).toMatchObject({ id: 't1', description: 'Milk', pending: true });
+    expect(applyLocally([tx()], job)).toHaveLength(1);
+    expect(await flushOutbox(client)).toMatchObject({ sent: 1, remaining: 0 });
+  });
+});
+
 describe('failed jobs', () => {
   it('can be discarded', () => {
     writeFailed([{ id: 'j1' }, { id: 'j2' }]);

@@ -198,13 +198,13 @@ export function TrackerPage({ navigate }: { navigate: (to: string) => void }) {
             placeholder="What happened, or what you noticed."
             rows={2}
             value={form.oneLine}
-            onChange={(e) => setForm((f) => ({ ...f, oneLine: e.target.value }))}
+            onText={(text) => setForm((f) => ({ ...f, oneLine: text }))}
           />
           <Textarea
             label="Friction (optional)"
             rows={2}
             value={form.friction}
-            onChange={(e) => setForm((f) => ({ ...f, friction: e.target.value }))}
+            onText={(text) => setForm((f) => ({ ...f, friction: text }))}
           />
           <Switch
             label="Sent to my buddy"

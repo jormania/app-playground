@@ -134,7 +134,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: ACT */}
       <div style={{ marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Act</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 6%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Act</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Immediate Attention & Action</h2>
         </div>
 
@@ -201,7 +201,7 @@ export default function InsightsView({ data, period, filterProps, config, initia
       {/* SECTION: REVIEW */}
       <div style={{ marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 9%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Review</span>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', backgroundColor: 'color-mix(in srgb, var(--color-accent) 6%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Review</span>
           <h2 style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--color-ink)' }}>Current Standing</h2>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>

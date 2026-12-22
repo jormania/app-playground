@@ -19,7 +19,7 @@ import UpcomingBanner from './components/UpcomingBanner';
 import { SyncBanner } from '../shared/SyncBanner';
 import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey';
 import SkeletonState from './components/SkeletonState';
-import SaveNotice, { SAVE_NOTICE_MS } from './components/SaveNotice';
+import SaveNotice, { SAVE_NOTICE_MS, UNDO_NOTICE_MS } from './components/SaveNotice';
 import { getUpcomingBills, billsWithinLeadTime, DEFAULT_LEAD_DAYS } from './lib/upcoming';
 import { writeReminderState } from './lib/reminders';
 import {
@@ -100,7 +100,10 @@ export default function App() {
       setPreviousTab(activeTab);
     }
     setActiveTab(newTab);
-    window.scrollTo(0, 0);
+    // Tapping the tab you are on is the way back to its top; another tab simply opens there.
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (newTab === activeTab && !still) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo(0, 0);
   };
 
   const [config, setConfig] = useState(() => {
@@ -305,7 +308,7 @@ export default function App() {
   // new one rather than inheriting the old one's remaining time.
   useEffect(() => {
     if (!saveNotice) return;
-    const timer = setTimeout(() => setSaveNotice(null), SAVE_NOTICE_MS);
+    const timer = setTimeout(() => setSaveNotice(null), saveNotice.action === 'delete' ? UNDO_NOTICE_MS : SAVE_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [saveNotice]);
 
@@ -428,6 +431,29 @@ export default function App() {
       setSaveError(e.message || 'Could not save the transaction to Notion.');
       throw e; // let the form clear its saving state and stay open
     }
+  };
+
+  /** Every delete lands here, from the form or in bulk, and can be taken back for a few seconds. */
+  const handleDeleted = (txs) => {
+    if (txs.length > 0) setSaveNotice({ action: 'delete', tx: txs[0], id: txs[0].id, txs, others: txs.length - 1 });
+  };
+  const handleUndoDelete = async (txs) => {
+    setSaveNotice(null);
+    let back = 0;
+    try {
+      for (const tx of txs) {
+        // Notion takes about three writes a second.
+        if (back > 0) await new Promise(resolve => setTimeout(resolve, 350));
+        await client.restoreTransaction(tx);
+        back++;
+      }
+      setSaveNotice({ action: 'restore', tx: txs[0], id: txs[0].id, others: txs.length - 1 });
+    } catch (e) {
+      console.error('Failed to restore', e);
+      const left = txs.length - back;
+      setSaveError(`${e.message || 'Notion did not answer.'} ${left === 1 ? 'It is' : `${left} are`} still in Notion’s trash and can be restored there.`);
+    }
+    if (back > 0) await loadData();
   };
 
   const closeAddForm = () => {
@@ -672,6 +698,7 @@ export default function App() {
               try {
                 await client.deleteTransaction(id);
                 await loadData();
+                handleDeleted([{ ...noticeEditTx, id }]);
                 setNoticeEditTx(null);
               } catch (e) {
                 console.error('Failed to delete transaction', e);
@@ -699,6 +726,7 @@ export default function App() {
         categories={data.categories}
         accounts={data.accounts}
         trips={data.trips}
+        onUndo={handleUndoDelete}
         onChange={(id) => {
           const row = (data.transactions || []).find(t => t.id === id);
           setSaveNotice(null);
@@ -730,6 +758,7 @@ export default function App() {
                 data={data} client={client} onDataChange={loadData} onNavigate={handleTabChange}
                 config={config} period={period} filterProps={filterProps}
                 onSaved={setSaveNotice}
+                onDeleted={handleDeleted}
                 onViewTripInInsights={handleViewTripInInsights}
                 scrollToUpcoming={scrollToUpcoming}
                 onConsumeScrollToUpcoming={() => setScrollToUpcoming(false)}
@@ -743,6 +772,7 @@ export default function App() {
                 onSplit={(tx, clearCb) => { setSplittingTx(tx); setSplitClearSelectionCb(() => clearCb || null); }} mobileSwipe={config?.features?.mobileSwipe !== false}
                 dismissedDuplicates={dismissedDuplicates} onDismissedDuplicatesChange={setDismissedDuplicates}
                 onViewTripInInsights={handleViewTripInInsights}
+                onDeleted={handleDeleted}
               />
             )}
             {activeTab === 'insights' && (

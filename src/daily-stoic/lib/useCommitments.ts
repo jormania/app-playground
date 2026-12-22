@@ -8,6 +8,7 @@ import {
   parseCommitments,
   removeCommitment,
   reopenCommitment,
+  restoreCommitment,
   resolveCommitment,
   serializeCommitments,
 } from './commitments';
@@ -28,7 +29,8 @@ export interface UseCommitments {
   add: (input: CommitmentInput) => Commitment[];
   resolve: (id: string, status: 'kept' | 'broken', resolvedDay: number, note?: string) => void;
   reopen: (id: string) => void;
-  remove: (id: string) => void;
+  /** Withdraws a promise and returns the way to take that back. */
+  remove: (id: string) => () => void;
 }
 
 /** Live view over the Commitments ledger. Reads once, then stays in sync with
@@ -75,9 +77,13 @@ export function useCommitments(): UseCommitments {
   }, []);
 
   const remove = useCallback((id: string) => {
-    const next = removeCommitment(read(), id);
+    const before = read();
+    const at = before.findIndex((c) => c.id === id);
+    const next = removeCommitment(before, id);
     write(next);
     setCommitments(next);
+    // Written through the ledger, not this component: the step may be closed by then.
+    return () => { if (at >= 0) write(restoreCommitment(read(), before[at], at)); };
   }, []);
 
   return { commitments, add, resolve, reopen, remove };

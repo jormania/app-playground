@@ -178,6 +178,12 @@ export function removeCommitment(list: Commitment[], id: string): Commitment[] {
   return list.filter((c) => c.id !== id);
 }
 
+/** Undo for `removeCommitment`: the same promise, back where it stood. */
+export function restoreCommitment(list: Commitment[], c: Commitment, at: number): Commitment[] {
+  if (list.some((x) => x.id === c.id)) return list;
+  return [...list.slice(0, at), c, ...list.slice(at)];
+}
+
 export function openCommitments(list: Commitment[]): Commitment[] {
   return list.filter((c) => c.status === 'open');
 }

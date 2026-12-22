@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackToClose } from '../../shared/useBackToClose';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export default function BottomSheet({ isOpen, onClose, title, children }) {
   const dialogRef = useRef(null);
   const titleId = useId();
+  useBackToClose(isOpen, onClose);
 
   // Focus trap, focus restore and body-scroll lock — mirrors ds/Modal. The sheet
   // previously had neither: Tab walked into the page behind it, closing didn't

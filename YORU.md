@@ -31,7 +31,10 @@ the page is up. Settings ([`components/Settings.jsx`](src/yoru/components/Settin
 is a dark full-screen sheet: **your name**, **session length** (`15'–90'`),
 **soundscape** (a quick-pick preset), the **audio tuner** (→ the Mixer),
 **display mode**, **atmosphere**, and — only when the screen stays lit —
-**breathwork** + **pattern**. Settings owns the single live sound preview
+**breathwork** + **pattern**, the pattern drawn as a rising and falling line
+([`components/BreathLine.jsx`](src/yoru/components/BreathLine.jsx), from the orb's own
+phases). Choices are outlined, not filled: a bar of full accent is a lamp in a dark room.
+A saved mix removed with × can be put back. Settings owns the single live sound preview
 (debounced), so every change is auditioned by ear before a session.
 
 ## The audio: a layer-blend mixer
@@ -558,7 +561,9 @@ A breathing orb, two patterns ([`lib/breath.js`](src/yoru/lib/breath.js)): a
 **lengthening exhale, no hold** (default, exhale grows across the session) or
 fixed **4·7·8**. Turn it off for a sound-only night — the centre then shows a
 still 夜. Breathwork is hidden and inactive when the screen is dark or off (you
-can't see the orb). **Tap the orb (or the ambient 夜) to end the night.** A very
+can't see the orb). **Hold the orb (or the ambient 夜) to end the night**; a tap only
+shows the hint. The phone's Back does the same, and a second Back while the hint is up ends
+it: before, one brush of the screen's edge left the app and stopped the sound. A very
 discrete mm:ss countdown sits in the bottom-right.
 
 ## Display mode: lit · dark · off

@@ -342,3 +342,12 @@ How it works:
 
 Charts/progress visuals are hand-rolled SVG (no charting dependency) — the temperature
 `Sparkline`, the star chart, the week figures and the look-back sky on Stats.
+
+## Speaking, and getting back
+
+- **Every `Textarea` can be spoken into**: the shared microphone sits in its corner where the browser can
+  hear, and is only ever started by a tap. Pages pass `onText`, one way in for typed and spoken words. The
+  browser, not the app, sends the sound to be recognised; the field guide says so.
+- **Back closes a dialog**, and a dialog that closes and then navigates keeps its navigation.
+- Tapping the tab you are on returns to its top.
+- The eight palettes' contrast is held by `src/ds/looks.test.js`.

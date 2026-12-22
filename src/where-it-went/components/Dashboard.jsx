@@ -37,7 +37,7 @@ const CARD = {
   boxShadow: 'var(--shadow-sm)'
 };
 
-function DashboardInner({ data, client, onDataChange, onNavigate, config, period = 'this_month', filterProps, onViewTripInInsights, scrollToUpcoming, onConsumeScrollToUpcoming, onPrefillTransaction, onSaved }) {
+function DashboardInner({ onDeleted, data, client, onDataChange, onNavigate, config, period = 'this_month', filterProps, onViewTripInInsights, scrollToUpcoming, onConsumeScrollToUpcoming, onPrefillTransaction, onSaved }) {
   const activePeriod = period || 'this_month';
   const allowTransfer = config?.features?.transfers === true;
   const { filterType: filter = 'All' } = filterProps || {};
@@ -483,6 +483,8 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
         }}
         onDelete={async (id) => {
           await client.deleteTransaction(id);
+          const tx = (data.transactions || []).find(t => t.id === id);
+          if (tx) onDeleted?.([tx]);
         }}
         onAddSubscription={async (sub) => {
           if (client.addSubscription) {
@@ -945,6 +947,7 @@ function DashboardInner({ data, client, onDataChange, onNavigate, config, period
               try {
                 await client.deleteTransaction(id);
                 await onDataChange();
+                onDeleted?.([{ ...editingTx, id }]);
                 setEditingTx(null);
               } catch (e) {
                 console.error('Failed to delete transaction', e);

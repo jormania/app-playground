@@ -128,6 +128,12 @@ src/daily-stoic/
 
 ## Changelog
 
+### December 22, 2026 (Borrowed from the other apps)
+- **Every writing box can be spoken into** (the shared microphone, inside `AutoExpandingTextarea`). The guide says the browser sends the sound out to be turned into words.
+- **Undo** on withdrawing a commitment and on removing one of the day's obstacles in Lite; `showToast` takes an action.
+- **A page opens at its top** and closing it returns to where you were in the day; tapping the page you are on goes back to its top (`useHashRoute`).
+- **The phone's Back closes a dialog** instead of leaving the page.
+
 ### December 22, 2026 (The whole book)
 - **Every remaining screen takes the handbook style**: Stats, Passions & Judgments, Amor Fati, Spheres of Choice, Commitments, the Council, the Digest, Memento Mori, Settings, onboarding, the Pause, the cycle's close and its shared image, toasts, the crash screen, the mobile menu, Full's inner cards and the Field Guide. `components/Pages.tsx` holds the shared pieces; five copies of the same header, switch and empty state are gone.
 - **The Digest is a chronicle.** It listed cycle counts ("Day 4 of Week 3 of Cycle 1"); now each day shows its date and what was written, and each finished week heads its own days.

@@ -577,7 +577,7 @@ export default function TransactionForm({ transactions = [], categories, account
       <ConfirmModal
         isOpen={showConfirmDelete}
         title="Delete Transaction"
-        message="Are you sure you want to delete this transaction? It will be archived in Notion and can be restored from the trash there."
+        message="Undo is offered for a few seconds afterwards. Later, it can be restored from the trash in Notion."
         confirmText="Delete"
         variant="danger"
         onConfirm={async () => {

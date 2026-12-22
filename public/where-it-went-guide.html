@@ -5,20 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>WhereItWent — Guide</title>
 <meta name="description" content="The complete guide to WhereItWent: connect your own Notion databases, record transactions in any currency, budget by month/quarter/year with rollover, forecast the next 90 days, catch duplicates, and keep working offline." />
-<meta name="theme-color" content="#161b22" />
+<meta name="theme-color" content="#eee8d5" />
+<script>
+  // The app's own light or dark, set before the first paint.
+  (function () {
+    function dark() {
+      try {
+        var raw = localStorage.getItem('whereItWent_config') || sessionStorage.getItem('whereItWent_config');
+        var theme = raw && JSON.parse(raw).theme;
+        if (theme) return theme === 'dark';
+      } catch (e) {}
+      return matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    function apply() {
+      document.documentElement.setAttribute('data-theme', dark() ? 'dark' : 'light');
+      document.querySelector('meta[name="theme-color"]').content = dark() ? '#1a1b26' : '#eee8d5';
+    }
+    apply();
+    window.addEventListener('storage', apply);
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) {}
+  })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="/where-it-went-favicon-32.png" type="image/png" />
 <style>
-  /* Standard Cone of Cold Guide Theme - adapted for Where It Went */
+  /* The app's own two themes (src/where-it-went/index.css over src/ds/tokens.css), and its face. */
   :root{
-    --bg:#161b22;--bg2:#21262d;--surface:#21262d;--border:#30363d;--border2:#238636;
-    --ink:#c9d1d9;--muted:#8b949e;--faint:#484f58;--brass:#58a6ff;--cat:#f0883e;--place:#8a2be2;--green:#2ea043;
-    --serif:'Inter',system-ui,sans-serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+    color-scheme:light;
+    --bg:#eee8d5;--bg2:#e6dfcb;--surface:#fdf6e3;--border:#d5ccb7;--border2:#1b6699;
+    --ink:#2f474f;--muted:#4a6068;--faint:#566c73;--brass:#1b6699;--cat:#a03a0e;--place:#5358ab;--green:#566300;--on:#fff;
+    --serif:'Outfit',system-ui,sans-serif;--sans:'Outfit',system-ui,sans-serif;--mono:ui-monospace,'JetBrains Mono',monospace;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#1a1b26;--bg2:#292e42;--surface:#24283b;--border:#414868;--border2:#7aa2f7;
+    --ink:#c0caf5;--muted:#9aa5ce;--faint:#9aa5ce;--brass:#7aa2f7;--cat:#e0af68;--place:#bb9af7;--green:#9ece6a;--on:#1a1b26;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;padding:0 20px 90px}
   .wrap{max-width:720px;margin:0 auto}
   header{text-align:center;padding:52px 0 22px}
-  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cat);margin-bottom:12px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--cat);margin-bottom:12px}
   h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,2.8rem);line-height:1.03;color:var(--brass);}
   h1 em{font-style:italic;color:var(--cat)}
   .lede{color:var(--muted);max-width:52ch;margin:12px auto 0}
@@ -30,30 +57,30 @@
   li{margin:6px 0}
   code{font-family:var(--mono);font-size:.82em;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--brass)}
   a{color:var(--brass);text-decoration:underline}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:0;padding:18px 20px;margin:14px 0}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 20px;margin:14px 0}
   .steps{counter-reset:step;list-style:none;margin:14px 0 10px;padding:0;display:grid;gap:13px}
   .steps li{counter-increment:step;position:relative;padding-left:34px;margin:0}
-  .steps li::before{content:counter(step);position:absolute;left:0;top:1px;color:#12151c;background:var(--brass);font-family:var(--mono);font-size:11px;font-weight:600;width:22px;height:22px;border-radius:0;display:inline-flex;align-items:center;justify-content:center}
-  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0;border:1px solid var(--border)}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:1px;color:var(--on);background:var(--brass);font-family:var(--mono);font-size:11px;font-weight:600;width:22px;height:22px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+  .tablewrap{border-radius:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0;border:1px solid var(--border)}
   table.schema{width:100%;min-width:34rem;border-collapse:collapse;margin:0;font-size:.85rem}
   table.schema th,table.schema td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
-  table.schema th{font-family:var(--mono);font-size:.65rem;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+  table.schema th{font-family:var(--mono);font-size:.75rem;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
   table.schema td:first-child{font-family:var(--mono);font-size:.78rem;color:var(--place);white-space:nowrap}
   table.schema td:nth-child(2){color:var(--cat);white-space:nowrap}
   .note{border-left:2px solid var(--border2);padding-left:14px;color:var(--faint);font-size:.92rem;margin:14px 0}
   code{overflow-wrap:anywhere}
   @media (max-width:560px){
-    .toc ol{columns:1}
     body{padding:0 14px 70px}
   }
   .kbd{display:inline-block;font-family:var(--mono);font-size:.78rem;background:var(--bg2);border:1px solid var(--border);border-bottom-width:2px;padding:1px 7px;color:var(--ink)}
 
-  .toc{background:var(--surface);border:1px solid var(--border);padding:16px 20px;margin:20px 0}
+  .toc{border-radius:8px;background:var(--surface);border:1px solid var(--border);padding:16px 20px;margin:20px 0}
   .toc ol{margin:6px 0 0 20px;columns:2;column-gap:26px}
+  @media (max-width:560px){.toc ol{columns:1}}
   .toc li{margin:4px 0}
   .toc a{text-decoration:none}
   .toc a:hover{text-decoration:underline}
-  .pill{display:inline-block;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--border);color:var(--muted);vertical-align:middle;margin-left:6px}
+  .pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--border);color:var(--muted);vertical-align:middle;margin-left:6px}
   .pill.on{border-color:var(--green);color:var(--green)}
   .pill.off{border-color:var(--cat);color:var(--cat)}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:14px 0}
@@ -242,13 +269,13 @@
   <p class="note">Editing an existing transfer keeps working even if you later switch the feature off, so disabling it can never silently reclassify old data.</p>
 
   <h3>Editing and deleting</h3>
-  <p>Tap any row in the ledger or on the Dashboard to open it. Deleting <b>archives</b> the Notion page rather than destroying it — recoverable from Notion's trash for 30 days. The app itself has no undo.</p>
+  <p>Tap any row in the ledger or on the Dashboard to open it. Deleting <b>archives</b> the Notion page rather than destroying it — recoverable from Notion's trash for 30 days. For a few seconds afterwards a line at the foot of the screen offers <b>Undo</b>, which puts the same page back.</p>
 
   <h3>Smart Text Entry</h3>
   <p>The pill-shaped input above the Dashboard's KPI cards logs a transaction from a plain sentence — "bought a pizza for 45 lei", "25 uber to the mall" — instead of filling out the form. A microphone icon dictates it instead of typing. By default it runs a small local parser; type "with Nora" (optionally followed by more names) anywhere in the text and it splits the amount evenly and files the extra share under the <b>Nora</b> category, exactly like the Split modal's own Nora auto-split.</p>
   <p><b>Settings → AI &amp; Automation → Enable AI Parser</b> <span class="pill off">off by default</span> swaps the local parser for the Claude API, given your own Anthropic API key (one key serves every app here; stored only on this device, sent straight to Anthropic). It understands multiple transactions in one message, splits ("paid 100 for dinner but Alex owes me 60"), corrections against your last 15 transactions ("change that lunch to 20", "delete the coffee expense"), and offers to save a repeating charge to Subscriptions when it looks like one. On the Insights tab the same key powers a small chat that answers plain-language questions about the transactions in the selected period.</p>
   <p><b>It knows which trip you're on.</b> The AI parser is told each trip's dates, destination, currency and whether it's running right now, so an expense logged during a trip is normally linked to it, filed under <b>Travel</b>, and — if you named no currency — read as the trip's own, making "30 for lunch" in Kraków 30 złoty rather than 30 lei. It's a judgement, not a rule: naming a currency yourself always wins, a domestic subscription renewing mid-trip is left alone, and a trip that spends lei (or has no currency set) links just the same. When something does land on a trip, the input says so — "Logged on ✈️ Poland Autumn 2026, under Travel, as 30 PLN" — with a <b>Change</b> button that opens the transaction.</p>
-  <p class="note">Adds and edits save immediately — there's no review step, by design, even for a message that creates several transactions at once. A parsed <b>delete</b> is the one exception: it pauses for a single confirmation naming what's about to go, the same way deleting a row anywhere else in the app does, since it's the one action here with no in-app undo. A foreign amount is always converted at the day's real ECB rate, never the model's own guess.</p>
+  <p class="note">Adds and edits save immediately — there's no review step, by design, even for a message that creates several transactions at once. A parsed <b>delete</b> is the one exception: it pauses for a single confirmation naming what's about to go, the same way deleting a row anywhere else in the app does, and offers Undo afterwards. A foreign amount is always converted at the day's real ECB rate, never the model's own guess.</p>
 
   <h3>Reconcile and bulk actions</h3>
   <p>Long-press a row (or select several) to enter selection mode, which opens a bottom action bar. <b>Reconcile</b> marks a transaction as checked against a bank statement, shown as a small ✓ on the row — purely a personal marker, it changes no total. From the same bar you can also bulk-categorize, bulk-delete (with a confirmation, same as deleting a single row) or, with exactly one selected, Split or Repeat it.</p>
@@ -335,7 +362,7 @@
     <dt>Upcoming activity <span class="pill on">on</span></dt>
     <dd>The Dashboard agenda and the reminder bar, for both recurring expenses and recurring income. Turning this off also turns off background notifications.</dd>
     <dt>Mobile Swipe Gestures <span class="pill on">on</span></dt>
-    <dd>Swipe a ledger row left or right to quickly Repeat or Split it.</dd>
+    <dd>Swipe a ledger row right to repeat it, left to split it. A card above the ledger says so on the first visit.</dd>
     <dt>Multi-Currency Totals <span class="pill off">off</span></dt>
     <dd>KPI cards show a per-currency breakdown alongside the RON total instead of unifying entirely to RON. Replaces the trend badge on any KPI where the period has foreign-currency activity.</dd>
     <dt>Quick Templates <span class="pill off">off</span></dt>
@@ -365,7 +392,7 @@
     <li><b>No account balances or net worth.</b> The app records movement, not holdings — which is why the forecast projects cash flow rather than a balance.</li>
     <li><b>No bank import.</b> Every row is entered by hand, or posted by the recurring engine.</li>
     <li><b>No CSV import or export from the app.</b> Notion does both, and your data is already there. There is an exception: <b>Settings → Data Export</b> downloads the full ledger as a CSV file.</li>
-    <li><b>No savings goals</b>, no receipt attachments, no tag editing in the form, no in-app undo.</li>
+    <li><b>No savings goals</b>, no receipt attachments, no tag editing in the form. Only a delete can be undone in the app; an edit can't.</li>
     <li><b>No household or shared access.</b> Deliberately single-person; share the Notion databases if someone else needs to see them.</li>
     <li><b>One base currency, RON.</b> Foreign amounts are recorded and converted, but every total is in RON.</li>
     <li><b>No cross-device sync of preferences.</b> Token, theme, lead time and dismissals are per-device. The financial data syncs through Notion.</li>

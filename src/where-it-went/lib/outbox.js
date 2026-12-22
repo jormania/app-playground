@@ -120,6 +120,9 @@ export function applyLocally(transactions, item) {
   if (item.op === 'delete') {
     return list.filter(t => t.id !== item.payload.id);
   }
+  if (item.op === 'restore') {
+    return list.some(t => t.id === item.payload.id) ? list : [{ ...item.payload.tx, id: item.payload.id, pending: true }, ...list];
+  }
   return list;
 }
 
@@ -172,6 +175,9 @@ export async function flushOutbox(client, { onProgress } = {}) {
       } else if (item.op === 'delete') {
         const realId = idMap[item.payload.id] || item.payload.id;
         await client.deleteTransaction(realId);
+      } else if (item.op === 'restore') {
+        const realId = idMap[item.payload.id] || item.payload.id;
+        await client.restoreTransaction(realId);
       }
       sent++;
       if (onProgress) onProgress(sent, queue.length);
@@ -279,6 +285,23 @@ export function createOfflineClient(client) {
       { id: txId },
       { id: txId, pending: true },
     );
+
+  // Undo of a delete. One still waiting to be sent is simply taken out of the queue;
+  // one Notion has heard about is answered with the opposite, or queued behind it.
+  wrapper.restoreTransaction = async (tx) => {
+    const queue = readOutbox();
+    const waiting = queue.filter(j => j.op === 'delete' && j.payload?.id === tx.id);
+    if (waiting.length > 0) {
+      writeOutbox(queue.filter(j => !waiting.includes(j)));
+      return { id: tx.id, pending: true };
+    }
+    return attempt(
+      () => client.restoreTransaction(tx.id),
+      'restore',
+      { id: tx.id, tx },
+      { id: tx.id, pending: true },
+    );
+  };
 
   return wrapper;
 }

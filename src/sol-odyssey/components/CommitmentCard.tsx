@@ -39,7 +39,7 @@ export function CommitmentCard({
         placeholder="e.g. I donate £20 to a cause I dislike, and tell my buddy the same day."
         rows={2}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onText={(text) => setText(text)}
       />
 
       {cycleActive && (

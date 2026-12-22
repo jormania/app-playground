@@ -3,17 +3,21 @@ import { X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+export interface ToastAction { label: string; run: () => void }
+
 interface ToastMessage {
   id: string;
   message: string;
   type: ToastType;
   duration?: number;
+  /** One thing the message offers, usually Undo. */
+  action?: ToastAction;
 }
 
 // Global emitter function to trigger a toast from anywhere
-export const showToast = (message: string, type: ToastType = 'info', duration = 4000) => {
+export const showToast = (message: string, type: ToastType = 'info', duration = 4000, action?: ToastAction) => {
   const event = new CustomEvent('stoic-toast', {
-    detail: { message, type, duration }
+    detail: { message, type, duration, action }
   });
   window.dispatchEvent(event);
 };
@@ -27,11 +31,11 @@ export function ToastContainer() {
 
   useEffect(() => {
     const handleEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<{ message: string; type: ToastType; duration?: number }>;
-      const { message, type, duration = 4000 } = customEvent.detail;
+      const customEvent = e as CustomEvent<{ message: string; type: ToastType; duration?: number; action?: ToastAction }>;
+      const { message, type, duration = 4000, action } = customEvent.detail;
       const id = Date.now().toString() + Math.random().toString();
       
-      setToasts((prev) => [...prev, { id, message, type, duration }]);
+      setToasts((prev) => [...prev, { id, message, type, duration, action }]);
 
       setTimeout(() => {
         removeToast(id);
@@ -54,6 +58,11 @@ export function ToastContainer() {
             role={bad ? 'alert' : 'status'}
           >
             <p>{toast.message}</p>
+            {toast.action && (
+              <button type="button" className="hb-toast-do" onClick={() => { toast.action?.run(); removeToast(toast.id); }}>
+                {toast.action.label}
+              </button>
+            )}
             <button type="button" className="hb-icon" onClick={() => removeToast(toast.id)} aria-label="Close notification">
               <X size={16} />
             </button>

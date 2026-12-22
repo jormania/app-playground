@@ -32,7 +32,8 @@ first app's tests prove the move was behaviour-preserving.
   app; only the ground, the light and the inline sizing are shared.
 - [`Dictated.tsx`](Dictated.tsx) and [`dictation.ts`](dictation.ts) — the microphone: `<Dictated>` puts it inside a
   text box, `<SpeakButton>` stands alone in a row that has its own buttons. One open at a time, each sentence added
-  as it settles, nothing shown where the browser can't hear. **Journal keeps its choices** (off until switched on,
+  as it settles, nothing shown where the browser can't hear. In Daily Stoic, Sol Odyssey and InFlow it is part of
+  the app's own text area, so a new box has it already. **Journal keeps its choices** (off until switched on,
   its own language setting, the words being heard shown beside the button), all passed in as props.
 - [`storage.ts`](storage.ts) — localStorage/sessionStorage helpers that can't throw.
 - [`kvStore.ts`](kvStore.ts) — the `KeyValueStore` seam: `indexedDbStore(dbName)`
@@ -162,6 +163,10 @@ first app's tests prove the move was behaviour-preserving.
   Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that
   returns `false` refuses (unsaved changes). It sets `history.scrollRestoration` to
   `manual` — the browser restoring a popped entry's offset fought the apps' own restore.
+  A layer that closes and then goes to another screen keeps that screen: the step back is
+  skipped once a navigation sits on top of its entry. DS dialogs get this from
+  `<BackCloses.Provider value>` at an app's root (`src/ds/components/backCloses.ts`); don't
+  also call the hook for one of them, or it owns two entries.
 
 - [`useDialog.ts`](useDialog.ts) — `useDialog(ref, onClose, {keysOn, initialFocus})`: what
   every in-page dialog shares — Back closes it (`useBackToClose`), focus goes in and

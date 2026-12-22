@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { DEFAULT_MIX, MIX_MAX } from '../lib/storage'
 import { useAxisLockSlider } from '../../shared/axisLockSlider.js'
+import { useBackToClose } from '../../shared/useBackToClose'
 import styles from './Mixer.module.css'
 
 // The controls, grouped: blendable nature LAYERS, then global SHAPERS. Each
@@ -60,6 +61,7 @@ function SliderControl({ label, hint, value, onChange, scrollRef }) {
 // hear updates live (the preview lives in Settings, which owns the sound).
 export default function Mixer({ settings, onChange, onClose }) {
   const mix = settings.mix ?? DEFAULT_MIX
+  useBackToClose(true, onClose)
   const scrollRef = useRef(null) // .overlay itself scrolls (see Mixer.module.css)
 
   const setLevel = (key, value) => onChange({ mix: { ...mix, [key]: value } })

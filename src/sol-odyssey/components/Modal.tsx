@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useBackToClose } from '../../shared/useBackToClose'
 
 interface ModalProps {
   open: boolean
@@ -9,11 +10,9 @@ interface ModalProps {
 }
 
 /** A small, token-styled pop-up. Closes on backdrop click, the × button, or Escape; focus goes in,
- *  Tab stays in, and focus returns to whatever opened it.
- *
- *  Not the shared `useDialog`: that one also gives the dialog a history entry, and takes it back
- *  with `history.go(-1)` after closing. Several dialogs here close and then change the hash route
- *  in one click ("Clear", "Yes, harvest"), so the late step back would undo the navigation. */
+ *  Tab stays in, and focus returns to whatever opened it. The phone's Back closes it too; a dialog
+ *  that closes and then goes to another screen ("Clear", "Yes, harvest") keeps that screen, because
+ *  `useBackToClose` never steps back over a navigation. */
 export function Modal({ open, ...props }: ModalProps) {
   return open ? <Dialog {...props} /> : null
 }
@@ -22,6 +21,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea'
 
 function Dialog({ onClose, title, children }: Omit<ModalProps, 'open'>) {
   const ref = useRef<HTMLDivElement>(null)
+  useBackToClose(true, onClose)
   // Read through a ref so the focus effect runs once per opening, not on every parent render.
   const close = useRef(onClose)
   close.current = onClose

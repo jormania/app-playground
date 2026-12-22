@@ -8,6 +8,7 @@ import { ThemeProvider } from './lib/themeContext'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App'
 import { CrashScreen } from '../shared/CrashScreen'
+import { BackCloses } from '../ds/components/backCloses'
 
 watchInstalled('law-of-the-day-react.html')
 
@@ -23,7 +24,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <CrashScreen app="Law of the Day">
       <ThemeProvider>
-        <App />
+        <BackCloses.Provider value>
+          <App />
+        </BackCloses.Provider>
       </ThemeProvider>
     </CrashScreen>
   </StrictMode>,

@@ -382,6 +382,11 @@ or keyboard shortcuts. The rules, in `src/tempo/palette.css` and held by `palett
 - **Controls keep their large targets.** Pause/Resume has an outline; Back, Skip and Exit are
   full-cell buttons with nothing drawn round them.
 
+### Back (2026-12-22)
+The phone's Back used to leave the app from anywhere, a running practice included. Now it closes
+a dialog, returns from Setup to the home screen, and in the Player counts as a tap on Exit: the
+first asks "Sure?", a second within two seconds leaves the practice.
+
 ### Read from 2 metres
 
 The phone is propped up and looked at from up to 2 m. Sizes below assume about 5.5 CSS px to the

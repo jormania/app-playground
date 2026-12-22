@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Modal } from './Modal'
+import { BackCloses } from './backCloses'
 
 afterEach(cleanup)
 
@@ -223,5 +224,19 @@ describe('Modal', () => {
     })
 
     expect(document.activeElement).toBe(field)
+  })
+
+  it('closes on the phone’s Back only where the app asked for it', async () => {
+    const back = () => act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 20)) })
+    const plain = vi.fn()
+    const { unmount } = render(<Modal open onClose={plain} title="Plain"><p>body</p></Modal>)
+    const before = window.history.length
+    unmount()
+    expect(plain).not.toHaveBeenCalled()
+    const onClose = vi.fn()
+    render(<BackCloses.Provider value><Modal open onClose={onClose} title="Asked"><p>body</p></Modal></BackCloses.Provider>)
+    expect(window.history.length).toBe(before + 1)
+    await back()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

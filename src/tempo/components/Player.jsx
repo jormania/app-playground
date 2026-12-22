@@ -4,6 +4,7 @@ import { useTimerEngine } from '../lib/useTimerEngine'
 import { useWakeLock } from '../lib/useWakeLock'
 import { cueSet, playChime, playTick, unlockAudio } from '../lib/sound'
 import { say, spokenLength, stopSpeech, unlockSpeech } from '../lib/speech'
+import { useBackToClose } from '../../shared/useBackToClose'
 import { vibrateTransition, vibrateComplete, vibrateTick } from '../lib/haptics'
 import { useMediaSession } from '../lib/mediaSession'
 import { saveActiveSession, clearActiveSession } from '../lib/storage'
@@ -286,6 +287,14 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     setExitArmed(true)
     exitTimerRef.current = setTimeout(() => setExitArmed(false), EXIT_CONFIRM_MS)
   }, [exitArmed, onExit])
+
+  // The phone's Back is that same tap: a brush against the edge of the screen used to leave
+  // the app in the middle of a practice. When it's over, Back simply goes home.
+  useBackToClose(true, () => {
+    if (status === 'done') { onExit(); return true }
+    handleExitRequest()
+    return exitArmed
+  })
 
   useEffect(() => {
     setExitArmed(false)

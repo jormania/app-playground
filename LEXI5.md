@@ -191,6 +191,8 @@ Bone and jade tiles on a green table. The rules that hold it together:
   (`fonts.css`); everything read as text, keys included, is Inter.
 - `components/Tiles.jsx` is the small static version: wordmark, the answer after a loss,
   the How to play example.
+- **The Archive's fortnight is fourteen tiles**, oldest first, jade when solved; Statistics says
+  the distribution in a sentence above its bars (`lib/guessesInWords.ts`).
 - **Landscape phones** get the board and keyboard side by side.
 - `lib/palette.test.js` measures every fill/ink pair in all four palettes, reading
   `App.module.css` directly. Keep palette values as six-digit hex so it can.

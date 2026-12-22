@@ -41,6 +41,10 @@ the one family and "no gradients".
 - **Tap to read, tap again to let go** (`components/usePick.ts`), on every chart. Touch is left out
   of the hover preview: phones send an "enter" before each tap, which undid it.
 
+- **The notes boxes take the microphone** (`components/fields.tsx`), and the phone's Back closes a form.
+- **The type is Inter as loaded** ('Inter Variable'): until 22 Dec the palette didn't name it and phones
+  without Inter installed showed their own face.
+
 ### Entering things
 - **Income:** amount + client is enough. The client field is a search box (see *Clients at
   scale*): with nothing typed it lists recent clients, then businesses. A client's last

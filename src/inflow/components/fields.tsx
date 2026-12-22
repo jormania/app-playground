@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { Dictated } from '../../shared/Dictated'
 import styles from '../styles/ui.module.css'
 
 interface Base {
@@ -52,7 +53,9 @@ export function TextArea({ label, value, onChange, placeholder }: Base & { value
   return (
     <div className={styles.fieldPlain}>
       <label htmlFor={id} className={styles.fieldLabel}><span>{label}</span></label>
-      <textarea id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Dictated value={value} onChange={onChange} label={`Speak: ${label.toLowerCase()}`}>
+        <textarea id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      </Dictated>
     </div>
   )
 }

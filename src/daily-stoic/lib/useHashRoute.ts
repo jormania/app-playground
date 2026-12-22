@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+function toTop() {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo?.({ top: 0, behavior: still ? 'auto' : 'smooth' })
+}
 
 /** Minimal hash router for Daily Stoic's screens (`#/`, `#/settings`, `#/stats`,
  *  `#/digest`, `#/dichotomy`, `#/passions`, `#/amorfati`, `#/memento`,
@@ -7,6 +12,16 @@ import { useEffect, useState } from 'react'
 export function useHashRoute() {
   const read = () => window.location.hash.replace(/^#/, '') || '/'
   const [route, setRoute] = useState(read)
+
+  // A page opens at its top, not as far down as the day had been scrolled; closing it
+  // returns to where you were in the day.
+  const dayAt = useRef(0)
+  const shown = useRef(route)
+  useEffect(() => {
+    if (shown.current === route) return
+    shown.current = route
+    window.scrollTo?.({ top: route === '/' ? dayAt.current : 0 })
+  }, [route])
 
   useEffect(() => {
     const onChange = () => setRoute(read())
@@ -25,9 +40,11 @@ export function useHashRoute() {
     }
   }, [])
 
+  /** Tapping the tab you are already on goes back to its top. */
   const navigate = (to: string) => {
-    if (read() === to) setRoute(to)
-    else window.location.hash = to
+    if (read() === to) return toTop()
+    if (read() === '/') dayAt.current = window.scrollY
+    window.location.hash = to
   }
   return { route, navigate }
 }

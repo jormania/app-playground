@@ -6,6 +6,7 @@ import { Share2 } from 'lucide-react'
 import { useShareResult } from '../lib/useShareResult'
 import { BUILTIN_DICTIONARY_ORDER, DICTIONARY_LABELS, hasCustomDictionary } from '../lib/gameState'
 import styles from './Stats.module.css'
+import { guessesInWords } from '../lib/guessesInWords'
 
 // Only rendered once the fetch has actually settled — 'idle'/'loading' show nothing rather
 // than a placeholder, since most opens of this panel are mid-fetch for a fraction of a second.
@@ -82,6 +83,8 @@ export function Stats({
   const totalGuesses = Object.entries(dictStats.guesses).reduce((acc, [num, count]) => acc + (Number(num) * count), 0)
   const avgGuesses = dictStats.gamesWon > 0 ? (totalGuesses / dictStats.gamesWon).toFixed(1) : '-'
 
+  const usual = guessesInWords(dictStats.guesses)
+
   const definitionMessage = definition.word === word ? DEFINITION_MESSAGE[definition.status] : undefined
 
   return (
@@ -131,6 +134,7 @@ export function Stats({
       </div>
 
       <h3 className={styles.distTitle}>Guess distribution</h3>
+      {usual && <p className={styles.inWords}>{usual}</p>}
       <div className={styles.distribution}>
         {[1, 2, 3, 4, 5, 6].map(num => {
           const count = dictStats.guesses[num] || 0

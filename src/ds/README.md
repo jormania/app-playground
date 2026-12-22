@@ -73,3 +73,15 @@ touching, not style: each app keeps its own palette, type and character.
   (`src/inflow/components/usePick.ts`).
 - **Dates as people write them**, never `2026-12-05`, outside exports.
 - **Room under the last line** for whatever floats at the foot of the screen.
+- **Back closes what is on top.** Wrap the app's root in `<BackCloses.Provider value>` and every DS
+  dialog closes on the phone's Back instead of leaving the app; an overlay or screen of the app's
+  own calls `useBackToClose`. Where leaving by accident costs something (a practice, a night),
+  the first Back warns and the second leaves (Tempo's Player, Yoru's Session).
+- **What removes something offers Undo**, in the app's own message, for long enough to reach it.
+- **A gesture nobody can see gets a card, once** (Loom's `FirstRunHint`, WhereItWent's `RowHint`).
+- **Tapping the tab you are on goes back to its top**, and a page opens at its top.
+- **Name the font you load.** `main` imports 'Inter Variable'; `'Inter'` alone falls back to
+  whatever the device has, silently. Check with `document.fonts`.
+- **Contrast has a test**: beside the palette, or in `looks.test.js` for the apps without one.
+- **Where prose is written, it can be spoken** (`src/shared/Dictated.tsx`), and the app's guide says
+  where the sound goes.

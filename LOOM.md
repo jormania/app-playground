@@ -376,8 +376,8 @@ in Settings (scoped via an inline CSS-custom-property override, no DS change).
 Settings ("The Guild") opens from the bottom bar's ⚙ and its status chip. It
 holds the Notion connection, the optional settings page, Appearance, Vocabulary
 and Your data. Every Loom dialog goes through
-[`components/Modal.jsx`](src/loom/components/Modal.jsx) (the DS Modal plus
-`useBackToClose`, so Android's back gesture closes it).
+[`components/Modal.jsx`](src/loom/components/Modal.jsx), the DS Modal; `<BackCloses>` in
+`main.jsx` lets Android's back gesture close it, confirmations included.
 
 - **Type:** Cinzel for the ceremonial lettering (the wordmark, section titles,
   the views); Alegreya for thread text; Inter for small UI and numbers.

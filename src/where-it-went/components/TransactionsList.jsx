@@ -14,6 +14,7 @@ import { applyFilters } from '../lib/filtering';
 import { readJson, writeJson } from '../lib/storage';
 import { accountLabelById } from '../lib/accounts';
 import { SwipeableRow } from './SwipeableRow';
+import RowHint from './RowHint';
 import PullToRefresh from './PullToRefresh';
 import { Emoji, EmojiText } from './Emoji';
 
@@ -62,7 +63,7 @@ export default function TransactionsList(props) {
   );
 }
 
-function TransactionsListInner({ data, client, onDataChange, filterProps, period, allowTransfer = false, onRepeat, onSplit, mobileSwipe, dismissedDuplicates, onDismissedDuplicatesChange, onViewTripInInsights }) {
+function TransactionsListInner({ data, client, onDataChange, filterProps, period, allowTransfer = false, onRepeat, onSplit, mobileSwipe, dismissedDuplicates, onDismissedDuplicatesChange, onViewTripInInsights, onDeleted }) {
   const { filterType: filter = 'All', categoryFilter = 'All', searchQuery = '' } = filterProps || {};
 
   const [sortConfig, setSortConfig] = useState(() => readJson('whereItWent_sort', { key: 'date', direction: 'desc' }));
@@ -133,6 +134,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
     setShowBulkDeleteConfirm(false);
     setBulkProcessing(true);
     const ids = Array.from(selectedTxs);
+    const rows = data.transactions.filter(t => selectedTxs.has(t.id));
     const { succeeded, error } = await runBulk(ids, id => client.deleteTransaction(id));
     if (onDataChange && succeeded.length > 0) await onDataChange();
     settlePartial(succeeded);
@@ -141,7 +143,8 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
       setActionError(`${error.message || 'Failed to bulk delete'} — ${succeeded.length} of ${ids.length} deleted before this happened.`);
       return;
     }
-    showToast(`Deleted ${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''}`);
+    if (onDeleted) onDeleted(rows.filter(t => succeeded.includes(t.id)));
+    else showToast(`Deleted ${succeeded.length} transaction${succeeded.length !== 1 ? 's' : ''}`);
   };
 
   const handleBulkCategorize = async (categoryId) => {
@@ -302,6 +305,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
         </div>
       ) : (
         <>
+          <RowHint swipe={!!mobileSwipe} />
           <div className="card-container stagger-2" style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -535,7 +539,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
       <ConfirmModal
         isOpen={showBulkDeleteConfirm}
         title="Delete Transactions"
-        message={`Are you sure you want to delete ${selectedTxs.size} transaction${selectedTxs.size !== 1 ? 's' : ''}? They will be archived in Notion and can be restored from the trash there.`}
+        message={`Are you sure you want to delete ${selectedTxs.size} transaction${selectedTxs.size !== 1 ? 's' : ''}? Undo is offered for a few seconds afterwards. Later, they can be restored from the trash in Notion.`}
         confirmText="Delete"
         variant="danger"
         onConfirm={handleBulkDelete}
@@ -566,6 +570,7 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
               try {
                 await client.deleteTransaction(id);
                 await onDataChange();
+                onDeleted?.([{ ...editingTx, id }]);
                 setEditingTx(null);
               } catch (e) {
                 console.error('Failed to delete transaction', e);

@@ -5,7 +5,9 @@ import { createNightSoundscape } from '../lib/soundscape'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { yoruBackup } from '../lib/backup'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
+import { useBackToClose } from '../../shared/useBackToClose'
 import Mixer from './Mixer'
+import BreathLine from './BreathLine'
 import styles from './Settings.module.css'
 
 const LENGTH_OPTIONS = [
@@ -90,6 +92,7 @@ const backupSource = yoruBackup.source()
 // deeper, in the Mixer. Settings owns the single live sound preview, so both the
 // scene here and every mixer control are auditioned by ear before a session.
 export default function Settings({ settings, onChange, onClose }) {
+  useBackToClose(true, onClose)
   const [mixerOpen, setMixerOpen] = useState(false)
   const [addingMix, setAddingMix] = useState(false)
   const [mixName, setMixName] = useState('')
@@ -153,7 +156,17 @@ export default function Settings({ settings, onChange, onClose }) {
   // shared 'custom' would drop it onto the hard 0.15s release path instead.
   const applyCuratedMix = (m) =>
     onChange({ mix: { ...settings.mix, ...m.mix }, scene: `curated:${m.id}` })
-  const deleteCustomMix = (id) => onChange({ customMixes: customMixes.filter((m) => m.id !== id) })
+  // The × sits a thumb's width from the name, in the dark: what it removes can be put back.
+  const [removedMix, setRemovedMix] = useState(null) // { mix, at }
+  const deleteCustomMix = (id) => {
+    const at = customMixes.findIndex((m) => m.id === id)
+    setRemovedMix({ mix: customMixes[at], at })
+    onChange({ customMixes: customMixes.filter((m) => m.id !== id) })
+  }
+  const putBackMix = () => {
+    onChange({ customMixes: [...customMixes.slice(0, removedMix.at), removedMix.mix, ...customMixes.slice(removedMix.at)] })
+    setRemovedMix(null)
+  }
   const saveCustomMix = () => {
     const name = mixName.trim().split(/\s+/).slice(0, 2).join(' ').slice(0, MAX_MIX_NAME_LEN)
     if (!name) return
@@ -265,6 +278,11 @@ export default function Settings({ settings, onChange, onClose }) {
               </button>
             )}
           </div>
+          {removedMix && customMixes.length < MAX_CUSTOM_MIXES && (
+            <p className={styles.mixGone} role="status">
+              “{removedMix.mix.name}” removed. <button type="button" onClick={putBackMix}>Undo</button>
+            </p>
+          )}
           {addingMix && (
             <div className={styles.mixEditor}>
               <input
@@ -359,6 +377,7 @@ export default function Settings({ settings, onChange, onClose }) {
           <div className={styles.row}>
             <span className={styles.label}>pattern</span>
             <SegmentedControl options={BREATH_OPTIONS} value={settings.breath} onChange={(v) => onChange({ breath: v })} />
+            <BreathLine mode={settings.breath} />
           </div>
         )}
 

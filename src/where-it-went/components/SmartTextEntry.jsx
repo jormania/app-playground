@@ -14,7 +14,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
   const [detectedSubscription, setDetectedSubscription] = useState(null);
   // Holds a whole parsed batch when it contains a delete action, so it can be
   // reviewed before anything runs. Creates/updates alone still execute
-  // instantly — deleting is the one action here with no undo, so it's the one
+  // instantly — deleting takes a row away, so (Undo or not) it's the one
   // that gets a checkpoint, matching how the rest of the app treats delete
   // (single and bulk delete both confirm; adding never has).
   const [pendingDeleteBatch, setPendingDeleteBatch] = useState(null);
@@ -162,7 +162,7 @@ export default function SmartTextEntry({ onAdd, onUpdate, onDelete, onAddSubscri
       return;
     }
 
-    // A delete is the one action here with no undo — hold the whole batch for
+    // A delete takes a row away — hold the whole batch for
     // an explicit confirmation rather than running it straight through the
     // way an add or an update does. Any accompanying creates/updates in the
     // same message wait too, so nothing in the batch runs out of order.

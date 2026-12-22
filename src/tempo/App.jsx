@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackToClose } from '../shared/useBackToClose'
 import { ConfirmModal } from '../ds'
 import { ModePicker } from './components/ModePicker'
 import { PresetSetup } from './components/PresetSetup'
@@ -82,6 +83,10 @@ export default function App() {
     setModeId(null)
     setSegments([])
   }
+
+  // The phone's Back returns to the home screen instead of leaving the app. (The Player
+  // answers it itself: a practice takes two.)
+  useBackToClose(view === 'setup', () => setView('home'))
 
   let screen
   if (view === 'home') {

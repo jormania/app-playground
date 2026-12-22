@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Button } from '../../ds';
 import { useCommitments } from '../lib/useCommitments';
+import { showToast } from './Toast';
 import {
   Commitment,
   commitmentsCreatedOn,
@@ -101,7 +102,8 @@ export default function CommitmentsPanel({ today, mode }: CommitmentsPanelProps)
                   <button
                     type="button"
                     onClick={() => {
-                      remove(c.id);
+                      const undo = remove(c.id);
+                      showToast('Withdrawn.', 'info', 7000, { label: 'Undo', run: undo });
                       triggerHaptic('light');
                     }}
                     className="hb-icon -my-2.5"

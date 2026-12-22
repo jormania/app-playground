@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from '../lib/cx'
+import { useBackToClose } from '../../shared/useBackToClose'
+import { BackCloses } from './backCloses'
 import styles from './Modal.module.css'
 
 const FOCUSABLE =
@@ -53,6 +55,8 @@ export function Modal({ open, onClose, title, children, className, style }: Moda
   const [token] = useState(() => Symbol('modal'))
   const [isMounted, setIsMounted] = useState(open)
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
+
+  useBackToClose(useContext(BackCloses) && open, onClose)
 
   // Opening is handled during render, not from an effect. Done in an effect it
   // left one commit where `open` was true but this still returned null — so a

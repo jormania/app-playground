@@ -102,19 +102,15 @@ export function Archive({ open, onClose, currentDictionary, gameState }) {
           </div>
         </div>
 
+        {/* The fortnight as tiles, oldest first: a day turns green when it is solved. */}
         <div className={styles.progress}>
           <div className={styles.progressText}>
             <b>{solvedCount}</b> of {pastDays.length} solved
           </div>
-          <div
-            className={styles.progressTrack}
-            role="progressbar"
-            aria-label={`${solvedCount} of ${pastDays.length} past days solved`}
-            aria-valuemin={0}
-            aria-valuemax={pastDays.length}
-            aria-valuenow={solvedCount}
-          >
-            <span style={{ width: `${(solvedCount / pastDays.length) * 100}%` }} />
+          <div className={styles.fortnight} role="img" aria-label={`${solvedCount} of ${pastDays.length} past days solved`}>
+            {[...pastDays].reverse().map(d => (
+              <span key={d} className={wasGameWon(dict, d) ? styles.solved : undefined}>{new Date(d).getDate()}</span>
+            ))}
           </div>
         </div>
 
@@ -207,9 +203,9 @@ export function Archive({ open, onClose, currentDictionary, gameState }) {
         confirmText="Play earlier day"
         variant="danger"
         onConfirm={() => {
-          const target = pendingPlay
-          setPendingPlay(null)
-          startArchivedGame(target)
+          // Not closed first: closing takes its entry off the history, and that step back
+          // could cancel the page load this starts.
+          startArchivedGame(pendingPlay)
         }}
       />
     </Modal>

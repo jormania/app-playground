@@ -37,16 +37,19 @@ let pendingBack = 0
 let scheduled = false
 let initialised = false
 
+function dropMarker() {
+  if (depthOf(window.history.state) === 0) return
+  const { [KEY]: _drop, ...rest } = (window.history.state ?? {}) as Record<string, unknown>
+  void _drop
+  window.history.replaceState(Object.keys(rest).length ? rest : null, '')
+}
+
 function init() {
   if (initialised) return
   initialised = true
   // A reload keeps history.state: a layer that was open before it is closed now, so
   // its marker must not be read as one that still is.
-  if (depthOf(window.history.state) !== 0) {
-    const { [KEY]: _drop, ...rest } = (window.history.state ?? {}) as Record<string, unknown>
-    void _drop
-    window.history.replaceState(Object.keys(rest).length ? rest : null, '')
-  }
+  dropMarker()
   logicalDepth = 0
   // These entries are the page's own layers, not pages: the browser restoring a stored
   // scroll offset when one is popped would fight the app's own restore (Wanderlist puts
@@ -62,7 +65,10 @@ function scheduleBack(n: number) {
     scheduled = false
     const steps = pendingBack
     pendingBack = 0
-    if (steps > 0) window.history.go(-steps)
+    // Only when the layer's own entry is still on top. A dialog that closes and then goes to
+    // another screen ("Clear", then home) has a page above it now, and a step back would undo
+    // that navigation; its entry is left behind instead.
+    if (steps > 0 && depthOf(window.history.state) > 0) window.history.go(-steps)
   })
 }
 
@@ -83,6 +89,9 @@ export function useBackToClose(open: boolean, onClose: () => boolean | void): vo
         logicalDepth = depth
         return
       }
+      // Back onto the entry of a layer that closed by going to another screen: nothing is open
+      // here any more, so its marker must not be read as one that is.
+      if (depth === 1) dropMarker()
       window.history.pushState({ ...((window.history.state ?? {}) as object), [KEY]: depth }, '')
       logicalDepth = depth
     }

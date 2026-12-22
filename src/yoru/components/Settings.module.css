@@ -50,7 +50,7 @@
   font-size: var(--text-xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 
 .name {
@@ -66,7 +66,7 @@
   padding: var(--space-sm) var(--space-md);
 }
 .name::placeholder {
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 .name:focus {
   outline: none;
@@ -125,13 +125,25 @@
   padding: var(--space-2xs) var(--space-xs);
 }
 .mixChip button:last-child {
+  min-width: 32px;
   padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) 0;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-size: var(--text-sm);
   line-height: 1;
 }
 .mixChip button:last-child:hover {
   color: var(--color-danger);
+}
+.mixGone { margin: var(--space-xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.mixGone button {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 var(--space-xs);
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
 }
 /* A curated blend is a single button, so it can't reuse .mixChip: that styles
    its first and last children differently for the name/delete pair, and both
@@ -158,7 +170,7 @@
   border: 1px dashed var(--color-border-2);
   border-radius: var(--radius-pill);
   background: none;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   padding: var(--space-2xs) var(--space-sm);
@@ -187,7 +199,7 @@
   padding: var(--space-2xs) var(--space-sm);
 }
 .mixNameInput::placeholder {
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 .mixNameInput:focus {
   outline: none;

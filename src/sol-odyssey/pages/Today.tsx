@@ -286,7 +286,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             placeholder="What happened, or what you noticed."
             rows={2}
             value={form.oneLine}
-            onChange={(e) => updateForm({ oneLine: e.target.value })}
+            onText={(text) => updateForm({ oneLine: text })}
           />
           {checkinErrors(form).oneLine && (
             <p className="so-alert">{checkinErrors(form).oneLine}</p>
@@ -298,7 +298,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
           placeholder="What got in the way, if anything."
           rows={2}
           value={form.friction}
-          onChange={(e) => updateForm({ friction: e.target.value })}
+          onText={(text) => updateForm({ friction: text })}
         />
         <div className="flex flex-col gap-3">
           <Switch
@@ -398,7 +398,7 @@ function LapseRecovery({
             hint="Halve it again if you’re unsure — make it laughably easy."
             rows={2}
             value={shrink}
-            onChange={(e) => setShrink(e.target.value)}
+            onText={(text) => setShrink(text)}
           />
           <div className="flex gap-2">
             <Button

@@ -70,4 +70,23 @@ describe('App — the save notice', () => {
     );
     // Longer than the wait above: the default five seconds could run out first.
   }, SAVE_NOTICE_MS + 10_000);
+
+  it('offers to take a delete back, and puts the same row where it was', async () => {
+    render(<App />);
+    fireEvent.click((await screen.findAllByRole('button', { name: /transactions/i }))[0]);
+    const names = () => screen.queryAllByRole('button', { name: /^Edit / }).map(b => b.getAttribute('aria-label'));
+    await waitFor(() => expect(names().length).toBeGreaterThan(3));
+    const before = names();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Edit / })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    const asks = await screen.findAllByRole('button', { name: 'Delete' });
+    fireEvent.click(asks[asks.length - 1]);
+
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(names()).toEqual(before.slice(1)));
+    fireEvent.click(undo);
+    await waitFor(() => expect(names()).toEqual(before));
+    expect(screen.getByRole('status').textContent).toContain('Put back');
+  });
 });

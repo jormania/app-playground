@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '../shared/fonts/inter.css'
 import '../ds/tokens.css'
 import './index.css'
 import { watchInstalled } from '../shared/installFlag'
@@ -8,6 +7,7 @@ import App from './App'
 import { readJson } from './lib/storage'
 import { registerPeriodicSync } from './lib/reminders'
 import { CrashScreen } from '../shared/CrashScreen'
+import { BackCloses } from '../ds/components/backCloses'
 
 watchInstalled('where-it-went-react.html')
 
@@ -30,7 +30,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <CrashScreen app="WhereItWent">
-      <App />
+      <BackCloses.Provider value>
+        <App />
+      </BackCloses.Provider>
     </CrashScreen>
   </StrictMode>,
 )

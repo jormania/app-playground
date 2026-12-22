@@ -220,7 +220,7 @@ export function CharterPage({
               hint={current.hint}
               rows={3}
               value={String(draft[current.key])}
-              onChange={(e) => setField(current.key, e.target.value)}
+              onText={(text) => setField(current.key, text)}
             />
           )}
           {errors[current.key] && !current.optional && (

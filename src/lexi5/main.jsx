@@ -9,6 +9,7 @@ import './fonts.css'
 import { App } from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdateNotice } from '../shared/UpdateNotice'
+import { BackCloses } from '../ds/components/backCloses'
 import { watchInstalled } from '../shared/installFlag'
 import { loadDictionary, loadGuesses } from './lib/gameState'
 import { readJson } from '../shared/storage'
@@ -56,7 +57,9 @@ Promise.all([
     root.render(
       <React.StrictMode>
         <ErrorBoundary>
-          <App />
+          <BackCloses.Provider value>
+            <App />
+          </BackCloses.Provider>
         </ErrorBoundary>
         <UpdateNotice />
       </React.StrictMode>

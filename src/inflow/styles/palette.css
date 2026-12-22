@@ -20,6 +20,10 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
+  /* The face main.tsx loads is named 'Inter Variable'; plain 'Inter' is only there if the device has it. */
+  --font-display: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+
   --color-bg:        #f8faf9;
   --color-bg-sunken: #eff4f1;
   --color-surface:   #ffffff;

@@ -10,6 +10,7 @@ import { registerPeriodicSync } from '../shared/notify/periodicSync';
 import { ThemeProvider } from './lib/themeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { UpdateNotice } from '../shared/UpdateNotice';
+import { BackCloses } from '../ds/components/backCloses';
 
 watchInstalled('daily-stoic-react.html');
 
@@ -45,7 +46,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <App />
+        <BackCloses.Provider value>
+          <App />
+        </BackCloses.Provider>
       </ThemeProvider>
     </ErrorBoundary>
     <UpdateNotice />

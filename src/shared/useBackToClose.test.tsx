@@ -95,4 +95,16 @@ describe('useBackToClose', () => {
     expect(isOpen('a')).toBe(true)
     expect(window.history.state?.__layerDepth).toBe(1)
   })
+
+  it('keeps a navigation made as the layer closes, and works again on the entry left behind', async () => {
+    render(<Harness />)
+    click('openA')
+    await act(async () => { window.history.pushState(null, '', '#/elsewhere'); fireEvent.click(screen.getByText('closeA')) })
+    await settle()
+    expect(window.location.hash).toBe('#/elsewhere')
+    await back()
+    click('openB')
+    await back()
+    expect(isOpen('b')).toBe(false)
+  })
 })

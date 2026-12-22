@@ -388,7 +388,7 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
               }}>
                 <div style={{ flex: 1, minWidth: '140px' }}>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-ink)' }}>
-                    {job.op === 'add' ? 'Add' : job.op === 'update' ? 'Edit' : 'Delete'}
+                    {job.op === 'add' ? 'Add' : job.op === 'update' ? 'Edit' : job.op === 'restore' ? 'Put back' : 'Delete'}
                     {job.payload?.description ? ` — ${job.payload.description}` : ''}
                   </div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger)' }}>{job.lastError}</div>

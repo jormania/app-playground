@@ -177,16 +177,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.progressTrack {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--border-subtle);
-  overflow: hidden;
+.fortnight { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 5px; padding-bottom: 4px; }
+.fortnight span {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 5px;
+  background: var(--glaze), var(--bone);
+  color: var(--bone-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 0 var(--bone-edge), 0 3px 5px var(--cast);
 }
-
-.progressTrack span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.3s ease-out;
+.fortnight .solved {
+  background: var(--glaze), var(--tile-correct);
+  color: var(--tile-correct-ink);
+  box-shadow: 0 2px 0 var(--tile-correct-edge), 0 3px 5px var(--cast);
 }

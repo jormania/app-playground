@@ -217,7 +217,7 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
               hint={breakPointsRequired(form) ? undefined : 'A clean week — optional this time.'}
               rows={2}
               value={form.breakPoints}
-              onChange={(e) => setForm((f) => ({ ...f, breakPoints: e.target.value }))}
+              onText={(text) => setForm((f) => ({ ...f, breakPoints: text }))}
             />
             {errors.breakPoints && <p className="so-alert">{errors.breakPoints}</p>}
           </Question>
@@ -239,7 +239,7 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
               required
               rows={2}
               value={form.oneAdjustment}
-              onChange={(e) => setForm((f) => ({ ...f, oneAdjustment: e.target.value }))}
+              onText={(text) => setForm((f) => ({ ...f, oneAdjustment: text }))}
             />
             {errors.oneAdjustment && <p className="so-alert">{errors.oneAdjustment}</p>}
             <SupportingNote note="oneLever" />
@@ -258,7 +258,7 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
                   hint="Keep it laughably small — the kind you can’t fail on a bad day."
                   rows={2}
                   value={newTiny}
-                  onChange={(e) => setNewTiny(e.target.value)}
+                  onText={(text) => setNewTiny(text)}
                 />
               )}
             </div>
@@ -286,7 +286,7 @@ export function WeeklyPage({ navigate }: { navigate: (to: string) => void }) {
               label="Name the riskiest moment next week + your coping plan"
               rows={2}
               value={form.riskPlan}
-              onChange={(e) => setForm((f) => ({ ...f, riskPlan: e.target.value }))}
+              onText={(text) => setForm((f) => ({ ...f, riskPlan: text }))}
             />
           </Part>
 

@@ -54,6 +54,11 @@
   --color-warning: #e0af68;
   --color-danger:  #f7768e;
 
+  /* A choice is outlined: a bar of full accent is a lamp in a dark room. */
+  --segment-on-bg: transparent;
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
+
   --color-scrim: rgba(10, 12, 20, 0.66);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
@@ -71,7 +76,7 @@
 
   /* Ink */
   --color-ink:   #c0caf5;
-  --color-muted: #7982a9;
+  --color-muted: #8a93bb;
   --color-faint: #565f89;
 
   /* Accents — a single cool blue; the breath glow is Tokyo's purple. */

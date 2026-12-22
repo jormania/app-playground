@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
 
+function toTop() {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo?.({ top: 0, behavior: still ? 'auto' : 'smooth' })
+}
+
 /** Minimal hash router: `#/`, `#/charter`, `#/settings`. (Full react-router arrives in M3 when
  *  Today/Tracker/Weekly each need a route.) */
 export function useHashRoute() {
@@ -23,9 +28,10 @@ export function useHashRoute() {
     }
   }, [])
 
+  /** Tapping the tab you are already on goes back to its top. */
   const navigate = (to: string) => {
-    if (read() === to) setRoute(to)
-    else window.location.hash = to
+    if (read() !== to) window.location.hash = to
+    else toTop()
   }
   return { route, navigate }
 }

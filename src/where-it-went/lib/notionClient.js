@@ -1,4 +1,7 @@
 import { DEMO_CATEGORIES, DEMO_ACCOUNTS, DEMO_TRANSACTIONS, DEMO_SUBSCRIPTIONS, DEMO_TRIPS, DEMO_TEMPLATES } from '../models/demoData';
+
+/** What was deleted from the sample data, for Undo. */
+const demoTrash = new Map();
 import { compareCategories } from './categories';
 
 const PROXY_URL = '/api/notion';
@@ -301,11 +304,23 @@ export class NotionClient {
   async deleteTransaction(txId) {
     if (!this.token || !this.dbIds?.transactions) {
       const idx = DEMO_TRANSACTIONS.findIndex(t => t.id === txId);
+      if (idx !== -1) demoTrash.set(txId, { tx: DEMO_TRANSACTIONS[idx], idx });
       if (idx !== -1) DEMO_TRANSACTIONS.splice(idx, 1);
       return;
     }
     // Notion "delete" is an archive — the page stays recoverable from the trash.
     await this._request({ path: `pages/${txId}`, method: 'PATCH', body: { archived: true } });
+  }
+
+  /** Undo for `deleteTransaction`: the same page back out of Notion's trash, id and all. */
+  async restoreTransaction(txId) {
+    if (!this.token || !this.dbIds?.transactions) {
+      const kept = demoTrash.get(txId);
+      if (kept) DEMO_TRANSACTIONS.splice(kept.idx, 0, kept.tx);
+      demoTrash.delete(txId);
+      return;
+    }
+    await this._request({ path: `pages/${txId}`, method: 'PATCH', body: { archived: false } });
   }
 
   async addTemplate(tpl) {

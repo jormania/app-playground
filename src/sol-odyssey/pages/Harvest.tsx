@@ -79,7 +79,7 @@ export function HarvestPage({ navigate }: { navigate: (to: string) => void }) {
           hint="One line for whoever's running their own Odyssey next. Not saved — it only travels in the note you send now."
           rows={2}
           value={passItOn}
-          onChange={(e) => setPassItOn(e.target.value)}
+          onText={(text) => setPassItOn(text)}
         />
         <div className="so-row">
           <BuddyEmailButton
@@ -122,7 +122,7 @@ export function HarvestPage({ navigate }: { navigate: (to: string) => void }) {
           required
           rows={3}
           value={verdict}
-          onChange={(e) => setVerdict(e.target.value)}
+          onText={(text) => setVerdict(text)}
         />
         <SupportingNote note="harvest" />
       </Part>

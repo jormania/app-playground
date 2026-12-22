@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { cn } from '../lib/cn';
+import { Dictated } from '../../shared/Dictated';
 
 interface AutoExpandingTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   value: string;
@@ -50,8 +51,9 @@ export function AutoExpandingTextarea({
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    onValueChange(e.target.value);
+  // Typed or spoken, it is the same draft.
+  const write = (next: string) => {
+    onValueChange(next);
     setStatus('typing');
   };
 
@@ -71,16 +73,18 @@ export function AutoExpandingTextarea({
 
   return (
     <div className="relative w-full">
-      <textarea
-        ref={textareaRef}
-        value={value}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        disabled={disabled}
-        className={cn('hb-write', className)}
-        {...props}
-      />
+      <Dictated value={value} onChange={write} disabled={disabled} label="Speak it instead of writing">
+        <textarea
+          ref={textareaRef}
+          value={value}
+          onChange={(e) => write(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          className={cn('hb-write', className)}
+          {...props}
+        />
+      </Dictated>
       {status !== 'idle' && (
         <span className="hb-draft">
           {status === 'typing' ? 'Saving draft...' : 'Draft saved on this device'}

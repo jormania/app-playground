@@ -13,6 +13,7 @@ import { ThemeProvider } from './lib/themeContext'
 import { LexiconProvider } from './lib/lexiconContext'
 import App from './App.jsx'
 import { CrashScreen } from '../shared/CrashScreen'
+import { BackCloses } from '../ds/components/backCloses'
 
 watchInstalled('loom-react.html')
 
@@ -29,7 +30,9 @@ createRoot(document.getElementById('root')).render(
     <CrashScreen app="Loom">
       <ThemeProvider>
         <LexiconProvider>
-          <App />
+          <BackCloses.Provider value>
+            <App />
+          </BackCloses.Provider>
         </LexiconProvider>
       </ThemeProvider>
     </CrashScreen>

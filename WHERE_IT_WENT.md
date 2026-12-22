@@ -1778,3 +1778,16 @@ the "Depth" section at the end of `index.css`.
 - Found on the way: the phone rule for `[class*="-container"]` also matched
   `.nav-brand-container` and had been clipping the Add button out of the header.
   Below 440px the logo now gives way to it.
+
+## Undo, and what a row answers to (2026-12-22)
+
+- **A delete can be undone** for eight seconds, from every place that deletes a row: the form
+  (Dashboard, ledger, the save notice), the text box and bulk delete. `SaveNotice` says it and
+  carries the button; `App.jsx`'s `handleDeleted` / `handleUndoDelete` are the one path.
+  Merging duplicates is not covered: it also edits the row that stays.
+- `restoreTransaction` takes the same page back out of Notion's trash (`archived: false`), so
+  its id, links and Notion history survive. A delete still waiting in the outbox is just taken
+  out of the queue; otherwise an offline undo is queued as its own `restore` job.
+- **`RowHint`** says once what tap, swipe and hold do on a ledger row.
+- The headings are in Outfit like the rest (they asked for an Inter that was never loaded), and
+  the guide follows the app's light and dark in the app's colours.

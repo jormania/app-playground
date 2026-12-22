@@ -5,6 +5,7 @@ import NightSky from './NightSky'
 import { useDescent } from '../lib/useDescent'
 import { useWakeLock } from '../lib/useWakeLock'
 import { useMediaSession } from '../../shared/mediaSession'
+import { useBackToClose } from '../../shared/useBackToClose'
 import { useCoords } from '../lib/useCoords'
 import { createNightSoundscape, ebbStartSec } from '../lib/soundscape'
 import { phaseLabel } from '../lib/breath'
@@ -181,14 +182,22 @@ export default function Session({ session, onNote, onFinish }) {
   const [holding, setHolding] = useState(false)
   const [tapHint, setTapHint] = useState(false)
   const [ending, setEnding] = useState(false)
+  const end = () => {
+    setHolding(false)
+    setEnding(true)
+    setTimeout(onFinish, 620) // let the fade-to-black land before the close
+  }
+  const showHint = () => {
+    setTapHint(true)
+    clearTimeout(hintTimer.current)
+    hintTimer.current = setTimeout(() => setTapHint(false), 2200)
+  }
   const startHold = () => {
     if (ending) return
     setHolding(true)
     holdTimer.current = setTimeout(() => {
       holdTimer.current = 0
-      setHolding(false)
-      setEnding(true)
-      setTimeout(onFinish, 620) // let the fade-to-black land before the close
+      end()
     }, HOLD_MS)
   }
   const endHold = () => {
@@ -196,11 +205,17 @@ export default function Session({ session, onNote, onFinish }) {
     if (holdTimer.current) {
       clearTimeout(holdTimer.current)
       holdTimer.current = 0
-      setTapHint(true)
-      clearTimeout(hintTimer.current)
-      hintTimer.current = setTimeout(() => setTapHint(false), 2200)
+      showHint()
     }
   }
+  // The phone's Back is a stray touch too: it used to leave the app, and the sound with it.
+  // Once shows the hint; again while the hint is up ends the night, as holding does.
+  useBackToClose(true, () => {
+    if (ending) return false
+    if (tapHint) end()
+    else showHint()
+    return false
+  })
   useEffect(() => () => {
     clearTimeout(holdTimer.current)
     clearTimeout(hintTimer.current)

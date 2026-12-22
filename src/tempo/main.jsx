@@ -9,6 +9,7 @@ import { PreferencesProvider } from './lib/preferencesContext'
 import { watchInstalled } from '../shared/installFlag'
 import './tempo.css'
 import { CrashScreen } from '../shared/CrashScreen'
+import { BackCloses } from '../ds/components/backCloses'
 
 watchInstalled('tempo-react.html')
 
@@ -26,7 +27,9 @@ createRoot(document.getElementById('root')).render(
     <CrashScreen app="Tempo">
       <ThemeProvider>
         <PreferencesProvider>
-          <App />
+          <BackCloses.Provider value>
+            <App />
+          </BackCloses.Provider>
         </PreferencesProvider>
       </ThemeProvider>
     </CrashScreen>

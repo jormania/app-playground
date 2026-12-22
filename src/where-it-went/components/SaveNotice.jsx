@@ -17,6 +17,8 @@ import React from 'react';
  * four seconds does the same thing.
  */
 export const SAVE_NOTICE_MS = 4000;
+/** A delete waits longer: its Undo has to be read, decided on and reached. */
+export const UNDO_NOTICE_MS = 8000;
 
 /**
  * The figure as it was actually spent, with the stored one alongside when they
@@ -48,13 +50,16 @@ export function describeSave(tx, { categories = [], accounts = [], trips = [] } 
   return parts;
 }
 
-export default function SaveNotice({ notice, categories = [], accounts = [], trips = [], onChange }) {
+export default function SaveNotice({ notice, categories = [], accounts = [], trips = [], onChange, onUndo }) {
   if (!notice || !notice.tx) return null;
 
   const { tx, id, others = 0, action } = notice;
-  const verb = action === 'update' ? 'Updated' : 'Saved';
+  const verb = action === 'update' ? 'Updated' : action === 'restore' ? 'Put back' : 'Saved';
   const parts = describeSave(tx, { categories, accounts, trips });
-  const sentence = parts.length > 0
+  const deleted = action === 'delete';
+  const sentence = deleted
+    ? (others > 0 ? `Deleted, with ${others} more.` : `Deleted ${formatSavedAmount(tx)}.`)
+    : parts.length > 0
     ? `${verb} ${formatSavedAmount(tx)} — ${parts.join(', ')}.`
     : `${verb} ${formatSavedAmount(tx)}.`;
 
@@ -102,17 +107,17 @@ export default function SaveNotice({ notice, categories = [], accounts = [], tri
           </div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
             {sentence}
-            {others > 0 ? ` Same for ${others} more.` : ''}
+            {others > 0 && !deleted ? ` Same for ${others} more.` : ''}
           </div>
         </div>
-        {id && onChange && (
+        {(deleted ? onUndo : id && onChange) && (
           <button
             type="button"
             className="wiw-key"
-            onClick={() => onChange(id)}
+            onClick={() => (deleted ? onUndo(notice.txs || [{ ...tx, id }]) : onChange(id))}
             style={{ flexShrink: 0, padding: '6px 12px', border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-ink)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 'var(--text-sm)' }}
           >
-            Change
+            {deleted ? 'Undo' : 'Change'}
           </button>
         )}
       </div>

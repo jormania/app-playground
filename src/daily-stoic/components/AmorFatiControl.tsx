@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { PartHead } from './Handbook';
 import { triggerHaptic } from '../../shared/haptics';
+import { showToast } from './Toast';
 
 interface AmorFatiControlProps {
   fateInput: string;
@@ -52,6 +53,8 @@ export default function AmorFatiControl({
 }: AmorFatiControlProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { previous, current } = splitEntries(fateInput);
+  const latest = useRef(fateInput);
+  latest.current = fateInput;
 
   /** Commit what's in the box and open an empty one after it. */
   const addAnother = () => {
@@ -65,6 +68,15 @@ export default function AmorFatiControl({
     const kept = previous.filter((_, i) => i !== index);
     onFateInputChange([...kept, current].join(ENTRY_SEPARATOR));
     triggerHaptic('light');
+    const gone = previous[index];
+    showToast('Removed.', 'info', 7000, {
+      label: 'Undo',
+      run: () => {
+        // Into the list as it stands by then: more may have been written since.
+        const now = splitEntries(latest.current);
+        onFateInputChange([...now.previous.slice(0, index), gone, ...now.previous.slice(index), now.current].join(ENTRY_SEPARATOR));
+      },
+    });
   };
 
   const handleTagToggle = (tag: string) => {

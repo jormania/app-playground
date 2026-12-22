@@ -18,6 +18,7 @@ import './yoru.css'
 import { watchInstalled } from '../shared/installFlag'
 import App from './App'
 import { CrashScreen } from '../shared/CrashScreen'
+import { BackCloses } from '../ds/components/backCloses'
 
 watchInstalled('yoru-react.html')
 
@@ -34,7 +35,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <CrashScreen app="Yoru" dark>
-      <App />
+      <BackCloses.Provider value>
+        <App />
+      </BackCloses.Provider>
     </CrashScreen>
   </StrictMode>,
 )

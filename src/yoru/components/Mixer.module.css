@@ -67,7 +67,7 @@
   font-size: var(--text-xs);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--color-faint);
+  color: var(--color-muted);
   opacity: 0.7;
   margin-top: var(--space-xs);
 }
@@ -79,7 +79,7 @@
   font-size: var(--text-xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 
 .row {
@@ -107,7 +107,7 @@
 /* The discrete in-app "guide": a faint one-liner under each control. */
 .hint {
   font-size: var(--text-xs);
-  color: var(--color-faint);
+  color: var(--color-muted);
   letter-spacing: 0.01em;
   opacity: 0.85;
 }

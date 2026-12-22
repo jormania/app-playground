@@ -15,7 +15,7 @@
    values are theme-independent. */
 :root {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;   /* ceremonial Guild lettering */
-  --font-sans:    'Inter', system-ui, sans-serif;           /* small UI / meta, crisp */
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;           /* small UI / meta, crisp */
   --loom-thread:  'Alegreya Variable', 'Alegreya', Georgia, serif; /* thread text, literary */
 }
 
@@ -30,7 +30,7 @@
 
   --color-ink:    #efe6cc;
   --color-muted:  #a7b6a2;
-  --color-faint:  #8fa399;
+  --color-faint:  #97aba1;
 
   --color-accent:        #c9a44c;
   --color-accent-hover:  #e0bd67;
@@ -83,7 +83,7 @@
 
   --color-ink:    #2a2116;
   --color-muted:  #6a5a3e;
-  --color-faint:  #756141;
+  --color-faint:  #6c5839;
 
   --color-accent:        #8f6316; /* deep ochre-gold, strong on parchment */
   --color-accent-hover:  #a9761d;
@@ -130,6 +130,7 @@
 body {
   background-color: var(--color-bg);
   color: var(--color-ink);
+  font-family: var(--loom-thread);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
