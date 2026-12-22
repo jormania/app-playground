@@ -5147,3 +5147,20 @@ report known shows as cancelled. Anything else where the shows should be is stil
 `parser-broken`, and `scan.js` logs the page's words to the server log for the next time.
 Sala Mare is also let to other producers; those nights are sold elsewhere
 (biletlateatru.ro) and aren't on the theatre's own page.
+## 9.104 One design with Radar-B and Wanderlist (2026-12-22)
+
+UI only; no adapter, scan or Notion schema change. The three city apps share a design,
+[`src/city/`](src/city/CLAUDE.md); read it before restyling anything here. This app's own part is
+`palette.css` (a lobby at dusk: one plum family) and `marquee.css`, rewritten.
+
+- **Brass means you can still get in**, and nothing else: a lit bulb on a night, a card, a tile and in
+  the week. Sold out is an unlit bulb, no longer red: red and rust are for a venue that failed to read.
+  This replaces the green / brass / red coding of cards, dates and change rows (§9.17, §9.74).
+- **One pill for type, venue, hall and Show.** The label in the gutter says which level it is; the
+  separate square shape for facets is gone. The path line appears once something is chosen.
+- **Search** is behind the magnifier, as in the other two, and stays open while it holds words.
+  List / posters moved to the tabs' bar.
+- **Venues**: name, state, address and last check; the reader, its config and the cache are folded
+  under "How it's read", open when there is no reader.
+- **Back** closes the dialog on top (`BackCloses`). A plain message is dismissed when a sheet opens,
+  since it lay over the sheet's buttons; one with Undo stays.

@@ -61,6 +61,9 @@ New apps build on [`src/ds/`](src/ds/). Legacy apps — `src/touch-grass/`,
 
 ## Shared logic (`src/shared/`)
 
+**`src/city/` is the design Radar-B, Marquee and Wanderlist share**, and only theirs: read its
+[`CLAUDE.md`](src/city/CLAUDE.md) before changing how any of the three looks.
+
 Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
@@ -186,7 +189,7 @@ by design.
 
 | App | Location | Notes |
 |-----|----------|-------|
-| Radar-B | `src/radar-b/` | JSX, DS — [`RADAR_B.md`](RADAR_B.md): read "the app does not scrape" and the two-pass dedupe first |
+| Radar-B | `src/radar-b/` | JSX, DS — [`RADAR_B.md`](RADAR_B.md): read "the app does not scrape" and the two-pass dedupe first. Look: `src/city/` |
 | Sol Odyssey | `src/sol-odyssey/` | strict TS — its own `CLAUDE.md` and `DESIGN.md` govern that directory |
 | Daily Stoic | `src/daily-stoic/` | strict TS, DS — [`DAILY_STOIC.md`](DAILY_STOIC.md) |
 | Tempo | `src/tempo/` | JSX, DS — [`TEMPO_AUDIT.md`](TEMPO_AUDIT.md) records the 2026-12-08 audit, what changed, and the look (one blue-green family, a rhythm line per practice; its last section); the engine's clock is sleep-corrected (`lib/sessionClock.js`), keep it. Any "check Tempo" includes the audit's *Pending device checks* (music interruption first) |
@@ -194,9 +197,9 @@ by design.
 | Yoru | `src/yoru/` | JSX, DS — [`YORU.md`](YORU.md) |
 | The Cabinet | `src/cabinet/` | JSX, DS — [`CABINET.md`](CABINET.md); holds **Spending**, what every app's Claude calls cost (a page, not an app) |
 | Loom | `src/loom/` | JSX, DS — [`LOOM.md`](LOOM.md) |
-| Marquee | `src/marquee/` | JSX, DS — reads venues through `api/marquee-scan.js` (adapters in `api/_lib/marquee/`). Read [`MARQUEE.md`](MARQUEE.md)'s health gate, §9.75 and §9.89 before touching an adapter |
+| Marquee | `src/marquee/` | JSX, DS — reads venues through `api/marquee-scan.js` (adapters in `api/_lib/marquee/`). Read [`MARQUEE.md`](MARQUEE.md)'s health gate, §9.75 and §9.89 before touching an adapter. Look: `src/city/` |
 | Click Deck | `src/click-deck/` | JSX, self-styled (not DS) — [`CLICK_DECK.md`](CLICK_DECK.md) |
-| Wanderlist | `src/wanderlist/` | JSX, self-styled (not DS) — [`WANDERLIST.md`](WANDERLIST.md) |
+| Wanderlist | `src/wanderlist/` | JSX, not DS; the look it shares with Radar-B and Marquee is `src/city/` — [`WANDERLIST.md`](WANDERLIST.md) |
 | WhereItWent | `src/where-it-went/` | JSX, DS — the schema is load-bearing: [`WHERE_IT_WENT.md`](WHERE_IT_WENT.md) first |
 | Lexi5 | `src/lexi5/` | JSX, DS, typed `lib/` — [`LEXI5.md`](LEXI5.md) |
 | Fit Check | `src/fit-check/` | strict TS, DS — Notion options are a closed vocabulary; read [`FIT_CHECK.md`](FIT_CHECK.md) before touching `lib/vocabulary.ts` |

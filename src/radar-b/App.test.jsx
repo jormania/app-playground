@@ -43,7 +43,7 @@ describe('Radar-B in demo mode', () => {
   test('an event already in Wanderlist is marked, not offered again', async () => {
     await open()
     const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button')
-    expect(within(card).getByText('în wanderlist')).toBeTruthy()
+    expect(within(card).getByText('în Wanderlist')).toBeTruthy()
 
     await userEvent.click(card)
     // What a saved event offers is the way IN to Wanderlist — not a disabled
@@ -148,14 +148,14 @@ describe('Radar-B in demo mode', () => {
   test('the price filter excludes unpriced events rather than assuming they are cheap', async () => {
     await open()
     await userEvent.click(screen.getByRole('tab', { name: /Săptămâna/ }))
-    const before = screen.getAllByRole('heading').filter((h) => h.className === 'cardName')
+    const before = screen.getAllByRole('heading').filter((h) => h.classList.contains('cardName'))
     await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     // A real ceiling (as opposed to "gratuit", which needs no caveat) explains
     // the exclusion rule right where you'd set it.
     await userEvent.click(screen.getByRole('radio', { name: 'până în 50 lei' }))
     expect(screen.getByText(/nu se încadrează automat/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Gata' }))
-    const after = screen.getAllByRole('heading').filter((h) => h.className === 'cardName')
+    const after = screen.getAllByRole('heading').filter((h) => h.classList.contains('cardName'))
     // Only the demo pool's actually-free events survive.
     expect(after.length).toBeGreaterThan(0)
     expect(after.length).toBeLessThan(before.length)

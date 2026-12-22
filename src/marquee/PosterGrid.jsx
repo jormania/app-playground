@@ -85,7 +85,7 @@ function PosterTile({ production, triage, changedKeys = new Map(), onKeep, onIgn
         )}
         {kept && <span className="poster-tile__kept" title={keptLabel} aria-label={keptLabel}>✓</span>}
         {changeKind && (
-          <span className={`poster-tile__badge chip chip--changed-${changeKind}`}>{CHANGE_LABEL[changeKind]}</span>
+          <span className={`poster-tile__badge chip--changed-${changeKind}`}>{CHANGE_LABEL[changeKind]}</span>
         )}
       </button>
 
@@ -111,7 +111,7 @@ export default function PosterGrid({ days, triage, changedKeys = new Map(), onKe
     <>
       {days.map((day) => (
         <section key={day.date ?? 'flat'} id={flat ? undefined : domIdForDay(day.date)} className="day">
-          {!flat && <h2 className="day__head">{formatDay(day.date)}</h2>}
+          {!flat && <h2 className="ct-day">{formatDay(day.date)}</h2>}
           <ul className="poster-grid">
             {day.productions.map((production) => (
               <PosterTile

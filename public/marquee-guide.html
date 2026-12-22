@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Marquee — Guide</title>
 <meta name="description" content="What Marquee is, how a check works, how to read what changed, how venues are added and paused, and how a night you keep reaches Wanderlist." />
-<meta name="theme-color" content="#f6f2ee" />
+<meta name="theme-color" content="#fcf9fb" />
 <script>
   // Follow the app's theme (shared localStorage key), applied before first paint
   // so the guide never flashes the wrong palette on the way in from the app.
@@ -14,7 +14,7 @@
     if (p.theme === 'dark' || p.theme === 'light') {
       document.documentElement.setAttribute('data-theme', p.theme);
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', p.theme === 'dark' ? '#1a141a' : '#f6f2ee');
+      if (m) m.setAttribute('content', p.theme === 'dark' ? '#171016' : '#fcf9fb');
     }
   } catch (e) {}
 </script>
@@ -27,37 +27,37 @@
      explicitly — a system-only definition would leave the page borrowing
      whatever the host painted behind it. */
   :root {
-    --bg: #f6f2ee;
-    --bg2: #ebe4dd;
-    --surface: #fffcf9;
-    --surface2: #f2ece5;
-    --border: #e0d6cb;
-    --border2: #c0b2a3;
-    --ink: #2a2028;
-    --muted: #6a5c66;
-    --faint: #9c8e97;
-    --accent: #9a6a1f;
-    --accent2: #82581a;
-    --good: #4a7a4e;
-    --warn: #a8721c;
-    --bad: #a33c32;
+    --bg: #fcf9fb;
+    --bg2: #f6f0f4;
+    --surface: #ffffff;
+    --surface2: #f7f1f5;
+    --border: #e9dee6;
+    --border2: #937f8e;
+    --ink: #2a1c27;
+    --muted: #5b4a57;
+    --faint: #705d6b;
+    --accent: #7a2f5e;
+    --accent2: #5f2248;
+    --good: #7a2f5e;
+    --warn: #94431c;
+    --bad: #a33a20;
     --maxw: 48rem;
     --display: 'Alegreya', Georgia, serif;
     --sans: 'Inter', system-ui, -apple-system, sans-serif;
     --mono: 'JetBrains Mono', ui-monospace, monospace;
   }
   html[data-theme='dark'] {
-    --bg: #1a141a; --bg2: #140f14; --surface: #241c24; --surface2: #2d232d;
-    --border: #3a2e3a; --border2: #574757;
-    --ink: #f0e8ec; --muted: #b3a3ad; --faint: #857683;
-    --accent: #d9a441; --accent2: #e8b559; --good: #7fae7c; --warn: #d9a441; --bad: #e0776b;
+    --bg: #171016; --bg2: #110b10; --surface: #1f171e; --surface2: #291e27;
+    --border: #382a35; --border2: #86727f;
+    --ink: #f4eaf0; --muted: #c4b3bf; --faint: #a7939f;
+    --accent: #e0a0c8; --accent2: #ecb8d8; --good: #e0a0c8; --warn: #e79a72; --bad: #f08f72;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
-      --bg: #1a141a; --bg2: #140f14; --surface: #241c24; --surface2: #2d232d;
-      --border: #3a2e3a; --border2: #574757;
-      --ink: #f0e8ec; --muted: #b3a3ad; --faint: #857683;
-      --accent: #d9a441; --accent2: #e8b559; --good: #7fae7c; --warn: #d9a441; --bad: #e0776b;
+      --bg: #171016; --bg2: #110b10; --surface: #1f171e; --surface2: #291e27;
+      --border: #382a35; --border2: #86727f;
+      --ink: #f4eaf0; --muted: #c4b3bf; --faint: #a7939f;
+      --accent: #e0a0c8; --accent2: #ecb8d8; --good: #e0a0c8; --warn: #e79a72; --bad: #f08f72;
     }
   }
 
@@ -81,15 +81,14 @@
   .wordmark .b { color: var(--accent); }
   .tagline { color: var(--muted); margin: 0; font-size: 1.05rem; }
   .kicker {
-    font-family: var(--mono); font-size: .7rem; text-transform: uppercase;
-    letter-spacing: .1em; color: var(--faint); margin: 0 0 .5rem;
+    font-size: .8125rem; color: var(--faint); margin: 0 0 .5rem;
   }
 
   h2 {
     font-family: var(--display); font-size: 1.6rem; font-weight: 700;
     margin: 3rem 0 .25rem; line-height: 1.2; scroll-margin-top: 1rem;
   }
-  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 1rem; margin-right: .5rem; }
+  h2 .num { color: var(--accent); font-size: 1rem; margin-right: .5rem; }
   h3 { font-family: var(--display); font-size: 1.2rem; font-weight: 700; margin: 1.75rem 0 .25rem; }
   p { margin: .75rem 0; }
   a { color: var(--accent); text-decoration: none; }
@@ -124,8 +123,7 @@
   table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 32rem; }
   th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
   th {
-    font-family: var(--mono); font-size: .7rem; text-transform: uppercase;
-    letter-spacing: .06em; color: var(--faint); background: var(--surface2); font-weight: 500;
+    font-size: .8125rem; color: var(--faint); background: var(--surface2); font-weight: 500;
   }
   tr:last-child td { border-bottom: 0; }
 
@@ -138,8 +136,7 @@
   .toc li { margin: .2rem 0; font-size: .92rem; }
 
   .badge {
-    display: inline-block; font-family: var(--mono); font-size: .65rem;
-    text-transform: uppercase; letter-spacing: .06em;
+    display: inline-block; font-size: .8125rem;
     padding: .15em .45em; border-radius: 4px;
     border: 1px solid var(--border2); color: var(--muted); background: var(--surface2);
     white-space: nowrap;
@@ -153,7 +150,7 @@
     color: var(--faint); font-size: .85rem;
   }
   .backlinks { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .backlinks a { font-family: var(--mono); font-size: .8rem; }
+  .backlinks a { font-size: .8rem; }
   hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </style>
 </head>
@@ -282,6 +279,13 @@
   finds something that wasn't already dismissed, the strip reappears with just that.
 </p>
 
+<h3>The other two</h3>
+<p>
+  The three names at the very top lead to <strong>Radar-B</strong>, which finds what is on across the
+  city, and <strong>Wanderlist</strong>, where what you keep ends up. They share one design and differ
+  in colour: plum here, honey for Radar-B, map blue for Wanderlist.
+</p>
+
 <h2 id="programme"><span class="num">03</span>Reading the programme</h2>
 
 <p>
@@ -305,15 +309,15 @@
 
 <p>
   Individual dates are clickable: each one keeps that specific night. A date with a line through it
-  is sold out, and can't be kept — there's nothing left to keep. A date carrying its own colour
-  (matching a row in the strip above) is one this check specifically found changed — a run where one
+  is sold out, and can't be kept — there's nothing left to keep. The bulb in front of a
+  date is lit while there are tickets for it and unlit when there are none. A date with a stronger outline is one this check specifically found changed — a run where one
   night just opened and another just sold out shows both, right on the dates they happened to.
 </p>
 
 <p>
-  With enough venues watched, the list grows past what's easy to scan by eye — the search box
-  beside the tabs matches a title or a venue as you type, diacritics and case ignored, so
-  "sperante" finds "speranțe". The same box sits on the <strong>Venues</strong> tab too, where it
+  With enough venues watched, the list grows past what's easy to scan by eye — <strong>Search</strong>
+  (the magnifier at the top) matches a title or a venue as you type, diacritics and case ignored, so
+  "sperante" finds "speranțe". It is on the <strong>Venues</strong> tab too, where it
   searches your venues instead — by name, area, address or site. Each tab remembers its own
   query, so searching one never quietly empties the other.
 </p>
@@ -344,15 +348,14 @@
 </p>
 
 <p>
-  Among the icons beside <strong>Check venues</strong>, top right, one switches between this list
+  The icon at the right of the <strong>Programme</strong> and <strong>Venues</strong> bar switches between this list
   and a <strong>poster wall</strong> — the same productions as a wall of covers instead of rows,
-  for the days a face is faster to recognise than a title. Same Keep and Ignore, same colours for
-  what's changed; just bigger posters and less text. Your choice is remembered.
+  for the days a face is faster to recognise than a title. Same Keep and Ignore, same bulbs; just bigger posters and less text. Your choice is remembered.
 </p>
 
 <p>
-  Above the strip, a row of seven days — today first — shades by how much is on each one: a quiet
-  Tuesday looks quiet, a busy Saturday looks busy. Tap a day with something on it to jump straight
+  Under the tabs, a row of seven days — today first — lights one to three bulbs by how much is on
+  each one, measured against the rest of the week. Tap a day with something on it to jump straight
   there.
 </p>
 
@@ -410,7 +413,7 @@
 
 <p>
   Once a watched show is back on sale its card offers <strong>Keep</strong> again, with a
-  <strong>👁 Watching</strong> button beside it — press that to stop being told about it.
+  <strong>✓ Watching</strong> button beside it — press that to stop being told about it.
 </p>
 
 <p>
@@ -476,7 +479,7 @@
 <p>
   Marquee reads your Findings database when it starts, so it knows what you already have —
   including rows you added from Wanderlist itself, or from another device. A production
-  with something kept shows a chip saying so, and the exact dates you kept are ticked in
+  with something kept says so, in Wanderlist's blue, and the exact dates you kept are ticked in
   its date list.
 </p>
 

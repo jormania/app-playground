@@ -5,39 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Wanderlist — Guide</title>
 <meta name="description" content="How to set up Wanderlist from scratch: duplicate the starter database or build your own, connect Notion, enable Place search, and the email reminder." />
-<meta name="theme-color" content="#002b36" />
+<meta name="theme-color" content="#fafcfd" />
 <script>
-  // The app has six palette presets (theme.js); the guide only needs light-vs-dark, so it
+  // The app has eight palette presets (theme.js); the guide only needs light-vs-dark, so it
   // maps whichever preset is stored to its MODE. Keep the id list in step with theme.js.
   try {
-    var MODE = { 'solarized-dark': 'dark', 'solarized-light': 'light', 'octagon': 'dark', 'quiet-light': 'light', 'spectrum': 'dark', 'filter-sun': 'light' };
-    var BAR = { light: '#fdf6e3', dark: '#002b36' };
+    var MODE = { 'atlas-day': 'light', 'atlas-night': 'dark', 'solarized-dark': 'dark', 'solarized-light': 'light', 'octagon': 'dark', 'quiet-light': 'light', 'spectrum': 'dark', 'filter-sun': 'light' };
+    var BAR = { light: '#fafcfd', dark: '#0f161d' };
     var id = localStorage.getItem('wanderlist_theme');
-    if (id === 'light') id = 'solarized-light'; else if (id === 'dark') id = 'solarized-dark';
-    var m = MODE[id] || 'dark';
+    if (id === 'light') id = 'atlas-day'; else if (id === 'dark') id = 'atlas-night';
+    var m = MODE[id] || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', m);
     document.querySelector('meta[name="theme-color"]').setAttribute('content', BAR[m]);
   } catch (e) {}
 </script>
 <link rel="icon" href="/wanderlist-icon.svg" type="image/svg+xml" />
 <style>
-  /* Solarized light/dark — the app's brand pair — so the guide feels of a piece. */
+  /* Atlas, day and night, the app's own pair (src/wanderlist/palette.css). */
   :root{
-    --bg:#fdf6e3;--bg2:#f4eeda;--surface:#eee8d5;--border:#ded7c1;--border2:#cbc3aa;
-    --ink:#3a4d52;--muted:#4d5e64;--faint:#708385;--brass:#268bd2;--cat:#6c71c4;--place:#2aa198;--green:#859900;
-    --serif:'Fraunces',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:ui-monospace,'JetBrains Mono',monospace;
+    --bg: #fafcfd;--bg2: #eff4f8;--surface: #ffffff;--border: #dce6ee;--border2: #7c91a4;
+    --ink: #17242f;--muted: #465a6b;--faint: #586c7e;--brass: #1f5a8c;--cat: #1f5a8c;--place: #1f5a8c;--green: #1f5a8c;
+    --serif:'Alegreya',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--mono:ui-monospace,'JetBrains Mono',monospace;
   }
   html[data-theme="dark"]{
-    --bg:#002b36;--bg2:#00212a;--surface:#073642;--border:#0e3f4c;--border2:#1a5462;
-    --ink:#c0cccc;--muted:#9fadad;--faint:#6d8183;--brass:#268bd2;--cat:#6c71c4;--place:#2aa198;--green:#859900;
+    --bg: #0f161d;--bg2: #0a1016;--surface: #172029;--border: #293744;--border2: #6c8296;
+    --ink: #e7eff6;--muted: #b0c0ce;--faint: #93a6b7;--brass: #8dbde8;--cat: #8dbde8;--place: #8dbde8;--green: #8dbde8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;padding:0 20px 90px}
   .wrap{max-width:720px;margin:0 auto}
   header{text-align:center;padding:52px 0 22px}
-  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cat);margin-bottom:12px}
+  .eyebrow{font-size: .8125rem;color:var(--cat);margin-bottom:12px}
   h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,2.8rem);line-height:1.03}
-  h1 em{font-style:italic;color:var(--brass)}
+  h1 em{font-style:normal;color:var(--brass)}
   .lede{color:var(--muted);max-width:52ch;margin:12px auto 0}
   h2{font-family:var(--serif);font-weight:600;font-size:1.5rem;margin:36px 0 8px;padding-top:20px;border-top:1px solid var(--border)}
   h3{font-size:1.02rem;margin:20px 0 6px}
@@ -49,17 +49,17 @@
   a{color:var(--brass);text-decoration:underline}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin:14px 0}
   .env{font-family:var(--mono);font-size:.8rem;line-height:1.9;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;white-space:pre;color:var(--ink)}
-  .pill{display:inline-block;font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--green);border:1px solid var(--green);border-radius:999px;padding:2px 8px;margin-left:8px}
+  .pill{display:inline-block;font-size: .8125rem;color:var(--green);border:1px solid var(--green);border-radius:999px;padding:2px 8px;margin-left:8px}
   .steps{counter-reset:step;list-style:none;margin:14px 0 10px;padding:0;display:grid;gap:13px}
   .steps li{counter-increment:step;position:relative;padding-left:34px;margin:0}
-  .steps li::before{content:counter(step);position:absolute;left:0;top:1px;color:#fff;background:var(--brass);font-family:var(--mono);font-size:11px;font-weight:600;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:1px;color:#fff;background:var(--brass);font-size: .8125rem;font-weight:600;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
   table.schema{width:100%;border-collapse:collapse;margin:12px 0;font-size:.85rem}
   table.schema th,table.schema td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
-  table.schema th{font-family:var(--mono);font-size:.65rem;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+  table.schema th{font-size: .8125rem;color:var(--faint);font-weight:500}
   table.schema td:first-child{font-family:var(--mono);font-size:.78rem;color:var(--place);white-space:nowrap}
   table.schema td:nth-child(2){color:var(--cat);white-space:nowrap}
-  .back{display:inline-flex;gap:6px;font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:30px}
-  footer{text-align:center;font-family:var(--mono);font-size:.68rem;color:var(--faint);margin-top:40px}
+  .back{display:inline-flex;gap:6px;font-size: .8125rem;color:var(--muted);margin-top:30px}
+  footer{text-align:center;font-size: .8125rem;color:var(--faint);margin-top:40px}
 </style>
 </head>
 <body>
@@ -150,21 +150,23 @@ CRON_SECRET             = any-long-random-string   (optional, guards the endpoin
   <ul>
     <li><b>Add</b> anything with just a name — flesh it out later.</li>
     <li>Filter with the <b>Backlog / Ideas / Attended / All</b> segment. <b>Backlog</b> is everything not yet attended; <b>Ideas</b> is a subset of it — the loose someday things with no planned date and no expiry, easy to lose track of. Search by text, category, place, or tags; tap any chip to filter by it. Your last view, filter, and sort stick across reloads.</li>
-    <li><b>Sort</b> by expiring-first (default), recently added, or A–Z. Expiring-soon items float up with a warm pill; anything already past its deadline sinks below a <b>past</b> divider instead of jumping the queue.</li>
+    <li><b>Sort</b> by expiring-first (default), recently added, or A–Z. Expiring-soon items float up in coral, the one warm colour here, which always means time is running out; anything already past its deadline sinks below a <b>past</b> divider instead of jumping the queue.</li>
     <li>Hit the round <b>✓</b> to mark something attended — it stays in the list, just checked off. On a phone, <b>swipe a card right</b> to do the same, or <b>left</b> to plan a date.</li>
-    <li><b>Every change says what it did</b> in a short line at the foot of the screen — added, saved, going, attended, planned, deleted, filtered — with <b>Undo</b> where it can be undone. A first visit also shows a small key to the icons on the right of each card.</li>
+    <li><b>Every change says what it did</b> in a short line at the foot of the screen — added, saved, going, attended, planned, deleted, filtered — with <b>Undo</b> where it can be undone. A first visit also shows a small key to the list.</li>
     <li><b>Planned Date</b> can optionally carry a <b>start time</b> too, once a date's picked — no end time, just when it begins. Shows up everywhere the planned date does (list, detail, calendar agenda). <b>Expires</b> never has a time — it's a deadline day, not a moment.</li>
-    <li>Once a Planned Date is set, a <b>Going</b> toggle appears in the editor — off by default (“still deciding”), tap it once you've actually committed. It's separate from Attended, so you can track a concert's date and still be undecided about going. Confirmed items show a filled dot on the calendar and a green “going” pill instead of “planned”.</li>
-    <li><b>Cost</b> (optional, in lei) — a field in the editor, shown as a small gold line above the chips. It's hidden entirely for anything tagged <em>free</em>, in the editor and on the entry.</li>
+    <li>Once a Planned Date is set, a <b>Going</b> toggle appears in the editor — off by default (“still deciding”), tap it once you've actually committed. It's separate from Attended, so you can track a concert's date and still be undecided about going. Confirmed items are a filled stop on the list, in the week and on the calendar, and say “going” instead of “planned”.</li>
+    <li><b>Cost</b> (optional, in lei) — a field in the editor, shown among the small facts under the name. It's hidden entirely for anything tagged <em>free</em>, in the editor and on the entry.</li>
     <li><b>Add to Calendar</b> from an item's detail view — opens Google Calendar's create-event editor, prefilled. Something with a planned date + time (and marked Going) arrives as a timed event, one tap from saved; a vaguer entry opens with the date left for you to set and check.</li>
     <li><b>Map of your places</b> (under <b>⋯</b>): a Google map showing one place at a time, opening on the next thing expiring, with a list of every entry that has a place beneath it — tap any to re-centre the map on it, then <b>Open</b> to see the item.</li>
     <li><b>Photo</b> — add one picture per item (a poster, a shot you took) from the editor; tap it in the detail view for the full size.</li>
-    <li><b>Tickets</b> — attach one or more PDFs or screenshots (a ticket, a booking or registration confirmation — paid or free), kept separate from Photo; each opens in a new tab from the detail view. Anything with a file attached raises a <b>tickets</b> flag — a gold badge in the list, and a gold dot/chip on the calendar. Tapping it with more than one file lists them so you can pick which to open; with exactly one, it opens directly.</li>
-    <li>Every list row has a quick-check rail on the right: Photo/Link/Tickets show only when there's something there, and <b>Going</b> (once a Planned Date is set) and <b>Attended</b> are always-visible tap toggles — a fast way to update either without opening the item. Going here is the same field as the editor's checkbox, just a quicker path to it. Each gets its own colour used everywhere it shows up: green = Attended, blue = Going (hollow while undecided, filled once confirmed), gold = Tickets — with a short vibration on tap where your device supports it.</li>
-    <li><b>Calendar</b> (the calendar button): a month grid where each day shows up to three dots — <b>Planned</b> (hollow until you've marked something Going, then filled solid), <b>Expiring</b>, and <b>Tickets</b>. Tap a day to see its entries in an agenda below. With <b>All</b> selected, an attended item's dot only shows on a day already past — not on today or a future date, since a done thing's date no longer means anything going forward.</li>
+    <li><b>Tickets</b> — attach one or more PDFs or screenshots (a ticket, a booking or registration confirmation — paid or free), kept separate from Photo; each opens in a new tab from the detail view. Anything with a file attached raises a <b>tickets</b> flag — a <b>Tickets</b> button in the list and a small stub on the calendar. Tapping it with more than one file lists them so you can pick which to open; with exactly one, it opens directly.</li>
+    <li><b>The list is a route.</b> Each item is a stop on it: open while you are deciding, filled once you are going, coral when it ends within three days. Under each one, <b>Going</b> (once a Planned Date is set), <b>Tickets</b> and <b>Link</b> work without opening the item, and the round <b>✓</b> beside it marks it attended — with a short vibration on tap where your device supports it.</li>
+    <li><b>The week</b>, at the top: the next seven days with a filled stop for going, an open one for planned and a coral diamond for a last day. Tap one to see it in the calendar.</li>
+    <li><b>Radar-B and Marquee</b>, by name at the very top, are the two apps that fill this list: one finds what is on, the other watches your venues. Anything saved from them says so on its own page, with their mark.</li>
+    <li><b>Calendar</b> (the tab beside List): a month grid where each day shows up to three dots — <b>Planned</b> (hollow until you've marked something Going, then filled solid), <b>Expiring</b>, and <b>Tickets</b>. Tap a day to see its entries in an agenda below. With <b>All</b> selected, an attended item's dot only shows on a day already past — not on today or a future date, since a done thing's date no longer means anything going forward.</li>
     <li><b>Stats</b> (under <b>⋯</b>): a forward-looking snapshot of the backlog — what's expiring soon, what's past due, what's still someday — plus tap-to-search heatmaps over Category, Tags, and Place. Attended items carry no weight here.</li>
     <li><b>Share</b> an item from its detail view — the OS share sheet (WhatsApp, Email, whatever the device offers), or a clipboard copy where that's not available. Text only: name, note, place, links — no attachments.</li>
-    <li><b>Themes</b> — six palettes (Solarized, Monokai Pro…). The sun/moon button cycles through them, or pick one straight from <b>Settings → Appearance</b>. Installs as an app and works offline.</li>
+    <li><b>Themes</b> — Atlas by day and by night, the app’s own, and six more (Solarized, Monokai Pro…). <b>Next theme</b>, under <b>⋯</b>, cycles through them, or pick one straight from <b>Settings → Appearance</b>. Installs as an app and works offline.</li>
   </ul>
 
   <a class="back" href="/wanderlist-react.html">← back to Wanderlist</a>

@@ -75,20 +75,20 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
         onPointerCancel: bind.onPointerCancel,
       } : {})}
     >
-      <div className="cardWhen">
+      <div className="cardWhen ct-when">
         {formatWhen(event, now, t)}
         {timing.map((bit) => <span key={bit} className="cardWhenNote"> · {bit}</span>)}
       </div>
-      <h3 className="cardName">{event.name}</h3>
+      <h3 className="cardName ct-name">{event.name}</h3>
       {(event.venue || area) && (
-        <div className="cardWhere">
+        <div className="cardWhere ct-where">
           {event.venue && <span>{event.venue}</span>}
           {area && <span className="area">{area}</span>}
         </div>
       )}
-      {event.summary && <p className="cardSummary">{event.summary}</p>}
-      <div className="cardFoot">
-        {event.saved && <span className="badge saved">{t('card.inWanderlist')}</span>}
+      {event.summary && <p className="cardSummary ct-about">{event.summary}</p>}
+      <div className="cardFoot ct-facts">
+        {event.saved && <span className="badge ct-kept">{t('card.inWanderlist')}</span>}
         {/* Another night of this, already been to (dedupe.js, markSeen): news
             about you, not about this night, so the quiet voice. */}
         {!event.saved && event.seenOn && <span className="badge seen">{t('card.seen', { date: dayMonth(parseDay(event.seenOn), t('__lang__')) })}</span>}
@@ -109,7 +109,7 @@ export function EventCard({ event, now, onOpen, onSwipeHide, onSwipeSave, swipeE
 
   return (
     <div className="cardSwipe">
-      <div className={`cardBehind${revealing ? ` cardBehind--${revealing}` : ''}`} aria-hidden="true">
+      <div className={`cardBehind ct-behind${revealing ? ` cardBehind--${revealing}` : ''}`} aria-hidden="true">
         <span className="cardBehindSave">{canSave ? t('swipe.save') : t('swipe.alreadySaved')}</span>
         <span className="cardBehindHide">{t('swipe.hide')}</span>
       </div>

@@ -20,6 +20,9 @@ import { Changes } from './Changes.jsx'
 import { FirstRunHint } from './FirstRunHint.jsx'
 import { SearchIcon, FilterIcon, SettingsIcon, GuideIcon, CloseIcon, RadarIcon, UndoIcon, RefreshIcon, BeeMark } from './icons.jsx'
 import { useT, LangProvider } from './i18n.js'
+import { CityNav } from '../city/CityNav.jsx'
+import { WeekStrip } from '../city/WeekStrip.jsx'
+import { weekAhead } from './week.js'
 import {
   getClient, isLive, loadPrefs, savePrefs, loadLocal, saveLocal, stampFirstSeen,
   readCache, writeCache,
@@ -242,6 +245,24 @@ function RadarB({ prefs, setPrefs }) {
     return out
   }, [pool, now, prefs.intake, dismissed, seenIds, local.firstSeen, filters])
 
+  // ── The week ─ how full each of the next seven days is, and the lens that shows it. ──
+  const week = useMemo(
+    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t }),
+    [pool, filters, now, prefs.intake, dismissed, t],
+  )
+  function pickDay(date) {
+    const day = week.find((d) => d.date === date)
+    if (!day?.view) return
+    setPrefs((p) => ({ ...p, view: day.view }))
+    // After the lens has drawn its days.
+    setTimeout(() => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
+  // The chosen lens can be past the edge of the bar, more so when a day chose it.
+  const lensesRef = useRef(null)
+  useEffect(() => {
+    lensesRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
+  }, [prefs.view])
+
   // ── Filter feedback ─────────────────────────────────────────────────────
   // What's narrowing the stream, said in one line, so an empty or thin lens is
   // explained where you're looking rather than inside a closed sheet.
@@ -418,7 +439,10 @@ function RadarB({ prefs, setPrefs }) {
   // Only while it is on top: the save draft's Modal handles its own.
   useEffect(() => {
     if (!open || saving) return
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(null) }
+    // Not the Escape that has just closed the save draft: React re-runs this effect before that
+    // same key press has finished reaching the window, and one press closed both.
+    const since = performance.now()
+    const onKey = (e) => { if (e.key === 'Escape' && e.timeStamp >= since) setOpen(null) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, saving])
@@ -468,94 +492,81 @@ function RadarB({ prefs, setPrefs }) {
           `inert`, so Tab can't wander into cards you can't see and a screen
           reader doesn't read them. */}
       <header className="masthead" inert={behindModal ? true : undefined}>
-        <div className="mastheadTop">
-          {/* The B is a bee — the Eye-Bee-M rebus, played straight. The glyph
-              is decorative and `aria-hidden`; the heading's own label carries
-              the name, so assistive tech hears "Radar-B" and not a bee. */}
-          <h1 className="wordmark" aria-label="Radar-B">
-            <span aria-hidden="true">Radar-</span><BeeMark className="wordmarkBee" />
-          </h1>
-          {/* Tappable rather than a static label — the only other way to force a
-              refresh was leaving and returning to the tab. `disabled` while a
-              load is already in flight avoids piling up requests on a slow
-              connection from a double-tap. */}
-          <button
-            type="button"
-            className="mastheadMeta"
-            onClick={refresh}
-            disabled={loading}
-            aria-label={t('app.refresh')}
-            title={t('app.refresh')}
-          >
-            {/* The icon is always there: as plain text this read as a label, and the
-                tap-to-refresh behind it went unnoticed (audit, 2026-12-04). */}
-            <RefreshIcon className={`mastheadMetaIcon${loading ? ' spinning' : ''}`} aria-hidden="true" />
-            <span className="mastheadMetaText">{loading ? t('app.refreshing') : refreshedLine}</span>
-          </button>
-          {/* Two groups: finding things (search, filters) and the app itself (guide,
-              settings). Each button names itself beside its icon where the width
-              allows, and always to assistive tech and on hover. */}
-          <div className="mastheadActions">
-            <div className="actionGroup" role="group" aria-label={t('app.findGroup')}>
-              <button type="button" className="iconBtn" aria-label={searching ? t('app.closeSearch') : t('app.search')} title={searching ? t('app.closeSearch') : t('app.search')} aria-expanded={searching}
-                onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>
-                {searching ? <CloseIcon /> : <SearchIcon />}
-                <span className="iconBtnLabel" aria-hidden="true">{t('app.search')}</span>
-              </button>
-              <button type="button" className={`iconBtn${filterCount ? ' iconBtn--on' : ''}`}
-                aria-label={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
-                title={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
-                onClick={() => setShowFilters(true)}>
-                <FilterIcon />
-                <span className="iconBtnLabel" aria-hidden="true">{t('app.filters')}</span>
-                {filterCount > 0 && <span className="iconBadge" aria-hidden="true">{filterCount}</span>}
-              </button>
+        <CityNav here="radar" label={t('app.cityNav')} />
+        <div className="ct-head">
+          <div className="ct-head__name">
+            {/* The B is a bee — the Eye-Bee-M rebus, played straight. The glyph
+                is decorative and `aria-hidden`; the heading's own label carries
+                the name, so assistive tech hears "Radar-B" and not a bee. */}
+            <h1 className="wordmark ct-word" aria-label="Radar-B">
+              <span aria-hidden="true">Radar-</span><BeeMark className="wordmarkBee" />
+            </h1>
+            {/* Tappable rather than a static label — the only other way to force a
+                refresh was leaving and returning to the tab. `disabled` while a
+                load is already in flight avoids piling up requests on a slow
+                connection from a double-tap. */}
+            <button type="button" className="ct-status" onClick={refresh} disabled={loading}
+              aria-label={t('app.refresh')} title={t('app.refresh')}>
+              <RefreshIcon className={`refreshIcon${loading ? ' spinning' : ''}`} aria-hidden="true" />
+              <span className="statusText">{loading ? t('app.refreshing') : refreshedLine ?? t('app.refresh').toLowerCase()}</span>
+            </button>
+          </div>
+          <div className="ct-acts">
+            <div role="group" aria-label={t('app.findGroup')}>
+            <button type="button" className="ct-icon" aria-label={searching ? t('app.closeSearch') : t('app.search')} title={searching ? t('app.closeSearch') : t('app.search')} aria-expanded={searching}
+              onClick={() => { setSearching((s) => !s); setTimeout(() => searchRef.current?.focus(), 0) }}>
+              {searching ? <CloseIcon /> : <SearchIcon />}
+            </button>
+            <button type="button" className={`ct-icon${filterCount ? ' ct-icon--on' : ''}`}
+              aria-label={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
+              title={filterCount ? t('app.filtersActive', { n: filterCount }) : t('app.filters')}
+              onClick={() => setShowFilters(true)}>
+              <FilterIcon />
+              {filterCount > 0 && <span className="iconBadge" aria-hidden="true">{filterCount}</span>}
+            </button>
             </div>
-            <span className="actionSep" aria-hidden="true" />
-            <div className="actionGroup" role="group" aria-label={t('app.appGroup')}>
-              <a className="iconBtn" href="/radar-b-guide.html" target="_blank" rel="noopener" aria-label={t('app.guide')} title={t('app.guideTitle')}>
-                <GuideIcon />
-                <span className="iconBtnLabel" aria-hidden="true">{t('app.guide')}</span>
-              </a>
-              <button type="button" className="iconBtn" aria-label={t('app.settings')} title={t('app.settings')} onClick={() => setShowSettings(true)}>
-                <SettingsIcon />
-                <span className="iconBtnLabel" aria-hidden="true">{t('app.settings')}</span>
-              </button>
+            <div role="group" aria-label={t('app.appGroup')}>
+            <a className="ct-icon" href="/radar-b-guide.html" target="_blank" rel="noopener" aria-label={t('app.guide')} title={t('app.guideTitle')}><GuideIcon /></a>
+            <button type="button" className="ct-icon" aria-label={t('app.settings')} title={t('app.settings')} onClick={() => setShowSettings(true)}><SettingsIcon /></button>
             </div>
           </div>
         </div>
 
         {searching && (
-          <div className="searchRow">
+          <div className="ct-search">
             <input
               ref={searchRef}
-              className="searchInput"
               value={filters.query}
               onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
               placeholder={t('app.searchPlaceholder')}
+              aria-label={t('app.search')}
               enterKeyHint="search"
             />
           </div>
         )}
 
-        <div className="lenses" role="tablist" aria-label={t('app.lenses')}>
-          {VIEWS.map((view) => (
-            <button
-              key={view}
-              type="button"
-              role="tab"
-              className="lens"
-              aria-selected={prefs.view === view}
-              onClick={() => setPrefs((p) => ({ ...p, view }))}
-            >
-              {viewLabel(view, t)}
-              {counts[view] > 0 && <span className="count">{counts[view]}</span>}
-            </button>
-          ))}
+        <div className="ct-bar">
+          <div className="lenses ct-tabs" role="tablist" aria-label={t('app.lenses')} ref={lensesRef}>
+            {VIEWS.map((view) => (
+              <button
+                key={view}
+                type="button"
+                role="tab"
+                className="ct-tab"
+                aria-selected={prefs.view === view}
+                onClick={() => setPrefs((p) => ({ ...p, view }))}
+              >
+                {viewLabel(view, t)}
+                {counts[view] > 0 && <span className="ct-count">{counts[view]}</span>}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
       <main className="stream" inert={behindModal ? true : undefined}>
+        <WeekStrip days={week} mark="cell" label={t('app.week')} locale={prefs.lang === 'ro' ? 'ro-RO' : 'en-GB'} onPick={pickDay} />
+
         <Changes
           result={changesResult ? { ...changesResult, changes: visibleChanges } : changesResult}
           now={now}
@@ -568,13 +579,13 @@ function RadarB({ prefs, setPrefs }) {
         {filtersOn && (
           <div className="filterBar">
             <span className="filterBarText">{t('filters.active', { list: filterSummary })}</span>
-            <button type="button" className="chip" onClick={() => clearFilters(true)}>{t('filters.clear')}</button>
+            <button type="button" className="ct-chip" onClick={() => clearFilters(true)}>{t('filters.clear')}</button>
           </div>
         )}
 
-        {freshLine && <p className="notice freshLine" role="status">{freshLine}</p>}
+        {freshLine && <p className="ct-note freshLine" role="status">{freshLine}</p>}
         {/* Offline already says why nothing refreshed; the fetch error would only repeat it. */}
-        {errorText && conn.state !== 'offline' && <p className="notice warn" role="alert">{errorText}</p>}
+        {errorText && conn.state !== 'offline' && <p className="ct-note ct-note--care" role="alert">{errorText}</p>}
 
         {loading && pool.length === 0 && (
           <div className="cards">
@@ -593,7 +604,7 @@ function RadarB({ prefs, setPrefs }) {
                 <p>{t('empty.elsewhere')}</p>
                 <div className="chipRow emptyLenses">
                   {elsewhere.map((v) => (
-                    <button key={v} type="button" className="chip" onClick={() => setPrefs((p) => ({ ...p, view: v }))}>
+                    <button key={v} type="button" className="ct-chip" onClick={() => setPrefs((p) => ({ ...p, view: v }))}>
                       {viewLabel(v, t)}<span className="n"> {counts[v]}</span>
                     </button>
                   ))}
@@ -601,14 +612,14 @@ function RadarB({ prefs, setPrefs }) {
               </>
             ) : (filtersOn || searchOn) && <p>{t('empty.noneAnywhere')}</p>}
             {(filtersOn || searchOn) && (
-              <button type="button" className="chip" onClick={clearAllFilters}>{t('filters.clearAll')}</button>
+              <button type="button" className="ct-chip" onClick={clearAllFilters}>{t('filters.clearAll')}</button>
             )}
           </div>
         )}
 
         {stream.days.map((day) => (
-          <section key={day.key} className="dayGroup">
-            <h2 className="dayHeading">{dayHeading(day.key, now, t)}</h2>
+          <section key={day.key} id={`day-${day.key}`} className="dayGroup">
+            <h2 className="dayHeading ct-day">{dayHeading(day.key, now, t)}</h2>
             <div className="cards">
               {day.events.map((event) => (
                 <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
@@ -621,7 +632,7 @@ function RadarB({ prefs, setPrefs }) {
           <section className="dayGroup">
             {/* Long runs and undated things, kept out of the day groups — an
                 exhibition open for four months does not belong under "Saturday". */}
-            <h2 className="dayHeading">{t('app.anytime')}</h2>
+            <h2 className="dayHeading ct-day">{t('app.anytime')}</h2>
             <div className="cards">
               {stream.standing.map((event) => (
                 <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
@@ -635,7 +646,7 @@ function RadarB({ prefs, setPrefs }) {
             time. Last, under its own heading, so it is there if you're running late. */}
         {stream.started.length > 0 && (
           <section className="dayGroup startedGroup">
-            <h2 className="dayHeading">{t('app.startedToday')}</h2>
+            <h2 className="dayHeading ct-day">{t('app.startedToday')}</h2>
             <div className="cards">
               {stream.started.map((event) => (
                 <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...swipeProps} />
@@ -645,7 +656,7 @@ function RadarB({ prefs, setPrefs }) {
         )}
 
         {stream.total > 0 && (
-          <button type="button" className="chip" style={{ alignSelf: 'center' }} onClick={askRecommender}>
+          <button type="button" className="ct-chip" style={{ alignSelf: 'center' }} onClick={askRecommender}>
             {t('app.askSkill')}
           </button>
         )}
@@ -670,7 +681,7 @@ function RadarB({ prefs, setPrefs }) {
       {/* Always mounted, so a screen reader is already listening when a message lands. */}
       <div className="toastRegion" role="status" aria-live="polite">
         {toast && (
-          <div className="toast">
+          <div className="toast ct-toast">
             <span className="toastText">{toast.text}</span>
             {toast.undo && (
               <button type="button" className="toastUndo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>

@@ -19,17 +19,17 @@ export function FirstRunHint({ swipe = true }) {
     setOpen(false)
   }
   return (
-    <section className="hintCard" aria-labelledby="radar-hint-title">
-      <h2 id="radar-hint-title" className="hintTitle">{t('hint.title')}</h2>
-      <ul className="hintList">
+    <section className="ct-hint" aria-labelledby="radar-hint-title">
+      <h2 id="radar-hint-title" className="ct-hint__title">{t('hint.title')}</h2>
+      <ul>
         <li>{t('hint.tap')}</li>
         {swipe && <li>{t('hint.swipe')}</li>}
         <li>{t('hint.lenses')}</li>
         <li>{t('hint.refresh')}</li>
       </ul>
-      <div className="hintActions">
-        <button type="button" className="chip chip--primary" onClick={close}>{t('hint.ok')}</button>
-        <a className="hintGuide" href="/radar-b-guide.html" target="_blank" rel="noopener">{t('hint.guide')}</a>
+      <div className="ct-hint__acts">
+        <button type="button" className="ct-do" onClick={close}>{t('hint.ok')}</button>
+        <a href="/radar-b-guide.html" target="_blank" rel="noopener">{t('hint.guide')}</a>
       </div>
     </section>
   )

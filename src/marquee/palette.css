@@ -1,0 +1,112 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Marquee — the app's own palette.
+
+   The look: a theatre lobby at dusk. One family of colour, plum: the page, the
+   hairlines, the ink and the accent are one hue at different depths, light and
+   dark alike.
+
+   - Brass has one meaning: you can still get in. It is a lit bulb, on a night,
+     on a card and in the week (--bulb), and the seats left in words (--lit).
+     An unlit bulb is a night with no ticket.
+   - Rust and red mean something went wrong: a venue that could not be read.
+     Never "sold out", which is only an unlit bulb.
+   - Shape, type and spacing come from src/city, shared with Radar-B and
+     Wanderlist. --city-* are the three apps' own colours, used only on what
+     leads to each: "in Wanderlist" is map blue here too.
+
+   Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults
+   (see the comment atop that file). Contrast, the one-family rule and the two
+   dark blocks matching are held by src/city/city.test.js.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --color-bg: #fcf9fb;
+  --color-bg-sunken: #f6f0f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f1f5;
+  --color-border: #e9dee6;
+  --color-border-2: #937f8e;
+  --color-ink: #2a1c27;
+  --color-muted: #5b4a57;
+  --color-faint: #705d6b;
+  --color-accent: #7a2f5e;
+  --color-accent-hover: #5f2248;
+  --color-on-accent: #ffffff;
+  --color-success: #7a2f5e;
+  --color-warning: #94431c;
+  --color-danger: #a33a20;
+  --lit: #855708;
+  --bulb: #d99a24;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+
+  --color-scrim: rgba(42, 28, 39, 0.42);
+  --ct-mark: var(--bulb);
+  --segment-on-bg: transparent;
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
+  --choice-on-bg: transparent;
+  --choice-on-ink: var(--color-accent);
+
+  --font-display: 'Alegreya Variable', Georgia, serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* Native controls (a date field's popup, a select) in the same key. */
+  color-scheme: light;
+}
+
+/* Dark is stated twice: for "as the phone" (no data-theme at all) and for the
+   choice made in Settings. The :not() keeps an explicit light choice light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #171016;
+    --color-bg-sunken: #110b10;
+    --color-surface: #1f171e;
+    --color-surface-2: #291e27;
+    --color-border: #382a35;
+    --color-border-2: #86727f;
+    --color-ink: #f4eaf0;
+    --color-muted: #c4b3bf;
+    --color-faint: #a7939f;
+    --color-accent: #e0a0c8;
+    --color-accent-hover: #ecb8d8;
+    --color-on-accent: #22121c;
+    --color-success: #e0a0c8;
+    --color-warning: #e79a72;
+    --color-danger: #f08f72;
+    --lit: #eab04e;
+    --bulb: #eab04e;
+    --city-radar: #eab04e;
+    --city-marquee: #e0a0c8;
+    --city-wanderlist: #8dbde8;
+
+    --color-scrim: rgba(9, 5, 8, 0.66);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #171016;
+  --color-bg-sunken: #110b10;
+  --color-surface: #1f171e;
+  --color-surface-2: #291e27;
+  --color-border: #382a35;
+  --color-border-2: #86727f;
+  --color-ink: #f4eaf0;
+  --color-muted: #c4b3bf;
+  --color-faint: #a7939f;
+  --color-accent: #e0a0c8;
+  --color-accent-hover: #ecb8d8;
+  --color-on-accent: #22121c;
+  --color-success: #e0a0c8;
+  --color-warning: #e79a72;
+  --color-danger: #f08f72;
+  --lit: #eab04e;
+  --bulb: #eab04e;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+
+  --color-scrim: rgba(9, 5, 8, 0.66);
+  color-scheme: dark;
+}

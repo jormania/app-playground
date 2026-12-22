@@ -82,10 +82,9 @@ describe('FilterCascade', () => {
     expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('the path reads "Everything" while nothing is picked, with nothing to press', () => {
+  it('there is no path while nothing is picked: every row already says All', () => {
     render(<FilterCascade levels={[level(), venueLevel()]} onReset={vi.fn()} />);
-    const path = screen.getByRole('navigation', { name: 'Filter the programme' });
-    expect(path.textContent).toContain('Everything');
+    expect(document.querySelector('.cascade__path')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear all filters' })).toBeNull();
   });
 

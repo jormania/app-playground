@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { entryIdFromHash, findById, notionUrlForId } from './deeplink.js'
+import './palette.css'
+import '../city/city.css'
 import './wanderlist.css'
 import { isTransient } from './offlineClient.js'
 import { getClient, isLive, loadPreset, savePreset, applyPreset, nextPreset, presetById, modeOf, THEME_KEY, loadViewPrefs, saveViewPrefs } from './store.js'
@@ -17,6 +19,8 @@ import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
 import SyncBanner from './SyncBanner.jsx'
 import Ask from './Ask.jsx'
+import { WeekStrip } from '../city/WeekStrip.jsx'
+import { weekAhead } from './week.js'
 import { useConfirm } from '../shared/useConfirm'
 import { useBackToClose } from '../shared/useBackToClose'
 import { neighbours } from '../shared/useSwipePager'
@@ -74,6 +78,9 @@ export default function App() {
   const [preset, setPresetState] = useState(loadPreset())
 
   const today = todayKey()
+  const open = useMemo(() => entries.filter((e) => !e.attended).length, [entries])
+  const week = useMemo(() => weekAhead(entries, today), [entries, today])
+  const [calendarDay, setCalendarDay] = useState(null) // a day picked in the week strip
 
   // Apply <html data-theme> + mobile bar colour and persist whenever the preset changes.
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
@@ -442,20 +449,11 @@ export default function App() {
   }
 
   return (
-    <>
-      {/* The masthead belongs to the list. Over an open item or the editor it only pushed
-          the content a third of the way down a phone screen. */}
-      {!focus && (
-        <header className="masthead">
-          <div className="container">
-            <div className="eyebrow">a city worth wandering</div>
-            <h1>Wander<em>list</em></h1>
-            <p className="blurb">Everything you mean to go and see.</p>
-          </div>
-        </header>
-      )}
-
-      <MenuBar
+    <div className="container">
+      {/* The masthead and its bar belong to the list. Over an open item or the editor, which bring
+          their own way back, they only pushed the content down a phone screen. */}
+      {!focus && <MenuBar
+        statusLine={live ? `${open} to go and see` : 'demo mode'}
         status={status}
         onStatus={(s) => { setStatus(s); setFocus(null) }}
         query={query}
@@ -469,7 +467,7 @@ export default function App() {
         ticketsOnly={ticketsOnly}
         onTicketsOnly={setTicketsOnly}
         view={view}
-        onView={(v) => { setFocus(null); setView(v) }}
+        onView={(v) => { setCalendarDay(null); setView(v) }}
         onAdd={openAdd}
         onMap={() => setShowMap(true)}
         onStats={() => setShowStats(true)}
@@ -477,14 +475,18 @@ export default function App() {
         themeMode={modeOf(preset)}
         themeName={presetById(preset).name}
         onCycleTheme={() => { const next = nextPreset(preset); setPresetState(next); showToast({ text: `Theme: ${presetById(next).name}` }) }}
-      />
+      />}
 
       <main>
-        <div className="container">
+        <div>
+          {!focus && view === 'list' && entries.length > 0 && (
+            <WeekStrip days={week} mark="stop" label="The week ahead"
+              onPick={(date) => { setCalendarDay(date); setView('calendar') }} />
+          )}
           {!live && !focus && (
-            <div className="banner">
+            <div className="banner ct-note">
               <span><b>Demo mode.</b> These are sample things to do on this device. Connect Notion to keep your own.</span>
-              <button onClick={() => setShowSettings(true)}>Connect</button>
+              <button className="ct-chip" onClick={() => setShowSettings(true)}>Connect</button>
             </div>
           )}
           {!focus && !loading && <FirstRunHint swipe={swipe} />}
@@ -544,6 +546,8 @@ export default function App() {
           ) : view === 'calendar' ? (
             <CalendarView
               entries={calendarEntries}
+              key={calendarDay ?? 'today'}
+              startOn={calendarDay}
               today={today}
               onOpen={(e) => openView(e, calendarOrder)}
               onChip={filterByChip}
@@ -568,9 +572,7 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        <div className="container">
-          Wanderlist · a backlog of city things to do, kept in your own Notion
-        </div>
+        Wanderlist · a backlog of city things to do, kept in your own Notion
       </footer>
 
       {showSettings && (
@@ -589,7 +591,7 @@ export default function App() {
         <PlanSheet entry={planFor} saving={saving} onSave={savePlan} onCancel={() => setPlanFor(null)} />
       )}
       {toast && (
-        <div className="toast" role="status">
+        <div className="toast ct-toast" role="status">
           <span>{toast.text}</span>
           {toast.undo && (
             <button type="button" className="toast-undo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>Undo</button>
@@ -605,6 +607,6 @@ export default function App() {
           onClose={() => setShowMap(false)}
         />
       )}
-    </>
+    </div>
   )
 }

@@ -67,6 +67,8 @@ touching, not style: each app keeps its own palette, type and character.
 - **A choice may be outlined.** An app drawn in hairlines sets `--segment-on-bg`,
   `--segment-on-ink` and `--segment-on-edge` in its palette. Raised-key and tile apps
   (WhereItWent, Lexi5, KeyPath) keep the fill.
+- **Apps that serve one errand share one look** (`src/city/`: Radar-B, Marquee, Wanderlist), and are
+  told apart by a family of colour, a mark, and one screen of their own.
 - **`ToastStack` is a slip of the app's paper** with a mark for how it went, not a coloured slab.
 - **A tap is not a hover.** A phone sends `mouseenter` just before a tap, so a chart that both
   previews on enter and toggles on click undoes itself. Preview for `pointerType === 'mouse'` only

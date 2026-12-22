@@ -25,6 +25,21 @@ promoted from here: `useDialog` (Modal and Lightbox behaviour) and `text` (`fold
 `paragraphs`; `search.js` and `sections.js` re-export them). A change to one of those
 reaches both apps; a change to a pager bar or its CSS reaches only the app it is in.
 
+## The look (2026-12-22)
+
+Wanderlist shares a design with Radar-B and Marquee, which feed it: [`src/city/`](src/city/CLAUDE.md).
+Read that before restyling anything here. This app's own part is `palette.css` (a folded map: one
+family of map blue, coral only for time running out) and `wanderlist.css`. The list is a route with a
+stop per item; the week strip (`week.js`) leads into the calendar.
+
+**Atlas · Day / Night** is the app's own pair and the default, following the phone until one is
+picked. The six palettes from Journal of Delights stay as choices, in the same roles, with accents and
+quiet inks moved along their hue to read at 4.5:1. Solarized was written down on every first visit, so
+it was moved to Atlas once (`wanderlist_atlas`, in `theme.js` and the entry HTML); a later choice of
+it stands. Colour no longer codes category, tag, place, cost or tickets: those are words.
+
+The section below is how it got here; where it differs, this one wins.
+
 ## Design-system note (deliberate deviation)
 
 The repo rule is "new apps build on `src/ds/`." Wanderlist **intentionally does not** — it
@@ -213,15 +228,15 @@ button always produces a real message to check end-to-end.
 ## Calendar (M2, shipped)
 
 `CalendarView.jsx` — a Monday-start month grid. Each day box shows up to **three markers**:
-a **Planned** dot (`--blue`, from `plannedDate` — **hollow** when undecided, **filled solid**
-once `Going` is checked on at least one of that day's entries), an **Expiring** dot (`--red`,
-from `dateExpiring`, drawn as a **diamond**), and a **Tickets** dot (`--gold`, a small
+a **Planned** dot (map blue, from `plannedDate` — **hollow** when undecided, **filled solid**
+once `Going` is checked on at least one of that day's entries), an **Expiring** dot (coral,
+from `dateExpiring`, drawn as a **diamond**), and a **Tickets** dot (grey, a small
 **ticket-stub rectangle**, an entry with ticket/registration
 files on it — rides whichever date the entry itself lands on, planned first then expiring,
 since the files have no date of their own). Selecting a day opens an **agenda panel** beneath
 the grid listing that day's entries — both Planned-Date and Date-Expiring matches, each
-labelled with a Planned/Going pill (green once `Going` is checked, gray otherwise), a Tickets
-pill (gold, next to it, when files are on it), and/or an expiry pill — tap one to open the
+labelled planned or going, with a Tickets
+button when files are on it, and/or its deadline — tap one to open the
 full entry. The List⇄Calendar toggle lives in the menu
 bar; the calendar respects the status segment + search (so markers reflect Backlog/Attended
 and any filter) but not the list sort. **Attended items only ever light up a dot on a day
@@ -303,7 +318,7 @@ serverless function was needed) plus one new piece for the multi-file case:
   custom pins at once, but that was dropped (owner's call) in favour of the familiar Google map,
   accepting one pin at a time. Keep it that way unless asked — no Leaflet/geocoding dependency.
 - **Theme picker in Settings → Appearance** (`SettingsModal.jsx`'s `ThemePicker`, swatches from
-  `theme.js`'s `PRESETS`) — jump straight to any of the six palettes; the header ◐ button still
+  `theme.js`'s `PRESETS`) — jump straight to any of the eight palettes; ⋯ → Next theme still
   cycles. The same picker was added to **Journal of Delights** (which had the palettes + cycle
   button but no Settings control) — see its `SettingsModal.jsx`.
 - **24-hour time** — `dates.js`'s `formatTime` renders `HH:MM` (Romania uses military time, no

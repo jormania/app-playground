@@ -64,7 +64,7 @@ describe('Radar-B when a refresh fails', () => {
     failing.saved = true
     await refreshOnReturn()
     const card = screen.getByRole('heading', { name: /Trio Nocturn/ }).closest('button')
-    expect(card.textContent).toMatch(/în wanderlist/)
+    expect(card.textContent).toMatch(/în Wanderlist/)
   })
 })
 

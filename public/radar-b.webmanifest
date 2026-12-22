@@ -7,8 +7,8 @@
   "scope": "/radar-b-react.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#faf7f1",
-  "theme_color": "#0b0b0d",
+  "background_color": "#fcfaf5",
+  "theme_color": "#fcfaf5",
   "icons": [
     {
       "src": "/coneofcold-icon-192.png",

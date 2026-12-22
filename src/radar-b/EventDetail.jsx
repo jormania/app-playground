@@ -239,19 +239,19 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
             Wanderlist's item view and The Long Listen. Said only for the closed
             Findings vocabulary; anything else stays unsaid rather than raw. */}
         {event.category && hasCategoryWord(t, event.category) && (
-          <p className="detailKicker">{t(`cat.${event.category}`)}</p>
+          <p className="detailKicker ct-kicker">{t(`cat.${event.category}`)}</p>
         )}
-        <h1 className="detailName" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
+        <h1 className="detailName ct-title" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
 
         {/* Uncertainty is stated in words rather than implied by a dimmed pixel. */}
         {event.confidence === 'uncertain' && (
-          <p className="notice warn">{t('detail.uncertain')}</p>
+          <p className="ct-note ct-note--care">{t('detail.uncertain')}</p>
         )}
 
         {/* ── 2. When and where ── */}
         <dl>
           <div className="detailRow">
-            <dt>{t('detail.when')}</dt>
+            <dt className="ct-label">{t('detail.when')}</dt>
             <dd>
               {formatWhen(event, now, t)}
               {timeUnknown && <span className="faint"> · {t('detail.timeUnconfirmed')}</span>}
@@ -270,12 +270,12 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
           </div>
           {(event.venue || event.address) && (
             <div className="detailRow">
-              <dt>{t('detail.where')}</dt>
+              <dt className="ct-label">{t('detail.where')}</dt>
               <dd>
                 {/* Venue over address, as Wanderlist shows a Place. A Findings row
                     has one combined `Place` ("Club Control, Strada …"), split at its
                     first comma by the shared rule (src/shared/findings.js). */}
-                <span className="detailVenue">{venueParts.name || venueParts.address}</span>
+                <span className="detailVenue ct-place">{venueParts.name || venueParts.address}</span>
                 {hasConflict(event, 'venue') && <> <Differs onShow={showProvenance} /></>}
                 {venueParts.name && venueParts.address && <div className="muted">{venueParts.address}</div>}
                 {/* A Radar row often carries the full address in BOTH `Venue` and
@@ -291,7 +291,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
               "Preț necunoscut" is a line of screen spent saying nothing. ── */}
           {showCost && (
             <div className="detailRow">
-              <dt>{t('detail.cost')}</dt>
+              <dt className="ct-label">{t('detail.cost')}</dt>
               <dd>
                 {free ? t('detail.free') : t('card.lei', { n: event.cost })}
                 {hasConflict(event, 'cost') && <> <Differs onShow={showProvenance} /></>}
@@ -299,7 +299,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
             </div>
           )}
           {event.organizer && (
-            <div className="detailRow"><dt>{t('detail.who')}</dt><dd>{event.organizer}</dd></div>
+            <div className="detailRow"><dt className="ct-label">{t('detail.who')}</dt><dd>{event.organizer}</dd></div>
           )}
         </dl>
 
@@ -307,7 +307,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
         {event.summary && <p className="detailSummary">{event.summary}</p>}
 
         {sigs.length > 0 && (
-          <div className="cardFoot" style={{ marginTop: 'var(--space-md)' }}>
+          <div className="ct-facts">
             {sigs.map((s) => <span key={s} className={`badge ${s}`}>{signalLabel(s, t)}</span>)}
           </div>
         )}
@@ -380,7 +380,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
                     {s.url
                       ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} <ExternalIcon /></a>
                       : s.name}
-                    {s.date && <span className="faint"> · {s.date}</span>}
+                    {parseDay(s.date) && <span className="faint"> · {dayMonth(parseDay(s.date), t('__lang__'))}</span>}
                   </span>
                   <span className="sourceKind">{kindLabel(s.kind, t)}</span>
                 </li>
@@ -401,7 +401,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
             <dl className="fieldProvList">
               {fieldRows.map((row) => (
                 <div key={row.field} className="fieldProvRow">
-                  <dt>{t(`prov.field.${row.field}`)}</dt>
+                  <dt className="ct-label">{t(`prov.field.${row.field}`)}</dt>
                   <dd>
                     {row.origin && <span>{originLabel(row.origin, t)}</span>}
                     {row.conflict && (
@@ -438,18 +438,18 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, saving, pr
       {/* Fixed to the bottom of the screen, outside .detailInner: that moves with a
           swipe, and a transformed parent would carry a fixed child with it. */}
       {(prev || next) && (
-        <nav className="pager" aria-label={t('detail.pager')}>
+        <nav className="ct-pager" aria-label={t('detail.pager')}>
           {prev
-            ? <button type="button" className="pagerBtn" onClick={() => go('prev')}>
-                <span className="pagerDir"><BackIcon /> {t('detail.prev')}</span>
-                <span className="pagerName">{prev.name}</span>
+            ? <button type="button" className="prev" onClick={() => go('prev')}>
+                <span className="ct-pager__dir"><BackIcon /> {t('detail.prev')}</span>
+                <span className="ct-pager__name">{prev.name}</span>
               </button>
             : <span />}
-          {count > 1 && <span className="pagerPos">{t('detail.position', { n: position, total: count })}</span>}
+          {count > 1 && <span className="ct-pager__pos">{t('detail.position', { n: position, total: count })}</span>}
           {next
-            ? <button type="button" className="pagerBtn next" onClick={() => go('next')}>
-                <span className="pagerDir">{t('detail.next')} <NextIcon /></span>
-                <span className="pagerName">{next.name}</span>
+            ? <button type="button" className="next" onClick={() => go('next')}>
+                <span className="ct-pager__dir">{t('detail.next')} <NextIcon /></span>
+                <span className="ct-pager__name">{next.name}</span>
               </button>
             : <span />}
         </nav>

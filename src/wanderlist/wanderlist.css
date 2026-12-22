@@ -1,686 +1,220 @@
-/* Wanderlist — SIX palettes + cycle button, brought over from Journal of Delights (per
-   request: as close to the original as possible). Wanderlist keeps its OWN typography and
-   layout so it's still recognisably its own app, but the colour system — the token
-   vocabulary (--bg/--ink/--blue/…), the six presets, and the header cycle — is JoD's.
+/* Wanderlist — the screens. Colours and the rules of the look: palette.css. The shape and type of what
+   the three city apps share (masthead, bar, week, rows, pills): ../city/city.css.
 
-   TYPE SYSTEM (three roles; Wanderlist's own, distinct from JoD):
-   · --serif  Fraunces Variable — the few "title" moments: masthead, editor heading, modal
-              titles. Warm, characterful — an atlas/exploration voice.
-   · --sans   Inter Variable — everything a person reads as content.
-   · --mono   JetBrains Mono Variable — metadata only: eyebrow, dates, labels, chips, pills.
-
-   Fonts self-hosted via @fontsource (main.jsx) so the PWA works offline.
-
-   :root carries the DEFAULT palette (Solarized dark) so a missing/blank data-theme is safe;
-   `data-theme="solarized-dark"` therefore needs no block of its own. Chip roles:
-   Category → --purple, Place → --cyan, Tags → --blue (shares the primary accent colour).
-   --green is reserved for Attended state, not chips. */
-
-:root {
-  /* Tells the browser to render native form-control chrome (the date/time picker popup,
-     the little calendar/clock glyph) using its dark variant, instead of a stark light
-     default that clashes with every one of these palettes. Overridden to `light` on the
-     three light presets below. */
-  color-scheme: dark;
-  /* Solarized Dark (default) */
-  --bg:        #002b36;
-  --bg2:       #00212a;
-  --surface:   #073642;
-  --surface2:  #0b3d4a;
-  --border:    #0e3f4c;
-  --border2:   #1a5462;
-  --ink:       #c0cccc;
-  --muted:     #9fadad;
-  --faint:     #6d8183;
-  --blue:      #268bd2;
-  --cyan:      #2aa198;
-  --green:     #859900;
-  --purple:    #6c71c4;
-  --red:       #dc322f;
-  --orange:    #cb4b16;
-  --yellow:    #b58900;
-  --gold:      #b58900;
-  --gold-soft: #cb9a3a;
-  --on-accent: #fdf6e3;
-  --glow:   rgba(38,139,210,0.10);
-  --ring:   color-mix(in srgb, var(--blue) 18%, transparent);
-  --scrim:  rgba(0,8,10,0.62);
-  --shadow: rgba(0,0,0,0.45);
-  --menubar-bg: color-mix(in srgb, var(--bg2) 86%, transparent);
-  --accent-btn: #7e84d6;
-  --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
-  --sans:  'Inter Variable', Inter, system-ui, sans-serif;
-  --mono:  'JetBrains Mono Variable', ui-monospace, monospace;
-}
-
-[data-theme="solarized-light"] {
-  color-scheme: light;
-  --bg:        #fdf6e3;
-  --bg2:       #f4eeda;
-  --surface:   #eee8d5;
-  --surface2:  #e6dfc8;
-  --border:    #ded7c1;
-  --border2:   #cbc3aa;
-  --ink:       #3a4d52;
-  --muted:     #4d5e64;
-  --faint:     #708385;
-  --gold-soft: #a87c00;
-  --glow:   rgba(38,139,210,0.06);
-  --scrim:  rgba(7,54,66,0.32);
-  --shadow: rgba(88,110,117,0.20);
-}
-
-/* ── Quiet Light — VS Code Quiet Light: soft, cool-neutral, muted-purple accent. ── */
-[data-theme="quiet-light"] {
-  color-scheme: light;
-  --bg:        #f5f5f5;
-  --bg2:       #ececf2;
-  --surface:   #edeef5;
-  --surface2:  #e2e2ea;
-  --border:    #dedde6;
-  --border2:   #c9c7d2;
-  --ink:       #333333;
-  --muted:     #62626b;
-  --faint:     #94939c;
-  --blue:      #4b83cd;
-  --cyan:      #398a86;
-  --green:     #448c27;
-  --purple:    #705697;
-  --red:       #c0392b;
-  --orange:    #9c5d27;
-  --yellow:    #a67b00;
-  --gold:      #b58a2a;
-  --gold-soft: #8a6a00;
-  --on-accent: #ffffff;
-  --accent-btn:#7e6ba8;
-  --glow:   rgba(75,131,205,0.05);
-  --ring:   color-mix(in srgb, var(--blue) 20%, transparent);
-  --scrim:  rgba(51,51,51,0.30);
-  --shadow: rgba(80,80,92,0.18);
-}
-
-/* ── Monokai Pro Sun — warm cream light, violet accent. ── */
-[data-theme="filter-sun"] {
-  color-scheme: light;
-  --bg:        #faf4f2;
-  --bg2:       #f1e9e6;
-  --surface:   #f4ede9;
-  --surface2:  #eae1de;
-  --border:    #ded5d3;
-  --border2:   #cfc7c6;
-  --ink:       #29242a;
-  --muted:     #6b6367;
-  --faint:     #9a9195;
-  --blue:      #7058be;
-  --cyan:      #1c8c86;
-  --green:     #269d69;
-  --purple:    #9350b0;
-  --red:       #d0304f;
-  --orange:    #e16032;
-  --yellow:    #b57608;
-  --gold:      #c4872a;
-  --gold-soft: #a96c1e;
-  --on-accent: #ffffff;
-  --accent-btn:#8168c8;
-  --glow:   rgba(112,88,190,0.06);
-  --ring:   color-mix(in srgb, var(--blue) 18%, transparent);
-  --scrim:  rgba(41,36,42,0.30);
-  --shadow: rgba(90,80,80,0.18);
-}
-
-/* ── Monokai Pro Octagon — bluish night; pastel accents on a dark canvas, so --on-accent
-      goes DARK (accent fills are light and want dark ink). ── */
-[data-theme="octagon"] {
-  --bg:        #1e1f2b;
-  --bg2:       #191a24;
-  --surface:   #282a3a;
-  --surface2:  #343747;
-  --border:    #313445;
-  --border2:   #454962;
-  --ink:       #eaf2f1;
-  --muted:     #a7aeb8;
-  --faint:     #7c8290;
-  --blue:      #78c7e0;
-  --cyan:      #78dce8;
-  --green:     #bad761;
-  --purple:    #c39ac9;
-  --red:       #ff657a;
-  --orange:    #ff9b5e;
-  --yellow:    #ffd76d;
-  --gold:      #e0b25a;
-  --gold-soft: #d9ae63;
-  --on-accent: #1e1f2b;
-  --accent-btn:#b49ad6;
-  --glow:   rgba(120,199,224,0.10);
-  --ring:   color-mix(in srgb, var(--blue) 24%, transparent);
-  --scrim:  rgba(10,10,16,0.62);
-  --shadow: rgba(0,0,0,0.45);
-}
-
-/* ── Monokai Pro Spectrum — neutral night; same dark-accent discipline as Octagon. ── */
-[data-theme="spectrum"] {
-  --bg:        #191919;
-  --bg2:       #131313;
-  --surface:   #222222;
-  --surface2:  #2e2d2f;
-  --border:    #2f2e30;
-  --border2:   #4a484c;
-  --ink:       #f7f1ff;
-  --muted:     #b0acb6;
-  --faint:     #817e86;
-  --blue:      #5ad4e6;
-  --cyan:      #7bd8c6;
-  --green:     #7bd88f;
-  --purple:    #948ae3;
-  --red:       #fc618d;
-  --orange:    #fd9353;
-  --yellow:    #fce566;
-  --gold:      #dcc05a;
-  --gold-soft: #cfb04e;
-  --on-accent: #191919;
-  --accent-btn:#948ae3;
-  --glow:   rgba(90,212,230,0.09);
-  --ring:   color-mix(in srgb, var(--blue) 22%, transparent);
-  --scrim:  rgba(0,0,0,0.62);
-  --shadow: rgba(0,0,0,0.45);
-}
+   Every plain :hover here is scoped to (hover: hover): a touchscreen fakes a hover on tap that can
+   stay for seconds and looks like a stuck state. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+html { scroll-behavior: smooth; }
 body {
-  font-family: var(--sans);
-  background:
-    radial-gradient(900px 480px at 82% -10%, var(--glow), transparent 60%),
-    var(--bg);
-  color: var(--ink);
-  line-height: 1.6;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  /* The shared panels (src/shared/panels.module.css) in this app's colours. */
+  --panel-accent: var(--color-accent); --panel-danger: var(--color-danger); --panel-surface: var(--color-surface);
+  min-height: 100vh; background: var(--color-bg); color: var(--color-ink);
+  font-family: var(--font-sans); line-height: 1.6; -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
-button { font-family: inherit; cursor: pointer; }
-::selection { background: color-mix(in srgb, var(--blue) 28%, transparent); }
-.container { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+.container { max-width: 672px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+main { padding: 12px 0 64px; }
 
-/* ── Masthead ── */
-.masthead { padding: 40px 0 18px; text-align: center; }
-.masthead .eyebrow {
-  font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.2em;
-  text-transform: uppercase; color: var(--purple); margin-bottom: 12px;
-}
-.masthead h1 {
-  font-family: var(--serif); font-weight: 500;
-  font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.02; color: var(--ink); letter-spacing: 0.005em;
-}
-.masthead h1 em { font-style: italic; color: var(--gold-soft); }
-.masthead .blurb {
-  margin: 12px auto 0; max-width: 52ch; color: var(--muted);
-  font-size: 0.9375rem; font-weight: 400; line-height: 1.6;
-}
+/* ── Masthead, bar and menus (MenuBar.jsx) ── */
+.menubar { display: contents; }
+.ct-word em { font-style: normal; color: var(--color-accent); }
+.bar-tools { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; }
+.sort-wrap { margin-right: -9px; }
+.status-wrap, .sort-wrap, .actions-overflow { position: relative; display: inline-flex; min-width: 0; }
+.pill-btn { max-width: 46vw; }
+.pill-btn span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.pill-btn .caret { flex: none; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid currentColor; }
+.ct-search .scope { flex: none; padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-accent); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.ct-search .scope option { background: var(--color-surface); color: var(--color-ink); }
 
-/* ── Slim sticky menu bar ── */
-.menubar {
-  position: sticky; top: 0; z-index: 50;
-  background: var(--menubar-bg);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-.menubar-inner {
-  max-width: 860px; margin: 0 auto; padding: 8px 22px;
-  min-height: 46px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-}
-/* View switcher (List | Calendar) — a pill-track of icon buttons on the far left. */
-.view-switch { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; flex-shrink: 0; }
-.view-switch button {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 32px; border: none; background: none; color: var(--faint);
-  border-radius: 999px; font-size: 15px; transition: all 0.16s;
-}
-.view-switch button.active { background: var(--surface2); color: var(--blue); box-shadow: 0 1px 0 var(--shadow); }
-/* Every plain :hover rule in this file is scoped to (hover: hover) — touchscreens fake a
-   persistent hover on tap that only clears after a timeout (sometimes several seconds),
-   so without this gate, tapped icons/buttons can visibly show their hover colour long
-   after the tap, looking like a stuck or delayed state. Real mouse/trackpad devices are
-   unaffected: they get hover exactly as before. */
-@media (hover: hover) { .view-switch button:hover:not(.active) { color: var(--muted); } }
-
-.search-wrap {
-  display: flex; align-items: center; gap: 2px;
-  flex: 1 1 auto; min-width: 0; max-width: 480px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-  padding: 0 6px 0 4px; transition: border-color 0.16s, box-shadow 0.16s;
-}
-.search-wrap:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); }
-.search-wrap .scope {
-  -webkit-appearance: none; appearance: none;
-  background: transparent; border: none; outline: none; cursor: pointer;
-  color: var(--purple); font-family: var(--mono); font-size: 0.6875rem;
-  padding: 7px 16px 7px 8px; border-right: 1px solid var(--border);
-  background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%), linear-gradient(135deg, var(--faint) 50%, transparent 50%);
-  background-position: right 6px top 52%, right 2px top 52%; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat;
-}
-.search-wrap .search-input {
-  flex: 1; min-width: 50px; background: none; border: none; outline: none;
-  color: var(--ink); font-family: var(--sans); font-size: 0.8125rem; padding: 7px 6px;
-}
-.search-wrap .search-input::placeholder { color: var(--faint); }
-.search-wrap .scope option { background: var(--surface2); color: var(--ink); }
-.search-wrap .search-clear { background: none; border: none; color: var(--faint); font-size: 14px; display: inline-flex; padding: 2px; }
-@media (hover: hover) { .search-wrap .search-clear:hover { color: var(--ink); } }
-
-/* The tools cluster, in the order search · status · sort · add · more. Search/status/sort
-   pack left, right after the view switcher; Add (the one create action) and ⋯ push to the
-   far right via .btn-today's margin-left: auto, so the row reads as two groups. */
-.menu-actions { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
-.status-wrap, .sort-wrap, .actions-overflow { position: relative; display: inline-flex; }
-/* Search is a focused mode: while the field is open it takes the row (closes only via its
-   own ✕, never on blur — see MenuBar.jsx), so everything else hides and the field grows.
-   The class lives on .menubar-inner so it can hide the view switcher too, not just the tools. */
-.menubar-inner.searching .view-switch,
-.menubar-inner.searching .status-wrap,
-.menubar-inner.searching .sort-wrap,
-.menubar-inner.searching .btn-today,
-.menubar-inner.searching .actions-overflow { display: none; }
-
-/* Filter: a dropdown pill showing the Backlog/Ideas/Attended/All segment, plus the two
-   independent Going-only/Has-tickets toggles beneath a divider in the same popover. */
-.pill-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-  color: var(--ink); padding: 0 13px; min-height: 36px; font-size: 0.78rem; white-space: nowrap;
-  max-width: 40vw; overflow: hidden; text-overflow: ellipsis;
-}
-.pill-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: hover) { .pill-btn:hover { border-color: var(--border2); } }
-.pill-btn .caret { width: 0; height: 0; flex: none; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid var(--faint); }
-/* A flag being on top of the status segment gets its own accent colour on the caret, so a
-   glance at the closed pill hints "there's more narrowing it down than just the label". */
-.pill-btn.has-flags .caret { border-top-color: var(--blue); }
-.menu-divider { height: 1px; margin: 4px 6px; background: var(--border); flex: none; }
-/* A small caption over a group of menu items. */
-.menu-heading { padding: 8px 12px 2px; font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
-.menu-heading + * { margin-top: 0; }
-.more-menu.left { right: auto; left: 0; }
-.more-menu button.active, .more-menu a.active { color: var(--ink); background: var(--surface); }
 .more-scrim { position: fixed; inset: 0; z-index: 60; }
 .more-menu {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 61;
-  background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px;
-  padding: 6px; min-width: 172px; display: flex; flex-direction: column; gap: 2px;
-  box-shadow: 0 14px 34px var(--shadow);
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 61; display: flex; flex-direction: column; min-width: 200px; padding: 6px;
+  background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 .more-menu a, .more-menu button {
-  display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
-  background: none; border: none; color: var(--muted);
-  font-family: var(--sans); font-size: 0.9rem; padding: 9px 12px; border-radius: 8px;
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none;
+  color: var(--color-ink); font-size: 0.9375rem; text-align: left; white-space: nowrap;
 }
-@media (hover: hover) { .more-menu a:hover, .more-menu button:hover { background: var(--surface); color: var(--ink); } }
-.more-menu svg { font-size: 16px; color: var(--muted); }
-.icon-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 50%;
-  background: none; border: 1px solid var(--border); color: var(--muted);
-  font-size: 16px; transition: all 0.16s;
-}
-@media (hover: hover) { .icon-btn:hover { color: var(--ink); border-color: var(--border2); background: var(--surface); } }
-/* Add is THE create action — it wears the app's one primary colour (--blue), same as
-   "Mark attended" and every primary form button, so a single accent means "act" everywhere. */
-.btn-today {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--blue); color: var(--on-accent); border: none;
-  font-size: 0.78rem; font-weight: 600; padding: 0 15px; min-height: 36px; border-radius: 999px; transition: all 0.16s;
-  margin-left: auto;
-}
-@media (hover: hover) { .btn-today:hover { filter: brightness(1.06); } }
-.btn-today svg { font-size: 14px; }
+.more-menu .active { color: var(--color-accent); font-weight: 500; }
+@media (hover: hover) { .more-menu a:hover, .more-menu button:hover { background: var(--color-surface-2); } }
+.more-menu :is(a, button):focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.more-menu svg { flex: none; font-size: 17px; color: var(--color-muted); }
+.menu-divider { flex: none; height: 1px; margin: 4px 12px; background: var(--color-border); }
+.menu-heading { padding: 8px 12px 0; font-size: 0.8125rem; color: var(--color-faint); }
 
-main { padding: 26px 0 80px; }
+/* A mark in the week: a planned day is an open stop, going fills it, a last day is coral. */
+.week-strip { margin: 0 0 20px; }
+.week-strip i { background: none; border: 1.75px solid var(--color-accent); }
+.week-strip i.going { background: var(--color-accent); }
+.week-strip i.expires { border: 0; border-radius: 1px; background: var(--color-warning); transform: rotate(45deg) scale(0.86); }
 
-/* ── Banners ── */
-.banner {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  font-size: 0.8125rem; color: var(--muted);
-  background: color-mix(in srgb, var(--yellow) 9%, transparent); border: 1px solid color-mix(in srgb, var(--yellow) 30%, transparent);
-  border-radius: 10px; padding: 9px 14px; margin-bottom: 22px;
-}
-.banner b { color: var(--yellow); font-weight: 600; }
-.banner button {
-  margin-left: auto; font-family: var(--mono); font-size: 0.6875rem; color: var(--muted);
-  background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 14px; min-height: 36px;
-}
-@media (hover: hover) { .banner button:hover { color: var(--ink); border-color: var(--yellow); } }
-.banner.offline { background: color-mix(in srgb, var(--cyan) 9%, transparent); border-color: color-mix(in srgb, var(--cyan) 30%, transparent); }
-.banner.offline b { color: var(--cyan); }
+/* ── Notices ── */
+.banner, .error-note, .hint-card { margin-bottom: 20px; }
+.banner { display: flex; align-items: center; gap: 12px; }
+.banner b { color: var(--color-ink); font-weight: 600; }
+.banner > span { flex: 1; }
+.error-note { padding: 1px 0 1px 12px; border-left: 2px solid var(--color-danger); font-size: 0.875rem; line-height: 1.55; color: var(--color-danger); }
+.error-note a, .error-note .linklike { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.error-note .linklike { background: none; border: 0; padding: 0; font: inherit; }
+.hint-ico { display: inline-flex; vertical-align: -2px; color: var(--color-accent); }
+.pending-pill { font-size: 0.8125rem; color: var(--color-muted); white-space: nowrap; }
+.pending-pill::before { content: '↻ '; }
 
-/* Sync state (SyncBanner.jsx). Blocked changes need you, so they take the red the
-   error notes use; a transient failure keeps the calm yellow of the other banners. */
-.sync-banner { align-items: flex-start; }
-.sync-banner .sync-text { flex: 1 1 16rem; min-width: 0; }
-.sync-banner .sync-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
-.sync-banner .sync-actions button { margin-left: 0; }
-.sync-banner.blocked { background: color-mix(in srgb, var(--red) 8%, transparent); border-color: color-mix(in srgb, var(--red) 33%, transparent); }
-.sync-banner.blocked b { color: var(--red); }
-.sync-banner .linklike {
-  border: 0; padding: 4px 2px; font-family: var(--mono); font-size: 0.6875rem;
-  color: var(--muted); text-decoration: underline; text-underline-offset: 2px;
-}
-.sync-ops { list-style: none; margin: 4px 0 0; padding: 0; flex-basis: 100%; display: grid; gap: 6px; }
-.sync-ops li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; border-top: 1px solid var(--border); padding-top: 6px; }
-.sync-op-name { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
-.sync-op-err { flex-basis: 100%; font-size: 0.75rem; }
-.sync-ops .linklike.danger { color: var(--red); margin-left: auto; }
+/* ── The list, as a route ── */
+.list { display: flex; flex-direction: column; }
+.list-count { margin-bottom: 2px; font-size: 0.875rem; color: var(--color-muted); }
+/* The line runs through every stop, from the first one to the last. It stays still under a swipe. */
+.stop { position: relative; padding-left: 24px; }
+.stop::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 1.5px dashed var(--color-border-2); opacity: 0.7; }
+.stop.first::before { top: 26px; }
+.stop.last::before { bottom: auto; height: 26px; }
+.stop.first.last::before { display: none; }
+.stop::after { content: ''; position: absolute; left: 0; top: 19px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); }
+.stop.going::after { background: var(--color-accent); }
+.stop.soon::after { border-color: var(--color-warning); }
+.stop.soon.going::after { background: var(--color-warning); }
+.stop:is(.done, .past)::after { border-color: var(--color-border-2); background: var(--color-bg); }
+.past-divider { padding: 22px 0 4px 24px; }
 
-.error-note {
-  font-size: 0.8125rem; color: var(--red);
-  background: color-mix(in srgb, var(--red) 9%, transparent); border: 1px solid color-mix(in srgb, var(--red) 33%, transparent);
-  border-radius: 10px; padding: 10px 14px; margin-bottom: 18px;
-}
+.entry-row { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 0 16px; background: var(--color-bg); text-align: left; cursor: pointer; }
+.stop + .stop .entry-row { border-top: 1px solid var(--color-border); }
+/* Swipe: right = attended, left = Plan. Each hint sits under the gap its own direction opens. */
+.row-swipe { position: relative; overflow: hidden; }
+.row-swipe > .entry-row { user-select: none; -webkit-user-select: none; transition: transform 0.02s linear; }
+.row-behind-attended, .row-behind-plan { display: inline-flex; align-items: center; gap: 6px; color: var(--color-accent); }
+.row-behind--right, .row-behind--left { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.row-behind--right .row-behind-attended, .row-behind--left .row-behind-plan { opacity: 1; }
 
-/* The deep-link miss note carries two affordances (open in Notion / dismiss).
-   Both inherit the note's colour so they read as part of the sentence rather
-   than as a default-blue link dropped into a red box. */
-.error-note a,
-.error-note .linklike {
-  color: inherit; text-decoration: underline; text-underline-offset: 2px;
-}
-.error-note .linklike {
-  background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
-}
-
-.pending-pill {
-  font-family: var(--mono); font-size: 0.5625rem; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
-  background: color-mix(in srgb, var(--cyan) 10%, transparent);
-  border-radius: 999px; padding: 2px 7px; white-space: nowrap; align-self: center;
-}
-
-/* ── Meta chips ── Cost (gold) + Category + Tags share the first row; Place sits on its
-   own row underneath, last, its pin beside the chip (never wrapped onto a line of its own). */
-.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.meta .meta-row + .meta-row { margin-top: 6px; }
-.place-row { flex-wrap: nowrap; align-items: flex-start; }
-.place-row .field-label { flex-shrink: 0; min-height: 22px; }
-.field-label { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); }
-.field-label svg { font-size: 14px; color: var(--muted); }
-/* The pin doubles as an "open in Maps" link wherever a place is shown. */
-a.place-pin:focus-visible svg { color: var(--blue); }
-@media (hover: hover) { a.place-pin:hover svg { color: var(--blue); } }
-.chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.6875rem; padding: 3px 9px; border-radius: 999px;
-  border: 1px solid var(--border2); color: var(--muted); background: transparent;
-}
-.chip svg { font-size: 12px; }
-.chip.category { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 45%, transparent); }
-.chip.place { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
-.chip.tag { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
-/* Cost — gold, the app's money/tickets colour; leads the chip row (hidden for anything
-   tagged "free"; see MetaChips). Not a filter, so no button styling. */
-.chip.cost { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 8%, transparent); }
-/* Place text is left-aligned (buttons centre by default, which made a wrapped address look
-   like a caption) and may shrink; compact cards keep it to one ellipsized line. */
-.chip.place { min-width: 0; text-align: left; line-height: 1.35; }
-.chip.place .chip-text { min-width: 0; }
-.meta.compact .chip.place .chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.chip { cursor: pointer; transition: border-color 0.16s, background 0.16s; }
-@media (hover: hover) { button.chip:hover { border-color: currentColor; background: color-mix(in srgb, var(--blue) 10%, transparent); } }
-
-/* ── Status / expiry pills ── */
-.row-badges, .ev-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.ev-badges { margin: 14px 0 2px; }
-.expiry-pill, .attended-pill, .when-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.02em;
-  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted);
-}
-.expiry-pill svg, .attended-pill svg, .when-pill svg { font-size: 12px; }
-.expiry-pill.soon    { color: var(--red);      border-color: color-mix(in srgb, var(--red) 45%, transparent);    background: color-mix(in srgb, var(--red) 10%, transparent); }
-.expiry-pill.near    { color: var(--orange);   border-color: color-mix(in srgb, var(--orange) 45%, transparent); background: color-mix(in srgb, var(--orange) 9%, transparent); }
-.expiry-pill.far     { color: var(--muted);    border-color: var(--border2); }
-.expiry-pill.expired { color: var(--faint);    border-color: var(--border); text-decoration: line-through; }
-.attended-pill { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); background: color-mix(in srgb, var(--green) 9%, transparent); }
-/* A planned date that's come and gone, still unattended — a gentle nudge, not an alarm. */
-.when-pill.slipped { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 45%, transparent); background: color-mix(in srgb, var(--orange) 9%, transparent); }
-/* Going — a confirmed plan, not just a tracked date. Blue everywhere it shows up (this
-   pill, the calendar's planned dot going solid, the list rail's Going toggle below) —
-   deliberately NOT green, so it reads distinctly from Attended's "it happened" green and
-   the Tickets indicator's gold, even though all three are "settled" states. */
-.when-pill.going { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); background: color-mix(in srgb, var(--blue) 9%, transparent); }
-
-/* The default Expiring-first sort sinks already-expired, unattended items into their own
-   tier at the bottom instead of letting them float to the top — this marks where it
-   begins. Only rendered for that sort; other orders have no natural insertion point. */
-.past-divider {
-  display: flex; align-items: center; gap: 10px; margin: 6px 0 -2px;
-  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint);
-}
-.past-divider::before, .past-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-/* ── List ── */
-.list { display: flex; flex-direction: column; gap: 12px; }
-.list-count { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.entry-row {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-  text-align: left; width: 100%;
-  background: linear-gradient(180deg, var(--surface), var(--bg2));
-  border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
-  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s, opacity 0.35s; cursor: pointer;
-}
-@media (hover: hover) { .entry-row:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 10px 30px var(--shadow); } }
-/* Swipe: the row slides over a reveal layer (Marquee's .prod__behind shape). Right =
-   attended (green, the Attended colour everywhere), left = Plan (blue, the planned/going
-   colour). Each hint sits under the gap its own direction opens. */
-/* Clipped sideways only, so the desktop hover lift and its shadow still show above and
-   below; `hidden` is the fallback where the two-axis `clip` isn't supported. */
-.row-swipe { position: relative; border-radius: 14px; overflow: hidden; overflow: clip visible; }
-.row-swipe > .entry-row {
-  position: relative; user-select: none; -webkit-user-select: none;
-  /* The row's gradient is drawn over the reveal; an opaque base keeps it from showing through. */
-  background-color: var(--bg2);
-  transition: border-color 0.2s, transform 0.02s linear, box-shadow 0.2s, opacity 0.35s;
-}
-.row-behind {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px; font-family: var(--sans); font-weight: 600; font-size: 0.9rem;
-}
-.row-behind-attended, .row-behind-plan { display: inline-flex; align-items: center; gap: 6px; opacity: 0; transition: opacity 0.16s; }
-.row-behind-attended { color: var(--green); }
-.row-behind-plan { color: var(--blue); }
-.row-behind--right { background: color-mix(in srgb, var(--green) 18%, transparent); }
-.row-behind--right .row-behind-attended { opacity: 1; }
-.row-behind--left { background: color-mix(in srgb, var(--blue) 18%, transparent); }
-.row-behind--left .row-behind-plan { opacity: 1; }
-/* An attended row is dimmed by opacity; inside a swipe it would let the reveal show
-   through at rest, so dim its content instead. */
-.row-swipe > .entry-row.attended { opacity: 1; }
-.row-swipe > .entry-row.attended > * { opacity: 0.62; }
-@media (hover: hover) { .row-swipe > .entry-row.attended:hover > * { opacity: 0.85; } }
-
-.plan-name { font-family: var(--sans); color: var(--ink) !important; font-size: 1rem !important; font-weight: 600 !important; }
-
-.toast {
-  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(92vw, 480px);
-  background: var(--bg2); color: var(--ink); border: 1px solid var(--border2); border-radius: 12px;
-  padding: 10px 14px; font-family: var(--sans); font-size: 0.9rem; box-shadow: 0 10px 30px var(--shadow);
-}
-.toast > span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.toast-undo { flex-shrink: 0; min-height: 44px; min-width: 44px; background: none; border: none; color: var(--blue); font-weight: 600; font-size: 0.9rem; padding: 4px 6px; cursor: pointer; }
-
-/* The card's primary action (ListView.jsx, CalendarView.jsx): a real button on the
-   name, unstyled, whose ::after covers the whole card so a tap anywhere opens it. Every
-   other control in the card sits above that overlay, so it gets its own taps. The focus
-   ring is drawn on the overlay, i.e. around the card. */
-.entry-row, .agenda-card { position: relative; }
-.row-open, .agenda-open {
-  background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit;
-  text-align: left; cursor: pointer; min-width: 0; max-width: 100%;
-}
-.row-open::after, .agenda-open::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
-.agenda-open::after { border-radius: 12px; }
+/* The card's one primary action (ListView.jsx, CalendarView.jsx): a real button on the name, whose
+   ::after covers the card, so a tap anywhere opens it. Every other control sits above that overlay. */
+.agenda-card { position: relative; }
+.row-open, .agenda-open { display: block; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.row-open::after, .agenda-open::after { content: ''; position: absolute; inset: 0; }
 .row-open:focus-visible, .agenda-open:focus-visible { outline: none; }
-.row-open:focus-visible::after, .agenda-open:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
-.entry-row :is(a, button:not(.row-open), [data-noswipe]),
-.agenda-card :is(a, button:not(.agenda-open)) { position: relative; z-index: 1; }
-.entry-row:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.entry-row.attended { opacity: 0.62; }
-@media (hover: hover) { .entry-row.attended:hover { opacity: 0.85; } }
+.row-open:focus-visible::after, .agenda-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 6px; }
+.entry-row :is(a, button:not(.row-open), [data-noswipe]), .agenda-card :is(a, button:not(.agenda-open)) { position: relative; z-index: 1; }
+@media (hover: hover) { :is(.entry-row, .agenda-card):hover .ct-name { color: var(--color-accent); } }
 .row-main { flex: 1; min-width: 0; }
-.row-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.row-name { font-family: var(--sans); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
-.entry-row.attended .row-name { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
-.row-excerpt {
-  font-family: var(--sans); color: var(--muted); font-size: 0.9375rem; font-weight: 400; line-height: 1.5; margin-top: 6px;
-  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.entry-row .meta { margin-top: 10px; }
-.row-side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
-/* Shared shape for every rail icon (Link/Tickets/Going/Attended) — a touch bigger than the
-   original 32px, a visibly thicker ring, and a bolder icon stroke than the app-wide
-   default (1.6), all to make four small circles at arm's length on a phone easier to
-   read at a glance and to tell apart from one another. */
-.row-link, .row-check, .row-going, .row-tickets {
-  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-  border-radius: 50%; border: 1.75px solid var(--border2); font-size: 16px; transition: all 0.16s;
-}
-.row-link svg, .row-check svg, .row-going svg, .row-tickets svg { stroke-width: 2.1; }
-.row-link { border-color: var(--border); color: var(--muted); }
-@media (hover: hover) { .row-link:hover { color: var(--blue); border-color: var(--blue); } }
-/* Off states use --muted (not the near-invisible --faint) so "not yet" reads clearly
-   rather than nearly blending into the row background — matched between Going and
-   Attended so their un-toggled look is identical, only the accent colour differs once on. */
-.row-check, .row-going { background: var(--surface); color: var(--muted); }
-@media (hover: hover) { .row-check:hover { color: var(--green); border-color: var(--green); } }
-.row-check.on { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); border-color: var(--green); animation: check-pop 0.28s ease; }
-/* Going — the list rail's quick toggle for the same field the editor's checkbox sets;
-   blue (not green) so it's visually distinct from Attended at a glance. Gray/hollow
-   when still deciding (identical to Attended's off state), filled solid blue once
-   confirmed — same hollow-to-filled language as the calendar's planned dot. */
-@media (hover: hover) { .row-going:hover { color: var(--blue); border-color: var(--blue); } }
-.row-going.on { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); border-color: var(--blue); animation: check-pop 0.28s ease; }
-@keyframes check-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.row-name, .agenda-name { display: block; }
+:is(.entry-row, .agenda-card).attended :is(.ct-name, .ct-when) { color: var(--color-muted); }
+.row-side { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none; }
 
-/* ── Detail view ── */
-.entry-view, .editor { max-width: 720px; margin-left: auto; margin-right: auto; }
-/* Header: Back + Edit are one secondary-button pair on the left; Mark attended (the one
-   state-changing action) hugs the right. Same pill height/radius throughout. */
-.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.detail-nav { display: flex; align-items: center; gap: 8px; }
-.btn.done {
-  background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green);
-  border-color: color-mix(in srgb, var(--green) 50%, transparent);
-  animation: check-pop 0.3s ease;
-}
-@media (hover: hover) { .btn.done:hover { border-color: var(--green); } }
-.entry-view h1:focus { outline: none; }
-.entry-view h1 { font-family: var(--sans); font-weight: 600; font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 10px 0 4px; color: var(--ink); }
-.entry-view .ev-body { font-family: var(--sans); font-weight: 400; font-size: 1.0625rem; line-height: 1.7; color: var(--ink); margin: 18px 0 6px; }
-.entry-view .ev-body p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+/* When: the deadline and the plan, in words. */
+.row-badges, .ev-badges { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ev-badges { margin: 6px 0 2px; }
+.expiry-pill, .attended-pill, .when-pill, .planned-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--color-muted); }
+:is(.expiry-pill, .attended-pill, .when-pill, .planned-pill) svg { flex: none; font-size: 14px; }
+.expiry-pill:is(.soon, .near) { color: var(--color-warning); }
+.expiry-pill.soon { font-weight: 600; }
+.when-pill, .planned-pill { color: var(--color-accent); }
+:is(.when-pill, .planned-pill).going { font-weight: 600; }
+.when-pill.slipped { color: var(--color-warning); font-weight: 400; }
+
+/* Where, and the small facts: words you can tap to see everything that shares them. */
+.place-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.place-pin, button.word { position: relative; }
+.place-pin { display: inline-flex; flex: none; color: var(--color-faint); font-size: 15px; }
+.place-pin::after { content: ''; position: absolute; inset: -9px -4px -9px -10px; }
+@media (hover: hover) { a.place-pin:hover { color: var(--color-accent); } }
+.word { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.word::after { content: ''; position: absolute; inset: -5px -5px; }
+.word svg { flex: none; font-size: 14px; color: var(--color-faint); }
+.place-line .word { overflow: hidden; }
+.place-line .word > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.word.cost { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { button.word:hover { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; } }
+button.word:focus-visible, a.place-pin:focus-visible, .row-tool:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+
+/* What you can do from the list without opening it, each with its word. */
+.row-tools { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 4px 0 -8px; }
+.row-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 0.875rem; }
+.row-tool svg { font-size: 15px; }
+.row-going { color: var(--color-muted); }
+.row-going.on { color: var(--color-accent); font-weight: 600; }
+.row-check { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1.5px solid var(--color-border-2); border-radius: 50%; background: none; color: var(--color-muted); font-size: 17px; }
+.row-check::after { content: ''; position: absolute; inset: -6px; }
+.row-check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (hover: hover) { .row-check:hover { border-color: var(--color-accent); color: var(--color-accent); } }
+.row-check.on { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); animation: check-pop 0.28s ease; }
+@keyframes check-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.entry-row.compact { align-items: center; padding: 9px 0 10px; }
+.entry-row.compact .row-name { margin: 0; font-size: 1.125rem; }
+.entry-row.compact .row-tools { margin: 0 0 -6px; }
+
+.plan-name { font-size: 1.125rem !important; font-family: var(--font-display); font-weight: 600 !important; color: var(--color-ink) !important; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; width: max-content; max-width: min(92vw, 34rem); }
+.toast > span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.toast-undo { flex: none; min-height: 44px; min-width: 44px; margin: -6px -8px -6px 0; border: 0; background: none; color: var(--color-accent); font-weight: 500; font-size: 0.875rem; }
+
+/* ── An item's own page ── */
+.entry-view, .editor { max-width: 640px; margin: 0 auto; }
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
+.detail-nav { display: flex; align-items: center; gap: 2px; margin-left: -10px; }
+.detail-nav .btn { border-color: transparent; background: none; color: var(--color-muted); padding: 0 10px; }
+@media (hover: hover) { .detail-nav .btn:hover { color: var(--color-ink); background: var(--color-surface-2); } }
+.btn.done { border-color: var(--color-accent); color: var(--color-accent); animation: check-pop 0.3s ease; }
+.ct-kicker button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.ct-kicker button::first-letter { text-transform: uppercase; }
+.ct-kicker button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+.entry-view .ev-body { margin: 16px 0 6px; }
+.entry-view .ev-body p { white-space: pre-line; overflow-wrap: anywhere; }
 .entry-view .ev-body p + p { margin-top: 0.85em; }
-
-/* The sections under the body, in The Long Listen's grammar (and Radar-B's detail):
-   each under a small capitalised label of its own, separated by space, not rules. */
-.ev-kicker {
-  margin: 4px 0 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--purple);
-}
-.ev-kicker button { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.ev-kicker button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
-.ev-kicker svg { font-size: 13px; }
-.entry-view .ev-kicker + h1 { margin-top: 6px; }
-.ev-section { margin-top: 22px; }
-.ev-label {
-  display: flex; align-items: center; gap: 7px; margin: 0 0 8px;
-  font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--faint);
-}
-.ev-label svg { font-size: 14px; color: var(--muted); flex-shrink: 0; }
-.ev-source { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
-.ev-source b { color: var(--ink); font-weight: 600; }
-.ev-place { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.ev-place a { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
-.ev-place-name { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
-.ev-place-address { font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
-.ev-place-address:only-child { font-size: 1rem; color: var(--ink); }
-@media (hover: hover) { .ev-place a:hover .ev-place-name, .ev-place a:hover .ev-place-address { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border2); } }
-.ev-place a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
-.ev-place-more {
-  background: none; border: 0; padding: 0; font-family: var(--mono); font-size: 0.6875rem;
-  color: var(--cyan); cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
-}
-.ev-section .ticket-list.plain { margin: 0; }
-.entry-view .meta { margin-top: 14px; }
-/* One row for every outbound action: Open link, Open in Maps, Share… (the OS sheet — or a
-   clipboard fallback — carries WhatsApp/Email/everything else, so those don't need their
-   own buttons here). Always rendered — Share works even with no link or place. */
-.ev-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
-
-/* Previous / Next at the foot of an item: the direction in the section-label grammar
-   (mono, small caps), the neighbour's name under it. The page swipes the same way
-   (src/shared/useSwipePager); pan-y keeps vertical scrolling with the browser. */
+.ev-section { margin-top: 18px; }
+.ev-source { font-size: 1rem; line-height: 1.5; color: var(--color-muted); }
+.ev-source b { color: var(--color-ink); font-weight: 600; }
+/* Where it came from, with that app's own mark. */
+.from { display: inline-block; width: 11px; height: 11px; margin-right: 7px; }
+.from--radar { background: var(--city-radar); clip-path: var(--ct-cell); }
+.from--marquee { width: 10px; height: 10px; border-radius: 50%; background: var(--city-marquee); }
+.ev-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ev-place { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ev-place a { display: flex; flex-direction: column; }
+.ev-place-address { font-size: 1rem; line-height: 1.5; color: var(--color-muted); }
+@media (hover: hover) { .ev-place a:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+.ev-place a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 4px; }
+.ev-place-more { min-height: 36px; padding: 0; border: 0; background: none; color: var(--color-accent); font-size: 0.875rem; }
+.ev-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+/* The page swipes to the next item (useSwipePager); pan-y keeps vertical scrolling with the browser. */
 .entry-view { touch-action: pan-y; }
 .entry-view.is-paging { user-select: none; }
-.ev-pager {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
-  padding: 8px max(16px, calc((100vw - 720px) / 2)) calc(8px + env(safe-area-inset-bottom));
-  background: var(--bg2); border-top: 1px solid var(--border2); box-shadow: 0 -6px 20px var(--shadow);
-}
-/* Room under the article for the bar, so its last line never hides beneath it. */
-.entry-view.has-pager { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
-.ev-pager-btn {
-  display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; justify-content: center;
-  padding: 4px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
-}
-.ev-pager-btn.next { text-align: right; align-items: flex-end; }
-.ev-pager-dir {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--faint);
-}
-.ev-pager-dir svg { font-size: 13px; color: var(--muted); }
-.ev-pager-name { max-width: 100%; font-size: 0.88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (hover: hover) { .ev-pager-btn:hover .ev-pager-name { color: var(--blue); } }
-.ev-pager-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
-.ev-pager-pos { font-family: var(--mono); font-size: 0.7rem; color: var(--faint); white-space: nowrap; }
+.entry-view.has-pager { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+body:has(.ct-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* ── Buttons ── */
-.btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 0.84rem; font-weight: 500; padding: 9px 16px; border-radius: 999px;
-  border: 1px solid var(--border2); background: var(--surface); color: var(--ink); transition: all 0.16s;
-}
-@media (hover: hover) { .btn:hover { border-color: var(--blue); } }
-.btn svg { font-size: 15px; }
-.btn.primary { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
-@media (hover: hover) { .btn.primary:hover { filter: brightness(1.06); } }
-.btn:disabled { opacity: 0.5; cursor: default; }
-.btn-sm { padding: 6px 12px; font-size: 0.76rem; }
-.btn-sm svg { font-size: 14px; }
-.btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 22px; }
-.btn-ghost { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--faint); font-size: 0.8rem; padding: 9px 2px; }
-@media (hover: hover) { .btn-ghost:hover { color: var(--muted); } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 1px solid var(--color-border-2); border-radius: 10px; background: none; color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
+.btn svg { flex: none; font-size: 16px; }
+@media (hover: hover) { .btn:hover { background: var(--color-surface-2); } }
+.btn:focus-visible, .btn-ghost:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.btn.primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+@media (hover: hover) { .btn.primary:hover { background: var(--color-accent-hover); } }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn-sm { min-height: 40px; padding: 0 13px; font-size: 0.875rem; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 22px; }
+.btn-ghost { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--color-muted); font-size: 0.9375rem; }
+@media (hover: hover) { .btn-ghost:hover { color: var(--color-ink); } }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--color-muted); font-size: 18px; }
+@media (hover: hover) { .icon-btn:hover { color: var(--color-ink); background: var(--color-surface-2); } }
 
 /* ── Editor ── */
 .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-.editor h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.9rem, 5.5vw, 2.6rem); line-height: 1.04; margin-bottom: 4px; color: var(--ink); }
-.editor h2 em { font-style: italic; color: var(--gold-soft); }
-.editor .sub { color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
-.entry-view .ev-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.editor h2 em { font-style: normal; color: var(--color-accent); }
+.editor .sub { color: var(--color-muted); font-size: 0.9375rem; font-weight: 400; }
 .field { margin-bottom: 16px; }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 /* Time rides a third, content-sized column next to Expires/Planned — added only once a
    Planned Date exists — so Expires and Planned stay equal-width instead of Planned's date
    input shrinking to share space with a time field. */
 .field-grid.has-time { grid-template-columns: 1fr 1fr auto; }
-.field > label { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 8px; }
-.field > label svg { font-size: 15px; color: var(--blue); }
-.field .opt { color: var(--faint); font-weight: 400; }
+.field > label { display: flex; align-items: center; gap: 7px; font-size: 0.8125rem; color: var(--color-muted); margin-bottom: 8px; }
+.field > label svg { font-size: 15px; color: var(--color-faint); }
+.field .opt { color: var(--color-faint); font-weight: 400; }
 .field > input[type=text], .field > input[type=url], .field > input[type=email], .field > input[type=date], .field > input[type=time], .field > input[type=number], .field > input[type=password], .field > textarea {
-  width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-  color: var(--ink); font-family: var(--sans); font-size: 16px; padding: 11px 14px; outline: none;
+  width: 100%; background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 10px;
+  color: var(--color-ink); font-size: 16px; padding: 11px 14px; outline: none;
   transition: border-color 0.16s, box-shadow 0.16s;
 }
 .field > textarea { resize: vertical; min-height: 120px; font-weight: 400; line-height: 1.6; }
@@ -696,91 +230,88 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 .field > input[type=date]:focus::-webkit-calendar-picker-indicator,
 .field > input[type=time]:focus::-webkit-calendar-picker-indicator {
-  opacity: 1; background: color-mix(in srgb, var(--blue) 16%, transparent);
+  opacity: 1; background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 @media (hover: hover) {
   .field > input[type=date]:hover::-webkit-calendar-picker-indicator,
   .field > input[type=time]:hover::-webkit-calendar-picker-indicator {
-    opacity: 1; background: color-mix(in srgb, var(--blue) 16%, transparent);
+    opacity: 1; background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   }
 }
-.field > input:focus, .field > textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); }
-.field input::placeholder, .field textarea::placeholder { color: var(--faint); }
+.field > input:focus, .field > textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.field input::placeholder, .field textarea::placeholder { color: var(--color-faint); }
 /* Time gets its own column next to Planned (the editor's `.has-time` modifier class),
    sized to its content rather than stretching to match Expires/Planned's full column width. */
 .field.time-field { width: 132px; }
-.hint { font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); line-height: 1.5; }
+.hint { font-size: 0.8125rem; color: var(--color-faint); line-height: 1.5; }
 .check-row {
-  display: flex; align-items: center; gap: 9px; font-size: 0.9rem; color: var(--muted);
-  cursor: pointer; margin-top: 4px;
+  display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 4px 0; font-size: 0.9375rem; line-height: 1.45; color: var(--color-ink); cursor: pointer;
 }
-.check-row input { width: 16px; height: 16px; accent-color: var(--blue); }
-.check-row svg { font-size: 16px; color: var(--green); }
 
 /* ── Chip input (freeform combobox: Category single, Tags multi) ── */
 .chipinput { position: relative; }
 .chipinput .box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-.chipinput .box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); }
-.chipinput .token { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.72rem;
-  background: var(--surface2); border: 1px solid var(--border2); border-radius: 999px; padding: 3px 4px 3px 10px; }
-.chipinput .token.category { color: var(--purple); }
-.chipinput .token.tag { color: var(--blue); }
+  background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 10px; padding: 8px 10px; }
+.chipinput .box:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.chipinput .token { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem;
+  background: var(--color-surface-2); border: 1px solid var(--color-border-2); border-radius: 999px; padding: 3px 4px 3px 10px; }
+.chipinput .token.category { color: var(--color-accent); }
+.chipinput .token.tag { color: var(--color-accent); }
 .chipinput .token button { background: none; border: none; color: inherit; opacity: 0.6; display: inline-flex; font-size: 13px; }
 @media (hover: hover) { .chipinput .token button:hover { opacity: 1; } }
-.chipinput input { flex: 1; min-width: 90px; background: none; border: none; outline: none; color: var(--ink); font-family: var(--sans); font-size: 16px; padding: 4px; }
+.chipinput input { flex: 1; min-width: 90px; background: none; border: none; outline: none; color: var(--color-ink); font-size: 16px; padding: 4px; }
 .chipinput .suggest, .placeinput .suggest {
   position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20;
-  background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 5px; max-height: 220px; overflow: auto;
-  box-shadow: 0 14px 34px var(--shadow);
+  background: var(--color-surface-2); border: 1px solid var(--color-border-2); border-radius: 10px; padding: 5px; max-height: 220px; overflow: auto;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
 }
 .chipinput .suggest button, .placeinput .suggest button {
-  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; color: var(--muted);
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; color: var(--color-muted);
   font-size: 0.86rem; padding: 8px 10px; border-radius: 7px;
 }
-@media (hover: hover) { .chipinput .suggest button:hover, .placeinput .suggest button:hover { background: var(--surface); color: var(--ink); } }
-.chipinput .suggest .create { color: var(--blue); }
-.placeinput .suggest button svg { font-size: 15px; color: var(--cyan); flex-shrink: 0; }
+@media (hover: hover) { .chipinput .suggest button:hover, .placeinput .suggest button:hover { background: var(--color-surface); color: var(--color-ink); } }
+.chipinput .suggest .create { color: var(--color-accent); }
+.placeinput .suggest button svg { font-size: 15px; color: var(--color-accent); flex-shrink: 0; }
 
 /* ── Place input (async autocomplete) ── */
 .placeinput { position: relative; }
 .placeinput .box {
   display: flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px;
+  background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 10px; padding: 0 10px;
 }
-.placeinput .box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); }
-.placeinput .box .lead { font-size: 16px; color: var(--cyan); flex-shrink: 0; }
-.placeinput input { flex: 1; min-width: 60px; background: none; border: none; outline: none; color: var(--ink); font-family: var(--sans); font-size: 16px; padding: 11px 2px; }
-.placeinput input::placeholder { color: var(--faint); }
-.placeinput .place-map, .placeinput .place-clear { background: none; border: none; color: var(--faint); display: inline-flex; padding: 4px; font-size: 15px; }
+.placeinput .box:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.placeinput .box .lead { font-size: 16px; color: var(--color-accent); flex-shrink: 0; }
+.placeinput input { flex: 1; min-width: 60px; background: none; border: none; outline: none; color: var(--color-ink); font-size: 16px; padding: 11px 2px; }
+.placeinput input::placeholder { color: var(--color-faint); }
+.placeinput .place-map, .placeinput .place-clear { background: none; border: none; color: var(--color-faint); display: inline-flex; padding: 4px; font-size: 15px; }
 @media (hover: hover) {
-  .placeinput .place-map:hover { color: var(--blue); }
-  .placeinput .place-clear:hover { color: var(--ink); }
+  .placeinput .place-map:hover { color: var(--color-accent); }
+  .placeinput .place-clear:hover { color: var(--color-ink); }
 }
-.placeinput .place-loading { font-family: var(--mono); font-size: 0.66rem; color: var(--faint); margin-top: 6px; }
+.placeinput .place-loading { font-size: 0.8125rem; color: var(--color-faint); margin-top: 6px; }
 
 /* ── Photo (editor field + detail panel + list thumb) ── */
 .photo-current { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .photo-field .photo-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-field .hint { margin-top: 8px; }
 .hint .linklike {
-  background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer;
+  background: none; border: 0; padding: 0; font: inherit; color: var(--color-muted); cursor: pointer;
   text-decoration: underline; text-underline-offset: 2px;
 }
-.field-error { margin-top: 6px; font-size: 0.75rem; color: var(--red); }
-.field input[aria-invalid="true"] { border-color: var(--red); }
+.field-error { margin-top: 6px; font-size: 0.8125rem; color: var(--color-danger); }
+.field input[aria-invalid="true"] { border-color: var(--color-danger); }
 .photo-thumb {
   padding: 0; cursor: zoom-in; background: none; display: block;
   border-radius: 10px; overflow: hidden; position: relative; flex-shrink: 0;
-  border: 1px solid var(--border2); box-shadow: 0 6px 16px var(--shadow);
+  border: 1px solid var(--color-border-2); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
 }
 .photo-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .photo-field .photo-thumb { width: 84px; height: 84px; }
 .field-remove {
-  font-family: var(--mono); font-size: 0.6875rem; color: var(--faint);
-  background: none; border: 1px solid var(--border2); border-radius: 999px; padding: 4px 11px; cursor: pointer;
+  font-size: 0.8125rem; color: var(--color-faint);
+  background: none; border: 1px solid var(--color-border-2); border-radius: 999px; padding: 4px 11px; cursor: pointer;
 }
-@media (hover: hover) { .field-remove:hover { color: var(--red); border-color: var(--red); } }
+@media (hover: hover) { .field-remove:hover { color: var(--color-danger); border-color: var(--color-danger); } }
 .field-remove:disabled { opacity: 0.5; cursor: default; }
 
 /* The detail view shows the photo as taken, no cropping — scales down to fit, capped so a
@@ -794,309 +325,165 @@ body:has(.ev-pager) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* ── Lightbox ── */
 .lightbox-scrim {
-  position: fixed; inset: 0; z-index: 200; background: var(--scrim); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  position: fixed; inset: 0; z-index: 200; background: var(--color-scrim);
   display: flex; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out;
 }
-.lightbox-img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 60px var(--shadow); cursor: default; }
-.lightbox-close { position: absolute; top: 18px; right: 18px; background: var(--surface); border: 1px solid var(--border2); }
+.lightbox-img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16); cursor: default; }
+.lightbox-close { position: absolute; top: 18px; right: 18px; background: var(--color-surface); border: 1px solid var(--color-border-2); }
 
 /* ── Tickets (editor list + detail section + list-row badge) ── */
 .ticket-field .ticket-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .ticket-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .ticket-row {
   display: flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px;
-  font-family: var(--sans); font-size: 0.86rem; color: var(--ink);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 9px; padding: 7px 10px;
+  font-size: 0.86rem; color: var(--color-ink);
 }
-.ticket-row svg:first-child { font-size: 15px; color: var(--cyan); flex-shrink: 0; }
+.ticket-row svg:first-child { font-size: 15px; color: var(--color-accent); flex-shrink: 0; }
 .ticket-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ticket-open, .ticket-remove { background: none; border: none; color: var(--faint); display: inline-flex; padding: 3px; flex-shrink: 0; }
+.ticket-open, .ticket-remove { background: none; border: none; color: var(--color-faint); display: inline-flex; padding: 3px; flex-shrink: 0; }
 @media (hover: hover) {
-  .ticket-open:hover { color: var(--blue); }
-  .ticket-remove:hover { color: var(--red); }
+  .ticket-open:hover { color: var(--color-accent); }
+  .ticket-remove:hover { color: var(--color-danger); }
 }
 .ticket-remove:disabled { opacity: 0.5; cursor: default; }
 /* Plain read-only rendering in the detail view — no background box, just a linked line. */
 .ticket-list.plain { margin-top: 6px; }
-.ticket-list.plain .ticket-row { background: none; border: none; padding: 3px 0; font-family: var(--mono); font-size: 0.8125rem; }
-.ticket-list.plain .ticket-row a { color: var(--blue); text-decoration: underline; }
-.ticket-section { margin-top: 16px; }
-/* "Tickets" indicator on a list row — the item has ticket/registration files attached.
-   Situational like Photo and Link (only rendered when there's a file to open), so it's
-   always in its "on" look — no off state to draw. Gold — distinct from Attended's green and
-   Going's blue, matched everywhere the tickets indicator shows (this, .tickets-pill in the
-   calendar agenda). "Tickets", not "paid": an attachment may be a free registration, not a
-   purchase. */
-.row-tickets {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold);
-}
-@media (hover: hover) { .row-tickets:hover { background: color-mix(in srgb, var(--gold) 26%, transparent); } }
-
+.ticket-list.plain .ticket-row { background: none; border: none; padding: 3px 0; font-size: 0.8125rem; }
+.ticket-list.plain .ticket-row a { color: var(--color-accent); text-decoration: underline; }
 /* ── Modal ── */
-.modal-scrim { position: fixed; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
-.modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px; max-width: 480px; width: 100%; padding: 26px; max-height: 88vh; overflow-y: auto; }
+.modal-scrim { position: fixed; inset: 0; background: var(--color-scrim); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.modal { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; max-width: 28rem; width: 100%; padding: 16px 20px 20px; max-height: 90vh; overflow-y: auto; }
 .modal.modal-wide { max-width: 640px; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.modal h3 { font-family: var(--serif); font-weight: 500; font-size: 1.5rem; }
-.modal p { color: var(--muted); font-size: 0.85rem; font-weight: 400; margin: 10px 0; }
-.modal a.link { color: var(--blue); text-decoration: underline; }
-.modal .status { font-family: var(--mono); font-size: 0.72rem; margin-top: 8px; }
-.modal .status.live { color: var(--green); }
-.modal .status.demo { color: var(--yellow); }
+.modal h3 { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
+.modal p { color: var(--color-muted); font-size: 0.85rem; font-weight: 400; margin: 10px 0; }
+.modal a.link { color: var(--color-accent); text-decoration: underline; }
+.modal .status { font-size: 0.8125rem; margin-top: 8px; }
+.modal .status.live { color: var(--color-accent); }
+.modal .status.demo { color: var(--color-warning); }
 .modal .field { margin-bottom: 14px; }
-.modal .field > input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--ink); font-family: var(--sans); font-size: 16px; padding: 10px 12px; outline: none; }
-.modal .field > input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); }
-.modal .opt { color: var(--faint); }
+.modal .field > input { width: 100%; background: var(--color-surface); border: 1px solid var(--color-border-2); border-radius: 10px; color: var(--color-ink); font-size: 16px; padding: 10px 12px; outline: none; }
+.modal .field > input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.modal .opt { color: var(--color-faint); }
 
 /* ── Theme picker (Settings → Appearance) — token-styled so it reads on every palette;
    only the swatch dots carry raw hex, as a live preview OF each palette. ── */
 .theme-picker { display: flex; flex-direction: column; gap: 12px; }
-.theme-group-label { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); margin-bottom: 6px; }
+.theme-group-label { font-size: 0.8125rem; color: var(--color-faint); margin-bottom: 6px; }
 /* One palette per row (single column) — a two-column grid pushed the longer names
    ("Monokai Pro · Octagon") into a horizontal scroll on a phone, which we avoid entirely. */
 .theme-grid { display: flex; flex-direction: column; gap: 8px; }
 .theme-option {
   display: flex; align-items: center; gap: 10px; text-align: left; width: 100%;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; transition: border-color 0.16s, background 0.16s;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 9px 11px; transition: border-color 0.16s, background 0.16s;
 }
-@media (hover: hover) { .theme-option:hover { border-color: var(--border2); } }
-.theme-option.selected { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
-.theme-swatch { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border2); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+@media (hover: hover) { .theme-option:hover { border-color: var(--color-border-2); } }
+.theme-option.selected { border-color: var(--color-accent); box-shadow: inset 0 0 0 0.5px var(--color-accent); }
+.theme-swatch { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--color-border-2); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .theme-swatch span { width: 8px; height: 8px; border-radius: 50%; }
-.theme-name { flex: 1; min-width: 0; font-family: var(--sans); font-size: 0.8rem; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.theme-option > svg { flex: 0 0 auto; font-size: 15px; color: var(--blue); }
-
-/* ── Stats (ported from Journal of Delights: counts + frequency heatmaps of chips,
-   tap-to-search) — forward-looking only, so no "days since" or history measures, just
-   backlog shape and near-term forecast. ── */
-.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 14px; }
-.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-.stat-card.span { grid-column: 1 / -1; }
-.stat-value { font-family: var(--sans); font-size: 1.15rem; font-weight: 500; color: var(--ink); line-height: 1.25; }
-.stat-label { font-family: var(--mono); font-size: 0.6rem; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; line-height: 1.35; }
-.stat-label.bare { margin-top: 0; margin-bottom: 5px; }
-.stat-chips { margin-top: 4px; }
-.stat-chips.heat { display: flex; flex-wrap: wrap; gap: 5px; }
-.stat-chips.heat .chip { margin: 0; cursor: pointer; }
-/* Frequency heatmap: --heat (0..1) fills the chip with more of its accent the more often
-   the value turns up — Category in purple, Tags in blue, Place in cyan, matching the
-   chips everywhere else in the app. */
-.stat-chips.heat .chip.category {
-  background: color-mix(in srgb, var(--purple) calc(8% + var(--heat, 0) * 30%), transparent);
-  border-color: color-mix(in srgb, var(--purple) calc(35% + var(--heat, 0) * 45%), transparent);
-}
-.stat-chips.heat .chip.tag {
-  background: color-mix(in srgb, var(--blue) calc(8% + var(--heat, 0) * 30%), transparent);
-  border-color: color-mix(in srgb, var(--blue) calc(35% + var(--heat, 0) * 45%), transparent);
-}
-.stat-chips.heat .chip.place {
-  background: color-mix(in srgb, var(--cyan) calc(8% + var(--heat, 0) * 30%), transparent);
-  border-color: color-mix(in srgb, var(--cyan) calc(35% + var(--heat, 0) * 45%), transparent);
-}
+.theme-name { flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 500; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-option > svg { flex: 0 0 auto; font-size: 15px; color: var(--color-accent); }
 
 /* ── Map (keyless Google embed + a place list; opens on the next-expiring place) ── */
 .map-view { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
-.map-embed { border-radius: 12px; overflow: hidden; border: 1px solid var(--border2); background: var(--surface); }
+.map-embed { border-radius: 12px; overflow: hidden; border: 1px solid var(--color-border-2); background: var(--color-surface); }
 .map-embed iframe { display: block; width: 100%; height: 300px; border: 0; }
 .map-list { list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
 .map-item {
   display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; width: 100%; text-align: left;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; transition: border-color 0.16s, background 0.16s;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 9px 12px; transition: border-color 0.16s, background 0.16s;
 }
-.map-item.active { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 8%, transparent); box-shadow: inset 3px 0 0 var(--blue); }
-@media (hover: hover) { .map-item:hover { border-color: var(--border2); } }
-.map-item-name { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; color: var(--ink); }
-.map-item-when { font-family: var(--mono); font-size: 0.62rem; color: var(--faint); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.map-item-when svg { font-size: 11px; }
-.map-item-place { grid-column: 1 / -1; font-family: var(--mono); font-size: 0.66rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-item.active { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 8%, transparent);  }
+@media (hover: hover) { .map-item:hover { border-color: var(--color-border-2); } }
+.map-item-name { font-size: 0.95rem; font-weight: 600; color: var(--color-ink); }
+.map-item-when { font-size: 0.8125rem; color: var(--color-faint); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.map-item-when svg { font-size: 13px; }
+.map-item-place { grid-column: 1 / -1; font-size: 0.8125rem; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* What's on the map now and its Open button sit right under the map, above the list —
    on a phone the list scrolls, and the action shouldn't scroll away with it. */
-.map-focus-actions { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-
-/* ── Calendar (M2) ── */
-.calendar { max-width: 560px; margin: 0 auto; }
-.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
-.cal-head h2 { font-family: var(--serif); font-size: 1.6rem; font-weight: 500; }
-.cal-nav { display: flex; gap: 8px; align-items: center; }
-.cal-today-btn {
-  height: 36px; padding: 0 14px; border-radius: 999px;
-  background: none; border: 1px solid var(--border); color: var(--muted);
-  font-size: 0.78rem; font-weight: 600; transition: all 0.16s;
-}
-@media (hover: hover) { .cal-today-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--border2); background: var(--surface); } }
-.cal-today-btn:disabled { opacity: 0.4; cursor: default; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-.cal-dow-row { margin-bottom: 5px; }
-.cal-dow { font-family: var(--mono); font-size: 0.6rem; color: var(--faint); text-align: center; text-transform: uppercase; letter-spacing: 0.08em; }
-.cal-cell {
-  aspect-ratio: 1; border: 1px solid var(--border); border-radius: 9px;
-  background: var(--surface); color: var(--muted);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.8125rem; transition: all 0.16s; position: relative; cursor: pointer;
-}
-.cal-cell.out { opacity: 0.4; }
-/* Past days recede — hollow (no fill) with a faint number — so the month reads forward.
-   They stay legible and clickable; selecting one still fills it (see .selected below). */
-.cal-cell.past { background: none; color: var(--faint); }
-.cal-cell.past .cal-dot { opacity: 0.55; }
-@media (hover: hover) { .cal-cell:hover { border-color: var(--blue); transform: translateY(-1px); } }
-/* Today: purple border plus a bold, underlined number — the shape cue, so it never
-   depends on telling purple from the selected day's blue. */
-.cal-cell.today { border-color: var(--purple); color: var(--ink); }
-.cal-cell.today .cal-day { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--purple); }
-.cal-cell:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.cal-cell.selected { background: linear-gradient(180deg, var(--surface2), var(--surface)); color: var(--ink); border-color: var(--blue); box-shadow: 0 0 0 2px var(--ring); }
-/* Day number stays centred in the box; the marker dots sit absolutely beneath it so
-   they never nudge the number off-centre. */
-.cal-day { line-height: 1; }
-.cal-dots { position: absolute; bottom: 7px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
-.cal-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-/* Planned defaults to hollow (undecided) and fills solid once Going is confirmed — same
-   slot, same colour, so the month grid gains the signal without a new dot or legend entry. */
-.cal-dot.planned { background: transparent; border: 1.4px solid var(--blue); }
-.cal-dot.planned.going { background: var(--blue); border-color: var(--blue); }
-/* Each marker has its own shape as well as colour (circle / diamond / ticket stub), so
-   they stay apart for colour-blind eyes and in the muted presets. */
-.cal-dot.expires { background: var(--red); border-radius: 1px; transform: rotate(45deg) scale(0.9); }
-.cal-dot.tickets { background: var(--gold); width: 9px; height: 6px; border-radius: 1.5px; }
-.cal-legend { display: flex; justify-content: center; gap: 18px; margin-top: 12px; font-family: var(--mono); font-size: 0.66rem; color: var(--faint); }
-.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
-
-.cal-agenda { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-.cal-agenda-head { font-family: var(--mono); font-size: 0.72rem; color: var(--purple); letter-spacing: 0.04em; }
-.cal-agenda-empty { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 1rem; padding: 8px 0; }
-.agenda-card {
-  background: linear-gradient(180deg, var(--surface), var(--bg2));
-  border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; cursor: pointer;
-  transition: border-color 0.16s, transform 0.16s, box-shadow 0.16s;
-}
-@media (hover: hover) { .agenda-card:hover { border-color: var(--border2); transform: translateY(-1px); box-shadow: 0 8px 22px var(--shadow); } }
-.agenda-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.agenda-card.attended { opacity: 0.62; }
-.agenda-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.agenda-name { font-family: var(--sans); font-size: 1.02rem; font-weight: 600; color: var(--ink); }
-.agenda-card.attended .agenda-name { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
-.agenda-card .meta { margin-top: 10px; }
-/* Planned (undecided) is neutral gray — matching .when-pill's own default — so Going's
-   blue actually reads as a distinct, confirmed state instead of both looking the same
-   (they used to both be blue here, which is the bug this fixes). */
-.planned-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px;
-  color: var(--muted); border: 1px solid var(--border2);
-}
-.planned-pill.going { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); background: color-mix(in srgb, var(--blue) 9%, transparent); }
-.planned-pill svg { font-size: 12px; }
-/* Tickets — ticket/registration files on file, shown right alongside "planned" in the
-   day-agenda's badge row. Gold, matching the list rail's row-tickets. */
-.tickets-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px;
-  color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 9%, transparent);
-}
-.tickets-pill svg { font-size: 12px; }
-
-/* ── Share feedback (clipboard-copy fallback status, next to the Share… button) ── */
-/* Short labels are the narrow-screen variant; see the 560px block. */
-.lbl-short { display: none; }
-.share-status { display: block; margin-top: 8px; font-family: var(--mono); font-size: 0.72rem; color: var(--green); }
-.share-status.err { color: var(--red); }
-
-/* ── Empty & loading ── */
-.empty, .loading { text-align: center; padding: 70px 20px; color: var(--muted); }
-.empty p, .loading p { font-family: var(--serif); font-style: italic; font-size: 1.1rem; }
-
-/* ── Footer ── */
-.foot { border-top: 1px solid var(--border); padding: 26px 0; text-align: center;
-  font-family: var(--mono); font-size: 0.6875rem; color: var(--faint); line-height: 1.9; }
-
-/* ── Responsive ── */
-@media (max-width: 620px) {
-  .field-grid, .field-grid.has-time { grid-template-columns: 1fr; gap: 0; }
-  .field.time-field { width: 100%; }
-}
-@media (max-width: 560px) {
-  /* A phone gets the wordmark only: the eyebrow and blurb cost a screen-fifth of
-     scrolling before the first card. */
-  .masthead { padding: 14px 0 8px; }
-  .masthead .eyebrow, .masthead .blurb { display: none; }
-  .container { padding: 0 18px; }
-  /* A list card's chips stay on one line (Category · Tags; the place has its own
-     line); the open item shows them all. */
-  .entry-row .meta.compact .meta-row:not(.place-row) { flex-wrap: nowrap; overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-    mask-image: linear-gradient(90deg, #000 85%, transparent); }
-  .entry-row .meta.compact .meta-row:not(.place-row) > * { flex-shrink: 0; }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  /* tighten the bar so view switcher + search + status + sort + add + ⋯ all fit one row.
-     At 6px gaps and 12px padding it came out 2px too wide on a 360px phone and wrapped
-     the view switcher onto a row of its own; 4px/10px leaves room for "Attended". */
-  .menubar-inner { padding: 8px 10px; gap: 6px; }
-  .menu-actions { gap: 4px; }
-  .view-switch { padding: 2px; }
-  .view-switch button { width: 30px; height: 34px; }
-  .pill-btn { padding: 0 11px; min-height: 36px; }
-  .btn-today span { display: none; }
-  .btn-today { padding: 0 10px; min-height: 36px; }
-  .search-wrap { max-width: none; }
-  /* All four actions on one row, sharing it equally, with one-word labels (the full
-     name stays in aria-label). Four full labels needed ~490px. */
-  .ev-links { gap: 6px; flex-wrap: nowrap; }
-  .ev-links .btn-sm { flex: 1 1 0; justify-content: center; min-width: 0; padding: 7px 6px; font-size: 0.74rem; gap: 5px; white-space: nowrap; }
-  .ev-links .btn-sm svg { flex-shrink: 0; }
-  .ev-links .lbl-full { display: none; }
-  .ev-links .lbl-short { display: inline; }
-  /* Back · Edit · Plan · Mark attended on one row: Back is its arrow alone here. */
-  .detail-head { flex-wrap: nowrap; gap: 6px; }
-  .detail-nav { gap: 6px; }
-  .detail-head .btn { padding: 8px 12px; font-size: 0.8rem; gap: 6px; white-space: nowrap; }
-  .detail-head .btn-back { padding: 8px 10px; }
-  .detail-head .btn-back .lbl-full { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .entry-row:hover { transform: none; }
-  .entry-row { transition: none; }
-  .row-check.on, .btn.done { animation: none; }
-}
+.map-focus-actions { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
 
 /* ── Editor: duplicate hint, sticky actions, Delete ── */
-.dup-hint { margin: 6px 0 0; font-size: 0.82rem; color: var(--orange, var(--red)); }
+.dup-hint { margin: 6px 0 0; font-size: 0.82rem; color: var(--color-warning); }
 /* The action row stays reachable at the bottom of the screen while the long form
    scrolls; it settles back in place once the end of the form is reached. */
 .editor-actions {
   position: sticky; bottom: 0; z-index: 5;
   margin-left: -16px; margin-right: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 28%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg) 0%, transparent), var(--color-bg) 28%);
 }
-.btn-ghost.danger { margin-left: auto; color: var(--red); }
+.btn-ghost.danger { margin-left: auto; color: var(--color-danger); }
 .btn-ghost.danger.armed { font-weight: 600; text-decoration: underline; }
+.modal .ct-section { margin: 28px 0 8px; }
+.modal .modal-head + .field > .ct-section { margin-top: 12px; }
 
-/* ── Compact rows (Settings → List) ── name, dates and the Going/✓ rail only. */
-.entry-row.compact { padding: 10px 14px; align-items: center; }
-.entry-row.compact .row-name { font-size: 1.05rem; }
-.entry-row.compact .row-badges { margin-top: 6px; }
-.entry-row.compact .row-side { flex-direction: row; gap: 6px; }
-.list:has(.entry-row.compact) { gap: 8px; }
+/* ── Stats ── the shape of what is still ahead. */
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.stat-card { padding: 12px 0; border-top: 1px solid var(--color-border); }
+.stat-card:nth-child(-n+2) { border-top: 0; }
+.stat-card.span { grid-column: 1 / -1; border-top: 1px solid var(--color-border); }
+.stat-value { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.15; font-variant-numeric: lining-nums; }
+.stat-card.span .stat-value { font-size: 1.25rem; }
+.stat-label { font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+.stat-label.bare { margin-bottom: 8px; }
+.stat-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+/* --heat (0..1): the more often it turns up, the deeper the pill. */
+.stat-chips .ct-chip { color: var(--color-ink); background: color-mix(in srgb, var(--color-accent) calc(var(--heat, 0) * 22%), transparent); }
 
-/* ── First-run key (FirstRunHint.jsx) ── */
-.hint-card {
-  margin-bottom: 18px; padding: 12px 16px; border-radius: 12px;
-  background: color-mix(in srgb, var(--blue) 7%, var(--surface)); border: 1px solid var(--border2);
-  font-size: 0.875rem; color: var(--ink); line-height: 1.5;
+/* ── Calendar ── */
+.calendar { max-width: 640px; margin: 0 auto; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cal-nav { display: flex; align-items: center; margin-right: -10px; }
+.cal-nav .ct-chip { margin-right: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-dow { text-align: center; font-size: 0.8125rem; color: var(--color-faint); }
+.cal-cell { position: relative; display: flex; align-items: center; justify-content: center; height: 48px; border: 0; border-radius: 12px; background: none; color: var(--color-ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.cal-cell.past { color: var(--color-faint); }
+.cal-cell.out { opacity: 0.55; }
+@media (hover: hover) { .cal-cell:hover { background: var(--color-surface-2); } }
+/* Today by shape: bold and underlined, as in the week strip. */
+.cal-cell.today .cal-day { font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cal-cell:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.cal-cell.selected { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent); font-weight: 600; }
+.cal-day { line-height: 1; margin-top: -8px; }
+.cal-dots { position: absolute; bottom: 7px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 3px; }
+/* Each marker has its own shape: an open or filled stop, a diamond, a ticket stub. */
+.cal-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.cal-dot.planned { border: 1.6px solid var(--color-accent); }
+.cal-dot.planned.going { background: var(--color-accent); }
+.cal-dot.expires { border-radius: 1px; background: var(--color-warning); transform: rotate(45deg) scale(0.82); }
+.cal-dot.tickets { width: 9px; height: 5px; border-radius: 1.5px; background: var(--color-muted); }
+.cal-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 10px; font-size: 0.8125rem; color: var(--color-muted); }
+.cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-agenda { margin-top: 24px; }
+.cal-agenda-empty { margin-top: 4px; font-size: 0.9375rem; color: var(--color-muted); }
+.agenda-card { padding: 14px 0 16px; cursor: pointer; }
+.agenda-card + .agenda-card { border-top: 1px solid var(--color-border); }
+
+/* Short labels are the narrow-screen variant. */
+.lbl-short { display: none; }
+.share-status { display: block; margin-top: 8px; font-size: 0.875rem; color: var(--color-accent); }
+.share-status.err { color: var(--color-danger); }
+.empty, .loading { padding: 56px 16px; text-align: center; font-size: 1rem; color: var(--color-muted); }
+.foot { padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); text-align: center; font-size: 0.8125rem; color: var(--color-faint); }
+
+@media (max-width: 560px) {
+  .field-grid, .field-grid.has-time { grid-template-columns: 1fr; gap: 0; }
+  .field.time-field { width: 100%; }
+  .ev-links { flex-wrap: nowrap; gap: 6px; }
+  .ev-links .btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 0.8125rem; gap: 5px; }
+  .ev-links .lbl-full { display: none; }
+  .ev-links .lbl-short { display: inline; }
+  .detail-head .btn { font-size: 0.875rem; padding: 0 9px; }
+  .detail-head > .btn { padding: 0 13px; }
+  .detail-head .btn-back .lbl-full { display: none; }
 }
-.hint-title { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--blue); margin: 0 0 6px; }
-.hint-card ul { margin: 0; padding-left: 1.1em; }
-.hint-card li + li { margin-top: 3px; }
-.hint-ico { display: inline-flex; vertical-align: -2px; color: var(--muted); }
-.hint-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 8px; }
-.hint-actions a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
-.hint-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--blue); color: var(--bg); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .row-check.on, .btn.done { animation: none; }
+}
 
 /* "Are you sure?" (Ask.jsx) */
-.ask-row { justify-content: flex-end; margin-top: 18px; }
-.btn.ask-danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
-
-/* The shared panels (src/shared/panels.module.css) in this app's colours. */
-body { --panel-accent: var(--blue); --panel-danger: var(--red); --panel-surface: var(--bg2); --color-ink: var(--ink); }
+.ask-row { justify-content: flex-end; }
+.btn.ask-danger { color: var(--color-danger); border-color: var(--color-danger); }

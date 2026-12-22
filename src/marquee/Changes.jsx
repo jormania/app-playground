@@ -36,16 +36,16 @@ export default function Changes({ scan, dismissed = false, onDismiss, onOpen }) 
         <ul className="changes__list">
           {scan.changes.map((change) => (
             <li key={`${change.kind}:${change.key}`}>
-              <button type="button" className={`change change--${change.kind}`} onClick={() => onOpen?.(change)}>
-                <span className="change__kind">
+              <button type="button" className={`change ct-news change--${change.kind}`} onClick={() => onOpen?.(change)}>
+                <span className="change__kind ct-news__kind">
                   {CHANGE_LABEL[change.kind]}
                   {/* A return worth one seat is still a return, and still
                       worth showing — but it should not read like a return
                       worth a house (§9.68). */}
                   {formatSeatsLeft(change.seatsLeft) && ` — ${formatSeatsLeft(change.seatsLeft)}`}
                 </span>
-                <span className="change__title">{change.title}</span>
-                <span className="change__meta">
+                <span className="ct-news__title">{change.title}</span>
+                <span className="ct-news__meta">
                   {change.venue}
                   {change.date ? ` · ${formatDay(change.date, { time: change.time })}` : ''}
                   {change.time ? ` · ${change.time}` : ''}
@@ -73,7 +73,7 @@ export default function Changes({ scan, dismissed = false, onDismiss, onOpen }) 
   return (
     <section className={`changes ${!scan.hadSnapshot ? 'changes--baseline' : ''}`} aria-label="What changed">
       <div className="changes__head">
-        {scan.hadSnapshot && scan.changes.length > 0 && <h2 className="changes__title">What changed</h2>}
+        {scan.hadSnapshot && scan.changes.length > 0 && <h2 className="changes__title ct-day">What changed</h2>}
         {dismissable && (
           <button
             type="button"

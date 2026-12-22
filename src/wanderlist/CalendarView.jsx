@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
 import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
-import MetaChips from './MetaChips.jsx'
+import { PlaceLine, Facts } from './MetaChips.jsx'
 import TicketsModal from './TicketsModal.jsx'
 import { openTickets, safeHref } from './links.js'
 
@@ -26,10 +26,10 @@ export function dayLabel(key, m, { today = false } = {}) {
 // selecting a day opens an agenda beneath the grid listing that day's entries (Planned-
 // Date and Date-Expiring matches, labelled; Tickets is a per-entry chip in that agenda, not
 // a day-matching role of its own).
-export default function CalendarView({ entries, today, onOpen, onChip }) {
-  const initial = keyToDate(today) || new Date()
+export default function CalendarView({ entries, today, startOn = null, onOpen, onChip }) {
+  const initial = keyToDate(startOn || today) || new Date()
   const [month, setMonth] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
-  const [selected, setSelected] = useState(today)
+  const [selected, setSelected] = useState(startOn || today)
   const [ticketsFor, setTicketsFor] = useState(null)
 
   // Marker lookup: which days carry a planned / an expiring / a tickets entry. The tickets
@@ -120,9 +120,9 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
   return (
     <div className="calendar">
       <div className="cal-head">
-        <h2>{monthLabel(month.year, month.month)}</h2>
+        <h2 className="ct-day">{monthLabel(month.year, month.month)}</h2>
         <div className="cal-nav">
-          <button className="cal-today-btn" onClick={goToday} disabled={onThisMonth && selected === today}>Today</button>
+          <button className="ct-chip" onClick={goToday} disabled={onThisMonth && selected === today}>Today</button>
           <button className="icon-btn" aria-label="Previous month" onClick={() => setMonth(m => stepMonth(m, -1))}><BackIcon /></button>
           <button className="icon-btn" aria-label="Next month" onClick={() => setMonth(m => stepMonth(m, 1))}><BackIcon style={{ transform: 'scaleX(-1)' }} /></button>
         </div>
@@ -178,7 +178,7 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
       </div>
 
       <div className="cal-agenda">
-        <div className="cal-agenda-head" aria-live="polite">{formatHuman(selected)}{selected === today ? ' · today' : ''}</div>
+        <div className="cal-agenda-head ct-day" aria-live="polite">{formatHuman(selected)}{selected === today ? ' · today' : ''}</div>
         {agenda.length === 0 ? (
           <p className="cal-agenda-empty">Nothing planned or expiring on this day.</p>
         ) : (
@@ -190,26 +190,29 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
               // open-button, stretched over the card; the link, tickets and chips are
               // their own controls above it.
               <div key={entry.id} className={`agenda-card${entry.attended ? ' attended' : ''}`}>
-                <div className="agenda-main">
-                  <div className="agenda-top">
-                    <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
-                      <span className="agenda-name">{entry.name || 'Untitled'}</span>
-                    </button>
+                <div className="row-badges ct-when">
+                  {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
+                  {planned && (
+                    <span className={`planned-pill${entry.going ? ' going' : ''}`}>
+                      <CalendarIcon /> {entry.going ? 'going' : 'planned'}{entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
+                    </span>
+                  )}
+                  {expiring && <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)}</span>}
+                </div>
+                <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
+                  <span className="agenda-name ct-name">{entry.name || 'Untitled'}</span>
+                </button>
+                <PlaceLine place={entry.place} placeUrl={entry.placeUrl} onChip={onChip} />
+                <Facts category={entry.category} tags={entry.tags} cost={entry.cost} onChip={onChip} />
+                {(safeHref(entry.link) || entry.tickets?.length > 0) && (
+                  <div className="row-tools">
                     {safeHref(entry.link) && (
-                      <a className="row-link" href={safeHref(entry.link)} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /></a>
-                    )}
-                  </div>
-                  <div className="row-badges">
-                    {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
-                    {planned && (
-                      <span className={`planned-pill${entry.going ? ' going' : ''}`}>
-                        <CalendarIcon /> {entry.going ? 'going' : 'planned'}{entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
-                      </span>
+                      <a className="row-tool" href={safeHref(entry.link)} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /> Link</a>
                     )}
                     {entry.tickets?.length > 0 && (
                       <button
                         type="button"
-                        className="tickets-pill"
+                        className="row-tool"
                         title={`${entry.tickets.length} ticket${entry.tickets.length === 1 ? '' : 's'} on file — tap to open`}
                         onClick={ev => {
                           ev.stopPropagation()
@@ -218,10 +221,8 @@ export default function CalendarView({ entries, today, onOpen, onChip }) {
                         }}
                       ><TicketIcon /> tickets</button>
                     )}
-                    {expiring && <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)}</span>}
                   </div>
-                  <MetaChips category={entry.category} place={entry.place} placeUrl={entry.placeUrl} tags={entry.tags} cost={entry.cost} onChip={onChip} compact />
-                </div>
+                )}
               </div>
             )
           })

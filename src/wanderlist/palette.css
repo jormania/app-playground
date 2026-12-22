@@ -1,0 +1,215 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Wanderlist — the app's own palettes.
+
+   The look: a folded map. Atlas, day and night, is the app's own pair: one
+   family of colour, map blue, the page, the hairlines, the ink and the accent
+   being one hue at different depths, light and dark alike.
+
+   - One warm colour, coral (--color-warning), with one meaning: time is running
+     out. A deadline within days, a plan whose day went by.
+   - Going is a filled stop and a planned day an open one. What kind of thing it
+     is, its tags, its price: said in words, not in a colour each.
+   - The list is a route: a dashed line and a stop for each place.
+   - Shape, type and spacing come from src/city, shared with Radar-B and
+     Marquee. --city-* are the three apps' own colours, used only on what leads
+     to each: where an item came from.
+
+   The other six are kept as choices. They are Journal of Delights' palettes in
+   the same roles, their accent and quiet inks moved along their own hue until
+   they read at 4.5:1. Everything is held by src/city/city.test.js. Keep the ids
+   and page colours in step with theme.js and wanderlist-react.html.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --font-display: 'Alegreya Variable', Georgia, serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  --color-bg: #fafcfd;
+  --color-bg-sunken: #eff4f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #eff4f9;
+  --color-border: #dce6ee;
+  --color-border-2: #7c91a4;
+  --color-ink: #17242f;
+  --color-muted: #465a6b;
+  --color-faint: #586c7e;
+  --color-accent: #1f5a8c;
+  --color-accent-hover: #154468;
+  --color-on-accent: #ffffff;
+  --color-success: #1f5a8c;
+  --color-warning: #a63e22;
+  --color-danger: #a33a20;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+  --color-scrim: rgba(23, 36, 47, 0.42);
+  color-scheme: light;
+}
+
+/* Atlas · Night */
+[data-theme="atlas-night"] {
+  --color-bg: #0f161d;
+  --color-bg-sunken: #0a1016;
+  --color-surface: #172029;
+  --color-surface-2: #1f2b36;
+  --color-border: #293744;
+  --color-border-2: #6c8296;
+  --color-ink: #e7eff6;
+  --color-muted: #b0c0ce;
+  --color-faint: #93a6b7;
+  --color-accent: #8dbde8;
+  --color-accent-hover: #abd0f0;
+  --color-on-accent: #0f161d;
+  --color-success: #8dbde8;
+  --color-warning: #f2a084;
+  --color-danger: #f08f80;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+  --color-scrim: rgba(4, 8, 12, 0.66);
+  color-scheme: dark;
+}
+
+/* Solarized · Dark */
+[data-theme="solarized-dark"] {
+  --color-bg: #002b36;
+  --color-bg-sunken: #00212a;
+  --color-surface: #073642;
+  --color-surface-2: #0b3d4a;
+  --color-border: #0e3f4c;
+  --color-border-2: #29869c;
+  --color-ink: #c0cccc;
+  --color-muted: #9fadad;
+  --color-faint: #96a6a8;
+  --color-accent: #5caae1;
+  --color-accent-hover: #7bbae7;
+  --color-on-accent: #002b36;
+  --color-success: #5caae1;
+  --color-warning: #ee885e;
+  --color-danger: #eb8886;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+  --color-scrim: rgba(4, 8, 12, 0.66);
+  color-scheme: dark;
+}
+
+/* Solarized · Light */
+[data-theme="solarized-light"] {
+  --color-bg: #fdf6e3;
+  --color-bg-sunken: #f4eeda;
+  --color-surface: #eee8d5;
+  --color-surface-2: #e6dfc8;
+  --color-border: #ded7c1;
+  --color-border-2: #8f8157;
+  --color-ink: #37494d;
+  --color-muted: #4d5e64;
+  --color-faint: #566466;
+  --color-accent: #1c669b;
+  --color-accent-hover: #185886;
+  --color-on-accent: #ffffff;
+  --color-success: #1c669b;
+  --color-warning: #a63d12;
+  --color-danger: #bb221f;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+  --color-scrim: rgba(23, 36, 47, 0.42);
+  color-scheme: light;
+}
+
+/* Monokai Pro · Octagon */
+[data-theme="octagon"] {
+  --color-bg: #1e1f2b;
+  --color-bg-sunken: #191a24;
+  --color-surface: #282a3a;
+  --color-surface-2: #343747;
+  --color-border: #313445;
+  --color-border-2: #6d7398;
+  --color-ink: #eaf2f1;
+  --color-muted: #a7aeb8;
+  --color-faint: #9fa4ae;
+  --color-accent: #78c7e0;
+  --color-accent-hover: #78c7e0;
+  --color-on-accent: #1e1f2b;
+  --color-success: #78c7e0;
+  --color-warning: #ff9b5e;
+  --color-danger: #ff798c;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+  --color-scrim: rgba(4, 8, 12, 0.66);
+  color-scheme: dark;
+}
+
+/* Quiet Light */
+[data-theme="quiet-light"] {
+  --color-bg: #f5f5f5;
+  --color-bg-sunken: #ececf2;
+  --color-surface: #edeef5;
+  --color-surface-2: #e2e2ea;
+  --color-border: #dedde6;
+  --color-border-2: #8a859d;
+  --color-ink: #333333;
+  --color-muted: #5e5e67;
+  --color-faint: #63626b;
+  --color-accent: #2f63a8;
+  --color-accent-hover: #295692;
+  --color-on-accent: #ffffff;
+  --color-success: #2f63a8;
+  --color-warning: #8f5524;
+  --color-danger: #b33528;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+  --color-scrim: rgba(23, 36, 47, 0.42);
+  color-scheme: light;
+}
+
+/* Monokai Pro · Spectrum */
+[data-theme="spectrum"] {
+  --color-bg: #191919;
+  --color-bg-sunken: #131313;
+  --color-surface: #222222;
+  --color-surface-2: #2e2d2f;
+  --color-border: #2f2e30;
+  --color-border-2: #6f6c72;
+  --color-ink: #f7f1ff;
+  --color-muted: #b0acb6;
+  --color-faint: #98959c;
+  --color-accent: #5ad4e6;
+  --color-accent-hover: #5ad4e6;
+  --color-on-accent: #191919;
+  --color-success: #5ad4e6;
+  --color-warning: #fd9353;
+  --color-danger: #fc618d;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+  --color-scrim: rgba(4, 8, 12, 0.66);
+  color-scheme: dark;
+}
+
+/* Monokai Pro · Sun */
+[data-theme="filter-sun"] {
+  --color-bg: #faf4f2;
+  --color-bg-sunken: #f1e9e6;
+  --color-surface: #f4ede9;
+  --color-surface-2: #eae1de;
+  --color-border: #ded5d3;
+  --color-border-2: #958481;
+  --color-ink: #29242a;
+  --color-muted: #655d61;
+  --color-faint: #696064;
+  --color-accent: #684fbb;
+  --color-accent-hover: #5c43ae;
+  --color-on-accent: #ffffff;
+  --color-success: #684fbb;
+  --color-warning: #ac4019;
+  --color-danger: #b92a46;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+  --color-scrim: rgba(23, 36, 47, 0.42);
+  color-scheme: light;
+}

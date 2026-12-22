@@ -27,7 +27,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
   const seatsScarce = seatsAreScarce(production.seatsLeft, production.seatsTotal)
   const manyDates = production.showings.length > 1
   const seatsLabel = manyDates
-    ? (seatsScarce ? `${formatSeatsLeft(production.seatsLeft, { short: true })} ${formatDay(production.seatsDate)}` : null)
+    ? (seatsScarce ? `${formatSeatsLeft(production.seatsLeft, { short: true })} ${formatDay(production.seatsDate).replace(/^To/, 'to')}` : null)
     : formatSeatsLeft(production.seatsLeft)
   const savedDates = production.savedDates ?? new Set()
   const changeKind = primaryChangeKind(production, changedKeys)
@@ -57,7 +57,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
       className={`prod ${production.saved ? 'prod--saved' : ''} ${ignored ? 'prod--ignored' : ''} ${changeKind ? `prod--changed-${changeKind}` : ''}`}
     >
       <div
-        className={`prod__behind ${revealing ? `prod__behind--${revealing}` : ''}`}
+        className={`prod__behind ct-behind ${revealing ? `prod__behind--${revealing}` : ''}`}
         aria-hidden="true"
       >
         <span className="prod__behindKeep">✓ Keep</span>
@@ -81,18 +81,18 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
         <Poster src={production.image} />
 
         <div className="prod__main">
-          <h3 className="prod__title">
+          <p className="prod__run ct-when">{formatRun(production)}</p>
+          <h3 className="prod__title ct-name">
             {production.link ? (
               <a href={production.link} target="_blank" rel="noreferrer noopener">{production.title}</a>
             ) : production.title}
           </h3>
-          <p className="prod__meta">
+          <p className="prod__meta ct-where">
             {production.venue}
             {production.hall ? ` · ${production.hall}` : ''}
           </p>
-          <p className="prod__run">{formatRun(production)}</p>
 
-          <div className="prod__chips">
+          <div className="prod__chips ct-facts">
             {changeKind && (
               <span className={`chip chip--changed-${changeKind}`} title={CHANGE_LABEL[changeKind]}>
                 {CHANGE_CHIP_LABEL[changeKind]}
@@ -139,7 +139,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
               </span>
             )}
             {price && <span className="chip">{price}</span>}
-            {wl && <span className={`chip ${wl.tone === 'saved' ? 'chip--saved' : 'chip--quiet'}`}>{wl.text}</span>}
+            {wl && <span className={`chip ${wl.tone === 'saved' ? 'chip--saved ct-kept' : 'chip--quiet'}`}>{wl.text}</span>}
           </div>
 
           {production.showings.length > 1 && (
@@ -153,7 +153,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
                   <li key={showing.key}>
                     <button
                       type="button"
-                      className={`date ${showing.ticketState === 'sold-out' ? 'date--soldout' : ''} ${savedDates.has(showing.date) ? 'date--saved' : ''} ${kind ? `date--changed-${kind}` : ''}`}
+                      className={`date ct-chip ${showing.ticketState === 'sold-out' ? 'date--soldout' : showing.ticketState === 'open' ? 'date--open' : ''} ${savedDates.has(showing.date) ? 'date--saved' : ''} ${kind ? `date--changed-${kind}` : ''}`}
                       disabled={showing.ticketState === 'sold-out'}
                       onClick={() => onKeep(showing, production)}
                       title={showing.ticketState === 'sold-out'
@@ -167,6 +167,8 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
                             : kind ? CHANGE_LABEL[kind]
                               : 'Keep this date'}
                     >
+                      <i aria-hidden="true" />
+                      <span>
                       {savedDates.has(showing.date) ? '✓ ' : ''}
                       {formatDay(showing.date, { time: showing.time })}
                       {showing.time ? ` ${showing.time}` : ''}
@@ -188,6 +190,7 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
                           {' · '}venue says sold out
                         </span>
                       )}
+                      </span>
                     </button>
                   </li>
                 )
@@ -207,20 +210,20 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
           {soldOut ? (
             <button
               type="button"
-              className={`action-keep ${watching ? 'action-keep--watching' : ''}`}
+              className="action-keep ct-chip"
               aria-pressed={watching}
               title={watching
                 ? 'Watching — you’ll see it here if this comes back'
                 : 'Sold out. Watch it, and a new date or a return goes to the top of What changed'}
               onClick={() => onWatch?.(production)}
             >
-              {watching ? '👁 Watching' : 'Watch'}
+              {watching ? '✓ Watching' : 'Watch'}
             </button>
           ) : (
             <>
               <button
                 type="button"
-                className="action-keep"
+                className="action-keep ct-chip"
                 onClick={() => onKeep(production.showings[0], production)}
               >
                 Keep
@@ -233,17 +236,17 @@ function ProductionCard({ production, triage, changedKeys = new Map(), onKeep, o
               {watching && (
                 <button
                   type="button"
-                  className="action-watch"
+                  className="action-watch ct-chip"
                   aria-pressed="true"
                   title="Back on — you were watching this. Press to stop watching."
                   onClick={() => onWatch?.(production)}
                 >
-                  👁 Watching
+                  ✓ Watching
                 </button>
               )}
             </>
           )}
-          <button type="button" className="action-ignore" onClick={() => onIgnore(production)}>
+          <button type="button" className="action-ignore ct-chip" onClick={() => onIgnore(production)}>
             {ignored ? 'Un-ignore' : 'Ignore'}
           </button>
         </div>
@@ -267,7 +270,7 @@ function Trouble({ venues, checkedAt }) {
   return (
     <section className="trouble" aria-label="Venues that could not be read">
       {trouble.map((v) => (
-        <p key={v.venue} className={`trouble__row trouble__row--${partial(v) ? 'partial' : v.status}`}>
+        <p key={v.venue} className={`trouble__row ct-note ct-note--care trouble__row--${partial(v) ? 'partial' : v.status}`}>
           <strong>{v.venue}</strong> — {partial(v) ? (v.health?.note ?? v.detail) : v.detail}
           {/* Dated, because this is a record of the last check rather than a
               live status. Without the date, a failure that has since been fixed
@@ -313,7 +316,7 @@ function Awaited({ entries, onForget }) {
   if (entries.length === 0) return null
   return (
     <section className="awaited" aria-label="Watching, nothing listed yet">
-      <h2 className="awaited__head">
+      <h2 className="awaited__head ct-day">
         Watching · nothing listed yet
         <span className="awaited__count">{entries.length}</span>
       </h2>
@@ -327,7 +330,7 @@ function Awaited({ entries, onForget }) {
                 {entry.missedDate ? ` · sold out for ${formatDay(entry.missedDate)}` : ''}
               </span>
             </div>
-            <button type="button" className="linkbtn" onClick={() => onForget?.(entry.id)}>
+            <button type="button" className="ct-chip" onClick={() => onForget?.(entry.id)}>
               Stop watching
             </button>
           </li>
@@ -361,7 +364,7 @@ export default function Programme({
   return (
     <>
       {stale && !scanning && (
-        <p className="banner banner--stale">
+        <p className="ct-note ct-note--care">
           You’ve changed your venues since this check ran, so what’s below — including any
           problems reported — is out of date. Press <strong>Check venues</strong> to refresh it.
         </p>
@@ -417,7 +420,7 @@ export default function Programme({
       ) : (
         days.map((day) => (
           <section key={day.date} id={domIdForDay(day.date)} className="day">
-            <h2 className="day__head">{formatDay(day.date)}</h2>
+            <h2 className="ct-day">{formatDay(day.date)}</h2>
             {day.productions.map((production) => (
               <ProductionCard
                 key={production.id}

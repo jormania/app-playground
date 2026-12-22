@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Radar-B — Guide</title>
 <meta name="description" content="What Radar-B is, how it works with the /recommend in Bucharest skill and Wanderlist, how events are deduplicated across sources, and how to connect your own Notion in a few minutes." />
-<meta name="theme-color" content="#faf7f1" />
+<meta name="theme-color" content="#fcfaf5" />
 <script>
   // Follow the app's theme (shared localStorage key), applied before first paint
   // so the guide never flashes the wrong palette on the way in from the app.
@@ -14,7 +14,7 @@
     if (p.theme === 'dark' || p.theme === 'light') {
       document.documentElement.setAttribute('data-theme', p.theme);
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', p.theme === 'dark' ? '#0b0b0d' : '#faf7f1');
+      if (m) m.setAttribute('content', p.theme === 'dark' ? '#16120b' : '#fcfaf5');
     }
   } catch (e) {}
 </script>
@@ -27,45 +27,45 @@
      are stated explicitly — a system-only definition would leave the page
      borrowing whatever the host painted behind it. */
   :root {
-    --bg: #faf7f1;
-    --bg2: #efeade;
+    --bg: #fcfaf5;
+    --bg2: #f6f1e6;
     --surface: #ffffff;
-    --surface2: #faf7f1;
-    --border: #e0d8c8;
-    --border2: #c3b8a2;
-    --ink: #141416;
-    --muted: #6f6355;
-    --faint: #9c8974;
-    --accent: #b8781c;
-    --accent2: #9c6413;
-    --good: #3b6b47;
-    --warn: #a8720f;
+    --surface2: #f7f2e7;
+    --border: #e9e0cd;
+    --border2: #96866a;
+    --ink: #2a2114;
+    --muted: #5a4d3a;
+    --faint: #6f604a;
+    --accent: #825305;
+    --accent2: #653f03;
+    --good: #825305;
+    --warn: #94431c;
     --maxw: 48rem;
     --display: 'Alegreya', Georgia, serif;
     --sans: 'Inter', system-ui, -apple-system, sans-serif;
     --mono: 'JetBrains Mono', ui-monospace, monospace;
   }
   html[data-theme='dark'] {
-    --bg: #0b0b0d;
-    --bg2: #050506;
-    --surface: #151518;
-    --surface2: #1e1e22;
-    --border: #2c2c33;
-    --border2: #45454f;
-    --ink: #f4f0e8;
-    --muted: #9c8974;
-    --faint: #6d6459;
-    --accent: #e8a33d;
-    --accent2: #f2b75e;
-    --good: #5c9668;
-    --warn: #d99a2e;
+    --bg: #16120b;
+    --bg2: #100d07;
+    --surface: #1e1910;
+    --surface2: #272015;
+    --border: #352c1d;
+    --border2: #857556;
+    --ink: #f5eddd;
+    --muted: #c5b99d;
+    --faint: #a79879;
+    --accent: #eab04e;
+    --accent2: #f3c370;
+    --good: #eab04e;
+    --warn: #e79a72;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
-      --bg: #0b0b0d; --bg2: #050506; --surface: #151518; --surface2: #1e1e22;
-      --border: #2c2c33; --border2: #45454f;
-      --ink: #f4f0e8; --muted: #9c8974; --faint: #6d6459;
-      --accent: #e8a33d; --accent2: #f2b75e; --good: #5c9668; --warn: #d99a2e;
+      --bg: #16120b; --bg2: #100d07; --surface: #1e1910; --surface2: #272015;
+      --border: #352c1d; --border2: #857556;
+      --ink: #f5eddd; --muted: #c5b99d; --faint: #a79879;
+      --accent: #eab04e; --accent2: #f3c370; --good: #eab04e; --warn: #e79a72;
     }
   }
 
@@ -98,15 +98,14 @@
   .beemark { width: 1.15em; height: 1.15em; display: block; margin-top: .06em; }
   .tagline { color: var(--muted); margin: 0; font-size: 1.05rem; }
   .kicker {
-    font-family: var(--mono); font-size: .7rem; text-transform: uppercase;
-    letter-spacing: .1em; color: var(--faint); margin: 0 0 .5rem;
+    font-size: .8125rem; color: var(--faint); margin: 0 0 .5rem;
   }
 
   h2 {
     font-family: var(--display); font-size: 1.6rem; font-weight: 700;
     margin: 3rem 0 .25rem; line-height: 1.2; scroll-margin-top: 1rem;
   }
-  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 1rem; margin-right: .5rem; }
+  h2 .num { color: var(--accent); font-size: 1rem; margin-right: .5rem; }
   h3 { font-family: var(--display); font-size: 1.2rem; font-weight: 700; margin: 1.75rem 0 .25rem; }
   h4 { font-size: .95rem; font-weight: 600; margin: 1.25rem 0 .25rem; }
   p { margin: .75rem 0; }
@@ -148,8 +147,7 @@
   table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 32rem; }
   th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
   th {
-    font-family: var(--mono); font-size: .7rem; text-transform: uppercase;
-    letter-spacing: .06em; color: var(--faint); background: var(--surface2);
+    font-size: .8125rem; color: var(--faint); background: var(--surface2);
     font-weight: 500;
   }
   tr:last-child td { border-bottom: 0; }
@@ -170,8 +168,7 @@
   .toc li { margin: .2rem 0; font-size: .92rem; }
 
   .badge {
-    display: inline-block; font-family: var(--mono); font-size: .65rem;
-    text-transform: uppercase; letter-spacing: .06em;
+    display: inline-block; font-size: .8125rem;
     padding: .15em .45em; border-radius: 4px;
     border: 1px solid var(--border2); color: var(--muted); background: var(--surface2);
     white-space: nowrap;
@@ -184,7 +181,7 @@
     color: var(--faint); font-size: .85rem;
   }
   .backlinks { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .backlinks a { font-family: var(--mono); font-size: .8rem; }
+  .backlinks a { font-size: .8rem; }
   hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </style>
 </head>
@@ -453,10 +450,10 @@ venues, Facebook                   ▼
   <span class="badge">sold out</span>
 </p>
 <p>
-  A <strong>recommended</strong> event also gets a single amber hairline down its left
-  edge, and floats to the top of <em>its own day</em> — never jumping days, so the stream
+  A <strong>recommended</strong> event carries a filled cell of
+  honeycomb, the only honey-coloured thing on the page, and floats to the top of <em>its own day</em> — never jumping days, so the stream
   stays chronologically legible. <code>N surse</code> means several independent sources
-  mentioned it, which is itself a confidence signal. <code>în wanderlist</code> means
+  mentioned it, which is itself a confidence signal. <code>✓ în Wanderlist</code> means
   it's already saved.
 </p>
 
@@ -465,6 +462,21 @@ venues, Facebook                   ▼
   The stream groups by day. Long runs and undated things are lifted out into a separate
   <strong>Oricând</strong> section at the bottom — an exhibition open for four months
   doesn't belong under "Saturday".
+</p>
+
+<h3>The week</h3>
+<p>
+  Under the lenses, the next seven days, today first. Each has a cell of honeycomb per event,
+  up to three; a honey one is a recommendation. Tap a day and the right lens opens on it. The
+  counts follow your filters. The same strip opens Marquee and Wanderlist, with their own marks.
+</p>
+
+<h3>The other two</h3>
+<p>
+  The three names at the very top lead to <strong>Marquee</strong>, which watches your venues, and
+  <strong>Wanderlist</strong>, where what you save ends up. They share one design and differ in
+  colour: honey here, plum there, map blue for Wanderlist. So <em>în Wanderlist</em> is blue
+  wherever you read it.
 </p>
 
 <h3>Search and filters</h3>
@@ -533,9 +545,9 @@ venues, Facebook                   ▼
 <p>
   The masthead's four buttons sit in two groups: <strong>Caută</strong> and
   <strong>Filtre</strong> (a funnel, with a small count when any filter is on), then
-  <strong>Ghid</strong> and <strong>Setări</strong>. On a tablet or laptop each shows its
-  name beside the icon; on a phone the name is in the tooltip and read aloud. The
-  <strong>↻</strong> beside the name reloads, and on a first visit a short card explains
+  <strong>Ghid</strong> and <strong>Setări</strong>. Each says its
+  name in its tooltip, and to a screen reader. The
+  <strong>↻</strong> under the name reloads, and on a first visit a short card explains
   tap, swipe, the lenses and the refresh.
 </p>
 

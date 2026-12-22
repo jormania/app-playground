@@ -15,7 +15,7 @@ describe('Marquee, end to end in demo mode', () => {
   it('mounts on the programme with nothing checked yet', async () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Marquee', level: 1 })).toBeTruthy();
-    expect(screen.getByText(/demo · not connected to Notion/)).toBeTruthy();
+    expect(screen.getByText('demo mode')).toBeTruthy();
     expect(screen.getByText(/Nothing checked yet/)).toBeTruthy();
   });
 
@@ -99,6 +99,7 @@ describe('Marquee, end to end in demo mode', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.click(screen.getByRole('button', { name: 'Search' }));
     const programmeBox = screen.getByLabelText(/Search the programme/);
     await user.type(programmeBox, 'Tomcat');
 
@@ -121,6 +122,7 @@ describe('Marquee, end to end in demo mode', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole('button', { name: /^Venues/ }));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.type(await screen.findByLabelText(/Search your venues/), 'zzzz');
     expect(await screen.findByText(/Nothing matches/)).toBeTruthy();
     expect(screen.queryByText(/No venues yet/)).toBeNull();
@@ -415,7 +417,7 @@ describe('Marquee — watching a sold-out show', () => {
     await user.click(screen.getByRole('button', { name: 'Check venues' }));
     await screen.findByText('Demo Show');
     await user.click(screen.getByRole('button', { name: /^Watching/ }));
-    expect(screen.getByRole('button', { name: /👁 Watching/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /✓ Watching/ })).toBeTruthy();
   });
 
   it('says so when a watched show comes back on a date nothing has seen', async () => {

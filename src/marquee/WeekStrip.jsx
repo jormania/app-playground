@@ -1,13 +1,5 @@
+import { WeekStrip as Strip } from '../city/WeekStrip.jsx'
 import { domIdForDay } from './programme.js'
-
-/** "Mon", "Tue", … from a `YYYY-MM-DD` key. Deliberately NOT `format.js`'s own
- *  `formatDay` — that returns "Tonight"/"Tomorrow" for the first two days,
- *  which would slice down to "Ton"/"Tom" here instead of a real weekday
- *  abbreviation; this strip wants the same shape for all seven cells. */
-function weekdayAbbrev(dateKey) {
-  const [y, m, d] = dateKey.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short' })
-}
 
 /** Below 70% of the week's median reads quiet; above 130% reads busy. Wide
  *  enough that an ordinary Tuesday-to-Thursday wobble stays one level. */
@@ -84,28 +76,16 @@ export default function WeekStrip({ density }) {
   const levels = dotLevels(density)
 
   return (
-    <nav className="week-strip" aria-label="This week, at a glance">
-      {density.map(({ date, count }, i) => {
-        const level = levels[i]
-        return (
-          <button
-            key={date}
-            type="button"
-            className={`week-strip__day week-strip__day--${level}`}
-            disabled={count === 0}
-            onClick={() => document.getElementById(domIdForDay(date))?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            title={count === 0
-              ? 'Nothing on'
-              : `${count} production${count === 1 ? '' : 's'} · ${LEVEL_LABEL[level]}`}
-          >
-            <span className="week-strip__dow">{weekdayAbbrev(date)}</span>
-            <span className="week-strip__num">{Number(date.slice(8, 10))}</span>
-            <span className="week-strip__dots" aria-hidden="true">
-              {Array.from({ length: level }, (_, n) => <i key={n} />)}
-            </span>
-          </button>
-        )
-      })}
-    </nav>
+    <Strip
+      mark="bulb"
+      label="This week, at a glance"
+      days={density.map(({ date, count }, i) => ({
+        date,
+        count,
+        marks: Array(levels[i]).fill(''),
+        title: count === 0 ? 'Nothing on' : `${count} production${count === 1 ? '' : 's'} · ${LEVEL_LABEL[levels[i]]}`,
+      }))}
+      onPick={(date) => document.getElementById(domIdForDay(date))?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+    />
   )
 }

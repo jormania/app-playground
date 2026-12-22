@@ -31,7 +31,7 @@ export default function PlanSheet({ entry, saving, onSave, onCancel }) {
               onChange={e => { const v = e.target.value; setPlannedDate(v); if (!v) { setPlannedTime(''); setGoing(false) } }} />
             {plannedDate && (
               <label className="check-row">
-                <input type="checkbox" checked={going} onChange={e => setGoing(e.target.checked)} />
+                <input type="checkbox" className="ct-switch" checked={going} onChange={e => setGoing(e.target.checked)} />
                 <span>I've decided I'm going</span>
               </label>
             )}

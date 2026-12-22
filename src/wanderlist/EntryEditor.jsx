@@ -171,7 +171,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
     <form className="editor" onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <div className="editor-head">
         <div>
-          <h2>{isNew ? <>Add to your <em>list</em></> : <>Edit <em>this</em></>}</h2>
+          <h2 className="ct-title">{isNew ? <>Add to your <em>list</em></> : <>Edit <em>this</em></>}</h2>
           <p className="sub">{isNew ? 'Something to go and see — a bare idea is enough to start.' : 'Refine what you’re keeping.'}</p>
         </div>
       </div>
@@ -249,7 +249,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
               of the field instead of a badge stuck on underneath it. */}
           {plannedDate && (
             <label className="check-row">
-              <input type="checkbox" checked={going} onChange={e => setGoing(e.target.checked)} />
+              <input type="checkbox" className="ct-switch" checked={going} onChange={e => setGoing(e.target.checked)} />
               <span>I've decided I'm going</span>
             </label>
           )}

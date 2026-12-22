@@ -1,0 +1,107 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Radar-B — the app's own palette.
+
+   The look: honey and ink. One family of colour, honey: the page, the
+   hairlines, the ink and the accent are one hue at different depths, light and
+   dark alike. The bee keeps the poster's colours (RADAR_B.md §21); nothing else
+   uses them.
+
+   - --honey, solid, has one meaning: worth your evening. It fills the
+     honeycomb cell beside a recommendation, on its card and in the week.
+   - Rust means something to be careful about: sources that differ, a stale
+     row, hiding, an error.
+   - Shape, type and spacing come from src/city, shared with Marquee and
+     Wanderlist. --city-* are the three apps' own colours, used only on what
+     leads to each: "in Wanderlist" is map blue here too.
+
+   Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults
+   (see the comment atop that file). Contrast, the one-family rule and the two
+   dark blocks matching are held by src/city/city.test.js.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --color-bg: #fcfaf5;
+  --color-bg-sunken: #f6f1e6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f2e7;
+  --color-border: #e9e0cd;
+  --color-border-2: #96866a;
+  --color-ink: #2a2114;
+  --color-muted: #5a4d3a;
+  --color-faint: #6f604a;
+  --color-accent: #825305;
+  --color-accent-hover: #653f03;
+  --color-on-accent: #ffffff;
+  --color-success: #825305;
+  --color-warning: #94431c;
+  --color-danger: #a33a20;
+  --honey: #d99a24;
+  --city-radar: #b87f16;
+  --city-marquee: #7a2f5e;
+  --city-wanderlist: #1f5a8c;
+
+  --color-scrim: rgba(42, 33, 20, 0.42);
+  --segment-on-bg: transparent;
+  --segment-on-ink: var(--color-accent);
+  --segment-on-edge: var(--color-accent);
+  --choice-on-bg: transparent;
+  --choice-on-ink: var(--color-accent);
+
+  --font-display: 'Alegreya Variable', Georgia, serif;
+  --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* Dark is stated twice: for "as the phone" (no data-theme at all) and for the
+   choice made in Settings. The :not() keeps an explicit light choice light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #16120b;
+    --color-bg-sunken: #100d07;
+    --color-surface: #1e1910;
+    --color-surface-2: #272015;
+    --color-border: #352c1d;
+    --color-border-2: #857556;
+    --color-ink: #f5eddd;
+    --color-muted: #c5b99d;
+    --color-faint: #a79879;
+    --color-accent: #eab04e;
+    --color-accent-hover: #f3c370;
+    --color-on-accent: #16120b;
+    --color-success: #eab04e;
+    --color-warning: #e79a72;
+    --color-danger: #f08f72;
+    --honey: #eab04e;
+    --city-radar: #eab04e;
+    --city-marquee: #e0a0c8;
+    --city-wanderlist: #8dbde8;
+
+    --color-scrim: rgba(8, 6, 3, 0.66);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #16120b;
+  --color-bg-sunken: #100d07;
+  --color-surface: #1e1910;
+  --color-surface-2: #272015;
+  --color-border: #352c1d;
+  --color-border-2: #857556;
+  --color-ink: #f5eddd;
+  --color-muted: #c5b99d;
+  --color-faint: #a79879;
+  --color-accent: #eab04e;
+  --color-accent-hover: #f3c370;
+  --color-on-accent: #16120b;
+  --color-success: #eab04e;
+  --color-warning: #e79a72;
+  --color-danger: #f08f72;
+  --honey: #eab04e;
+  --city-radar: #eab04e;
+  --city-marquee: #e0a0c8;
+  --city-wanderlist: #8dbde8;
+
+  --color-scrim: rgba(8, 6, 3, 0.66);
+  color-scheme: dark;
+}

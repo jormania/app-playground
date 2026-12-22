@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ConfirmModal, IconButton, ToastStack, useToastStack } from '../ds'
+import { Button, ConfirmModal, ToastStack, useToastStack } from '../ds'
 import {
   Settings as SettingsIcon, Search as SearchIcon, X as ClearIcon,
   RefreshCw as RefreshIcon, LayoutGrid as PostersIcon, List as ListIcon,
   Star as StarIcon, Drama as TheatreIcon, Clapperboard as MovieIcon,
   Music as ConcertIcon, Ticket as EventIcon, Image as ArtIcon, Landmark as CultureIcon,
 } from 'lucide-react'
+import { CityNav } from '../city/CityNav.jsx'
 import VenueList from './VenueList.jsx'
 import VenueForm from './VenueForm.jsx'
 import Changes from './Changes.jsx'
@@ -98,6 +99,8 @@ export default function App() {
   // the same trap that made a "What changed" row scroll to a card the search
   // was hiding (§9.29's finding).
   const [venueSearch, setVenueSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchRef = useRef(null)
   const [keeping, setKeeping] = useState(null)
 
   const [editing, setEditing] = useState(null)
@@ -118,6 +121,15 @@ export default function App() {
     lastToast.current = id
     return id
   }, [pushStack, dismissToast])
+  // A plain notice still up when a sheet opens would lie over the sheet's own buttons. One that
+  // carries Undo stays: it is the only way back.
+  const sheetOpen = Boolean(keeping || formOpen || removing || settingsOpen)
+  useEffect(() => {
+    if (!sheetOpen) return
+    toasts.filter((x) => !x.actionLabel).forEach((x) => dismissToast(x.id))
+    // Only what was up at the moment it opened: a message from the sheet itself is news.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetOpen])
 
   const load = useCallback(async (c) => {
     setLoading(true)
@@ -213,6 +225,17 @@ export default function App() {
   }, [])
 
   const onProgramme = tab === 'programme'
+  // Words still narrowing the list keep their box on screen, whichever tab they belong to.
+  const searchShown = searchOpen || Boolean(onProgramme ? search : venueSearch)
+  function toggleSearch() {
+    if (searchShown) {
+      ;(onProgramme ? setSearch : setVenueSearch)('')
+      setSearchOpen(false)
+    } else {
+      setSearchOpen(true)
+      setTimeout(() => searchRef.current?.focus(), 0)
+    }
+  }
 
   const sorted = useMemo(() => sortVenues(venues), [venues])
   // What the Venues tab actually lists. `sorted` stays the full set — the
@@ -799,119 +822,88 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="topbar__heading">
-          <h1 className="topbar__title">Marquee</h1>
-          <p className="topbar__sub">
-            {client.mode === 'demo'
-              ? 'demo · not connected to Notion'
-              : scan?.scannedAt
-                ? `last checked ${formatDay(scan.scannedAt.slice(0, 10), { relative: true })}`
-                : `${active.length} venue${active.length === 1 ? '' : 's'} watched`}
-          </p>
-        </div>
-
-        <div className="topbar__actions">
-          {/* Accent-filled via IconButton's own `selected` — the same
-              background/foreground tokens `Check venues` used as a text
-              Button, carried over rather than reinvented, so the primary
-              action still reads as the one with weight even icon-only. */}
-          {/* A real labelled button now, not a filled icon: the one action
-              the app exists for should say what it does (feedback pass,
-              2026-12-21). "Check" alone under 400px so the row never wraps;
-              the full name stays the accessible one. */}
-          <Button
-            size="sm"
-            className="topbar__scan"
-            aria-label={scanning ? 'Checking venues…' : 'Check venues'}
-            title={active.length === 0 ? 'Every venue is paused — nothing to check' : 'Read every active venue’s programme now'}
-            onClick={handleScan}
-            disabled={scanning || loading || active.length === 0}
-          >
-            <RefreshIcon size={16} aria-hidden="true" className={scanning ? 'topbar__scan-icon--spinning' : ''} />
-            <span className="topbar__scan-long" aria-hidden="true">{scanning ? 'Checking…' : 'Check venues'}</span>
-            <span className="topbar__scan-short" aria-hidden="true">{scanning ? 'Checking…' : 'Check'}</span>
-          </Button>
-          {/* A deliberately different, still theme-native colour (--color-success,
-              already this palette's "positive" token) from Check venues' accent
-              fill — distinct at a glance in the same row, never a third raw
-              colour invented for this alone. Icon reflects the layout you'd
-              SWITCH TO, matching the toggle Programme.jsx used to render inline
-              before it moved up here to free the vertical space it took.
-
-              Shown only where it does something: on the Programme tab, with a
-              programme actually on screen. Moving it up here from inside
-              Programme.jsx lost that gate — it kept rendering over the Venues
-              list and before the first check, where pressing it silently
-              changed a preference with nothing to show for it. */}
-          {tab === 'programme' && days.length > 0 && (
-            <IconButton
-              size="sm"
-              aria-label={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
-              title={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
-              onClick={() => setPrefs((p) => ({ ...p, viewMode: p.viewMode === 'posters' ? 'list' : 'posters' }))}
+      <header>
+        <CityNav here="marquee" />
+        <div className="ct-head">
+          <div className="ct-head__name">
+            <h1 className="ct-word">Marquee</h1>
+            <p className="ct-status">
+              {client.mode === 'demo'
+                ? 'demo mode'
+                : scan?.scannedAt
+                  ? `checked ${formatDay(scan.scannedAt.slice(0, 10), { relative: true })}`
+                  : `${active.length} venue${active.length === 1 ? '' : 's'} watched`}
+            </p>
+          </div>
+          <div className="ct-acts">
+            {/* The one action the app exists for says what it does (feedback pass, 2026-12-21). */}
+            <button
+              type="button"
+              className="ct-do"
+              aria-label={scanning ? 'Checking venues…' : 'Check venues'}
+              title={active.length === 0 ? 'Every venue is paused — nothing to check' : 'Read every active venue’s programme now'}
+              onClick={handleScan}
+              disabled={scanning || loading || active.length === 0}
             >
-              {prefs.viewMode === 'posters'
-                ? <ListIcon size={18} className="topbar__view-icon" />
-                : <PostersIcon size={18} className="topbar__view-icon" />}
-            </IconButton>
-          )}
-          <GuideLink href="/marquee-guide.html" size={18} className="topbar__guide" />
-          <IconButton size="sm" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
-            <SettingsIcon size={18} />
-          </IconButton>
+              <RefreshIcon size={16} aria-hidden="true" className={scanning ? 'scan-icon--spinning' : ''} />
+              <span className="scan-long" aria-hidden="true">{scanning ? 'Checking…' : 'Check venues'}</span>
+              <span className="scan-short" aria-hidden="true">{scanning ? 'Reading' : 'Check'}</span>
+            </button>
+            <button type="button" className="ct-icon" aria-label={searchShown ? 'Close search' : 'Search'} title={searchShown ? 'Close search' : 'Search'}
+              aria-expanded={searchShown} onClick={toggleSearch}>
+              {searchShown ? <ClearIcon size={20} strokeWidth={1.6} /> : <SearchIcon size={20} strokeWidth={1.6} />}
+            </button>
+            <GuideLink href="/marquee-guide.html" className="ct-icon" />
+            <button type="button" className="ct-icon" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
+              <SettingsIcon size={20} strokeWidth={1.6} />
+            </button>
+          </div>
         </div>
+        {/* On both tabs, searching whatever the tab in front shows; each keeps its own words. */}
+        {searchShown && (
+          <div className="ct-search">
+            <input
+              type="search"
+              ref={searchRef}
+              value={onProgramme ? search : venueSearch}
+              onChange={(e) => (onProgramme ? setSearch : setVenueSearch)(e.target.value)}
+              placeholder={onProgramme ? 'title or venue…' : 'name, area or address…'}
+              aria-label={onProgramme
+                ? 'Search the programme by title or venue'
+                : 'Search your venues by name, area or address'}
+            />
+            {(onProgramme ? search : venueSearch) && (
+              <button type="button" className="search__clear" aria-label="Clear search"
+                onClick={() => (onProgramme ? setSearch : setVenueSearch)('')}>
+                <ClearIcon size={16} />
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
-      {/* Tabs and search share one row, search to the right of Venues —
-          `nowrap` is load-bearing here: `.tabs` never shrinks (it's just two
-          short words) and `.search` is what gives up width first, down to
-          its own floor, so the row itself never drops to a second line
-          however narrow the screen gets. Present on BOTH tabs, searching
-          whatever the tab in front is actually showing — it used to vanish
-          on the Venues tab, leaving that screen with no way to narrow it. */}
-      <div className="tabs-row">
-        <nav className="tabs" aria-label="Views">
-          <button
-            type="button"
-            className={`tab ${tab === 'programme' ? 'tab--on' : ''}`}
-            onClick={() => setTab('programme')}
-            aria-current={tab === 'programme'}
-          >
+      <div className="ct-bar">
+        <nav className="ct-tabs" aria-label="Views">
+          <button type="button" className="ct-tab" onClick={() => setTab('programme')} aria-current={tab === 'programme'}>
             Programme
           </button>
-          <button
-            type="button"
-            className={`tab ${tab === 'venues' ? 'tab--on' : ''}`}
-            onClick={() => setTab('venues')}
-            aria-current={tab === 'venues'}
-          >
+          <button type="button" className="ct-tab" onClick={() => setTab('venues')} aria-current={tab === 'venues'}>
             Venues
           </button>
         </nav>
-
-        <div className="search">
-          <SearchIcon size={14} aria-hidden="true" />
-          <input
-            type="search"
-            value={onProgramme ? search : venueSearch}
-            onChange={(e) => (onProgramme ? setSearch : setVenueSearch)(e.target.value)}
-            placeholder="Search…"
-            aria-label={onProgramme
-              ? 'Search the programme by title or venue'
-              : 'Search your venues by name, area or address'}
-          />
-          {(onProgramme ? search : venueSearch) && (
-            <button
-              type="button"
-              className="search__clear"
-              aria-label="Clear search"
-              onClick={() => (onProgramme ? setSearch : setVenueSearch)('')}
-            >
-              <ClearIcon size={14} />
-            </button>
-          )}
-        </div>
+        {/* The layout you'd switch TO, and only where it does something: on the
+            Programme tab, with a programme on screen. */}
+        {tab === 'programme' && days.length > 0 && (
+          <button
+            type="button"
+            className="ct-icon bar__view"
+            aria-label={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
+            title={prefs.viewMode === 'posters' ? 'Switch to list view' : 'Switch to poster view'}
+            onClick={() => setPrefs((p) => ({ ...p, viewMode: p.viewMode === 'posters' ? 'list' : 'posters' }))}
+          >
+            {prefs.viewMode === 'posters' ? <ListIcon size={20} strokeWidth={1.6} /> : <PostersIcon size={20} strokeWidth={1.6} />}
+          </button>
+        )}
       </div>
 
       {/* Day navigation FIRST, fixed here right under the tabs — nothing below
@@ -929,7 +921,8 @@ export default function App() {
           replaces was precisely three rows each deciding their own scope and
           none of them agreeing. Programme-tab only: the Venues tab has its
           own search, not this. */}
-      {tab === 'programme' && <FilterCascade levels={filterLevels} onReset={resetFilters} />}
+      {tab === 'programme' && (<div className="filters">
+      <FilterCascade levels={filterLevels} onReset={resetFilters} />
 
       {/* Facets, deliberately BELOW the cascade and styled apart from it: they
           ask what STATE a production is in — changed, on sale, sold out, kept,
@@ -944,7 +937,7 @@ export default function App() {
           <div className="facets__track">
             <button
               type="button"
-              className={`facet ${!statusFilter ? 'facet--on' : ''}`}
+              className="ct-chip"
               aria-pressed={!statusFilter}
               title="Everything the cascade above and your Settings leave standing"
               onClick={() => setStatusFilter(null)}
@@ -955,7 +948,7 @@ export default function App() {
               <button
                 key={facet.id}
                 type="button"
-                className={`facet ${statusFilter === facet.id ? 'facet--on' : ''}`}
+                className="ct-chip"
                 aria-pressed={statusFilter === facet.id}
                 title={facet.title}
                 onClick={() => setStatusFilter(statusFilter === facet.id ? null : facet.id)}
@@ -964,16 +957,17 @@ export default function App() {
                 {/* Hidden from the accessible name, which is the label alone —
                     otherwise every chip announces as "Kept 0" and no two are
                     addressable by the name a person would actually say. */}
-                <span className="facet__count" aria-hidden="true">{facetCounts.get(facet.id) ?? 0}</span>
+                <span className="ct-count" aria-hidden="true">{facetCounts.get(facet.id) ?? 0}</span>
               </button>
             ))}
           </div>
         </div>
       )}
+      </div>)}
 
       <main className={`main ${prefs.compactList ? 'main--compact' : ''}`}>
         {client.mode === 'demo' && (
-          <p className="banner">
+          <p className="ct-note">
             Demo: real venues, read live. Edits and keeps stay on this page, not in Notion.
           </p>
         )}

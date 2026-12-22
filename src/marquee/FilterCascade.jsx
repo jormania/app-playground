@@ -72,18 +72,18 @@ function useReveal(shown, duration = 180) {
  *  selection changes: picking a venue further along the alphabet than
  *  wherever the row happened to be left showed a slice of unrelated
  *  neighbours and no highlight at all (§9.59). */
-function CascadeLevel({ level, primary }) {
+function CascadeLevel({ level }) {
   const { id, label, value, options, onChange, allLabel = 'All', allIcon: AllIcon, allCount } = level
   const rowRef = useRef(null)
 
   useEffect(() => {
-    rowRef.current?.querySelector('.cascade__chip--on')
+    rowRef.current?.querySelector('[aria-pressed="true"]')
       ?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
   }, [value])
 
   return (
     <div
-      className={`cascade__row ${primary ? 'cascade__row--primary' : ''}`}
+      className="cascade__row"
       role="group"
       aria-label={label}
       ref={rowRef}
@@ -92,13 +92,13 @@ function CascadeLevel({ level, primary }) {
       <div className="cascade__track">
         <button
           type="button"
-          className={`cascade__chip ${!value ? 'cascade__chip--on' : ''}`}
+          className="ct-chip"
           aria-pressed={!value}
           onClick={() => onChange(null)}
         >
           {AllIcon && <AllIcon size={14} aria-hidden="true" />}
           {allLabel}
-          {allCount != null && <span className="cascade__count" aria-hidden="true">{allCount}</span>}
+          {allCount != null && <span className="ct-count" aria-hidden="true">{allCount}</span>}
         </button>
         {options.map((option) => {
           const on = value === option.key
@@ -107,7 +107,7 @@ function CascadeLevel({ level, primary }) {
             <button
               key={`${id}:${option.key}`}
               type="button"
-              className={`cascade__chip ${on ? 'cascade__chip--on' : ''}`}
+              className="ct-chip"
               aria-pressed={on}
               // Re-tapping the active chip clears this level, the same
               // toggle every tier has always had — the "All" chip beside it
@@ -121,7 +121,7 @@ function CascadeLevel({ level, primary }) {
                   not what anyone calls this filter. The number is a visual
                   aid for scanning the row; the programme list underneath is
                   the real answer to "how much is there". */}
-              {option.count != null && <span className="cascade__count" aria-hidden="true">{option.count}</span>}
+              {option.count != null && <span className="ct-count" aria-hidden="true">{option.count}</span>}
             </button>
           )
         })}
@@ -139,19 +139,17 @@ function CascadeLevel({ level, primary }) {
  *  it is a marker rather than a button. */
 function CascadePath({ levels, onReset }) {
   const chosen = levels.filter((level) => level.value != null)
+  // Nothing chosen: every row says "All" already.
+  if (chosen.length === 0) return null
   return (
     <p className="cascade__path">
       {/* Crumbs are labelled "Back to …" rather than just the name they
           show: a button reading "Theatre" sitting a few pixels above a chip
           also reading "Theatre" is two different actions under one name,
           which is exactly as confusing announced aloud as it is to test. */}
-      {chosen.length === 0 ? (
-        <span className="cascade__crumb cascade__crumb--here" aria-current="true">Everything</span>
-      ) : (
-        <button type="button" className="cascade__crumb" aria-label="Clear all filters" onClick={onReset}>
-          Everything
-        </button>
-      )}
+      <button type="button" className="cascade__crumb" aria-label="Clear all filters" onClick={onReset}>
+        Everything
+      </button>
       {chosen.map((level, i) => {
         const last = i === chosen.length - 1
         const text = level.valueLabel ?? level.value
@@ -183,14 +181,14 @@ function CascadePath({ levels, onReset }) {
  *  place at ONE option where the others don't — stepping into that single
  *  venue is what reveals the hall level below it, so hiding it would leave a
  *  level reachable only by a filter you can't see. */
-function RevealedLevel({ level, primary }) {
+function RevealedLevel({ level }) {
   const shown = level.options.length >= (level.minOptions ?? 2)
   const { mounted, open } = useReveal(shown)
   if (!mounted) return null
   return (
     <div className={`cascade__reveal ${open ? 'cascade__reveal--open' : ''}`}>
       <div className="cascade__reveal-inner">
-        <CascadeLevel level={level} primary={primary} />
+        <CascadeLevel level={level} />
       </div>
     </div>
   )
@@ -200,8 +198,8 @@ export default function FilterCascade({ levels, onReset }) {
   return (
     <nav className="cascade" aria-label="Filter the programme">
       <CascadePath levels={levels} onReset={onReset} />
-      {levels.map((level, i) => (
-        <RevealedLevel key={level.id} level={level} primary={i === 0} />
+      {levels.map((level) => (
+        <RevealedLevel key={level.id} level={level} />
       ))}
     </nav>
   )

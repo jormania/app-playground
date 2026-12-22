@@ -27,7 +27,7 @@ export default function SourceTestReport({ report, readerLabel }) {
   const cov = report.quality?.coverage ?? {}
   const ld = report.structured
   return (
-    <section className={`srctest srctest--${level.tone}`} aria-live="polite" aria-label="Source test result">
+    <section className={`srctest ct-note srctest--${level.tone}`} aria-live="polite" aria-label="Source test result">
       <p className="srctest__verdict">{level.text}</p>
       {report.trust?.reasons?.length > 0 && (
         <ul className="srctest__reasons">

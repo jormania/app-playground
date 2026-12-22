@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CheckIcon, CalendarIcon, TicketIcon, ExternalIcon, MoreIcon } from './icons.jsx'
+import { CheckIcon, MoreIcon } from './icons.jsx'
 
 // How the list is handled, shown once per device until "Got it". The row's right-hand
-// icons and the swipes carry most of the app's actions and nothing on a card names them,
+// marks and the swipes carry most of the app's meaning and nothing on a card names them,
 // so a first visit gets a key here rather than only in the guide.
 const KEY = 'wanderlist_hint_seen'
 const seen = () => { try { return localStorage.getItem(KEY) === '1' } catch { return true } }
@@ -15,21 +15,20 @@ export default function FirstRunHint({ swipe = true }) {
     setOpen(false)
   }
   return (
-    <aside className="hint-card" aria-label="How Wanderlist works">
-      <p className="hint-title">How Wanderlist works</p>
+    <aside className="hint-card ct-hint" aria-label="How Wanderlist works">
+      <p className="ct-hint__title">How Wanderlist works</p>
       <ul>
         <li><b>Tap a card</b> to open it. Tap a tag or a place to see everything that shares it.</li>
         {swipe && <li><b>Swipe right</b> to mark it attended, <b>left</b> to plan a date. Undo is always offered.</li>}
         <li>
-          The icons on the right: <span className="hint-ico"><CheckIcon /></span> attended,{' '}
-          <span className="hint-ico"><CalendarIcon /></span> going (hollow while still deciding),{' '}
-          <span className="hint-ico"><TicketIcon /></span> tickets, <span className="hint-ico"><ExternalIcon /></span> link.
+          The list is a route. A filled stop is one you are going to, a coral one is about to end, and
+          the <span className="hint-ico"><CheckIcon /></span> beside it says you have been.
         </li>
         <li><span className="hint-ico"><MoreIcon /></span> holds the map, stats, theme, the guide and settings.</li>
       </ul>
-      <div className="hint-actions">
+      <div className="ct-hint__acts">
+        <button type="button" className="ct-do" onClick={close}>Got it</button>
         <a href="/wanderlist-guide.html" target="_blank" rel="noopener">Read the guide</a>
-        <button type="button" onClick={close}>Got it</button>
       </div>
     </aside>
   )

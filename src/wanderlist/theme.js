@@ -1,41 +1,45 @@
-// Theme system — brought over from Journal of Delights as-is, so Wanderlist has the same
-// six palettes and the same cycle-through button (per request: "as close to the original
-// as possible"). Plain JS — this app is not typechecked.
+// Theme system: Wanderlist's own pair, Atlas day and night (palette.css, 2026-12-22), then the
+// six palettes brought over from Journal of Delights. Plain JS — this app is not typechecked.
 //
 // The chosen preset lives in the `wanderlist_theme` localStorage key. The header button
 // CYCLES through PRESETS in order — the list strictly alternates dark↔light, so every
 // press flips the mode and the sun/moon glyph (the mode you'll switch TO) stays truthful.
 //
-// Each preset is a full `[data-theme="<id>"]` palette in wanderlist.css, expressed in the
-// same Solarized-derived token vocabulary as JoD (--bg/--ink/--blue/…). Keep the id list +
+// Each preset is a full `[data-theme="<id>"]` palette in palette.css, in the design system's
+// --color-* names, which the shared city design (src/city) reads. Keep the id list +
 // bar colours here in step with the inline FOUC script in wanderlist-react.html and the
 // guide (public/wanderlist-guide.html), which map a preset to its light/dark MODE only.
 import { systemPrefersDark } from '../shared/theme.ts'
 
 /** @typedef {'light' | 'dark'} Mode */
-/** @typedef {'solarized-dark'|'solarized-light'|'octagon'|'quiet-light'|'spectrum'|'filter-sun'} PresetId */
+/** @typedef {'atlas-day'|'atlas-night'|'solarized-dark'|'solarized-light'|'octagon'|'quiet-light'|'spectrum'|'filter-sun'} PresetId */
 
 export const THEME_KEY = 'wanderlist_theme'
 
 /**
- * Presets in CYCLE ORDER — Solarized first, then interleaved so each header press flips
+ * Presets in CYCLE ORDER — Atlas first, then interleaved so each header press flips
  * dark↔light. `barColor` is the mobile browser-chrome colour (the palette's canvas).
  * `swatch` is `[canvas, accent, ink]` — the only place raw hex is legitimate outside the
- * `[data-theme]` blocks in wanderlist.css, since it's a colour PREVIEW of the palette for
+ * `[data-theme]` blocks in palette.css, since it's a colour PREVIEW of the palette for
  * the Settings theme picker (the same swatch-of-itself exception Sol Odyssey makes).
  * @type {{ id: PresetId, name: string, mode: Mode, barColor: string, swatch: [string, string, string] }[]}
  */
 export const PRESETS = [
-  { id: 'solarized-dark',  name: 'Solarized · Dark',       mode: 'dark',  barColor: '#002b36', swatch: ['#002b36', '#268bd2', '#c0cccc'] },
-  { id: 'solarized-light', name: 'Solarized · Light',      mode: 'light', barColor: '#fdf6e3', swatch: ['#fdf6e3', '#268bd2', '#3a4d52'] },
-  { id: 'octagon',         name: 'Monokai Pro · Octagon',  mode: 'dark',  barColor: '#1e1f2b', swatch: ['#1e1f2b', '#78c7e0', '#eaf2f1'] },
-  { id: 'quiet-light',     name: 'Quiet Light',            mode: 'light', barColor: '#f5f5f5', swatch: ['#f5f5f5', '#4b83cd', '#333333'] },
-  { id: 'spectrum',        name: 'Monokai Pro · Spectrum', mode: 'dark',  barColor: '#191919', swatch: ['#191919', '#5ad4e6', '#f7f1ff'] },
-  { id: 'filter-sun',      name: 'Monokai Pro · Sun',      mode: 'light', barColor: '#faf4f2', swatch: ['#faf4f2', '#7058be', '#29242a'] },
+  { id: 'atlas-night', name: 'Atlas · Night', mode: 'dark', barColor: '#0f161d', swatch: ['#0f161d', '#8dbde8', '#e7eff6'] },
+  { id: 'atlas-day', name: 'Atlas · Day', mode: 'light', barColor: '#fafcfd', swatch: ['#fafcfd', '#1f5a8c', '#17242f'] },
+  { id: 'solarized-dark', name: 'Solarized · Dark', mode: 'dark', barColor: '#002b36', swatch: ['#002b36', '#5caae1', '#c0cccc'] },
+  { id: 'solarized-light', name: 'Solarized · Light', mode: 'light', barColor: '#fdf6e3', swatch: ['#fdf6e3', '#1c669b', '#37494d'] },
+  { id: 'octagon', name: 'Monokai Pro · Octagon', mode: 'dark', barColor: '#1e1f2b', swatch: ['#1e1f2b', '#78c7e0', '#eaf2f1'] },
+  { id: 'quiet-light', name: 'Quiet Light', mode: 'light', barColor: '#f5f5f5', swatch: ['#f5f5f5', '#2f63a8', '#333333'] },
+  { id: 'spectrum', name: 'Monokai Pro · Spectrum', mode: 'dark', barColor: '#191919', swatch: ['#191919', '#5ad4e6', '#f7f1ff'] },
+  { id: 'filter-sun', name: 'Monokai Pro · Sun', mode: 'light', barColor: '#faf4f2', swatch: ['#faf4f2', '#684fbb', '#29242a'] },
 ]
 
 /** @type {PresetId} */
-export const DEFAULT_PRESET = 'solarized-dark'
+export const DEFAULT_PRESET = 'atlas-day'
+
+/** Set once this browser has been moved to Atlas (below), so a later choice of Solarized stands. */
+export const MOVED_KEY = 'wanderlist_atlas'
 
 const BY_ID = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
 
@@ -47,9 +51,9 @@ export { systemPrefersDark }
 /** Migrate a raw stored value (incl. the legacy 'light' | 'dark' prefs) to a PresetId. */
 function normalizePreset(raw) {
   if (raw && raw in BY_ID) return raw
-  if (raw === 'light') return 'solarized-light'
-  if (raw === 'dark') return 'solarized-dark'
-  return DEFAULT_PRESET
+  if (raw === 'light') return 'atlas-day'
+  if (raw === 'dark') return 'atlas-night'
+  return systemPrefersDark() ? 'atlas-night' : 'atlas-day'
 }
 
 /** Look up a preset by id, falling back to the default. */
@@ -74,10 +78,23 @@ function storage(explicit) {
   return null
 }
 
-/** Read the stored preset, migrating legacy prefs and defaulting to Solarized dark. */
+/**
+ * Read the stored preset, migrating legacy prefs; with none, Atlas as the phone is, light or dark.
+ *
+ * Solarized was the default until 2026-12-22 and was written down on the first visit, so it can't be
+ * told from a choice. It is moved to Atlas once, keeping light light and dark dark; the other four
+ * were always picked and are left alone. wanderlist-react.html does the same before first paint.
+ */
 export function loadPreset(explicit) {
   try {
-    return normalizePreset(storage(explicit)?.getItem(THEME_KEY))
+    const s = storage(explicit)
+    const raw = s?.getItem(THEME_KEY)
+    if (s && !s.getItem(MOVED_KEY)) {
+      s.setItem(MOVED_KEY, '1')
+      const moved = { 'solarized-dark': 'atlas-night', 'solarized-light': 'atlas-day' }[raw]
+      if (moved) { s.setItem(THEME_KEY, moved); return moved }
+    }
+    return normalizePreset(raw)
   } catch {
     return DEFAULT_PRESET
   }

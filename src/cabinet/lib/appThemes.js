@@ -36,6 +36,7 @@ const palettes = (key, pairs, unset) => {
 }
 
 export const SOLARIZED_PAIRS = [['solarized-dark', 'solarized-light'], ['octagon', 'quiet-light'], ['spectrum', 'filter-sun']]
+export const WANDERLIST_PAIRS = [['atlas-night', 'atlas-day'], ...SOLARIZED_PAIRS]
 export const SOL_PAIRS = [['indigo-dark', 'indigo-light'], ['octagon', 'quiet-light'], ['ristretto', 'filter-sun'], ['spectrum', 'solarized-light']]
 export const LOOM_PAIRS = [['twilight', 'parchment']]
 
@@ -94,7 +95,7 @@ export const THEMED = [
   { title: 'Sol Odyssey', ...palettes('sol-odyssey:theme', SOL_PAIRS, 'indigo-light') },
   { title: 'Tempo', ...word('tempo:theme', 'light') },
   { title: 'The Long Listen', ...longListen },
-  { title: 'Wanderlist', ...palettes('wanderlist_theme', SOLARIZED_PAIRS, 'solarized-dark') },
+  { title: 'Wanderlist', ...palettes('wanderlist_theme', WANDERLIST_PAIRS, 'atlas-day') },
   { title: 'WhereItWent', ...whereItWent },
 ]
 

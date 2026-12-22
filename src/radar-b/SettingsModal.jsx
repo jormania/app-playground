@@ -1,5 +1,5 @@
 import { NotionPanel } from '../shared/NotionPanel'
-import { Modal } from '../ds'
+import { Modal, SegmentedControl } from '../ds'
 import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
 import { useT, LANGS } from './i18n.js'
 import { fullscreenAvailable } from '../shared/fullscreen'
@@ -26,7 +26,7 @@ function Toggle({ label, hint, count, countLabel, checked, onChange }) {
           {count > 0 && <> · {countLabel}</>}
         </span>
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="ct-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }
@@ -83,7 +83,7 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
   return (
     <Modal open onClose={onClose} title={t('settings.title')}>
       {/* ── 1. What gets in ─────────────────────────────────────────────── */}
-      <h3 className="settingsSection">{t('settings.intake')}</h3>
+      <h3 className="ct-section settingsSection">{t('settings.intake')}</h3>
       <p className="settingsIntro">
         {t('settings.intakeIntro')}
       </p>
@@ -122,15 +122,15 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
       />
 
       {/* ── 2. Appearance ───────────────────────────────────────────────── */}
-      <h3 className="settingsSection">{t('settings.appearance')}</h3>
-      <label className="field">
+      <h3 className="ct-section settingsSection">{t('settings.appearance')}</h3>
+      <div className="field">
         <span>{t('settings.theme')}</span>
-        <select value={theme} onChange={(e) => onTheme(e.target.value)}>
-          <option value="system">{t('settings.themeSystem')}</option>
-          <option value="light">{t('settings.themeLight')}</option>
-          <option value="dark">{t('settings.themeDark')}</option>
-        </select>
-      </label>
+        <SegmentedControl
+          options={['system', 'light', 'dark'].map((value) => ({ value, label: t(`settings.theme${value[0].toUpperCase()}${value.slice(1)}`) }))}
+          value={theme}
+          onChange={onTheme}
+        />
+      </div>
 
       <label className="field">
         <span>{t('settings.language')}</span>
@@ -158,7 +158,7 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
       )}
 
       {/* ── 3. Connection ───────────────────────────────────────────────── */}
-      <h3 className="settingsSection">{t('settings.connection')}</h3>
+      <h3 className="ct-section settingsSection">{t('settings.connection')}</h3>
       <NotionPanel
         untitled
         language={lang}

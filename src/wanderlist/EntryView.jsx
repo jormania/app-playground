@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatHuman, formatTime, expiryLabel, daysUntil, isPlannedPast } from './dates.js'
-import { BackIcon, NextIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon, PlaceIcon, TagIcon, CoinIcon, RadarIcon } from './icons.jsx'
+import { BackIcon, NextIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
@@ -27,10 +27,12 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const [shareStatus, setShareStatus] = useState(null) // null | 'copied' | 'error'
   const { body, source } = splitSource(entry.description)
   const paras = paragraphs(body)
+  // Found or kept by one of the sister apps: said with that app's own mark (src/city).
+  const from = /radar-b/i.test(source?.via ?? '') ? 'radar' : /marquee/i.test(source?.via ?? '') ? 'marquee' : null
   const place = splitPlace(entry.place)
   // The category is the kicker above the title (and filters from there); Tags holds the tags.
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
-  // Same rule as MetaChips: no price on a thing tagged free.
+  // Same rule as Facts (MetaChips.jsx): no price on a thing tagged free.
   const showCost = entry.cost != null && entry.cost !== '' && !(entry.tags || []).includes('free')
   // Moving to another item lands on its title, so a keyboard or screen-reader user
   // starts reading the new one at the top (not on a pager button at the far end).
@@ -78,16 +80,16 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
       {/* The kicker, Long Listen's grammar: what kind of thing this is, above its name. */}
       {entry.category && (
-        <p className="ev-kicker">
+        <p className="ev-kicker ct-kicker">
           {onChip
             ? <button type="button" onClick={() => onChip('category', entry.category)} title={`Filter by ${entry.category}`}>{categoryGlyph(entry.category)} {entry.category}</button>
             : <>{categoryGlyph(entry.category)} {entry.category}</>}
         </p>
       )}
-      <h1 ref={titleRef} tabIndex={-1}>{entry.name || 'Untitled'}</h1>
+      <h1 className="ct-title" ref={titleRef} tabIndex={-1}>{entry.name || 'Untitled'}</h1>
 
       {/* When, right under the title: the deadline and the plan are what you act on. */}
-      <div className="ev-badges">
+      <div className="ev-badges ct-when">
         {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
         {/* Once attended, the deadline no longer matters (same rule as the list and the
             sort) — so no urgency-coloured "expired N days ago" on a thing already done. */}
@@ -113,7 +115,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {lightboxOpen && entry.photo && <Lightbox src={entry.photo.url} alt={entry.name} onClose={() => setLightboxOpen(false)} />}
 
       {paras.length > 0 && (
-        <div className="ev-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
+        <div className="ev-body ct-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
       )}
 
       {/* The rest as sections, each under its own small label (the same grammar as The
@@ -121,29 +123,22 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
           Source is lifted out of the Description (sections.js). */}
       {source && (
         <section className="ev-section" aria-labelledby="ev-h-source">
-          <h2 className="ev-label" id="ev-h-source"><RadarIcon /> Source</h2>
-          <p className="ev-source"><b>{source.via}</b> — {source.detail}</p>
+          <h2 className="ct-label" id="ev-h-source">Source</h2>
+          <p className="ev-source">{from && <span className={`from from--${from}`} aria-hidden="true" />}<b>{source.via}</b> — {source.detail}</p>
         </section>
       )}
-      {(tagChips.length > 0 || showCost) && (
-        <section className="ev-section" aria-labelledby="ev-h-tags">
-          <h2 className="ev-label" id="ev-h-tags"><TagIcon /> Tags</h2>
-          <div className="meta-row">
-            {showCost && <span className="chip cost" title="Cost"><CoinIcon />{entry.cost} lei</span>}
-            {tagChips.map(c => (
-              onChip
-                ? <button key={c.value} type="button" className="chip tag" onClick={() => onChip(c.scope, c.value)} title={`Filter by ${c.value}`}>{c.value}</button>
-                : <span key={c.value} className="chip tag">{c.value}</span>
-            ))}
-          </div>
+      {showCost && (
+        <section className="ev-section" aria-labelledby="ev-h-cost">
+          <h2 className="ct-label" id="ev-h-cost">Cost</h2>
+          <p className="ct-body">{entry.cost} lei</p>
         </section>
       )}
       {place && (
         <section className="ev-section" aria-labelledby="ev-h-where">
-          <h2 className="ev-label" id="ev-h-where"><PlaceIcon /> Where</h2>
+          <h2 className="ct-label" id="ev-h-where">Where</h2>
           <div className="ev-place">
             <a href={mapsLink(entry.place, entry.placeUrl)} target="_blank" rel="noopener" title="Open in Maps">
-              {place.name && <span className="ev-place-name">{place.name}</span>}
+              {place.name && <span className="ev-place-name ct-place">{place.name}</span>}
               {place.address && <span className="ev-place-address">{place.address}</span>}
             </a>
             {onChip && (
@@ -154,7 +149,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       )}
       {entry.tickets?.length > 0 && (
         <section className="ev-section" aria-labelledby="ev-h-tickets">
-          <h2 className="ev-label" id="ev-h-tickets"><TicketIcon /> Tickets</h2>
+          <h2 className="ct-label" id="ev-h-tickets">Tickets</h2>
           <ul className="ticket-list plain">
             {entry.tickets.map((t, i) => (
               <li key={i} className="ticket-row">
@@ -163,6 +158,19 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {tagChips.length > 0 && (
+        <section className="ev-section" aria-labelledby="ev-h-tags">
+          <h2 className="ct-label" id="ev-h-tags">Tags</h2>
+          <div className="ev-tags">
+            {tagChips.map(c => (
+              onChip
+                ? <button key={c.value} type="button" className="ct-chip" onClick={() => onChip(c.scope, c.value)} title={`Filter by ${c.value}`}>{c.value}</button>
+                : <span key={c.value} className="ct-chip">{c.value}</span>
+            ))}
+          </div>
         </section>
       )}
 
@@ -184,18 +192,18 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {/* Fixed to the bottom of the screen, outside the article: the article moves
           with a swipe (a transformed parent would carry a fixed child with it). */}
       {(prev || next) && (
-        <nav className="ev-pager" aria-label="Other items">
+        <nav className="ct-pager" aria-label="Other items">
           {prev
-            ? <button type="button" className="ev-pager-btn prev" onClick={() => go('prev')}>
-                <span className="ev-pager-dir"><BackIcon /> Previous</span>
-                <span className="ev-pager-name">{prev.name || 'Untitled'}</span>
+            ? <button type="button" className="prev" onClick={() => go('prev')}>
+                <span className="ct-pager__dir"><BackIcon /> Previous</span>
+                <span className="ct-pager__name">{prev.name || 'Untitled'}</span>
               </button>
             : <span />}
-          {count > 1 && <span className="ev-pager-pos" aria-label={`Item ${position} of ${count}`}>{position} / {count}</span>}
+          {count > 1 && <span className="ct-pager__pos" aria-label={`Item ${position} of ${count}`}>{position} / {count}</span>}
           {next
-            ? <button type="button" className="ev-pager-btn next" onClick={() => go('next')}>
-                <span className="ev-pager-dir">Next <NextIcon /></span>
-                <span className="ev-pager-name">{next.name || 'Untitled'}</span>
+            ? <button type="button" className="next" onClick={() => go('next')}>
+                <span className="ct-pager__dir">Next <NextIcon /></span>
+                <span className="ct-pager__name">{next.name || 'Untitled'}</span>
               </button>
             : <span />}
         </nav>

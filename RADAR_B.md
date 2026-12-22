@@ -1524,3 +1524,20 @@ every control, group them, and keep the phone layout on one line.
 - **First visit**: `FirstRunHint.jsx` (key `radar_b_hint_seen`) explains tap, swipe
   (only if swipe is on), lenses and funnel, and ↻.
 - Tests: `feedback.ui.test.jsx`.
+
+## 32. One design with Marquee and Wanderlist (2026-12-22)
+
+The three city apps now share a design, [`src/city/`](src/city/CLAUDE.md): masthead, sticky bar, week
+strip, event rows, pills, notices, first-visit card, pager and toast. Read that file before restyling
+anything here. This app's own part is `palette.css` (honey and ink) and `radar-b.css`.
+
+- **Supersedes §21's palette**, not its bee: the poster's five colours stay in the mark only. The page
+  is one honey family; solid honey means "recommended"; rust means "be careful"; "in Wanderlist" is map
+  blue, that app's own colour.
+- **Supersedes §7's amber hairline**: a recommendation is a filled cell of honeycomb, on the card and
+  in the week.
+- **The week strip** (`week.js`) is built from `buildStream` per lens, so a day's count is what its tap
+  shows: long runs, started and hidden events are not on a day.
+- The refresh line sits under the name, whole, instead of being cut beside it ("mod …" at 360px).
+- Fixed: one Escape closed both the save draft and the event under it.
+- Source dates read "20 decembrie", not `2026-12-20`.

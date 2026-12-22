@@ -38,7 +38,7 @@ function HeatChip({ it, max, kind, scope, onChip }) {
   return (
     <button
       type="button"
-      className={`chip ${kind}`}
+      className="ct-chip"
       style={{ '--heat': max > 1 ? (it.count - 1) / (max - 1) : 0 }}
       title={`Search ${it.name} — ${it.count} ${it.count === 1 ? 'thing' : 'things'}`}
       onClick={() => onChip(scope, it.name)}
@@ -52,7 +52,7 @@ function HeatChip({ it, max, kind, scope, onChip }) {
 // shaded by how often it turns up in the active backlog. Tapping a chip searches by it —
 // the same gesture, and the same chip system, as Journal of Delights' Stats screen. Two
 // groups (Category + Tags) share one card, merged onto one row in that order — the same
-// pairing MetaChips uses on an entry itself; Place gets its own card, same as it gets its
+// pairing Facts uses on an entry itself; Place gets its own card, same as it gets its
 // own row there too.
 function HeatCard({ groups, label, onChip }) {
   const visible = groups.filter(g => g.items.length > 0)

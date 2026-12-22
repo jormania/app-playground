@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
-import { ListIcon, CalendarIcon, GuideIcon, GearIcon, PlusIcon, MoreIcon, CloseIcon, SearchIcon, SortIcon, StatsIcon, MapIcon, SunIcon, MoonIcon, CheckIcon } from './icons.jsx'
+import { GuideIcon, GearIcon, PlusIcon, MoreIcon, CloseIcon, SearchIcon, SortIcon, StatsIcon, MapIcon, SunIcon, MoonIcon, CheckIcon } from './icons.jsx'
 import { SCOPES, STATUSES, FLAGS, SORTS } from './search.js'
+import { CityNav } from '../city/CityNav.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
 
 const GUIDE_URL = '/wanderlist-guide.html'
 const VIEWS = [
-  { id: 'list', Icon: ListIcon, label: 'List' },
-  { id: 'calendar', Icon: CalendarIcon, label: 'Calendar' },
+  { id: 'list', label: 'List' },
+  { id: 'calendar', label: 'Calendar' },
 ]
 
 // Shared behaviour for the status/sort/⋯ dropdowns: Escape closes and returns focus to
@@ -53,18 +54,12 @@ function usePopover() {
   return { open, setOpen, triggerRef, menuRef, choose }
 }
 
-// One bar, same on every width. Two packed groups: the view switcher, Search, the Filter
-// pill and Sort all sit left-aligned in a fixed order; Add and ⋯ push to the far right
-// (via .btn-today's margin-left: auto), with the secondary actions (theme, guide, settings)
-// tucked under the ⋯ menu. Search is a focused mode: while the field is open it takes the
-// whole row (closes only via its own ✕), everything else hides, and the field grows to fill.
-// Filter and Sort are two different tools, not one — Filter narrows WHICH entries show
-// (Status segment plus the Going-only/Has-tickets toggles), Sort only reorders. Both are
-// single popovers, so adding options to either costs zero extra toolbar width regardless of
-// screen size — the earlier design questions ("is there room for a Going toggle", "should
-// Going/Planned be separate sorts") are resolved by putting everything into the two
-// popovers that already exist rather than adding new always-visible controls.
-export default function MenuBar({ status, onStatus, query, scope, onQuery, onScope, sort, onSort, goingOnly, onGoingOnly, ticketsOnly, onTicketsOnly, view, onView, onAdd, onMap, onStats, onSettings, themeMode, themeName, onCycleTheme }) {
+// The top of the list, in the shape the three city apps share (src/city): the masthead with the app's
+// one action (Add), Search and ⋯; under it the bar that stays while you scroll, List | Calendar on
+// the left, Filter and Sort on the right. Filter narrows WHICH entries show (the status segment plus
+// the Going-only/Has-tickets toggles), Sort only reorders. Both are single popovers, so adding
+// options to either costs no width. Search opens its own row and stays until its ✕, never on blur.
+export default function MenuBar({ statusLine, status, onStatus, query, scope, onQuery, onScope, sort, onSort, goingOnly, onGoingOnly, ticketsOnly, onTicketsOnly, view, onView, onAdd, onMap, onStats, onSettings, themeMode, themeName, onCycleTheme }) {
   const more = usePopover()
   const statusPop = usePopover()
   const sortPop = usePopover()
@@ -96,55 +91,73 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
   function closeSearch() { onQuery(''); setSearchOpen(false) }
 
   return (
-    <nav className="menubar">
-      <div className={`menubar-inner${searchActive ? ' searching' : ''}`}>
-        {/* View switcher — far left */}
-        <div className="view-switch" role="tablist" aria-label="View">
+    <header className="menubar">
+      <CityNav here="wanderlist" />
+      <div className="ct-head">
+        <div className="ct-head__name">
+          <h1 className="ct-word" aria-label="Wanderlist">Wander<em>list</em></h1>
+          <p className="ct-status">{statusLine}</p>
+        </div>
+        <div className="ct-acts">
+          <button type="button" className="ct-do" onClick={onAdd} title="Add something to your list" aria-label="Add something to your list"><PlusIcon /> Add</button>
+          <button type="button" className="ct-icon" onClick={() => (searchActive ? closeSearch() : setSearchOpen(true))} aria-expanded={searchActive}
+            aria-label={searchActive ? 'Close search' : 'Search'} title={searchActive ? 'Close search' : 'Search'}>
+            {searchActive ? <CloseIcon /> : <SearchIcon />}
+          </button>
+          {/* ⋯ — map, stats, theme, guide, settings */}
+          <div className="actions-overflow">
+            <button ref={more.triggerRef} className="ct-icon" onClick={() => more.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={more.open} aria-label="More" title="Map, stats, theme, guide, settings"><MoreIcon /></button>
+            {more.open && (
+              <>
+                <div className="more-scrim" onClick={() => more.setOpen(false)} />
+                <div className="more-menu" role="menu" ref={more.menuRef}>
+                  {appActions.map(a => a.heading
+                    ? <div key={a.key} className="menu-heading" role="presentation">{a.heading}</div>
+                    : a.href
+                    ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => more.setOpen(false)}><a.Icon /> {a.label}</a>
+                    : <button key={a.key} role="menuitem" onClick={() => more.choose(a.onClick)}><a.Icon /> {a.label}</button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {searchActive && (
+        <div className="ct-search">
+          <select className="scope" value={scope} onChange={e => onScope(e.target.value)} aria-label="Search scope">
+            {SCOPES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            placeholder="search your list…"
+            onChange={e => onQuery(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Escape') closeSearch() }}
+            autoComplete="off"
+            spellCheck="false"
+            aria-label="Search your list"
+          />
+        </div>
+      )}
+
+      <div className="ct-bar">
+        <div className="ct-tabs" role="tablist" aria-label="View">
           {VIEWS.map(v => (
-            <button key={v.id} role="tab" className={view === v.id ? 'active' : ''} aria-selected={view === v.id} onClick={() => onView(v.id)} title={v.label} aria-label={v.label}>
-              <v.Icon />
-            </button>
+            <button key={v.id} type="button" role="tab" className="ct-tab" aria-selected={view === v.id} onClick={() => onView(v.id)}>{v.label}</button>
           ))}
         </div>
-
-        {/* Tools — right-aligned, in the fixed order search · status · sort · add · more */}
-        <div className="menu-actions">
-          {searchActive ? (
-            <div className="search-wrap">
-              <select className="scope" value={scope} onChange={e => onScope(e.target.value)} aria-label="Search scope">
-                {SCOPES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-              <input
-                ref={searchRef}
-                className="search-input"
-                type="search"
-                value={query}
-                placeholder="search…"
-                onChange={e => onQuery(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Escape') closeSearch() }}
-                autoComplete="off"
-                spellCheck="false"
-                aria-label="Search your list"
-              />
-              <button type="button" className="search-clear" onMouseDown={e => e.preventDefault()} onClick={closeSearch} aria-label="Close search"><CloseIcon /></button>
-            </div>
-          ) : (
-            <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search" title="Search"><SearchIcon /></button>
-          )}
-
-          {/* Filter: the Backlog/Ideas/Attended/All segment (mutually exclusive, picking
-              one closes the popover) plus two independent Going-only/Has-tickets toggles
-              below a divider (ANDed on top of the segment, don't close the popover so both
-              can be flipped before dismissing). The pill shows the segment name, with the
-              active toggles appended so the compound state stays visible at a glance. */}
+        <div className="bar-tools">
           <div className="status-wrap">
-            <button ref={statusPop.triggerRef} className={`pill-btn${activeFlags.length ? ' has-flags' : ''}`} onClick={() => statusPop.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={statusPop.open} aria-label={`Filter — ${filterLabel}`} title="Filter">
+            <button ref={statusPop.triggerRef} className="pill-btn ct-chip" onClick={() => statusPop.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={statusPop.open} aria-label={`Filter — ${filterLabel}`} title="Filter">
               <span>{filterLabel}</span><span className="caret" />
             </button>
             {statusPop.open && (
               <>
                 <div className="more-scrim" onClick={() => statusPop.setOpen(false)} />
-                <div className="more-menu left" role="menu" ref={statusPop.menuRef}>
+                <div className="more-menu" role="menu" ref={statusPop.menuRef}>
                   {STATUSES.map(s => (
                     <button key={s.value} role="menuitemradio" aria-checked={status === s.value} className={status === s.value ? 'active' : ''} onClick={() => statusPop.choose(() => onStatus(s.value))}>
                       {s.label}
@@ -164,7 +177,7 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
           {/* Sort — only in the list view (the calendar places things by date) */}
           {view === 'list' && (
             <div className="sort-wrap">
-              <button ref={sortPop.triggerRef} className="icon-btn" onClick={() => sortPop.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={sortPop.open} aria-label="Sort order" title={`Sort: ${currentSort.label}`}><SortIcon /></button>
+              <button ref={sortPop.triggerRef} className="ct-icon" onClick={() => sortPop.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={sortPop.open} aria-label="Sort order" title={`Sort: ${currentSort.label}`}><SortIcon /></button>
               {sortPop.open && (
                 <>
                   <div className="more-scrim" onClick={() => sortPop.setOpen(false)} />
@@ -179,28 +192,8 @@ export default function MenuBar({ status, onStatus, query, scope, onQuery, onSco
               )}
             </div>
           )}
-
-          <button className="btn-today" onClick={onAdd} title="Add something to your list" aria-label="Add something to your list"><PlusIcon /> <span>Add</span></button>
-
-          {/* ⋯ — theme, guide, settings */}
-          <div className="actions-overflow">
-            <button ref={more.triggerRef} className="icon-btn" onClick={() => more.setOpen(o => !o)} aria-haspopup="menu" aria-expanded={more.open} aria-label="More" title="Map, stats, theme, guide, settings"><MoreIcon /></button>
-            {more.open && (
-              <>
-                <div className="more-scrim" onClick={() => more.setOpen(false)} />
-                <div className="more-menu" role="menu" ref={more.menuRef}>
-                  {appActions.map(a => a.heading
-                    ? <div key={a.key} className="menu-heading" role="presentation">{a.heading}</div>
-                    : a.href
-                    ? <a key={a.key} role="menuitem" href={a.href} target="_blank" rel="noopener" onClick={() => more.setOpen(false)}><a.Icon /> {a.label}</a>
-                    : <button key={a.key} role="menuitem" onClick={() => more.choose(a.onClick)}><a.Icon /> {a.label}</button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
         </div>
       </div>
-    </nav>
+    </header>
   )
 }

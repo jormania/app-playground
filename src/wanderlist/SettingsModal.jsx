@@ -9,7 +9,7 @@ import { loadServerPrefs, saveServerPrefs, getLocalPrefs, sendTestReminder } fro
 import Modal from './Modal.jsx'
 import { CheckIcon } from './icons.jsx'
 
-// The palette picker — the six presets grouped dark / light, each a live swatch (canvas +
+// The palette picker — the eight presets grouped dark / light, each a live swatch (canvas +
 // accent + ink dots). Mirrors Sol Odyssey's Settings → Appearance; the header ◐ button still
 // cycles, this just lets you jump straight to one. The swatch hexes come from PRESETS (a
 // colour preview OF each palette — the one place raw hex is legitimate outside the theme
@@ -19,7 +19,7 @@ function ThemePicker({ preset, onSetPreset }) {
     <div className="theme-picker">
       {['dark', 'light'].map(mode => (
         <div key={mode} className="theme-group">
-          <p className="theme-group-label">{mode}</p>
+          <p className="theme-group-label">{mode === 'dark' ? 'Dark' : 'Light'}</p>
           <div className="theme-grid">
             {PRESETS.filter(p => p.mode === mode).map(p => {
               const selected = p.id === preset
@@ -116,10 +116,8 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
     return { ok: true, message: hasEntries ? 'Connected. Your list is there.' : 'Connected. The database is empty so far.' }
   }
 
-  const labelStyle = { fontFamily: 'var(--mono)', fontSize: 11.5, color: 'var(--muted)', marginBottom: 6, display: 'block' }
-
   const notion = (
-    <div className="field" style={{ marginTop: 22 }}>
+    <div className="field">
       <NotionPanel
         guide="/wanderlist-guide.html"
         without="These are sample things to do, kept on this device."
@@ -138,31 +136,31 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
       {!connectedFirst && notion}
 
       {/* ── Appearance ── */}
-      <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>Appearance</label>
+      <div className="field">
+        <h4 className="ct-section">Appearance</h4>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
-          Pick a palette — three dark, three light. The header <b>◐</b> button cycles through
-          them in order, and the guide follows your choice.
+          Atlas is the app’s own, by day and by night. The other six are here if you prefer them.
+          The guide follows your choice.
         </p>
         <ThemePicker preset={preset} onSetPreset={onSetPreset} />
       </div>
 
       {/* ── List ── applies immediately and stays on this device, like the palette. */}
-      <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>List</label>
+      <div className="field">
+        <h4 className="ct-section">List</h4>
         <label className="check-row">
-          <input type="checkbox" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
+          <input type="checkbox" className="ct-switch" checked={compact} onChange={e => onCompact?.(e.target.checked)} />
           <span>Compact rows — name and dates only, nearly twice as many on screen</span>
         </label>
         <label className="check-row">
-          <input type="checkbox" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
+          <input type="checkbox" className="ct-switch" checked={swipe} onChange={e => onSwipe?.(e.target.checked)} />
           <span>Swipe on list cards — right marks attended, left opens Plan</span>
         </label>
       </div>
 
       {/* ── Email reminder ── */}
-      <div className="field" style={{ marginTop: 22 }}>
-        <label style={labelStyle}>Email reminder</label>
+      <div className="field">
+        <h4 className="ct-section">Email reminder</h4>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
           One email around <b>7pm the evening before</b> — for anything unattended that's
           <b> Expiring</b>, <b>Planned</b>, or <b>Going</b> the next day, each labelled with
@@ -174,16 +172,16 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         {live && (
           <>
             <label className="check-row" style={{ marginBottom: 12 }}>
-              <input type="checkbox" checked={remOn} onChange={e => setRemOn(e.target.checked)} />
+              <input type="checkbox" className="ct-switch" checked={remOn} onChange={e => setRemOn(e.target.checked)} />
               <span>Email me the evening before things are due</span>
             </label>
             <div className="field">
-              <label htmlFor="r-email" style={labelStyle}>Send to</label>
+              <label htmlFor="r-email">Send to</label>
               <input id="r-email" type="email" value={email} placeholder="you@example.com"
                 onChange={e => setEmail(e.target.value)} autoComplete="off" />
             </div>
             <div className="field">
-              <label htmlFor="r-name" style={labelStyle}>Your name <span className="opt">— for the greeting</span></label>
+              <label htmlFor="r-name">Your name <span className="opt">— for the greeting</span></label>
               <input id="r-name" type="text" value={name} placeholder="optional"
                 onChange={e => setName(e.target.value)} autoComplete="off" />
             </div>
@@ -197,16 +195,16 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
               </button>
             </div>
             {testMsg && (
-              <p className="hint" style={{ marginTop: 6, color: testMsg.ok ? 'var(--green)' : 'var(--red)' }}>{testMsg.message}</p>
+              <p className="hint" style={{ marginTop: 6, color: testMsg.ok ? 'var(--color-accent)' : 'var(--color-danger)' }}>{testMsg.message}</p>
             )}
             {remStatus === 'loading' && <p className="hint" style={{ marginTop: 6 }}>Checking reminder setup…</p>}
             {remStatus === 'unconfigured' && (
-              <p className="hint" style={{ marginTop: 6, color: 'var(--gold-soft)' }}>
+              <p className="hint" style={{ marginTop: 6, color: 'var(--color-warning)' }}>
                 {remMsg || 'Reminders need a one-time server setup.'} See the <a className="link" href="/wanderlist-guide.html" target="_blank" rel="noopener">guide</a>.
               </p>
             )}
-            {remStatus === 'saved' && <p className="hint" style={{ marginTop: 6, color: 'var(--green)' }}>{remMsg}</p>}
-            {remStatus === 'error' && <p className="hint" style={{ marginTop: 6, color: 'var(--red)' }}>{remMsg}</p>}
+            {remStatus === 'saved' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-accent)' }}>{remMsg}</p>}
+            {remStatus === 'error' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-danger)' }}>{remMsg}</p>}
           </>
         )}
       </div>

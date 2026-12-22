@@ -25,10 +25,10 @@ export function Changes({ result, now, dismissed = false, onDismiss, onOpen }) {
       <ul className="changesList">
         {result.changes.map((change) => (
           <li key={`${change.kind}:${change.key}`}>
-            <button type="button" className={`change change--${change.kind}`} onClick={() => onOpen?.(change)}>
-              <span className="changeKind">{t(`changes.kind.${change.kind}`)}</span>
-              <span className="changeTitle">{change.name}</span>
-              <span className="changeMeta">
+            <button type="button" className={`change ct-news change--${change.kind}`} onClick={() => onOpen?.(change)}>
+              <span className="ct-news__kind">{t(`changes.kind.${change.kind}`)}</span>
+              <span className="ct-news__title">{change.name}</span>
+              <span className="ct-news__meta">
                 {change.venue}
                 {change.venue ? ' · ' : ''}
                 {formatWhen(change, now, t)}
@@ -48,7 +48,7 @@ export function Changes({ result, now, dismissed = false, onDismiss, onOpen }) {
   return (
     <section className={`changes${!result.hadSnapshot ? ' changesBaseline' : ''}`} aria-label={t('changes.label')}>
       <div className="changesHead">
-        {result.hadSnapshot && result.changes.length > 0 && <h2 className="changesTitle">{t('changes.title')}</h2>}
+        {result.hadSnapshot && result.changes.length > 0 && <h2 className="changesTitle ct-day">{t('changes.title')}</h2>}
         {dismissable && (
           <button type="button" className="changesDismiss" onClick={onDismiss} aria-label={t('changes.dismiss')} title={t('changes.dismiss')}>
             <CloseIcon />

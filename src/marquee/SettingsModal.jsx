@@ -59,7 +59,7 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
     <Modal open={open} title="Settings" onClose={onClose}>
       <div className="settings">
         <section>
-          <h3 className="settings__head">Appearance</h3>
+          <h3 className="ct-section">Appearance</h3>
           <p className="settings__label" id="marquee-theme-label">Theme</p>
           <SegmentedControl options={THEMES} value={prefs.theme} onChange={(theme) => set({ theme })} />
           <p className="settings__hint">
@@ -68,7 +68,7 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
         </section>
 
         <section>
-          <h3 className="settings__head">Programme</h3>
+          <h3 className="ct-section">Programme</h3>
           <SettingsToggle
             label="Hide sold-out productions"
             hint={counts.soldOut ? `${counts.soldOut} currently sold out` : 'Runs with no ticket left anywhere'}
@@ -108,7 +108,7 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
         </section>
 
         <section>
-          <h3 className="settings__head">Reminders</h3>
+          <h3 className="ct-section">Reminders</h3>
           <ReminderPanel
             untitled
             what="Your venues are checked in the background, and you hear when tickets open."
@@ -123,7 +123,7 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
         </section>
 
         <section>
-          <h3 className="settings__head">Notion</h3>
+          <h3 className="ct-section">Notion</h3>
           <NotionPanel
             untitled
             guide="/marquee-guide.html"
