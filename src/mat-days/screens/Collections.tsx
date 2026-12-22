@@ -61,8 +61,7 @@ export function Collections() {
             const items = c.sessionIds.map((id) => byId.get(id)).filter((x) => !!x)
             const minutes = items.reduce((sum, x) => sum + x.durationMinutes, 0)
             return (
-              <a key={c.id} href={hrefOf({ name: 'collection', id: c.id })} className={cx(s.collection, s.mine)}>
-                <span className={cx(s.kicker, s.titleTag)} style={{ margin: 0 }}><YoursTag kind="collection" /></span>
+              <a key={c.id} href={hrefOf({ name: 'collection', id: c.id })} className={s.collection}>
                 <h3>{c.name}</h3>
                 <span className={s.muted}>{items.length} {items.length === 1 ? 'session' : 'sessions'} · {minutes} min</span>
                 <span className={s.stripe} aria-hidden="true">{items.slice(0, 8).map((x) => <i key={x.id} />)}</span>

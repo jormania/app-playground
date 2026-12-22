@@ -1,5 +1,5 @@
 .form { display: grid; gap: var(--space-md); }
-.lede { font-family: var(--font-display); font-size: 1.1rem; }
+.lede { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
 .rating { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
 
@@ -33,19 +33,19 @@
 .group { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
 .group legend { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-xs); padding: 0; }
 .optional { color: var(--color-faint); font-size: var(--text-xs); margin-left: 4px; }
-.feels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.feels { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--color-border-2); border-radius: var(--radius-md); overflow: hidden; }
 .feels button {
-  min-height: 40px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  min-height: 46px;
+  border: 0;
   background: var(--color-surface);
   color: var(--color-ink);
   font: inherit;
-  font-size: var(--text-sm);
   cursor: pointer;
-  transition: background 240ms var(--ease), border-color 240ms var(--ease);
+  transition: background 240ms var(--ease), color 240ms var(--ease);
 }
-.feels button[aria-pressed='true'] { background: var(--sf-sage-soft); border-color: var(--color-accent); }
+.feels button + button { border-left: 1px solid var(--color-border); }
+.feels button:focus-visible { outline-offset: -3px; }
+.feels button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ratingAsk {
   display: grid;
@@ -55,8 +55,6 @@
   background: color-mix(in srgb, var(--sf-lavender) 14%, transparent);
   font-size: var(--text-sm);
 }
-.finish { display: grid; justify-items: center; gap: var(--space-sm); padding: var(--space-md) 0 0; text-align: center; }
-.finish > a, .finish > div:first-child { transform: scale(1.35); margin: var(--space-md) 0 var(--space-lg); }
-.finishLine { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
-.namaste { font-family: var(--font-display); font-style: italic; color: var(--color-accent); margin: 0; }
-.finish .done { width: 100%; }
+.finish { display: grid; gap: var(--space-md); padding: var(--space-sm) 0 0; }
+.finishLine { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.25; margin: 0; font-variant-numeric: lining-nums; }
+.namaste { font-family: var(--font-display); font-style: italic; font-size: 1.15rem; color: var(--color-accent); margin: 0; }

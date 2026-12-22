@@ -10,10 +10,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-xl) var(--space-lg);
-  background:
-    radial-gradient(120% 60% at 50% 110%, var(--sf-sage-soft), transparent 70%),
-    radial-gradient(80% 40% at 90% -10%, var(--sf-lavender-soft), transparent 70%),
-    var(--color-bg);
+  background: var(--color-bg);
 }
 .welcomeInner {
   max-width: 420px;
@@ -30,13 +27,9 @@
   color: var(--color-accent);
 }
 .sub { color: var(--color-muted); }
-.note {
-  font-size: var(--text-sm);
-  color: var(--sf-lavender-ink);
-  background: var(--sf-lavender-soft);
-  border-radius: var(--radius-md);
-  padding: var(--space-sm) var(--space-md);
-}
+.note { font-size: var(--text-sm); color: var(--color-muted); }
+/* Rolled mats, side by side on the floor. */
+.shelf { display: flex; padding: 0 var(--space-lg) var(--space-2xs); border-bottom: 1px solid var(--color-border-2); margin-bottom: var(--space-md); }
 
 @keyframes arrive {
   from { opacity: 0; transform: translateY(12px); }

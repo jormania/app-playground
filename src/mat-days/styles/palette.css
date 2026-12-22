@@ -1,11 +1,10 @@
 /* Mat Days' identity, layered on the design system (src/ds/tokens.css).
  *
  * The look: a wellness journal left open on a linen table. Warm ivory paper,
- * sage for the one accent that means "go", lavender only for discovery
- * (Surprise Me and its traces), sand for quiet fills. Hairlines instead of
- * shadows; a literary serif (Alegreya) for anything you read as a heading,
- * Inter for everything you operate. Deliberately light: almost no elevation,
- * no gradients except the placeholder thumbnails.
+ * sage for the one accent that means "go", lavender for discovery and for the
+ * app's asides, and one woven thing: the mat (components/cloth.module.css).
+ * Hairlines instead of cards; a literary serif (Alegreya) for anything you read,
+ * Inter for everything you operate. One raised panel at most to a screen.
  *
  * Only token VALUES are overridden here, plus a handful of `--sf-*` tokens the
  * DS has no slot for. Components never hard-code a colour.
@@ -21,15 +20,15 @@
 
   --color-ink:    #2e302c;
   --color-muted:  #636458;
-  --color-faint:  #9a9886;
+  --color-faint:  #706e5f;
 
-  --color-accent:       #5e7a5a;
-  --color-accent-hover: #4d6849;
+  --color-accent:       #51704d;
+  --color-accent-hover: #42603f;
   --color-on-accent:    #fbf9f3;
 
-  --color-success: #5e7a5a;
-  --color-warning: #a7743a;
-  --color-danger:  #a14c3f;
+  --color-success: #51704d;
+  --color-warning: #8d5d26;
+  --color-danger:  #9c4437;
 
   --sf-sage-soft:     #e3eadc;
   --sf-sand:          #eadfca;
@@ -39,11 +38,24 @@
   --sf-thumb-a:       #dfe7d6;
   --sf-thumb-b:       #ece2f0;
 
+  /* The dyes: one to a series (lib/weave.ts), and sage for the week, the month and the
+     year. The same in light and dark: cloth keeps its colour when the lamp is low. */
+  --dye-sage:     #55734f;
+  --dye-lavender: #6d629d;
+  --dye-clay:     #9c573c;
+  --dye-indigo:   #48608a;
+  --dye-ochre:    #87641f;
+  --dye-rose:     #97536a;
+  --dye-ink:      #fffaf0;
+  /* The calendar's two deeper steps carry a number, so both hold it at 4.5:1. */
+  --cal-mid:  var(--dye-sage);
+  --cal-deep: #3b5236;
+
   --font-display: 'Alegreya Variable', 'Alegreya', Georgia, serif;
   --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
 
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-md: 9px;
+  --radius-lg: 13px;
 
   --shadow-sm: none;
   --shadow-md: 0 1px 0 rgba(46, 48, 44, 0.04), 0 6px 18px rgba(46, 48, 44, 0.06);
@@ -65,6 +77,9 @@
 }
 
 :root[data-theme='dark'] {
+  --cal-mid:  #455b40;
+  --cal-deep: #5b7a55;
+
   --color-bg:        #1b1d1a;
   --color-bg-sunken: #161815;
   --color-surface:   #222520;
@@ -74,7 +89,7 @@
 
   --color-ink:    #e8e4d8;
   --color-muted:  #b2ae9f;
-  --color-faint:  #7c7a6d;
+  --color-faint:  #97957f;
 
   --color-accent:       #9bb894;
   --color-accent-hover: #b0caa8;

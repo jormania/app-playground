@@ -136,6 +136,33 @@ describe('a session, end to end', () => {
     expect(await screen.findByText('1 session')).toBeTruthy()
   })
 
+  it('the note after a practice can be spoken: what is said is added and saved', async () => {
+    const made: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null; stopped: boolean }[] = []
+    class Heard {
+      onresult = null; onend: (() => void) | null = null; stopped = false
+      constructor() { made.push(this) }
+      start() {}
+      stop() { this.stopped = true; this.onend?.() }
+    }
+    vi.stubGlobal('SpeechRecognition', Heard)
+    try {
+      const { user } = await start()
+      await go('#/session/demo-hips-release')
+      await user.click(await screen.findByRole('button', { name: 'Mark as done' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.type(within(dialog).getByLabelText(/Note/), 'Hips felt open')
+      await user.click(within(dialog).getByRole('button', { name: 'Speak your note' }))
+      act(() => made[0].onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'and the breath was slow' }], { isFinal: true })] }))
+      expect(within(dialog).getByDisplayValue('Hips felt open, and the breath was slow')).toBeTruthy()
+      await user.click(within(dialog).getByRole('button', { name: 'Record practice' }))
+      expect(await screen.findByText('Namaste')).toBeTruthy()
+      expect(made[0].stopped).toBe(true)
+      await waitFor(async () => expect((await new MatDaysRepo(store).load()).history[0]?.note).toBe('Hips felt open, and the breath was slow'))
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('rating a session "A staple" also makes it a favourite, and lowering it later keeps the favourite', async () => {
     const { user } = await start()
     await go('#/session/demo-bedtime')
@@ -223,7 +250,7 @@ describe('Release 7', () => {
   it('after five days away, Today welcomes you back with something gentle', async () => {
     await new MatDaysRepo(store).putHistory({ id: 'h1', sessionId: DEMO_SESSIONS[0].id, date: daysAgo(6), minutes: 20, createdAt: new Date().toISOString() })
     await start()
-    expect(await screen.findByText('Welcome back')).toBeTruthy()
+    expect(await screen.findByText(/^Welcome back/)).toBeTruthy()
     expect(screen.getByText(/6 days away/)).toBeTruthy()
   })
 

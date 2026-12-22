@@ -5,7 +5,7 @@ import { useMatDays } from '../app/state'
 import { SessionCard } from '../components/SessionCard'
 import { Chip, Empty, SectionHead } from '../components/ui'
 import { EMPTY_FILTERS, INTENTIONS, matchesIntention, type Filters } from '../lib/filter'
-import { localDate, summarise, thisWeek } from '../lib/practice'
+import { localDate } from '../lib/practice'
 import { DEFAULT_CONSTRAINTS, buildProfile, surprise } from '../lib/recommend'
 import { seedFromText, seededRandom } from '../lib/seeded'
 import { PHYSICAL_FOCUS } from '../domain/vocabulary'
@@ -16,7 +16,8 @@ import { useSeries } from './Series'
 import { hrefOf } from '../app/router'
 import { backupNudge, daysAway, dueForRepeat, gentleReturn, isUnavailable, momentOf, RETURN_AFTER_DAYS, shortTitle } from '../lib/today'
 import { useSaveBackup } from '../app/backup'
-import { WeekRing } from '../components/WeekRing'
+import { WeekCloth } from '../components/WeekCloth'
+import { Pose, type PoseName } from '../components/Pose'
 import { formatDay } from '../lib/practice'
 import { NextDay, PracticeBlock } from '../components/NextDay'
 import { SeriesBand } from '../components/SeriesBand'
@@ -32,7 +33,7 @@ function ContinueSeries({ def, primary = false, soft = false }: { def: SeriesDef
   if (primary) {
     return (
       <section className={s.journey} aria-label="Your next practice">
-        <SeriesBand def={def} done={done.size} skipped={skipped.size} started={started} pace={pace} name />
+        <SeriesBand def={def} done={done} skipped={skipped} started={started} pace={pace} name />
         <div className={s.upNext}>
           <span className={s.todayKicker}>Your next practice</span>
           <NextDay def={def} day={next} session={day} withSeries={false} secondary={open} actionsBeside />
@@ -189,7 +190,6 @@ export function Discover() {
 
   const areas = useMemo(() => PHYSICAL_FOCUS.filter((f) => sessions.some((x) => matchesIntention(x, `area:${f}`))), [sessions])
 
-  const week = summarise(thisWeek(history, today))
   const backup = backupNudge(history, preferences, today)
   // A series with a day left leads Today; one that's all done waits on the Series tab to be completed.
   const withNext = activeSeries.filter((d) => {
@@ -213,17 +213,16 @@ export function Discover() {
   return (
     <>
       <section className={s.todayHead}>
-        <div>
-          <p className={s.kicker}>{returning ? 'Welcome back' : greeting(new Date().getHours())}</p>
-          <h1 className={s.heroTitle}>{returning ? <>Ease back in, <em>gently</em>.</> : <>What does your body <em>need</em> today?</>}</h1>
-        </div>
-        <WeekRing minutes={week.minutes} sessions={week.sessions} target={preferences.weeklyTargetMinutes} />
+        <p className={s.kicker}>{returning ? 'Welcome back' : greeting(new Date().getHours())} · {new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1 className={s.heroTitle}>{returning ? <>Ease back in, <em>gently</em>.</> : <>What does your body <em>need</em> today?</>}</h1>
       </section>
 
       {leadHasNext
         ? <ContinueSeries def={lead} primary />
         : <TodayPick state={todayPick} kicker={returning ? `${away} days away · something short and soft` : undefined} />}
       {returning && lead && <ContinueSeries def={lead} soft />}
+
+      <WeekCloth history={history} today={today} target={preferences.weeklyTargetMinutes} href="#/practice" />
 
       {backup != null && <BackupNudge count={backup} />}
 
@@ -257,11 +256,13 @@ export function Discover() {
       <div className={s.intentions}>
         {INTENTIONS.map((i) => (
           <button key={i.id} type="button" className={s.intention} onClick={() => explore({ intention: i.id })}>
+            <Pose name={i.id as PoseName} />
             <strong>{i.label}</strong>
             <span>{i.hint}</span>
           </button>
         ))}
         <button type="button" className={s.intention} aria-expanded={showAreas} onClick={() => setShowAreas((v) => !v)}>
+          <Pose name="area" />
           <strong>Focus on a body area</strong>
           <span>{showAreas ? 'Choose one below' : 'Hips, back, shoulders…'}</span>
         </button>

@@ -9,15 +9,10 @@
   border-radius: var(--radius-lg);
 }
 .body { padding: var(--space-sm) var(--space-3xs) 0; display: grid; gap: 6px; }
-.series {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sf-lavender-ink);
-}
+.series { font-size: var(--text-sm); color: var(--sf-lavender-ink); }
 .title {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 500;
   line-height: 1.25;
   display: -webkit-box;
@@ -42,7 +37,7 @@
   margin-right: 10px;
 }
 .minutes { font-variant-numeric: tabular-nums; }
-.note { font-size: var(--text-sm); color: var(--sf-lavender-ink); }
+.note { font-family: var(--font-display); font-style: italic; font-size: 1.02rem; line-height: 1.35; color: var(--sf-lavender-ink); }
 
 .fav {
   position: absolute;
@@ -60,6 +55,13 @@
 .grid .thumb { transition: transform 260ms var(--ease); }
 .grid .link:hover .thumb { transform: translateY(-2px); }
 
+@media (max-width: 599px) {
+  .grid .title { font-size: 1.08rem; line-height: 1.22; -webkit-line-clamp: 3; }
+  /* One fact to a line: a dot between two that wrap is left dangling. */
+  .grid .meta { flex-direction: column; gap: 0; }
+  .grid .meta span + span::before { content: none; }
+}
+
 .rail { width: 220px; flex: 0 0 auto; scroll-snap-align: start; }
 
 .list .link {
@@ -72,7 +74,7 @@
   border-radius: 0;
 }
 .list .body { padding: 0 44px 0 0; gap: 4px; }
-.list .title { font-size: 1.02rem; -webkit-line-clamp: 1; }
+.list .title { font-size: 1.15rem; -webkit-line-clamp: 1; }
 .list .fav { top: 50%; transform: translateY(-50%); right: 0; background: none; }
 
 .again { color: var(--sf-lavender-ink); }

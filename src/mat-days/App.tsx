@@ -4,6 +4,7 @@ import { StateProvider, useMatDays } from './app/state'
 import { Shell } from './components/Shell'
 import { useTheme } from './app/theme'
 import { Wordmark } from './components/ui'
+import { MatRoll } from './components/Cloth'
 import { CollectionDetail, Collections } from './screens/Collections'
 import { Discover } from './screens/Discover'
 import { Explore } from './screens/Explore'
@@ -39,12 +40,18 @@ function screenKey(route: Route): string {
   return 'id' in route && route.id ? `${route.name}:${route.id}` : route.name
 }
 
+/** Five of the mats waiting on the Series page. */
+const WELCOME_MATS = ['flow-2024', 'center-2023', 'move-2022', 'breath-2021', 'home-2020']
+
 function Welcome() {
   const { preferences, savePreferences, sessions } = useMatDays()
   const demos = sessions.filter((x) => x.isDemo).length
   return (
     <div className={styles.welcome}>
       <div className={styles.welcomeInner}>
+        <div className={styles.shelf} aria-hidden="true">
+          {WELCOME_MATS.map((id) => <MatRoll key={id} def={{ id }} />)}
+        </div>
         <Wordmark size="lg" />
         <p className={styles.tagline}>Find your practice.</p>
         <p className={styles.sub}>A personal yoga companion. Choose by time, body and mood, then practise in your YouTube app.</p>

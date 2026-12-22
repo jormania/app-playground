@@ -4,15 +4,17 @@ import { Button, Field, Modal } from '../../ds'
 import { hrefOf } from '../app/router'
 import { useMatDays } from '../app/state'
 import { CompleteSheet } from '../components/Sheets'
-import { WeekRing } from '../components/WeekRing'
+import { YearCloth } from '../components/Cloth'
+import { WeekCloth } from '../components/WeekCloth'
 import { Empty, SectionHead, Thumb } from '../components/ui'
 import type { PracticeEntry, SeriesDef, Session } from '../domain/types'
 import { allSkips, dayTheme, linkedSessions } from '../lib/series'
 import { fold } from '../lib/filter'
 import { FEELS, shortTitle } from '../lib/today'
 import { cx } from '../../ds/lib/cx'
+import { depthOf, minutesByDate } from '../lib/weave'
 import { repeatLabel } from '../domain/vocabulary'
-import { localDate, summarise, thisWeek } from '../lib/practice'
+import { localDate, summarise } from '../lib/practice'
 import s from './screens.module.css'
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -24,11 +26,7 @@ function PracticeCalendar({ history, skips, today, onPick }: { history: Practice
   const [offset, setOffset] = useState(0)
   const first = new Date(`${today.slice(0, 7)}-01T12:00:00`)
   first.setMonth(first.getMonth() + offset)
-  const minutes = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const h of history) m.set(h.date, (m.get(h.date) ?? 0) + h.minutes)
-    return m
-  }, [history])
+  const minutes = useMemo(() => minutesByDate(history), [history])
   const skipDates = useMemo(() => new Set(skips.map((x) => x.date)), [skips])
   const lead = (first.getDay() + 6) % 7
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
@@ -53,7 +51,7 @@ function PracticeCalendar({ history, skips, today, onPick }: { history: Practice
         {cells.map((d, i) => {
           if (!d) return <span key={`x${i}`} />
           const m = minutes.get(d) ?? 0
-          const level = m === 0 ? 0 : m < 20 ? 1 : m < 40 ? 2 : 3
+          const level = depthOf(m)
           const skippedHere = skipDates.has(d)
           const cls = cx(s.calendarDay, s[`lvl${level}`], d === today && s.calendarToday, skippedHere && (m ? s.calendarAlsoSkip : s.calendarSkip))
           // A practice day, or a day you chose to skip a series day, opens what happened; an empty day stays a plain number.
@@ -157,10 +155,14 @@ function LogPractice({ open, onClose, onPick }: { open: boolean; onClose: () => 
   )
 }
 
+/** The history opens with the latest months; the rest is one tap away. */
+const MONTHS_FIRST = 3
+
 export function Practice() {
   const { history, byId, deletePractice, preferences, seriesDefs, seriesProgress } = useMatDays()
   const skips = useMemo(() => allSkips(seriesDefs, seriesProgress), [seriesDefs, seriesProgress])
   const target = preferences.weeklyTargetMinutes
+  const [allMonths, setAllMonths] = useState(false)
   const [logging, setLogging] = useState(false)
   const [completing, setCompleting] = useState<Session | null>(null)
   const [editing, setEditing] = useState<PracticeEntry | null>(null)
@@ -168,7 +170,6 @@ export function Practice() {
   const today = localDate()
 
   const total = summarise(history)
-  const week = summarise(thisWeek(history, today))
 
   const months = useMemo(() => {
     const out: { label: string; entries: PracticeEntry[] }[] = []
@@ -180,11 +181,10 @@ export function Practice() {
     return out
   }, [history])
 
-
+  const earlier = months.slice(MONTHS_FIRST).reduce((n, m) => n + m.entries.length, 0)
   const title = (id: string) => { const x = byId.get(id); return x ? shortTitle(x, seriesDefs).title : 'Removed session' }
   /** Where a session comes from: "MOVE · Day 3", or its programme. */
   const source = (id: string) => { const x = byId.get(id); return x ? shortTitle(x, seriesDefs).label : undefined }
-
 
   return (
     <>
@@ -192,7 +192,7 @@ export function Practice() {
         <div className={s.spread}>
           <div>
             <h1 className={s.pageTitle}>My Practice</h1>
-            <p className={s.lede}>Everything you’ve practised, newest first. Tap a shaded day for what you did then, or Edit to change a date, a note or your rating.</p>
+            <p className={s.lede}>Everything you’ve practised. Tap a dyed day for what you did then.</p>
           </div>
           <Button variant="outline" onClick={() => setLogging(true)}><Plus size={16} /> Log a practice</Button>
         </div>
@@ -204,19 +204,21 @@ export function Practice() {
         </Empty>
       ) : (
         <>
-          <div className={s.stats}>
-            <div className={cx(s.stat, s.statRing)}>
-              <WeekRing minutes={week.minutes} sessions={week.sessions} target={target} link={false} />
-            </div>
-            <div className={s.stat}><strong>{total.sessions}</strong><span>Practices</span></div>
-            <div className={s.stat}><strong>{Math.round(total.minutes / 6) / 10}</strong><span>Hours on the mat</span></div>
-            <div className={s.stat}><strong>{total.days}</strong><span>Practice days</span></div>
-          </div>
+          <WeekCloth history={history} today={today} target={target} />
+
+          <dl className={s.stats}>
+            <div className={s.stat}><dt>{total.sessions === 1 ? 'Practice' : 'Practices'}</dt><dd>{total.sessions}</dd></div>
+            <div className={s.stat}><dt>Hours on the mat</dt><dd>{Math.round(total.minutes / 6) / 10}</dd></div>
+            <div className={s.stat}><dt>{total.days === 1 ? 'Day' : 'Days'} practised</dt><dd>{total.days}</dd></div>
+          </dl>
+
+          <SectionHead title="Your year on the mat" />
+          <YearCloth history={history} today={today} />
 
           <PracticeCalendar history={history} skips={skips} today={today} onPick={setDay} />
 
           <SectionHead title="History" />
-          {months.map((m) => (
+          {months.slice(0, allMonths ? undefined : MONTHS_FIRST).map((m) => (
             <section key={m.label}>
               <h3 className={s.month}>{m.label}</h3>
               {m.entries.map((e) => {
@@ -239,6 +241,9 @@ export function Practice() {
               })}
             </section>
           ))}
+          {!allMonths && earlier > 0 && (
+            <div className={s.more}><Button variant="outline" onClick={() => setAllMonths(true)}>Show {earlier} earlier {earlier === 1 ? 'practice' : 'practices'}</Button></div>
+          )}
         </>
       )}
 

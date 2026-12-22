@@ -66,7 +66,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
 `findings`, `share`, `anthropic`, `models`, `axisLockSlider`, `fullscreen`,
-`haptics`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
+`haptics`, `dictation`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
 keep their own version of one of these, so read

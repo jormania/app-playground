@@ -85,22 +85,6 @@ export function SessionDetail({ id }: { id: string }) {
 
           <div className={s.actions}>
             <StartPractice session={session} />
-            <div className={s.row} style={{ justifyContent: 'space-between' }}>
-              {!session.isDemo && <BrowserLink session={session} />}
-              {canEmbed && (
-                <button type="button" className={s.textLink} onClick={() => setEmbedded((v) => !v)}>
-                  <MonitorPlay size={14} style={{ verticalAlign: '-2px' }} /> {embedded ? 'Hide player' : 'Play here instead'}
-                </button>
-              )}
-            </div>
-            <div className={s.actionRow}>
-              <button type="button" className={s.secondary} aria-pressed={mine.favourite} onClick={() => toggleFavourite(session.id)}>
-                <Heart size={16} fill={mine.favourite ? 'currentColor' : 'none'} /> {mine.favourite ? 'Favourite' : 'Add to favourites'}
-              </button>
-              <button type="button" className={s.secondary} onClick={() => setCollecting(true)}>
-                <FolderPlus size={16} /> Add to collection
-              </button>
-            </div>
             <div className={s.markRow}>
               <button type="button" className={s.secondary} onClick={() => setCompleting(true)}>
                 <CheckCircle2 size={16} /> Mark as done
@@ -109,10 +93,23 @@ export function SessionDetail({ id }: { id: string }) {
               {memberships.map(({ def, day }) => <SkipNextTag key={def.id} def={def} day={day} withSeries={memberships.length > 1} />)}
             </div>
             <div className={s.row} style={{ justifyContent: 'space-between' }}>
-              <button type="button" className={s.textLink} onClick={() => void share()}><Share2 size={14} style={{ verticalAlign: '-2px' }} /> Share</button>
-              <button type="button" className={s.textLink} aria-pressed={!!mine.excluded}
+              {!session.isDemo && <BrowserLink session={session} />}
+              {canEmbed && (
+                <button type="button" className={s.textLink} onClick={() => setEmbedded((v) => !v)}>
+                  <MonitorPlay size={14} style={{ verticalAlign: '-2px' }} /> {embedded ? 'Hide player' : 'Play here instead'}
+                </button>
+              )}
+            </div>
+            {/* Four quiet things to do with it, one row, each named under its icon. */}
+            <div className={s.toolBar}>
+              <button type="button" aria-pressed={mine.favourite} aria-label={mine.favourite ? 'Favourite' : 'Add to favourites'} onClick={() => toggleFavourite(session.id)}>
+                <Heart size={19} strokeWidth={1.7} fill={mine.favourite ? 'currentColor' : 'none'} /> Favourite
+              </button>
+              <button type="button" aria-label="Add to collection" onClick={() => setCollecting(true)}><FolderPlus size={19} strokeWidth={1.7} /> Collect</button>
+              <button type="button" onClick={() => void share()}><Share2 size={19} strokeWidth={1.7} /> Share</button>
+              <button type="button" aria-pressed={!!mine.excluded} aria-label={mine.excluded ? 'Show in suggestions' : 'Hide from suggestions'}
                 onClick={() => { setUserData({ ...mine, excluded: !mine.excluded }); toast(mine.excluded ? 'Back in suggestions' : 'Hidden from suggestions and Surprise Me') }}>
-                {mine.excluded ? <><Eye size={14} style={{ verticalAlign: '-2px' }} /> Show in suggestions</> : <><EyeOff size={14} style={{ verticalAlign: '-2px' }} /> Hide from suggestions</>}
+                {mine.excluded ? <><Eye size={19} strokeWidth={1.7} /> Hidden</> : <><EyeOff size={19} strokeWidth={1.7} /> Hide</>}
               </button>
             </div>
           </div>

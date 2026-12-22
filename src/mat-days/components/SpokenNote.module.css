@@ -1,0 +1,36 @@
+.box { position: relative; }
+.box textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.box textarea::placeholder { color: var(--color-faint); font-style: italic; }
+.box textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box textarea.withMic { padding-right: 54px; }
+.mic {
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.mic:hover { background: var(--sf-sage-soft); }
+.box[data-listening] textarea { border-color: var(--color-accent); }
+.box[data-listening] .mic { background: var(--color-accent); color: var(--color-on-accent); }
+.status { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.status:empty { display: none; }

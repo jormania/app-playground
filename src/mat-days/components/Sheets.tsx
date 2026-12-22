@@ -1,26 +1,36 @@
 import { useEffect, useState } from 'react'
 import { Plus, Check } from 'lucide-react'
-import { Button, Field, Modal, TextAreaField } from '../../ds'
+import { Button, Field, Modal } from '../../ds'
 import { ModalFooter } from '../../ds/components/ModalFooter'
-import type { PracticeEntry, Session } from '../domain/types'
+import type { PracticeEntry, SeriesDef, Session } from '../domain/types'
 import { useMatDays } from '../app/state'
-import { localDate, newEntry, summarise, thisWeek } from '../lib/practice'
+import { localDate, newEntry, thisWeek } from '../lib/practice'
 import { doneDays, skippedDays, linkedSessions, seriesOfSession } from '../lib/series'
 import { FEELS, GOOD_FOR_AREAS, GOOD_FOR_GOALS, learnFromPractice, shortTitle } from '../lib/today'
-import { WeekRing } from './WeekRing'
+import { Mat } from './Cloth'
+import { WeekCloth } from './WeekCloth'
+import { SpokenNote } from './SpokenNote'
 import { Chip, RepeatRating } from './ui'
 import styles from './Sheets.module.css'
 
-/** How a series stands once this practice is in, for the finish moment. */
-function seriesLine(session: Session, entry: PracticeEntry, state: ReturnType<typeof useMatDays>): string | null {
+/** The running series this practice belongs to, before and after it: for the finish moment. */
+interface SeriesStep { def: SeriesDef; before: Map<number, string>; after: Map<number, string>; skipped: Map<number, string>; line: string }
+
+function seriesStep(session: Session, entry: PracticeEntry, state: ReturnType<typeof useMatDays>): SeriesStep | null {
   for (const { def, day } of seriesOfSession(session, state.seriesDefs, state.seriesProgress)) {
     const progress = state.seriesProgress[def.id]
     if (progress?.status !== 'active') continue
     const linked = linkedSessions(def, state.sessions, progress)
-    const done = doneDays(def, progress, linked, [entry, ...state.history.filter((h) => h.id !== entry.id)], state.sessions)
-    if (!done.has(day)) continue
-    const left = def.length - done.size - skippedDays(def, progress, done).size
-    return left > 0 ? `${def.name} · ${def.unit} ${day} done, ${left} to go` : `${def.name} · every ${def.unit.toLowerCase()} done`
+    const others = state.history.filter((h) => h.id !== entry.id)
+    const after = doneDays(def, progress, linked, [entry, ...others], state.sessions)
+    if (!after.has(day)) continue
+    const skipped = skippedDays(def, progress, after)
+    const left = def.length - after.size - skipped.size
+    return {
+      def, after, skipped,
+      before: doneDays(def, progress, linked, others, state.sessions),
+      line: left > 0 ? `${def.name} · ${def.unit} ${day} done, ${left} to go` : `${def.name} · every ${def.unit.toLowerCase()} done`,
+    }
   }
   return null
 }
@@ -31,21 +41,25 @@ function nth(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 }
 
-/** A short pause after recording: the week's ring fills, and one line says where you are. */
-function FinishMoment({ before, after, line, onClose }: { before: number; after: number; line: string; onClose: () => void }) {
+/** A short pause after recording: the mat unrolls one more day, the week takes its colour, one line says where you are. */
+function FinishMoment({ entry, step, line, onClose }: Finished & { onClose: () => void }) {
   const { preferences, history } = useMatDays()
-  const [minutes, setMinutes] = useState(before)
-  useEffect(() => { const t = setTimeout(() => setMinutes(after), 250); return () => clearTimeout(t) }, [after])
-  const week = thisWeek(history, localDate()).length
+  const [unrolled, setUnrolled] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setUnrolled(true), 350); return () => clearTimeout(t) }, [])
+  // The entry just saved may not be in `history` for a moment; the week must show it either way.
+  const all = history.some((h) => h.id === entry.id) ? history : [entry, ...history]
   return (
     <div className={styles.finish} role="status">
-      <WeekRing minutes={minutes} sessions={week} target={preferences.weeklyTargetMinutes} link={false} />
+      {step && <Mat def={step.def} done={unrolled ? step.after : step.before} skipped={step.skipped} />}
       <p className={styles.finishLine}>{line}</p>
+      <WeekCloth history={all} today={localDate()} target={preferences.weeklyTargetMinutes} lit={entry.date} />
       <p className={styles.namaste}>Namaste</p>
       <div className={styles.done}><Button onClick={onClose}>Done</Button></div>
     </div>
   )
 }
+
+interface Finished { entry: PracticeEntry; step: SeriesStep | null; line: string }
 
 /** Mark as done, and editing an existing history entry. */
 export function CompleteSheet({
@@ -61,7 +75,7 @@ export function CompleteSheet({
   const [feel, setFeel] = useState<number | undefined>(entry?.feel)
   const [goals, setGoals] = useState<string[]>(session.objectives.filter((o) => GOOD_FOR_GOALS.some((g) => g.value === o)))
   const [areas, setAreas] = useState<string[]>(session.physicalFocus.filter((a) => GOOD_FOR_AREAS.includes(a)))
-  const [finished, setFinished] = useState<null | { before: number; after: number; line: string }>(null)
+  const [finished, setFinished] = useState<Finished | null>(null)
   // The second time is when you know whether you'd come back to it.
   const timesBefore = history.filter((h) => h.sessionId === session.id && h.id !== entry?.id).length
   const askRating = !entry && !known && timesBefore >= 1
@@ -82,7 +96,6 @@ export function CompleteSheet({
       note: note.trim() || undefined,
       feel,
     }
-    const before = summarise(thisWeek(history.filter((h) => h.id !== saved.id), today)).minutes
     savePractice(saved)
     const learned = learnFromPractice(session, feel, goals, areas)
     if (learned) void upsertSessions([learned])
@@ -91,11 +104,11 @@ export function CompleteSheet({
       onClose()
       return
     }
-    const after = summarise(thisWeek([saved, ...history], today)).minutes
     const count = thisWeek([saved, ...history], today).length
-    const line = seriesLine(session, saved, state)
+    const step = seriesStep(session, saved, state)
+    const line = step?.line
       ?? (history.length === 0 ? 'Your first practice in Mat Days' : `Your ${nth(count)} practice this week`)
-    setFinished({ before, after, line })
+    setFinished({ entry: saved, step, line })
   }
 
   return (
@@ -126,8 +139,7 @@ export function CompleteSheet({
           <span>{askRating ? `Your ${nth(timesBefore + 1)} time with this one. Would you practise it again?` : 'Practise it again?'}</span>
           <RepeatRating value={rating} onChange={setRating} />
         </div>
-        <TextAreaField label="Note (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="What you noticed, what felt good" />
+        <SpokenNote value={note} onChange={setNote} placeholder="What you noticed, what felt good" />
         <ModalFooter onCancel={onClose} saveLabel={entry ? 'Save' : 'Record practice'}
           onDelete={entry ? () => { deletePractice(entry.id); onClose() } : undefined} />
       </form>

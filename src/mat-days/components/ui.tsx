@@ -3,6 +3,7 @@ import type { Session } from '../domain/types'
 import { INTENSITY_LABELS, REPEAT_LABELS, repeatLabel } from '../domain/vocabulary'
 import { ChoiceChips, ChoiceGroup } from '../../ds'
 import { cx } from '../../ds/lib/cx'
+import { Pose } from './Pose'
 import styles from './ui.module.css'
 
 /** The lowercase wordmark with its ripple: two arcs settling on a still line. */
@@ -135,11 +136,7 @@ export function SectionHead({ title, action }: { title: string; action?: ReactNo
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className={styles.empty}>
-      <svg viewBox="0 0 64 40" aria-hidden="true">
-        <path d="M6 30c8-11 16-16 26-16s18 5 26 16" />
-        <path d="M18 30c4-5 8.5-7.5 14-7.5S42 25 46 30" />
-        <path d="M4 35h56" />
-      </svg>
+      <Pose name="short" />
       <h3>{title}</h3>
       {children && <div className={styles.emptyBody}>{children}</div>}
     </div>

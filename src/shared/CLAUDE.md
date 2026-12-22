@@ -30,6 +30,11 @@ first app's tests prove the move was behaviour-preserving.
 - [`Medallion.tsx`](Medallion.tsx) — the lit round ground behind a drawn picture
   (KeyPath's avatars and emblems, WhereItWent's `NoraAvatar`). The art stays with its
   app; only the ground, the light and the inline sizing are shared.
+- [`dictation.ts`](dictation.ts) — a microphone for a text box: `useDictation` (one open at a
+  time, each sentence added as it settles, silent after `stop`) and `addToNote`. Promoted from
+  The Long Listen, whose `components/dictation.ts` re-exports it; each app draws its own
+  button. **Fit Check, Journal and WhereItWent keep their own**: one-shot fields and a
+  Settings-chosen language.
 - [`storage.ts`](storage.ts) — localStorage/sessionStorage helpers that can't throw.
 - [`kvStore.ts`](kvStore.ts) — the `KeyValueStore` seam: `indexedDbStore(dbName)`
   (one IndexedDB database per app, via idb-keyval) and `memoryStore()` for tests.
