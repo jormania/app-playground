@@ -5134,3 +5134,16 @@ Journal of Delights and Radar-B had.
   360px; the demo banner is one sentence.
 - **First visit**: `FirstRunHint.jsx` (key `marquee_hint_seen`).
 - Tests: `feedback.ui.test.jsx`.
+
+## 9.103 A blank programme is not a broken reader (2026-12-22)
+
+Teatrul Metropolis showed as "No events could be read". Its page loads as usual; the
+list on it is blank, the heading "PROGRAM" followed directly by the contact block. Its
+reads had run down 12, 9, 3, 2, 0 through December. A reader may now declare
+`nothingListed(pages)`, true only for its own page's known blank form: the venue is then
+`empty` / `nothing-listed`, with "no shows listed on it at the moment". It counts as
+`partial`, so a list that is blank for an afternoon (it was on 10 December) doesn't
+report known shows as cancelled. Anything else where the shows should be is still
+`parser-broken`, and `scan.js` logs the page's words to the server log for the next time.
+Sala Mare is also let to other producers; those nights are sold elsewhere
+(biletlateatru.ro) and aren't on the theatre's own page.

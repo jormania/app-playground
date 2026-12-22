@@ -6,7 +6,7 @@
 // so every result goes through `assess()` before it is allowed to look like "this
 // venue has nothing on". See MARQUEE.md §6.
 
-import { dedupe } from './shared.js'
+import { dedupe, pageText } from './shared.js'
 import { getAdapter } from './registry.js'
 import { loadDetails, saveDetails, isFresh, kvStore, DEFAULT_TTL_MS } from './detailCache.js'
 import { KIND, kindOfError, kindOfStatus, jsRendered, inspectEvents, validDate } from './health.js'
@@ -120,12 +120,6 @@ export function isWaitingRoomUrl(url) {
   } catch {
     return false
   }
-}
-
-/** A page's visible words, from its main part when it names one. */
-function pageText(html) {
-  const main = /<(main|article)\b[\s\S]*<\/\1>/i.exec(html)?.[0] ?? html
-  return main.replace(/<(script|style|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 /**
@@ -788,6 +782,10 @@ export async function scanVenue(venue, {
     // sentence now points at the cause instead of at our reader (§9.95, §9.98).
     // Only asked once the read is already empty, like the bot check above.
     const rendered = events.length === 0 ? jsRendered(pages) : null
+    // The reader knows this page, and it says there is nothing on. Read, then, and empty.
+    if (events.length === 0 && adapter.nothingListed?.(pages)) {
+      return finish({ ...base, cache, status: STATUS.EMPTY, kind: KIND.NOTHING_LISTED, detail: 'The page loads as usual, with no shows listed on it at the moment.', events: [], quality })
+    }
     // What the page did say, for the server log only: it is what tells a programme with
     // nothing on it from a layout that changed, and a site can't always be opened from here.
     if (events.length === 0 && typeof pages[0]?.body === 'string') console.warn(`[marquee] ${adapter.id}: nothing read. The page says: ${pageText(pages[0].body).slice(0, 1500)}`)

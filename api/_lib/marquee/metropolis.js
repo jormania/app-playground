@@ -38,7 +38,7 @@
 // No price is published anywhere on this page — confirmed by reading the
 // real markup, not assumed; every showing's `price` stays null.
 
-import { TICKET, makeEvent, inferYear, absoluteUrl, textOf, decodeEntities, slug } from './shared.js'
+import { TICKET, makeEvent, inferYear, absoluteUrl, textOf, decodeEntities, slug, pageText } from './shared.js'
 import { mystageEvents, mystageTicketing } from './mystage.js'
 
 const BASE = 'https://teatrulmetropolis.ro/'
@@ -102,6 +102,10 @@ export default {
   rung: 'selector',
   // A live sample carried 18 upcoming showings; set well below that.
   minItems: 4,
+
+  /** Between seasons the page keeps its heading and its footer and nothing in between
+   *  (2026-12-22). Any other words there mean the layout changed, and that stays a failure. */
+  nothingListed: (pages) => /^PROGRAM CONTACT Casa de bilete\b/i.test(pageText(pages[0]?.body ?? '')),
 
   /** The programme, plus the mystage venue page when one is configured.
    *  `optional` because an enrichment source must never be able to take its

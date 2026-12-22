@@ -36,6 +36,7 @@ export const KIND = {
   BELOW_FLOOR: 'below-floor',       // fewer events than the adapter's minItems
   NO_DATES: 'no-dates',
   EMPTY: 'empty',                   // read fine, nothing upcoming
+  NOTHING_LISTED: 'nothing-listed', // the venue's own page, with its list blank
   UNSUPPORTED: 'unsupported',
   SKIPPED: 'skipped',               // the scheduled run chose not to ask (budget or backoff)
 }
@@ -267,6 +268,10 @@ export function judge(result, record) {
   if (kind === KIND.BELOW_FLOOR) {
     return { verdict: VERDICT.PARTIAL, note: result?.detail ?? null, short: 'fewer events than usual — shown anyway', partial: true }
   }
+
+  // The venue's list is blank. Said plainly, and `partial` so that a list blanked for an
+  // afternoon (Metropolis, 2026-12-10) doesn't report every known show as cancelled.
+  if (kind === KIND.NOTHING_LISTED) return { verdict: VERDICT.EMPTY, note: result?.detail ?? null, short: null, partial: true }
 
   const base = baselineOf(record)
   const usual = base.length >= MIN_BASELINE_SAMPLES ? median(base.map((e) => e.events)) : null

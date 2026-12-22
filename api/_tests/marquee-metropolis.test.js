@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+import { scanVenue } from '../_lib/marquee/scan.js'
+import { judge } from '../_lib/marquee/health.js'
 import metropolis, { parseDetailPrice } from '../_lib/marquee/metropolis.js'
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../_lib/marquee/__fixtures__')
@@ -171,5 +173,20 @@ describe('metropolis (the theatre’s own WordPress /program/ page, not its tick
         expect(parseDetailPrice(null)).toBeNull()
       })
     })
+  })
+})
+
+describe('a programme with nothing on it', () => {
+  const scan = (middle) => scanVenue(venue, {
+    now: new Date('2026-12-22T09:00:00Z'),
+    fetchImpl: async () => new Response(`<html><body><header>Meniu</header><h1>PROGRAM</h1>${middle}<div>CONTACT</div><p>Casa de bilete Luni - Vineri</p>${'<!-- x -->'.repeat(80)}</body></html>`, { status: 200, headers: { 'content-type': 'text/html' } }),
+  })
+  it('is read and empty, and cancels nothing', async () => {
+    const result = await scan('')
+    expect(result).toMatchObject({ status: 'empty', kind: 'nothing-listed', events: [] })
+    expect(judge(result, null)).toMatchObject({ verdict: 'healthy-empty', partial: true, note: expect.stringContaining('no shows listed') })
+  })
+  it('but unread words where the shows should be are still a failure', async () => {
+    expect((await scan('<div>8 ianuarie, Club 27</div>')).status).toBe('parser-broken')
   })
 })

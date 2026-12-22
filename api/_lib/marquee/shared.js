@@ -347,3 +347,9 @@ export function dedupe(events) {
   }
   return out
 }
+
+/** A page's visible words, from its main part when it names one. */
+export function pageText(html) {
+  const main = /<(main|article)\b[\s\S]*<\/\1>/i.exec(html)?.[0] ?? html
+  return main.replace(/<(script|style|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
