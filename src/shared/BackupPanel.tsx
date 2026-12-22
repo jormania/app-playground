@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackupNote, type BackupSource, type ReadBackup } from './backup'
-import { KeepData } from './KeepData'
 import { dayName, panelText, type PanelLanguage } from './panelText'
 import styles from './panels.module.css'
 
@@ -115,7 +114,6 @@ export function BackupPanel<T>({ source, what, without, language = 'en', disable
         }}
       />
       <p className={styles.quiet} role="status">{note ?? (last === undefined ? '' : saved ? t.last(saved) : t.never)}</p>
-      <KeepData language={language} />
       {children}
     </section>
   )

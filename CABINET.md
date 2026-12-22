@@ -88,6 +88,9 @@ where you left it.
 
 The sliders in the header open **All my apps** (`#all`), a page like Spending:
 
+- **The Claude key** ([`src/shared/ClaudeKeyForm.tsx`](src/shared/ClaudeKeyForm.tsx)): added, tested,
+  replaced and removed here and nowhere else (the owner's ask, 2026-12-22). Each app's Settings says
+  whether there is one and links here.
 - **Backup** ([`lib/allBackups.js`](src/cabinet/lib/allBackups.js)): one file with each app's own
   backup in it, exactly as that app would save it, so its own rules decide what goes in, what
   counts as readable, and whether a restore replaces or adds. No key or token is ever in it. On a

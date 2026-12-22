@@ -149,11 +149,14 @@
   }
 }
 
-/* Settings, out of the tab row: a small button at the header's end. */
-.hearthButton {
+/* The guide and Settings, out of the tab row: small buttons at the header's end. */
+.tools {
   position: absolute;
   top: calc(var(--space-xs) + env(safe-area-inset-top, 0px));
   right: var(--space-sm);
+  display: flex;
+}
+.hearthButton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -188,7 +191,7 @@
     grid-template-columns: auto 1fr auto;
   }
 
-  .hearthButton {
+  .tools {
     position: static;
   }
 

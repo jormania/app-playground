@@ -1,6 +1,6 @@
 import { resolvePriceUpdate, buildPatchProperties } from './_lib/clickdeckPricing.js'
 import { resolveReleaseFlip, buildWatchlistPatchProperties } from './_lib/clickdeckWatchlist.js'
-import { alreadyHasThemeHighlight, dramatizeRichText } from './_lib/clickdeckDramatize.js'
+import { dramatizeRichText } from './_lib/clickdeckDramatize.js'
 import { fetchReviewSummary, buildReviewPatchProperties, isReviewCheckStale } from './_lib/clickdeckReviews.js'
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { kvGet, kvSet, kvConfigured } from './_lib/kv.js'
@@ -34,6 +34,65 @@ async function kvSetSafe(key, value) {
 export function dbFingerprint(id) {
   const hex = String(id || '').replace(/-/g, '').toLowerCase()
   return /^[0-9a-f]{32}$/.test(hex) ? hex.slice(-4) : null
+}
+
+// Vercel stops the whole job at 300 s. Journals left over are done the next night.
+const JOURNAL_DEADLINE_MS = 270_000
+
+/**
+ * Colours the mood words of every journal entry that is short of its share (see
+ * _lib/clickdeckDramatize.js for what that means). Settled entries cost one read and no write.
+ */
+async function styleJournals({ token, dbId, isTest, deadline }) {
+  const headers = { Authorization: `Bearer ${token}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' }
+  const out = { journalsRead: 0, journalsDramatized: 0, highlightsAdded: 0, journalsFailed: 0, styledGames: [] }
+  try {
+    let rows = []
+    let cursor
+    do {
+      const res = await fetch(`https://api.notion.com/v1/databases/${dbId}/query`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          page_size: 100,
+          filter: { property: 'Journal/Notes', rich_text: { is_not_empty: true } },
+          ...(cursor ? { start_cursor: cursor } : {})
+        })
+      })
+      if (!res.ok) throw new Error(`Journal query failed (${res.status}): ${await res.text()}`)
+      const data = await res.json()
+      rows = rows.concat(data.results || [])
+      cursor = data.has_more ? data.next_cursor : undefined
+    } while (cursor)
+    out.journalsRead = rows.length
+
+    for (const page of rows) {
+      if (Date.now() > deadline) break
+      const { segments, highlighted, changed } = dramatizeRichText(page.properties['Journal/Notes']?.rich_text || [])
+      // Notion takes at most 100 pieces of rich text in one property.
+      if (!changed || segments.length > 100) continue
+      if (!isTest) {
+        const res = await fetch(`https://api.notion.com/v1/pages/${page.id}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ properties: { 'Journal/Notes': { rich_text: segments } } })
+        })
+        await new Promise(r => setTimeout(r, 300))
+        if (!res.ok) {
+          out.journalsFailed++
+          console.error(`Failed to style the journal of page ${page.id}`, await res.text())
+          continue
+        }
+      }
+      out.journalsDramatized++
+      out.highlightsAdded += highlighted
+      if (out.styledGames.length < 20) out.styledGames.push(page.properties['Title']?.title?.[0]?.plain_text || 'Unknown')
+    }
+  } catch (err) {
+    out.journalsFailed = out.journalsFailed || 1
+    console.error('Journal pass failed:', err.message)
+  }
+  return out
 }
 
 export default async function handler(req, res) {
@@ -81,6 +140,19 @@ export default async function handler(req, res) {
   }
 
   const startedAt = new Date().toISOString()
+
+  // ?journals=1: only the journal pass, for styling existing entries without a whole sync.
+  // Same auth and same dry run as above; it touches no price and claims no nightly run.
+  if (req.query?.journals) {
+    const journals = await styleJournals({ token, dbId, isTest, deadline: Date.parse(startedAt) + JOURNAL_DEADLINE_MS })
+    if (!isTest) {
+      const last = await kvGet(LAST_RUN_KEY).catch(() => null)
+      if (last) await kvSetSafe(LAST_RUN_KEY, { ...last, ...journals })
+    }
+    res.status(200).json({ ...journals, ...(isTest ? { dryRun: true } : {}) })
+    return
+  }
+
   if (!isTest) await kvSetSafe(LAST_ATTEMPT_KEY, { status: 'running', startedAt })
 
   try {
@@ -271,67 +343,10 @@ export default async function handler(req, res) {
       await new Promise(r => setTimeout(r, 300))
     }
 
-    // 4. Journal dramatization — a separate pass, decoupled from the Steam
-    // price/release loop above: it needs no external API call, just the raw
-    // Journal/Notes rich_text, and shouldn't be limited to App-ID-having
-    // rows the way pricing is. Mirrors scripts/dramatize-journal.py's logic
-    // exactly (see api/_lib/clickdeckDramatize.js's header comment) — this
-    // used to be a manual-only maintenance script; folding it in here means
-    // a freshly-written or Steam-derived journal entry gets its keyword
-    // highlight automatically on the very next nightly run, no manual step
-    // required. Wrapped in its own try/catch so a failure here (cosmetic)
-    // never discards the pricing/release-flip results already computed above.
-    let journalsDramatized = 0
-    try {
-      let journalRows = []
-      let journalCursor
-      do {
-        const journalRes = await fetch(`https://api.notion.com/v1/databases/${dbId}/query`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Notion-Version': '2022-06-28',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            page_size: 100,
-            filter: { property: 'Journal/Notes', rich_text: { is_not_empty: true } },
-            ...(journalCursor ? { start_cursor: journalCursor } : {})
-          })
-        })
-        if (!journalRes.ok) throw new Error(`Journal query failed (${journalRes.status}): ${await journalRes.text()}`)
-        const journalData = await journalRes.json()
-        journalRows = journalRows.concat(journalData.results || [])
-        journalCursor = journalData.has_more ? journalData.next_cursor : undefined
-      } while (journalCursor)
-
-      for (const page of journalRows) {
-        const richTextArray = page.properties['Journal/Notes']?.rich_text || []
-        if (richTextArray.length === 0 || alreadyHasThemeHighlight(richTextArray)) continue
-
-        const { segments, highlighted } = dramatizeRichText(richTextArray)
-        if (highlighted === 0) continue
-        if (isTest) { journalsDramatized++; continue }
-
-        const patchRes = await fetch(`https://api.notion.com/v1/pages/${page.id}`, {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Notion-Version': '2022-06-28',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ properties: { 'Journal/Notes': { rich_text: segments } } })
-        })
-        if (patchRes.ok) {
-          journalsDramatized++
-        } else {
-          console.error(`Failed to dramatize journal for page ${page.id}`, await patchRes.text())
-        }
-        await new Promise(r => setTimeout(r, 300))
-      }
-    } catch (err) {
-      console.error('Journal dramatization pass failed:', err.message)
-    }
+    // 4. Journals: a separate pass, over every row with a journal, App ID or not. It never
+    // fails the run: what was found out above is already written.
+    const journals = await styleJournals({ token, dbId, isTest, deadline: Date.parse(startedAt) + JOURNAL_DEADLINE_MS })
+    const checkedIds = new Set(results.map(r => r.pageId))
 
     const summary = {
       ranAt: new Date().toISOString(),
@@ -342,7 +357,10 @@ export default async function handler(req, res) {
       flippedGames: flippedThisRun,
       reviewsChecked: results.filter(r => r.reviewSummary).length,
       successfullyPatched: patched,
-      journalsDramatized
+      // By name, so Settings can say which ones and not only how many.
+      uncheckedGames: gamesToUpdate.filter(g => !checkedIds.has(g.pageId)).map(g => g.title).slice(0, 20),
+      priceChangedGames: results.filter(r => r.update?.priceChanged).map(r => r.title).slice(0, 20),
+      ...journals
     }
     if (isTest) {
       // Same shape as a real summary, but the write counts are what WOULD

@@ -48,7 +48,7 @@ describe('Settings — Full', () => {
     renderSettings();
 
     expect(screen.getByText('The Socratic Mentor')).toBeTruthy();
-    expect(screen.getByLabelText('Anthropic API key')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add it in the Cabinet' })).toBeTruthy();
     expect(screen.getByText('Morning Prep Time')).toBeTruthy();
     expect(screen.getByText('Evening Review Time')).toBeTruthy();
     expect(screen.getByText('Morning & Evening Nudges')).toBeTruthy();
@@ -62,7 +62,7 @@ describe('Settings — Lite', () => {
     renderSettings();
 
     expect(screen.queryByText('The Socratic Mentor')).toBeNull();
-    expect(screen.queryByLabelText('Anthropic API key')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Add it in the Cabinet' })).toBeNull();
     expect(screen.queryByText('Enable the mentor')).toBeNull();
   });
 

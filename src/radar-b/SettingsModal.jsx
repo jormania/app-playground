@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { Modal } from '../ds'
 import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
@@ -177,7 +176,6 @@ export function SettingsModal({ onClose, onSaved, theme, onTheme, lang, onLang, 
         onDisconnect={() => { clearToken(); onSaved() }}
       />
 
-      <AppLinks guide="/radar-b-guide.html" language={lang} />
     </Modal>
   )
 }

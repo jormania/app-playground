@@ -2,7 +2,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UpdateNotice } from './UpdateNotice'
-import { AppLinks } from './AppLinks'
 import { useBusy } from './busy'
 
 function Busy({ on }: { on: boolean }) { useBusy(on); return null }
@@ -51,20 +50,5 @@ describe('UpdateNotice', () => {
     vi.stubGlobal('fetch', vi.fn(async () => page('/assets/app-new.js')))
     await show(<UpdateNotice enabled />)
     expect(screen.getByRole('status').textContent).toContain('versiune mai nouă')
-  })
-})
-
-describe('AppLinks', () => {
-  it('leads to the guide and back to the Cabinet, in the app’s language', () => {
-    render(<AppLinks guide="/x-guide.html" language="ro" />)
-    expect(screen.getByRole('link', { name: 'Ghid' }).getAttribute('target')).toBe('_blank')
-    expect(screen.getByRole('link', { name: 'Toate aplicațiile' }).getAttribute('href')).toBe('/cabinet.html')
-  })
-  it('stays in the app for a guide inside it, and leaves out one that isn’t there', () => {
-    render(<AppLinks guide="#/manual" />)
-    expect(screen.getByRole('link', { name: 'Guide' }).getAttribute('target')).toBeNull()
-    cleanup()
-    render(<AppLinks />)
-    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 })

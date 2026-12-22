@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { createNightSoundscape } from '../lib/soundscape'
@@ -6,6 +5,7 @@ import { BackupPanel } from '../../shared/BackupPanel'
 import { yoruBackup } from '../lib/backup'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
 import { useBackToClose } from '../../shared/useBackToClose'
+import { GuideLink } from '../../shared/GuideLink'
 import Mixer from './Mixer'
 import BreathLine from './BreathLine'
 import styles from './Settings.module.css'
@@ -181,6 +181,8 @@ export default function Settings({ settings, onChange, onClose }) {
       <button type="button" className={styles.close} lang="ja" aria-label="Close settings" onClick={onClose}>
         夜
       </button>
+
+      <GuideLink href="/yoru-guide.html" className={styles.guide} />
 
       <div className={styles.list}>
         <label className={styles.row}>
@@ -394,7 +396,6 @@ export default function Settings({ settings, onChange, onClose }) {
 
         <div className={styles.backup}>
           <BackupPanel source={backupSource} what="your blends and settings" />
-          <AppLinks guide="/yoru-guide.html" />
         </div>
       </div>
 

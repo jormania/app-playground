@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { holdsJourney } from '../app/portable'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
@@ -171,7 +170,6 @@ export function SettingsScreen() {
         </Card>
       </Part>
 
-      <AppLinks guide={GUIDE_URL} />
 
       {import.meta.env.DEV && (
         <Part title="Development">

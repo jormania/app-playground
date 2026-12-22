@@ -1182,3 +1182,14 @@ select option {
 @keyframes wiwTurn {
   from { transform: perspective(160px) rotateX(-100deg); }
 }
+
+/* The guide, beside the light and dark key and the same size. */
+.wiw-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}

@@ -176,6 +176,9 @@ button { color: inherit; font: inherit; }
    change use) — deliberately distinct from Check venues' accent fill and
    Settings' plain ink, so three icons in a row read as three different
    things at a glance rather than one undifferentiated cluster. */
+/* A link, so it can't be an IconButton; it takes the same room as the ones beside it. */
+.topbar__guide { display: grid; place-items: center; width: 34px; height: 34px; color: var(--color-muted); }
+.topbar__guide:hover { color: var(--color-ink); }
 .topbar__view-icon { color: var(--color-success); }
 
 /* ── Page furniture ────────────────────────────────────────────────────── */

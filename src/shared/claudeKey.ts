@@ -4,8 +4,8 @@ import type { UsageLedger } from './apiUsage'
 import { readJson, removeJson, writeJson } from './storage'
 
 /**
- * One Anthropic key for every app here (the owner's choice, 2026-12-22): entered in any of
- * them, used by all, replaced or removed for all. It lives in localStorage, which the apps
+ * One Anthropic key for every app here (the owner's choice, 2026-12-22): kept in the
+ * Cabinet, used by all, replaced or removed for all. It lives in localStorage, which the apps
  * already share, so this widens nothing: any page on this site could always read it. Never
  * in a backup, a URL or a log, and sent only to Anthropic.
  *
@@ -16,6 +16,8 @@ import { readJson, removeJson, writeJson } from './storage'
  * The static Touch Grass pages read the same place by hand.
  */
 export const CLAUDE_KEY = 'claude:key'
+/** Where it is added, tested, replaced and removed, and nowhere else. */
+export const CLAUDE_KEY_PAGE = '/cabinet.html#all'
 const CHANGED = 'claude-key-changed'
 
 export type ClaudeApp =

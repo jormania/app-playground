@@ -13,7 +13,7 @@
 .horizon[data-ready] {
   opacity: 0.42;
 }
-.home > :not(.horizon) {
+.home > :not(.horizon, [role='dialog']) { /* Settings is laid over the page, not after it */
   position: relative;
 }
 

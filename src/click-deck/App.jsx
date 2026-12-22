@@ -21,6 +21,7 @@ import {
   isReleaseBannerSnoozed, snoozeReleaseBanner, isReleaseBannerPersistent,
   getRecentlyReleasedGames, takeUnnudgedRecentlyReleased
 } from './lib/releaseTracking'
+import { GuideLink } from '../shared/GuideLink'
 
 const SORT_OPTIONS = [
   { value: 'timeline', label: 'Timeline', group: 'TIME' },
@@ -645,6 +646,7 @@ export function App() {
                 {isLiveNotion ? '[NOTION]' : '[DEMO · LOCAL]'}
               </span>
             )}
+            <GuideLink href="/click-deck-guide.html" size={22} className="cd-guide" />
           </div>
           <nav className="cd-nav">
             <button aria-label="Timeline view" className={view === 'timeline' ? 'primary' : ''} onClick={() => setView('timeline')}>[T]</button>

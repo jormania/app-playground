@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { useState, useEffect } from 'react'
 import {
@@ -214,7 +213,6 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
 
       {connectedFirst && notion}
 
-      <AppLinks guide="/wanderlist-guide.html" />
     </Modal>
   )
 }

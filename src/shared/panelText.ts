@@ -9,7 +9,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 const en = {
   locale: 'en-GB',
-  spendTitle: 'What it has cost',
+  spendTitle: 'Spending',
   nothing: 'Nothing spent this month.',
   thisMonth: 'this month',
   earlier: 'Earlier months',
@@ -21,10 +21,14 @@ const en = {
   about: (d: number) => `about $${d.toFixed(2)}`,
   requests: (n: number) => plural(n, 'request', 'requests'),
   and: 'and',
-  counted: (since: string, models: string) =>
-    `Counted on this device from ${since}${models && `, ${models}`}, at list prices. It is an estimate: the Anthropic Console has the bill, and anything earlier.`,
+  counted: 'An estimate, counted on this device.',
+  allSpending: 'All apps',
 
   keyTitle: 'Claude key',
+  keyHere: 'Uses the one Claude key you keep for all the apps.',
+  keyManage: 'Manage it in the Cabinet',
+  keyMissing: 'Claude needs an Anthropic API key. You add it once, for all the apps.',
+  keyAdd: 'Add it in the Cabinet',
   keySaved: 'One key, used by every app here:',
   keyLabel: 'Anthropic API key',
   keyNew: 'New Anthropic API key',
@@ -52,9 +56,6 @@ const en = {
   newer: 'A newer version is ready.',
   reload: 'Reload',
   reloading: 'Loading…',
-  linksTitle: 'More',
-  guide: 'Guide',
-  cabinet: 'All my apps',
 
   optional: '(optional)',
   notionTitle: 'Notion',
@@ -132,7 +133,7 @@ const en = {
 
 const ro: typeof en = {
   locale: 'ro-RO',
-  spendTitle: 'Cât a costat',
+  spendTitle: 'Cheltuieli',
   nothing: 'Nimic cheltuit luna aceasta.',
   thisMonth: 'luna aceasta',
   earlier: 'Lunile trecute',
@@ -144,10 +145,14 @@ const ro: typeof en = {
   about: (d) => `cam ${d.toFixed(2).replace('.', ',')} $`,
   requests: (n) => (n === 1 ? '1 cerere' : `${n} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? '' : 'de '}cereri`),
   and: 'și',
-  counted: (since, models) =>
-    `Numărat pe acest dispozitiv din ${since}${models && `, ${models}`}, la prețurile de listă. E o estimare: factura, și tot ce a fost înainte, e în Anthropic Console.`,
+  counted: 'O estimare, numărată pe acest dispozitiv.',
+  allSpending: 'Toate aplicațiile',
 
   keyTitle: 'Cheia Claude',
+  keyHere: 'Folosește cheia Claude comună tuturor aplicațiilor.',
+  keyManage: 'O schimbi în Cabinet',
+  keyMissing: 'Claude are nevoie de o cheie API Anthropic. O adaugi o singură dată, pentru toate aplicațiile.',
+  keyAdd: 'Adaug-o în Cabinet',
   keySaved: 'O singură cheie, folosită de toate aplicațiile de aici:',
   keyLabel: 'Cheie API Anthropic',
   keyNew: 'Cheie API Anthropic nouă',
@@ -175,9 +180,6 @@ const ro: typeof en = {
   newer: 'E gata o versiune mai nouă.',
   reload: 'Reîncarcă',
   reloading: 'Se încarcă…',
-  linksTitle: 'Mai multe',
-  guide: 'Ghid',
-  cabinet: 'Toate aplicațiile',
 
   optional: '(opțional)',
   notionTitle: 'Notion',

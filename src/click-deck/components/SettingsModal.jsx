@@ -1,26 +1,11 @@
-import { AppLinks } from '../../shared/AppLinks'
 import React, { useState, useEffect, useRef } from 'react'
 import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountBannerSnooze } from '../lib/priceTracking'
 import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
 import { StudiosConnector, tierAccentColor } from '../lib/studios-connector'
 import { parseNotionId } from '../../shared/notionId'
 import { notionProxy } from '../../shared/notionClient'
+import { LastSync } from './LastSync'
 import { NotionPanel } from '../../shared/NotionPanel'
-
-// The cron runs nightly; anything older than this means at least one run
-// didn't record a summary. A failed run (an error before the end) writes
-// nothing, so the panel would otherwise keep showing the last good night.
-const LAST_RUN_STALE_HOURS = 30
-// Vercel stops the job at 300 s; an attempt still `running` well after that
-// was killed before it could record its own outcome.
-const ATTEMPT_HUNG_MINUTES = 10
-
-// Last 4 hex digits of a Notion database id, the same fingerprint the
-// cron's ?status=1 returns for its own database.
-function dbIdFingerprint(id) {
-  const hex = String(id || '').replace(/-/g, '').toLowerCase()
-  return /^[0-9a-f]{32}$/.test(hex) ? hex.slice(-4) : null
-}
 
 // Accept what people actually paste: Notion's "Copy link" URL. A value that
 // already looks like an id is kept exactly as typed, so an existing stored
@@ -30,53 +15,6 @@ function normaliseDbIdInput(raw) {
   if (!trimmed) return ''
   if (/^[0-9a-f]{32}$/i.test(trimmed) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) return trimmed
   return parseNotionId(trimmed) || trimmed
-}
-
-const noteStyle = { fontSize: '0.85rem', margin: '0 0 0.6rem', lineHeight: '1.4' }
-
-// Whether the nightly job's database is the one this browser is connected to.
-function CronScope({ serverFp, browserDbId, hasToken }) {
-  if (!hasToken || !browserDbId) {
-    return <p style={{ ...noteStyle, color: 'var(--cd-text-muted)' }}>This browser is in demo mode: the nightly job never touches demo data.</p>
-  }
-  const mine = dbIdFingerprint(browserDbId)
-  if (!serverFp || !mine) return null
-  if (serverFp === mine) {
-    return <p style={{ ...noteStyle, color: 'var(--cd-accent-cyan)' }}>✓ Same database as this browser (…{mine}).</p>
-  }
-  return (
-    <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
-      ⚠ The nightly job updates a different database (…{serverFp}) from the one connected here (…{mine}). Nothing below describes your collection.
-    </p>
-  )
-}
-
-// A failed or unfinished attempt newer than the last good summary. The
-// summary itself is only written by runs that finish.
-function AttemptNotice({ attempt, lastRun }) {
-  if (!attempt || !attempt.startedAt) return null
-  const started = new Date(attempt.startedAt).getTime()
-  if (lastRun?.ranAt && started <= new Date(lastRun.ranAt).getTime()) return null
-  const when = new Date(attempt.startedAt).toLocaleString()
-  const fallback = lastRun ? ' The summary below is from the last run that finished.' : ''
-  if (attempt.status === 'failed') {
-    return (
-      <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
-        ⚠ The run started {when} FAILED{attempt.error ? `: ${attempt.error}` : ''}.{fallback}
-      </p>
-    )
-  }
-  if (attempt.status === 'running') {
-    if ((Date.now() - started) / 60000 > ATTEMPT_HUNG_MINUTES) {
-      return (
-        <p style={{ ...noteStyle, color: 'var(--cd-accent-amber)' }}>
-          ⚠ The run started {when} never finished, most likely stopped at its time limit, so some games were probably not checked.{fallback}
-        </p>
-      )
-    }
-    return <p style={{ ...noteStyle, color: 'var(--cd-text-muted)' }}>&gt; A run is in progress (started {when}).</p>
-  }
-  return null
 }
 
 export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNow, onShowReleaseBannerNow }) {
@@ -109,34 +47,6 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
   const [bannerStatus, setBannerStatus] = useState('')
   const [releaseBannerPersistentState, setReleaseBannerPersistentState] = useState(() => isReleaseBannerPersistent())
   const [releaseBannerStatus, setReleaseBannerStatus] = useState('')
-
-  const [lastRun, setLastRun] = useState(null)
-  const [lastRunLoading, setLastRunLoading] = useState(false)
-  const [lastRunError, setLastRunError] = useState('')
-  const [lastAttempt, setLastAttempt] = useState(null)
-  const [cronDbFingerprint, setCronDbFingerprint] = useState(null)
-
-  // The nightly pricing cron's own last-run summary (price/release/review/
-  // journal-dramatization counts) — persisted server-side in KV by
-  // api/clickdeck-pricing.js so this can be checked without triggering a
-  // fresh run just to see it. Loaded on open; a REFRESH button re-checks
-  // without closing/reopening Settings.
-  const loadLastRun = async () => {
-    setLastRunLoading(true)
-    setLastRunError('')
-    try {
-      const res = await fetch('/api/clickdeck-pricing?status=1')
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.message || 'Could not check sync status.')
-      setLastRun(data.lastRun)
-      setLastAttempt(data.lastAttempt || null)
-      setCronDbFingerprint(data.dbFingerprint || null)
-    } catch (err) {
-      setLastRunError(err.message)
-    }
-    setLastRunLoading(false)
-  }
-  useEffect(() => { loadLastRun() }, [])
 
   const [studiosDbId, setStudiosDbId] = useState(() => StudiosConnector.getDbId() || '')
   const [studios, setStudios] = useState([])
@@ -421,52 +331,7 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
 
         {connectedFirst && notion}
 
-        <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
-            <label style={{ margin: 0 }}>LAST SYNC (NIGHTLY CRON)</label>
-            <button type="button" onClick={loadLastRun} disabled={lastRunLoading} style={{ whiteSpace: 'nowrap', fontSize: '0.85rem', padding: '0.2rem 0.6rem' }}>
-              {lastRunLoading ? 'CHECKING...' : 'REFRESH'}
-            </button>
-          </div>
-          <p style={{ fontSize: '0.9rem', color: 'var(--cd-text-muted)', marginBottom: '0.8rem', lineHeight: '1.4' }}>
-            What the nightly pricing cron actually did last time it ran — prices, Coming Soon → Released flips, Steam review checks, and journal auto-dramatization all in one run.
-            {' '}It runs against the one database configured on the server, not necessarily the one connected above — your own database is only updated by it if they are the same.
-          </p>
-          <CronScope serverFp={cronDbFingerprint} browserDbId={localStorage.getItem('cd_notion_db')} hasToken={Boolean(localStorage.getItem('cd_notion_token'))} />
-          <AttemptNotice attempt={lastAttempt} lastRun={lastRun} />
-          {lastRunError ? (
-            <p style={{ color: 'var(--cd-accent-amber)', fontSize: '0.9rem' }}>⚠ {lastRunError}</p>
-          ) : !lastRun ? (
-            <p className="cd-text-muted">{lastRunLoading ? 'Checking...' : 'No sync recorded yet.'}</p>
-          ) : (
-            <>
-              <p style={{ fontSize: '0.85rem', color: 'var(--cd-accent-cyan)', margin: '0 0 0.6rem' }}>
-                Ran {new Date(lastRun.ranAt).toLocaleString()}
-              </p>
-              {(Date.now() - new Date(lastRun.ranAt).getTime()) / 3600000 > LAST_RUN_STALE_HOURS && (
-                <p style={{ fontSize: '0.85rem', color: 'var(--cd-accent-amber)', margin: '0 0 0.6rem' }}>
-                  ⚠ Older than expected for a nightly job — at least one run since then failed or never started. Prices and release dates may be stale.
-                </p>
-              )}
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.9rem' }}>
-                <li>Games checked on Steam: <b>{lastRun.checked}</b> of {lastRun.processed} with a Steam App ID
-                  {lastRun.processed > lastRun.checked && (
-                    <span style={{ color: 'var(--cd-accent-amber)' }}> — {lastRun.processed - lastRun.checked} not checked (Steam lookup failed or returned nothing usable)</span>
-                  )}
-                </li>
-                <li>Price changes: <b>{lastRun.priceChanges}</b></li>
-                <li>Release flips (Coming Soon → Released): <b>{lastRun.releaseFlips}</b>{lastRun.flippedGames?.length > 0 ? ` — ${lastRun.flippedGames.map(g => g.releaseDate ? `${g.title} (${g.releaseDate})` : g.title).join(', ')}` : ''}</li>
-                <li>Steam ratings checked: <b>{lastRun.reviewsChecked}</b></li>
-                <li>Journal entries auto-dramatized: <b>{lastRun.journalsDramatized}</b></li>
-                <li>Written to Notion: <b>{lastRun.successfullyPatched}</b> of {lastRun.checked}
-                  {lastRun.checked > lastRun.successfullyPatched && (
-                    <span style={{ color: 'var(--cd-accent-amber)' }}> — {lastRun.checked - lastRun.successfullyPatched} write{lastRun.checked - lastRun.successfullyPatched === 1 ? '' : 's'} failed; those games keep their old data until a later run succeeds</span>
-                  )}
-                </li>
-              </ul>
-            </>
-          )}
-        </div>
+        <LastSync />
 
         <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
           <label style={{ marginBottom: '0.5rem', display: 'block' }}>FOLLOWED STUDIOS</label>
@@ -596,7 +461,6 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           {studiosStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.6rem' }}>{studiosStatus}</div>}
         </div>
 
-        <div style={{ '--panel-accent': 'var(--cd-accent-cyan)' }}><AppLinks guide="/click-deck-guide.html" rule={false} /></div>
 
         <div className="cd-modal-actions">
           <button onClick={onClose}>CANCEL</button>

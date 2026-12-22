@@ -22,13 +22,13 @@ describe('ApiSpend', () => {
     ledger.recordUsage(MODEL_HAIKU, million, new Date())
     ledger.recordUsage(MODEL_HAIKU, million, new Date(2025, 4, 10), 'find')
     render(<ApiSpend ledger={ledger} hasKey={false} />)
-    const text = screen.getByRole('region', { name: 'What it has cost' }).textContent!
+    const text = screen.getByRole('region', { name: 'Spending' }).textContent!
     expect(text).toContain('About $2.10 this month')
     expect(text).toContain('Finds 1 requestabout $2.00')
     expect(text).toContain('Not sorted 1 request')
     expect(text).toContain('Sonnet 5.5')
     expect(text).toContain('May 2025')
-    expect(text).toContain('Counted on this device from 22 December 2026')
+    expect(text).toContain('An estimate, counted on this device.')
   })
 
   it('counts a key test from its reply, and survives one with no body', async () => {

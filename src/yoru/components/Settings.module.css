@@ -28,6 +28,17 @@
   flex: none;
 }
 
+.guide {
+  position: absolute;
+  top: max(var(--space-md), env(safe-area-inset-top));
+  right: var(--space-md);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-muted);
+}
+
 .list {
   width: 100%;
   max-width: 22rem; /* a phone column, even on desktop */

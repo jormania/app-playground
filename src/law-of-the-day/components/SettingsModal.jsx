@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { Modal, SegmentedControl } from '../../ds'
 import { DIFFICULTIES, DIFFICULTY_LABELS } from '../lib/difficulty'
 import { useTheme } from '../lib/themeContext'
@@ -49,7 +48,6 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty }) {
       <section className={styles.section}>
         <BackupPanel source={backupSource} what="your season, record and streak" without="your API key" />
       </section>
-      <AppLinks guide="/law-of-the-day-guide.html" />
     </Modal>
   )
 }

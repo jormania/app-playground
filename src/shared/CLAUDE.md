@@ -90,8 +90,9 @@ first app's tests prove the move was behaviour-preserving.
   `ApiSpend.test.tsx` fails on an app that calls Claude without it. The three static Touch Grass pages carry a copy.
 - [`claudeKey.ts`](claudeKey.ts) and [`ClaudePanel.tsx`](ClaudePanel.tsx) — **one Anthropic key for every app**
   (`claude:key`; the owner's choice, 2026-12-22). `claudeKey(app)` is the key, or '' when Claude is off in that app;
-  `useClaudeKey` follows it. The first read adopts whatever key an app had kept for itself (`OLD`). The panel holds
-  the key, what the app does with it, and the cost. `switchable` adds "Use Claude in this app", for an app that asks
+  `useClaudeKey` follows it. The first read adopts whatever key an app had kept for itself (`OLD`). The panel says
+  whether there is a key, and holds what the app does with it and the cost. The key is added, tested, replaced and
+  removed only in the Cabinet ([`ClaudeKeyForm.tsx`](ClaudeKeyForm.tsx), `#all`). `switchable` adds "Use Claude in this app", for an app that asks
   by itself and has no switch of its own. An app never stores, tests or masks a key itself.
 - [`NotionPanel.tsx`](NotionPanel.tsx) — the Notion connection: token, links, one button that tests and then saves,
   and Test / Change / Disconnect once it works. What is tested and where it is kept are the app's; each app keeps its
@@ -113,12 +114,13 @@ first app's tests prove the move was behaviour-preserving.
   is an allowlist that keeps keys and tokens out of the file and safe on a restore. Touch Grass, Mat Days, InFlow,
   KeyPath and The Long Listen build their own source: theirs merge, or live in IndexedDB.
   `choose` and `canRestore` let the Cabinet's backup of every app pick what to put back; no other app needs them.
-- [`AppLinks.tsx`](AppLinks.tsx) — the last row of every Settings: Guide · All my apps. `rule={false}` where the part
-  above already ends in a line.
+- [`GuideLink.tsx`](GuideLink.tsx) — an open-book icon to the app's guide, in the class of the buttons beside it.
+  Apps that drew their own keep it. (A "Guide · All my apps" row at the end of every Settings came and went on
+  2026-12-22: the owner found it awkward.)
 - [`BackupReminder.tsx`](BackupReminder.tsx) — one line on an app's front screen after a month without a backup, saved
   from there or put off a fortnight. KeyPath (a week), Mat Days (practices) and The Long Listen (four weeks) pass
-  their own `due`. Yoru has none: nobody wants it at bedtime. [`KeepData.tsx`](KeepData.tsx), inside the backup
-  panel, says whether the browser has promised to keep this site's data and asks it to.
+  their own `due`. Yoru has none: nobody wants it at bedtime. [`KeepData.tsx`](KeepData.tsx), once, on
+  the Cabinet's All my apps, says whether the browser has promised to keep this site's data and asks it to.
 - [`panelText.ts`](panelText.ts) — the words of every panel, in English and (for KeyPath and Radar-B) Romanian. Change a word
   here, not in an app. `panels.module.css` takes the app's ink, font and `--color-accent`, or `--panel-accent`.
 - [`axisLockSlider.js`](axisLockSlider.js) — a touch-safe drag handler for range

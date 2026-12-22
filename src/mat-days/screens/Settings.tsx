@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { useMemo, useState } from 'react'
 import { Download, Plus, Trash2, FileSpreadsheet, Eye } from 'lucide-react'
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../../ds'
@@ -275,7 +274,6 @@ export function Settings() {
         <Button variant="danger" onClick={() => setConfirm('reset')}>Erase all data on this device</Button>
       </section>
 
-      <AppLinks />
 
       <footer className={s.stack} style={{ textAlign: 'center', padding: 'var(--space-lg) 0' }}>
         <Wordmark size="sm" />

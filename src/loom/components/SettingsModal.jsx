@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { ConfirmModal } from '../../ds/components/Dialogs'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
@@ -188,7 +187,6 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
           {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
         </div>
 
-        <AppLinks guide="/loom-guide.html" />
         <p className={styles.tribute}>For Bobbin, and for the Guild of Weavers. ✧</p>
       </div>
       <ConfirmModal

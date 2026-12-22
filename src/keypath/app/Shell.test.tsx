@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { saveClaudeKey } from '../../shared/claudeKey'
 import { Shell } from './Shell'
 import { GUIDE_URL } from './screens/Home'
 import { EngagementLog } from './log'
@@ -259,32 +260,16 @@ describe('KeyPath shell, after the audit', () => {
     }
   })
 
-  it('saves the phone’s Anthropic key, tests it, and removes it; the key never goes into a backup', async () => {
+  it('uses the key kept in the Cabinet, and never puts it into a backup', async () => {
     localStorage.clear()
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'invalid x-api-key' } }), { status: 401 }))
-    vi.stubGlobal('fetch', fetchMock)
-    try {
-      const store = await start()
-      await createPlayer('Nora')
-      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-      fireEvent.change(await screen.findByLabelText('Anthropic API key'), { target: { value: 'sk-ant-api03-abcdefWXYZ' } })
-      // Saved and tested in one tap.
-      fireEvent.click(screen.getByRole('button', { name: 'Save and test' }))
-      expect(await screen.findByText(/WXYZ/)).toBeTruthy()
-      expect(await screen.findByText(/doesn’t accept this key/)).toBeTruthy()
-      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ content: [] }), { status: 200 }))
-      fireEvent.click(screen.getByRole('button', { name: 'Test the key' }))
-      expect(await screen.findByText(/The key works/)).toBeTruthy()
-      expect(JSON.stringify(await exportBackup(store))).not.toContain('sk-ant-api03')
-      // One tap only asks: a key taken off is a trip to the Anthropic console to put back.
-      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
-      expect(screen.getByText(/WXYZ/)).toBeTruthy()
-      fireEvent.click(screen.getByRole('alertdialog').querySelector('button')!)
-      expect(await screen.findByLabelText('Anthropic API key')).toBeTruthy()
-      expect(localStorage.getItem('claude:key')).toBeNull()
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    const store = await start()
+    await createPlayer('Nora')
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect((await screen.findByRole('link', { name: 'Add it in the Cabinet' })).getAttribute('href')).toBe('/cabinet.html#all')
+    act(() => { saveClaudeKey('sk-ant-api03-abcdefWXYZ') })
+    expect(await screen.findByRole('link', { name: 'Manage it in the Cabinet' })).toBeTruthy()
+    expect(JSON.stringify(await exportBackup(store))).not.toContain('sk-ant-api03')
+    localStorage.clear()
   })
 
   it('asks before a restore on the page itself, not in a browser dialog', async () => {

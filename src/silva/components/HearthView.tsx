@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useState } from 'react'
 import { ClaudePanel } from '../../shared/ClaudePanel'
@@ -160,7 +159,6 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
         </section>
       )}
 
-      <AppLinks guide="/silva-guide.html" rule={false} />
 
       <ConfirmModal
         isOpen={confirmingReset}

@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { useState } from 'react'
 import {
@@ -163,7 +162,6 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged 
 
         {connectedFirst && notion}
 
-        <AppLinks guide="/journal-of-delights-guide.html" />
     </Modal>
   )
 }

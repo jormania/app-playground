@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks'
 import { NotionPanel } from '../shared/NotionPanel'
 import { Modal, SegmentedControl, SettingsToggle } from '../ds'
 import { getToken, setToken, clearToken, venuesDb, findingsDb, isLive, clientFor } from './store.js'
@@ -141,7 +140,6 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
           />
         </section>
 
-        <AppLinks guide="/marquee-guide.html" />
       </div>
     </Modal>
   )

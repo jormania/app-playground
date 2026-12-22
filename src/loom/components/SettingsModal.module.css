@@ -108,6 +108,7 @@
 .err { color: var(--color-danger); }
 
 .actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.actions + .sectionHint { margin: var(--space-md) 0 0; }
 
 .disconnect {
   align-self: flex-start;
@@ -148,8 +149,10 @@
 .inlineBtn {
   background: none;
   border: none;
-  padding: 0;
-  min-height: 44px;
+  /* Inside a sentence: a finger's height from padding that takes no room, so the line keeps
+     its own spacing. */
+  padding: 12px 0;
+  margin: -12px 0;
   color: var(--color-accent);
   text-decoration: underline;
   font: inherit;

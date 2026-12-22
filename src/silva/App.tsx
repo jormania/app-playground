@@ -28,6 +28,7 @@ import { PathsView } from './components/PathsView'
 import { RootsView } from './components/RootsView'
 import { ForageView } from './components/ForageView'
 import { ProvocationBanner } from './components/ProvocationBanner'
+import { GuideLink } from '../shared/GuideLink'
 import { HearthView } from './components/HearthView'
 import { Toasts, useToasts } from './components/Toasts'
 import { TabBar } from './components/TabBar'
@@ -2038,19 +2039,22 @@ export default function App() {
             size="sm"
           />
         </div>
-        <button
-          type="button"
-          className={styles.hearthButton}
-          aria-label="Settings (Hearth)"
-          title="Settings (Hearth)"
-          aria-current={view === 'hearth' ? 'page' : undefined}
-          onClick={() => setView(view === 'hearth' ? 'home' : 'hearth')}
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <path d="M4 9h16" /><circle cx="9" cy="9" r="2.2" /><path d="M4 15h16" /><circle cx="15" cy="15" r="2.2" />
-          </svg>
-          <span className={styles.hearthLabel}>Settings</span>
-        </button>
+        <div className={styles.tools}>
+          <GuideLink href="/silva-guide.html" className={styles.hearthButton} />
+          <button
+            type="button"
+            className={styles.hearthButton}
+            aria-label="Settings (Hearth)"
+            title="Settings (Hearth)"
+            aria-current={view === 'hearth' ? 'page' : undefined}
+            onClick={() => setView(view === 'hearth' ? 'home' : 'hearth')}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 9h16" /><circle cx="9" cy="9" r="2.2" /><path d="M4 15h16" /><circle cx="15" cy="15" r="2.2" />
+            </svg>
+            <span className={styles.hearthLabel}>Settings</span>
+          </button>
+        </div>
       </header>
 
       {error && <p className={styles.error}>{error}</p>}

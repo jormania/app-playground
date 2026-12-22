@@ -37,7 +37,7 @@ describe('what the scenarios have cost', () => {
 
 })
 
-describe('Settings → What it has cost', () => {
+describe('Settings → Spending', () => {
   it('says when there is nothing yet', () => {
     render(<ApiSpend ledger={ledger} hasKey />)
     expect(screen.getByText('Nothing spent this month.')).toBeTruthy()

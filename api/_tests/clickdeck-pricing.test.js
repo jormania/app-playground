@@ -181,6 +181,21 @@ describe('config and auth gates', () => {
     expect(patches).toHaveLength(0)
   })
 
+  it('?journals=1 styles the journals alone, behind the same secret', async () => {
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/query')) return Response.json({ results: [{ id: 'j1', properties: { Title: { title: [{ plain_text: 'Loom' }] }, 'Journal/Notes': { rich_text: [{ text: { content: 'A story of murder and mystery.' }, annotations: {} }] } } }], has_more: false })
+      return route(url, init)
+    })
+    kv.get.mockResolvedValue({ checked: 5, journalsDramatized: 0 })
+    expect((await call({ query: { journals: '1' } })).statusCode).toBe(401)
+    expect(patches).toHaveLength(0)
+    const res = await call({ query: { journals: '1' }, headers: { authorization: 'Bearer shh' } })
+    expect(res.body).toMatchObject({ journalsRead: 1, journalsDramatized: 1, highlightsAdded: 1, styledGames: ['Loom'] })
+    expect(patches).toHaveLength(1)
+    expect(kv.set).toHaveBeenCalledTimes(1)
+    expect(kv.set).toHaveBeenCalledWith('clickdeck:pricing:last-run', expect.objectContaining({ checked: 5, journalsDramatized: 1 }))
+  })
+
   it('runs unauthenticated when no CRON_SECRET is configured', async () => {
     vi.stubEnv('CRON_SECRET', '')
     expect((await call()).statusCode).toBe(200)

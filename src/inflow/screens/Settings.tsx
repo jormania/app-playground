@@ -3,7 +3,6 @@
  * Notion), the demo, the tax profile, targets, the clients/sources/venues
  * lists, backup, appearance. Every section folds away behind a twisty.
  */
-import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel, type NotionCheck, type NotionValues } from '../../shared/NotionPanel'
 import { useMemo, useState } from 'react'
 import { Check, Lock, Minus } from 'lucide-react'
@@ -414,7 +413,6 @@ export function Settings() {
         </Section>
       )}
 
-      <AppLinks guide="#/manual" />
 
       {on('tax') && (
         <p className={styles.hint} style={{ textAlign: 'center' }}>

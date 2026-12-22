@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
+import { ClaudeKeyForm } from './ClaudeKeyForm'
 import { ClaudePanel } from './ClaudePanel'
 import { createUsageLedger } from './apiUsage'
 import { claudeKey, saveClaudeKey, savedClaudeKey, setClaudeOn, testClaudeKey, useClaudeKey } from './claudeKey'
@@ -77,11 +78,11 @@ describe('one key for every app', () => {
     expect(screen.getByText('sk-ant-new')).toBeTruthy()
   })
 
-  it('is what the static Touch Grass pages read and save too', () => {
+  it('is what the static Touch Grass pages read too, and never write', () => {
     for (const page of ['touch-grass', 'touch-grass-vio', 'touch-grass-nora']) {
       const html = readFileSync(`public/${page}.html`, 'utf8')
       expect(html).toContain("lsGet('claude:key')")
-      expect(html).toContain("lsSet('claude:key',JSON.stringify(v))")
+      expect(html).not.toContain("lsSet('claude:key'")
     }
   })
 })
@@ -99,21 +100,35 @@ describe('testClaudeKey', () => {
   })
 })
 
-describe('ClaudePanel', () => {
-  it('saves and tests in one go, then offers to remove it from every app, asking first', async () => {
+describe('where the key is kept', () => {
+  it('the Cabinet saves and tests in one go, then offers to remove it from every app, asking first', async () => {
     vi.stubGlobal('fetch', answer(200))
-    render(<ClaudePanel app="silva" ledger={ledger} switchable />)
+    render(<ClaudeKeyForm />)
     fireEvent.change(screen.getByLabelText('Anthropic API key'), { target: { value: ' sk-ant-api03-abcdefgh1234 ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save and test' }))
     await screen.findByText('The key works.')
     expect(claudeKey('lexi5')).toBe('sk-ant-api03-abcdefgh1234')
     expect(screen.getByText('sk-ant-…1234')).toBeTruthy()
-    fireEvent.click(screen.getByRole('switch', { name: /Use Claude in this app/ }))
-    expect(claudeKey('silva')).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(savedClaudeKey()).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(savedClaudeKey()).toBe('')
     expect(screen.getByLabelText('Anthropic API key')).toBeTruthy()
+  })
+
+  it('an app only leads there, notices a key added meanwhile, and can leave Claude off', () => {
+    render(<ClaudePanel app="silva" ledger={ledger} switchable />)
+    expect(screen.getByRole('link', { name: 'Add it in the Cabinet' }).getAttribute('href')).toBe('/cabinet.html#all')
+    expect(document.querySelector('input')).toBeNull()
+    act(() => { saveClaudeKey('sk-ant-api03-abcdefgh1234') })
+    expect(screen.getByRole('link', { name: 'Manage it in the Cabinet' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: /Use Claude in this app/ }))
+    expect(claudeKey('silva')).toBe('')
+  })
+
+  it('has no second form anywhere', () => {
+    const files = globSync('src/**/*.{jsx,tsx}').filter((f) => !f.includes('.test.') && readFileSync(f, 'utf8').includes('<ClaudeKeyForm'))
+    expect(files).toEqual(['src/cabinet/components/AllApps.jsx'])
+    for (const f of globSync('public/touch-grass*.html')) expect(readFileSync(f, 'utf8')).not.toContain('sk-ant')
   })
 })

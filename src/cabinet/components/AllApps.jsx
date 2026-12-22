@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SegmentedControl } from '../../ds'
+import { ClaudeKeyForm } from '../../shared/ClaudeKeyForm'
+import { KeepData } from '../../shared/KeepData'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { BackupNote } from '../../shared/backup'
 import { PARTS, lastAll, readAll, restoreAll, saveAll } from '../lib/allBackups'
@@ -94,6 +96,7 @@ export default function AllApps({ onClose }) {
         <h2 className={styles.title}>All my apps</h2>
         <p className={styles.dek}>once, for all of them</p>
       </header>
+      <section className={styles.part}><ClaudeKeyForm /></section>
       <section className={styles.part}>
         <BackupPanel
           source={source}
@@ -107,6 +110,7 @@ export default function AllApps({ onClose }) {
             <dl>{PARTS.map((p) => <div key={p.id}><dt>{p.title}</dt><dd>{p.what}</dd></div>)}</dl>
             <p className={styles.note}>Each app keeps its own Backup too. Before a restore, a copy of what it replaces goes to your downloads.</p>
           </details>
+          <KeepData />
         </BackupPanel>
       </section>
       <Look />

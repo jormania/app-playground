@@ -1,4 +1,4 @@
-import { AppLinks } from '../../shared/AppLinks';
+import { GuideLink } from '../../shared/GuideLink';
 import { NotionPanel } from '../../shared/NotionPanel';
 import { useState, lazy, Suspense } from 'react';
 import { ClaudePanel } from '../../shared/ClaudePanel';
@@ -356,18 +356,21 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
         <div>
           <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', color: 'var(--color-ink)', }}>Settings</h2>
         </div>
-        <button
-          className="wiw-key"
-          onClick={() => handleThemeToggle(theme === 'dark' ? 'light' : 'dark')}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
-            color: 'var(--color-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            borderRadius: '50%', backgroundColor: 'var(--color-surface)'
-          }}
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-        >
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+        <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+          <GuideLink href="/where-it-went-guide.html" className="wiw-key wiw-guide" />
+          <button
+            className="wiw-key"
+            onClick={() => handleThemeToggle(theme === 'dark' ? 'light' : 'dark')}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
+              color: 'var(--color-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              borderRadius: '50%', backgroundColor: 'var(--color-surface)'
+            }}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+        </div>
       </div>
 
       {failedJobs.length > 0 && (
@@ -966,7 +969,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
         </div>
       </div>
 
-      <AppLinks guide="/where-it-went-guide.html" />
 
       <Suspense fallback={null}>
         {(isAddingTrip || editingTrip) && (

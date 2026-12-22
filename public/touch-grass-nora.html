@@ -183,10 +183,10 @@ input:focus { border-color:rgba(200,40,120,0.5); }
 <!-- API KEY MODAL -->
 <div class="modal-bg hidden" id="key-modal">
   <div class="modal-box">
-    <h3>Anthropic API Key</h3>
-    <p>Touch Grass uses Claude to generate surreal discoveries. One key serves every app here. It is stored only in this browser.<br><a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com →</a></p>
-    <div class="input-wrap"><input type="password" id="key-input" placeholder="sk-ant-api03-…"></div>
-    <button class="btn" id="key-save">Save &amp; continue</button>
+    <h3>Claude</h3>
+    <p id="key-says"></p>
+    <p><a href="/cabinet.html#all" target="_blank" rel="noopener" id="key-link"></a></p>
+    <button class="btn" id="key-save">Continue</button>
     <div class="pnl hidden" id="spend"></div>
   </div>
 </div>
@@ -204,7 +204,7 @@ input:focus { border-color:rgba(200,40,120,0.5); }
             <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
           </svg>
         </button>
-        <button class="btn-icon" id="settings-btn" title="API key">
+        <button class="btn-icon" id="settings-btn" title="Claude">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         </button>
       </div>
@@ -823,10 +823,10 @@ function showSpend(){
   el.classList.toggle('hidden',!getKey()&&!months.length);
   var before=months.filter(function(k){return k!==now;}), sum={requests:0,dollars:months.reduce(function(n,k){return n+Number(all[k].dollars);},0)};
   var big=m?money(m.dollars):'';
-  el.innerHTML='<h3>What it has cost</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
+  el.innerHTML='<h3>Spending</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
     +(m?spendRow('Finds',{requests:Number(m.requests),dollars:Number(m.dollars)}):'')
     +(before.length?'<details><summary>Earlier months</summary>'+before.map(function(k){return spendRow(new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),{requests:Number(all[k].requests),dollars:Number(all[k].dollars)});}).join('')+spendRow('All of it',sum)+'</details>':'')
-    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Sonnet 5.5, at list prices. It is an estimate: the Anthropic Console has the bill, and anything earlier.</p>';
+    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Sonnet 5.5, at list prices. This is an estimate; the actual bill is in the Anthropic Console.</p>';
 }
 
 /* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */
@@ -878,9 +878,10 @@ function addBackup(){
 /* ── key modal ── */
 function showKeyModal(then){
   $('key-modal').classList.remove('hidden');
-  $('key-input').value=getKey();
+  var say=function(){var k=!!getKey();$('key-says').textContent=k?'Touch Grass writes its finds with the one Claude key you keep for all the apps.':'Touch Grass uses Claude to write its finds. That needs an Anthropic API key, which you add once, for all the apps.';$('key-link').textContent=k?'Manage it in the Cabinet':'Add it in the Cabinet';$('key-save').textContent=k?'Continue':'Close';};
+  say(); window.addEventListener('storage',say);
   showSpend();
-  $('key-save').onclick=function(){var v=$('key-input').value.trim();if(v){lsSet('claude:key',JSON.stringify(v));$('key-modal').classList.add('hidden');if(then)then();}};
+  $('key-save').onclick=function(){window.removeEventListener('storage',say);$('key-modal').classList.add('hidden');if(then&&getKey())then();};
 }
 
 /* ── events ── */

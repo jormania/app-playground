@@ -91,7 +91,7 @@ describe('The Long Listen', () => {
     localStorage.setItem('long-listen:settings', JSON.stringify({ anthropicKey: 'sk-ant-api03-test' }))
     render(<App repo={new Repo(memoryStore())} curator={curator()} />)
     // The key it used to keep for itself is found, and there is nothing to type.
-    expect(await screen.findByText(/sk-ant-.*test/)).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Manage it in the Cabinet' })).toBeTruthy()
     expect(screen.getByLabelText('Spotify Client ID')).toBeTruthy()
     expect(screen.getByLabelText('Notion token')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Test and connect' })).toBeTruthy()

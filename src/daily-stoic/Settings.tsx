@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks';
 import { NotionPanel, type NotionCheck, type NotionValues } from '../shared/NotionPanel';
 import { useState, useReducer } from 'react';
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../ds';
@@ -324,7 +323,6 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
           </div>
         </section>
 
-        <AppLinks guide="/daily-stoic-guide.html" />
 
         {isDiagnosticsVisible && (
           <div className="hb-part text-xs font-mono text-text-secondary overflow-auto" role="dialog">

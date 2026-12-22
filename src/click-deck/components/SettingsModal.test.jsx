@@ -133,7 +133,7 @@ describe('SettingsModal', () => {
       }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
 
-      await waitFor(() => expect(screen.getByText(/Games checked on Steam:/)).toBeTruthy())
+      await waitFor(() => expect(screen.getByText('Games checked')).toBeTruthy())
       expect(screen.getByText(/Signet City \(15 Jul, 2026\)/)).toBeTruthy()
     })
 
@@ -149,10 +149,10 @@ describe('SettingsModal', () => {
         })
       }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-      await waitFor(() => expect(screen.getByText(/Older than expected/)).toBeTruthy())
-      expect(screen.getByText(/5 not checked/)).toBeTruthy()
-      expect(screen.getByText(/5 writes failed/)).toBeTruthy()
-      expect(screen.getByText(/configured on the server, not necessarily the one connected above/)).toBeTruthy()
+      await waitFor(() => expect(screen.getByText(/No run since then/)).toBeTruthy())
+      expect(screen.getByText(/Steam gave nothing for 5/)).toBeTruthy()
+      expect(screen.getByText('Not saved').parentElement.textContent).toContain('5')
+      expect(screen.getByText(/set on the server/)).toBeTruthy()
     })
 
     it('shows "No sync recorded yet" when nothing has run before', async () => {
@@ -183,7 +183,7 @@ describe('SettingsModal', () => {
       connectTo('0123456789abcdef0123456789abbeef')
       vi.stubGlobal('fetch', statusWith({ dbFingerprint: 'beef' }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-      await waitFor(() => expect(screen.getByText(/Same database as this browser \(…beef\)/)).toBeTruthy())
+      await waitFor(() => expect(screen.getByText(/the one connected here \(…beef\)/)).toBeTruthy())
     })
 
     it('warns when the nightly job runs on a different database', async () => {
@@ -199,7 +199,7 @@ describe('SettingsModal', () => {
         lastAttempt: { status: 'failed', startedAt: '2026-12-02T02:00:00.000Z', error: 'Notion query failed (401)' }
       }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-      await waitFor(() => expect(screen.getByText(/FAILED: Notion query failed \(401\)\. The summary below is from the last run that finished/)).toBeTruthy())
+      await waitFor(() => expect(screen.getByText(/failed: Notion query failed \(401\)\. The figures below are from the last run that finished/)).toBeTruthy())
     })
 
     it('flags an attempt that never finished, but not one still in progress', async () => {
@@ -209,7 +209,7 @@ describe('SettingsModal', () => {
       cleanup()
       vi.stubGlobal('fetch', statusWith({ lastAttempt: { status: 'running', startedAt: new Date(Date.now() - 60000).toISOString() } }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-      await waitFor(() => expect(screen.getByText(/A run is in progress/)).toBeTruthy())
+      await waitFor(() => expect(screen.getByText(/Running now/)).toBeTruthy())
     })
 
     it('says nothing about an attempt older than the last good run', async () => {
@@ -218,8 +218,8 @@ describe('SettingsModal', () => {
         lastAttempt: { status: 'failed', startedAt: '2026-12-01T02:00:00.000Z', error: 'old' }
       }))
       render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-      await waitFor(() => expect(screen.getByText(/Games checked on Steam:/)).toBeTruthy())
-      expect(screen.queryByText(/FAILED/)).toBeNull()
+      await waitFor(() => expect(screen.getByText('Games checked')).toBeTruthy())
+      expect(screen.queryByText(/failed/)).toBeNull()
     })
 
     it('REFRESH re-checks on demand', async () => {

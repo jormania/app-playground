@@ -4,8 +4,8 @@ import styles from './panels.module.css'
 
 /**
  * Whether the browser has promised to keep this site's data when space runs short, and
- * the way to ask. One answer covers every app, since they share one site. Shown in the
- * backup panel; nothing where the browser can't say.
+ * the way to ask. One answer covers every app, since they share one site, so
+ * it is shown once, in the Cabinet's "All my apps"; nothing where the browser can't say.
  */
 export function KeepData({ language = 'en' }: { language?: PanelLanguage }) {
   const t = panelText(language)

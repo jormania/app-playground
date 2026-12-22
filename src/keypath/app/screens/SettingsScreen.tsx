@@ -1,5 +1,3 @@
-import { AppLinks } from '../../../shared/AppLinks'
-import { GUIDE_URL } from './Home'
 import { ReminderPanel } from '../../../shared/ReminderPanel'
 import { useEffect, useState } from 'react'
 import { Bell, ChevronDown, HardDrive, Languages, Music, Piano, Sparkles, UserRound, type LucideIcon } from 'lucide-react'
@@ -421,7 +419,6 @@ export function SettingsScreen({ at }: { at?: 'backup' } = {}) {
         </div>
       </Section>
 
-      <AppLinks guide={GUIDE_URL} language={settings.language} />
       <p className={styles.hint}>{t('release', { n: RELEASE })}</p>
     </main>
   )

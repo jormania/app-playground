@@ -29,6 +29,7 @@ import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedC
 import { FACET, FACETS, applyFacet, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
 import { writeNotifyPrefs, writeNotifyVenues, registerPeriodicSync, previewFromQuery } from './notify.js'
+import { GuideLink } from '../shared/GuideLink'
 
 /** One icon per real category (venues.js's CATEGORIES, not a hardcoded set —
  *  a category with no icon here still renders, just without one). */
@@ -855,6 +856,7 @@ export default function App() {
                 : <PostersIcon size={18} className="topbar__view-icon" />}
             </IconButton>
           )}
+          <GuideLink href="/marquee-guide.html" size={18} className="topbar__guide" />
           <IconButton size="sm" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
             <SettingsIcon size={18} />
           </IconButton>

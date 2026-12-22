@@ -66,10 +66,7 @@ export function ApiSpend({ ledger, hasKey, language = 'en', labelOf = (l) => l }
         </details>
       )}
       <p className={styles.quiet}>
-        {t.counted(
-          new Date(`${ledger.since}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
-          month.byModel.map((m) => modelLabel(m.model)).join(` ${t.and} `),
-        )}
+        {t.counted} <a href="/cabinet.html#spending" target="_blank" rel="noopener">{t.allSpending}</a>
       </p>
     </section>
   )

@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useState } from 'react'
 import { Save, Trash2, X } from 'lucide-react'
@@ -378,9 +377,6 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
           </Button>
         </div>
       </div></Part>
-
-
-      <AppLinks guide="/sol-odyssey-guide.html" />
 
       <Modal open={clearing} onClose={() => setClearing(false)} title="Clear data on this device?">
         <p className="so-note">

@@ -1,0 +1,22 @@
+.cd-sync { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--cd-border-color); background: rgba(0, 0, 0, 0.2); }
+.cd-sync header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.cd-sync h3 { margin: 0; font-size: 1.05rem; font-weight: 500; letter-spacing: 0.08em; color: var(--cd-accent-cyan); }
+.cd-sync header button { flex: none; min-height: 40px; padding: 0 0.7rem; font-size: 0.85rem; white-space: nowrap; }
+.cd-sync p { margin: 0.5rem 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--cd-text-muted); }
+.cd-sync p.cd-sync-when { color: var(--cd-text-primary); }
+.cd-sync .is-warn, .cd-sync p.is-warn { color: var(--cd-accent-amber); }
+
+.cd-sync dl { margin: 0.9rem 0 0; }
+/* The label and its figure on one line, which games underneath. */
+.cd-sync-row { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--cd-border-color); font-size: 0.92rem; line-height: 1.45; }
+.cd-sync-row dt { color: var(--cd-text-primary); }
+.cd-sync-row dd { margin: 0; text-align: right; white-space: nowrap; font-weight: 700; color: var(--cd-text-primary); }
+.cd-sync-row dd.is-quiet { font-weight: 400; color: var(--cd-text-muted); }
+.cd-sync-row dd.cd-sync-note { grid-column: 1 / -1; text-align: left; white-space: normal; font-weight: 400; font-size: 0.85rem; color: var(--cd-text-muted); }
+.cd-sync-row dd.cd-sync-note.is-warn { color: var(--cd-accent-amber); }
+
+.cd-sync details { border-top: 1px solid var(--cd-border-color); }
+.cd-sync summary { min-height: 44px; display: flex; align-items: center; font-size: 0.85rem; color: var(--cd-text-muted); cursor: pointer; }
+.cd-sync summary::before { content: '+'; width: 1.2em; }
+.cd-sync details[open] summary::before { content: '-'; }
+.cd-sync details p { margin-top: 0; }

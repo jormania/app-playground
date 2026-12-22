@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { useEffect, useRef, useState } from 'react'
 import { ClaudePanel } from '../../shared/ClaudePanel'
@@ -193,7 +192,6 @@ export default function Settings({
         <ClaudePanel app="fit-check" ledger={usage} switchable />
       </section>
 
-      <AppLinks guide="/fit-check-guide.html" />
     </>
   )
 }

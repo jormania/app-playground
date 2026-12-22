@@ -1,4 +1,3 @@
-import { AppLinks } from '../../shared/AppLinks'
 import { useState } from 'react'
 import { Modal, SegmentedControl, SettingsToggle, Button } from '../../ds'
 import { BackupPanel } from '../../shared/BackupPanel'
@@ -191,7 +190,6 @@ export function SettingsModal({ open, onClose, preferences, onChange, cueKind = 
             </div>
           </BackupPanel>
         </section>
-        <AppLinks guide="/tempo-guide.html" />
       </div>
     </Modal>
   )

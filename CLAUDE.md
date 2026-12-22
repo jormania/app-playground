@@ -65,7 +65,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `AppLinks`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -78,12 +78,13 @@ reconciling anything. Rules that apply from any app:
 - **The Findings/Wanderlist Notion schema** lives in `src/shared/findings.js`. Change
   it there, in WANDERLIST.md and in the `wanderlist` skill, or in none of them.
 - **Settings that every app has are shared panels, never a version of its own**: `<ClaudePanel>`
-  (one Anthropic key for all apps, and what it has cost), `<NotionPanel>`, `<ReminderPanel>`,
+  (what the app does with Claude and has spent; the one key is managed only in the Cabinet, `ClaudeKeyForm`), `<NotionPanel>`, `<ReminderPanel>`,
   `<BackupPanel>` (data only on the device; `<BackupReminder>` on the front screen), and
   `<SyncBanner>` for offline and unsynced changes. `Dictated` is the one microphone.
 - **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
-  anything that erases → `<AppLinks>` (guide, and the way back to the Cabinet), last and once per
-  app; `settingsLinks.test.js` checks it. Notion may lead until it is connected.
+  anything that erases. Notion may lead until it is connected.
+- **An app with a guide opens it from its own screen**: an open-book icon (`<GuideLink>`) or a menu
+  line, never a row at the end of Settings. `guideAccess.test.js` lists where each one is.
 - **Restyling an app?** Read "What the redesigns taught" in [`src/ds/README.md`](src/ds/README.md) first: reading and
   touch rules every app follows, whatever its style.
 - **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that

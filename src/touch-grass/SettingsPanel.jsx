@@ -1,4 +1,3 @@
-import { AppLinks } from '../shared/AppLinks'
 import { ClaudePanel } from '../shared/ClaudePanel'
 import { BackupPanel } from '../shared/BackupPanel'
 import { usage } from './usage.js'
@@ -127,7 +126,6 @@ export default function SettingsPanel({
           <Collection backup={backup} />
         </Section>
 
-        <div className="tg-panel"><AppLinks guide="/touch-grass-react-guide.html" /></div>
       </div>
       <div className="tg-back-foot">
         <button type="button" className="tg-btn tg-btn-primary" onClick={onClose}>Done</button>
