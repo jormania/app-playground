@@ -10,6 +10,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   a phone and above the masthead on a wide screen. The same control is at the same place in all three.
 - The bar and the week are glass while the list scrolls under them (`.ct-stick::before`, Mat Days' values).
   Keep the blur on that layer: on the bar itself it would trap the menu's fixed scrim.
+  The three names at the foot of a phone have the fainter one.
 - `Card` is every event, in both sizes. Each kind of information has its own line and colour: when and
   price, name, about, where, facts. A tap opens it; right is the yes, left the other; the round
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.

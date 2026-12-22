@@ -16,8 +16,11 @@
 .ct-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
   padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
-  background: var(--color-bg); border-top: 1px solid var(--color-border);
+  /* Mat Days' foot: the same glass as the bar at the top, much fainter. */
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--color-border);
 }
+@media (prefers-reduced-transparency: reduce) { .ct-nav { background: var(--color-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .ct-nav__app {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 8px; border: 0; background: none;
   font: inherit; font-size: 0.875rem; color: var(--color-muted); text-decoration: none; white-space: nowrap; cursor: pointer;
@@ -26,7 +29,7 @@
 @media (hover: hover) { a.ct-nav__app:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; } }
 .ct-nav__app:focus-visible { outline: var(--ct-ring); outline-offset: -4px; border-radius: 10px; }
 @media (min-width: 700px) {
-  .ct-nav { position: static; display: flex; gap: 2px; margin-left: -8px; padding: 6px 0 0; border: 0; }
+  .ct-nav { position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: flex; gap: 2px; margin-left: -8px; padding: 6px 0 0; border: 0; }
   .ct-nav__app { min-height: 40px; }
   .ct-nav__app[aria-current] { box-shadow: none; }
 }
