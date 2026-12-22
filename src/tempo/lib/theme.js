@@ -6,8 +6,8 @@ import { systemPrefersDark } from '../../shared/theme.ts'
 
 export const THEME_KEY = 'tempo:theme'
 
-// Browser-chrome colour per resolved theme (--tp-top in palette.css).
-const THEME_COLOR = { light: '#E6F1F4', dark: '#15242A' }
+// Browser-chrome colour per resolved theme (--color-bg in palette.css).
+const THEME_COLOR = { light: '#F7FAFB', dark: '#10191C' }
 
 // The matchMedia probe is the shared one now (R-015) — seven apps had written
 // out the same seven lines. Re-exported so this module's API is unchanged.

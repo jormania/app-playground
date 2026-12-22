@@ -6,8 +6,9 @@ const LEVEL = { active: 1, focus: 1, walk: 0.55, prepare: 0.3, rest: 0, sit: 0.1
 
 export const LINE = { width: 300, height: 32, pad: 3 }
 
-/** The line's turning points as [fraction of the session, level 0–1]. */
-export function rhythmKnots(segments) {
+/** The line's turning points as [fraction of the session, level 0–1]. `slope` is
+ *  the widest a side may be, so a short rest stays a clear dip. */
+export function rhythmKnots(segments, slope = 0.012) {
   const total = segments.reduce((sum, s) => sum + s.seconds, 0)
   if (!(total > 0)) return []
   const knots = []
@@ -23,7 +24,7 @@ export function rhythmKnots(segments) {
     } else {
       if (kind !== 'hold') level = LEVEL[kind] ?? 0
       // Leave each neighbour room for the slope between them.
-      const room = Math.min((end - start) * 0.3, 0.012)
+      const room = Math.min((end - start) * 0.3, slope)
       knots.push([t === 0 ? 0 : start + room, level])
       knots.push([t + seconds >= total ? 1 : end - room, level])
     }
@@ -47,14 +48,36 @@ export function rhythmPath(knots) {
     .join('')
 }
 
-/** Where the line is at a fraction of the session, as percentages of its box. */
+/** Where the line is at a fraction of its length, as percentages of its box. */
 export function rhythmPoint(knots, fraction) {
   if (knots.length === 0) return { left: 0, top: 100 }
   const f = Math.min(1, Math.max(0, fraction))
   const i = knots.findIndex(([k]) => k >= f)
-  const [f1, l1] = knots[Math.max(0, i)]
-  const [f0, l0] = knots[Math.max(0, i - 1)]
+  const [f1, l1] = knots.at(i)
+  const [f0, l0] = knots[Math.max(0, i - 1)] ?? knots.at(-1)
   const u = f1 > f0 ? Math.max(0, (f - f0) / (f1 - f0)) : 1
   const level = l0 + (l1 - l0) * u * u * (3 - 2 * u)
   return { left: (px(f) / LINE.width) * 100, top: (py(level) / LINE.height) * 100 }
+}
+
+// More steps than this and each is too narrow to see from a distance.
+export const PAGE = 18
+
+/** The stretch of the session to show: all of it when it fits, otherwise a page
+ *  of steps that turns as you reach its end (not a scroll: a still picture is
+ *  easier to glance at). `at` is how far through that stretch you are, 0–1. */
+export function rhythmPage(segments, index, stepFraction) {
+  const start = Math.max(0, Math.min(Math.floor(index / PAGE) * PAGE, segments.length - PAGE))
+  const steps = segments.slice(start, start + PAGE)
+  const total = steps.reduce((sum, s) => sum + s.seconds, 0)
+  const before = steps.slice(0, index - start).reduce((sum, s) => sum + s.seconds, 0)
+  const here = (segments[index]?.seconds ?? 0) * Math.min(1, Math.max(0, stepFraction))
+  return { start, steps, at: total > 0 ? (before + here) / total : 0, more: start + PAGE < segments.length, earlier: start > 0 }
+}
+
+/** "Set 2 of 3 · Round 4 of 8" as the figure to read from afar, "4/8", and the
+ *  words to read up close, "Set 2 of 3 · Round". Words alone stay words. */
+export function progressParts(text) {
+  const m = /^(.*?)\s*(\d+) of (\d+)$/.exec(text)
+  return m ? { words: m[1], figure: `${m[2]}/${m[3]}` } : { words: text, figure: null }
 }

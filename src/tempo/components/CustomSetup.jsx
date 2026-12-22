@@ -339,7 +339,7 @@ export function CustomSetup({ onStart, onBack }) {
           </div>
         )}
 
-        <Button type="button" variant="secondary" className={styles.addStep} onClick={addRow}>
+        <Button type="button" variant="outline" className={styles.addStep} onClick={addRow}>
           + Add step
         </Button>
 

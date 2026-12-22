@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Tempo — Guide</title>
 <meta name="description" content="What Tempo is, how it works, and the five practices it comes with — movement rounds, focus cycles, sit–walk meditation, 4-7-8, and box breathing." />
-<meta name="theme-color" content="#E6F1F4" />
+<meta name="theme-color" content="#F7FAFB" />
 <script>
   // Follow the app's theme (shared localStorage key), set before paint to avoid a flash.
   try {
@@ -20,19 +20,17 @@
   :root {
     --bg: #f7fafb;
     --bg2: #edf4f6;
-    --top: #e6f1f4;
     --surface: #ffffff;
     --border: #d5e3e7;
     --ink: #1b3138;
-    --muted: #4e666e;
-    --accent: #23687a;
+    --muted: #41565d;
+    --accent: #1b5767;
     --line: #6fa3b1;
     --maxw: 40rem;
   }
   html[data-theme='dark'] {
     --bg: #10191c;
     --bg2: #1d2b30;
-    --top: #15242a;
     --surface: #172226;
     --border: #2f444b;
     --ink: #e2edf0;
@@ -46,7 +44,7 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
     color: var(--ink);
-    background: linear-gradient(var(--top), var(--bg) 360px) no-repeat var(--bg);
+    background: var(--bg);
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: var(--maxw); margin: 0 auto; padding: 3rem 1.25rem 5rem; }
@@ -106,7 +104,7 @@
   <h2>How it works</h2>
   <ul>
     <li><strong>Choose a timer</strong> from the home screen. Each card shows what it’s set to and how long that takes, and changes are kept as you make them. The line on it is the session’s rhythm, drawn to scale: up while you work, down while you rest, rising and falling with a breath. The round <strong>▶</strong> on a card skips the setup screen and starts it as it stands.</li>
-    <li><strong>Set the numbers</strong> — lengths and counts — and watch the line and the one-sentence plan above them, which show exactly what you’re about to run; then tap <em>Begin</em>. A big ring counts down the current step, with the step name in the middle: solid while you work, pale while you rest, so you can tell which from across the room. In the last quarter of a Move its arc turns warm. Below it are what comes next, the session’s line with a bead where you are, and your place in the practice’s own words (“Round 5 of 8”, “Set 2 of 3”, “Block 3 of 4”) with how much of the session is left. In the two breathing practices a soft disc behind the numbers swells as you breathe in, shrinks as you breathe out and rests during the holds, so you can follow along with your eyes half closed.</li>
+    <li><strong>Set the numbers</strong> — lengths and counts — and watch the line and the one-sentence plan above them, which show exactly what you’re about to run; then tap <em>Begin</em>. A big ring counts down the current step, with the step name in the middle: a dark ring while you work, a light one while you rest. In the last quarter of a Move its arc turns warm. Below it are what comes next, the session’s line, dark behind you and lighter ahead, with a bead where you are (a long session shows a page at a time), and, in figures big enough to read from about two metres, your place in the practice’s own words (“Round 5 of 8”, “Set 2 of 3”, “Block 3 of 4”) with how much of the session is left. In the two breathing practices a soft disc behind the numbers swells as you breathe in, shrinks as you breathe out and rests during the holds, so you can follow along with your eyes half closed.</li>
     <li><strong>Cues.</strong> Movement, focus, and custom timers give a light <em>ding</em> at each change; the three breathing/meditation practices use a soft, uninterrupted <em>bell</em> instead. On a phone that supports it, a gentle vibration comes along too. In Settings (the gear) you set cue volume (Soft/Normal/Loud) and a single <strong>Sound</strong> switch turns every sound off at once without losing your other settings; vibration is separate and keeps working.</li>
     <li><strong>Spoken cues.</strong> Switch them on in Settings and Tempo says each step as it starts — “Rest, 20 seconds” — so you never need to look at the screen. <em>Steps + count</em> also counts the last three seconds aloud and calls “Halfway” in steps of a minute or more. It uses your phone’s own English voice, offline.</li>
     <li><strong>Practice cues, on each practice’s own screen.</strong> Rounds, Cycles and Custom have a <em>heads-up</em> before each change: a quiet tick, a glow on the ring and a light pulse for the last 3, 5 or 8 seconds (or off). Sit–Walk and Custom have an <em>interval chime</em> every 3, 5 or 10 minutes of practice, so you can feel time passing in a long session; paused time doesn’t count. Each has a ▶ to hear it first. Inside a session, the gear shows the same choices for the practice you’re in.</li>

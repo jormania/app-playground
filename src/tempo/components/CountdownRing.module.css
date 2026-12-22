@@ -4,16 +4,14 @@
 .wrap {
   --tint: var(--color-accent);
   --track: var(--tp-soft);
-  --face: var(--tp-soft);
-  --digits: var(--color-ink);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   container-type: inline-size;
   /* As large as a phone's width allows, but never so tall that the controls
-     below it are pushed off the screen (they need about 400px of height). */
-  width: clamp(200px, min(88vw, calc(100dvh - 400px)), 460px);
+     below it are pushed off the screen (they need about 408px of height). */
+  width: clamp(200px, min(88vw, calc(100dvh - 408px)), 460px);
   aspect-ratio: 1;
 }
 
@@ -26,25 +24,13 @@
   transform: rotate(-90deg);
 }
 
-/* Work: the face fills, and the digits go light on it. */
-.wrap[data-tone='effort'] {
-  --face: var(--tp-effort);
-  --digits: var(--tp-on-effort);
-}
-
-/* Rest: nothing but a pale ring and room to breathe. */
+/* Rest: the arc goes light. The digits stay as dark as ever. */
 .wrap[data-tone='ease'] {
-  --tint: var(--tp-mid);
-  --face: var(--color-surface);
+  --tint: var(--tp-ahead);
 }
 
 .wrap[data-last] {
   --tint: var(--tp-ember);
-}
-
-.face {
-  fill: var(--face);
-  transition: fill 0.6s ease;
 }
 
 .track {
@@ -90,8 +76,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: var(--digits);
-  transition: color 0.6s ease;
+  color: var(--color-ink);
 }
 
 .svg,
@@ -99,17 +84,16 @@
   transition: opacity 0.3s ease;
 }
 
-/* The arc and the time fade; the first line of the centre (the Player's
-   "Paused") stays at full strength, since it is the message. */
+/* The arc and the time fade; the first line of the centre ("Paused") stays at full strength, since it is the message. */
 .dimmed .svg,
 .dimmed .content > :not(:first-child) {
-  opacity: 0.45;
+  opacity: 0.62;
 }
 
 /* A phone on its side: the ring shares the width with the controls. */
 @media (orientation: landscape) and (max-height: 540px) {
   .wrap {
-    width: clamp(160px, min(44vw, calc(100dvh - 110px)), 420px);
+    width: clamp(160px, min(44vw, calc(100dvh - 146px)), 420px);
   }
 }
 

@@ -2,16 +2,14 @@ import styles from './CountdownRing.module.css'
 
 const RADIUS = 43
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-// Thick enough to read at a glance in direct sunlight, where a thin line goes
-// first, and from across a room mid-workout.
-const STROKE_WIDTH = 6.5
-const FACE_RADIUS = RADIUS - STROKE_WIDTH / 2 - 2
+// Clear from a couple of metres without turning into a slab.
+const STROKE_WIDTH = 5
 
-// What a step asks of you, told by depth and not by hue: `effort` fills the
-// face, `steady` tints it, `ease` leaves it almost empty. That difference
-// survives distance, sun and colour-blindness, where a change of hue may not.
+// What a step asks of you, told by depth and not by hue: work and practice draw
+// the arc dark, `ease` (rest, walking, getting ready) draws it light. The inside
+// is the plain page: nothing sits behind the digits.
 const TONE_BY_KIND = {
-  active: 'effort',
+  active: 'steady',
   focus: 'steady',
   sit: 'steady',
   inhale: 'steady',
@@ -38,7 +36,7 @@ export function isLastStretch(kind, fractionRemaining) {
 // caller. Promote it into src/ds/ if a second app ever wants a generic ring.
 // `dimmed` (a paused session) fades the arc and the centre, so a glance from
 // across the room tells a stopped clock from a running one.
-// `backdrop` (the breathing guide) is drawn on the face, under the text.
+// `backdrop` (the breathing guide) is drawn round the text, inside the arc.
 export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed = false, backdrop = null, children }) {
   const clamped = Math.min(1, Math.max(0, fractionRemaining))
   // Negative, not (1 - clamped): a positive offset here reveals the arc
@@ -61,7 +59,6 @@ export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed
       data-last={isLastStretch(kind, clamped) ? '' : undefined}
     >
       <svg viewBox="0 0 100 100" className={styles.svg} aria-hidden>
-        <circle cx="50" cy="50" r={FACE_RADIUS} className={styles.face} />
         <circle cx="50" cy="50" r={RADIUS} strokeWidth={STROKE_WIDTH} className={styles.track} fill="none" />
         <circle
           cx="50"
@@ -72,7 +69,7 @@ export function CountdownRing({ fractionRemaining, kind, pulsing = false, dimmed
           className={styles.progress}
           style={{ strokeDasharray: CIRCUMFERENCE, strokeDashoffset: offset }}
         />
-        {clamped > 0 && <circle cx={beadX} cy={beadY} r={2} className={styles.bead} />}
+        {clamped > 0 && <circle cx={beadX} cy={beadY} r={1.5} className={styles.bead} />}
       </svg>
       {backdrop}
       <div className={styles.content}>{children}</div>

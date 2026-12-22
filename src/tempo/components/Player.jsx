@@ -13,6 +13,8 @@ import { SettingsModal } from './SettingsModal'
 import { CountdownRing } from './CountdownRing'
 import { BreathGuide } from './BreathGuide'
 import { RhythmLine } from './RhythmLine'
+import { RhythmTrack } from './RhythmTrack'
+import { progressParts } from '../lib/rhythm'
 import { DurationPill } from './DurationPill'
 import { sumSeconds, formatClock, formatLength } from '../lib/duration'
 import {
@@ -350,14 +352,9 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
     [playSegments, currentIndex],
   )
 
-  // How far through the plan this is, for the line under the ring. Time added to
-  // a step stretches that step, so the line never runs ahead of the clock.
-  const planned = useMemo(() => playSegments.reduce((sum, seg) => sum + seg.seconds, 0), [playSegments])
-  const plannedBefore = useMemo(
-    () => playSegments.slice(0, currentIndex).reduce((sum, seg) => sum + seg.seconds, 0),
-    [playSegments, currentIndex],
-  )
-  const elapsed = (plannedBefore + (currentSegment?.seconds ?? 0) * (1 - Math.min(1, fractionRemaining))) / planned
+  const inRing = paused ? 'Paused' : currentSegment?.label ?? ''
+  const progressText = currentSegment?.progress ?? `Step ${currentIndex + 1} of ${totalSegments}`
+  const progress = progressParts(progressText)
 
   return (
     <div className={styles.page} data-state={status}>
@@ -391,10 +388,10 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
         <div className={styles.done}>
           <h1 className={styles.doneTitle}>Done — nicely paced.</h1>
           <p className={styles.doneNote}>That’s {mode.name.toLowerCase()} complete. Come back whenever it suits you.</p>
-          <RhythmLine segments={playSegments} elapsed={1} className={styles.doneLine} />
+          <RhythmLine segments={playSegments} className={styles.doneLine} />
           <DurationPill seconds={totalDurationSeconds} />
           <div className={styles.controls}>
-            <Button variant="secondary" className={styles.doneControl} onClick={onExit}>
+            <Button variant="outline" className={styles.doneControl} onClick={onExit}>
               Home
             </Button>
             <Button className={styles.doneControl} onClick={handleRestart}>
@@ -422,10 +419,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
                 ) : null
               }
             >
-              <p className={styles.stateLabel} aria-hidden={!paused}>
-                {paused ? 'Paused' : '\u00a0'}
-              </p>
-              <p className={styles.segmentLabel}>{currentSegment?.label}</p>
+              <p className={styles.segmentLabel} data-long={inRing.length > 7 ? '' : undefined}>{inRing}</p>
               <p
                 key={endingSoon ? secondsRemaining : 'steady'}
                 className={`${styles.countdown} ${endingSoon ? styles.beat : ''}`}
@@ -441,27 +435,40 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
             <div className={styles.meta}>
               {resumedNote && <p className={styles.resumedNote}>Picked up where you left off.</p>}
               <p className={styles.next}>
-                {nextSegment ? (
+                {/* The ring says "Paused", so while it does this line says what is paused. */}
+                {!nextSegment ? (
+                  'Last step'
+                ) : paused ? (
                   <>
-                    Next: <strong>{nextSegment.label}</strong> · {formatLength(nextSegment.seconds)}
+                    Now <strong>{currentSegment?.label}</strong>
                   </>
                 ) : (
-                  'Last step'
+                  <>
+                    Next <strong>{nextSegment.label}</strong> {formatLength(nextSegment.seconds)}
+                  </>
                 )}
               </p>
-              <RhythmLine segments={playSegments} elapsed={elapsed} className={styles.rhythm} />
-              <p className={styles.progress}>
-                {currentSegment?.progress ?? `Step ${currentIndex + 1} of ${totalSegments}`} ·{' '}
-                {formatClock(secondsRemaining + sessionRemaining)} left
-              </p>
+              <RhythmTrack segments={playSegments} index={currentIndex} stepFraction={1 - Math.min(1, fractionRemaining)} />
+              {/* The figures are sized to be read from about 2 m; the words under them, up close. */}
+              <div className={styles.progress}>
+                <p>
+                  <span className={styles.srOnly}>{progressText}</span>
+                  <span className={styles.figure} aria-hidden="true">{progress.figure}</span>
+                  <span className={styles.words} aria-hidden="true">{progress.words}</span>
+                </p>
+                <p>
+                  <span className={styles.figure}>{formatClock(secondsRemaining + sessionRemaining)}</span>
+                  <span className={styles.words}>left</span>
+                </p>
+              </div>
             </div>
           </div>
           <div className={styles.controls}>
             {status === 'running' ? (
               <Button variant="secondary" className={styles.primaryControl} onClick={pause}>
                 <IconPause
-                  width={30}
-                  height={30}
+                  width={24}
+                  height={24}
                   fill="currentColor"
                   stroke="none"
                 />
@@ -469,7 +476,7 @@ export function Player({ mode, segments, resumeFrom = null, onExit }) {
               </Button>
             ) : (
               <Button variant="secondary" className={styles.primaryControl} onClick={handleResume}>
-                <IconPlay width={30} height={30} />
+                <IconPlay width={24} height={24} />
                 <span className={styles.controlLabel}>Resume</span>
               </Button>
             )}

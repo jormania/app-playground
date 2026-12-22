@@ -1,11 +1,12 @@
 import styles from './BreathGuide.module.css'
 
-// The breathing practices' guide: a soft disc behind the countdown that grows
-// through each inhale, shrinks through each exhale, and stays still through a
-// hold — so you can follow the breath with your eyes half-closed instead of
-// reading numbers. Driven by the same clock as the ring (the step's elapsed
-// fraction), so it can't drift from the bells.
-const SMALL = 0.5
+// The breathing practices' guide: a circle round the countdown that widens
+// through each inhale, narrows through each exhale, and stays still through a
+// hold, so you can follow the breath without reading numbers. An outline that
+// never crosses the digits, so they always sit on the plain page. Driven by the
+// same clock as the ring (the step's elapsed fraction), so it can't drift from
+// the bells.
+const SMALL = 0.84
 const LARGE = 1
 
 function ease(t) {

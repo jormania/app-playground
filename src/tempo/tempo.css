@@ -1,7 +1,15 @@
 body {
   font-family: var(--font-sans);
-  background: linear-gradient(var(--tp-top), var(--color-bg) 360px) no-repeat var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* A chosen option is outlined, not filled: on a setup screen five solid chips
+   in a column outweigh everything they set. */
+[role='radio'][aria-checked='true'] {
+  color: var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
 }

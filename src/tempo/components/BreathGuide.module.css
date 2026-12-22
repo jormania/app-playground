@@ -1,8 +1,7 @@
-/* Fills the ring's face; the disc scales inside it. Sits under the ring's
-   text (which is later in the DOM and positioned above). */
+/* Just inside the ring's arc, and never small enough to reach the digits. */
 .guide {
   position: absolute;
-  inset: 14%;
+  inset: 10.5%;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -12,7 +11,8 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  box-sizing: border-box;
+  border: 5px solid var(--tp-ahead);
   /* The scale is recomputed every second; a one-second linear glide between
      those points makes the motion continuous. */
   transition: transform 1s linear;

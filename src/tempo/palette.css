@@ -2,8 +2,14 @@
  *
  * The look: still water. One family of colour, a blue-green, at different
  * depths. Practices no longer have a colour each: what tells them apart is their
- * rhythm, drawn as a line (lib/rhythm.js). Steps are told apart by depth, which
- * reads further off than hue: effort fills the ring, rest empties it.
+ * rhythm, drawn as a line (lib/rhythm.js). Steps are told apart by depth, not hue:
+ * effort draws the ring dark, rest draws it light.
+ *
+ * Flat colour everywhere: no gradients, washes or tints behind anything you read,
+ * and no solid slabs either. The only solid fill is a screen's one main button.
+ *
+ * The running screen has to be read from about 2 metres. The sizes and contrasts
+ * that takes are in TEMPO_AUDIT.md, "Read from 2 metres".
  *
  * `--tp-ember` is the one warm colour, and it has one meaning: the last quarter
  * of a Move step. Don't use it for anything else.
@@ -19,29 +25,25 @@
   --color-surface:   #ffffff;
   --color-surface-2: #edf4f6;
   --color-border:    #e0eaed;
-  --color-border-2:  #bfd1d6;
+  --color-border-2:  #718e97;
 
   --color-ink:   #1b3138;
-  --color-muted: #4e666e;
-  --color-faint: #566c73;
+  --color-muted: #41565d;
+  --color-faint: #4c6269;
 
-  --color-accent:       #23687a;
-  --color-accent-hover: #1a5464;
+  --color-accent:       #1b5767;
+  --color-accent-hover: #134451;
   --color-on-accent:    #ffffff;
-  --color-link:         #23687a;
-  --color-success:      #23687a;
+  --color-link:         #1b5767;
+  --color-success:      #1b5767;
   --color-danger:       #a83a44;
   --color-scrim:        rgba(27, 49, 56, 0.4);
 
-  /* The accent, thinned: a line still to come, a soft fill, a drawn line. */
-  --tp-line: #cbdde2;
+  /* The accent, thinned: a soft fill, and a session's steps still ahead, which
+     must be seen from about 2 metres (3:1 on the page). */
   --tp-soft: #dcebef;
-  --tp-mid:  #6fa3b1;
-  /* The ring's face while you work, and the digits on it. */
-  --tp-effort:    #23687a;
-  --tp-on-effort: #ffffff;
-  --tp-ember:     #e0686d;
-  --tp-top:       #e6f1f4;
+  --tp-ahead: #6598a7;
+  --tp-ember:     #d4545b;
 
   --font-display: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-sans:    'Inter Variable', 'Inter', system-ui, sans-serif;
@@ -65,7 +67,7 @@
   --color-surface:   #172226;
   --color-surface-2: #1d2b30;
   --color-border:    #25353a;
-  --color-border-2:  #3d5259;
+  --color-border-2:  #5d7a84;
 
   --color-ink:   #e2edf0;
   --color-muted: #a2b6bc;
@@ -79,13 +81,9 @@
   --color-danger:       #f09a9e;
   --color-scrim:        rgba(5, 10, 12, 0.7);
 
-  --tp-line: #2f444b;
   --tp-soft: #1f3239;
-  --tp-mid:  #5d919f;
-  --tp-effort:    #246a7c;
-  --tp-on-effort: #f3fafc;
+  --tp-ahead: #54838f;
   --tp-ember:     #ef8a8c;
-  --tp-top:       #15242a;
 
   --shadow-md: 0 10px 40px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.55);

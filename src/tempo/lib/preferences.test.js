@@ -57,11 +57,11 @@ describe('spokenLength', () => {
 
 describe('breathScale', () => {
   it('grows on the inhale, shrinks on the exhale, holds still', () => {
-    expect(breathScale('inhale', 'prepare', 0)).toBeCloseTo(0.5)
+    expect(breathScale('inhale', 'prepare', 0)).toBeCloseTo(0.84)
     expect(breathScale('inhale', 'prepare', 1)).toBeCloseTo(1)
-    expect(breathScale('exhale', 'hold', 0.5)).toBeCloseTo(0.75)
+    expect(breathScale('exhale', 'hold', 0.5)).toBeCloseTo(0.92)
     expect(breathScale('hold', 'inhale', 0.3)).toBe(1)
-    expect(breathScale('hold', 'exhale', 0.3)).toBe(0.5)
+    expect(breathScale('hold', 'exhale', 0.3)).toBe(0.84)
   })
 })
 

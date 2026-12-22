@@ -35,7 +35,8 @@ describe('Player', () => {
   it('shows what comes next and how much is left', () => {
     renderPlayer()
     expect(screen.getByText('Rest')).toBeTruthy()
-    expect(screen.getByText(/Step 1 of 2 · 0:30 left/)).toBeTruthy()
+    expect(screen.getByText('Step 1 of 2')).toBeTruthy()
+    expect(screen.getByText('0:30')).toBeTruthy()
   })
 
   it('Escape inside Settings closes Settings without arming Exit', () => {
@@ -76,7 +77,7 @@ describe('Player', () => {
         </PreferencesProvider>
       </ThemeProvider>,
     )
-    expect(screen.getByText(/Round 1 of 8 ·/)).toBeTruthy()
+    expect(screen.getByText('Round 1 of 8')).toBeTruthy()
   })
 
   it('+15s lengthens a short step, and Back restarts it', () => {
@@ -93,6 +94,6 @@ describe('Player', () => {
     renderPlayer()
     expect(screen.getAllByText('Get ready').length).toBeGreaterThan(0)
     expect(screen.getByText('5')).toBeTruthy()
-    expect(screen.getByText(/Starting ·/)).toBeTruthy()
+    expect(screen.getAllByText('Starting')[0]).toBeTruthy()
   })
 })

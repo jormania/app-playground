@@ -489,7 +489,7 @@ export const APPS = [
       "Sit–Walk — longer seated meditation broken by mindful walking, the Vipassana way (20/5/20)",
       "4-7-8 & Box Breathing — two calming breath protocols with a soft bell marking each phase",
       "Custom — build any sequence by hand; soft bell for the mindful practices, a light ding for the rest, with a 3·2·1 count-in, Soft/Normal/Loud volume, and an optional interval chime",
-      "Every practice drawn as a line of its own rhythm, to scale — on its card, on its setup screen, and under the running ring with a bead where you are",
+      "Every practice drawn as a line of its own rhythm, to scale — on its card, on its setup screen, and under the running ring with a bead where you are, bold enough to follow from a couple of metres",
       "Reorderable home screen, light/dark theme, haptics, keep-awake, and it resumes right where you left off — even if you close the app mid-session",
     ],
     guide: "tempo-guide.html",

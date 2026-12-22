@@ -38,8 +38,8 @@
 }
 
 .topActions .tool[aria-label='Done reordering'] {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--tp-soft);
 }
 
 .topActions .tool svg {
@@ -92,7 +92,7 @@
   background: var(--color-surface);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
-  box-shadow: 0 6px 28px color-mix(in srgb, var(--tp-effort) 6%, transparent);
+  box-shadow: 0 6px 28px color-mix(in srgb, var(--color-accent) 6%, transparent);
 }
 
 .cardWrap .card:active {
@@ -115,9 +115,9 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  border: none;
+  border: 1.5px solid var(--color-border-2);
   color: var(--color-accent);
-  background: var(--tp-soft);
+  background: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -128,8 +128,8 @@
 
 .quick:hover,
 .quick:active {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--tp-soft);
 }
 
 .quick:focus-visible {
@@ -169,7 +169,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--color-muted);
 }

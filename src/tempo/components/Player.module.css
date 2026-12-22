@@ -6,9 +6,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-lg);
-  padding: max(var(--space-lg), env(safe-area-inset-top)) max(var(--space-lg), env(safe-area-inset-right))
-    max(var(--space-lg), env(safe-area-inset-bottom)) max(var(--space-lg), env(safe-area-inset-left));
+  gap: 20px;
+  padding: max(20px, env(safe-area-inset-top)) max(var(--space-lg), env(safe-area-inset-right))
+    max(var(--space-md), env(safe-area-inset-bottom)) max(var(--space-lg), env(safe-area-inset-left));
 }
 
 .gear {
@@ -25,7 +25,8 @@
   left: max(var(--space-md), env(safe-area-inset-left));
   min-height: 44px;
   min-width: 64px;
-  background: var(--tp-soft) !important;
+  background: none !important;
+  border: 1.5px solid var(--color-border-2) !important;
   font-weight: 600 !important;
   font-variant-numeric: tabular-nums;
 }
@@ -43,28 +44,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-xs);
-  width: min(22rem, 82vw);
+  gap: 12px;
+  width: min(26rem, 100vw - 40px);
   text-align: center;
-}
-
-/* The whole session, with a bead where you are. */
-.rhythm {
-  height: 28px;
-  margin: 4px 0 2px;
 }
 
 .doneLine {
   max-width: 22rem;
   height: 40px;
-}
-
-/* Reserves its line even when empty, so pausing doesn't shift the clock. */
-.stateLabel {
-  font-size: 0.875rem;
-  font-size: clamp(0.8125rem, 4.6cqi, 1.125rem);
-  font-weight: 600;
-  margin: 0;
 }
 
 .srOnly {
@@ -80,25 +67,29 @@
    size container), so text scales with the circle. The vw values before
    each are a fallback for browsers without container units. */
 .segmentLabel {
-  font-size: 1.5rem;
-  font-size: clamp(1.25rem, 8.5cqi, 2.5rem);
+  font-size: 2.75rem;
+  font-size: clamp(1.75rem, 15cqi, 4.25rem);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   margin: 0;
-  line-height: 1.1;
-  max-width: 70cqi;
+  line-height: 1;
+  max-width: 74cqi;
   overflow-wrap: break-word;
 }
 
+.segmentLabel[data-long] {
+  font-size: 2rem;
+  font-size: clamp(1.25rem, 10.5cqi, 3rem);
+}
+
 /* The number you read from across the room: heavy, tabular, and as large as
-   the ring's face allows for its length (set by data-len from the Player). Its
-   colour comes from the ring, which knows what it is printed on. */
+   the ring's face allows for its length (set by data-len from the Player). */
 .countdown {
   font-family: var(--font-display);
   font-size: 4rem;
   font-size: 28cqi;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.045em;
   line-height: 0.95;
   font-variant-numeric: tabular-nums lining-nums;
   margin: 1.5cqi 0 0;
@@ -141,7 +132,9 @@
 }
 
 .next {
-  font-size: var(--text-lg);
+  font-size: 1.75rem;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--color-muted);
   margin: 0;
 }
@@ -151,12 +144,38 @@
   color: var(--color-ink);
 }
 
-/* Secondary to the clock and to "Next", so it no longer competes with either. */
+/* Where you are and what is left, under either end of the line. */
 .progress {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.progress p {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   margin: 0;
+  text-align: left;
+}
+
+.progress p:last-child { text-align: right; }
+
+/* 46px: figures 6 mm tall on a phone, the size public signs use for 2 m. */
+.figure {
+  font-size: var(--figure, 2.875rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.words {
+  margin-top: 3px;
+  font-size: var(--text-base);
+  line-height: 1.2;
+  color: var(--color-muted);
 }
 
 .resumedNote {
@@ -166,10 +185,9 @@
   margin: 0 0 var(--space-2xs);
 }
 
-/* Big targets for a thumb that's moving, cycling, rowing, but only Pause/Resume,
-   the one you hit most, is drawn as a surface. Back, Skip and Exit are as easy
-   to hit as they ever were (the whole cell is the button); they just don't
-   draw a box around it. */
+/* Big targets for a thumb that's moving, cycling, rowing, drawn lightly: an
+   outline round Pause/Resume, the one you hit most, and nothing round the rest.
+   The whole cell is the button either way. */
 .controls {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -187,16 +205,23 @@
 
 .primaryControl {
   grid-column: 1 / -1;
-  height: 104px !important;
-  border-radius: 34px !important;
-  font-size: var(--text-lg) !important;
+  flex-direction: row !important;
+  gap: 10px !important;
+  height: 64px !important;
+  border: 1.5px solid var(--color-border-2) !important;
+  border-radius: 36px !important;
+  font-size: 1.25rem !important;
   color: var(--color-accent) !important;
+  background: none !important;
+}
+
+.primaryControl:active {
   background: var(--tp-soft) !important;
 }
 
 .secondaryControl {
-  height: 92px !important;
-  border-radius: 28px !important;
+  height: 62px !important;
+  border-radius: 26px !important;
   font-size: var(--text-base) !important;
 }
 
@@ -226,9 +251,19 @@
     gap: var(--space-2xs);
   }
 
-  .rhythm {
-    height: 18px;
-    margin: 0;
+  .meta {
+    --track-h: 26px;
+    gap: 6px;
+    width: min(22rem, 44vw);
+  }
+
+  .meta {
+    --figure: 2rem;
+  }
+
+  .words {
+    margin-top: 0;
+    font-size: var(--text-xs);
   }
 
   .controls {
@@ -236,7 +271,7 @@
   }
 
   .primaryControl {
-    height: 96px !important;
+    height: 72px !important;
   }
 
   .secondaryControl {
@@ -244,7 +279,7 @@
   }
 
   .next {
-    font-size: var(--text-base);
+    font-size: 1.25rem;
   }
 
   .done {

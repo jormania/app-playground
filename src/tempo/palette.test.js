@@ -19,18 +19,23 @@ describe('the palette', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  it.each([['light', light], ['dark', dark]])('reads at 4.5:1, %s', (_, t) => {
-    const pairs = [
-      ...['color-ink', 'color-muted', 'color-faint', 'color-accent', 'color-danger'].flatMap((c) =>
-        ['color-bg', 'color-surface', 'tp-top'].map((on) => [c, on])),
+  it.each([['light', light], ['dark', dark]])('has the contrast it promises, %s', (_, t) => {
+    const page = ['color-bg', 'color-surface']
+    const on = (names) => names.flatMap((c) => page.map((p) => [c, p]))
+    const under = (min, pairs) => pairs.filter(([a, b]) => ratio(t[a], t[b]) < min)
+    // Text: WCAG 1.4.6 (AAA). Secondary text and errors: 1.4.3 (AA) or better.
+    expect(under(7, on(['color-ink', 'color-muted', 'color-accent']))).toEqual([])
+    expect(under(4.5, [
+      ...on(['color-faint', 'color-danger']),
       ['color-on-accent', 'color-accent'],
       ['color-muted', 'color-surface-2'],
       ['color-ink', 'tp-soft'],
-      ['tp-on-effort', 'tp-effort'],
-    ]
-    expect(pairs.filter(([a, b]) => ratio(t[a], t[b]) < 4.5)).toEqual([])
-    // The Move ring is read across a room and in the sun.
-    expect(ratio(t['tp-on-effort'], t['tp-effort'])).toBeGreaterThan(5.5)
+      ['color-accent', 'tp-soft'],
+    ])).toEqual([])
+    // Rings, lines and the edges of controls: WCAG 1.4.11.
+    expect(under(3, on(['tp-ahead', 'tp-ember', 'color-border-2']))).toEqual([])
+    // Done and still to come must not blur into one line.
+    expect(ratio(t['tp-ahead'], t['color-accent'])).toBeGreaterThan(2)
   })
 
   it('is one family, blue-green; only an error and the last stretch of a Move may leave it', () => {
@@ -46,5 +51,14 @@ describe('the palette', () => {
       return !/danger|ember/.test(name) && h != null && (h < 180 || h > 205)
     })
     expect(stray).toEqual([])
+  })
+})
+
+describe('nothing behind the text but flat colour', () => {
+  it('has no gradients on the page, the ring, the line or the breathing guide', () => {
+    for (const file of ['tempo.css', 'palette.css', ...['CountdownRing', 'RhythmLine', 'BreathGuide', 'Player', 'ModePicker', 'Setup'].map((n) => `components/${n}.module.css`)]) {
+      expect(readFileSync(join(process.cwd(), 'src/tempo', file), 'utf8'), file).not.toMatch(/gradient\(/)
+    }
+    expect(readFileSync(join(process.cwd(), 'src/tempo/components/CountdownRing.jsx'), 'utf8')).not.toMatch(/Gradient/)
   })
 })

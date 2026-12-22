@@ -370,12 +370,28 @@ or keyboard shortcuts. The rules, in `src/tempo/palette.css` and held by `palett
 - **One family of colour, a blue-green.** Don't bring back a colour per practice.
 - **A practice is told by its rhythm.** `lib/rhythm.js` draws a session's own segments as one
   line, to scale: effort up, rest down, a breath rising and falling. It is on every home card,
-  live on the setup screens, and under the running ring with a bead where you are. It replaces
-  the two-icon headings.
-- **A step is told by depth, not hue** (`toneOf` in `CountdownRing`). Move fills the ring's face
-  and prints light digits on it; rest leaves it nearly empty; focus, sitting and breathing sit
-  between. This keeps the distance reading the ring was made bold for.
+  and live on the setup screens. It replaces the two-icon headings.
+- **A step is told by depth, not hue** (`toneOf` in `CountdownRing`): a dark arc for work, a
+  light one for rest. The inside of the ring is the plain page.
+- **Flat colour only.** No gradients, washes or tints behind anything you read, and no solid
+  slabs. Three versions of the running screen were turned down on the way here: a thin pale
+  line (too faint), a solid band (blocky), and gradient-filled circles (unreadable).
 - **One warm colour, one meaning.** `--tp-ember` is the arc in the last quarter of a Move, what
   used to be blue, amber, red.
-- **Controls keep their large targets.** Only Pause/Resume is drawn as a surface; Back, Skip and
-  Exit are full-cell buttons without a box.
+- **Controls keep their large targets.** Pause/Resume has an outline; Back, Skip and Exit are
+  full-cell buttons with nothing drawn round them.
+
+### Read from 2 metres
+
+The phone is propped up and looked at from up to 2 m. Sizes below assume about 5.5 CSS px to the
+millimetre (a 360 px wide, 65 mm screen); Inter's figures are 0.73 of the font size tall.
+
+| What | Size at 360 px | Height | At 2 m | Yardstick |
+|---|---|---|---|---|
+| Countdown, under a minute | 127 px | 17 mm | 29' | ISO 9241-303's 20-22' for easy reading (13 mm at 2 m) |
+| Countdown, "24:59" | 73 px | 9.6 mm | 17' | above ISO 9241-303's 16' minimum |
+| Step name; round; time left | 46-48 px | 6 mm | 10' | 6 mm at 2 m, Government of Canada signage table |
+| Next step | 28 px | 3.7 mm | 6' | legible with normal sight, below the yardsticks: secondary |
+
+Contrast, held by `palette.test.js`: text 7:1 (WCAG 1.4.6), rings, lines and control edges 3:1
+(1.4.11). Targets are 44 px or more (2.5.5).
