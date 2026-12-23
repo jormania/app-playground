@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
+import { noticeMs } from '../../shared/notice';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -15,7 +16,7 @@ interface ToastMessage {
 }
 
 // Global emitter function to trigger a toast from anywhere
-export const showToast = (message: string, type: ToastType = 'info', duration = 4000, action?: ToastAction) => {
+export const showToast = (message: string, type: ToastType = 'info', duration?: number, action?: ToastAction) => {
   const event = new CustomEvent('stoic-toast', {
     detail: { message, type, duration, action }
   });
@@ -32,7 +33,8 @@ export function ToastContainer() {
   useEffect(() => {
     const handleEvent = (e: Event) => {
       const customEvent = e as CustomEvent<{ message: string; type: ToastType; duration?: number; action?: ToastAction }>;
-      const { message, type, duration = 4000, action } = customEvent.detail;
+      const { message, type, action } = customEvent.detail;
+      const duration = customEvent.detail.duration ?? noticeMs({ undo: action?.run, alarm: type === 'error' || type === 'warning' });
       const id = Date.now().toString() + Math.random().toString();
       
       setToasts((prev) => [...prev, { id, message, type, duration, action }]);

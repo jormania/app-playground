@@ -16,6 +16,7 @@ import { accountLabelById } from '../lib/accounts';
 import { SwipeableRow } from './SwipeableRow';
 import RowHint from './RowHint';
 import PullToRefresh from './PullToRefresh';
+import { NOTICE_MS } from '../../shared/notice';
 import { Emoji, EmojiText } from './Emoji';
 
 const PAGE_SIZE = 200;
@@ -84,10 +85,10 @@ function TransactionsListInner({ data, client, onDataChange, filterProps, period
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     const key = Date.now();
     setToast({ message, key });
-    toastTimerRef.current = setTimeout(() => setToast(null), 5000);
+    toastTimerRef.current = setTimeout(() => setToast(null), NOTICE_MS.plain);
   }, []);
   // The timer would otherwise keep a stale setState alive past unmount if the
-  // tab is switched inside the 5s window.
+  // tab is switched inside that window.
   useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
   const toggleSelection = (id) => {

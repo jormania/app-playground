@@ -7,7 +7,7 @@ import { toEntry, toNotionProps, ticketWriteEntry } from './notion.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
 import { PROXY_URL } from '../shared/notionClient.ts'
-import { patientProxy } from '../city/patient.js'
+import { patientProxy } from '../shared/patient'
 
 // Gabriel's "Findings" database — the out-of-the-box default once a token is set. Any
 // user overrides it in Settings with their own copy.

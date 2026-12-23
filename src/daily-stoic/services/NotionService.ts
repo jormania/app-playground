@@ -1,3 +1,4 @@
+import { patientFetch } from '../../shared/patient';
 import { getCycleInfo } from '../utils/date';
 
 export interface NotionReflection {
@@ -83,7 +84,7 @@ async function callRelay(
 ): Promise<unknown> {
   if (!token.trim()) throw new Error('Notion token is missing.');
   
-  const res = await fetchImpl(RELAY_ENDPOINT, buildRelayInit(token, path, method, body));
+  const res = await patientFetch(RELAY_ENDPOINT, buildRelayInit(token, path, method, body), fetchImpl);
   
   let data: any = {};
   let parsed = false;

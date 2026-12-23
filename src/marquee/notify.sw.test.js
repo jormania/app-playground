@@ -48,7 +48,7 @@ const { nextSnapshot: swNextSnapshot } = build('toSnapshotMap', 'answeredVenues'
 
 describe('service worker mirrors notify.js', () => {
   it('has the notification half wired up at all', () => {
-    expect(swSource).toContain("importScripts('/shared-notify-idb.js')")
+    expect(swSource).toMatch(/importScripts\(.*'\/shared-notify-idb\.js'/)
     expect(swSource).toContain("addEventListener('periodicsync'")
     expect(swSource).toContain("addEventListener('notificationclick'")
   })

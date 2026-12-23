@@ -1,4 +1,5 @@
 import { NotionPanel } from '../shared/NotionPanel'
+import { SettingsLayout } from '../shared/SettingsLayout'
 import { useState, useEffect } from 'react'
 import {
   getToken, setToken, clearToken,
@@ -50,9 +51,6 @@ function ThemePicker({ preset, onSetPreset }) {
 // read them with the app closed — see remindersConfig.js.
 export default function SettingsModal({ preset, onSetPreset, onClose, onChanged, shared, onShared }) {
   const live = Boolean(getToken())
-  // Notion comes first until it is connected, and then takes the place it has in every app.
-  // Decided as Settings opens, so the panel doesn't move under a finger.
-  const [connectedFirst] = useState(live)
 
   // Reminders
   const localPrefs = getLocalPrefs()
@@ -134,74 +132,76 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
 
   return (
     <Modal title="Settings" onClose={onClose}>
-      {!connectedFirst && notion}
+      <SettingsLayout
+        connected={live}
+        reminders={<>
+          {/* ── Email reminder ── */}
+          <div className="field">
+            <h4 className="ct-section">Reminders</h4>
+            <p style={{ marginTop: 0, marginBottom: 10 }}>
+              One email around <b>7pm the evening before</b> — for anything unattended that's
+              <b> Expiring</b>, <b>Planned</b>, or <b>Going</b> the next day, each labelled with
+              which it is. Sent server-side, so it reaches you even with the app closed.
+            </p>
 
-      <div className="field">
-        <SharedSettings {...shared} swipeNote="Right marks attended, left opens the plan" onSet={onShared} />
-      </div>
+            {!live && <p className="hint">Connect Notion to set up reminders.</p>}
 
-      {/* ── Palette ── this app's own; light or dark above picks its half. */}
-      <div className="field">
-        <h4 className="ct-section">Palette</h4>
-        <p style={{ marginTop: 0, marginBottom: 10 }}>
-          Atlas is the app’s own, by day and by night. The other six are here if you prefer them.
-          The guide follows your choice.
-        </p>
-        <ThemePicker preset={preset} onSetPreset={onSetPreset} />
-      </div>
-
-      {/* ── Email reminder ── */}
-      <div className="field">
-        <h4 className="ct-section">Reminders</h4>
-        <p style={{ marginTop: 0, marginBottom: 10 }}>
-          One email around <b>7pm the evening before</b> — for anything unattended that's
-          <b> Expiring</b>, <b>Planned</b>, or <b>Going</b> the next day, each labelled with
-          which it is. Sent server-side, so it reaches you even with the app closed.
-        </p>
-
-        {!live && <p className="hint">Connect Notion to set up reminders.</p>}
-
-        {live && (
-          <>
-            <label className="check-row" style={{ marginBottom: 12 }}>
-              <input type="checkbox" className="ct-switch" checked={remOn} onChange={e => setRemOn(e.target.checked)} />
-              <span>Email me the evening before things are due</span>
-            </label>
-            <div className="field">
-              <label htmlFor="r-email">Send to</label>
-              <input id="r-email" type="email" value={email} placeholder="you@example.com"
-                onChange={e => setEmail(e.target.value)} autoComplete="off" />
-            </div>
-            <div className="field">
-              <label htmlFor="r-name">Your name <span className="opt">— for the greeting</span></label>
-              <input id="r-name" type="text" value={name} placeholder="optional"
-                onChange={e => setName(e.target.value)} autoComplete="off" />
-            </div>
-            <div className="btn-row" style={{ marginTop: 4 }}>
-              <button className="btn" onClick={saveReminders} disabled={remSaving || remStatus === 'loading' || remStatus === 'unconfigured'}>
-                {remSaving ? 'Saving…' : 'Save reminder'}
-              </button>
-              <button className="btn" onClick={testReminder} disabled={testSending || !email.trim() || remStatus === 'loading' || remStatus === 'unconfigured'}
-                title="Sends a real email right now, so you can confirm the pipeline works">
-                {testSending ? 'Sending…' : 'Send test reminder'}
-              </button>
-            </div>
-            {testMsg && (
-              <p className="hint" style={{ marginTop: 6, color: testMsg.ok ? 'var(--color-accent)' : 'var(--color-danger)' }}>{testMsg.message}</p>
+            {live && (
+              <>
+                <label className="check-row" style={{ marginBottom: 12 }}>
+                  <input type="checkbox" className="ct-switch" checked={remOn} onChange={e => setRemOn(e.target.checked)} />
+                  <span>Email me the evening before things are due</span>
+                </label>
+                <div className="field">
+                  <label htmlFor="r-email">Send to</label>
+                  <input id="r-email" type="email" value={email} placeholder="you@example.com"
+                    onChange={e => setEmail(e.target.value)} autoComplete="off" />
+                </div>
+                <div className="field">
+                  <label htmlFor="r-name">Your name <span className="opt">— for the greeting</span></label>
+                  <input id="r-name" type="text" value={name} placeholder="optional"
+                    onChange={e => setName(e.target.value)} autoComplete="off" />
+                </div>
+                <div className="btn-row" style={{ marginTop: 4 }}>
+                  <button className="btn" onClick={saveReminders} disabled={remSaving || remStatus === 'loading' || remStatus === 'unconfigured'}>
+                    {remSaving ? 'Saving…' : 'Save reminder'}
+                  </button>
+                  <button className="btn" onClick={testReminder} disabled={testSending || !email.trim() || remStatus === 'loading' || remStatus === 'unconfigured'}
+                    title="Sends a real email right now, so you can confirm the pipeline works">
+                    {testSending ? 'Sending…' : 'Send test reminder'}
+                  </button>
+                </div>
+                {testMsg && (
+                  <p className="hint" style={{ marginTop: 6, color: testMsg.ok ? 'var(--color-accent)' : 'var(--color-danger)' }}>{testMsg.message}</p>
+                )}
+                {remStatus === 'loading' && <p className="hint" style={{ marginTop: 6 }}>Checking reminder setup…</p>}
+                {remStatus === 'unconfigured' && (
+                  <p className="hint" style={{ marginTop: 6, color: 'var(--color-warning)' }}>
+                    {remMsg || 'Reminders need a one-time server setup.'} See the <a className="link" href="/wanderlist-guide.html" target="_blank" rel="noopener">guide</a>.
+                  </p>
+                )}
+                {remStatus === 'saved' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-accent)' }}>{remMsg}</p>}
+                {remStatus === 'error' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-danger)' }}>{remMsg}</p>}
+              </>
             )}
-            {remStatus === 'loading' && <p className="hint" style={{ marginTop: 6 }}>Checking reminder setup…</p>}
-            {remStatus === 'unconfigured' && (
-              <p className="hint" style={{ marginTop: 6, color: 'var(--color-warning)' }}>
-                {remMsg || 'Reminders need a one-time server setup.'} See the <a className="link" href="/wanderlist-guide.html" target="_blank" rel="noopener">guide</a>.
-              </p>
-            )}
-            {remStatus === 'saved' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-accent)' }}>{remMsg}</p>}
-            {remStatus === 'error' && <p className="hint" style={{ marginTop: 6, color: 'var(--color-danger)' }}>{remMsg}</p>}
-          </>
-        )}
-      </div>
+          </div>
+        </>}
+        notion={notion}
+      >
+        <div className="field">
+          <SharedSettings {...shared} swipeNote="Right marks attended, left opens the plan" onSet={onShared} />
+        </div>
 
-      {connectedFirst && notion}
+        {/* ── Palette ── this app's own; light or dark above picks its half. */}
+        <div className="field">
+          <h4 className="ct-section">Palette</h4>
+          <p style={{ marginTop: 0, marginBottom: 10 }}>
+            Atlas is the app’s own, by day and by night. The other six are here if you prefer them.
+            The guide follows your choice.
+          </p>
+          <ThemePicker preset={preset} onSetPreset={onSetPreset} />
+        </div>
+      </SettingsLayout>
 
     </Modal>
   )

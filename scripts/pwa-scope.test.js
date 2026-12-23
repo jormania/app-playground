@@ -10,7 +10,8 @@
 //   the site root means "/" — the same registration Touch Grass's /sw.js holds, so each
 //   visit swapped the other's worker out.
 // - Cache cleanup. Cache Storage is origin-wide too; eleven workers deleted every cache
-//   that wasn't their own on activate, wiping the other apps' offline copies.
+//   that wasn't their own on activate, wiping the other apps' offline copies. How the workers
+//   behave is checked by running them, in sw-core.test.js.
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'fs'
 import { join, resolve } from 'path'
@@ -62,82 +63,41 @@ function walk(dir, out = []) {
 }
 
 describe('service worker registrations', () => {
-  const sources = [
-    ...walk(join(REPO, 'src')),
-    ...readdirSync(REPO).filter((f) => f.endsWith('.html')).map((f) => join(REPO, f)),
-    ...readdirSync(PUBLIC).filter((f) => f.endsWith('.html')).map((f) => join(PUBLIC, f)),
-  ]
-  const calls = sources.flatMap((file) => {
-    const text = readFileSync(file, 'utf8')
-    return [...text.matchAll(/serviceWorker\s*\.register\(\s*'([^']+)'([^)]*)\)/g)].map((m) => ({
-      where: file.slice(REPO.length + 1),
-      script: m[1],
-      args: m[2],
-      // Everything from the nearest `if (` before the call to the call itself: the guard.
-      guard: text.slice(Math.max(0, text.lastIndexOf('if (', m.index)), m.index),
-    }))
+  const textOf = (file) => readFileSync(join(REPO, file), 'utf8')
+  const registers = (file) => /serviceWorker\s*\.register\(/.test(textOf(file))
+
+  // src/shared/startApp.tsx registers in production only, each worker on its own page only
+  // (startApp.test.tsx). A second place that registers would be outside both rules.
+  it('happens in one place under src/', () => {
+    expect(walk(join(REPO, 'src')).map((f) => f.slice(REPO.length + 1)).filter(registers)).toEqual(['src/shared/startApp.tsx'])
   })
 
-  it('finds the registrations it is meant to check', () => {
-    expect(calls.length).toBeGreaterThan(15)
+  const pages = readdirSync(REPO).filter((f) => f.endsWith('.html') && /src="\/src\/[^/"]+\/main\.[jt]sx"/.test(textOf(f)))
+
+  it('finds the apps it is meant to check', () => {
+    expect(pages.length).toBeGreaterThan(20)
   })
 
-  it('scopes every worker except the legacy shared root one', () => {
-    const unscoped = calls.filter((c) => !ROOT_WORKERS.has(c.script) && !/scope\s*:/.test(c.args))
-    expect(unscoped.map((c) => `${c.where}: ${c.script}`)).toEqual([])
+  it.each(pages)('%s starts its own app, with a worker of its own', (page) => {
+    const main = textOf(page).match(/src="\/(src\/[^/"]+\/main\.[jt]sx)"/)[1]
+    const code = textOf(main)
+    expect(code).toContain(`page: '/${page}'`)
+    const worker = code.match(/worker: '\/([^']+)'/)[1]
+    const generated = readFileSync(join(REPO, 'vite.config.js'), 'utf8').includes(`filename: '${worker}'`)
+    expect(generated || readdirSync(PUBLIC).includes(worker), `${worker} exists`).toBe(true)
+    if (ROOT_WORKERS.has(`/${worker}`)) expect(page).toBe('touch-grass-react.html')
   })
 
-  // The three public/touch-grass*.html pages are served untransformed by Vite: there is no
-  // `import.meta.env` in them to test, so only the files under src/ are held to the guard.
-  const srcCalls = calls.filter((c) => c.where.startsWith('src/'))
-
-  it('checks the src/ registrations it is meant to', () => {
-    expect(srcCalls.length).toBeGreaterThan(15)
+  it('no two apps share a worker', () => {
+    const workers = pages.map((p) => textOf(textOf(p).match(/src="\/(src\/[^/"]+\/main\.[jt]sx)"/)[1]).match(/worker: '([^']+)'/)[1])
+    expect(new Set(workers).size).toBe(workers.length)
   })
 
-  it('registers only when import.meta.env.PROD (a cache-first worker under vite dev serves stale files forever)', () => {
-    const unguarded = srcCalls.filter((c) => !/if \([^)]*import\.meta\.env\.PROD/.test(c.guard))
-    expect(unguarded.map((c) => `${c.where}: ${c.script}`)).toEqual([])
-  })
-})
-
-describe('service worker cache cleanup', () => {
-  const workers = readdirSync(PUBLIC).filter((f) => /(^|-)sw\.js$/.test(f))
-
-  it.each(workers)('%s only deletes its own caches', (file) => {
-    const text = readFileSync(join(PUBLIC, file), 'utf8')
-    if (!text.includes('caches.delete')) return
-    expect(text).toMatch(/k\.indexOf\(CACHE_PREFIX\) === 0 && k !== CACHE/)
-    const prefix = text.match(/CACHE_PREFIX = '([^']+)'/)[1]
-    const cache = text.match(/CACHE = '([^']+)'/)[1]
-    expect(cache.startsWith(prefix)).toBe(true)
-  })
-})
-
-// Workers that answer fetches must fetch the manifest fresh: a cache-first copy hands
-// Chrome the old icon and name on install and on its update check, so a manifest change
-// (the shared PWA icon, CLAUDE.md) never reaches an installed app.
-describe('service workers serve the manifest from the network', () => {
-  const workers = readdirSync(PUBLIC).filter((f) => f === 'sw.js' || f.endsWith('-sw.js'))
-  it.each(workers)('%s', (file) => {
-    const src = readFileSync(join(PUBLIC, file), 'utf8')
-    if (!src.includes("addEventListener('fetch'")) return
-    const handler = src.slice(src.indexOf("addEventListener('fetch'"))
-    const first = handler.split('\n').slice(1, 12).join('\n')
-    expect(first, 'the manifest check must come first in the fetch handler').toContain(".webmanifest')")
-    expect(first).toContain('fetch(e.request)')
-  })
-})
-
-// "A newer version is ready" (src/shared/freshness.ts) asks for the page with `no-store`.
-// A worker that answered from its cache would only ever find the build already running.
-describe('asking for a newer version', () => {
-  const RETIRED = new Set(['stillflow-sw.js'])
-  const workers = readdirSync(PUBLIC).filter((f) => /sw\.js$/.test(f) && !RETIRED.has(f))
-  it.each(workers)('%s lets a no-store request through', (file) => {
-    const code = readFileSync(join(PUBLIC, file), 'utf8')
-    const pass = code.indexOf("if (req.cache === 'no-store') return;")
-    expect(pass).toBeGreaterThan(0)
-    expect(pass).toBeLessThan(code.lastIndexOf('caches.open('))
+  // The static pages are served untransformed, so they register for themselves.
+  it('static pages scope every worker except the legacy shared root one', () => {
+    const files = [...readdirSync(REPO).filter((f) => f.endsWith('.html')), ...readdirSync(PUBLIC).filter((f) => f.endsWith('.html')).map((f) => `public/${f}`)]
+    const calls = files.flatMap((file) => [...textOf(file).matchAll(/serviceWorker\s*\.register\(\s*'([^']+)'([^)]*)\)/g)].map((m) => ({ file, script: m[1], args: m[2] })))
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.filter((c) => !ROOT_WORKERS.has(c.script) && !/scope\s*:/.test(c.args))).toEqual([])
   })
 })

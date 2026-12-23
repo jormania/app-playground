@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { NOTICE_MS } from '../../shared/notice'
 
 const DEFAULT_DWELL_MS = 2000
 
@@ -10,6 +11,7 @@ const DEFAULT_DWELL_MS = 2000
  * against both what's showing and the tail of the queue, so mashing Enter on an invalid
  * guess doesn't build up a run of identical toasts.
  *
+ * Two seconds, not the other apps' four: these are a game's asides, often one per guess.
  * A message may carry one action (used for Undo on destructive changes). Actions extend
  * the dwell, since a two-second window to notice and hit Undo isn't a real offer.
  *
@@ -51,7 +53,7 @@ export function useToastQueue(dwellMs = DEFAULT_DWELL_MS): {
   // showing toast's timer and hold it on screen well past its dwell.
   useEffect(() => {
     if (!toast) return undefined
-    const timer = setTimeout(() => setToast(null), toast.action ? dwellMs * 4 : dwellMs)
+    const timer = setTimeout(() => setToast(null), toast.action ? NOTICE_MS.undo : dwellMs)
     return () => clearTimeout(timer)
   }, [toast, dwellMs])
 

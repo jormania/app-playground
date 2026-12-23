@@ -6,6 +6,7 @@ import { yoruBackup } from '../lib/backup'
 import { SCENE_PRESETS, CURATED_MIXES } from '../lib/storage'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { GuideLink } from '../../shared/GuideLink'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import Mixer from './Mixer'
 import BreathLine from './BreathLine'
 import styles from './Settings.module.css'
@@ -185,218 +186,222 @@ export default function Settings({ settings, onChange, onClose }) {
       <GuideLink href="/yoru-guide.html" className={styles.guide} />
 
       <div className={styles.list}>
-        <label className={styles.row}>
-          <span className={styles.label}>your name</span>
-          <input
-            className={styles.name}
-            type="text"
-            value={settings.name ?? ''}
-            maxLength={24}
-            placeholder="your name (optional)"
-            onChange={(e) => onChange({ name: e.target.value })}
-          />
-        </label>
-
-        <div className={styles.row}>
-          <span className={styles.label}>session length</span>
-          <SegmentedControl
-            size="sm"
-            options={LENGTH_OPTIONS}
-            value={String(settings.minutes)}
-            onChange={(v) => onChange({ minutes: parseInt(v, 10) })}
-          />
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.label}>playing on</span>
-          <SegmentedControl
-            size="sm"
-            options={VOICING_OPTIONS}
-            value={voicing}
-            onChange={(v) => onChange({ voicing: v })}
-          />
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.label}>loudness</span>
-          <SegmentedControl
-            size="sm"
-            options={LOUDNESS_OPTIONS}
-            value={loudness ? 'on' : 'off'}
-            onChange={(v) => onChange({ loudness: v === 'on' })}
-          />
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.label}>stereo</span>
-          <SegmentedControl
-            size="sm"
-            options={STEREO_OPTIONS}
-            value={stereo ? 'on' : 'off'}
-            onChange={(v) => onChange({ stereo: v === 'on' })}
-          />
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.label}>soundscape</span>
-          <SegmentedControl
-            size="sm"
-            options={SCENE_OPTIONS}
-            value={scene}
-            onChange={(v) => onChange({ scene: v, mix: { ...settings.mix, ...SCENE_PRESETS[v] } })}
-          />
-        </div>
-
-        {/* Blends: the ten curated ones first (no "×" — they ship with the app
-            and can't be deleted), then your own saved chips, then "+ save"
-            while there's room. Tap any of them to load it; the preview above
-            crossfades into it, same as a scene pick. */}
-        <div className={styles.row}>
-          <span className={styles.label}>your mixes</span>
-          <div className={styles.mixChips}>
-            {CURATED_MIXES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={styles.mixPreset}
-                onClick={() => applyCuratedMix(m)}
-              >
-                {m.name}
-              </button>
-            ))}
-            {customMixes.map((m) => (
-              <span key={m.id} className={styles.mixChip}>
-                <button type="button" onClick={() => applyCustomMix(m)}>
-                  {m.name}
-                </button>
-                <button type="button" aria-label={`delete ${m.name}`} onClick={() => deleteCustomMix(m.id)}>
-                  ×
-                </button>
-              </span>
-            ))}
-            {customMixes.length < MAX_CUSTOM_MIXES && !addingMix && (
-              <button type="button" className={styles.mixAdd} onClick={() => setAddingMix(true)}>
-                + save
-              </button>
-            )}
-          </div>
-          {removedMix && customMixes.length < MAX_CUSTOM_MIXES && (
-            <p className={styles.mixGone} role="status">
-              “{removedMix.mix.name}” removed. <button type="button" onClick={putBackMix}>Undo</button>
-            </p>
-          )}
-          {addingMix && (
-            <div className={styles.mixEditor}>
-              <input
-                autoFocus
-                type="text"
-                className={styles.mixNameInput}
-                value={mixName}
-                maxLength={MAX_MIX_NAME_LEN}
-                placeholder="name (2 words)"
-                onChange={(e) => setMixName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveCustomMix()
-                  if (e.key === 'Escape') {
-                    setAddingMix(false)
-                    setMixName('')
-                  }
-                }}
-              />
-              <button type="button" className={styles.mixSave} onClick={saveCustomMix}>
-                save
-              </button>
-              <button
-                type="button"
-                className={styles.mixCancel}
-                onClick={() => {
-                  setAddingMix(false)
-                  setMixName('')
-                }}
-              >
-                cancel
-              </button>
+        <SettingsLayout
+          backup={(
+            <div className={styles.backup}>
+              <BackupPanel source={backupSource} what="your blends and settings" />
             </div>
           )}
-        </div>
+        >
+          <label className={styles.row}>
+            <span className={styles.label}>your name</span>
+            <input
+              className={styles.name}
+              type="text"
+              value={settings.name ?? ''}
+              maxLength={24}
+              placeholder="your name (optional)"
+              onChange={(e) => onChange({ name: e.target.value })}
+            />
+          </label>
 
-        <div className={styles.row}>
-          <span className={styles.label}>audio tuner</span>
-          <button type="button" className={styles.mixerBtn} onClick={() => setMixerOpen(true)}>
-            open mixer →
-          </button>
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.label}>display mode</span>
-          <SegmentedControl options={SCREEN_OPTIONS} value={settings.screen ?? 'lit'} onChange={(v) => onChange({ screen: v })} />
-        </div>
-
-        {/* Only matters once the sky is actually on screen. */}
-        {screenShowsSky && (
           <div className={styles.row}>
-            <span className={styles.label}>moon path</span>
+            <span className={styles.label}>session length</span>
             <SegmentedControl
-              options={MOON_PATH_OPTIONS}
-              value={settings.moonPath === false ? 'off' : 'on'}
-              onChange={(v) => onChange({ moonPath: v === 'on' })}
+              size="sm"
+              options={LENGTH_OPTIONS}
+              value={String(settings.minutes)}
+              onChange={(v) => onChange({ minutes: parseInt(v, 10) })}
             />
           </div>
-        )}
 
-        {/* Also only meaningful on the night sky: the first-minute "settle"
-            where the stars open a little brighter, then quiet down. */}
-        {screenShowsSky && (
           <div className={styles.row}>
-            <span className={styles.label}>star settle</span>
+            <span className={styles.label}>playing on</span>
             <SegmentedControl
-              options={STAR_REVEAL_OPTIONS}
-              value={settings.starReveal === false ? 'off' : 'on'}
-              onChange={(v) => onChange({ starReveal: v === 'on' })}
+              size="sm"
+              options={VOICING_OPTIONS}
+              value={voicing}
+              onChange={(v) => onChange({ voicing: v })}
             />
           </div>
-        )}
 
-        <div className={styles.row}>
-          <span className={styles.label}>atmosphere</span>
-          <SegmentedControl options={PALETTE_OPTIONS} value={settings.palette ?? 'storm'} onChange={(v) => onChange({ palette: v })} />
-        </div>
-
-        {/* With the screen dark or off you can't see the orb, so breathwork —
-            and its pattern — don't apply and are hidden. */}
-        {screenShowsOrb && (
           <div className={styles.row}>
-            <span className={styles.label}>breathwork</span>
+            <span className={styles.label}>loudness</span>
             <SegmentedControl
-              options={BREATHWORK_OPTIONS}
-              value={settings.breathwork === false ? 'off' : 'on'}
-              onChange={(v) => onChange({ breathwork: v === 'on' })}
+              size="sm"
+              options={LOUDNESS_OPTIONS}
+              value={loudness ? 'on' : 'off'}
+              onChange={(v) => onChange({ loudness: v === 'on' })}
             />
           </div>
-        )}
 
-        {screenShowsOrb && settings.breathwork !== false && (
           <div className={styles.row}>
-            <span className={styles.label}>pattern</span>
-            <SegmentedControl options={BREATH_OPTIONS} value={settings.breath} onChange={(v) => onChange({ breath: v })} />
-            <BreathLine mode={settings.breath} />
-          </div>
-        )}
-
-        {screenShowsOrb && settings.breathwork !== false && (
-          <div className={styles.row}>
-            <span className={styles.label}>haptics</span>
+            <span className={styles.label}>stereo</span>
             <SegmentedControl
-              options={HAPTICS_OPTIONS}
-              value={settings.haptics ? 'on' : 'off'}
-              onChange={(v) => onChange({ haptics: v === 'on' })}
+              size="sm"
+              options={STEREO_OPTIONS}
+              value={stereo ? 'on' : 'off'}
+              onChange={(v) => onChange({ stereo: v === 'on' })}
             />
           </div>
-        )}
 
-        <div className={styles.backup}>
-          <BackupPanel source={backupSource} what="your blends and settings" />
-        </div>
+          <div className={styles.row}>
+            <span className={styles.label}>soundscape</span>
+            <SegmentedControl
+              size="sm"
+              options={SCENE_OPTIONS}
+              value={scene}
+              onChange={(v) => onChange({ scene: v, mix: { ...settings.mix, ...SCENE_PRESETS[v] } })}
+            />
+          </div>
+
+          {/* Blends: the ten curated ones first (no "×" — they ship with the app
+              and can't be deleted), then your own saved chips, then "+ save"
+              while there's room. Tap any of them to load it; the preview above
+              crossfades into it, same as a scene pick. */}
+          <div className={styles.row}>
+            <span className={styles.label}>your mixes</span>
+            <div className={styles.mixChips}>
+              {CURATED_MIXES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={styles.mixPreset}
+                  onClick={() => applyCuratedMix(m)}
+                >
+                  {m.name}
+                </button>
+              ))}
+              {customMixes.map((m) => (
+                <span key={m.id} className={styles.mixChip}>
+                  <button type="button" onClick={() => applyCustomMix(m)}>
+                    {m.name}
+                  </button>
+                  <button type="button" aria-label={`delete ${m.name}`} onClick={() => deleteCustomMix(m.id)}>
+                    ×
+                  </button>
+                </span>
+              ))}
+              {customMixes.length < MAX_CUSTOM_MIXES && !addingMix && (
+                <button type="button" className={styles.mixAdd} onClick={() => setAddingMix(true)}>
+                  + save
+                </button>
+              )}
+            </div>
+            {removedMix && customMixes.length < MAX_CUSTOM_MIXES && (
+              <p className={styles.mixGone} role="status">
+                “{removedMix.mix.name}” removed. <button type="button" onClick={putBackMix}>Undo</button>
+              </p>
+            )}
+            {addingMix && (
+              <div className={styles.mixEditor}>
+                <input
+                  autoFocus
+                  type="text"
+                  className={styles.mixNameInput}
+                  value={mixName}
+                  maxLength={MAX_MIX_NAME_LEN}
+                  placeholder="name (2 words)"
+                  onChange={(e) => setMixName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveCustomMix()
+                    if (e.key === 'Escape') {
+                      setAddingMix(false)
+                      setMixName('')
+                    }
+                  }}
+                />
+                <button type="button" className={styles.mixSave} onClick={saveCustomMix}>
+                  save
+                </button>
+                <button
+                  type="button"
+                  className={styles.mixCancel}
+                  onClick={() => {
+                    setAddingMix(false)
+                    setMixName('')
+                  }}
+                >
+                  cancel
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.row}>
+            <span className={styles.label}>audio tuner</span>
+            <button type="button" className={styles.mixerBtn} onClick={() => setMixerOpen(true)}>
+              open mixer →
+            </button>
+          </div>
+
+          <div className={styles.row}>
+            <span className={styles.label}>display mode</span>
+            <SegmentedControl options={SCREEN_OPTIONS} value={settings.screen ?? 'lit'} onChange={(v) => onChange({ screen: v })} />
+          </div>
+
+          {/* Only matters once the sky is actually on screen. */}
+          {screenShowsSky && (
+            <div className={styles.row}>
+              <span className={styles.label}>moon path</span>
+              <SegmentedControl
+                options={MOON_PATH_OPTIONS}
+                value={settings.moonPath === false ? 'off' : 'on'}
+                onChange={(v) => onChange({ moonPath: v === 'on' })}
+              />
+            </div>
+          )}
+
+          {/* Also only meaningful on the night sky: the first-minute "settle"
+              where the stars open a little brighter, then quiet down. */}
+          {screenShowsSky && (
+            <div className={styles.row}>
+              <span className={styles.label}>star settle</span>
+              <SegmentedControl
+                options={STAR_REVEAL_OPTIONS}
+                value={settings.starReveal === false ? 'off' : 'on'}
+                onChange={(v) => onChange({ starReveal: v === 'on' })}
+              />
+            </div>
+          )}
+
+          <div className={styles.row}>
+            <span className={styles.label}>atmosphere</span>
+            <SegmentedControl options={PALETTE_OPTIONS} value={settings.palette ?? 'storm'} onChange={(v) => onChange({ palette: v })} />
+          </div>
+
+          {/* With the screen dark or off you can't see the orb, so breathwork —
+              and its pattern — don't apply and are hidden. */}
+          {screenShowsOrb && (
+            <div className={styles.row}>
+              <span className={styles.label}>breathwork</span>
+              <SegmentedControl
+                options={BREATHWORK_OPTIONS}
+                value={settings.breathwork === false ? 'off' : 'on'}
+                onChange={(v) => onChange({ breathwork: v === 'on' })}
+              />
+            </div>
+          )}
+
+          {screenShowsOrb && settings.breathwork !== false && (
+            <div className={styles.row}>
+              <span className={styles.label}>pattern</span>
+              <SegmentedControl options={BREATH_OPTIONS} value={settings.breath} onChange={(v) => onChange({ breath: v })} />
+              <BreathLine mode={settings.breath} />
+            </div>
+          )}
+
+          {screenShowsOrb && settings.breathwork !== false && (
+            <div className={styles.row}>
+              <span className={styles.label}>haptics</span>
+              <SegmentedControl
+                options={HAPTICS_OPTIONS}
+                value={settings.haptics ? 'on' : 'off'}
+                onChange={(v) => onChange({ haptics: v === 'on' })}
+              />
+            </div>
+          )}
+        </SettingsLayout>
       </div>
 
       <button type="button" className={styles.done} onClick={onClose}>

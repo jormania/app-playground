@@ -17,11 +17,10 @@ import { useNextOdysseyNumber } from './lib/useNextOdysseyNumber'
 import { useHasCompleted } from './lib/useOdysseyArchive'
 import { useReminderSync } from './lib/useReminderSync'
 import { useSyncStatus } from './lib/syncContext'
+import { SyncBanner } from '../shared/SyncBanner'
 import { useTheme } from './lib/themeContext'
 import { isConfigured } from './lib/settings'
 import {
-  CloudOff,
-  RefreshCw,
   ScrollText as CharterIcon,
   Sun as TodayIcon,
   LayoutGrid as TrackerIcon,
@@ -68,7 +67,6 @@ export default function App() {
               <span className="hidden font-display text-lg leading-none sm:inline">Sol Odyssey</span>
             </button>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
-              <SyncPill />
               <nav className="flex items-center">
                 <NavLink current={route} to="/overview" label="Charter" onClick={navigate} icon={CharterIcon} />
                 {hasActive && (
@@ -99,6 +97,7 @@ export default function App() {
         </header>
 
         <main className="mx-auto max-w-3xl px-5 py-8">
+          {isConfigured(settings) && <Sync />}
           <Route route={route} navigate={navigate} configured={isConfigured(settings)} showLanding={settings.showLanding} />
         </main>
       </div>
@@ -167,20 +166,12 @@ function ThemeToggle() {
   )
 }
 
-function SyncPill() {
-  const { online, pending } = useSyncStatus()
-  if (online && pending === 0) return null
+function Sync() {
+  const { online, pending, syncing, retry } = useSyncStatus()
   return (
-    <span
-      className="so-sync"
-      data-offline={!online || undefined}
-      role="status"
-      title={!online ? 'Offline — changes are saved on this device and will sync' : `${pending} change(s) waiting to sync`}
-    >
-      {!online ? <CloudOff size={13} aria-hidden /> : <RefreshCw size={13} aria-hidden />}
-      {/* Label hides on phones to save room; the icon + tooltip carry the meaning. */}
-      <span className="hidden sm:inline">{!online ? 'Offline' : `${pending} to sync`}</span>
-    </span>
+    <div className="so-syncing">
+      <SyncBanner offline={!online} offlineNote="Check-ins and reflections still save." pending={pending} syncing={syncing} onRetry={retry} />
+    </div>
   )
 }
 

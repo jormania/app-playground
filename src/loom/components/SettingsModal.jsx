@@ -1,5 +1,6 @@
 import { ConfirmModal } from '../../ds/components/Dialogs'
 import { NotionPanel } from '../../shared/NotionPanel'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import { useMemo, useState } from 'react'
 import { Modal } from './Modal.jsx'
 import { Button } from '../../ds/components/Button'
@@ -80,9 +81,6 @@ function VoicePicker({ voice, onPick }) {
 export default function SettingsModal({ open, onClose, onSaved, mode, threads = [], addThread, configState, notify }) {
   const theme = useTheme()
   const lex = useLexicon()
-  // Notion comes first until it is connected, and then takes the place it has in every app.
-  // Decided as Settings opens, so the panel doesn't move under a finger.
-  const [connectedFirst] = useState(mode === 'live')
   const [moved, setMoved] = useState(null) // count moved from the demo store
   const toMove = useMemo(
     () => (open && mode === 'live' ? demoThreadsToMove(readDemoThreads(), threads) : []),
@@ -145,47 +143,49 @@ export default function SettingsModal({ open, onClose, onSaved, mode, threads = 
   return (
     <Modal open={open} onClose={onClose} title={lex.t('Guild')}>
       <div className={styles.body}>
-        {!connectedFirst && notion}
-
-        {/* ── Appearance ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Appearance</h3>
-          <p className={styles.sectionHint}>Two moods, Twilight and Parchment. The guide follows your choice.</p>
-          <ThemePicker current={theme.themeId} onPick={theme.setTheme} />
-        </div>
-
-        {/* ── Vocabulary ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Vocabulary</h3>
-          <p className={styles.sectionHint}>
-            Loom speaks the loom-house tongue by default. Prefer plain planner words? Switch the whole
-            app over — every feature works exactly the same, only the names change.
-          </p>
-          <VoicePicker voice={lex.voice} onPick={lex.setVoice} />
-        </div>
-
-        {connectedFirst && notion}
-
-        {/* ── Your data ── */}
-        <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Your data</h3>
-          <p className={styles.sectionHint}>
-            Download every {lex.t('thread')} on the board. JSON keeps everything, settings included; CSV has the
-            Starter Template’s columns, ready to import into Notion.
-          </p>
-          <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => { download(`loom-${stamp}.json`, toJson(threads), 'application/json'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as JSON`) }}>Export JSON</Button>
-            <Button variant="secondary" onClick={() => { download(`loom-${stamp}.csv`, toCsv(threads), 'text/csv'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as CSV`) }}>Export CSV</Button>
+        <SettingsLayout
+          connected={mode === 'live'}
+          notion={notion}
+          backup={<>
+            {/* ── Your data ── */}
+            <div className={styles.section}>
+              <h3 className={styles.sectionTitle}>Your data</h3>
+              <p className={styles.sectionHint}>
+                Download every {lex.t('thread')} on the board. JSON keeps everything, settings included; CSV has the
+                Starter Template’s columns, ready to import into Notion.
+              </p>
+              <div className={styles.actions}>
+                <Button variant="secondary" onClick={() => { download(`loom-${stamp}.json`, toJson(threads), 'application/json'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as JSON`) }}>Export JSON</Button>
+                <Button variant="secondary" onClick={() => { download(`loom-${stamp}.csv`, toCsv(threads), 'text/csv'); notify?.(`Exported ${threads.length} ${threads.length === 1 ? lex.t('thread') : lex.t('threads')} as CSV`) }}>Export CSV</Button>
+              </div>
+              {mode === 'live' && toMove.length > 0 && moved == null && (
+                <p className={styles.sectionHint}>
+                  The demo on this device holds {toMove.length} {toMove.length === 1 ? lex.t('thread') : lex.t('threads')} your
+                  Notion board doesn’t.{' '}
+                  <button type="button" className={styles.inlineBtn} onClick={() => setAsking(true)}>Bring them to Notion</button>
+                </p>
+              )}
+              {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
+            </div>
+          </>}
+        >
+          {/* ── Appearance ── */}
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Appearance</h3>
+            <p className={styles.sectionHint}>Two moods, Twilight and Parchment. The guide follows your choice.</p>
+            <ThemePicker current={theme.themeId} onPick={theme.setTheme} />
           </div>
-          {mode === 'live' && toMove.length > 0 && moved == null && (
+
+          {/* ── Vocabulary ── */}
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Vocabulary</h3>
             <p className={styles.sectionHint}>
-              The demo on this device holds {toMove.length} {toMove.length === 1 ? lex.t('thread') : lex.t('threads')} your
-              Notion board doesn’t.{' '}
-              <button type="button" className={styles.inlineBtn} onClick={() => setAsking(true)}>Bring them to Notion</button>
+              Loom speaks the loom-house tongue by default. Prefer plain planner words? Switch the whole
+              app over — every feature works exactly the same, only the names change.
             </p>
-          )}
-          {moved != null && <p className={styles.sectionHint} role="status">Sending {moved} to Notion — they appear as each one lands.</p>}
-        </div>
+            <VoicePicker voice={lex.voice} onPick={lex.setVoice} />
+          </div>
+        </SettingsLayout>
 
         <p className={styles.tribute}>For Bobbin, and for the Guild of Weavers. ✧</p>
       </div>

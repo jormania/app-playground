@@ -66,6 +66,8 @@
   padding-bottom: var(--space-lg);
 }
 
+.sync:not(:empty) { margin-bottom: var(--space-sm); }
+
 .state {
   text-align: center;
   color: var(--color-muted);

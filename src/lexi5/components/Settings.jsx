@@ -29,6 +29,7 @@ import { lexi5Backup } from '../lib/backup'
 import { usage } from '../lib/usage'
 import styles from './Settings.module.css'
 import { extractAnthropicText, requestAnthropic, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import { curationRequest } from '../lib/curate'
 
 const CURATE_TIMEOUT_MS = 30000
@@ -291,106 +292,112 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
       </div>
 
       <div className={styles.advanced}>
-        <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-          <Button variant="ghost" onClick={() => setShowCurate(!showCurate)}>
-            AI Curation
-          </Button>
-          {config.dictionary === 'custom' && hasCustomDict && (
-            <span className={styles.activePill}>Active</span>
-          )}
-        </div>
-
-        {showCurate && (
-          <div className={styles.curateCard}>
-            <p className={styles.curateDesc}>
-              Have Claude curate a word list for you.
-              {customProgress && ` Current list: ${customProgress.position}/${customProgress.total} words used this cycle. Theme: ${activeTheme ? `"${activeTheme}"` : 'Vanilla'}`}
-            </p>
-            {curateError && (
-              <p className={styles.curateError}>{curateError}</p>
-            )}
-            <SelectField
-              label="Model"
-              value={model}
-              onChange={e => setModel(e.target.value)}
-              hint="Haiku is faster. Sonnet has a wider vocabulary and understands complex themes better."
-            >
-              <option value={MODEL_HAIKU}>Claude Haiku (Fast)</option>
-              <option value={MODEL_SONNET}>Claude Sonnet (Smart)</option>
-            </SelectField>
-            <Field
-              label="Word Count"
-              type="number"
-              value={wordCount}
-              onChange={e => {
-                const raw = e.target.value
-                // Number('') is 0 (finite), not NaN — checking the raw string first is what
-                // actually lets the field go blank while the user is retyping a new count,
-                // instead of it snapping to 0 the instant they clear it.
-                if (raw === '') { setWordCount(''); return }
-                const parsed = Number(raw)
-                setWordCount(Number.isFinite(parsed) ? parsed : '')
-              }}
-              min="10"
-              max="1000"
-              hint="How many 5-letter words Claude should generate. A larger list takes slightly longer but lasts more days without repeating."
-            />
-            <Field
-              label="Theme (Optional)"
-              value={customTheme}
-              onChange={e => setCustomTheme(e.target.value)}
-              placeholder="e.g. Space, Hard vocabulary"
-              hint="Type a subject to steer the AI. Leave blank for a random mix of interesting words. Curating applies this to the new list."
-            />
-            {costEstimate && <p className={styles.curateDesc}>{costEstimate}</p>}
-            {curating && (
-              <div className={styles.curateProgress}>
-                <div
-                  className={styles.curateProgressBar}
-                  role="progressbar"
-                  aria-label="Curating word list"
-                  aria-valuemin={0}
-                  aria-valuemax={CURATE_TIMEOUT_MS / 1000}
-                  aria-valuenow={elapsed}
-                >
-                  <span style={{ width: `${Math.min(100, (elapsed / (CURATE_TIMEOUT_MS / 1000)) * 100)}%` }} />
-                </div>
-                <span className={styles.curateProgressText} aria-live="polite">
-                  Curating… {elapsed}s of up to {CURATE_TIMEOUT_MS / 1000}s
-                </span>
-              </div>
-            )}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
-              <Button size="sm" onClick={handleCurate} disabled={curating || !apiKey || !wordCount || wordCount < 10 || wordCount > 1000}>
-                {curating ? 'Curating…' : hasCustomDict ? 'Refresh Word List' : 'Start Curation'}
+        <SettingsLayout
+          claude={<>
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <Button variant="ghost" onClick={() => setShowCurate(!showCurate)}>
+                AI Curation
               </Button>
-              {curating && (
-                <Button size="sm" variant="secondary" onClick={cancelCurate}>
-                  Cancel
-                </Button>
-              )}
-              {hasCustomDict && activeTheme && (
-                <Button size="sm" variant="ghost" onClick={() => triggerCurate('')} disabled={curating || !apiKey || !wordCount || wordCount < 10 || wordCount > 1000}>
-                  Curate without Theme
-                </Button>
-              )}
-              {hasCustomDict && (
-                <Button size="sm" variant="ghost" className={styles.dangerButton} onClick={() => setShowClearConfirm(true)}>
-                  Clear List
-                </Button>
+              {config.dictionary === 'custom' && hasCustomDict && (
+                <span className={styles.activePill}>Active</span>
               )}
             </div>
-            <div className={styles.panelBox}><ClaudePanel app="lexi5" ledger={usage} /></div>
-          </div>
-        )}
 
-        <div className={styles.panelBox}>
-          <BackupPanel source={backupSource} what="your statistics, streaks and custom word list" />
-        </div>
-
-        <Button variant="ghost" onClick={() => setShowResetConfirm(true)} className={styles.dangerButton}>
-          Reset Statistics
-        </Button>
+            {showCurate && (
+              <div className={styles.curateCard}>
+                <p className={styles.curateDesc}>
+                  Have Claude curate a word list for you.
+                  {customProgress && ` Current list: ${customProgress.position}/${customProgress.total} words used this cycle. Theme: ${activeTheme ? `"${activeTheme}"` : 'Vanilla'}`}
+                </p>
+                {curateError && (
+                  <p className={styles.curateError}>{curateError}</p>
+                )}
+                <SelectField
+                  label="Model"
+                  value={model}
+                  onChange={e => setModel(e.target.value)}
+                  hint="Haiku is faster. Sonnet has a wider vocabulary and understands complex themes better."
+                >
+                  <option value={MODEL_HAIKU}>Claude Haiku (Fast)</option>
+                  <option value={MODEL_SONNET}>Claude Sonnet (Smart)</option>
+                </SelectField>
+                <Field
+                  label="Word Count"
+                  type="number"
+                  value={wordCount}
+                  onChange={e => {
+                    const raw = e.target.value
+                    // Number('') is 0 (finite), not NaN — checking the raw string first is what
+                    // actually lets the field go blank while the user is retyping a new count,
+                    // instead of it snapping to 0 the instant they clear it.
+                    if (raw === '') { setWordCount(''); return }
+                    const parsed = Number(raw)
+                    setWordCount(Number.isFinite(parsed) ? parsed : '')
+                  }}
+                  min="10"
+                  max="1000"
+                  hint="How many 5-letter words Claude should generate. A larger list takes slightly longer but lasts more days without repeating."
+                />
+                <Field
+                  label="Theme (Optional)"
+                  value={customTheme}
+                  onChange={e => setCustomTheme(e.target.value)}
+                  placeholder="e.g. Space, Hard vocabulary"
+                  hint="Type a subject to steer the AI. Leave blank for a random mix of interesting words. Curating applies this to the new list."
+                />
+                {costEstimate && <p className={styles.curateDesc}>{costEstimate}</p>}
+                {curating && (
+                  <div className={styles.curateProgress}>
+                    <div
+                      className={styles.curateProgressBar}
+                      role="progressbar"
+                      aria-label="Curating word list"
+                      aria-valuemin={0}
+                      aria-valuemax={CURATE_TIMEOUT_MS / 1000}
+                      aria-valuenow={elapsed}
+                    >
+                      <span style={{ width: `${Math.min(100, (elapsed / (CURATE_TIMEOUT_MS / 1000)) * 100)}%` }} />
+                    </div>
+                    <span className={styles.curateProgressText} aria-live="polite">
+                      Curating… {elapsed}s of up to {CURATE_TIMEOUT_MS / 1000}s
+                    </span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                  <Button size="sm" onClick={handleCurate} disabled={curating || !apiKey || !wordCount || wordCount < 10 || wordCount > 1000}>
+                    {curating ? 'Curating…' : hasCustomDict ? 'Refresh Word List' : 'Start Curation'}
+                  </Button>
+                  {curating && (
+                    <Button size="sm" variant="secondary" onClick={cancelCurate}>
+                      Cancel
+                    </Button>
+                  )}
+                  {hasCustomDict && activeTheme && (
+                    <Button size="sm" variant="ghost" onClick={() => triggerCurate('')} disabled={curating || !apiKey || !wordCount || wordCount < 10 || wordCount > 1000}>
+                      Curate without Theme
+                    </Button>
+                  )}
+                  {hasCustomDict && (
+                    <Button size="sm" variant="ghost" className={styles.dangerButton} onClick={() => setShowClearConfirm(true)}>
+                      Clear List
+                    </Button>
+                  )}
+                </div>
+                <div className={styles.panelBox}><ClaudePanel app="lexi5" ledger={usage} /></div>
+              </div>
+            )}
+          </>}
+          backup={(
+            <div className={styles.panelBox}>
+              <BackupPanel source={backupSource} what="your statistics, streaks and custom word list" />
+            </div>
+          )}
+          erase={(
+            <Button variant="ghost" onClick={() => setShowResetConfirm(true)} className={styles.dangerButton}>
+              Reset Statistics
+            </Button>
+          )}
+        />
       </div>
 
       <ConfirmModal

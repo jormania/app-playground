@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import App from './App';
-import { SAVE_NOTICE_MS } from './components/SaveNotice';
+import { NOTICE_MS } from '../shared/notice';
 
 /**
  * The save notice belongs to App rather than to the text box, because every
@@ -66,10 +66,10 @@ describe('App — the save notice', () => {
 
     await waitFor(
       () => expect(screen.queryByRole('status')).toBeNull(),
-      { timeout: SAVE_NOTICE_MS + 2000 },
+      { timeout: NOTICE_MS.plain + 2000 },
     );
     // Longer than the wait above: the default five seconds could run out first.
-  }, SAVE_NOTICE_MS + 10_000);
+  }, NOTICE_MS.plain + 10_000);
 
   it('offers to take a delete back, and puts the same row where it was', async () => {
     render(<App />);

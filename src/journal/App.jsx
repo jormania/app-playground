@@ -24,6 +24,7 @@ import SettingsModal from './SettingsModal.jsx'
 import StatsModal from './StatsModal.jsx'
 import OnThisDayModal from './OnThisDayModal.jsx'
 import { useBackToClose } from '../shared/useBackToClose'
+import { useNotice } from '../shared/notice'
 import { neighbours } from '../shared/useSwipePager'
 
 export default function App() {
@@ -38,14 +39,7 @@ export default function App() {
   const [saveError, setSaveError] = useState('')
   // The status line: one short sentence for what just happened, with Undo where it can
   // be undone. A new one replaces the last (as in Wanderlist).
-  const [toast, setToast] = useState(null) // null | { text, undo? }
-  const toastTimer = useRef(null)
-  const showToast = useCallback((next) => {
-    window.clearTimeout(toastTimer.current)
-    setToast(next)
-    toastTimer.current = window.setTimeout(() => setToast(null), next.undo ? 6000 : 4000)
-  }, [])
-  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  const { notice: toast, say: showToast, drop: dropToast } = useNotice() // null | { text, undo? }
   const [showSettings, setShowSettings] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [onThisDay, setOnThisDay] = useState(null) // null | dateKey
@@ -596,7 +590,7 @@ export default function App() {
           <div className="toast">
             <span>{toast.text}</span>
             {toast.undo && (
-              <button type="button" className="toast-undo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>Undo</button>
+              <button type="button" className="toast-undo" onClick={() => { dropToast(toast); toast.undo() }}>Undo</button>
             )}
           </div>
         )}

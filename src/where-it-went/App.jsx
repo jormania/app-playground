@@ -19,7 +19,7 @@ import UpcomingBanner from './components/UpcomingBanner';
 import { SyncBanner } from '../shared/SyncBanner';
 import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey';
 import SkeletonState from './components/SkeletonState';
-import SaveNotice, { SAVE_NOTICE_MS, UNDO_NOTICE_MS } from './components/SaveNotice';
+import SaveNotice from './components/SaveNotice';
 import { getUpcomingBills, billsWithinLeadTime, DEFAULT_LEAD_DAYS } from './lib/upcoming';
 import { writeReminderState } from './lib/reminders';
 import {
@@ -32,6 +32,7 @@ import FilterSheet from './components/FilterSheet';
 import { DEMO_CATEGORIES, DEMO_ACCOUNTS, DEMO_TRANSACTIONS, DEMO_SUBSCRIPTIONS, DEMO_TRIPS, DEMO_TEMPLATES } from './models/demoData';
 import { findDuplicateGroups, withoutDismissed, DUPE_DISMISS_KEY } from './lib/duplicates';
 import { Emoji } from './components/Emoji';
+import { NOTICE_MS } from '../shared/notice';
 
 const EMPTY_DATA = { categories: [], accounts: [], transactions: [], subscriptions: [], trips: [], templates: [] };
 
@@ -308,7 +309,7 @@ export default function App() {
   // new one rather than inheriting the old one's remaining time.
   useEffect(() => {
     if (!saveNotice) return;
-    const timer = setTimeout(() => setSaveNotice(null), saveNotice.action === 'delete' ? UNDO_NOTICE_MS : SAVE_NOTICE_MS);
+    const timer = setTimeout(() => setSaveNotice(null), saveNotice.action === 'delete' ? NOTICE_MS.undo : NOTICE_MS.plain);
     return () => clearTimeout(timer);
   }, [saveNotice]);
 

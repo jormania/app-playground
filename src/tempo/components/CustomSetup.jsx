@@ -18,6 +18,7 @@ import { DurationPill } from './DurationPill'
 import { RhythmLine } from './RhythmLine'
 import { ModeCues } from './ModeCues'
 import { sumSeconds } from '../lib/duration'
+import { NOTICE_MS } from '../../shared/notice'
 import styles from './Setup.module.css'
 import rowStyles from './CustomSetup.module.css'
 
@@ -38,8 +39,6 @@ const UNIT_OPTIONS = [
 // the stepper shows and edits it.
 const MAX_SECONDS = 3599
 const MAX_MINUTES = 180
-
-const UNDO_MS = 6000
 
 function displayValue(row) {
   return row.unit === 'min' ? Math.max(1, Math.round(row.seconds / 60)) : row.seconds
@@ -172,7 +171,7 @@ export function CustomSetup({ onStart, onBack }) {
     setRows((steps) => steps.filter((r) => r.id !== row.id))
     setRemoved({ row, index, name: stepName(row, index), routineId: routine.id })
     clearTimeout(undoTimerRef.current)
-    undoTimerRef.current = setTimeout(() => setRemoved(null), UNDO_MS)
+    undoTimerRef.current = setTimeout(() => setRemoved(null), NOTICE_MS.undo)
   }
 
   function undoRemove() {

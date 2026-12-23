@@ -37,7 +37,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
 - `ledger.js`: Radar-B and Marquee each leave a brief of their list in localStorage, so the others can
   say "3 in Marquee" on a day and "also in" on an event. Nothing depends on it.
 - `settings.js`: theme, swiping, full screen and compact are one choice, written to each app's own prefs.
-- `patient.js`: Notion's 429 is waited out, since the three share one relay allowance (20 in 10 s).
+- Notion's 429 is waited out with `patientProxy` (`src/shared/patient.ts`), since every app shares one relay allowance (20 in 10 s).
 
 **What tells them apart**, and stays in each app:
 

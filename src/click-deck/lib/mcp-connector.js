@@ -1,3 +1,4 @@
+import { patientFetch } from '../../shared/patient'
 import { PIVOT_TITLES } from './seed-data'
 import { changedGameFields, diffProperties } from './gameDiff'
 
@@ -161,7 +162,7 @@ async function fetchNotion(path, method = 'POST', body = null) {
 
   let res
   try {
-    res = await fetch('/api/notion', {
+    res = await patientFetch('/api/notion', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
