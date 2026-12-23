@@ -4,16 +4,14 @@
 // renders from the registry goes through here.
 //
 // src/apps-registry.js stays the single source of truth for the apps. Marks and
-// plate colours come from src/shared/appMarks.js, the same module The Cabinet
-// draws from, so the two pages show the same icons.
+// hues come from src/shared/appMarks.js, the same module The Cabinet draws from,
+// so the two pages show the same icons, each in its own style.
 
-import { appHue, appMarkHtml } from '../shared/appMarks.js'
+import { appHue } from '../shared/appMarks.js'
+import { escapeHtml } from './escape.js'
+import { renderFlake } from './flake.js'
 
-/** Escapes text for HTML content and double- or single-quoted attributes. */
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-}
+export { escapeHtml }
 
 // ── Tags ─────────────────────────────────────────────────────────────────────
 
@@ -104,8 +102,8 @@ function slug(file) {
 }
 
 /**
- * One app's card. Every registry value is escaped; the mark is static markup
- * from appMarks.js. `isLatest` is the caller's APPS[0] check — the registry
+ * One app's card. Every registry value is escaped; the snowflake is
+ * static markup built from appMarks.js. `isLatest` is the caller's APPS[0] check — the registry
  * keeps new apps at the top, so there is no flag to maintain.
  */
 export function renderCard(app, { activeTag = '', isLatest = false, tagRules = {} } = {}) {
@@ -138,13 +136,11 @@ export function renderCard(app, { activeTag = '', isLatest = false, tagRules = {
     ? `<a class="card-guide" href="/${escapeHtml(app.guide)}" target="_blank" rel="noopener">Guide<span class="sr-only"> to ${escapeHtml(app.title)} (opens in a new tab)</span></a>`
     : ''
 
-  return `<article class="card${isLatest ? ' is-latest' : ''}" aria-labelledby="${id}">
-  <div class="card-head">
-    <div class="plate" style="--app-h:${h};--app-s:${s}" aria-hidden="true">${appMarkHtml(app, 'mark')}</div>
-    <div class="card-heading">
-      <h3 class="card-title" id="${id}">${escapeHtml(app.title)}</h3>
-      ${app.subtitle ? `<p class="card-subtitle">${escapeHtml(app.subtitle)}</p>` : ''}
-    </div>
+  return `<article class="card${isLatest ? ' is-latest' : ''}" aria-labelledby="${id}" style="--app-h:${h};--app-s:${s}">
+  <div class="card-flake" aria-hidden="true">${renderFlake(app, `flake-${slug(app.file)}`)}</div>
+  <div class="card-heading">
+    <h3 class="card-title" id="${id}">${escapeHtml(app.title)}</h3>
+    ${app.subtitle ? `<p class="card-subtitle">${escapeHtml(app.subtitle)}</p>` : ''}
   </div>
   ${app.description ? `<p class="card-desc">${escapeHtml(app.description)}</p>` : ''}
   ${tags ? `<div class="card-tags">${tags}</div>` : ''}

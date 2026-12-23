@@ -1,69 +1,84 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Cone of Cold — the front page (index.html).
 
-   One product with The Cabinet: the same palette, plates, marks, type roles
-   and theme preference. The values below are The Cabinet's, copied from
-   src/cabinet/App.module.css (its ":root" palette); change one, change both.
-   The two page colours are also the browser-chrome colours in
-   src/cabinet/lib/theme.js, which this page imports, and in the pre-paint
-   scripts of index.html and cabinet.html.
+   The page is its name: a spell that throws a cone of ice. Until December 2026
+   it borrowed The Cabinet's cream and gold; it now has a look of its own, and
+   The Cabinet keeps its. They still share the marks, each app's hue
+   (src/shared/appMarks.js) and the light/dark choice (cabinet:theme).
 
-   Type roles: Instrument Serif for the brand, the page heading and app names;
-   Inter for everything you read to act on; JetBrains Mono only for the
-   footer's technical line and version labels.
+   What holds it together:
+   - Cold paper, cold ink, one blue for whatever you can press. Every other
+     colour on the page is an app's own.
+   - The cone (cone.js) is an index, and the one loud thing. Each card carries a
+     quiet snowflake grown from that app's mark (flake.js).
+   - Anybody for names, in many widths; Inter for everything you read.
+   - Nothing moves by itself once the page has settled. Things move when you
+     scroll, point or press, and not at all under reduced motion.
+
+   --color-bg is also the browser-chrome colour: the pre-paint script and the
+   theme-color meta in index.html repeat it. palette.test.js holds the contrast.
    ───────────────────────────────────────────────────────────────────────── */
 
 @import '../shared/fonts/inter.css';
+@import '../shared/fonts/anybody.css';
 
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --color-bg: #f4eeda;
-  --color-bg-sunken: #ece4cc;
-  --color-surface: #fbf7ec;
-  --color-surface-2: #efe7d2;
-  --color-border: #e2d6b9;
-  --color-border-2: #cdbb93;
-  --color-ink: #2b2116;
-  --color-muted: #5f513c;
-  --color-faint: #6f6047;
-  --color-accent: #8a5f17;
-  --color-accent-hover: #74500f;
-  --color-on-accent: #fffaf0;
-  --color-bad: #a3352a;
-  --color-ring: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  --color-scrim: rgba(43, 33, 22, 0.42);
-  --shadow-sm: 0 1px 2px rgba(60, 42, 16, 0.07);
-  --shadow-md: 0 6px 18px -6px rgba(60, 42, 16, 0.18);
-  --shadow-lg: 0 18px 48px -12px rgba(60, 42, 16, 0.28);
+  --color-bg: #e6f0f8;
+  --color-surface: #f8fbfe;
+  --color-surface-2: #d9e7f3;
+  --color-border: #c3d5e4;
+  --color-border-2: #9ab4c9;
+  --color-ink: #081b30;
+  --color-muted: #38506a;
+  --color-faint: #4a627b;
+  --color-accent: #0a56b8;
+  --color-accent-hover: #084593;
+  --color-on-accent: #ffffff;
+  --color-bad: #a62a35;
+  --color-ring: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --color-scrim: rgba(8, 27, 48, 0.5);
+  --shadow-md: 0 14px 30px -16px rgba(8, 40, 80, 0.4);
+  --shadow-lg: 0 24px 60px -16px rgba(8, 40, 80, 0.45);
+  /* App colour, from --app-h / --app-s: ice facets, card tint, card drawing. */
+  --facet-lit: 0.83;
+  --facet-shade: 0.73;
+  --tint-l: 88%;
+  --draw-l: 30%;
+  --frost: #4f8fcb;
+  --facet-ink: #081b30;
 
-  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Anybody Variable', 'Arial Black', system-ui, sans-serif;
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration: 160ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration: 180ms;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #100d0a;
-  --color-bg-sunken: #0c0a07;
-  --color-surface: #1a1510;
-  --color-surface-2: #231c15;
-  --color-border: #2e261c;
-  --color-border-2: #45392a;
-  --color-ink: #efe6d5;
-  --color-muted: #b3a68f;
-  --color-faint: #8f826b;
-  --color-accent: #d4a65c;
-  --color-accent-hover: #e3bd7e;
-  --color-on-accent: #1a130a;
-  --color-bad: #ef9080;
-  --color-scrim: rgba(5, 4, 2, 0.66);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 20px 50px -12px rgba(0, 0, 0, 0.7);
+  --color-bg: #06111e;
+  --color-surface: #0c1b2b;
+  --color-surface-2: #14283c;
+  --color-border: #1e3650;
+  --color-border-2: #3a5a7a;
+  --color-ink: #e9f4fd;
+  --color-muted: #a5bdd2;
+  --color-faint: #88a2b9;
+  --color-accent: #8fcbff;
+  --color-accent-hover: #b5ddff;
+  --color-on-accent: #04101d;
+  --color-bad: #ff9a94;
+  --color-scrim: rgba(1, 6, 12, 0.72);
+  --shadow-md: 0 16px 34px -16px rgba(0, 0, 0, 0.8);
+  --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.8);
+  --facet-lit: 0.85;
+  --facet-shade: 0.72;
+  --tint-l: 17%;
+  --draw-l: 78%;
+  --frost: #d8eeff;
 }
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
@@ -77,10 +92,6 @@ body {
   font-size: 16px;
   line-height: 1.5;
   color: var(--color-ink);
-  /* The Cabinet's one faint warm light from above. */
-  background:
-    radial-gradient(120% 420px at 50% -120px, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
-    var(--color-bg);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -102,7 +113,22 @@ button { font: inherit; }
   white-space: nowrap;
 }
 
-/* One focus treatment everywhere, as in The Cabinet. */
+/* Past the cone's one-link-per-app, for anyone moving by keyboard. */
+.skip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 5;
+  padding: 12px 18px;
+  font-weight: 600;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 10px;
+  transform: translate(-50%, -200%);
+}
+.skip:focus { transform: translateX(-50%); }
+
+/* One focus treatment everywhere. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -110,7 +136,7 @@ button { font: inherit; }
 
 .container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 16px;
   padding-left: max(16px, env(safe-area-inset-left));
@@ -138,18 +164,13 @@ button { font: inherit; }
 
 .brand-mark {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   color: var(--color-accent);
+  transition: transform 900ms var(--ease);
 }
 
-.brand-name {
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
+.brand:hover .brand-mark { transform: rotate(60deg); }
 
 .header-nav {
   display: flex;
@@ -215,38 +236,260 @@ button { font: inherit; }
 :root[data-theme='dark'] .icon-sun { display: none; }
 :root[data-theme='dark'] .icon-moon { display: block; }
 
-/* ── Introduction ───────────────────────────────────────────────────────── */
-.intro {
-  padding-block: 14px 18px;
+/* ── Hero ───────────────────────────────────────────────────────────────── */
+/* Sideways only: the cone may rise past the header and run off the right. */
+.hero { overflow-x: clip; }
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 4px;
 }
 
-.intro h1 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2rem, 1.35rem + 3vw, 3.25rem);
-  line-height: 1.02;
+.hero-text { position: relative; z-index: 1; }
+
+.wordmark {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 860;
+  font-size: clamp(4rem, 23vw, 8.5rem);
+  line-height: 0.8;
   letter-spacing: -0.012em;
-  max-width: 16ch;
-  text-wrap: balance;
 }
 
-.intro h1 em {
-  font-style: italic;
-  color: var(--color-accent);
+.wordmark .line { display: block; white-space: nowrap; }
+/* The word space, kept narrow: a real one grows with the type. */
+.wordmark i { display: inline-block; width: 0.16em; }
+
+/* Ten letters, 58% to 121% wide, each a step wider than the one before. */
+.wordmark .line > span {
+  display: inline-block;
+  font-stretch: calc(58% + var(--i) * 7%);
+  animation: open 1100ms var(--ease) backwards;
+}
+
+@keyframes open {
+  from { font-stretch: 50%; }
 }
 
 .lede {
-  margin-top: 10px;
-  max-width: 58ch;
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  margin-top: 18px;
+  max-width: 46ch;
+  font-size: 1rem;
+  line-height: 1.55;
   color: var(--color-muted);
   text-wrap: pretty;
 }
 
+/* The stage is a square drawn pointing right. On a narrow screen it is turned
+   to point down, and the marks are turned back. */
+.cone {
+  --turn: 90deg;
+  position: relative;
+  /* Only the facets take a click: the box around them lies over the header. */
+  pointer-events: none;
+  aspect-ratio: 1;
+  width: calc(100% + 12px);
+  max-width: 540px;
+  margin: 4px -6px 0;
+  justify-self: center;
+}
+
+.cone-stage {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--turn));
+}
+
+.cone-stage svg,
+.cone-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cone-stage svg { overflow: visible; }
+.cone-stage canvas { color: var(--frost); pointer-events: none; }
+.beam { pointer-events: none; }
+:root[data-theme='dark'] .beam { opacity: 0.5; }
+
+/* A facet of ice: one half lit, one in shade, in the app's own hue. OKLCH keeps
+   every hue equally bright, so the ochres stay gold instead of turning brown;
+   the hsl() lines are for browsers without relative colour. */
+.facet {
+  --hue: hsl(var(--app-h) calc(var(--app-s) * 1.6%) 50%);
+  color: var(--facet-ink);
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 260ms var(--ease);
+  animation: cast 760ms var(--ease) backwards;
+  animation-delay: calc(var(--ring) * 70ms);
+}
+
+@keyframes cast {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * -190px), calc(var(--dy) * -190px));
+  }
+}
+
+.facet-lit {
+  fill: hsl(var(--app-h) calc(var(--app-s) * 1.3%) 74%);
+}
+.facet-shade {
+  fill: hsl(var(--app-h) calc(var(--app-s) * 1.1%) 62%);
+}
+/* Behind @supports, not as a second declaration: with var() inside, a browser
+   that can't read it would drop to black instead of to the line above. */
+@supports (fill: oklch(from red 0.8 c h)) {
+  .facet-lit { fill: oklch(from var(--hue) var(--facet-lit) calc(c * 0.72) h); }
+  .facet-shade { fill: oklch(from var(--hue) var(--facet-shade) calc(c * 0.8) h); }
+}
+/* White light at the point, colour as it travels. */
+.facet-frost { fill: url(#frosting); pointer-events: none; }
+
+.facet-edge {
+  fill: #fff;
+  fill-opacity: 0;
+  stroke: #fff;
+  stroke-opacity: 0.75;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: fill-opacity var(--duration) var(--ease), stroke-width var(--duration) var(--ease);
+}
+
+.facet-mark {
+  transform: rotate(calc(var(--turn) * -1));
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .facet:hover .facet-edge { fill-opacity: 0.35; }
+}
+
+.facet.is-chosen .facet-edge {
+  stroke: var(--color-ink);
+  stroke-opacity: 1;
+  stroke-width: 7;
+}
+
+.facet:focus-visible .facet-edge {
+  stroke: var(--color-accent);
+  stroke-opacity: 1;
+  stroke-width: 11;
+}
+
+.facet.is-dim { opacity: 0.16; }
+
+/* What the cone is pointing at. */
+.readout {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding-top: 14px;
+  scroll-margin-bottom: 16px;
+}
+
+.readout-note {
+  min-height: 1.5em;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.readout-title {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-weight: 780;
+  font-stretch: 92%;
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.375rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+/* Two lines are always kept, so the buttons hold still while names go by. */
+.readout-sub {
+  min-height: 3em;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.readout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.btn-open,
+.btn-cast {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease), transform 100ms var(--ease);
+}
+
+.btn-open { padding-inline: 30px; color: var(--color-on-accent); background: var(--color-accent); }
+.btn-open:hover { background: var(--color-accent-hover); }
+.btn-cast { color: var(--color-ink); background: transparent; border: 1.5px solid var(--color-border-2); }
+.btn-cast:hover { border-color: var(--color-ink); }
+.btn-cast svg { width: 20px; height: 20px; color: var(--color-accent); transition: transform 700ms var(--ease); }
+.btn-cast:hover svg { transform: rotate(60deg); }
+.btn-open:active, .btn-cast:active { transform: scale(0.97); }
+
+@media (min-width: 980px) {
+  .hero-grid {
+    position: relative;
+    grid-template-columns: 34% minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    min-height: clamp(560px, 50vw, 680px);
+    padding-top: 26px;
+    padding-bottom: 28px;
+  }
+  .hero-text, .readout { grid-column: 1; }
+  .wordmark { font-size: clamp(6.5rem, 10.6vw, 8.75rem); }
+  .readout { padding-top: 26px; }
+
+  /* The point sits just past the text, and the far edge runs off the screen. */
+  .cone {
+    --turn: 0deg;
+    position: absolute;
+    top: 51%;
+    left: 36.5%;
+    width: 62.5%;
+    max-width: none;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+}
+
 /* ── Toolbar: search, count, tags ───────────────────────────────────────── */
 .directory {
-  padding-bottom: 40px;
+  padding-top: 40px;
+  padding-bottom: 56px;
+}
+
+.directory-title {
+  margin-bottom: 14px;
+  font-family: var(--font-display);
+  font-weight: 780;
+  font-stretch: 84%;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
 }
 
 .toolbar {
@@ -285,7 +528,6 @@ button { font: inherit; }
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  box-shadow: var(--shadow-sm);
   appearance: none;
   -webkit-appearance: none;
   transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
@@ -317,6 +559,7 @@ button { font: inherit; }
   cursor: pointer;
 }
 
+.search-clear[hidden] { display: none; }
 .search-clear svg { width: 16px; height: 16px; }
 .search-clear:hover { color: var(--color-ink); background: var(--color-surface-2); }
 .search-clear:focus-visible { outline-offset: 0; }
@@ -378,7 +621,7 @@ button { font: inherit; }
 
 .clear-filters[hidden] { display: none; }
 
-/* Tag filters: quiet pills, the chosen one in the accent. */
+/* Tag filters: quiet pills, the chosen one filled in. */
 .tags-row {
   display: flex;
   flex-wrap: wrap;
@@ -404,8 +647,8 @@ button { font: inherit; }
 .tag-chip:hover { color: var(--color-ink); border-color: var(--color-border-2); }
 
 .tag-chip[aria-pressed='true'] {
-  color: var(--color-accent);
-  background: transparent;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   border-color: var(--color-accent);
 }
 
@@ -424,84 +667,87 @@ button { font: inherit; }
 }
 
 /* ── Card ───────────────────────────────────────────────────────────────────
-   The Cabinet's tile grammar at directory scale: a half-transparent surface,
-   a hairline, a 16px radius; it comes forward on hover (pointer only). */
+   A pane of ice in the app's own tint, its snowflake growing in from the
+   corner. Off-screen cards are not laid out or painted until they come near. */
 .card {
+  --s: calc(var(--app-s) * 1.2%);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 14px 14px 12px;
-  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-  border-radius: 16px;
-  transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease), transform var(--duration) var(--ease);
-}
-
-@media (hover: hover) {
-  .card:hover {
-    background: var(--color-surface);
-    border-color: var(--color-border-2);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
-  }
+  padding: 18px 18px 14px;
+  /* clip, not hidden: hidden makes the card a scroller of its own, and the
+     flake would then follow that instead of the page. */
+  overflow: clip;
+  view-timeline: --card block;
+  background:
+    radial-gradient(260px 220px at calc(100% - 62px) 62px, hsl(var(--app-h) var(--s) var(--tint-l)), transparent),
+    var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
 }
 
 /* Marked, never enlarged: the same footprint as every other card. */
-.card.is-latest { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.card.is-latest { border-color: var(--color-accent); }
 
-.card-head {
+.card-flake {
+  position: absolute;
+  top: -20px;
+  right: -20px;
+  width: 164px;
+  height: 164px;
+  color: hsl(var(--app-h) var(--s) var(--draw-l));
+  pointer-events: none;
+}
+
+.flake { display: block; width: 100%; height: 100%; }
+.flake-lace { opacity: 0.42; transition: rotate 1000ms var(--ease); }
+.flake text { font-family: var(--font-display); font-weight: 800; }
+
+/* A sixth of a turn, so the lace lands exactly where it began. It uses `rotate`
+   and the scroll uses `transform`, so the two add up. */
+@media (hover: hover) {
+  .card:hover { border-color: var(--color-border-2); box-shadow: var(--shadow-md); }
+  .card:hover .flake-lace { rotate: 60deg; }
+}
+
+/* The core stays upright while its lace turns with the scroll. */
+@supports (animation-timeline: --card) {
+  @media (prefers-reduced-motion: no-preference) {
+    .flake-lace {
+      animation: turn linear both;
+      animation-timeline: --card;
+    }
+  }
+}
+
+@keyframes turn {
+  from { transform: rotate(-40deg); }
+  to { transform: rotate(40deg); }
+}
+
+.card-heading {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  justify-content: flex-end;
   min-width: 0;
+  min-height: 108px;
+  padding-right: 100px;
 }
-
-/* The plate: identical recipe to The Cabinet's (AppTile.module.css) — hue
-   from the registry's iconBg via appHue(), lightness fixed per theme. */
-.plate {
-  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.85%) 90%);
-  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.15%) 28%);
-  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 35% / 0.16);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  color: var(--plate-ink);
-  background: var(--plate-bg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px var(--plate-ring);
-}
-
-:root[data-theme='dark'] .plate {
-  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.6%) 16%);
-  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.3%) 74%);
-  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 60% / 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px var(--plate-ring);
-}
-
-.plate .mark { width: 54%; height: 54%; overflow: visible; }
-
-.plate .mark[data-monogram] {
-  width: auto;
-  height: auto;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 28px;
-  line-height: 1;
-}
-
-.card-heading { min-width: 0; }
 
 .card-title {
-  font-family: var(--font-serif);
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 86%;
   font-size: 1.5rem;
   line-height: 1.05;
-  letter-spacing: -0.005em;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
 }
 
 .card-subtitle {
@@ -685,7 +931,6 @@ button { font: inherit; }
 .btn-qr svg { width: 16px; height: 16px; }
 .btn-qr:hover { color: var(--color-accent); border-color: var(--color-accent); }
 
-/* The Cabinet's primary action, at a card's scale. */
 .btn-launch {
   display: inline-flex;
   align-items: center;
@@ -716,7 +961,9 @@ button { font: inherit; }
 }
 
 .empty-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 86%;
   font-size: 1.5rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -743,8 +990,7 @@ button { font: inherit; }
 .empty-clear:hover { border-color: var(--color-accent); }
 
 /* ── QR dialog ──────────────────────────────────────────────────────────────
-   One native <dialog>, shared and re-rendered per app. Dressed like The
-   Cabinet's details sheet. */
+   One native <dialog>, shared and re-rendered per app. */
 .qr-dialog {
   width: min(340px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -840,8 +1086,10 @@ button { font: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-serif);
-  font-size: 1.375rem;
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 86%;
+  font-size: 1.25rem;
   color: var(--color-ink);
 }
 
@@ -868,6 +1116,7 @@ button { font: inherit; }
 .fact:not(:last-child)::after,
 .footer-credit > span:not(:last-child)::after { content: '\00a0·'; color: var(--color-faint); }
 .fact.msg { font-style: italic; white-space: normal; }
+.fact.branch { white-space: normal; overflow-wrap: anywhere; }
 .fact.gauge, .fact.branch { color: var(--color-accent); }
 .fact .mark {
   display: inline-block;
@@ -904,19 +1153,14 @@ button { font: inherit; }
 
 /* ── Wider screens ──────────────────────────────────────────────────────── */
 @media (max-width: 380px) {
-  .brand-name { font-size: 1.3rem; }
   .cabinet-link .long { display: none; }
 }
 
 @media (min-width: 600px) {
   .container { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
   .site-header { padding-top: 18px; }
-  .intro { padding-block: 26px 24px; }
-  .lede { font-size: 1rem; }
-  .card { padding: 18px 18px 14px; gap: 12px; }
-  .plate { width: 52px; height: 52px; border-radius: 15px; }
-  .plate .mark[data-monogram] { font-size: 30px; }
-  .card-desc { -webkit-line-clamp: 4; }
+  .lede { font-size: 1.0625rem; }
+  .card { padding: 20px 20px 16px; }
 }
 
 @media (min-width: 768px) {
@@ -927,18 +1171,15 @@ button { font: inherit; }
   }
   .search { flex: 0 1 440px; }
   .result-meta { margin-left: auto; justify-content: flex-end; }
-  #app-list { gap: 16px; }
-}
-
-@media (min-width: 1024px) {
-  .intro { padding-block: 40px 32px; }
-  .brand-name { font-size: 1.625rem; }
+  #app-list { gap: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation: none !important;
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
-  .card:hover, .btn-launch:active { transform: none; }
+  .card:hover .flake-lace { rotate: none; }
+  .brand:hover .brand-mark, .btn-cast:hover svg,
+  .btn-open:active, .btn-cast:active, .btn-launch:active { transform: none; }
 }

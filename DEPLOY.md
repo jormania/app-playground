@@ -54,9 +54,10 @@ filled once already (2026-09-09). Three rules keep it there:
     the same method for a single glyph.
 
   Either way, declare **`woff2` only** — the legacy `.woff` twins are half the bytes
-  and every browser that can run these apps has supported woff2 for years. **All four
+  and every browser that can run these apps has supported woff2 for years. **All five
   variable families are done** (R-027): `src/shared/fonts/jetbrains-mono.css`,
-  `fraunces.css`, `alegreya.css` and `inter.css`, each latin + latin-ext.
+  `fraunces.css`, `alegreya.css`, `inter.css` and `anybody.css` (the front page's
+  display face, with its width axis), each latin + latin-ext.
 - **Watch for a dependency's `new URL(…, import.meta.url)`.** Rollup treats it as an
   asset reference and emits the target even when nothing fetches it — that's how a
   dead ONNX fallback put a 23 MB `.wasm` in every build. See `dropOrtWasmPlugin` in

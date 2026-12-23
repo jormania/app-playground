@@ -217,4 +217,4 @@ by design.
 | Kettlebell Training | `src/kettlebell/` | JSX, legacy, no typecheck |
 | Touch Grass | `src/touch-grass/` | JSX, legacy, no typecheck |
 | Static HTML apps | `public/*.html` | design-locked, hand-authored — edit in place |
-| Front page | `index.html`, `src/front-page/` | card grid in the Cabinet's palette and theme (`cabinet:theme`); render and filter logic in `src/front-page/directory.js` + the footer's status line — see [`DAILY_REFACTOR.md`](DAILY_REFACTOR.md) |
+| Front page | `index.html`, `src/front-page/` | its own look since 2026-12-23, ruled by the header of `front-page.css` (cold palette, held by `palette.test.js`): a cone of ice with one facet per app (`cone.js`, laid out from the registry), a snowflake per card grown from the app's mark (`flake.js`), frost that stops drawing once it settles (`frost.js`). Shares only the marks, hues and light/dark choice (`cabinet:theme`) with the Cabinet. Cards and filter logic in `directory.js`; the footer's status line — see [`DAILY_REFACTOR.md`](DAILY_REFACTOR.md) |
