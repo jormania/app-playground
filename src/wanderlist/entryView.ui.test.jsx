@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { test, expect, afterEach, vi } from 'vitest'
+import { describe, it, test, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import EntryView from './EntryView.jsx'
@@ -52,4 +52,35 @@ test('chips and the place still filter the list', async () => {
   view({ onChip, others: 2 })
   await userEvent.click(screen.getByRole('button', { name: '2 more on your list here' }))
   expect(onChip).toHaveBeenLastCalledWith('place', entry.place)
+})
+
+describe('Going, at the foot of the page', () => {
+  const foot = (over) => {
+    const onToggleGoing = vi.fn()
+    const item = { ...entry, attended: false, going: false, plannedDate: '2026-12-24', ...over }
+    view({ entry: item, onToggleGoing })
+    const button = (name) => screen.queryByRole('button', { name })
+    return { item, onToggleGoing, going: button('Going'), attended: button('Mark attended') }
+  }
+  const main = (b) => b.classList.contains('ct-btn--main')
+
+  it('is the main thing to say while you are deciding', async () => {
+    const { item, going, attended, onToggleGoing } = foot()
+    expect([main(going), main(attended)]).toEqual([true, false])
+    expect(going.getAttribute('aria-pressed')).toBe('false')
+    await userEvent.click(going)
+    expect(onToggleGoing).toHaveBeenCalledWith(item)
+  })
+  it('gives way to Mark attended once you are going, or the day has passed', () => {
+    const { going, attended } = foot({ going: true })
+    expect([main(going), main(attended)]).toEqual([false, true])
+    expect(going.getAttribute('aria-pressed')).toBe('true')
+    cleanup()
+    expect(main(foot({ plannedDate: '2026-12-01' }).attended)).toBe(true)
+  })
+  it('waits for a day, and is gone once you have been', () => {
+    expect(foot({ plannedDate: null }).going).toBeNull()
+    cleanup()
+    expect(foot({ attended: true }).going).toBeNull()
+  })
 })

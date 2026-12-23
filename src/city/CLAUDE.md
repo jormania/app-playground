@@ -25,7 +25,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   price, name, about, where, facts. A tap opens it; right is the yes, left the other; the round
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
-  A day's bar is measured against the fullest day of its week; a ring in Wanderlist's blue is a day with a plan.
+  A day's bar is measured against the fullest day of its week; in Wanderlist's blue, a ring is a day with a plan and a filled circle one you are going on (`plans.js`), the same in all three. A day with only a plan is in the list too, so a mark always leads somewhere.
 - `PlaceRow` goes under `KindRow` once a kind is chosen, never before (Marquee uses it).
 - `Notice` + `useNotices(app, stamp)`: a warning swipes away until the data is read again.
 - `Sheet` (filters, in the order kind, where, when, state, price), `KeepSheet`, `Pager`, `Menu`.

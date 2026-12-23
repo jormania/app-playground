@@ -35,6 +35,7 @@ import { clearHandoff, takeHandoff } from '../city/handoff.js'
 import { countByDay, findIn, publish, readLedger } from '../city/ledger.js'
 import { setShared, useSharedSettings } from '../city/settings.js'
 import { words } from '../city/words.js'
+import { withPlanDays } from '../city/plans.js'
 import { plansByDay, toLedger, weekAhead } from './week.js'
 import { areaName } from './areas.js'
 import { useNotice } from '../shared/notice'
@@ -286,11 +287,17 @@ function RadarB({ prefs, setPrefs }) {
     if (!pool.length) return
     publish('radar', toLedger(pool.filter((e) => passesIntake(e, prefs.intake) && !dismissed.has(e.id)), now), { demo, now })
   }, [pool, prefs.intake, dismissed, now, demo])
+  // A day with only a plan is in the list too, unless you are searching or there is no list at all.
+  const planDays = prefs.view === 'ahead' && !filters.query.trim() && stream.total > 0
   const week = useMemo(
-    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t, plans }),
-    [pool, filters, now, prefs.intake, dismissed, t, plans],
+    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t, plans, planDays: prefs.view !== 'ahead' || planDays }),
+    [pool, filters, now, prefs.intake, prefs.view, dismissed, t, plans, planDays],
   )
-  const days = useDays({ on: prefs.view === 'ahead', changed: stream })
+  const shownDays = useMemo(
+    () => (planDays ? withPlanDays(stream.days, week.map((d) => d.date), plans, (d) => d.key, (key) => ({ key, events: [] })) : stream.days),
+    [planDays, stream, week, plans],
+  )
+  const days = useDays({ on: prefs.view === 'ahead', changed: shownDays })
   function pickDay(date) {
     if (prefs.view === 'ahead') { days.go(date); return }
     setPrefs((p) => ({ ...p, view: 'ahead' }))
@@ -679,17 +686,17 @@ function RadarB({ prefs, setPrefs }) {
           </div>
         )}
 
-        {(stream.days[0]?.key !== today) && startedGroup}
-        {stream.days.map((day) => (
+        {(shownDays[0]?.key !== today) && startedGroup}
+        {shownDays.map((day) => (
           <Fragment key={day.key}>
             <section data-day={day.key} className="dayGroup">
               <DayHead title={dayHeading(day.key, now, t)} date={day.key} plans={plans.get(day.key)} counts={{ marquee: marqueeByDay.get(day.key) }} lang={prefs.lang}
                 context={{ kind: context.kind }} />
-              <div className="cards">
+              {day.events.length > 0 && <div className="cards">
                 {day.events.map((event) => (
                   <EventCard key={event.id} event={event} day={day.key} now={now} onOpen={openEvent} {...rowProps} />
                 ))}
-              </div>
+              </div>}
             </section>
             {day.key === today && startedGroup}
           </Fragment>

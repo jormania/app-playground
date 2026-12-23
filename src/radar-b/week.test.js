@@ -20,7 +20,8 @@ describe('the week strip', () => {
   it('rings a day something is planned on in Wanderlist', () => {
     const plans = plansByDay([{ id: 'x', name: 'Hamlet', plannedDate: '2026-12-24', plannedTime: '19:00' }, { id: 'y', name: 'Seen', plannedDate: '2026-12-25', attended: true }])
     const days = week([], { plans })
-    expect(days.filter((d) => d.plan).map((d) => d.date)).toEqual(['2026-12-24'])
+    expect(days.filter((d) => d.plan).map((d) => [d.date, d.plan])).toEqual([['2026-12-24', 'planned']])
+    expect(week([], { plans, planDays: false }).some((d) => d.plan)).toBe(false)
     expect(days[2].title).toContain('1 planned')
   })
 

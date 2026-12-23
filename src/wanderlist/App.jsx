@@ -539,6 +539,7 @@ export default function App() {
               radar={radar}
               marquee={marquee}
               onToggleAttended={toggleAttended}
+              onToggleGoing={toggleGoing}
               saving={saving}
               today={today}
               prev={pager?.prev}

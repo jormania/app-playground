@@ -32,6 +32,7 @@ import {
   changedKeyMap, TRIAGE, venueCategoryMap, categoryFor, categoriesInUse, venuesForCategory, hallsInUse, densityForDays, withContinuing, fitsWhen, WHEN,
   troubleByVenue, cacheByVenue, CATEGORY_LABEL,
 } from './programme.js'
+import { withPlanDays } from '../city/plans.js'
 import { annotateSaved, buildFindingsIndex, EMPTY_INDEX, plansByDay } from './findings.js'
 import { summarize, wasRead, changeSignature, undismissedChanges } from './changes.js'
 import { runScan, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
@@ -393,12 +394,18 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dayKey moves the first day on at midnight
     [visibleProductionsFlat, dayKey],
   )
-  const days = useMemo(() => withContinuing(byDate(visibleProductionsFlat), visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
+  const listed = useMemo(() => withContinuing(byDate(visibleProductionsFlat), visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
   const weekDensity = useMemo(() => densityForDays(visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
 
   // ── What the other two apps know, and what this one tells them ──────────
   const demo = client.mode === 'demo'
   const plans = useMemo(() => plansByDay(findingRows), [findingRows])
+  // A day with only a plan is in the list too, unless you are looking for something or at one venue.
+  const planDays = listed.length > 0 && !search.trim() && !statusFilter && !activeVenueFilter && !whenFilter.length
+  const days = useMemo(
+    () => (planDays ? withPlanDays(listed, strip, plans, (d) => d.date, (date) => ({ date, productions: [] })) : listed),
+    [planDays, listed, strip, plans],
+  )
   const plansOn = useCallback((day) => plans.get(day) ?? [], [plans])
   const radar = useMemo(() => readLedger('radar', { demo }), [demo])
   const radarByDay = useMemo(() => countByDay(categoryFilter ? radar.filter((i) => i.kind === categoryFilter) : radar), [radar, categoryFilter])
@@ -945,7 +952,7 @@ export default function App() {
         tabs={[{ id: 'programme', label: 'Programme' }, { id: 'venues', label: 'Venues' }]} tab={tab}
         onTab={(id) => { setTab(id); setOpenId(null); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
         views={onProgramme && scan ? VIEWS : null} view={view} onView={setView}>
-        {onProgramme && scan && <WeekStrip density={weekDensity} active={shownDays.active} plans={plans} onPick={pickDay} />}
+        {onProgramme && scan && <WeekStrip density={weekDensity} active={shownDays.active} plans={plans} planDays={planDays} onPick={pickDay} />}
       </Bar>
       {onProgramme && scan && (
         <div className="narrow">

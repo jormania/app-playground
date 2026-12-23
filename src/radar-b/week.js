@@ -2,27 +2,30 @@ import { buildStream } from './search.js'
 import { addDays, dayKey, daysBetween, formatTime, isPast, isRunningNow, spanOf, startOfDay } from './dates.js'
 import { cardBadges, signalsFor } from './signals.js'
 import { weeksFrom } from '../city/useDays.js'
+import { planMark } from '../city/plans.js'
 import { dayKeyOf } from '../city/ledger.js'
 
 /**
  * The days ahead for the week strip, in whole weeks up to the last one with something on it, and what
  * is on each. Built from the stream itself, so a tap always lands on what was counted: long runs and
  * what has already started are on no day here either. The honey part of a
- * day's bar is what is recommended. `plans` is a Map of day → what Wanderlist has planned.
+ * day's bar is what is recommended. `plans` is a Map of day → what Wanderlist has planned;
+ * `planDays` is off when the list leaves out the days that have only a plan.
  */
-export function weekAhead(pool, { filters, now, intake, dismissed, t, plans }) {
+export function weekAhead(pool, { filters, now, intake, dismissed, t, plans, planDays = true }) {
   const byDay = new Map(buildStream(pool, { view: 'ahead', filters, now, intake, dismissed }).days.map((d) => [d.key, d.events]))
   const last = [...byDay.keys()].at(-1) ?? ''
   return weeksFrom(dayKey(startOfDay(now)), last).map((date) => {
     const events = byDay.get(date) ?? []
     const good = events.filter((e) => cardBadges(e).includes('recommended')).length
-    const planned = plans?.get(date)?.length ?? 0
+    const planned = plans?.get(date) ?? []
+    const going = planned.filter((p) => p.going).length
     return {
       date,
       count: events.length,
-      plan: planned > 0,
+      plan: events.length || planDays ? planMark(planned) : null,
       parts: [{ kind: 'recommended', n: good }, { kind: 'plain', n: events.length - good }],
-      title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null, planned ? t('week.planned', { n: planned }) : null].filter(Boolean).join(', '),
+      title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null, going ? t('week.going', { n: going }) : null, planned.length > going ? t('week.planned', { n: planned.length - going }) : null].filter(Boolean).join(', '),
     }
   })
 }

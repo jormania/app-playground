@@ -1,4 +1,5 @@
 import { formatHuman, keyToDate, todayKey } from './dates.js'
+import { planMark } from '../city/plans.js'
 import { weeksFrom } from '../city/useDays.js'
 
 /** The day an open item belongs to: when it is planned, or else its last day. Null once both are behind
@@ -63,8 +64,7 @@ export function weekAhead(entries, today) {
       date,
       count: list.length,
       parts: [{ kind: 'going', n: going }, { kind: 'planned', n: planned }, { kind: 'expires', n: expiring }],
-      // Ringed once you have said you are going: the evening is taken.
-      plan: going > 0,
+      plan: planMark(list.filter((e) => e.plannedDate === date)),
       title: words.join(', ') || 'Nothing planned',
     }
   })

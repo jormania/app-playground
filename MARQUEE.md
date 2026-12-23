@@ -5257,3 +5257,11 @@ Asked for after the redesign had put every venue filter behind the funnel. Choos
 opens a second one with the venues that have some of it, fullest first, and one tap narrows to one. No kind,
 no row; one venue, no row. It is the cascade's own state (§9.60), so the funnel agrees with it. "All", or the
 same kind again, clears the venue too, since its row is gone. Halls stay behind the funnel.
+
+## 9.113 A marked day leads somewhere (2026-12-23)
+
+The owner asked why days with nothing on were circled: the ring was a plan in Wanderlist, but a day with no
+shows wasn't in the list, so a tap skipped past it and the plan was never named. Here and in Radar-B such a day
+now has its heading with the plan under it (`src/city/plans.js`), up to the last day listed, except while
+searching or narrowed to a venue, a status or a time. The mark is the same in all three apps: a ring for
+planned, filled for going.

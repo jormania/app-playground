@@ -73,6 +73,7 @@ const RO = {
   'when.evening': 'Seara, de la 17',
   'area.elsewhere': 'Altundeva',
   'week.planned': '{n} plănuite',
+  'week.going': '{n} la care mergi',
   'view.ahead': 'Ce urmează',
 
   // ── Shell ────────────────────────────────────────────────────────────────
@@ -366,6 +367,7 @@ const EN = {
   'when.evening': 'Evenings, from 17:00',
   'area.elsewhere': 'Elsewhere',
   'week.planned': '{n} planned',
+  'week.going': '{n} going',
   'view.ahead': 'Coming up',
 
   'app.refresh': 'Refresh',

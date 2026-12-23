@@ -38,7 +38,7 @@ describe('WeekStrip', () => {
   it('a day something is planned on is ringed, and can be gone to even with nothing listed', () => {
     render(<WeekStrip density={density()} plans={new Map([['2026-09-05', [{ name: 'Hamlet' }]]])} onPick={vi.fn()} />);
     const day = screen.getByTitle('Nothing on, 1 planned');
-    expect(day.className).toContain('week-strip__day--plan');
+    expect(day.className).toContain('week-strip__day--planned');
     expect(day.disabled).toBe(false);
   });
 

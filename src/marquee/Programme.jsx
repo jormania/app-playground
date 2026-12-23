@@ -219,7 +219,7 @@ export default function Programme({
       ) : days.filter((d) => !flat || d.productions.length).map(({ date, productions, also = [] }) => (
         <section key={date} id={domIdForDay(date)} data-day={date} className={flat ? 'day day--flat' : 'day'}>
           {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} counts={{ radar: radarByDay.get(date) }} context={context} />}
-          {view === 'posters'
+          {productions.length === 0 ? null : view === 'posters'
             ? <PosterGrid productions={productions} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
             : rows(productions, flat ? null : date)}
           {!flat && <AlsoOn day={date} productions={also} {...row} />}

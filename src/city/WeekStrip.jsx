@@ -47,7 +47,7 @@ export function WeekStrip({ days, label, locale = 'en-GB', active = null, onPick
             <button
               key={date}
               type="button"
-              className={`week-strip__day${w === 0 && i === 0 ? ' week-strip__day--today' : ''}${plan ? ' week-strip__day--plan' : ''}`}
+              className={`week-strip__day${w === 0 && i === 0 ? ' week-strip__day--today' : ''}${plan ? ` week-strip__day--${plan}` : ''}`}
               disabled={count === 0 && !plan}
               aria-current={date === active ? 'date' : undefined}
               onClick={() => onPick(date)}
