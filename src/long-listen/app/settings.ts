@@ -6,8 +6,7 @@ import { DEFAULT_TIME_ZONE, canonicalTimeZone } from '../domain/week'
  * Per-device settings, in localStorage. Nothing here is part of the journey
  * (that lives in IndexedDB). Two of them are the listener's own credentials —
  * the Anthropic key and the Notion token — kept on this device the way every
- * app in the playground keeps them (Dev — Building an App, "bring your own
- * key"), and sent only to Anthropic and through the shared Notion relay.
+ * app in the playground keeps them, and sent only to Anthropic and through the shared Notion relay.
  * The Spotify Client ID is public by design; Spotify's own sign-in never
  * passes a password through this app.
  */

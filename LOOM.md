@@ -317,11 +317,11 @@ put rows back. No schema change, no new serverless function.
   `trashedAt` stamp, purging anything older than 30 days on read, so the feature
   behaves the same without a token.
 
-### Notion paperwork (per the "Building an App" playbook)
+### Notion paperwork
 
 - **Live database** — the owner's "Loom" DB under Notion's **App Databases → Loom** page
   (database id recorded as `DEFAULT_DATABASE_ID` in `store.js`; not a secret — only the owner's integration can open it, so other users must paste their own).
-- **Starter Template** — an empty, de-personalized copy under **Starter
+- **Starter Template** — an empty, de-personalized copy on its own page under **Starter
   Templates**, documented as "duplicate this to start" in the guide (Notion's
   own one-click Duplicate).
 - **Guide** — [`public/loom-guide.html`](public/loom-guide.html), a self-contained

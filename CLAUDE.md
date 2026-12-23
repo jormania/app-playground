@@ -2,8 +2,8 @@
 
 A personal playground for standalone web apps: React + Vite apps under `src/`,
 self-contained static HTML under `public/`. Every push to `main` deploys to Vercel.
-The human playbook is the Notion page **Dev — Building an App**; this file is its
-enforced, in-repo companion.
+In Notion, Dev holds only the live data (**App Databases**) and the empty copies
+(**Starter Templates**); each page has its rules at the top. Documentation lives here.
 
 This file is read at the start of every session, so it keeps to rules that apply
 anywhere. Detail lives where it is used: `src/shared/`, `src/sol-odyssey/`,

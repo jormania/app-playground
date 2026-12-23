@@ -9,9 +9,7 @@ closes.
 Lives at `src/wanderlist/`, entry `wanderlist-react.html`, guide
 `public/wanderlist-guide.html`. React + Vite + Notion.
 
-**Notion paperwork** (per the Dev Conventions): a **Wanderlist — App Spec** lives under
-Dev → App Specs (front-matter, schema, architecture, and an "AI-assisted capture" section
-for deriving a new entry from a pasted link/text); a de-personalized **Starter Template**
+**Notion paperwork:** a de-personalized **Starter Template**
 database lives under Dev → Starter Templates → Wanderlist, linked from the guide's
 Connect-Notion section. The *live* database (`Findings`) is under Dev → App Databases → Wanderlist, Radar-B & Marquee
 with the rest. It predates the app and sat under **My events** until 2026-12-23, when the

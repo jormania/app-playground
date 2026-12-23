@@ -97,7 +97,7 @@ If configured, the app expects a database matching the following schema. Databas
 
 ### Notion Starter Template
 To get started quickly, duplicate the official template:
-🔗 **[Daily Stoic — Starter Template](https://www.notion.so/coneofcold/Daily-Stoic-Starter-Template-63a5df679efb4db8b8cb1a0283f5108b)** (Empty database with pre-configured headers matching the required schema).
+🔗 **[Daily Stoic — Starter Template](https://app.notion.com/p/39ed3e6d60db8176be56ea4b39ad540d)** (Empty database with pre-configured headers matching the required schema).
 
 ### What the database doesn't have
 

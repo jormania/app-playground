@@ -2,8 +2,7 @@
 
 A product, UX, visual and technical review of Tempo (`tempo-react.html`, `src/tempo/`,
 `public/tempo-guide.html`), done before any change was made, then used as the brief for
-the changes recorded at the end. Read alongside the Notion page *Tempo — App Spec*,
-which records the original design decisions.
+the changes recorded at the end.
 
 Severity scale: **S1** breaks a core task or misleads the user about timing;
 **S2** real friction on a common path; **S3** polish or rare edge case.

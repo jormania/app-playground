@@ -1,9 +1,8 @@
 # Sol Odyssey — build rules
 
 Sol Odyssey is an online client + engine for a six-week behaviour-change method ("an
-**Odyssey**"), with **Notion as the system of record**. Source of truth is the Notion spec
-*"Sol Odyssey — App Spec & Architecture Review"* (it wins over the PDF field manual on any
-conflict). These rules are non-negotiable — apply them to every change here.
+**Odyssey**"), with **Notion as the system of record**. Source of truth is this file
+and `DESIGN.md` (they win over the PDF field manual on any conflict). These rules are non-negotiable — apply them to every change here.
 
 ## Hard rules
 
@@ -18,7 +17,7 @@ conflict). These rules are non-negotiable — apply them to every change here.
    `[data-theme="<id>"]` palette in `styles/tokens.css`, shared with the guide via `sol-odyssey:theme`
    — the guide follows the active preset's light/dark mode only. See `DESIGN.md` → Presets.)* Build only what the
    current milestone scopes; deferred features
-   live in the spec's Roadmap. *(Post-MVP, all opt-in/user-driven: an **AI reflective companion** —
+   wait until the owner asks for them. *(Post-MVP, all opt-in/user-driven: an **AI reflective companion** —
    not an AI buddy; never messages, coaches, or replaces the human buddy; **local reminders** —
    local, best-effort notifications only, nothing sent anywhere; and **buddy email drafts** — a
    button copies a formatted note to the clipboard and opens Gmail's compose window at each contact
@@ -44,7 +43,7 @@ conflict). These rules are non-negotiable — apply them to every change here.
 
 ## Design-system boundary (repo convention)
 
-This app's tokens follow the spec's **Claude Design System** convention
+This app's tokens follow the **Claude Design System** convention
 (`--color-background-primary`, …) and are **self-contained** under `src/sol-odyssey/`. It
 does **not** import the repo's generic `src/ds/` tokens (a different convention), so the
 `LEGACY.md` one-way boundary is untouched. As a new design-system app, its index card is
@@ -78,7 +77,7 @@ Settings/"Test connection" + docs + tests. **Stop after each milestone for revie
 not build ahead (charter wizard, Today/tracker, weekly reflection, offline queue, harvest).
 
 **Post-MVP shipped:**
-- **Planning (draft) Odyssey** lifecycle stage (moved from the spec's Roadmap). A Charter can be
+- **Planning (draft) Odyssey** lifecycle stage (once a Roadmap item). A Charter can be
   saved as a `Status='Planning'` draft (no `Odyssey Number` until activation), edited/resumed, and
   may coexist with an Active Odyssey; "Begin" PATCHes it → Active. See the lifecycle section in
   `DESIGN.md`.
@@ -115,5 +114,5 @@ not build ahead (charter wizard, Today/tracker, weekly reflection, offline queue
   **Tracker edits/back-fills past days** (optional `Logged Late` checkbox, written only when set); a
   **lapse-recovery card** on Today offers to shrink the tiny version; the **buddy is now a strong
   nudge, not a hard gate**. Optional new Odysseys-DB column: `Commitment`; optional Check-ins column:
-  `Logged Late`. (A "Sol Odyssey — Starter Template" Notion page with all 3 DBs lives under the spec
-  page for duplication.)
+  `Logged Late`. (A "Sol Odyssey — Starter Template" Notion page with all 3 DBs is under Dev → Starter
+  Templates for duplication.)

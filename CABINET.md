@@ -436,7 +436,8 @@ add it while still iterating. When it is:
    light and dark, whether it asks Claude, whether it reminds, where its guide opens from.
    `src/apps-registry.joins.test.js` then fails until it is in the backup, the theme
    and Spending wherever that applies ("All my apps", above, whose table then has it).
-   In Notion, its databases go on a page of its own under App Databases.
+   In Notion, its databases go on a page of its own under App Databases, and an empty
+   copy under Starter Templates (README, "Adding a new app").
 
 That's it — the Cabinet's grid and index.html's card grid both update
 automatically from the one registry entry.

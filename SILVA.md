@@ -983,7 +983,7 @@ decided in `lib/store.js`:
   `x-notion-token` header, classic Notion-Version 2022-06-28). Writes prune
   their payload so a lone field write never clobbers the title.
 
-### Notion paperwork (per the "Building an App" playbook)
+### Notion paperwork
 
 - **Live databases** — the owner's four Silva databases created under Notion's
   **App Databases** page, exactly where Loom, Wanderlist and the rest live.

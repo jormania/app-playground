@@ -15,7 +15,7 @@ Deferred scope lives in [`FIT_CHECK_ROADMAP.md`](FIT_CHECK_ROADMAP.md).
 ## 1 · Observations
 
 The repository is more mature than "playground" suggests. Conventions are
-written down (`CLAUDE.md`, the Notion **Dev — Building an App** playbook) *and*
+written down (`CLAUDE.md`) *and*
 enforced (`src/ds/boundary.test.js` fails the suite on a violation). There are
 183 test files and 2117 passing tests. The right instinct here is to find the
 existing answer, not invent one.
@@ -93,7 +93,7 @@ Per the charter's requirement to declare reuse / extend / new for each subsystem
 
 ## 3 · Assumptions
 
-1. **TypeScript**, per playbook §1 ("new apps default to TypeScript"). WhereItWent
+1. **TypeScript**, the default for new apps. WhereItWent
    is JSX and excluded from typecheck; Fit Check will be in `tsconfig.json`.
    Charter says study WhereItWent but never specifies a language.
 2. **Gabriel configures both keys once** on Nora's device. She never opens
@@ -227,7 +227,7 @@ If schedule pressure appears, cut from 5, never from 4.
 
 ---
 
-## 7 · Definition of done (playbook §9)
+## 7 · Definition of done
 
 - [ ] `npm test`, `npm run typecheck`, `npx eslint <paths>` green
 - [ ] Entry in `vite.config.js`; Vercel analytics tag in `<head>`
@@ -235,7 +235,6 @@ If schedule pressure appears, cut from 5, never from 4.
 - [ ] `watchInstalled('fit-check-react.html')` in `main.tsx`
 - [ ] SW registration gated on `import.meta.env.PROD`
 - [ ] `public/fit-check-guide.html`, written for Nora
-- [ ] Notion: App Spec, live DBs, de-personalised Starter Template, Handover,
-      row in **Apps at a glance**
+- [ ] Notion: live DBs, de-personalised Starter Template
 - [ ] `api/*.js` still ≤ 12
 - [ ] Push to `main` confirmed with Gabriel — it auto-deploys to production
