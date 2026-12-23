@@ -1,28 +1,14 @@
 # Integration roadmap
 
 Ideas for joining the apps up further, kept here for later. The owner looked at them on 2026-12-23
-and chose **not now**: nothing below is started, and none of it belongs in the daily refactor.
+and chose **not now**; the first was then asked for and built the same day. Nothing else below is started, and none of it belongs in the daily refactor.
 What was done instead that day (one app start, one worker core, notices, the settings order,
 `joins`) is in [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md).
 
-## 1. One Notion connection, managed in the Cabinet
+## 1. One Notion connection, managed in the Cabinet: done
 
-**Now.** Thirteen apps each keep a Notion token of their own, and about two dozen database links
-between them. The Findings database alone is entered three times (Wanderlist, Radar-B, Marquee). A
-new phone, or a token renewed, means going through every app's Settings.
-
-**The idea.** Do for Notion what [`claudeKey.ts`](src/shared/claudeKey.ts) did for Claude: the
-connection is added, tested and replaced in the Cabinet; an app uses it unless it has one of its own.
-Databases stay each app's choice, except those several apps share.
-
-**The catches.**
-- Notion shares databases with an *integration*, so one token must be given every database any app
-  uses. A leaked token then opens all of them, where today it opens one app's.
-- [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) says each app keeps its own token and databases.
-  Whether that was a security choice or just how things stood is the owner's to say, and comes first.
-- Disconnecting one app must not disconnect the rest, and the queues that wait offline (Loom, Silva,
-  the Journal, Wanderlist, WhereItWent, Sol Odyssey) must never send to a different workspace.
-- Whatever runs on the server (`api/`, the nightly jobs) has its own environment token and stays apart.
+Built on 2026-12-23 at the owner's ask, with a token of its own still possible in every app. How it
+works is in [`CABINET.md`](CABINET.md), "All my apps". The server's tokens on Vercel stay apart.
 
 ## 2. "Today" in the Cabinet
 

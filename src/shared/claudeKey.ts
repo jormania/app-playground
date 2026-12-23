@@ -13,7 +13,10 @@ import { readJson, removeJson, writeJson } from './storage'
  * it, the asking app's first, so nobody types a key again. The old copies stay until a key
  * is saved or removed here, and then all go, so a removed key can't come back.
  *
- * The static Touch Grass pages read the same place by hand.
+ * An app can be given a key of its own in its Settings, for someone else's use of it (the owner's
+ * ask, 2026-12-23): kept apart from the shared one, first in that app and unknown to the others.
+ *
+ * The static Touch Grass pages read the shared place by hand.
  */
 export const CLAUDE_KEY = 'claude:key'
 /** Where it is added, tested, replaced and removed, and nowhere else. */
@@ -59,8 +62,26 @@ function clearOld(): void {
   }
 }
 
-/** The key, whichever app was given it. Empty when there is none. */
+const ownPlace = (app: ClaudeApp) => `claude:own:${app}`
+
+/** The key kept for this app alone. Empty when it uses the shared one. */
+export function ownClaudeKey(app: ClaudeApp): string {
+  const own = readJson<unknown>(ownPlace(app), '')
+  return typeof own === 'string' ? own : ''
+}
+
+/** Give this app a key of its own, or go back to the shared one with an empty one. False if the browser wouldn't store it. */
+export function saveOwnClaudeKey(app: ClaudeApp, key: string): boolean {
+  const clean = key.trim()
+  const ok = clean ? writeJson(ownPlace(app), clean) : (removeJson(ownPlace(app)), true)
+  changed()
+  return ok
+}
+
+/** The key: the app's own if it has one, else the shared one, whichever app was given it. Empty when there is none. */
 export function savedClaudeKey(app?: ClaudeApp): string {
+  const mine = app && ownClaudeKey(app)
+  if (mine) return mine
   const shared = readJson<unknown>(CLAUDE_KEY, '')
   if (typeof shared === 'string' && shared) return shared
   const own = app && OLD[app]
@@ -79,7 +100,7 @@ export const claudeKey = (app: ClaudeApp): string => (claudeIsOn(app) ? savedCla
 
 const changed = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED)) }
 
-/** Save a key for every app, or remove it from every app with an empty one. False if the browser wouldn't store it. */
+/** Save the shared key, or remove it with an empty one. An app's own key is left alone. False if the browser wouldn't store it. */
 export function saveClaudeKey(key: string): boolean {
   const clean = key.trim()
   const ok = clean ? writeJson(CLAUDE_KEY, clean) : (removeJson(CLAUDE_KEY), true)

@@ -74,7 +74,7 @@ through the existing `/api/notion` relay with a BYO token, exactly like Wanderli
 ## 3. The event model
 
 Notion database **📡 Radar** — one row per *underlying event*, not per mention.
-Sits beside 🗓️ Suggested events, written by the skill, read by Radar-B.
+Under Dev → App Databases, written by the skill, read by Radar-B.
 
 | Property | Type | Why |
 |---|---|---|
@@ -299,8 +299,10 @@ Everything in §8's "In" list. `src/radar-b/`, entry `radar-b-react.html`, DS-ba
 
 ### The Notion side is real
 
-The **📡 Radar** database now exists, created as a **child of the 🗓️ Suggested events
-page** so the two are visibly one workflow rather than two:
+The **📡 Radar** database now exists. It was created as a child of the 🗓️ Suggested events
+page and moved to **Dev → App Databases** on 2026-12-23, with the same IDs, so one integration
+can be given every app's database. Suggested events is a page, not a database, and stayed where
+it was: **the integration has to be connected to it separately**, or "articles this week" is missing.
 
 | Resource | ID |
 |---|---|
@@ -1128,9 +1130,9 @@ down), so Radar can load perfectly while the 🗓️ Suggested events page 404s,
 nothing anywhere says so.
 
 That 404 is the normal case, not an exotic one: **sharing the 📡 Radar database
-with a Notion integration does not share its parent page**, and Radar is a child
-of Suggested events. A BYO token set up by pointing at the database alone can
-read every row and still not read the page above it.
+with a Notion integration does not share the page**, neither when Radar was its
+child nor since it moved to App Databases (2026-12-23). A BYO token set up by pointing at the database alone can
+read every row and still not read that page.
 
 And §21 had made "no refresh date" render as a bare glyph, so the broken state
 and the ordinary empty state are pixel-identical. Same shape as §12's "filters

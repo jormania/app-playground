@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest'
-import { loadSilvaConfig, saveSilvaConfig, DEFAULT_CONFIG } from './settingsConfig'
+import { forestKey, loadSilvaConfig, saveSilvaConfig, DEFAULT_CONFIG } from './settingsConfig'
 
 describe('settingsConfig', () => {
   beforeEach(() => {
@@ -13,6 +13,7 @@ describe('settingsConfig', () => {
 
   it('round-trips a saved config', () => {
     saveSilvaConfig({
+      ...DEFAULT_CONFIG,
       notionToken: 'secret_abc',
       anthropicKey: '',
       mycorrhizaEnabled: true,
@@ -23,6 +24,7 @@ describe('settingsConfig', () => {
       autoTranscribe: true,
     })
     expect(loadSilvaConfig()).toEqual({
+      ...DEFAULT_CONFIG,
       notionToken: 'secret_abc',
       anthropicKey: '', // read from the one shared place, never kept here
       mycorrhizaEnabled: true,
@@ -48,9 +50,16 @@ describe('settingsConfig', () => {
     expect(DEFAULT_CONFIG.provocationsEnabled).toBe(true)
   })
 
+  it('tells forests apart by their databases, and keeps the mark every copy already has', () => {
+    const c = { ...DEFAULT_CONFIG, notionToken: 't' }
+    expect(forestKey(c)).toBe('t')
+    expect(forestKey({ ...c, thingsDb: 'a', sourcesDb: 'b', lociDb: 'c', pathsDb: 'd' })).toBe('t|a|b|c|d')
+  })
+
   it('fills in missing fields from a partial stored blob', () => {
     localStorage.setItem('silva_config', JSON.stringify({ notionToken: 'secret_abc' }))
     expect(loadSilvaConfig()).toEqual({
+      ...DEFAULT_CONFIG,
       notionToken: 'secret_abc',
       anthropicKey: '',
       mycorrhizaEnabled: false,

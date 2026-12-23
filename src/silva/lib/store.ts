@@ -226,13 +226,15 @@ export class SilvaStore {
     }
   }
 
-  /** A harmless read against the Things database — enough to tell a real
+  /** A harmless read against each database — enough to tell a real
    *  token/workspace from a typo without creating or changing anything. */
   async testConnection(): Promise<{ ok: boolean; message: string }> {
     if (!this.token) return { ok: false, message: 'Enter a Notion token first.' }
     if (!this.thingsDbId) return { ok: false, message: 'No Things database configured.' }
     try {
-      await this.request(`databases/${this.thingsDbId}`, 'GET')
+      for (const id of new Set([this.thingsDbId, this.sourcesDbId, this.lociDbId, this.pathsDbId])) {
+        if (id) await this.request(`databases/${id}`, 'GET')
+      }
       return { ok: true, message: 'Connected — Silva can read and write your Notion databases.' }
     } catch (e) {
       return { ok: false, message: e instanceof SilvaStoreError ? e.message : 'Could not connect.' }
@@ -730,4 +732,9 @@ export class SilvaStore {
 
     await this.request(`pages/${id}`, 'PATCH', { archived: true })
   }
+}
+
+/** The store for a config: the databases it names, or the built-in ones where it names none. */
+export function storeFor(c: { notionToken: string; thingsDb?: string; sourcesDb?: string; lociDb?: string; pathsDb?: string }): SilvaStore {
+  return new SilvaStore(c.notionToken, c.thingsDb || undefined, c.sourcesDb || undefined, c.lociDb || undefined, c.pathsDb || undefined)
 }

@@ -5,7 +5,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { ClaudeKeyForm } from './ClaudeKeyForm'
 import { ClaudePanel } from './ClaudePanel'
 import { createUsageLedger } from './apiUsage'
-import { claudeKey, saveClaudeKey, savedClaudeKey, setClaudeOn, testClaudeKey, useClaudeKey } from './claudeKey'
+import { claudeKey, ownClaudeKey, saveClaudeKey, saveOwnClaudeKey, savedClaudeKey, setClaudeOn, testClaudeKey, useClaudeKey } from './claudeKey'
 import { loadSettings, saveSettings } from '../long-listen/app/settings'
 import { loadConfig, saveConfig } from '../fit-check/lib/config'
 import { loadSilvaConfig, saveSilvaConfig } from '../silva/lib/settingsConfig'
@@ -126,7 +126,29 @@ describe('where the key is kept', () => {
     expect(claudeKey('silva')).toBe('')
   })
 
-  it('has no second form anywhere', () => {
+  it('an app can be given a key of its own, which the others never see', async () => {
+    saveClaudeKey('sk-ant-api03-sharedkey0000')
+    vi.stubGlobal('fetch', answer(200))
+    render(<ClaudePanel app="silva" ledger={ledger} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Use another key in this app' }))
+    fireEvent.change(screen.getByLabelText('Anthropic API key'), { target: { value: ' sk-ant-api03-someoneelse99 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and test' }))
+    await screen.findByText('The key works.')
+    expect([claudeKey('silva'), claudeKey('fit-check'), savedClaudeKey()]).toEqual(['sk-ant-api03-someoneelse99', 'sk-ant-api03-sharedkey0000', 'sk-ant-api03-sharedkey0000'])
+    act(() => { saveClaudeKey('') })
+    expect([claudeKey('silva'), claudeKey('fit-check')]).toEqual(['sk-ant-api03-someoneelse99', ''])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
+    expect(claudeKey('silva')).toBe('')
+  })
+
+  it('the key of its own stays out of the app’s settings', () => {
+    saveOwnClaudeKey('fit-check', 'sk-ant-own')
+    saveConfig(loadConfig())
+    expect(localStorage.getItem('fitCheck_config')).not.toContain('sk-ant')
+    expect(ownClaudeKey('fit-check')).toBe('sk-ant-own')
+  })
+
+  it('has no second form for the shared key', () => {
     const files = globSync('src/**/*.{jsx,tsx}').filter((f) => !f.includes('.test.') && readFileSync(f, 'utf8').includes('<ClaudeKeyForm'))
     expect(files).toEqual(['src/cabinet/components/AllApps.jsx'])
     for (const f of globSync('public/touch-grass*.html')) expect(readFileSync(f, 'utf8')).not.toContain('sk-ant')

@@ -1,11 +1,13 @@
 import { NotionPanel } from '../../shared/NotionPanel'
+import { parseNotionId } from '../../shared/notionId'
 import { useState } from 'react'
 import { ClaudePanel } from '../../shared/ClaudePanel'
 import { SettingsLayout } from '../../shared/SettingsLayout'
 import { usage } from '../lib/usage'
 import { Button, SegmentedControl, SettingsToggle, ConfirmModal } from '../../ds'
-import { SilvaStore, resetDemoThings } from '../lib/store'
-import type { SilvaConfig } from '../lib/settingsConfig'
+import { resetDemoThings, storeFor } from '../lib/store'
+import { queuedCaptures } from '../lib/outbox'
+import { SILVA_DATABASES, type SilvaConfig } from '../lib/settingsConfig'
 import type { ThemeChoice } from '../lib/theme'
 import styles from './HearthView.module.css'
 
@@ -19,9 +21,22 @@ export interface HearthViewProps {
 }
 
 /** Settings — where a Notion token and an Anthropic key live (SILVA.md's
- *  build plan deferred both; this is that session). Silva's four database
- *  ids are fixed to the owner's own live databases (see store.ts's
- *  DEFAULT_*_DATABASE_ID) — there's nothing else to configure per device. */
+ *  build plan deferred both; this is that session). The four databases are
+ *  the owner's own (store.ts's DEFAULT_*_DATABASE_ID) unless all four are
+ *  given here, which is how someone else walks their own forest. */
+const LINKS = [
+  { key: 'thingsDb', label: 'Things database', optional: true, hint: 'Only for a forest of your own: give all four, or none.' },
+  { key: 'sourcesDb', label: 'Sources database', optional: true },
+  { key: 'lociDb', label: 'Loci database', optional: true },
+  { key: 'pathsDb', label: 'Paths database', optional: true },
+]
+const forestOf = (v: Record<string, string>) => {
+  const id = (key: (typeof SILVA_DATABASES)[number]) => parseNotionId(v[key] ?? '') ?? ''
+  return { thingsDb: id('thingsDb'), sourcesDb: id('sourcesDb'), lociDb: id('lociDb'), pathsDb: id('pathsDb') }
+}
+const NOT_ALL = 'Give all four databases, or leave all four empty.'
+const halfGiven = (ids: ReturnType<typeof forestOf>) => { const n = SILVA_DATABASES.filter((k) => ids[k]).length; return n > 0 && n < 4 }
+
 export function HearthView({ config, onChange, indexing = null, themeChoice, onThemeChange }: HearthViewProps) {
   const [confirmingReset, setConfirmingReset] = useState(false)
 
@@ -32,10 +47,23 @@ export function HearthView({ config, onChange, indexing = null, themeChoice, onT
         untitled
         without="You are walking the demo forest."
         connected={Boolean(config.notionToken)}
-        saved={{ token: config.notionToken }}
-        links={[]}
-        test={({ token }) => new SilvaStore(token).testConnection()}
-        onSave={({ token }) => onChange({ notionToken: token })}
+        guide="/silva-guide.html"
+        saved={{ token: config.notionToken, thingsDb: config.thingsDb, sourcesDb: config.sourcesDb, lociDb: config.lociDb, pathsDb: config.pathsDb }}
+        links={LINKS}
+        test={async (values) => {
+          const ids = forestOf(values)
+          if (halfGiven(ids)) return { ok: false, message: NOT_ALL }
+          return storeFor({ notionToken: values.token, ...ids }).testConnection()
+        }}
+        onSave={async (values) => {
+          const ids = forestOf(values)
+          if (halfGiven(ids)) return NOT_ALL
+          // What was kept offline has no forest written on it, so it is sent to its own before the forest changes.
+          if (SILVA_DATABASES.some((k) => ids[k] !== config[k]) && (await queuedCaptures()).length) {
+            return 'Something you kept offline hasn’t reached Notion yet. Open Silva online, let it send, then change the databases.'
+          }
+          onChange({ notionToken: values.token, ...ids })
+        }}
         onDisconnect={() => onChange({ notionToken: '' })}
       />
     </section>

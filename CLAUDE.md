@@ -61,7 +61,7 @@ New apps build on [`src/ds/`](src/ds/). Legacy apps — `src/touch-grass/`,
 
 ## Shared logic (`src/shared/`)
 
-Joining the apps up further (one Notion connection, a Today page, hand-offs) is written down and **not to be
+Joining the apps up further (a Today page, hand-offs) is written down and **not to be
 started unasked**: [`INTEGRATION_ROADMAP.md`](INTEGRATION_ROADMAP.md).
 
 **`src/city/` is the design Radar-B, Marquee and Wanderlist share**, and only theirs: read its
@@ -70,7 +70,7 @@ started unasked**: [`INTEGRATION_ROADMAP.md`](INTEGRATION_ROADMAP.md).
 Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
-`weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
+`weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
 `findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
@@ -84,7 +84,7 @@ reconciling anything. Rules that apply from any app:
 - **The Findings/Wanderlist Notion schema** lives in `src/shared/findings.js`. Change
   it there, in WANDERLIST.md and in the `wanderlist` skill, or in none of them.
 - **Settings that every app has are shared panels, never a version of its own**: `<ClaudePanel>`
-  (what the app does with Claude and has spent; the one key is managed only in the Cabinet, `ClaudeKeyForm`), `<NotionPanel>`, `<ReminderPanel>`,
+  (what the app does with Claude and has spent; the shared key is managed only in the Cabinet, `ClaudeKeyForm`, and an app can be given its own here), `<NotionPanel>`, `<ReminderPanel>`,
   `<BackupPanel>` (data only on the device; `<BackupReminder>` on the front screen), and
   `<SyncBanner>` for offline and unsynced changes. `Dictated` is the one microphone.
 - **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
@@ -98,7 +98,7 @@ reconciling anything. Rules that apply from any app:
   runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
 - **What an app takes part in is said once**, in `joins` in `src/apps-registry.js` (where its data is, a theme,
   Claude, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
-  `LEDGERS`) to it, so a new app can't be left out of the one backup.
+  `LEDGERS`; `CONNECTIONS` in its own test) to it, so a new app can't be left out of the one backup.
 - **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
   in its own dialog style. `noBrowserDialogs.test.js` enforces it.
 - Every `react-vite` app starts with `startApp({ app, page, worker }, …)` from `src/shared/startApp.tsx`: the

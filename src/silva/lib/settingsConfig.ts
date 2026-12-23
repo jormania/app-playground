@@ -1,9 +1,9 @@
 /**
  * Silva's own BYO-credentials config — one localStorage blob, same shape as
- * Fit Check's `lib/config.ts`. Only a Notion token and an Anthropic key:
- * unlike Fit Check, Silva's four database ids are fixed (the owner's own
- * live databases, `store.ts`'s DEFAULT_*_DATABASE_ID constants), so there's
- * nothing else here to configure per device.
+ * Fit Check's `lib/config.ts`. The four database ids are all empty or all
+ * set: empty means the built-in ones (the owner's own live databases,
+ * `store.ts`'s DEFAULT_*_DATABASE_ID constants), set means a forest of
+ * someone else's.
  */
 
 import { claudeKey } from '../../shared/claudeKey'
@@ -11,8 +11,15 @@ import { readJson, writeJson } from '../../shared/storage'
 
 const STORAGE_KEY = 'silva_config'
 
+/** Silva's four databases, by the config field that holds each one's id. */
+export const SILVA_DATABASES = ['thingsDb', 'sourcesDb', 'lociDb', 'pathsDb'] as const
+
 export interface SilvaConfig {
   notionToken: string
+  thingsDb: string
+  sourcesDb: string
+  lociDb: string
+  pathsDb: string
   /** The key every app here shares (src/shared/claudeKey.ts): read with these, never saved with them. */
   anthropicKey: string
   /**
@@ -55,6 +62,10 @@ export interface SilvaConfig {
 
 export const DEFAULT_CONFIG: SilvaConfig = {
   notionToken: '',
+  thingsDb: '',
+  sourcesDb: '',
+  lociDb: '',
+  pathsDb: '',
   anthropicKey: '',
   mycorrhizaEnabled: false,
   showGraph: true,
@@ -71,4 +82,14 @@ export function loadSilvaConfig(): SilvaConfig {
 export function saveSilvaConfig(config: SilvaConfig): void {
   const { anthropicKey: _shared, ...own } = config
   writeJson(STORAGE_KEY, own)
+}
+
+/**
+ * Which forest this is, for the on-device copy of it: the token alone for the
+ * built-in databases (as every copy made before was marked), and the token with
+ * the ids for anyone's own, so pointing Silva elsewhere never shows the last one.
+ */
+export function forestKey(config: Pick<SilvaConfig, 'notionToken' | (typeof SILVA_DATABASES)[number]>): string {
+  const own = SILVA_DATABASES.map((k) => config[k]).join('|')
+  return own === '|||' ? config.notionToken : `${config.notionToken}|${own}`
 }

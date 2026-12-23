@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, SegmentedControl } from '../ds'
 import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey'
 import { triggerHaptic } from '../shared/haptics'
-import { SilvaStore } from './lib/store'
+import { storeFor } from './lib/store'
 import { isExpired, todayIso } from './lib/understory'
 import type { Thing } from './lib/notion'
 import type { Source } from './lib/sources'
@@ -50,7 +50,7 @@ import { putLocalPhoto, localImageRef, pruneLocalPhotos } from './lib/photoStore
 import { ocrPhoto } from './lib/ocr'
 import { resizePhoto, photoFilename, isImageFile } from '../shared/photo'
 import { indexThings, indexableThings } from './lib/indexer'
-import { loadSilvaConfig, saveSilvaConfig, type SilvaConfig } from './lib/settingsConfig'
+import { forestKey, loadSilvaConfig, saveSilvaConfig, type SilvaConfig } from './lib/settingsConfig'
 import { confirmTension } from './lib/tension'
 import { resolveSource } from './lib/sourceCapture'
 import { intakeFields } from './lib/intakeFields'
@@ -210,7 +210,12 @@ export default function App() {
 
   const [config, setConfig] = useState<SilvaConfig>(() => loadSilvaConfig())
   useEffect(() => onClaudeKeyChange(() => setConfig((c) => ({ ...c, anthropicKey: claudeKey('silva') }))), [])
-  const store = useMemo(() => new SilvaStore(config.notionToken), [config.notionToken])
+  const store = useMemo(
+    () => storeFor({ notionToken: config.notionToken, thingsDb: config.thingsDb, sourcesDb: config.sourcesDb, lociDb: config.lociDb, pathsDb: config.pathsDb }),
+    [config.notionToken, config.thingsDb, config.sourcesDb, config.lociDb, config.pathsDb],
+  )
+  /** Marks the on-device copy: another token or other databases are another forest. */
+  const forest = forestKey(config)
   const { toasts, notify, dismiss } = useToasts()
   const online = useOnline()
 
@@ -345,14 +350,14 @@ export default function App() {
     const { things: t, sources: s, loci: l, paths: pa } = forestRef.current
     const live = <T extends { id: string }>(rows: T[]) =>
       rows.filter((row) => !row.id.startsWith(DRAFT_PREFIX))
-    void writeCollectionCache(config.notionToken, {
+    void writeCollectionCache(forest, {
       things: live(t),
       sources: live(s),
       loci: live(l),
       paths: live(pa),
       ...stamps,
     })
-  }, [config.notionToken])
+  }, [config.notionToken, forest])
 
   useEffect(() => {
     const timer = setTimeout(persistCollection, 400)
@@ -476,7 +481,7 @@ export default function App() {
       // localStorage inside the store itself, so it has never waited on a
       // network and has nothing to gain here.
       const usingNotion = Boolean(config.notionToken)
-      const cached = usingNotion ? await readCollectionCache(config.notionToken) : null
+      const cached = usingNotion ? await readCollectionCache(forest) : null
       if (cancelled) return
       if (cached) {
         // Seed the stamps from the cache itself, so the mirroring effect can
@@ -772,11 +777,11 @@ export default function App() {
     return () => {
       cancelled = true
     }
-    // `config.notionToken` adds no extra runs — `store` is already memoised
-    // on exactly that value — but the photo prune above reads it directly,
-    // so listing it keeps the dependency honest rather than leaning on that
+    // `config.notionToken` and `forest` add no extra runs — `store` is already
+    // memoised on exactly what they hold — but the photo prune above reads it directly,
+    // so listing them keeps the dependencies honest rather than leaning on that
     // coupling holding.
-  }, [store, config.notionToken, config.anthropicKey, config.mycorrhizaEnabled, config.provocationsEnabled, notify])
+  }, [store, forest, config.notionToken, config.anthropicKey, config.mycorrhizaEnabled, config.provocationsEnabled, notify])
 
   /**
    * Records that a thing was genuinely looked at. Fired by the plate's dwell
