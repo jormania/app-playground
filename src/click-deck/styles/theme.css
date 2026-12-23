@@ -570,6 +570,8 @@ a.cd-random-cover-wrapper {
   color: var(--cd-text-primary);
 }
 
+.cd-random-title .cd-developer-link { text-align: inherit; }
+
 .cd-random-dev {
   font-size: 1.1rem;
   margin: 0 0 0.8rem;
@@ -704,7 +706,7 @@ a.cd-random-cover-wrapper {
   .cd-random-modal { max-width: 640px; }
   .cd-random-content { padding: 0.5rem 0; min-height: 0; }
   .cd-random-game { display: grid; grid-template-columns: 2fr 3fr; column-gap: 1rem; align-items: center; }
-  .cd-random-cover-wrapper { grid-row: 1 / 4; width: 100%; max-width: none; margin: 0; }
+  .cd-random-cover-wrapper { grid-row: 1 / 5; grid-column: 1; width: 100%; max-width: none; margin: 0; }
   .cd-random-title { font-size: 1.1rem; margin: 0; }
   .cd-random-dev { font-size: 0.9rem; margin: 0.2rem 0; }
   .cd-random-modal .cd-modal-header br { display: none; }

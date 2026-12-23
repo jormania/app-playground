@@ -45,6 +45,19 @@ export function DecadeCard({ decade, count }) {
   )
 }
 
+// The same lettering on one line, for the random pick. It flips through the decades
+// with the roll and plays its entrance when the roll stops (.settled in decades.css).
+export function DecadeBand({ year }) {
+  if (!year) return null
+  const decade = decadeOf(year)
+  return (
+    <div className={`cd-decade-card cd-decade-band is-lit cd-decade-${decade}`}>
+      <span className="cd-decade-year">{decade}s</span>
+      {ERA_NOTES[decade] && <span className="cd-decade-note">{ERA_NOTES[decade]}</span>}
+    </div>
+  )
+}
+
 // The list in years needs a way across it: at 140-odd games it is long, and it
 // opens on the oldest. Stays in reach while you scroll.
 export function DecadeJump({ decades }) {

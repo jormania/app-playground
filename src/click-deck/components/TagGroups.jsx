@@ -1,5 +1,18 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { TAG_GROUPS, TAG_RULES } from '../lib/tags'
+
+// A folded list that opens by itself when something in it is chosen, and stays as you
+// left it after that: taking the last choice off must not fold it under your finger.
+export function Fold({ hasChosen, title, count, children }) {
+  const [isOpen, setIsOpen] = useState(hasChosen)
+  useEffect(() => { if (hasChosen) setIsOpen(true) }, [hasChosen])
+  return (
+    <details className="cd-tag-group" open={isOpen} onToggle={e => setIsOpen(e.currentTarget.open)}>
+      <summary>{title} <span className="cd-tag-count">{count}</span></summary>
+      <div className="cd-tag-group-body">{children}</div>
+    </details>
+  )
+}
 
 // Every tag, in the groups of lib/tags.js, each group folded until it is opened
 // or holds a chosen tag. Shared by the Editor (which tags a game has) and the
@@ -16,9 +29,7 @@ export function TagGroups({ selected, onToggle, counts, full = false }) {
         if (shown.length === 0) return null
         const chosen = shown.filter(t => selected.includes(t)).length
         return (
-          <details key={name} className="cd-tag-group" open={chosen > 0 || undefined}>
-            <summary>{name} <span className="cd-tag-count">{chosen > 0 ? `${chosen} of ${shown.length}` : shown.length}</span></summary>
-            <div className="cd-tag-group-body">
+          <Fold key={name} title={name} hasChosen={chosen > 0} count={chosen > 0 ? `${chosen} of ${shown.length}` : shown.length}>
               {shown.map(tag => {
                 const on = selected.includes(tag)
                 return (
@@ -35,8 +46,7 @@ export function TagGroups({ selected, onToggle, counts, full = false }) {
                   </button>
                 )
               })}
-            </div>
-          </details>
+          </Fold>
         )
       })}
     </div>

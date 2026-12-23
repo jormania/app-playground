@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { DeveloperLink } from './DeveloperLink'
+import { DecadeBand } from './DecadeCard'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { pickWeightedGame, judgedGames, COLD_START_MIN_RATED } from '../lib/randomWeighting'
 import { hasReviewData } from '../lib/steamReviews'
@@ -33,7 +34,10 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
     }, 100)
   }
 
-  // Intentionally mount-once: `roll` is re-created every render (it closes over
+  // Rolls on opening, or as soon as there is something to roll: the dialog can be
+  // opened before the collection has loaded.
+  const hasGames = backlogGames.length > 0
+  // Intentionally not on every change: `roll` is re-created every render (it closes over
   // backlogGames), so including it would re-trigger the roll animation on every
   // parent re-render. [RE-ROLL] and the auto-roll-on-open both call the latest
   // closure directly, so staleness isn't a concern here.
@@ -41,7 +45,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
     roll()
     return () => clearInterval(rolling.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hasGames])
 
   if (backlogGames.length === 0) {
     return (
@@ -84,6 +88,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
         <div className="cd-random-content">
           {selectedGame ? (
             <div className={`cd-random-game ${isRolling ? 'rolling' : 'settled'}`}>
+              <DecadeBand year={selectedGame.year} />
               {(() => {
                 // A real <a> (rather than a div+onClick window.open()) so the link is a
                 // genuine browser navigation — never popup-blocked, and works the same in

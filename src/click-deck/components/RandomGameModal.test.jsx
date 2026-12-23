@@ -129,4 +129,30 @@ describe('RandomGameModal', () => {
     unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it("shows the pick's decade, in the lettering of its headings", async () => {
+    vi.useFakeTimers()
+    const { container } = render(<RandomGameModal backlogGames={backlogGames} onClose={() => {}} onUpdateStatus={() => {}} />)
+    await act(async () => { vi.advanceTimersByTime(1600) })
+    const band = container.querySelector('.settled .cd-decade-band')
+    expect(band.className).toContain('cd-decade-2000')
+    expect(band.textContent).toBe('2000sthe DVD years')
+  })
+
+  it('shows no decade for a game without a year', async () => {
+    vi.useFakeTimers()
+    const { container } = render(<RandomGameModal backlogGames={[{ ...backlogGames[0], year: null }]} onClose={() => {}} onUpdateStatus={() => {}} />)
+    await act(async () => { vi.advanceTimersByTime(1600) })
+    expect(container.querySelector('.settled')).toBeTruthy()
+    expect(container.querySelector('.cd-decade-band')).toBeNull()
+  })
+
+  it('rolls once the games arrive when it was opened before they loaded', async () => {
+    vi.useFakeTimers()
+    const props = { onClose: () => {}, onUpdateStatus: () => {} }
+    const { rerender } = render(<RandomGameModal backlogGames={[]} {...props} />)
+    rerender(<RandomGameModal backlogGames={backlogGames} {...props} />)
+    await act(async () => { vi.advanceTimersByTime(1600) })
+    expect(screen.getByText('[BEGIN PLAYTHROUGH]').disabled).toBe(false)
+  })
 })

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { FILTERS, ANY } from '../lib/collectionFilters'
-import { TagGroups } from './TagGroups'
+import { Fold, TagGroups } from './TagGroups'
 
 const countBy = (games, keysOf) => {
   const counts = {}
@@ -33,17 +33,14 @@ export function FilterPanel({ games, beforeDevelopers, values, onChange, activeT
       <h3>TAG_MATRIX</h3>
       <TagGroups selected={activeTags} counts={tagCounts} onToggle={onToggleTag} />
       <h3>DEVELOPER_MATRIX</h3>
-      <details className="cd-tag-group" open={activeDevelopers.length > 0 || undefined}>
-        <summary>Developers <span className="cd-tag-count">{developers.length}</span></summary>
-        <div className="cd-tag-group-body">
+      <Fold title="Developers" hasChosen={activeDevelopers.length > 0} count={developers.length}>
           {developers.map(([name, count]) => (
             <button key={name} type="button" className={`cd-picker-tag ${activeDevelopers.includes(name) ? 'active' : ''}`}
               aria-pressed={activeDevelopers.includes(name)} onClick={() => onToggleDeveloper(name)}>
               {name}<span className="cd-tag-count"> ({count})</span>
             </button>
           ))}
-        </div>
-      </details>
+      </Fold>
       <div className="cd-filter-export">
         <span className="cd-text-muted">Download the games shown:</span>
         <button type="button" className="cd-btn-icon" onClick={onExportHtml}>[EXPORT HTML]</button>

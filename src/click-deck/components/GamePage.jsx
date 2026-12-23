@@ -15,7 +15,7 @@ export function GamePage({ game, games, onBack, onOpen, onEdit, onUpdateStatus, 
 
   const facts = [
     game.year ? ['RELEASED', game.releaseDate || String(game.year)] : null,
-    game.completedAt ? ['COMPLETED', new Date(game.completedAt).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })] : null,
+    game.completedAt ? ['COMPLETED', new Date(`${game.completedAt.slice(0, 10)}T00:00`).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })] : null,
     game.discountPercent > 0 && game.initialPrice ? ['ON SALE', `−${Math.round(game.discountPercent * 100)}%, was $${game.initialPrice.toFixed(2)}`] : null
   ].filter(Boolean)
 

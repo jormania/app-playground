@@ -63,6 +63,10 @@ const STATUS_FILTERS = ['All', 'Play Next', 'Backlog', 'Playing', 'Completed', '
 // cleared — once the picked status moves out of a final-verdict state).
 const FINAL_VERDICT_STATUSES = new Set(['Completed', 'Abandoned'])
 
+// Nothing on a card changes these, so a list sorted by one can be sorted afresh at any
+// time without a card moving under your finger, and a game just added lands in its place.
+const STEADY_SORTS = ['timeline', 'recent', 'alpha']
+
 const TOAST_DURATION = { info: 3500, warn: 6000, error: 8000 }
 // Most call sites (including the Editor and the Watchlist via onToast) pass a plain
 // string, so tone is read from the wording they already use.
@@ -724,7 +728,7 @@ export function App() {
     const gameMap = new Map(result.map(g => [g.id, g]))
     const prev = sortOrderRef.current
     let orderedIds
-    if (prev.key === key) {
+    if (prev.key === key && !STEADY_SORTS.includes(sortBy)) {
       const stillPresent = prev.order.filter(id => gameMap.has(id))
       const knownIds = new Set(stillPresent)
       const freshlyMatched = sortedFresh.filter(g => !knownIds.has(g.id)).map(g => g.id)

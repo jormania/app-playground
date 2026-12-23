@@ -10,7 +10,7 @@ import { McpConnector as M } from './lib/mcp-connector'
 import { __resetBackToClose } from '../shared/useBackToClose'
 
 vi.mock('./lib/mcp-connector', () => ({
-  McpConnector: { isInitialized: () => true, getGames: vi.fn(), updateGameStatus: vi.fn().mockResolvedValue(undefined), deleteGame: vi.fn().mockResolvedValue(undefined) }
+  McpConnector: { isInitialized: () => true, getGames: vi.fn(), addGame: vi.fn(), updateGameStatus: vi.fn().mockResolvedValue(undefined), deleteGame: vi.fn().mockResolvedValue(undefined) }
 }))
 window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
 
@@ -153,5 +153,27 @@ describe('Places and Back', () => {
     go('Now')
     expect(screen.getByText('PLAYING NOW').closest('section').textContent).toContain('Other')
     expect(screen.getByText('PLAYING NOW').closest('section').textContent).not.toContain('Current')
+  })
+
+  it('a game just added goes to its own year, not to the end', async () => {
+    go('Collection')
+    M.addGame.mockResolvedValueOnce(game('9', 'Older', { year: 1989 }))
+    fireEvent.keyDown(document.body, { key: 'n' })
+    fireEvent.change(document.querySelector('input[name="title"]'), { target: { value: 'Older' } })
+    fireEvent.change(document.querySelector('input[name="year"]'), { target: { value: '1989' } })
+    fireEvent.click(screen.getByText('SAVE_DATA'))
+    await waitFor(() => expect(document.querySelectorAll('.cd-timeline-node')).toHaveLength(4))
+    expect(document.querySelector('.cd-timeline-node').textContent).toContain('Older')
+  })
+
+  it('a tag group stays open when its last tag is taken off', () => {
+    go('Collection')
+    fireEvent.click(screen.getByText(/^FILTERS/))
+    const noir = () => within(document.getElementById('cd-filters')).getByRole('button', { name: /^Noir/, hidden: true })
+    fireEvent.click(noir())
+    expect(noir().closest('details').open).toBe(true)
+    fireEvent.click(noir())
+    expect(noir().getAttribute('aria-pressed')).toBe('false')
+    expect(noir().closest('details').open).toBe(true)
   })
 })
