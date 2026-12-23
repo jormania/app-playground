@@ -52,8 +52,10 @@ describe('SettingsModal', () => {
     expect(kept).toHaveBeenCalledWith('cd_discount_banner_persistent', 'true')
     fireEvent.click(screen.getByLabelText("RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)"))
     expect(kept).toHaveBeenCalledWith('cd_release_banner_persistent', 'true')
+    fireEvent.click(screen.getByLabelText("NEXT UP BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)"))
+    expect(kept).toHaveBeenCalledWith('cd_upcoming_banner_persistent', 'true')
 
-    expect(onChange).toHaveBeenCalledTimes(3)
+    expect(onChange).toHaveBeenCalledTimes(4)
     expect(onSaveToken).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
   })

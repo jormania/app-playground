@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountBannerSnooze } from '../lib/priceTracking'
-import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
+import {
+  isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze,
+  isUpcomingBannerPersistent, setUpcomingBannerPersistent, clearUpcomingBannerSnooze
+} from '../lib/releaseTracking'
 import { StudiosConnector, tierAccentColor } from '../lib/studios-connector'
 import { parseNotionId } from '../../shared/notionId'
 import { notionProxy } from '../../shared/notionClient'
@@ -19,10 +22,46 @@ function normaliseDbIdInput(raw) {
   return parseNotionId(trimmed) || trimmed
 }
 
+const NOTE = { fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }
+
+// One of Now's banners: whether it always shows, and a way to get it back at once
+// after dismissing it by accident, rather than waiting out the 24 hours.
+function BannerSetting({ name, about, when, isPersistent, setPersistent, clearSnooze, onChange, onShowNow }) {
+  const [always, setAlways] = useState(isPersistent)
+  const [status, setStatus] = useState('')
+  return (
+    <div className="cd-form-group">
+      <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          checked={always}
+          onChange={e => {
+            setAlways(e.target.checked)
+            setPersistent(e.target.checked)
+            onChange?.()
+          }}
+          style={{ width: 'auto' }}
+        />
+        {name.toUpperCase()}: ALWAYS SHOW (DON'T AUTO-DISMISS)
+      </label>
+      <p style={NOTE}>{about}</p>
+      <div style={{ marginTop: '0.8rem' }}>
+        <button type="button" onClick={() => {
+          clearSnooze()
+          onShowNow?.()
+          setStatus(`Banner will show again now (${when}).`)
+        }}>Show {name} Now</button>
+        <p style={NOTE}>Dismissed it by accident? This brings it back without the wait.</p>
+        {status && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{status}</div>}
+      </div>
+    </div>
+  )
+}
+
 // Every choice here is kept the moment it is made; there is no Save button.
 // `onSaveToken` is for the Notion connection, which reloads the collection;
 // `onChange` is for the rest, which must not.
-export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow, onShowReleaseBannerNow }) {
+export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow, onShowReleaseBannerNow, onShowUpcomingBannerNow }) {
   const savedToken = localStorage.getItem('cd_notion_token') || ''
   const savedDb = localStorage.getItem('cd_notion_db') || ''
   // The one thing not kept as you type: a connection takes effect once it has been tested.
@@ -37,10 +76,6 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
   const [crtEffect, setCrtEffect] = useState(localStorage.getItem('cd_crt_effect') === 'true')
   // 'taste' (tag/studio affinity from your rated history) is the R2 default.
   const [randomWeight, setRandomWeight] = useState(localStorage.getItem('cd_random_weight') || 'taste')
-  const [bannerPersistent, setBannerPersistent] = useState(() => isDiscountBannerPersistent())
-  const [bannerStatus, setBannerStatus] = useState('')
-  const [releaseBannerPersistentState, setReleaseBannerPersistentState] = useState(() => isReleaseBannerPersistent())
-  const [releaseBannerStatus, setReleaseBannerStatus] = useState('')
 
   const [studiosDbId, setStudiosDbId] = useState(() => StudiosConnector.getDbId() || '')
   const [studios, setStudios] = useState([])
@@ -151,22 +186,6 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
     } catch (err) {
       setStudiosStatus(`Failed to update studio: ${err.message}`)
     }
-  }
-
-  // The safety net for "I dismissed the sale banner by accident and want it
-  // back now" — acts immediately, rather than making the
-  // user wait out the 24h snooze.
-  const handleShowBannerNow = () => {
-    clearDiscountBannerSnooze()
-    if (onShowBannerNow) onShowBannerNow()
-    setBannerStatus('Banner will show again now (if there are active discounts).')
-  }
-
-  // Same recovery pattern, own key, for the release banner.
-  const handleShowReleaseBannerNow = () => {
-    clearReleaseBannerSnooze()
-    if (onShowReleaseBannerNow) onShowReleaseBannerNow()
-    setReleaseBannerStatus('Banner will show again now (if anything released recently).')
   }
 
   useBackToClose(true, onClose)
@@ -297,57 +316,36 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
             </p>
           </div>
 
-          <div className="cd-form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={bannerPersistent}
-                onChange={e => {
-                  setBannerPersistent(e.target.checked)
-                  setDiscountBannerPersistent(e.target.checked)
-                  onChange?.()
-                }}
-                style={{ width: 'auto' }}
-              />
-              SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
-            </label>
-            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-              Off by default: dismissing the banner snoozes it for 24 hours. Turn this on to keep it visible permanently whenever anything's on sale.
-            </p>
-            <div style={{ marginTop: '0.8rem' }}>
-              <button type="button" onClick={handleShowBannerNow}>Show Sale Banner Now</button>
-              <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
-                Dismissed it by accident? This clears the snooze immediately — no need to wait for tomorrow.
-              </p>
-              {bannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{bannerStatus}</div>}
-            </div>
-          </div>
-
-          <div className="cd-form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={releaseBannerPersistentState}
-                onChange={e => {
-                  setReleaseBannerPersistentState(e.target.checked)
-                  setReleaseBannerPersistent(e.target.checked)
-                  onChange?.()
-                }}
-                style={{ width: 'auto' }}
-              />
-              RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
-            </label>
-            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-              Same idea as the sale banner: off by default (24h snooze on dismiss), or keep it permanently visible whenever something released recently.
-            </p>
-            <div style={{ marginTop: '0.8rem' }}>
-              <button type="button" onClick={handleShowReleaseBannerNow}>Show Release Banner Now</button>
-              <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
-                Dismissed it by accident? This clears the snooze immediately.
-              </p>
-              {releaseBannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{releaseBannerStatus}</div>}
-            </div>
-          </div>
+          <BannerSetting
+            name="Sale Banner"
+            about="Off by default: dismissing the banner snoozes it for 24 hours. Turn this on to keep it visible permanently whenever anything's on sale."
+            when="if there are active discounts"
+            isPersistent={isDiscountBannerPersistent}
+            setPersistent={setDiscountBannerPersistent}
+            clearSnooze={clearDiscountBannerSnooze}
+            onChange={onChange}
+            onShowNow={onShowBannerNow}
+          />
+          <BannerSetting
+            name="Release Banner"
+            about="Games that came out recently. Dismissing it works the same way: 24 hours, unless this is on."
+            when="if anything released recently"
+            isPersistent={isReleaseBannerPersistent}
+            setPersistent={setReleaseBannerPersistent}
+            clearSnooze={clearReleaseBannerSnooze}
+            onChange={onChange}
+            onShowNow={onShowReleaseBannerNow}
+          />
+          <BannerSetting
+            name="Next Up Banner"
+            about="The next game you are waiting for, with its date. Dismissing it works the same way: 24 hours, unless this is on."
+            when="if anything on the Watchlist is still to come"
+            isPersistent={isUpcomingBannerPersistent}
+            setPersistent={setUpcomingBannerPersistent}
+            clearSnooze={clearUpcomingBannerSnooze}
+            onChange={onChange}
+            onShowNow={onShowUpcomingBannerNow}
+          />
 
           <LastSync />
 

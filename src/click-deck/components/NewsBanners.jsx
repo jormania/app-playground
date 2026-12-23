@@ -18,9 +18,9 @@ function Banner({ className, icon, text, label = text, onOpen, onDismiss, dismis
 }
 
 // What has changed since you last looked, at the top of the opening screen: games
-// on sale, games just out, and the next one due. The first two can be put away
-// for a day; the last is quiet enough to stay.
-export function NewsBanners({ saleCount, releasedCount, nextOut, onOpenSales, onOpenWatchlist, onDismissSales, onDismissReleases }) {
+// on sale, games just out, and the next one due. Each can be put away for a day, or
+// kept for good in Settings.
+export function NewsBanners({ saleCount, releasedCount, nextOut, onOpenSales, onOpenWatchlist, onDismissSales, onDismissReleases, onDismissNextOut }) {
   return (
     <div className="cd-news">
       {saleCount > 0 && (
@@ -32,7 +32,7 @@ export function NewsBanners({ saleCount, releasedCount, nextOut, onOpenSales, on
           text={`${releasedCount} ${releasedCount === 1 ? 'GAME' : 'GAMES'} JUST RELEASED!`} />
       )}
       {nextOut && (
-        <Banner className="cd-upcoming-banner" icon={<DrumRollIcon className="cd-drum-roll" />} onOpen={onOpenWatchlist}
+        <Banner className="cd-upcoming-banner" icon={<DrumRollIcon className="cd-drum-roll" />} onOpen={onOpenWatchlist} onDismiss={onDismissNextOut}
           text={<>NEXT UP: {nextOut.title} <span className="cd-upcoming-date">{nextOut.releaseDate || nextOut.year || 'TBA'}</span></>}
           label={`Next up: ${nextOut.title}, ${nextOut.releaseDate || nextOut.year || 'TBA'}. Open the Watchlist`} />
       )}

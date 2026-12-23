@@ -26,6 +26,7 @@ import {
 } from './lib/priceTracking'
 import {
   isReleaseBannerSnoozed, snoozeReleaseBanner, isReleaseBannerPersistent,
+  isUpcomingBannerSnoozed, snoozeUpcomingBanner, isUpcomingBannerPersistent,
   getRecentlyReleasedGames, takeUnnudgedRecentlyReleased, sortComingSoonSoonestFirst
 } from './lib/releaseTracking'
 import { NO_FILTERS, applyFilters, activeFilters } from './lib/collectionFilters'
@@ -178,6 +179,13 @@ export function App() {
   const dismissReleaseBanner = () => {
     snoozeReleaseBanner(24)
     setIsReleaseSnoozed(true)
+  }
+
+  const [isUpcomingSnoozed, setIsUpcomingSnoozed] = useState(() => isUpcomingBannerSnoozed())
+  const [isUpcomingPersistent, setIsUpcomingPersistent] = useState(() => isUpcomingBannerPersistent())
+  const dismissUpcomingBanner = () => {
+    snoozeUpcomingBanner(24)
+    setIsUpcomingSnoozed(true)
   }
 
   const [syncError, setSyncError] = useState(null)
@@ -1046,11 +1054,12 @@ export function App() {
                 <NewsBanners
                   saleCount={isBannerPersistent || !isBannerSnoozed ? discountedGames.length : 0}
                   releasedCount={isReleasePersistent || !isReleaseSnoozed ? recentlyReleasedGames.length : 0}
-                  nextOut={nextOut}
+                  nextOut={isUpcomingPersistent || !isUpcomingSnoozed ? nextOut : undefined}
                   onOpenSales={() => setIsDiscountOpen(true)}
                   onOpenWatchlist={() => goTo('watchlist')}
                   onDismissSales={isBannerPersistent ? undefined : dismissDiscountBanner}
                   onDismissReleases={isReleasePersistent ? undefined : dismissReleaseBanner}
+                  onDismissNextOut={isUpcomingPersistent ? undefined : dismissUpcomingBanner}
                 />
               </NowView>
             )}
@@ -1138,11 +1147,13 @@ export function App() {
           onChange={() => {
             setIsBannerPersistent(isDiscountBannerPersistent())
             setIsReleasePersistent(isReleaseBannerPersistent())
+            setIsUpcomingPersistent(isUpcomingBannerPersistent())
             setIsCompact(localStorage.getItem('cd_compact') === 'true')
             setCrtEffect(localStorage.getItem('cd_crt_effect') === 'true')
           }}
           onShowBannerNow={() => setIsBannerSnoozed(false)}
           onShowReleaseBannerNow={() => setIsReleaseSnoozed(false)}
+          onShowUpcomingBannerNow={() => setIsUpcomingSnoozed(false)}
         />
       )}
 

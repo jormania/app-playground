@@ -197,6 +197,17 @@ h1, h2, h3, h4, h5, h6 {
   border-left: none;
   border-top: none;
 }
+/* A dialog scrolls inside itself, so its brackets are drawn on its frame: hung on the
+   corners they made it scroll sideways by a pixel, and moved with the text. */
+[data-crt="true"] :is(.cd-modal, .cd-modal-content).cd-panel::before,
+[data-crt="true"] :is(.cd-modal, .cd-modal-content).cd-panel::after { content: none; }
+[data-crt="true"] :is(.cd-modal, .cd-modal-content).cd-panel {
+  --bracket: linear-gradient(color-mix(in srgb, var(--cd-accent-cyan) 50%, transparent) 0 0);
+  background-image: var(--bracket), var(--bracket), var(--bracket), var(--bracket);
+  background-position: 0 0, 0 0, 100% 100%, 100% 100%;
+  background-size: 10px 1.5px, 1.5px 10px, 10px 1.5px, 1.5px 10px;
+  background-repeat: no-repeat;
+}
 
 .cd-crt-overlay {
   position: fixed;
@@ -1110,17 +1121,19 @@ a.cd-game-cover {
   background: linear-gradient(90deg, var(--cd-accent-amber-glow), rgba(0, 0, 0, 0.6));
   border: 1px solid var(--cd-accent-amber);
   display: flex;
+  align-items: center;
+  gap: 1rem;
   padding: 0.5rem 1rem;
   margin-bottom: 1.5rem;
 }
-.cd-upcoming-banner .cd-banner-text, .cd-upcoming-banner .cd-banner-icon { color: var(--cd-accent-amber); }
+.cd-upcoming-banner .cd-banner-text, .cd-upcoming-banner .cd-banner-icon, .cd-upcoming-banner .cd-banner-dismiss { color: var(--cd-accent-amber); }
 .cd-upcoming-banner .cd-banner-cta { color: var(--cd-accent-amber); border-bottom-color: var(--cd-accent-amber); }
 .cd-upcoming-date { display: block; font-size: 0.85rem; font-weight: normal; color: var(--cd-text-primary); }
 .cd-drum-roll circle { animation: cd-drum 1.2s infinite ease-in-out; transform-origin: center; transform-box: fill-box; }
 .cd-drum-roll circle:nth-child(2) { animation-delay: 0.15s; }
 .cd-drum-roll circle:nth-child(3) { animation-delay: 0.3s; }
 @keyframes cd-drum { 0%, 60%, 100% { transform: scale(0.75); } 30% { transform: scale(1.1); } }
-@media (max-width: 600px) { .cd-banner-open { gap: 0.6rem; } .cd-news > * { margin-bottom: 0.8rem; } }
+@media (max-width: 600px) { .cd-banner-open { gap: 0.6rem; } .cd-upcoming-banner { gap: 0.5rem; padding: 0.5rem 0.75rem; } .cd-news > * { margin-bottom: 0.8rem; } }
 
 /* ---------- Rows, covers, sections ---------- */
 .cd-now, .cd-game-page { display: flex; flex-direction: column; gap: 1.2rem; }

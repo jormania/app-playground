@@ -1,11 +1,20 @@
-// localStorage-backed helpers for the release banner's snooze/persistent
+// localStorage-backed helpers for the release banners' snooze/persistent
 // behavior, mirroring priceTracking.js's discount-banner helpers exactly —
-// same shape, own keys, so the two banners can never cross-interfere.
+// same shape, own keys, so no two banners can ever cross-interfere.
 
 import { isIgnored } from './releaseStatus'
 
 const SNOOZE_KEY = 'cd_release_snooze_until'
 const PERSISTENT_KEY = 'cd_release_banner_persistent'
+
+// The same three again for the [NEXT UP] banner, which names the next game due.
+const UPCOMING_SNOOZE_KEY = 'cd_upcoming_snooze_until'
+const UPCOMING_PERSISTENT_KEY = 'cd_upcoming_banner_persistent'
+export const isUpcomingBannerSnoozed = (now = Date.now()) => now < Number(localStorage.getItem(UPCOMING_SNOOZE_KEY) || 0)
+export const snoozeUpcomingBanner = (hours = 24, now = Date.now()) => localStorage.setItem(UPCOMING_SNOOZE_KEY, String(now + hours * 60 * 60 * 1000))
+export const clearUpcomingBannerSnooze = () => localStorage.removeItem(UPCOMING_SNOOZE_KEY)
+export const isUpcomingBannerPersistent = () => localStorage.getItem(UPCOMING_PERSISTENT_KEY) === 'true'
+export const setUpcomingBannerPersistent = (value) => localStorage.setItem(UPCOMING_PERSISTENT_KEY, value ? 'true' : 'false')
 
 // How long a game stays in the "recently released" banner/Watchlist section after
 // its Coming Soon -> Released transition. 365 days (not 30) so the very
