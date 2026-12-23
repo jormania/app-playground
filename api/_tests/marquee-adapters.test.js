@@ -1822,6 +1822,22 @@ describe('scanVenue', () => {
   })
 })
 
+describe('eventbook — a hall that sells workshops and theatre (Linotip, §9.108)', () => {
+  const block = (when) => `<div id="performance"><span>calendar_month</span> ${when}</span>
+    <a href="/hall/linotip">x</a><a href="/theater/bilete-ultimul-dans"><div class="event-title"><h5>Ultimul dans</h5></div></a></div>`
+  const read = (when) => eventbook.parse([{ body: block(when) }], { venue: { name: 'Linotip', config: 'linotip' } })[0]
+
+  it('starts a range at its start, and links to the show’s own page', () => {
+    expect(read('27 decembrie 2026, în intervalul 11:00-14:00')).toMatchObject({
+      date: '2026-12-27', time: '11:00', link: 'https://eventbook.ro/theater/bilete-ultimul-dans',
+    })
+  })
+
+  it('still takes the last of several separate times', () => {
+    expect(read('3 septembrie 2026, Open doors: 19:30 | Concert: 20:30 | Club night: 22:00').time).toBe('22:00')
+  })
+})
+
 describe('eventbook — a hall with ASSIGNED seating (2026-08-27)', () => {
   // Cinema Muzeul Țăranului's Studio Horia Bernea sells numbered seats, and
   // eventbook renders that completely differently: a "Choose seats" link

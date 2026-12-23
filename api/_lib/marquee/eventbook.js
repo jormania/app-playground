@@ -36,8 +36,9 @@ const TIME = /schedule\s*<\/span>\s*([^<]{0,80})/
 const TITLE = /class="[^"]*event-title[^"]*"[^>]*>\s*<h\d[^>]*>([\s\S]*?)<\/h\d>/
 // `/film/` for the cinemas; `/music/` for Club Control's own listings — the
 // original pattern only ever matched cinema pages, so every Club Control
-// event silently had no link at all until this was noticed.
-const LINK = /href="(\/(?:film|music)\/[^"]+)"/
+// event silently had no link at all until this was noticed. Linotip's are under
+// `/theater/` (§9.108), so every section of the site is accepted now.
+const LINK = /href="(\/(?:film|music|theater|sport|online|other)\/[^"]+)"/
 // The poster sits in its own `event-image-hall` wrapper, already served from
 // eventbook's own CDN (an absolute URL), same as `LINK` this is read straight off
 // the attribute rather than through `pick()`, which would strip it as if it were
@@ -70,8 +71,12 @@ const MAX_PAGES = 8
 // same night gives (both read 22:00 for "Two Wrongs", confirmed live
 // 2026-08-26) — "club night" being the actual ticketed start, doors and
 // support acts earlier being context rather than the thing being sold.
+//
+// A range is one time, its start: "în intervalul 11:00-14:00" is a workshop at
+// eleven, and the last-time rule alone sent you there as it ended (§9.108).
+const RANGE_END = /(\d{1,2}[:.]\d{2})\s*[-–—]\s*\d{1,2}[:.]\d{2}/g
 function fallbackTime(dateText) {
-  const matches = [...String(dateText ?? '').matchAll(/\b(\d{1,2})[:.](\d{2})\b/g)]
+  const matches = [...String(dateText ?? '').replace(RANGE_END, '$1').matchAll(/\b(\d{1,2})[:.](\d{2})\b/g)]
   if (!matches.length) return null
   const [, h, min] = matches[matches.length - 1]
   return parseTime(`${h}:${min}`)

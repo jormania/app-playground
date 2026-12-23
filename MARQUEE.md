@@ -5216,3 +5216,9 @@ wrong, because 24 is a healthy count.
 - **A night on two watched rows shows once**, under the theatre (`touring.js`, matched on mystage's place
   id in the row's URL or Adapter Config). An unread theatre row still covers its nights. A theatre watched
   through another site isn't matched, since nothing there carries that id.
+
+## 9.108 Linotip, on Eventbook (2026-12-23)
+
+Read off its Eventbook hall page; its own site was unreachable when this was written. Two fixes came with it:
+a range ("în intervalul 11:00-14:00") starts at its start, where the last-time rule had been taking its end,
+and `/theater/` links are read. Its page mixes workshops with performances, and both are listed.

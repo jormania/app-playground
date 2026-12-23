@@ -54,7 +54,7 @@ named, not a page to browse for what's on. See its row below and Step 1c.
 | **Zile și Nopți** | Aggregator, always current | Fetch directly: `zilesinopti.ro/evenimente-bucuresti-weekend/` — no search needed |
 | **Recomandata** | Newsletter (Scena9/Fundația9), publishes Thu | Fetch `recomandata9.substack.com` to find the latest issue link, then fetch the article. Covers current week + upcoming events. Curated, editorial, highly relevant to Gabriel's taste. |
 | **Harta Muzeelor / Weekend Sessions** | Aggregator, always current | Fetch directly: `hartamuzeelor.ro/recomandari.html` — stable URL, no search needed. Focus: museums, galleries, guided tours, workshops, concerts in cultural venues. |
-| **Eventbook** | Box office — **confirmation only, scoped by Step 1c** | Still the authority for art-house film: the real title, the real showtime and a bookable link rather than a listing someone retyped. Use it to **CONFIRM or correct a film another source already named**. **Do NOT open a Marquee-covered venue's programme page as a discovery source** — most art-house cinemas are covered now (Elvire Popesco, Apollo111, Union, MȚR), and `eventbook.ro/program/<venue>` is the exact page Marquee's `eventbook` adapter reads, so browsing it here reproduces Marquee's output row for row. Check the Step 1c set before fetching any `eventbook.ro/program/…` URL; browse it only for a cinema that set did not exclude (e.g. Cinema Pro). |
+| **Eventbook** | Box office — **confirmation only, scoped by Step 1c** | Still the authority for art-house film: the real title, the real showtime and a bookable link rather than a listing someone retyped. Use it to **CONFIRM or correct a film another source already named**. **Do NOT open a Marquee-covered venue's programme page as a discovery source** — most art-house cinemas are covered now (Elvire Popesco, Apollo111, Union, MȚR), and `eventbook.ro/program/<venue>` is the exact page Marquee's `eventbook` adapter reads, so browsing it here reproduces Marquee's output row for row. Check the Step 1c set before fetching any `eventbook.ro/program/…` URL; browse it only for a cinema that set did not exclude (e.g. Cinema Pro). **"Atenție! Toate intrările au fost folosite" is hidden ticket-scanner text on every Eventbook page, never a sold-out sign**: while a date has an *Add to cart* or *Choose seats* button, it is on sale. |
 
 After retrieving all available sources:
 - Replace the entire content of the **Suggested events** Notion page with a `## DD luna YYYY` section containing a table of article links + a Zile și Nopți highlights block
@@ -267,7 +267,7 @@ Build a unified event pool. Deduplicate — same event cited by multiple sources
 - **Live music:**
   - *Primary:* jazz & improvisation, contemporary/experimental/chamber music, indie/alternative/rock, folk/singer-songwriter
   - *Secondary:* electronic/club nights at venues like Control, Guesthouse, Quantic — include if the act is noteworthy, not as filler
-- **Performance in hybrid/alternative spaces:** Control, Guesthouse, Cărturești, galleries, residences, site-specific
+- **Performance in hybrid/alternative spaces** (performance art, not plays: see "Theatre" below): Control, Guesthouse, Cărturești, galleries, residences, site-specific
 - **Book launches, author signings, literary events** — see "Book launches" below
   for the split between literary launches (always in, recommended) and the rest
   (always written, but grouped under „De știut")
@@ -279,13 +279,35 @@ Build a unified event pool. Deduplicate — same event cited by multiple sources
 ### Also include — these were being under-collected
 - **Gallery openings and vernisaje of any size**, including one-evening ones
 - **Artist talks, portfolio nights, studio visits, open studios**
-- **Independent theatre and dance** outside the big houses (Apollo111, CNDB, Linotip, POINT)
+- **Independent dance and choreography**, at venues Step 1c did not exclude. Theatre is not on this list: see "Theatre" below
 - **Film clubs, cinemateca screenings, embassy/institute programmes** (Institut Francais, Goethe, Cervantes, Institutul Polonez, British Council)
 - **University and institute public lectures** on art, architecture, urbanism, philosophy
 - **Record fairs, zine fairs, print sales, artist-book launches**
 - **Neighbourhood and community events with cultural character** — courtyard concerts, garden screenings
 - **Late openings / night-at-the-museum programmes**
 - **Anything at a venue already on the include list**, even if the event itself sounds small
+
+### Theatre — out, unless it is exceptional
+Gabriel's own call (2026-12-23): he follows theatre in Marquee, and plays from alternative
+venues were crowding out things he wants more. **A play, improv show, sketch night or staged
+reading at a venue Marquee doesn't cover is not written to Radar and not in the digest.**
+This applies whatever the venue, and also when a roundup recommends it.
+
+The exception is something **out of the ordinary, that a regular theatre-goer would rearrange
+a week for**. At least one of these must be a stated fact in a source, not an impression:
+
+- a visiting international production, or a festival's headline show
+- a rare chance: one night only, a last performance ever, a return after years away
+- a major artist doing something they don't normally do
+- a genuinely unusual form or place: site-specific, immersive, durational
+
+A premiere, a good review, a known actor, a sold-out sign, a small or new venue, or a run's
+only date this month is **not** enough. Expect none in most weeks. **When unsure, leave it
+out**, the opposite of the book-launch rule. When one does qualify, say in `Summary` which
+fact makes it exceptional. "Always exclude" still wins over this exception.
+
+Contemporary dance, performance art and concerts are not theatre and follow their own lines
+above; a play staged in a bar or a gallery is still a play.
 
 ### Include lightly (label clearly, max 1–2 per digest)
 - Mainstream events with broad appeal — group at the bottom under **„De știut"** so Gabriel can skip easily
@@ -335,6 +357,9 @@ are done, not when a count is reached.
 
 If a run yields fewer than 15, treat that as a signal you have not finished
 collecting: go back for the gallery / institute sweeps before writing.
+
+**Never use theatre to reach either number.** Fill a short pool from exhibitions, film,
+music, talks, launches and walks; if those are exhausted, write fewer and say so in Step 5.
 
 **Source balance check — before Step 4.** Count how many rows in this run's pool
 cite **only one source** in `Sources`, and which source it is. If more than 80% of
