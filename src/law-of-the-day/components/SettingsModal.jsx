@@ -3,6 +3,9 @@ import { DIFFICULTIES, DIFFICULTY_LABELS } from '../lib/difficulty'
 import { useTheme } from '../lib/themeContext'
 import { usage } from '../lib/usage'
 import { lawBackup } from '../lib/backup'
+import { lawCopy } from '../lib/copy'
+import { NotionCopyPanel } from '../../shared/NotionCopyPanel'
+import { useCopyView } from '../../shared/notionCopy'
 import { ClaudePanel } from '../../shared/ClaudePanel'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { SettingsLayout } from '../../shared/SettingsLayout'
@@ -25,10 +28,12 @@ const backupSource = lawBackup.source()
 // With the key every app here shares, today's scenario is written fresh.
 export function SettingsModal({ open, onClose, difficulty, onDifficulty }) {
   const { pref, setPref } = useTheme()
+  const inNotion = useCopyView(lawCopy).connected
 
   return (
     <Modal open={open} onClose={onClose} title="Settings">
       <SettingsLayout
+        notion={<section className={styles.section}><NotionCopyPanel copy={lawCopy} /></section>}
         claude={(
           <section className={styles.section}>
             <h3 className={styles.heading}>Fresh scenarios</h3>
@@ -42,7 +47,7 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty }) {
         )}
         backup={(
           <section className={styles.section}>
-            <BackupPanel source={backupSource} what="your season, record and streak" without="your API key" />
+            <BackupPanel source={backupSource} what="your season, record and streak" without="your keys" intro={inNotion ? 'Your season, record and streak, in one file to put somewhere safe. The copy in Notion is separate.' : undefined} />
           </section>
         )}
       >

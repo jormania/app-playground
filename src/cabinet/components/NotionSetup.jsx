@@ -28,7 +28,7 @@ function say({ app, state, closed, unset, ok, old, waiting }) {
  * One Notion token for all the apps: it is tried on every app's databases first, then put in the
  * ones that are ticked. Any app can be given another in its own Settings, and is then left alone.
  */
-export function NotionSetup() {
+export function NotionSetup({ onDone = () => {} }) {
   const id = useId()
   const saved = useSharedNotionToken()
   const [draft, setDraft] = useState('')
@@ -86,6 +86,7 @@ export function NotionSetup() {
       setLook(null)
       setDraft('')
       setMode('rest')
+      onDone()
     } catch (e) {
       setSaid({ bad: true, text: e.message })
     }
@@ -93,6 +94,7 @@ export function NotionSetup() {
   }
   async function leave() {
     const failed = await disconnectApps()
+    onDone()
     setMode('rest')
     setSaid(failed.length
       ? { bad: true, text: `${list(failed)} still ${failed.length === 1 ? 'has' : 'have'} changes to send, so the token stays for now. Open ${failed.length === 1 ? 'it' : 'them'} online first.` }

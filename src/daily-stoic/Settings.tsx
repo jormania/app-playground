@@ -7,6 +7,8 @@ import { ClaudePanel } from '../shared/ClaudePanel';
 import { BackupPanel } from '../shared/BackupPanel';
 import { usage } from './lib/usage';
 import { stoicBackup } from './lib/backup';
+import { stoicCopy } from './lib/copy';
+import { CopyStatus } from '../shared/NotionCopyPanel';
 import { MENTOR_ENABLED_STORAGE } from './lib/mentor';
 import { getCycleDay } from './utils/date';
 import { hasContent } from './utils/logged';
@@ -42,6 +44,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   const isLite = useJournalMode() === 'lite';
   const [token, setToken] = useState(() => localStorage.getItem('daily-stoic:notion-token') || '');
   const [database, setDatabase] = useState(() => localStorage.getItem('daily-stoic:notion-db') || '');
+  const [copyPage, setCopyPage] = useState(() => stoicCopy.source.connection().page);
   const { theme, setTheme } = useTheme();
   
   const connected = Boolean(token && database);
@@ -118,7 +121,10 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     await syncIdb(reminderEnabled);
   };
 
-  const testNotion = async ({ token: t, db }: NotionValues): Promise<NotionCheck> => {
+  const testNotion = async ({ token: t, db, copy = '' }: NotionValues): Promise<NotionCheck> => {
+    if (copy) {
+      try { await stoicCopy.test({ token: t, page: copy }); } catch { return { ok: false, message: 'The Daily Stoic page can’t be opened. In Notion, share it with your integration (••• → Connections), or leave it empty.' }; }
+    }
     await probeConnection(t, db);
     try {
       await upgradeDatabaseSchema(t, db);
@@ -146,6 +152,7 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
     localStorage.removeItem('daily-stoic:notion-db');
     setToken('');
     setDatabase('');
+    stoicCopy.refresh();
   };
 
   const [isResetting, setIsResetting] = useState(false);
@@ -207,17 +214,24 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
                 guide="/daily-stoic-guide.html"
                 without="Your journal is kept on this device."
                 connected={connected}
-                saved={{ token, db: database }}
-                links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
+                saved={{ token, db: database, copy: copyPage }}
+                links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' },
+                  { key: 'copy', label: 'Daily Stoic page', optional: true, hint: 'Any page shared with the integration. Your commitments, notes and settings are copied to a page called “Backup” inside it.' }]}
                 test={testNotion}
-                onSave={({ token: newToken, db }) => {
+                onSave={({ token: newToken, db, copy = '' }) => {
                   localStorage.setItem('daily-stoic:notion-token', newToken);
                   localStorage.setItem('daily-stoic:notion-db', db);
                   setToken(newToken);
                   setDatabase(db);
+                  setCopyPage(copy);
+                  stoicCopy.source.connect({ token: newToken, page: copy });
+                  stoicCopy.refresh();
+                  void stoicCopy.sync({ look: true });
                 }}
                 onDisconnect={handleDisconnect}
-              />
+              >
+                <CopyStatus copy={stoicCopy} />
+              </NotionPanel>
             </section>
           )}
           claude={<>

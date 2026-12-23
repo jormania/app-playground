@@ -502,7 +502,7 @@ line exists specifically so that isn't silently skippable.
 | 📡 Radar database | `fbe904166c9e40fcbf723417e15a17bf` |
 | 📡 Radar data source | `48cbd3d9-4f27-4792-ac03-cbe646d7aa48` |
 
-It sits under **Dev → App Databases** (moved there on 2026-12-23), apart from the **Suggested events** page: that page stays the
+It sits under **Dev → App Databases → Wanderlist, Radar-B & Marquee** (moved there on 2026-12-23), apart from the **Suggested events** page: that page stays the
 *article-level* research layer (which roundup each source published this week), and
 Radar is the *event-level* layer those articles resolve into. Don't replace one with
 the other.

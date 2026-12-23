@@ -18,7 +18,7 @@ const app = (id) => CONNECTIONS.find((a) => a.id === id)
 const err = (status) => Object.assign(new Error(`Notion ${status}`), { status })
 
 /** A Notion where `token` opens everything but `closed`, with the setup page if it has `links`. */
-function notion({ token = 'ntn_all', closed = [], links = null, inSearch = true, offline = false } = {}) {
+function notion({ token = 'ntn_all', closed = [], links = null, inSearch = true, offline = false, inPages = false } = {}) {
   const calls = []
   let page = links && { text: JSON.stringify({ apps: links }) }
   const call = vi.fn(async (t, path, method, body) => {
@@ -36,6 +36,9 @@ function notion({ token = 'ntn_all', closed = [], links = null, inSearch = true,
     }
     const id = path.split('/')[1]
     if (closed.includes(id)) throw err(404)
+    // One page per app under HOME, its databases inside: the page of database 0x1010 is 0xf01.
+    if (path.startsWith('blocks/')) return { results: [] }
+    if (inPages && path.startsWith('databases/')) return { id, parent: { page_id: hex(0xf00 + ((parseInt(id.slice(-8), 16) >> 4) & 0xff)) } }
     return { id, parent: { page_id: HOME } }
   })
   return { call, calls, written: () => page && JSON.parse(page.text).apps, page: () => page }
@@ -91,10 +94,20 @@ describe('a new device', () => {
     // The ones that keep a journey here wait to be asked for.
     expect(look.apps.filter((a) => !a.chosen).map((a) => a.app.id)).toEqual(['daily-stoic', 'inflow', 'long-listen'])
     const { done, failed, listed } = await connectApps(look, ticked(look), n.call)
-    expect([done.length, failed, listed]).toEqual([10, [], true])
+    expect([done.length, failed, listed]).toEqual([13, [], true])
     expect(sharedNotionToken()).toBe('ntn_all')
     expect(localStorage.getItem('cd_notion_db')).toBe(everyLink['click-deck'].games)
     expect(n.written()).toEqual(everyLink)
+  })
+
+  it('gives the apps that copy themselves to Notion their page, and Daily Stoic one when it is connected already', async () => {
+    localStorage.setItem('daily-stoic:notion-token', 'ntn_all')
+    localStorage.setItem('daily-stoic:notion-db', everyLink['daily-stoic'].reflections)
+    const n = notion({ links: everyLink })
+    const look = await lookAround('ntn_all', { call: n.call })
+    await connectApps(look, [...ticked(look), 'daily-stoic'], n.call)
+    expect(JSON.parse(localStorage.getItem('notion-copy:lexi5'))).toEqual({ token: 'ntn_all', page: everyLink.lexi5.page })
+    expect(localStorage.getItem('daily-stoic:copy-page')).toBe(everyLink['daily-stoic'].page)
   })
 
   it('finds the page beside the databases when Notion’s search doesn’t know it yet', async () => {
@@ -102,6 +115,17 @@ describe('a new device', () => {
     const look = await lookAround('ntn_all', { call: n.call })
     expect(look.setup).toBeTruthy()
     expect(by(look, 'sol-odyssey').ok).toBe(true)
+  })
+
+  it('finds the page, or makes it, over the apps’ own pages when each has its databases inside', async () => {
+    const n = notion({ links: everyLink, inSearch: false, inPages: true })
+    const look = await lookAround('ntn_all', { call: n.call })
+    expect(look.setup).toBeTruthy()
+    expect(by(look, 'sol-odyssey').ok).toBe(true)
+    localStorage.clear()
+    const fresh = notion({ inPages: true })
+    await connectApps(await lookAround('ntn_all', { call: fresh.call }), ['wanderlist'], fresh.call)
+    expect(fresh.page().parent).toBe(HOME)
   })
 
   it('without the page, asks for the links it can’t know, and then writes the page', async () => {

@@ -7,7 +7,7 @@
 //
 // Apps that keep their data in Notion are not in it. Each part is a download of its own, so
 // opening the Cabinet costs nothing.
-import { createBackup, dayStamp, saveFile } from '../../shared/backup'
+import { createBackup, dayStamp, downloadFile, saveFile } from '../../shared/backup'
 import { readJson, writeJson } from '../../shared/storage'
 
 export const FILE_APP = 'all-my-apps'
@@ -48,7 +48,7 @@ const room = (which) => async () => {
 
 export const PARTS = [
   { id: 'cabinet', title: 'The Cabinet', what: 'the order of your apps', open: plain(async () => cabinetBackup) },
-  { id: 'daily-stoic', title: 'Daily Stoic', what: 'entries, commitments and notes', onlyHere: 'commitments and notes, and its entries too without Notion', open: plain(async () => (await import('../../daily-stoic/lib/backup.ts')).stoicBackup) },
+  { id: 'daily-stoic', title: 'Daily Stoic', what: 'entries, commitments and notes', open: plain(async () => (await import('../../daily-stoic/lib/backup.ts')).stoicBackup) },
   {
     id: 'inflow', title: 'InFlow', what: 'payments, clients and costs',
     open: async () => {
@@ -187,12 +187,5 @@ async function downloadCopy(parts) {
   const { file, failed } = await buildAll(parts)
   if (failed.length) throw new Error(`${failed.join(', ')} couldn’t be copied first, so nothing was changed.`)
   if (!Object.keys(file.apps).length) return
-  const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName('all-my-apps-before-restore')
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  downloadFile(fileName('all-my-apps-before-restore'), JSON.stringify(file))
 }

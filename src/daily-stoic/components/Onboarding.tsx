@@ -1,3 +1,5 @@
+import { CopyNotice } from '../../shared/NotionCopyPanel';
+import { stoicCopy } from '../lib/copy';
 import { useState } from 'react';
 import { Button, Field } from '../../ds';
 import { triggerHaptic } from '../../shared/haptics';
@@ -44,6 +46,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <h2>Daily Stoic</h2>
               <p className="hb-day-date">A handbook, a page for every day.</p>
             </header>
+            {/* A new device, connected from the Cabinet: the practice carried over, not begun again. */}
+            <CopyNotice copy={stoicCopy} />
             <Ornament className="my-6" />
             <p className="hb-lede">
               Each morning a passage from Marcus Aurelius, Epictetus or Seneca, and one small thing to

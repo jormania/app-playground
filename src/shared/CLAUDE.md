@@ -105,6 +105,15 @@ first app's tests prove the move was behaviour-preserving.
   owner's choice, 2026-12-23). **No app reads its connection from it.** The Cabinet writes it into each app's own place
   (`src/cabinet/lib/notionSetup.js`), so an app follows it only while its token is the same one, and a token entered in
   the app's Settings is its override. `NotionPanel` says which it is. **A new app that uses Notion joins `CONNECTIONS`.**
+- [`notionCopy.ts`](notionCopy.ts) and [`NotionCopyPanel.tsx`](NotionCopyPanel.tsx) — an app that lives on the device, kept
+  in Notion as well (the owner's ask, 2026-12-23): its own backup file, gzipped, on a page called "Backup" inside the app's
+  page. Law of the Day, Lexi5, Mat Days and Daily Stoic each have a `lib/copy` (`app/copy.ts` in Mat Days) that says what
+  the file is and how much is in it; `backupCopy` does it for `createBackup`. **One device at a time**: a device that didn't
+  write or restore the newest copy writes nothing until the person has chosen (`CopyNotice` on the front screen, and in
+  Settings). It never saves an empty app, and never removes a copy that holds more than the new one. The connection and the
+  mark (`notion-copy:*`) stay out of every backup. The Long Listen has its own (`notion/copy.ts`), for its rooms.
+- [`notionFiles.ts`](notionFiles.ts) — files into Notion and back through the relays, at the pace they allow (`pacedRelay`).
+  `fakeNotion.ts` is the Notion the tests of both kinds of copy run on.
 - [`ReminderPanel.tsx`](ReminderPanel.tsx) — the reminder switches and every message around them. It asks the
   browser itself, so an app's `onChange(true)` only schedules. **Wanderlist's email reminder stays apart**: it is
   sent by the server.

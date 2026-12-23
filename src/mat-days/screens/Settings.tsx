@@ -1,3 +1,6 @@
+import { NotionCopyPanel } from '../../shared/NotionCopyPanel'
+import { useCopyView } from '../../shared/notionCopy'
+import { matDaysCopy } from '../app/copy'
 import { useMemo, useState } from 'react'
 import { Download, Plus, Trash2, FileSpreadsheet, Eye } from 'lucide-react'
 import { Button, ConfirmModal, Field, SegmentedControl, SettingsToggle } from '../../ds'
@@ -76,6 +79,7 @@ function MinutesRow({ label, hint, value, placeholder, onChange }: {
 }
 
 export function Settings() {
+  const inNotion = useCopyView(matDaysCopy).connected
   const state = useMatDays()
   const { sessions, preferences, savePreferences, deleteSessions, restore, resetAll, toast, userData, setUserData, history } = state
   const hidden = sessions.filter((x) => userData[x.id]?.excluded)
@@ -115,11 +119,13 @@ export function Settings() {
       </header>
 
       <SettingsLayout
+        notion={<section className={s.panel}><h2>Notion</h2><NotionCopyPanel untitled copy={matDaysCopy} /></section>}
         backup={(
           <section className={s.panel}>
             <h2>Backup</h2>
-            <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences">
-              {backupDue && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
+            <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences"
+              intro={inNotion ? 'Your library and your practice history, in one file to put somewhere safe. The copy in Notion is separate.' : undefined}>
+              {backupDue && !inNotion && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
             </BackupPanel>
           </section>
         )}

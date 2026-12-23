@@ -15,6 +15,7 @@
 import { notionProxy } from '../../shared/notionClient'
 import { parseNotionId } from '../../shared/notionId'
 import { saveSharedNotionToken, sharedNotionToken } from '../../shared/notionShared'
+import { copySettingsKey } from '../../shared/notionCopy'
 import { createRequestQueue } from '../../shared/requestQueue'
 import { readJson, readSessionJson, removeJson, writeJson, writeSessionJson } from '../../shared/storage'
 
@@ -101,6 +102,8 @@ const queuedUnder = (prefix) => () => Object.keys(localStorage).some((k) => {
 
 const db = (key, label, more) => ({ key, label, ...more })
 const optional = { optional: true }
+/** An app that works from the device and keeps its copy on a page (src/shared/notionCopy.ts). It asks before writing over another device's, so it can be ticked for you. */
+const copied = (id, title) => ({ id, title, links: [db('page', `${title} page`, { page: true })], ...inside(copySettingsKey(id), 'token', { page: 'page' }) })
 const FINDINGS = '41c42bc4dfb543f49051810b3c5880fe'
 
 /**
@@ -111,13 +114,16 @@ const FINDINGS = '41c42bc4dfb543f49051810b3c5880fe'
  */
 export const CONNECTIONS = [
   { id: 'click-deck', title: 'Click Deck', links: [db('games', 'Games'), db('studios', 'Followed Studios', optional)], ...separate('cd_notion_token', { games: 'cd_notion_db', studios: 'cd_studios_db_id' }) },
-  { id: 'daily-stoic', title: 'Daily Stoic', links: [db('reflections', 'Reflections')], ...separate('daily-stoic:notion-token', { reflections: 'daily-stoic:notion-db' }), data: 'Its journal is on this device until it is connected.' },
+  { id: 'daily-stoic', title: 'Daily Stoic', links: [db('reflections', 'Reflections'), db('page', 'Daily Stoic page', { optional: true, page: true, fill: true })], ...separate('daily-stoic:notion-token', { reflections: 'daily-stoic:notion-db', page: 'daily-stoic:copy-page' }), data: 'Its journal is on this device until it is connected.' },
   { id: 'fit-check', title: 'Fit Check', links: [db('garments', 'Garments'), db('wardrobes', 'Wardrobes', optional), db('outfits', 'Outfits', optional)], ...inside('fitCheck_config', 'notionToken', { garments: 'garmentsDbId', wardrobes: 'wardrobesDbId', outfits: 'outfitsDbId' }) },
   { id: 'inflow', title: 'InFlow', links: [db('income', 'Income')], ...inFlow, data: 'It would show what is in Notion instead of what is on this device.' },
   { id: 'journal', title: 'Journal of Delights', links: [db('journal', 'Journal', { builtIn: 'cf04e03098294448a206d9a4e66f7187' })], ...separate('jod_token', { journal: 'jod_database' }), queued: queuedUnder('jod_outbox:') },
   { id: 'loom', title: 'Loom', links: [db('threads', 'Threads', { builtIn: '0798789cc792422b9cac6206bee0ff1d' }), db('settings', 'Settings page', { optional: true, page: true })], ...separate('loom_token', { threads: 'loom_database', settings: 'loom_config_page' }), queued: queuedUnder('loom_outbox:') },
+  copied('law-of-the-day', 'Law of the Day'),
+  copied('lexi5', 'Lexi5'),
   { id: 'long-listen', title: 'The Long Listen', links: [db('notebook', 'Notebook page', { page: true })], ...inside('long-listen:settings', 'notionToken', { notebook: 'notionPage' }), data: 'On a new device, connect it, then open it: its Settings offer to restore each room’s copy from Notion. Until then it writes nothing there.' },
   { id: 'marquee', title: 'Marquee', links: [db('venues', 'Watched Venues', { builtIn: '7c2ed57e41b74660868f014e9965ff19' }), db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('marquee_token', { venues: 'marquee_venues_db', findings: 'marquee_findings_db' }, { json: true }) },
+  copied('mat-days', 'Mat Days'),
   { id: 'radar-b', title: 'Radar-B', links: [db('radar', 'Radar', { builtIn: 'fbe904166c9e40fcbf723417e15a17bf' }), db('findings', 'Findings', { builtIn: FINDINGS }), db('suggested', 'Suggested events page', { optional: true, page: true, builtIn: '377d3e6d60db81a688e1c81e0604a9a0' })], ...separate('radarb_token', { radar: 'radarb_radar_db', findings: 'radarb_findings_db', suggested: 'radarb_suggested_page' }, { json: true }) },
   { id: 'silva', title: 'Silva', links: [db('things', 'Things', { builtIn: 'cf9d0865e4254928ae8ba7896e31dac1' }), db('sources', 'Sources', { builtIn: '9b78aa55b2164565b9242bc68b2b083b' }), db('loci', 'Loci', { builtIn: '8483aa21cf084203b32d8cc2ab8a87f3' }), db('paths', 'Paths', { builtIn: '4cda34538ca0407baa70f08410b4b79b' })], ...inside('silva_config', 'notionToken', { things: 'thingsDb', sources: 'sourcesDb', loci: 'lociDb', paths: 'pathsDb' }), queued: async () => (await (await import('../../silva/lib/outbox.ts')).queuedCaptures()).length > 0 },
   { id: 'sol-odyssey', title: 'Sol Odyssey', links: [db('odysseys', 'Odysseys'), db('checkins', 'Check-ins'), db('reflections', 'Weekly Reflections')], ...inside('sol-odyssey:settings', 'token', { odysseys: 'dsOdysseys', checkins: 'dsCheckins', reflections: 'dsReflections' }), queued: async () => (await (await import('../../sol-odyssey/lib/queue.ts')).queueSize()) > 0 },
@@ -290,7 +296,8 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
       for (const l of app.links) {
         const here = parseNotionId(now.ids[l.key])
         // An app that is connected and names no database is on its built-in one, whatever the page says.
-        const id = here || (now.token ? l.builtIn : setup?.links[app.id]?.[l.key] || l.builtIn)
+        // `fill`: a link the app gained later, and doesn't have yet: the page's.
+        const id = here || (now.token && !l.fill ? l.builtIn : setup?.links[app.id]?.[l.key] || l.builtIn)
         if (!id) { if (!l.optional) unset.push(l.label); continue }
         // Something optional the app is using now still has to open, or moving it would take that away.
         if (!(await opens(id, l.page))) { closed.push({ label: l.label, optional: !!l.optional && !(here && now.token) }); continue }
@@ -314,7 +321,17 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
   }
   let setup = await findSetup(call, token)
   let found = await survey(setup)
-  const near = [...parents].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  let near = [...parents].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  // One page per app, its databases inside (the owner's App Databases): the setup page is with those pages, not in one of them.
+  if (!setup && near.length > 1) {
+    const above = new Map()
+    for (const id of near) {
+      const up = parseNotionId((await call(token, `pages/${id}`, 'GET').catch((e) => { if (absent(e)) return null; throw e }))?.parent?.page_id)
+      if (up) above.set(up, (above.get(up) ?? 0) + 1)
+    }
+    const shared = [...above].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).map(([id]) => id)
+    near = [...new Set([...shared, ...near])]
+  }
   if (!setup && near.length) {
     setup = await findBeside(call, token, near)
     if (setup) found = await survey(setup)

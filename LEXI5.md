@@ -132,6 +132,9 @@ State is entirely local to the device and tracked via `localStorage` keys:
 - `lexi5_config`: User preferences (theme, difficulty, dictionary).
 - `lexi5_custom_dict`: The AI-curated word list, if one has been generated.
 
+All of it except the game in play can also be kept in Notion as a full copy, to restore on another device
+(`lib/copy.js`, on [`src/shared/notionCopy.ts`](src/shared/notionCopy.ts); 2026-12-23). One device at a time.
+
 The daily word itself needs no server round-trip — it's derived deterministically from the local
 date and the (statically bundled, so identical for every install) dictionary contents. The
 optional Custom dictionary curation feature does call out through the Vercel edge rewrite

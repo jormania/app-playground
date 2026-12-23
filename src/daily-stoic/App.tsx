@@ -1,5 +1,8 @@
 import { BackupReminder } from '../shared/BackupReminder';
 import { stoicBackup } from './lib/backup';
+import { stoicCopy } from './lib/copy';
+import { CopyNotice } from '../shared/NotionCopyPanel';
+import { useNotionCopy } from '../shared/notionCopy';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import html2canvas from 'html2canvas';
 import { Button } from '../ds';
@@ -60,6 +63,7 @@ const FULL_HISTORY_ROUTES = ['/digest', '/stats', '/passions', '/amorfati', '/di
 const backupSource = stoicBackup.source();
 
 export default function App() {
+  useNotionCopy(stoicCopy);
   const [cycleStartDate, setCycleStartDate] = useState(() => localStorage.getItem('daily-stoic:cycle-start-date') || '');
 
   // The calendar date driving `today` below. A plain `new Date()` read once at
@@ -1096,6 +1100,7 @@ export default function App() {
           />
         )}
         {/* Only while the journal lives on this device: with Notion connected, it is safe there. */}
+        {(route === '' || route === '/') && <CopyNotice copy={stoicCopy} />}
         {(route === '' || route === '/') && <BackupReminder app="daily-stoic" source={backupSource} worth={!token && streak >= 3} what="your entries, commitments and notes" />}
       </main>
 

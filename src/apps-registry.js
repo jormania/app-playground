@@ -28,11 +28,12 @@
 // "react-vite" entry so the Cabinet can ask the browser whether it's installed.
 // "static" entries never have one.
 // src: the app's folder under src/. joins: what it takes part in, once per app, so that nothing
-// shared can quietly leave a new app out. Every "react-vite" entry says all four:
+// shared can quietly leave a new app out. Every "react-vite" entry says all five:
 //   data    where what you enter is kept: "notion", "device", both, or neither when nothing is worth
 //           keeping. "device" means a <BackupPanel> and a place in the Cabinet's one backup (PARTS).
 //   theme   it has light and dark to choose from, so the Cabinet can set it with the rest (THEMED).
 //   claude  it can ask Claude: a <ClaudePanel>, and a ledger in Spending (LEDGERS).
+//   reminders  true with a <ReminderPanel>, "email" when the server sends them (Wanderlist), else false.
 //   guide   [the file its way in lives in, the link found there], or null without a guide.
 // src/apps-registry.joins.test.js checks each against the app's code and against those lists.
 // See CABINET.md for the full checklist when adding a new app.
@@ -54,7 +55,7 @@ export const TAGS = {
   "video games": "A companion to video games: a catalogue, a backlog, a recipe book.",
   curation: "Chooses something for you, from a larger pool, each day or week, with a reason.",
   ai: "Claude does the app's main work, even with a fallback for when it is unreachable. An optional helper on your own key does not count.",
-  notion: "Reads or writes your own Notion workspace, required or optional.",
+  notion: "Reads or writes your own Notion workspace, required or optional. A backup copy kept there does not count.",
 };
 
 export const APPS = [
@@ -85,7 +86,7 @@ export const APPS = [
     ],
     file: "inflow-react.html",
     src: "inflow",
-    joins: { data: ["notion", "device"], theme: true, claude: false, guide: ["App.tsx", "#/manual"] },
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["App.tsx", "#/manual"] },
   },
   {
     emoji: "🪷",
@@ -113,7 +114,7 @@ export const APPS = [
     ],
     file: "mat-days-react.html",
     src: "mat-days",
-    joins: { data: ["device"], theme: true, claude: false, guide: null },
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: null },
   },
   {
     emoji: "🎻",
@@ -140,7 +141,7 @@ export const APPS = [
     ],
     file: "long-listen-react.html",
     src: "long-listen",
-    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["App.tsx", "GUIDE_URL"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, reminders: false, guide: ["App.tsx", "GUIDE_URL"] },
   },
   {
     emoji: "🎹",
@@ -166,7 +167,7 @@ export const APPS = [
     ],
     file: "keypath-react.html",
     src: "keypath",
-    joins: { data: ["device"], theme: false, claude: true, guide: ["app/screens/Home.tsx", "GUIDE_URL"] },
+    joins: { data: ["device"], theme: false, claude: true, reminders: true, guide: ["app/screens/Home.tsx", "GUIDE_URL"] },
   },
   {
     emoji: "🎭",
@@ -194,7 +195,7 @@ export const APPS = [
     ],
     file: "marquee-react.html",
     src: "marquee",
-    joins: { data: ["notion"], theme: true, claude: false, guide: ["App.jsx", "/marquee-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: false, reminders: true, guide: ["App.jsx", "/marquee-guide.html"] },
   },
   {
     emoji: "🐝",
@@ -223,7 +224,7 @@ export const APPS = [
     ],
     file: "radar-b-react.html",
     src: "radar-b",
-    joins: { data: ["notion"], theme: true, claude: false, guide: ["App.jsx", "/radar-b-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: false, reminders: false, guide: ["App.jsx", "/radar-b-guide.html"] },
   },
   {
     emoji: "🌲",
@@ -251,7 +252,7 @@ export const APPS = [
     ],
     file: "silva-react.html",
     src: "silva",
-    joins: { data: ["notion"], theme: true, claude: true, guide: ["App.tsx", "/silva-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: true, reminders: false, guide: ["App.tsx", "/silva-guide.html"] },
     guide: "silva-guide.html",
   },
   {
@@ -281,7 +282,7 @@ export const APPS = [
     ],
     file: "lexi5-react.html",
     src: "lexi5",
-    joins: { data: ["device"], theme: true, claude: true, guide: ["components/HowToPlay.jsx", "/lexi5-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, reminders: false, guide: ["components/HowToPlay.jsx", "/lexi5-guide.html"] },
   },
   {
     emoji: "👗",
@@ -307,7 +308,7 @@ export const APPS = [
     ],
     file: "fit-check-react.html",
     src: "fit-check",
-    joins: { data: ["notion"], theme: true, claude: true, guide: ["components/Settings.tsx", "/fit-check-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: true, reminders: false, guide: ["components/Settings.tsx", "/fit-check-guide.html"] },
     guide: "fit-check-guide.html",
   },
   {
@@ -339,7 +340,7 @@ export const APPS = [
     guide: "where-it-went-guide.html",
     file: "where-it-went-react.html",
     src: "where-it-went",
-    joins: { data: ["notion"], theme: true, claude: true, guide: ["components/Settings.jsx", "/where-it-went-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: true, reminders: true, guide: ["components/Settings.jsx", "/where-it-went-guide.html"] },
   },  {
     emoji: "🖱️",
     iconBg: "rgba(0,229,255,0.15)",
@@ -370,7 +371,7 @@ export const APPS = [
     guide: "click-deck-guide.html",
     file: "click-deck-react.html",
     src: "click-deck",
-    joins: { data: ["notion"], theme: false, claude: false, guide: ["App.jsx", "/click-deck-guide.html"] },
+    joins: { data: ["notion"], theme: false, claude: false, reminders: false, guide: ["App.jsx", "/click-deck-guide.html"] },
   },
   {
     emoji: "🧵",
@@ -400,7 +401,7 @@ export const APPS = [
     guide: "loom-guide.html",
     file: "loom-react.html",
     src: "loom",
-    joins: { data: ["notion"], theme: true, claude: false, guide: ["components/Toolbar.jsx", "/loom-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: false, reminders: false, guide: ["components/Toolbar.jsx", "/loom-guide.html"] },
   },
   {
     emoji: "🏛️",
@@ -426,7 +427,7 @@ export const APPS = [
     guide: "daily-stoic-guide.html",
     file: "daily-stoic-react.html",
     src: "daily-stoic",
-    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["App.tsx", "/daily-stoic-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, reminders: true, guide: ["App.tsx", "/daily-stoic-guide.html"] },
   },
   {
     emoji: "🗺️",
@@ -455,7 +456,7 @@ export const APPS = [
     guide: "wanderlist-guide.html",
     file: "wanderlist-react.html",
     src: "wanderlist",
-    joins: { data: ["notion"], theme: true, claude: false, guide: ["MenuBar.jsx", "/wanderlist-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: false, reminders: "email", guide: ["MenuBar.jsx", "/wanderlist-guide.html"] },
   },
   {
     emoji: "🌙",
@@ -483,7 +484,7 @@ export const APPS = [
     guide: "yoru-guide.html",
     file: "yoru-react.html",
     src: "yoru",
-    joins: { data: ["device"], theme: false, claude: false, guide: ["components/Settings.jsx", "/yoru-guide.html"] },
+    joins: { data: ["device"], theme: false, claude: false, reminders: false, guide: ["components/Settings.jsx", "/yoru-guide.html"] },
   },
   {
     emoji: "⚖️",
@@ -510,7 +511,7 @@ export const APPS = [
     guide: "law-of-the-day-guide.html",
     file: "law-of-the-day-react.html",
     src: "law-of-the-day",
-    joins: { data: ["device"], theme: true, claude: true, guide: ["App.jsx", "/law-of-the-day-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, reminders: false, guide: ["App.jsx", "/law-of-the-day-guide.html"] },
   },
   {
     emoji: "🌿",
@@ -536,7 +537,7 @@ export const APPS = [
     guide: "tempo-guide.html",
     file: "tempo-react.html",
     src: "tempo",
-    joins: { data: ["device"], theme: true, claude: false, guide: ["components/ModePicker.jsx", "/tempo-guide.html"] },
+    joins: { data: ["device"], theme: true, claude: false, reminders: false, guide: ["components/ModePicker.jsx", "/tempo-guide.html"] },
   },
   {
     emoji: "🧭",
@@ -564,7 +565,7 @@ export const APPS = [
     guide: "sol-odyssey-guide.html",
     file: "sol-odysseys-react.html",
     src: "sol-odyssey",
-    joins: { data: ["notion"], theme: true, claude: true, guide: ["App.tsx", "/sol-odyssey-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: true, reminders: true, guide: ["App.tsx", "/sol-odyssey-guide.html"] },
   },
   {
     emoji: "🔮",
@@ -590,7 +591,7 @@ export const APPS = [
     guide: "touch-grass-react-guide.html",
     file: "touch-grass-react.html",
     src: "touch-grass",
-    joins: { data: ["device"], theme: false, claude: true, guide: ["App.jsx", "/touch-grass-react-guide.html"] },
+    joins: { data: ["device"], theme: false, claude: true, reminders: true, guide: ["App.jsx", "/touch-grass-react-guide.html"] },
   },
   {
     emoji: "🍊",
@@ -618,7 +619,7 @@ export const APPS = [
     guide: "journal-of-delights-guide.html",
     file: "journal-of-delights-react.html",
     src: "journal",
-    joins: { data: ["notion"], theme: true, claude: false, guide: ["MenuBar.jsx", "/journal-of-delights-guide.html"] },
+    joins: { data: ["notion"], theme: true, claude: false, reminders: true, guide: ["MenuBar.jsx", "/journal-of-delights-guide.html"] },
   },
   {
     emoji: "🏋️",
@@ -640,7 +641,7 @@ export const APPS = [
     ],
     file: "kettlebell-training-react.html",
     src: "kettlebell",
-    joins: { data: [], theme: false, claude: false, guide: null },
+    joins: { data: [], theme: false, claude: false, reminders: false, guide: null },
   },
   {
     emoji: "🌿",

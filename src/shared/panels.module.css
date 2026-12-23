@@ -211,3 +211,6 @@
 .update button:last-child { padding: 0 14px 0 6px; font-size: 20px; font-weight: 400; line-height: 1; color: inherit; opacity: 0.7; }
 .update button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 999px; }
 @media print { .update { display: none; } }
+
+/* A panel on an app's front screen, rather than in its Settings. */
+.notice { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; margin-block: 16px; }

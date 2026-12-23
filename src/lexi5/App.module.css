@@ -542,3 +542,6 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+
+/* The notice of a newer copy in Notion, off the edges of a phone. */
+.copy { padding-inline: 16px; }

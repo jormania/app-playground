@@ -131,6 +131,8 @@ Tidied:
   and downloads where files can't be shared. It counts as saved only once shared or
   downloaded, so dismissing the sheet keeps the reminder. Settings and Today use one rule
   for when a backup is due.
+- **A full copy in Notion** (`app/copy.ts`, 2026-12-23), if you connect a page: the same backup file, saved while the
+  app is open and offered to another device. One device at a time. With it on, the backup reminder keeps quiet.
 - **Housekeeping.** Filters saved before Release 7 as raw fields (Recovery + Very gentle +
   Gentle) are read back as the named Practise for card (`upgradeFilters`). Styles and
   code left over from removed panels (week bar, leanings, the old hero, `topValues`) are

@@ -8,9 +8,39 @@
 .choose span { min-width: 0; overflow-wrap: anywhere; }
 .choose small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
 
-/* Twice, to win over .part, whose file may load after this one. */
-.stack.stack { gap: 28px; }
 .strong { font-weight: 600; }
-.kept h4 { font: inherit; font-weight: 600; }
-.kept dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.4; }
-.kept dd { color: var(--color-muted); }
+.setup { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.125rem; color: var(--color-muted); padding-top: var(--space-md); }
+
+/* Where to on this page, and which apps to show. */
+.places, .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.places button, .filters button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); background: none; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; }
+.places button:hover, .filters button:hover, .filters button[aria-pressed='true'] { color: var(--color-ink); background: var(--color-surface); }
+.filters button[aria-pressed='true'] { border-color: var(--color-ink); }
+.filters { gap: 6px; }
+.filters button { padding: 0 9px; }
+
+.glance { display: grid; gap: 10px; min-width: 0; padding-top: 8px; }
+.words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.apps { position: relative; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9375rem; }
+.apps th, .apps td { padding: 0; font-weight: 400; text-align: center; border-top: 1px solid var(--color-border); }
+.apps thead th { position: relative; padding-bottom: 6px; border-top: 0; font-size: 0.75rem; color: var(--color-muted); }
+.apps th:first-child { width: 34%; text-align: start; }
+.apps th button { width: 100%; min-height: 48px; padding: 6px 6px 6px 0; font: inherit; line-height: 1.25; text-align: start; color: var(--color-ink); background: none; border: 0; cursor: pointer; }
+.apps [data-open] th button { font-weight: 600; }
+.apps .more td { padding: 0 0 6px; text-align: start; border-top: 0; font-size: var(--text-sm); line-height: 1.5; }
+.dot { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--color-accent); border-radius: 50%; vertical-align: -1px; }
+.dot[data-kind='data'] { background: var(--color-accent); }
+.dot[data-kind='copy'] { background: linear-gradient(90deg, var(--color-accent) 50%, transparent 50%); }
+.dot[data-kind='off'] { border-color: var(--color-muted); }
+.tick { color: var(--color-accent); font-weight: 600; }
+.no { color: var(--color-muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--text-sm); color: var(--color-muted); }
+
+.more dl, .shared { margin: 0; }
+.more dl > div, .shared > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 12px; padding: 8px 0; font-size: var(--text-sm); line-height: 1.5; }
+.shared > div { border-top: 1px solid var(--color-border); }
+.shared > div:first-child { border-top: 0; }
+.more dt { color: var(--color-muted); }
+.shared dt { font-weight: 600; }
+.more dd, .shared dd { margin: 0; }
+.shared dd { color: var(--color-muted); }

@@ -99,6 +99,12 @@ If configured, the app expects a database matching the following schema. Databas
 To get started quickly, duplicate the official template:
 🔗 **[Daily Stoic — Starter Template](https://www.notion.so/coneofcold/Daily-Stoic-Starter-Template-63a5df679efb4db8b8cb1a0283f5108b)** (Empty database with pre-configured headers matching the required schema).
 
+### What the database doesn't have
+
+Commitments, notes on past obstacles and settings are not in the reflections database. With a **Daily Stoic page** in Settings → Notion,
+a full copy of the app's data (its backup file) is kept on a "Backup" page inside that page, for another device to restore
+([`lib/copy.ts`](src/daily-stoic/lib/copy.ts), on [`src/shared/notionCopy.ts`](src/shared/notionCopy.ts)). Restore it there first, then write: one device at a time.
+
 ---
 
 ## Project Structure & Architecture

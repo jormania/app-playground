@@ -1,4 +1,7 @@
 import { BackupReminder } from '../../shared/BackupReminder'
+import { CopyNotice } from '../../shared/NotionCopyPanel'
+import { useCopyView } from '../../shared/notionCopy'
+import { matDaysCopy } from '../app/copy'
 import { useMemo, useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
 import { navigate } from '../app/router'
@@ -125,6 +128,7 @@ function TodayPick({ state, quiet = false, kicker }: { state: ReturnType<typeof 
 }
 
 export function Discover() {
+  const inNotion = useCopyView(matDaysCopy).connected
   const state = useMatDays()
   const { sessions, history, userData, preferences, byId, setFilters, seriesDefs, seriesProgress, lastPractised } = state
   const activeSeries = seriesDefs.filter((d) => seriesProgress[d.id]?.status === 'active')
@@ -208,7 +212,8 @@ export function Discover() {
 
       <WeekDots history={history} today={today} target={preferences.weeklyTargetMinutes} href="#/practice" />
 
-      <BackupReminder app="mat-days" worth due={backup != null} what="your library and practice history" source={{ last: () => preferences.lastBackupAt ?? null, save: saveBackup }} />
+      <CopyNotice copy={matDaysCopy} />
+      <BackupReminder app="mat-days" worth={!inNotion} due={backup != null} what="your library and practice history" source={{ last: () => preferences.lastBackupAt ?? null, save: saveBackup }} />
 
       {otherSeries.length > 0 && (
         <>

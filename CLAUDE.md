@@ -71,7 +71,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
-`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -97,7 +97,7 @@ reconciling anything. Rules that apply from any app:
 - **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that
   runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
 - **What an app takes part in is said once**, in `joins` in `src/apps-registry.js` (where its data is, a theme,
-  Claude, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
+  Claude, reminders, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
   `LEDGERS`; `CONNECTIONS` in its own test) to it, so a new app can't be left out of the one backup.
 - **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
   in its own dialog style. `noBrowserDialogs.test.js` enforces it.
@@ -155,7 +155,7 @@ enforces the shape.
    Law of the Day's scenario, Touch Grass's finds), even if a fallback runs when
    Claude is unreachable. An optional helper on a key you bring doesn't count.
    **`notion` means the app reads or writes your own Notion workspace**, whether
-   required or optional.
+   required or optional. A backup copy kept there (Lexi5, Mat Days, Law of the Day) doesn't count.
 6. **Variants are tagged on their own content.** Touch Grass · Thrive is
    `mindfulness` and the other Touch Grass apps aren't. Legacy and static apps
    follow the same rules.

@@ -62,6 +62,12 @@ export async function saveFile(name: string, json: string, title: string): Promi
   const r = await shareFile(new File([json], name, { type: 'application/json' }), title)
   if (r.shared) return 'shared'
   if (r.cancelled) return 'cancelled'
+  downloadFile(name, json)
+  return 'downloaded'
+}
+
+/** Straight to the downloads, with no share sheet. */
+export function downloadFile(name: string, json: string): void {
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
@@ -70,7 +76,6 @@ export async function saveFile(name: string, json: string, title: string): Promi
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  return 'downloaded'
 }
 
 /** Today where the person is, for a file name. */

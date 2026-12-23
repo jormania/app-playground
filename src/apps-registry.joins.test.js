@@ -19,19 +19,23 @@ describe('what each app joins', () => {
     const folders = globSync('src/*/main.{jsx,tsx}').map((f) => f.split('/')[1]).filter((f) => !['cabinet', 'ds'].includes(f)).sort()
     expect(where(() => true)).toEqual(folders)
     for (const { title, joins } of apps) {
-      expect(Object.keys(joins ?? {}).sort(), title).toEqual(['claude', 'data', 'guide', 'theme'])
+      expect(Object.keys(joins ?? {}).sort(), title).toEqual(['claude', 'data', 'guide', 'reminders', 'theme'])
       expect(joins.data.every((d) => d === 'notion' || d === 'device'), title).toBe(true)
     }
   })
 
   it('is what the app’s own Settings offer', () => {
-    expect(using('NotionPanel')).toEqual(where((a) => a.joins.data.includes('notion')))
+    // An app that works from the device and keeps a copy in Notion shows NotionCopyPanel, which draws the same panel.
+    expect([...using('NotionPanel'), ...using('NotionCopyPanel')].sort()).toEqual(where((a) => a.joins.data.includes('notion')))
     expect(using('BackupPanel')).toEqual(where((a) => a.joins.data.includes('device')))
     expect(using('ClaudePanel')).toEqual(where((a) => a.joins.claude))
+    expect(using('ReminderPanel')).toEqual(where((a) => a.joins.reminders === true))
+    expect(where((a) => a.joins.reminders === 'email')).toEqual(['wanderlist'])
   })
 
   it('agrees with its tags', () => {
-    expect(where((a) => a.tags.includes('notion'))).toEqual(where((a) => a.joins.data.includes('notion')))
+    // A copy kept in Notion (NotionCopyPanel) isn't what an app is for, so it brings no tag.
+    expect(where((a) => a.tags.includes('notion'))).toEqual(using('NotionPanel'))
     for (const a of apps.filter((x) => x.tags.includes('ai'))) expect(a.joins.claude, a.title).toBe(true)
   })
 })
