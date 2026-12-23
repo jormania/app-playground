@@ -10,7 +10,8 @@
 //
 // Two rules keep a change waiting offline from reaching the wrong place: an app's token is only
 // replaced once the new one has opened that app's own databases, and a database an app already has
-// on this device is never replaced.
+// on this device is only replaced when the token can't open it, another is known, nothing here waits
+// to be sent to it, and the owner ticks it.
 import { notionProxy } from '../../shared/notionClient'
 import { parseNotionId } from '../../shared/notionId'
 import { saveSharedNotionToken, sharedNotionToken } from '../../shared/notionShared'
@@ -75,6 +76,7 @@ const whereItWent = {
     const s = readJson(WIW, null) ?? readSessionJson(WIW, {})
     return { token: s.demoMode ? '' : s.token || '', ids: Object.fromEntries(Object.entries(wiwFields).map(([k, f]) => [k, s[f] || ''])) }
   },
+  queued: () => ['whereItWent_outbox', 'whereItWent_outbox_failed'].some((k) => readJson(k, []).length > 0),
   write: ({ token, ids = {} }) => {
     const kept = readJson(WIW, null)
     const session = kept ? null : readSessionJson(WIW, null)
@@ -82,11 +84,20 @@ const whereItWent = {
     // Its queue isn't kept by database, so it doesn't leave one with changes still to send.
     if (!token && readJson('whereItWent_outbox', []).length) throw new Error('waiting')
     const next = { ...before, ...Object.fromEntries(Object.entries(ids).map(([k, id]) => [wiwFields[k], id])), token, demoMode: !token }
-    // Leaving the samples: the last ledger seen is not this one's.
-    if (token && (before.demoMode || !before.token)) removeJson('whereItWent_snapshot')
+    // Leaving the samples, or another ledger: the last one seen is not this one's.
+    const moved = Object.entries(ids).some(([k, id]) => before[wiwFields[k]] && before[wiwFields[k]] !== id)
+    if (moved) removeJson('whereItWent_outbox_idmap')
+    if (token && (moved || before.demoMode || !before.token)) removeJson('whereItWent_snapshot')
     must(session ? writeSessionJson(WIW, next) : writeJson(WIW, next))
   },
 }
+
+/** Changes kept apart by database, under this prefix. One that can't be read counts as waiting. */
+const queuedUnder = (prefix) => () => Object.keys(localStorage).some((k) => {
+  if (!k.startsWith(prefix)) return false
+  const ops = readJson(k, null)
+  return !Array.isArray(ops) || ops.length > 0
+})
 
 const db = (key, label, more) => ({ key, label, ...more })
 const optional = { optional: true }
@@ -94,7 +105,8 @@ const FINDINGS = '41c42bc4dfb543f49051810b3c5880fe'
 
 /**
  * Every app with a Notion connection. `builtIn` is the database an app falls back to when none is
- * set. `data`: it keeps a journey on the device and writes it to Notion, so it is never ticked for you.
+ * set. `queued`: does it have changes here not sent yet? An app that keeps such a queue says so.
+ * `data`: it keeps a journey on the device and writes it to Notion, so it is never ticked for you.
  * notionSetup.test.js holds this to the registry and to each app's own code.
  */
 export const CONNECTIONS = [
@@ -102,14 +114,14 @@ export const CONNECTIONS = [
   { id: 'daily-stoic', title: 'Daily Stoic', links: [db('reflections', 'Reflections')], ...separate('daily-stoic:notion-token', { reflections: 'daily-stoic:notion-db' }), data: 'Its journal is on this device until it is connected.' },
   { id: 'fit-check', title: 'Fit Check', links: [db('garments', 'Garments'), db('wardrobes', 'Wardrobes', optional), db('outfits', 'Outfits', optional)], ...inside('fitCheck_config', 'notionToken', { garments: 'garmentsDbId', wardrobes: 'wardrobesDbId', outfits: 'outfitsDbId' }) },
   { id: 'inflow', title: 'InFlow', links: [db('income', 'Income')], ...inFlow, data: 'It would show what is in Notion instead of what is on this device.' },
-  { id: 'journal', title: 'Journal of Delights', links: [db('journal', 'Journal', { builtIn: 'cf04e03098294448a206d9a4e66f7187' })], ...separate('jod_token', { journal: 'jod_database' }) },
-  { id: 'loom', title: 'Loom', links: [db('threads', 'Threads', { builtIn: '0798789cc792422b9cac6206bee0ff1d' }), db('settings', 'Settings page', { optional: true, page: true })], ...separate('loom_token', { threads: 'loom_database', settings: 'loom_config_page' }) },
+  { id: 'journal', title: 'Journal of Delights', links: [db('journal', 'Journal', { builtIn: 'cf04e03098294448a206d9a4e66f7187' })], ...separate('jod_token', { journal: 'jod_database' }), queued: queuedUnder('jod_outbox:') },
+  { id: 'loom', title: 'Loom', links: [db('threads', 'Threads', { builtIn: '0798789cc792422b9cac6206bee0ff1d' }), db('settings', 'Settings page', { optional: true, page: true })], ...separate('loom_token', { threads: 'loom_database', settings: 'loom_config_page' }), queued: queuedUnder('loom_outbox:') },
   { id: 'long-listen', title: 'The Long Listen', links: [db('notebook', 'Notebook page', { page: true })], ...inside('long-listen:settings', 'notionToken', { notebook: 'notionPage' }), data: 'On a new device, connect it, then open it: its Settings offer to restore each room’s copy from Notion. Until then it writes nothing there.' },
   { id: 'marquee', title: 'Marquee', links: [db('venues', 'Watched Venues', { builtIn: '7c2ed57e41b74660868f014e9965ff19' }), db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('marquee_token', { venues: 'marquee_venues_db', findings: 'marquee_findings_db' }, { json: true }) },
   { id: 'radar-b', title: 'Radar-B', links: [db('radar', 'Radar', { builtIn: 'fbe904166c9e40fcbf723417e15a17bf' }), db('findings', 'Findings', { builtIn: FINDINGS }), db('suggested', 'Suggested events page', { optional: true, page: true, builtIn: '377d3e6d60db81a688e1c81e0604a9a0' })], ...separate('radarb_token', { radar: 'radarb_radar_db', findings: 'radarb_findings_db', suggested: 'radarb_suggested_page' }, { json: true }) },
-  { id: 'silva', title: 'Silva', links: [db('things', 'Things', { builtIn: 'cf9d0865e4254928ae8ba7896e31dac1' }), db('sources', 'Sources', { builtIn: '9b78aa55b2164565b9242bc68b2b083b' }), db('loci', 'Loci', { builtIn: '8483aa21cf084203b32d8cc2ab8a87f3' }), db('paths', 'Paths', { builtIn: '4cda34538ca0407baa70f08410b4b79b' })], ...inside('silva_config', 'notionToken', { things: 'thingsDb', sources: 'sourcesDb', loci: 'lociDb', paths: 'pathsDb' }) },
-  { id: 'sol-odyssey', title: 'Sol Odyssey', links: [db('odysseys', 'Odysseys'), db('checkins', 'Check-ins'), db('reflections', 'Weekly Reflections')], ...inside('sol-odyssey:settings', 'token', { odysseys: 'dsOdysseys', checkins: 'dsCheckins', reflections: 'dsReflections' }) },
-  { id: 'wanderlist', title: 'Wanderlist', links: [db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('wanderlist_token', { findings: 'wanderlist_database' }) },
+  { id: 'silva', title: 'Silva', links: [db('things', 'Things', { builtIn: 'cf9d0865e4254928ae8ba7896e31dac1' }), db('sources', 'Sources', { builtIn: '9b78aa55b2164565b9242bc68b2b083b' }), db('loci', 'Loci', { builtIn: '8483aa21cf084203b32d8cc2ab8a87f3' }), db('paths', 'Paths', { builtIn: '4cda34538ca0407baa70f08410b4b79b' })], ...inside('silva_config', 'notionToken', { things: 'thingsDb', sources: 'sourcesDb', loci: 'lociDb', paths: 'pathsDb' }), queued: async () => (await (await import('../../silva/lib/outbox.ts')).queuedCaptures()).length > 0 },
+  { id: 'sol-odyssey', title: 'Sol Odyssey', links: [db('odysseys', 'Odysseys'), db('checkins', 'Check-ins'), db('reflections', 'Weekly Reflections')], ...inside('sol-odyssey:settings', 'token', { odysseys: 'dsOdysseys', checkins: 'dsCheckins', reflections: 'dsReflections' }), queued: async () => (await (await import('../../sol-odyssey/lib/queue.ts')).queueSize()) > 0 },
+  { id: 'wanderlist', title: 'Wanderlist', links: [db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('wanderlist_token', { findings: 'wanderlist_database' }), queued: queuedUnder('wanderlist_outbox') },
   { id: 'where-it-went', title: 'WhereItWent', links: [db('categories', 'Categories'), db('accounts', 'Accounts'), db('transactions', 'Transactions'), db('subscriptions', 'Subscriptions', optional), db('trips', 'Trips', optional), db('templates', 'Quick Templates', optional)], ...whereItWent },
 ]
 
@@ -249,6 +261,23 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
     return seen.get(id)
   }
   const waited = waitingNow()
+  /**
+   * An app whose saved link won't open, when the setup page names others: those, if every one of them opens. All of them or none, since an app's databases point into each other.
+   */
+  const others = async (app, now, setup) => {
+    if (!setup?.links[app.id]) return null
+    const ids = {}
+    const labels = []
+    for (const l of app.links) {
+      const here = parseNotionId(now.ids[l.key])
+      const id = setup.links[app.id][l.key] || l.builtIn
+      if (!id) { if (here || !l.optional) return null; continue }
+      if (!(await opens(id, l.page))) { if (here || !l.optional) return null; continue }
+      if (here && here !== id) labels.push(l.label)
+      if (here !== id && (here || id !== l.builtIn)) ids[l.key] = id
+    }
+    return labels.length ? { ids, labels } : null
+  }
   const survey = async (setup) => {
     const found = []
     for (const app of apps) {
@@ -267,11 +296,19 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
         if (!(await opens(id, l.page))) { closed.push({ label: l.label, optional: !!l.optional && !(here && now.token) }); continue }
         if (!here && id !== l.builtIn) ids[l.key] = id
       }
-      const ok = !unset.length && closed.every((c) => c.optional)
+      let ok = !unset.length && closed.every((c) => c.optional)
+      // `old`: the links here are not the ones on the setup page. 'offer' can be ticked, 'queued' has changes to send
+      // first, and 'own' is an app with a journey on the device, whose link is changed in its own Settings.
+      const known = !ok && closed.length ? await others(app, now, setup) : null
+      let old = null
+      if (known) {
+        old = { labels: known.labels, how: app.data ? 'own' : (await unsent(app)) ? 'queued' : 'offer' }
+        if (old.how === 'offer') { ok = true; Object.assign(ids, known.ids) }
+      }
       // Ticked for you: what follows the Cabinet already, what has nothing yet, and, the first time, the apps being moved over.
       // And what only waited for access the last time.
       const wanted = state === 'shared' || (state === 'none' ? !app.data : !before) || waited.includes(app.id)
-      found.push({ app, state, ids, closed: closed.map((c) => c.label), unset, ok, chosen: ok && wanted, waiting: wanted && !ok && closed.some((c) => !c.optional) })
+      found.push({ app, state, ids, closed: closed.map((c) => c.label), unset, ok, old, chosen: ok && !old && wanted, waiting: wanted && (!ok || !!old) && closed.some((c) => !c.optional) })
     }
     return found
   }
@@ -283,20 +320,25 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
     if (setup) found = await survey(setup)
   }
   // One that opens now stays on the list until it is connected or left out: a cancelled check decides nothing.
-  writeJson(WAITING, found.filter((a) => a.waiting || (a.ok && waited.includes(a.app.id))).map((a) => a.app.id))
+  writeJson(WAITING, found.filter((a) => a.waiting || (a.ok && !a.old && waited.includes(a.app.id))).map((a) => a.app.id))
   return { token, setup, parent: near[0] ?? null, apps: found }
 }
+
+/** Changes on this device that would be left behind with the database they were for. Not known counts as yes. */
+const unsent = async (app) => { try { return !!(await app.queued?.()) } catch { return true } }
 
 /** Put the token in the chosen apps, then write the list down in Notion. An app left out keeps what it has. */
 export async function connectApps(look, chosen, call = paced()) {
   if (!saveSharedNotionToken(look.token)) throw new Error('This browser wouldn’t store the token, so nothing was changed.')
   const done = []
   const failed = []
-  for (const { app, ids, ok } of look.apps) {
+  for (const { app, ids, ok, old } of look.apps) {
     if (!ok || !chosen.includes(app.id)) continue
+    // Asked again: the app may have been used in another tab since the look.
+    if (old && await unsent(app)) { failed.push(app.title); continue }
     try { await app.write({ token: look.token, ids }); done.push(app.title) } catch { failed.push(app.title) }
   }
-  writeJson(WAITING, look.apps.filter((a) => a.waiting || failed.includes(a.app.title)).map((a) => a.app.id))
+  writeJson(WAITING, look.apps.filter((a) => (a.waiting && !done.includes(a.app.title)) || failed.includes(a.app.title)).map((a) => a.app.id))
   let listed = false
   try { listed = await keepSetup(call, look.token, look.setup, look.parent) } catch { /* said on screen: the apps are connected all the same */ }
   return { done, failed, listed }

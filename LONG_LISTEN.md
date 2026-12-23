@@ -410,6 +410,10 @@ the app does by itself: sync marks, Spotify's details). The rules:
   it replaces goes to the downloads first.
 - Known gap: if a copy fails to upload after the notebook was updated, and another device
   restores before the next try, a row added in between can appear twice in the notebook.
+- **Calls to Notion are paced** (`pacedRelay` in `notion/mirror.ts`). A restore has every row
+  checked again (205 in the main hall), and the relay takes 20 in ten seconds: the first laptop
+  to restore was refused at the 21st. It now takes about two minutes, and one cut short carries
+  on at the next visit.
 - At most 4 MB, because of Vercel's request limit; the main hall was 0.24 MB after 12 weeks.
 
 The live notebook is **Dev → App Databases → The Long Listen**; the empty copy

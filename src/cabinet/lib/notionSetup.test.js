@@ -223,3 +223,64 @@ describe('when it can’t', () => {
     expect(app('where-it-went').read().token).toBe('ntn_all')
   })
 })
+
+describe('an older link saved on this device', () => {
+  const OLD = hex(0x01d)
+  const loom = everyLink.loom.threads
+  beforeEach(() => { localStorage.setItem('loom_token', 'ntn_loom'); localStorage.setItem('loom_database', OLD) })
+  const look = (n) => lookAround('ntn_all', { call: n.call })
+
+  it('is offered the one from the setup page, and changed only when ticked', async () => {
+    const n = notion({ links: everyLink, closed: [OLD] })
+    const found = await look(n)
+    expect(by(found, 'loom')).toMatchObject({ ok: true, chosen: false, old: { how: 'offer', labels: ['Threads'] } })
+    await connectApps(found, ticked(found), n.call)
+    expect([localStorage.getItem('loom_token'), localStorage.getItem('loom_database')]).toEqual(['ntn_loom', OLD])
+    const again = await look(n)
+    expect(by(again, 'loom').chosen).toBe(false)
+    await connectApps(again, ['loom'], n.call)
+    expect([localStorage.getItem('loom_token'), localStorage.getItem('loom_database')]).toEqual(['ntn_all', loom])
+    expect(by(await look(n), 'loom')).toMatchObject({ ok: true, old: null, state: 'shared' })
+  })
+
+  it('is left alone while it opens, or when the other one doesn’t open either', async () => {
+    expect(by(await look(notion({ links: everyLink })), 'loom')).toMatchObject({ ok: true, old: null, ids: {} })
+    expect(by(await look(notion({ links: everyLink, closed: [OLD, loom] })), 'loom')).toMatchObject({ ok: false, old: null })
+  })
+
+  it('stays while there are changes to send, also ones made after the look', async () => {
+    const n = notion({ links: everyLink, closed: [OLD] })
+    const early = await look(n)
+    localStorage.setItem(`loom_outbox:${OLD}`, '[{"op":"create"}]')
+    expect((await connectApps(early, ['loom'], n.call)).failed).toEqual(['Loom'])
+    expect(localStorage.getItem('loom_database')).toBe(OLD)
+    expect(by(await look(n), 'loom')).toMatchObject({ ok: false, old: { how: 'queued' } })
+  })
+
+  it('moves all of an app’s databases or none, and forgets the ledger of the old ones', async () => {
+    const wiw = everyLink['where-it-went']
+    localStorage.setItem('whereItWent_config', JSON.stringify({ token: 'ntn_w', categoriesDb: hex(1), accountsDb: hex(2), transactionsDb: OLD }))
+    localStorage.setItem('whereItWent_snapshot', '{"data":{}}')
+    const shut = notion({ links: everyLink, closed: [OLD, wiw.accounts] })
+    expect(by(await look(shut), 'where-it-went')).toMatchObject({ ok: false, old: null })
+    const n = notion({ links: everyLink, closed: [OLD] })
+    const found = await look(n)
+    expect(by(found, 'where-it-went').ids).toEqual(wiw)
+    await connectApps(found, ['where-it-went'], n.call)
+    expect(JSON.parse(localStorage.getItem('whereItWent_config'))).toMatchObject({ token: 'ntn_all', categoriesDb: wiw.categories, accountsDb: wiw.accounts, transactionsDb: wiw.transactions })
+    expect(localStorage.getItem('whereItWent_snapshot')).toBeNull()
+  })
+
+  it('is never offered to an app that keeps a journey here', async () => {
+    localStorage.setItem('daily-stoic:notion-token', 'ntn_stoic')
+    localStorage.setItem('daily-stoic:notion-db', OLD)
+    expect(by(await look(notion({ links: everyLink, closed: [OLD] })), 'daily-stoic')).toMatchObject({ ok: false, old: { how: 'own' } })
+  })
+
+  it('every app with an offline queue says when it holds something', () => {
+    for (const c of CONNECTIONS) {
+      const code = globSync(`src/${c.id}/**/*.{js,jsx,ts,tsx}`).filter((f) => !f.includes('.test.')).map((f) => readFileSync(f, 'utf8')).join('\n')
+      if (/_outbox|:outbox:|:queue'/.test(code)) expect(c.queued, c.title).toBeTypeOf('function')
+    }
+  })
+})

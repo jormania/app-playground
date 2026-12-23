@@ -38,5 +38,6 @@ it('a new device leaves a used notebook alone until the listener says to write o
 it('says so outside Settings too', async () => {
   window.location.hash = '#/'
   render(<App repo={new Repo(memoryStore())} curator={demoCurator()} />)
-  await screen.findByText(/Nothing was written to it\. See Notion in Settings/)
-})
+  // Calls to Notion are paced, and the test before spent the first burst.
+  await screen.findByText(/Nothing was written to it\. See Notion in Settings/, {}, { timeout: 8000 })
+}, 10_000)

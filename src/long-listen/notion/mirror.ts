@@ -4,6 +4,7 @@ import { latestFeedback, listeningState, reactionLabel } from '../domain/listeni
 import { weekFromKey } from '../domain/week'
 import { NOTION_LOOK, type Repo } from '../store/repo'
 import { notionProxy } from '../../shared/notionClient'
+import { createRequestQueue } from '../../shared/requestQueue'
 import type { ListenerPreferences } from '../domain/types'
 import { observationsByStance } from '../curation/taste'
 import { unplaced, whoPlays } from '../domain/concertSoloists'
@@ -74,7 +75,27 @@ export function hash(value: unknown): string {
 export type NotionCall = <T = Record<string, unknown>>(call: Call) => Promise<T>
 
 export function relayCaller(token: string): NotionCall {
-  return async <T,>(c: Call) => (await notionProxy(token, c.path, c.method, c.body)) as T
+  return async <T,>(c: Call) => (await pacedRelay(token, c.path, c.method, c.body)) as T
+}
+
+/**
+ * Every call to the relay, from both rooms, waits its turn here: it takes 20 in ten seconds. A restore has every row
+ * checked again (205 in the main hall on 23 December 2026), and unpaced it was refused at the 21st, every time.
+ * Six tries outlast the relay's ten seconds, should another app or device be using them.
+ */
+const relayQueue = createRequestQueue({ maxAttempts: 6 })
+export async function pacedRelay(...args: Parameters<typeof notionProxy>): Promise<Record<string, unknown>> {
+  const [, path, method] = args
+  // Something added may have gone in though the answer was lost: only a refusal (429) is safe to send again.
+  const adds = method === 'POST' ? !path.endsWith('/query') : path.endsWith('/children')
+  const { answer, error } = await relayQueue(async (): Promise<{ answer?: Record<string, unknown>; error?: unknown }> => {
+    try { return { answer: await notionProxy(...args) } } catch (e) {
+      if (adds && (e as { status?: number }).status !== 429) return { error: e }
+      throw e
+    }
+  })
+  if (!answer) throw error
+  return answer
 }
 
 /**

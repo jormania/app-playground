@@ -99,6 +99,10 @@ The sliders in the header open **All my apps** (`#all`), a page like Spending:
   its title and updates it on every connect. Daily Stoic, InFlow and The Long Listen may hold data on
   a device that isn't connected, so those are never ticked by themselves. The server's own tokens
   (Vercel) are separate. **A new app that uses Notion joins `CONNECTIONS`.**
+  An app whose saved link won't open, when the setup page names a database that does,
+  is offered that one instead: never ticked for you, all of its databases or none, and not while it has
+  changes here to send (`queued` in `CONNECTIONS`; **an app with an offline queue must give one**). A laptop
+  with an old Loom link was told to share a database that was already shared (2026-12-23).
   An app left out only because the token couldn't open its database is remembered (`notion:waiting`)
   and ticked by the next check that can open it. Under it, a line for each job on the server
   (Wanderlist's emails, Click Deck's prices, Marquee in the emails) says whether its token on Vercel

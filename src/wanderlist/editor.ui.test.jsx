@@ -118,7 +118,8 @@ describe('photo', () => {
     await screen.findByRole('button', { name: 'Replace' })
     pick(photoInput(), [file('2.png')])
     await waitFor(() => expect(created).toHaveLength(2))
-    expect(revoked).toEqual([created[0]])
+    // Released once the new preview is on screen, a moment after it is made.
+    await waitFor(() => expect(revoked).toEqual([created[0]]))
     await userEvent.click(screen.getByRole('button', { name: 'Cancel new photo' }))
     expect(revoked).toEqual([created[0], created[1]])
   })

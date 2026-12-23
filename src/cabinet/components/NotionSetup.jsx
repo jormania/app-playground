@@ -10,7 +10,14 @@ const apps = (n) => `${n} ${n === 1 ? 'app' : 'apps'}`
 const main = `${styles.button} ${styles.main}`
 
 /** One line on each app: what this token can't open, or what ticking it changes. */
-function say({ app, state, closed, unset, ok, waiting }) {
+function say({ app, state, closed, unset, ok, old, waiting }) {
+  if (old) {
+    const one = old.labels.length === 1
+    const saved = `This device has ${one ? 'an older link' : 'older links'} saved for ${list(old.labels)}, which your integration can’t open. Your “Cabinet setup” page has ${one ? 'another' : 'others'}.`
+    if (old.how === 'offer') return `${saved} Tick it to use ${one ? 'that one' : 'those'} here. Nothing in Notion changes.`
+    if (old.how === 'queued') return `${saved} But there are changes here that haven’t been sent. Open ${app.title} and let them send, or discard them, then check again.`
+    return `${saved} Change ${one ? 'it' : 'them'} in ${app.title}’s own Settings.`
+  }
   if (unset.length) return `Needs its links: ${list(unset)}. Connect it once in its own Settings, with this token.`
   if (!ok) return `Your integration can’t open ${list(closed)}. In Notion, open ${closed.length === 1 ? 'it' : 'each one'}, tap •••, then Connections, and add the integration. Then check again here${waiting ? ', and it will be ticked for you' : ''}.`
   const now = state === 'shared' ? 'Uses this already' : state === 'own' ? 'Has its own token now; keeps its databases' : app.data ? `Not connected. ${app.data}` : 'Not connected yet'
