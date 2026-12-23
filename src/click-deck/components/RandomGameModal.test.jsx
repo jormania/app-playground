@@ -120,4 +120,13 @@ describe('RandomGameModal', () => {
     expect(document.querySelector('a.cd-random-cover-wrapper')).toBeNull()
     expect(document.querySelector('div.cd-random-cover-wrapper')).toBeTruthy()
   })
+
+  it('stops rolling when closed before it has settled', async () => {
+    vi.useFakeTimers()
+    const { unmount } = render(<RandomGameModal backlogGames={backlogGames} onClose={() => {}} onUpdateStatus={() => {}} />)
+    await act(async () => { vi.advanceTimersByTime(300) })
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

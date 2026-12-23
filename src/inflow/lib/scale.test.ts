@@ -26,6 +26,12 @@ const costs: CostRecord[] = Array.from({ length: 600 }, (_, i) => ({ ...d.costs[
 const data: InflowData = withRefunds({ clients, sources: d.sources, venues: d.venues, records, costs, refunds: [{ id: 'f', paymentId: 'r4000', date: '2026-02-01', amount: 100, currency: 'RON', fxRate: 1, amountRon: 100, notes: '' }] })
 const year = { from: '2026-01-01', to: '2026-12-31' }
 const timed = (f: () => unknown) => { const s = performance.now(); f(); return performance.now() - s }
+/** The best of up to five goes, stopping at the first within `ms`. A busy machine makes one go slow; slow code makes all of them. */
+const quickest = (f: () => unknown, ms: number) => {
+  let best = Infinity
+  for (let i = 0; i < 5 && best >= ms; i++) best = Math.min(best, timed(f))
+  return best
+}
 
 /** The allocation rule as it was written before indexing: every cost against every payment. */
 function plainDirect(x: InflowData): Map<string, number> {
@@ -65,6 +71,6 @@ describe('5,000 payments and 600 costs', () => {
       ['available to spend', () => availableToSpend(data.records, data.costs, { tax: DEMO_SETTINGS_TAX, openingCash: 0, openingCashDate: '' }, today, { trackTax: true, trackCosts: true }), 100],
     ]
     for (const [, f] of budget) f() // warm up
-    for (const [name, f, ms] of budget) expect([name, timed(f)]).toSatisfy(([, t]: [string, number]) => t < ms)
+    for (const [name, f, ms] of budget) expect([name, quickest(f, ms)]).toSatisfy(([, t]: [string, number]) => t < ms)
   })
 })

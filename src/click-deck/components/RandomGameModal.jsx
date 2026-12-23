@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { pickWeightedGame, COLD_START_MIN_RATED } from '../lib/randomWeighting'
 import { hasReviewData } from '../lib/steamReviews'
 
@@ -14,16 +14,18 @@ export function RandomGameModal({ backlogGames, allGames = [], onClose, onUpdate
   // Backlog candidates being ranked.
   const ratedGames = allGames.filter(g => g.rating)
 
+  const rolling = useRef(null) // the roll's timer: closing mid-roll stops it
   const roll = () => {
     if (backlogGames.length === 0) return
     setIsRolling(true)
     let rolls = 0
     const maxRolls = 15
-    const interval = setInterval(() => {
+    clearInterval(rolling.current)
+    rolling.current = setInterval(() => {
       setSelectedGame(pickWeightedGame(backlogGames, weightMode, Math.random, { ratedGames }))
       rolls++
       if (rolls >= maxRolls) {
-        clearInterval(interval)
+        clearInterval(rolling.current)
         setIsRolling(false)
       }
     }, 100)
@@ -35,6 +37,7 @@ export function RandomGameModal({ backlogGames, allGames = [], onClose, onUpdate
   // closure directly, so staleness isn't a concern here.
   useEffect(() => {
     roll()
+    return () => clearInterval(rolling.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
