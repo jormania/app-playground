@@ -20,7 +20,7 @@ import { patientProxy } from '../shared/patient'
 
 export { PROXY_URL }
 
-/** "Marquee — Watched Venues", under Dev → App Databases. The default once a
+/** "Marquee — Watched Venues", under Dev → App Databases → Wanderlist, Radar-B & Marquee. The default once a
  *  token is set; overridable in Settings for anyone starting from the template. */
 export const VENUES_DATABASE_ID = '7c2ed57e41b74660868f014e9965ff19'
 

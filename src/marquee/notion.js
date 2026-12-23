@@ -1,5 +1,5 @@
 // Notion ⇄ Marquee mapping for the "Marquee — Watched Venues" database
-// (Dev → App Databases → Marquee — Watched Venues).
+// (Dev → App Databases → Wanderlist, Radar-B & Marquee → Marquee — Watched Venues).
 //
 // Marquee OWNS this database — unlike Radar-B, which is a guest in a table the
 // skill writes. Every column here is the app's to write, and the app is the only

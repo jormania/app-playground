@@ -74,7 +74,7 @@ through the existing `/api/notion` relay with a BYO token, exactly like Wanderli
 ## 3. The event model
 
 Notion database **📡 Radar** — one row per *underlying event*, not per mention.
-Under Dev → App Databases, written by the skill, read by Radar-B.
+Under Dev → App Databases → Wanderlist, Radar-B & Marquee, written by the skill, read by Radar-B.
 
 | Property | Type | Why |
 |---|---|---|
@@ -300,7 +300,7 @@ Everything in §8's "In" list. `src/radar-b/`, entry `radar-b-react.html`, DS-ba
 ### The Notion side is real
 
 The **📡 Radar** database now exists. It was created as a child of the 🗓️ Suggested events
-page and moved to **Dev → App Databases** on 2026-12-23, with the same IDs, so one integration
+page and moved to **Dev → App Databases** (now its page **Wanderlist, Radar-B & Marquee**) on 2026-12-23, with the same IDs, so one integration
 can be given every app's database. Suggested events followed later that day, with the same ID, so
 connecting an integration to App Databases covers both.
 
@@ -1131,7 +1131,7 @@ nothing anywhere says so.
 
 That 404 is the normal case, not an exotic one: **sharing the 📡 Radar database
 with a Notion integration does not share the page**, neither when Radar was its
-child nor now that they sit side by side under App Databases (share that page instead). A BYO token set up by pointing at the database alone can
+child nor now that they sit side by side on the city apps' page under App Databases (share that page instead). A BYO token set up by pointing at the database alone can
 read every row and still not read that page.
 
 And §21 had made "no refresh date" render as a bare glyph, so the broken state

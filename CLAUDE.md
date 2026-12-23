@@ -97,7 +97,7 @@ reconciling anything. Rules that apply from any app:
 - **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that
   runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
 - **What an app takes part in is said once**, in `joins` in `src/apps-registry.js` (where its data is, a theme,
-  Claude, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
+  Claude, reminders, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
   `LEDGERS`; `CONNECTIONS` in its own test) to it, so a new app can't be left out of the one backup.
 - **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
   in its own dialog style. `noBrowserDialogs.test.js` enforces it.

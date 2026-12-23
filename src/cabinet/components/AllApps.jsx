@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { SegmentedControl } from '../../ds'
 import { ClaudeKeyForm } from '../../shared/ClaudeKeyForm'
 import { KeepData } from '../../shared/KeepData'
@@ -9,7 +9,7 @@ import { setThemes, themesNow } from '../lib/appThemes'
 import { useTheme } from '../lib/themeContext'
 import { IconArrowLeft } from './icons'
 import { NotionSetup } from './NotionSetup'
-import { InNotion, OnDevice, Scope } from './WhereKept'
+import { Glance, Scope, Shared } from './Glance'
 import styles from './Spending.module.css'
 import own from './AllApps.module.css'
 
@@ -20,7 +20,7 @@ const MODES = [
 ]
 const list = (names) => new Intl.ListFormat('en-GB').format(names)
 
-function Look() {
+function Look({ onDone }) {
   const { setTo } = useTheme()
   const [now, setNow] = useState(themesNow)
   const [said, setSaid] = useState(null)
@@ -35,6 +35,7 @@ function Look() {
     setTo(mode)
     const failed = await setThemes(mode)
     setNow(themesNow())
+    onDone()
     setSaid(failed.length ? `${list(failed)} couldn’t be changed.` : 'Done. Apps already open change when you next open them.')
   }
   const { mode, differ } = now
@@ -88,22 +89,47 @@ function Choose({ value: { found, chosen }, onChange }) {
   )
 }
 
-/** Behind the switches in the header: what can be done for every app at once, so it isn't done app by app. */
+const PLACES = [['apps', 'The apps'], ['shared', 'What they share'], ['notion', 'Notion'], ['backup', 'Backup'], ['claude', 'Claude key'], ['look', 'Light and dark']]
+const go = (id) => {
+  const el = document.getElementById(`all-${id}`)
+  el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el?.focus({ preventScroll: true })
+}
+
+/**
+ * Behind the switches in the header. First what there is, to look up: every app in one table, then what they share.
+ * Then what can be set for all of them at once, so it isn't done app by app.
+ */
 export default function AllApps({ onClose }) {
   useEffect(() => { window.scrollTo(0, 0) }, [])
+  // Something was set below: the table above says so.
+  const [version, changed] = useReducer((n) => n + 1, 0)
+  const place = (id) => ({ id: `all-${id}`, tabIndex: -1 })
   return (
     <main className={styles.page}>
       <header className={styles.head}>
         <button type="button" className={styles.back} aria-label="Back to the Cabinet" onClick={onClose}><IconArrowLeft /></button>
         <h2 className={styles.title}>All my apps</h2>
-        <p className={styles.dek}>once, for all of them</p>
+        <p className={styles.dek}>what they keep, what they share, and one place to set it</p>
       </header>
-      <section className={`${styles.part} ${own.stack}`}><NotionSetup /><InNotion /></section>
-      <section className={`${styles.part} ${own.stack}`}>
-        <OnDevice />
+      <nav className={own.places} aria-label="On this page">
+        {PLACES.map(([id, label]) => <button key={id} type="button" onClick={() => go(id)}>{label}</button>)}
+      </nav>
+      <section className={styles.part} aria-label="The apps" {...place('apps')}>
+        <h3 className={styles.partTitle}>The apps</h3>
+        <Glance version={version} />
+      </section>
+      <section className={styles.part} aria-label="What they share" {...place('shared')}>
+        <h3 className={styles.partTitle}>What they share</h3>
+        <Shared />
+      </section>
+      <h3 className={own.setup}>Set up, once for all</h3>
+      <div className={styles.part} {...place('notion')}><NotionSetup onDone={changed} /></div>
+      <div className={styles.part} {...place('backup')}>
         <BackupPanel
           source={source}
-          what="the data of the apps above"
+          what="the data the apps keep on this device"
+          intro="One file with everything the apps keep on this device, to put somewhere safe."
           without="your keys and tokens, or what the other apps keep in Notion"
           choose={(value, onChange) => <Choose value={value} onChange={onChange} />}
           canRestore={(value) => value.chosen.length > 0}
@@ -112,9 +138,9 @@ export default function AllApps({ onClose }) {
           <p className={styles.note}>Each app keeps its own Backup too. Before a restore, a copy of what it replaces goes to your downloads.</p>
           <KeepData />
         </BackupPanel>
-      </section>
-      <section className={styles.part}><ClaudeKeyForm /></section>
-      <Look />
+      </div>
+      <div className={styles.part} {...place('claude')}><ClaudeKeyForm /></div>
+      <div {...place('look')}><Look onDone={changed} /></div>
     </main>
   )
 }

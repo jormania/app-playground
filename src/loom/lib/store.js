@@ -11,7 +11,7 @@ const DB_KEY = 'loom_database'
 const VIEW_KEY = 'loom_view_prefs'
 
 // The app's built-in default database — the owner's live "Loom" database (see
-// the App Databases Notion page). Used when a token is saved with the database
+// the App Databases → Loom page in Notion). Used when a token is saved with the database
 // field blank, which only works for the owner's own integration; everyone else
 // pastes the link to their copy of the Starter Template. This is the classic
 // DATABASE id (the 2022-06-28 endpoints and the trash filter compare against

@@ -441,7 +441,7 @@ Both halves are built, verified against the live sites, and complete as specifie
 
 ### 9.1 The venue manager
 
-**The store:** Notion database **Marquee — Watched Venues**, under Dev → App Databases
+**The store:** Notion database **Marquee — Watched Venues**, under Dev → App Databases → Wanderlist, Radar-B & Marquee
 (`7c2ed57e41b74660868f014e9965ff19`), seeded with the seven venues above.
 
 Marquee **owns** this database — unlike Radar-B, which is a guest in a table the skill

@@ -86,8 +86,15 @@ where you left it.
 
 ## All my apps
 
-The sliders in the header open **All my apps** (`#all`), a page like Spending:
+The sliders in the header open **All my apps** (`#all`), a page like Spending. First what there is, then what can be set
+for all of them at once (the owner's ask, 2026-12-23: it had grown with no clear order):
 
+- **The apps** ([`components/Glance.jsx`](src/cabinet/components/Glance.jsx), [`lib/glance.js`](src/cabinet/lib/glance.js)):
+  one table, a row an app: Notion (its data, a full copy, or not connected here), the backup, Claude, light and dark,
+  reminders. A row opens to say each in words. **Every cell is read** from `joins` in the registry, `CONNECTIONS`,
+  `PARTS`, `THEMED` and the app's own settings on this device, so nothing about an app is written there.
+  "Only here" are the apps whose data is nowhere else: `Glance.test.jsx` holds each of them to the backup.
+- **What they share**: the same the other way round, each shared thing and the apps on it.
 - **Notion** ([`components/NotionSetup.jsx`](src/cabinet/components/NotionSetup.jsx),
   [`lib/notionSetup.js`](src/cabinet/lib/notionSetup.js); the owner's ask, 2026-12-23): one token for
   the sixteen apps that use Notion. It is tried on every app's databases first, and only the apps
@@ -108,13 +115,12 @@ The sliders in the header open **All my apps** (`#all`), a page like Spending:
   (Wanderlist's emails, Click Deck's prices, Marquee in the emails) says whether its token on Vercel
   works and is the one kept here: `GET /api/notion?mode=server-tokens` (`api/_lib/serverTokens.js`),
   which never returns a token or a database id.
-- **Where each app's data is** ([`lib/whereKept.js`](src/cabinet/lib/whereKept.js); the owner's ask,
-  2026-12-23): *Kept in Notion* under the token, *Only on this device* over the backup that holds it. Both
-  are read off `joins.data` in the registry and `PARTS`, and Backup names what its file takes. InFlow counts as Notion's though it can do either
-  (and the page says so when it isn't using Notion here). So does The Long Listen, which
-  keeps each room's whole journey there (LONG_LISTEN.md §7); its rooms stay in the backup as well, since a room is
-  copied only when it is opened. The same goes for Daily Stoic, Law of the Day, Lexi5 and Mat Days, which keep a full copy
-  there (`src/shared/notionCopy.ts`); the page names those that aren't connected on this device.
+- **What counts as only here** ([`lib/whereKept.js`](src/cabinet/lib/whereKept.js)): InFlow counts as Notion's though it can do
+  either, unless it isn't using Notion on this device. The Long Listen, Daily Stoic, Law of the Day, Lexi5 and Mat Days
+  work from the device and keep a full copy in Notion once connected. They stay in the backup as well, since a copy
+  is made only while the app is open.
+- **In Notion** the databases are under Dev → App Databases, one page per app with its databases and its Backup page
+  inside, and one for the three city apps. The rules are at the top of that page. Moving a database keeps its ID.
 - **The Claude key** ([`src/shared/ClaudeKeyForm.tsx`](src/shared/ClaudeKeyForm.tsx)): added, tested,
   replaced and removed here and nowhere else (the owner's ask, 2026-12-22). Each app's Settings says
   whether there is one and links here, and can hold a key for that app alone.
@@ -427,9 +433,10 @@ add it while still iterating. When it is:
    checks the tags' shape (closed list, one to four, order, a purpose tag).
 
 6. Say what it `joins` in its registry entry: where its data is kept, whether it has
-   light and dark, whether it asks Claude, where its guide opens from.
+   light and dark, whether it asks Claude, whether it reminds, where its guide opens from.
    `src/apps-registry.joins.test.js` then fails until it is in the backup, the theme
-   and Spending wherever that applies ("All my apps", above).
+   and Spending wherever that applies ("All my apps", above, whose table then has it).
+   In Notion, its databases go on a page of its own under App Databases.
 
 That's it — the Cabinet's grid and index.html's card grid both update
 automatically from the one registry entry.

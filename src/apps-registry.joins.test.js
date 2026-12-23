@@ -19,7 +19,7 @@ describe('what each app joins', () => {
     const folders = globSync('src/*/main.{jsx,tsx}').map((f) => f.split('/')[1]).filter((f) => !['cabinet', 'ds'].includes(f)).sort()
     expect(where(() => true)).toEqual(folders)
     for (const { title, joins } of apps) {
-      expect(Object.keys(joins ?? {}).sort(), title).toEqual(['claude', 'data', 'guide', 'theme'])
+      expect(Object.keys(joins ?? {}).sort(), title).toEqual(['claude', 'data', 'guide', 'reminders', 'theme'])
       expect(joins.data.every((d) => d === 'notion' || d === 'device'), title).toBe(true)
     }
   })
@@ -29,6 +29,8 @@ describe('what each app joins', () => {
     expect([...using('NotionPanel'), ...using('NotionCopyPanel')].sort()).toEqual(where((a) => a.joins.data.includes('notion')))
     expect(using('BackupPanel')).toEqual(where((a) => a.joins.data.includes('device')))
     expect(using('ClaudePanel')).toEqual(where((a) => a.joins.claude))
+    expect(using('ReminderPanel')).toEqual(where((a) => a.joins.reminders === true))
+    expect(where((a) => a.joins.reminders === 'email')).toEqual(['wanderlist'])
   })
 
   it('agrees with its tags', () => {
