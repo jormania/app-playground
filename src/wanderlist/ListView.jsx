@@ -47,19 +47,17 @@ function lead(e, day, today) {
 
 /**
  * One item, on the card the three city apps share (src/city/Card.jsx). Right marks it attended, which
- * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Its stop on the route,
- * at the left, says whether you are going, and a tap on it changes that.
+ * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Only something planned has
+ * a stop, at the left: open while you are deciding, filled once you are going, and a tap on it changes that.
  */
-function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, first, last, others, openId }) {
-  const n = e.attended ? null : daysUntil(e.dateExpiring, today)
-  const stop = ['stop', first && 'first', last && 'last', e.attended && 'done', e.going && !e.attended && 'going', compact && 'stop--compact',
-    !e.attended && !day && (e.plannedDate || e.dateExpiring) && 'past', n != null && n >= 0 && n <= 3 && !(e.plannedDate >= today && e.plannedDate <= e.dateExpiring) && 'soon'].filter(Boolean).join(' ')
+function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId }) {
+  const canGo = isAhead(e, today)
+  const stop = ['stop', canGo && 'planned', canGo && e.going && 'going', line].filter(Boolean).join(' ')
   const { body, source } = splitSource(e.description)
   const place = splitPlace(e.place)
   const free = (e.tags || []).includes('free')
   const price = free ? 'free' : e.cost != null && e.cost !== '' ? `${e.cost} lei` : null
   const attend = () => { haptic(); onToggleAttended(e) }
-  const canGo = e.plannedDate && !e.attended && !isPlannedPast(e, today)
   const from = CITY[source?.via]
   // Your own photo, or the picture Radar-B or Marquee has for the same event.
   const picture = e.photo?.url ?? sameEvent(others, { title: e.name, venue: place?.name || e.place, dates: [e.plannedDate, e.dateExpiring].filter(Boolean) })?.image
@@ -95,7 +93,16 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
 }
 
 const NONE = []
-/** The backlog as a route: a stop for each item, day by day (byDay.js) or in another order you chose. */
+/** Still to come, and you have said when. */
+const isAhead = (e, today) => Boolean(e.plannedDate) && !e.attended && !isPlannedPast(e, today)
+
+/** The dashed line between the stops of one day: where in it a row is. None outside the first and last stop. */
+function lineAt(i, first, last) {
+  if (first === last || i < first || i > last) return null
+  return i === first ? 'line line--from' : i === last ? 'line line--to' : 'line'
+}
+
+/** The backlog, day by day (byDay.js) or in another order you chose; what is planned is a stop on the way. */
 export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context, others = NONE, openId = null }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
@@ -107,18 +114,22 @@ export default function ListView({ entries, sort, onOpen, onToggleAttended, onTo
   const groups = sort === 'day' ? byDay(entries, today) : [{ entries }]
   return (
     <div className="list">
-      {groups.map((g) => (
-        <section key={g.day ?? g.title ?? 'all'} className="day" data-day={g.day ?? (sort === 'day' ? '' : undefined)}>
+      {groups.map((g) => {
+        const first = g.entries.findIndex((e) => isAhead(e, today)), last = g.entries.findLastIndex((e) => isAhead(e, today))
+        return (
+        // Without a stop in it, a group is a plain list, with no room kept for one.
+        <section key={g.day ?? g.title ?? 'all'} className={`day${first < 0 ? '' : ' day--stops'}`} data-day={g.day ?? (sort === 'day' ? '' : undefined)}>
           {g.day
             ? <DayHead title={g.title} date={g.day} counts={{ radar: counts.radar?.get(g.day), marquee: counts.marquee?.get(g.day) }} context={context} />
             : g.title && groups.length > 1 && <h2 className="ct-day">{g.title}<small>{g.entries.length}</small></h2>}
           {g.entries.map((e, i) => (
-            <EntryRow key={e.id} e={e} day={g.day} today={today} first={i === 0} last={i === g.entries.length - 1}
+            <EntryRow key={e.id} e={e} day={g.day} today={today} line={g.day ? lineAt(i, first, last) : null}
               onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onPlan={onPlan}
               swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} others={others} openId={openId} />
           ))}
         </section>
-      ))}
+        )
+      })}
       {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
       {ticketsFor && <TicketsModal entry={ticketsFor} onClose={() => setTicketsFor(null)} />}
     </div>

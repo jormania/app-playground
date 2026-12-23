@@ -41,20 +41,19 @@ main { padding: 0 0 24px; }
 .pending-pill { font-size: 0.8125rem; color: var(--color-muted); white-space: nowrap; }
 .pending-pill::before { content: '↻ '; }
 
-/* ── The list, as a route ─────────────────────────────────────────────────
-   The card itself is ../city's; the route is this app's own: a line through every stop of a day. */
+/* ── The list ───────────────────────────────────────────────────────────
+   The card itself is ../city's. This app's own is the stop of something planned, open while you are deciding
+   and filled once you are going, and the line from one to the next within a day. Always blue: that time is
+   running out is said in rose in the row's words. A group with no stop keeps no room for one. */
 .list { display: flex; flex-direction: column; gap: 18px; }
 .day { min-width: 0; }
-.stop { position: relative; padding-left: 24px; }
-.stop::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 1.5px dashed var(--color-border-2); opacity: 0.7; }
-.stop.first::before { top: 20px; }
-.stop.last::before { bottom: auto; height: 20px; }
-.stop.first.last::before { display: none; }
-.stop::after { content: ''; position: absolute; left: 0; top: 10px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); pointer-events: none; }
+.stop { position: relative; }
+.day--stops .stop { padding-left: 24px; }
+.stop.line::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 1.5px dashed var(--color-border-2); opacity: 0.7; }
+.stop.line--from::before { top: 20px; }
+.stop.line--to::before { bottom: auto; height: 20px; }
+.stop.planned::after { content: ''; position: absolute; left: 0; top: 10px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); pointer-events: none; }
 .stop.going::after { background: var(--color-accent); }
-.stop.soon::after { border-color: var(--color-warning); }
-.stop.soon.going::after { background: var(--color-warning); }
-.stop:is(.done, .past)::after { border-color: var(--color-border-2); background: var(--color-bg); }
 /* The stop is a button: going, or still deciding. */
 .stop__go { position: absolute; left: -14px; top: -4px; z-index: 2; width: 40px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .stop__go:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; }

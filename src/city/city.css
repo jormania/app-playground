@@ -39,6 +39,7 @@
 .ct-nav__app--radar i, .ct-to--radar i { width: 12px; height: 12px; background: var(--city-radar); clip-path: var(--ct-cell); }
 .ct-nav__app--marquee i, .ct-to--marquee i { width: 14px; height: 9px; background: var(--city-marquee); clip-path: var(--ct-ticket); }
 .ct-nav__app--wanderlist i, .ct-to--wanderlist i { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--city-wanderlist); }
+.ct-to--going i { background: var(--city-wanderlist); }
 /* A few words that lead to another app: its mark, then what is there. */
 .ct-to { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; color: var(--color-muted); text-decoration: none; }
 .ct-to > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

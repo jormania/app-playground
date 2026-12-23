@@ -21,7 +21,7 @@ export default function FirstRunHint({ swipe = true }) {
         <li><b>Tap a card</b> to open it. The row of days stays at the top and shows where you are; tap a day to go to it.</li>
         {swipe && <li><b>Swipe right</b> to mark it attended, <b>left</b> to plan a date. Undo is always offered.</li>}
         <li>
-          The list is a route. Tap a stop to fill it when you are going; the
+          A circle at the left is something you planned. Tap it to fill it when you are going; the
           {' '}<span className="hint-ico"><CheckIcon /></span> at the right says you have been.
         </li>
         <li><span className="hint-ico"><MoreIcon /></span> holds the map, stats, theme, the guide and settings, and the names at the foot lead to Radar-B and Marquee.</li>

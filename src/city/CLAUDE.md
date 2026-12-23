@@ -25,7 +25,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   price, name, about, where, facts. A tap opens it; right is the yes, left the other; the round
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
-  A day's bar is measured against the fullest day of its week; in Wanderlist's blue, a ring is a day with a plan and a filled circle one you are going on (`plans.js`), the same in all three. A day with only a plan is in the list too, so a mark always leads somewhere.
+  A day's bar is measured against the fullest day of its week; in Wanderlist's blue, a ring is a day with a plan and a filled circle one you are going on (`plans.js`), the same in all three, beside a plan's name under a day and in Wanderlist's own list too. Something only kept in Wanderlist has no circle. A day with only a plan is in the list too, so a mark always leads somewhere.
 - `PlaceRow` goes under `KindRow` once a kind is chosen, never before (Marquee uses it).
 - `Notice` + `useNotices(app, stamp)`: a warning swipes away until the data is read again.
 - `Sheet` (filters, in the order kind, where, when, state, price), `KeepSheet`, `Pager`, `Menu`.
@@ -46,7 +46,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
 |---|---|---|---|
 | Family of colour | honey | lobby violet | map blue |
 | Mark | a cell of honeycomb | a ticket | a ring, a stop on a route |
-| Its own screen furniture | Check, which runs the skill | posters, nights, venues | the dashed route, the month, the map |
+| Its own screen furniture | Check, which runs the skill | posters, nights, venues | the stops of what is planned, the month, the map |
 | The warm second colour | rust: be careful | brass: you can still get in | rose: time is running out |
 
 A sister's colour appears in another app only on what leads to it: "in Wanderlist" is map blue in

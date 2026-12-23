@@ -18,7 +18,7 @@ export function DayHead({ title, date, plans = [], counts = {}, lang, context })
           {plans.map((p) => {
             const text = `${p.going ? t('going') : t('planned')}: ${p.time ? `${p.time} ` : ''}${p.name}`
             const href = entryHref(p.id) ?? hrefTo('wanderlist', { day: date })
-            return <a key={p.id ?? p.name} className="ct-to ct-to--wanderlist" href={href}><i aria-hidden="true" /><span>{text}</span></a>
+            return <a key={p.id ?? p.name} className={`ct-to ct-to--wanderlist${p.going ? ' ct-to--going' : ''}`} href={href}><i aria-hidden="true" /><span>{text}</span></a>
           })}
           {others.map(([app, n]) => <a key={app} className={`ct-to ct-to--${app}`} href={hrefTo(app, { ...context, day: date })}><i aria-hidden="true" /><span>{t('inApp', { n, app: appOf(app).name })}</span></a>)}
         </p>

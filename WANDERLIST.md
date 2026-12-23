@@ -29,8 +29,8 @@ reaches both apps; a change to a pager bar or its CSS reaches only the app it is
 
 Wanderlist shares a design with Radar-B and Marquee, which feed it: [`src/city/`](src/city/CLAUDE.md).
 Read that before restyling anything here. This app's own part is `palette.css` (a folded map: one
-family of map blue, rose only for time running out) and `wanderlist.css`. The list is a route with a
-stop per item, by day (`byDay.js`), and the week row goes to a day in it.
+family of map blue, rose only for time running out) and `wanderlist.css`. The list is by day
+(`byDay.js`), and the week row goes to a day in it. Only something planned has a stop beside it.
 
 **Atlas · Day / Night** is the app's own pair and the default, following the phone until one is
 picked. The six palettes from Journal of Delights stay as choices, in the same roles, with accents and
@@ -523,6 +523,10 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
   the exact place, and without the search box or the keyboard (`filterByShared`).
 - **Tags filter from the item's page**, not from the row, where the whole card is one target. Going is a
   tap on the stop.
+- **The circle is the plan** (2026-12-23), the same in all three apps' lists and week rows: open is planned,
+  filled is going, none is only on the list. It used to stand by every item, rose or grey as well, so it said
+  little and most could not be tapped. The dashed line joins the planned items of a day, and a group with
+  none has no line and no room kept for one.
 - **Theme** is light, dark or as the phone, shared with the other two; the palette is this app's own.
 - **Pictures in the list** (2026-12-23): your photo, or the one Radar-B or Marquee has for the same event
   (`ledger.js`, never written to Notion), or a tile. Plan, Going (once there is a
