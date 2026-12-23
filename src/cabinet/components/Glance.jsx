@@ -10,11 +10,14 @@ const COLUMNS = [['notion', 'Notion'], ['backup', 'Backup'], ['claude', 'Claude'
 const FULL = { notion: 'Notion', backup: 'In the backup', claude: 'Claude', theme: 'Light and dark', reminders: 'Reminders' }
 const FILTERS = [['all', 'All', () => true], ['notion', 'In Notion', (r) => r.notion?.on], ['here', 'Only here', (r) => r.onlyHere], ['claude', 'Claude', (r) => r.claude]]
 
+const kindOf = (column, value) => (!value.on ? 'off' : column === 'notion' ? value.kind : 'tick')
+const LEGEND = [['data', 'data in Notion'], ['copy', 'full copy in Notion'], ['off', 'not in use here']]
+
 /** A dot for Notion (its shape says how), a tick for the rest. Words for a screen reader. */
 function Cell({ column, value }) {
   if (!value) return <><span aria-hidden="true" className={own.no}>–</span><span className={own.words}>no</span></>
   const word = column === 'notion' ? (!value.on ? 'not connected here' : value.kind === 'copy' ? 'a full copy' : 'its data') : value.on ? 'yes' : 'not in use'
-  const kind = column === 'notion' ? (value.on ? value.kind : 'off') : value.on ? 'tick' : 'off'
+  const kind = kindOf(column, value)
   return <>{kind === 'tick' ? <span aria-hidden="true" className={own.tick}>✓</span> : <i aria-hidden="true" className={own.dot} data-kind={kind} />}<span className={own.words}>{word}</span></>
 }
 
@@ -33,6 +36,8 @@ export function Glance({ version }) {
   const rows = glance()
   const test = FILTERS.find(([id]) => id === filter)[2]
   const shown = rows.filter(test)
+  // Only the marks on screen are explained: with every app connected there is no hollow one.
+  const marks = new Set(shown.flatMap((r) => COLUMNS.filter(([id]) => r[id]).map(([id]) => kindOf(id, r[id]))))
   return (
     <div data-version={version} className={own.glance}>
       <div className={own.filters} role="group" aria-label="Show">
@@ -64,9 +69,7 @@ export function Glance({ version }) {
         </tbody>
       </table>
       <p className={own.legend}>
-        <span><i aria-hidden="true" className={own.dot} data-kind="data" /> data in Notion</span>
-        <span><i aria-hidden="true" className={own.dot} data-kind="copy" /> full copy in Notion</span>
-        <span><i aria-hidden="true" className={own.dot} data-kind="off" /> not in use here</span>
+        {LEGEND.filter(([kind]) => marks.has(kind)).map(([kind, label]) => <span key={kind}><i aria-hidden="true" className={own.dot} data-kind={kind} /> {label}</span>)}
       </p>
       <p className={styles.note}>Tap an app for the details. Nothing to keep or set: {list(NOTHING)}.</p>
     </div>

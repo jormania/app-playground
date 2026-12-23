@@ -74,6 +74,20 @@ it('opens a row to say it in words, and can show only some apps', () => {
   expect(within(screen.getByRole('table')).getByRole('button', { name: 'Yoru' })).toBeTruthy()
 })
 
+it('explains only the marks on screen', () => {
+  render(<Glance />)
+  expect(screen.getByText('not in use here')).toBeTruthy()
+  expect(screen.queryByText('data in Notion')).toBeNull()
+  cleanup()
+  saveClaudeKey('sk-ant-a')
+  set('wanderlist_token', 'ntn_own')
+  render(<Glance />)
+  fireEvent.click(screen.getByRole('button', { name: /^In Notion/ }))
+  expect(screen.getByText('data in Notion')).toBeTruthy()
+  expect(screen.queryByText('not in use here')).toBeNull()
+  expect(screen.queryByText('full copy in Notion')).toBeNull()
+})
+
 it('lists what is shared, and what the backup holds', () => {
   render(<><Shared /><Scope /></>)
   expect(screen.getByText('Findings database').nextSibling.textContent).toBe('Marquee, Radar-B and Wanderlist')
