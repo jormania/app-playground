@@ -16,6 +16,8 @@ import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
 import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { checkBackup } from '../store/repo'
+import { COPY_MARK } from '../notion/copy'
+import { replaceJourney } from '../app/restore'
 import { go } from '../app/router'
 import { usage } from '../app/usage'
 import type { BackupSource } from '../../shared/backup'
@@ -288,26 +290,55 @@ function SpotifySection() {
 }
 
 function NotionSection() {
-  const { settings, updateSettings, notion, syncNotion, notionState, room } = useServices()
+  const { settings, updateSettings, notion, syncNotion, restoreCopy, notionState, room, repo } = useServices()
   const failing = Boolean(notion && notionState.error)
   const held = notion ? notionState.held : undefined
   const [asking, setAsking] = useState(false)
+  const [bringing, setBringing] = useState<'ask' | 'busy' | null>(null)
+  const [problem, setProblem] = useState<string>()
+  // A stored fact read when a sync ends, and shown as a line: no reason to hold the card back.
+  const { data: here } = useLoad(async () => ({ journey: await holdsJourney(repo), copied: (await repo.marks.get(COPY_MARK))?.at }), [repo, notionState])
+  const copy = held === 'copy' ? notionState.copy : undefined
+  async function bring() {
+    setBringing('busy')
+    setProblem(undefined)
+    try { await restoreCopy() } catch (e) {
+      setProblem(e instanceof CuratorUnavailable || (e instanceof Error && /Nothing here was changed/.test(e.message)) ? e.message : 'The copy couldn’t be restored just now. Nothing here was changed.')
+    }
+    setBringing(null)
+  }
   return (
     <Card title="Notion" status={{ on: Boolean(notion) && !failing, text: notion ? (held ? 'Waiting for you' : failing ? 'Not updated' : 'Connected') : 'Not connected' }}>
-      <p className={s.settingText}>Your journal and taste, mirrored to Notion as readable pages.</p>
+      <p className={s.settingText}>Your journal and taste, mirrored to Notion as readable pages, with a full copy of this room’s journey to restore on another device.</p>
+      {notion && !held && here?.copied && <p className={s.settingText}>Last copy saved {dateWords(here.copied, settings.timeZone, true)}.</p>}
+      {notion && notionState.copyError && <p className={s.settingWarn}>{notionState.copyError}</p>}
       {failing && <p className={s.settingWarn}>{notionState.error}</p>}
       {held && (
         <>
-          <p className={s.settingText}>{held === 'unknown'
+          <p className={s.settingText}>{copy
+            ? `Saved ${dateWords(copy.at, settings.timeZone, true)}, with ${copy.weeks} ${copy.weeks === 1 ? 'week' : 'weeks'} in the ${room === 'side' ? 'side room' : 'main hall'}. Restore it to carry on from there. The other room has its own copy.`
+            : held === 'unknown'
             ? 'To carry on with that journey here, save a backup on the device that has it, then restore it under Backup below.'
             : 'To carry on from where it is now, save a new backup on the device you used last, then restore it under Backup below.'}</p>
+          {problem && <p className={s.settingWarn} role="alert">{problem}</p>}
           <div className={s.settingsActions}>
-            <button className={`${s.outlineButton} ${s.smallButton} ${s.dangerOutline}`} onClick={() => setAsking(true)} disabled={notionState.syncing}>Write to it anyway…</button>
+            {copy && <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => setBringing('ask')} disabled={bringing !== null || notionState.syncing}>{bringing === 'busy' ? 'Restoring…' : 'Restore the copy…'}</button>}
+            <button className={`${s.outlineButton} ${s.smallButton} ${s.dangerOutline}`} onClick={() => setAsking(true)} disabled={bringing !== null || notionState.syncing}>Write to it anyway…</button>
           </div>
+          <ConfirmModal
+            isOpen={bringing === 'ask'}
+            title={here?.journey === false ? 'Restore the copy here?' : 'Replace the journey here?'}
+            message={here?.journey === false ? 'This room is empty on this device, so nothing is lost.' : 'This room’s journey on this device is replaced by the copy, and anything only on this device leaves it. It is saved to your downloads first.'}
+            confirmText="Restore"
+            onConfirm={() => void bring()}
+            onCancel={() => setBringing(null)}
+          />
           <ConfirmModal
             isOpen={asking}
             title="Write over this notebook?"
-            message={held === 'unknown'
+            message={held === 'copy'
+              ? 'The notebook goes back to what this device knows, and later copies are made from here. The copy already in Notion stays for now, but is removed after a few newer ones unless it holds more weeks.'
+              : held === 'unknown'
               ? 'The Musical taste page is replaced with what this device knows, and this week’s programme there is marked as earlier. The other pages stay, beside the ones this device adds.'
               : 'The Musical taste page and every row this backup knows go back to how they were when it was made. Pages added since stay as they are.'}
             confirmText="Write over it"
@@ -503,21 +534,7 @@ function BackupSection({ busy, setBusy }: Busy) {
     restore: async (data) => {
       setBusy('restore')
       try {
-        // The journey it replaces goes to the downloads first, as before a fresh start — when there is one.
-        const replaced = await holdsJourney(repo)
-        if (replaced) await downloadBackup(repo, 'the-long-listen-before-restore', settings.timeZone)
-        // The notebook rows of the journey being replaced go to Notion's trash first, as a fresh start's do:
-        // their states leave with it, and nothing would update or remove those pages again.
-        if (notion) {
-          const leaving = await repo.notionLeaving(data)
-          if (leaving.length) {
-            await archiveNotebook(notion.call, repo, leaving).catch((e: unknown) => {
-              throw new CuratorUnavailable('failed', e instanceof Error && e.message.startsWith('Notion') ? e.message : 'Notion couldn’t be reached, so nothing was restored. Try again in a minute.')
-            })
-          }
-        }
-        await repo.importAll(data, room)
-        forgetPlaces()
+        const replaced = await replaceJourney(repo, data, room, settings.timeZone, notion?.call)
         bump()
         // Every page is to be checked again: now, rather than at the next reload.
         if (notion) void syncNotion()

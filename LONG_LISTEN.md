@@ -44,7 +44,7 @@ What comes next, ranked, is [`LONG_LISTEN_ROADMAP.md`](LONG_LISTEN_ROADMAP.md).
 | Primary database | IndexedDB on the device (`idb-keyval`, its own `long-listen` db), `store/repo.ts` | Chosen with the owner, 2026-10-08: no provisioning, readable offline, server stays stateless. Same approach as KeyPath and Silva. |
 | Backup | Settings → "Save a backup" (one JSON file of every record) | The journey lives on one device; this is how it survives a new phone. |
 | Curator (Claude) | `curator/curator.js`, in the browser | The listener's own Anthropic key, entered in Settings and kept on the device, sent straight to Anthropic through `src/shared/anthropic.ts` — exactly as Daily Stoic, Silva and KeyPath do (owner's decision, 2026-10-09; an earlier server-side version was dropped). |
-| Notion mirror | The listener's token through the shared `/api/notion` relay | Human-readable notebook, one way, app → Notion (§7). |
+| Notion mirror | The listener's token through the shared `/api/notion` relay | Human-readable notebook, one way, app → Notion, and each room's backup file, which can be restored (§7). |
 | Spotify | Browser only (PKCE, no secret) | The Client ID is public by design. |
 
 History worth knowing: the first build had a server endpoint
@@ -390,8 +390,27 @@ Notion then reads *Waiting for you*, points to a (newer) backup, and offers *Wri
 to it anyway…* (`takeOver`), which asks once more. The check sits in
 `ensureSetup`, so it holds however the app was connected, from the Cabinet
 included, and for each room's own notebook. The device that writes the notebook is
-never asked. Not covered: two devices that both write it keep two journeys, and
-the taste page shows whichever learned something last.
+never asked.
+
+**The whole journey is kept in Notion too** (23 December 2026, `notion/copy.ts`). The
+notebook can't be restored from, so beside it each room keeps its own backup file,
+gzipped, on a page called **Backup** in that room's notebook. The two rooms never share
+a page or a file, and `checkBackup` refuses one room's file in the other. A copy is made
+after each sync and a minute after the journey last changed (`journeyKey` leaves out what
+the app does by itself: sync marks, Spotify's details). The rules:
+
+- **One line of copies.** A device adds one only if it wrote the newest or restored from
+  it (the `notion:copy` mark, never taken from a backup file). Otherwise nothing is
+  written, notebook included, and Settings offers *Restore the copy…* or *Write to it
+  anyway…*. So two devices take turns; two journeys are never merged.
+- **The new copy is added before an old one goes.** Three are kept, and one holding more
+  weeks than the copy being saved is never removed.
+- **A copy is checked before it replaces anything**: read whole, for this room, matching
+  the key in its caption. A spoiled one is passed over for the one before. The journey
+  it replaces goes to the downloads first.
+- Known gap: if a copy fails to upload after the notebook was updated, and another device
+  restores before the next try, a row added in between can appear twice in the notebook.
+- At most 4 MB, because of Vercel's request limit; the main hall was 0.24 MB after 12 weeks.
 
 The live notebook is **Dev → App Databases → The Long Listen**; the empty copy
 is **Dev → Starter Templates → The Long Listen — Starter Template**; spec and

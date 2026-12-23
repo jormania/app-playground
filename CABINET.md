@@ -107,8 +107,9 @@ The sliders in the header open **All my apps** (`#all`), a page like Spending:
 - **Where each app's data is** ([`lib/whereKept.js`](src/cabinet/lib/whereKept.js); the owner's ask,
   2026-12-23): *Kept in Notion* under the token, *Only on this device* over the backup that holds it. Both
   are read off `joins.data` in the registry and `PARTS`, and Backup names what its file takes. InFlow counts as Notion's though it can do either
-  (and the page says so when it isn't using Notion here). The Long Listen and Daily Stoic are under the
-  device: Notion has only a readable copy of the first, and not the second's commitments and notes.
+  (and the page says so when it isn't using Notion here). So does The Long Listen, which
+  keeps each room's whole journey there (LONG_LISTEN.md §7); its rooms stay in the backup as well, since a room is
+  copied only when it is opened. Daily Stoic is under the device: Notion hasn't its commitments and notes.
 - **The Claude key** ([`src/shared/ClaudeKeyForm.tsx`](src/shared/ClaudeKeyForm.tsx)): added, tested,
   replaced and removed here and nowhere else (the owner's ask, 2026-12-22). Each app's Settings says
   whether there is one and links here, and can hold a key for that app alone.
