@@ -5228,3 +5228,11 @@ and `/theater/` links are read. Its page mixes workshops with performances, and 
 `grivita` reads the `"shows"` array the theatre's Next.js homepage carries for its calendar: every date with
 its year and hour, poster and ticket link. Tickets are on bilet.ro, behind the same waiting room as CNDB's, so
 there is no price or seat count, and "sold out" is known only if the theatre changes its own button to say so.
+
+## 9.110 Excelsior is back; the other three re-tested (2026-12-23)
+
+Queue-it no longer fronts teatrul-excelsior.ro. The Test action run from production read the listing and its show
+pages with HTTP 200, so the venue is active again. Its Radar-B exclusion follows from that.
+
+The same test from production: **Sala Radio** 403 with a bot check, **TNB** no answer at all. Odeon's programme
+is still drawn by the widget (§9.95).
