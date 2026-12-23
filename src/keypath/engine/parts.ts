@@ -23,7 +23,11 @@ const partKey = (n: Pick<SmfNote, 'track' | 'channel'>) => `${n.track}:${n.chann
 
 export function partsOf(file: SmfFile): Part[] {
   const byKey = new Map<string, SmfNote[]>()
-  for (const n of file.notes) byKey.set(partKey(n), [...(byKey.get(partKey(n)) ?? []), n])
+  for (const n of file.notes) {
+    const part = byKey.get(partKey(n))
+    if (part) part.push(n)
+    else byKey.set(partKey(n), [n])
+  }
   return [...byKey.entries()]
     .map(([key, notes]) => {
       const pitches = notes.map((n) => n.pitch)
@@ -36,8 +40,9 @@ export function partsOf(file: SmfFile): Part[] {
         name: scored?.name || file.tracks[track]?.name || `Track ${track + 1}`,
         ...(scored ? { staff: scored.staff, staves: scored.staves } : {}),
         noteCount: notes.length,
-        low: Math.min(...pitches),
-        high: Math.max(...pitches),
+        // Not Math.min(...pitches): a broken file can hold more notes than a call can take.
+        low: pitches.reduce((a, b) => Math.min(a, b)),
+        high: pitches.reduce((a, b) => Math.max(a, b)),
         meanPitch: pitches.reduce((a, b) => a + b, 0) / pitches.length,
         // A score's channel is its staff, and its percussion never reaches here.
         isDrums: !scored && channel === 10,

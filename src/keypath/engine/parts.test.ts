@@ -19,6 +19,12 @@ function arrangement() {
 }
 
 describe('parts', () => {
+  it('reads a file of hundreds of thousands of notes, so that it can be refused as too long', () => {
+    const notes = Array.from({ length: 200_000 }, (_, i) => ({ track: 0, channel: 1, pitch: 40 + (i % 41), velocity: 80, startTick: i, endTick: i + 1, startMs: i, endMs: i + 1 }))
+    const [part] = partsOf({ format: 0, ticksPerQuarter: 480, tracks: [{ index: 0, name: '' }], notes, tempos: [], timeSignatures: [] })
+    expect(part).toMatchObject({ noteCount: 200_000, low: 40, high: 80 })
+  })
+
   it('lists each track+channel with its range, and marks drums', () => {
     const parts = partsOf(arrangement())
     expect(parts.map((p) => [p.name, p.channel, p.noteCount, p.isDrums])).toEqual([
