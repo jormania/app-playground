@@ -73,6 +73,16 @@ A pure data-crunching dashboard designed specifically for adventure game collect
 - **`COMPLETION_VELOCITY`**: how many games you've marked Completed in the last 30 days / 3 / 6 / 12 months, plus an all-time count — pacing at a glance, not just a lifetime total. A Completed game with no `Completed At` date (a pre-R2 entry, or one marked Completed before this schema patch) still counts toward all-time but can't match a window; the panel surfaces that gap with an asterisk rather than silently under-counting.
 - **`PLAYTIME_ANALYSIS`**: total Backlog hours vs. Completed hours (an honest "hours ahead of you" / "hours behind you" pair, not one meaningless sum), average/longest/shortest length, and a bucket bar chart across the same Short/Medium/Long/Epic buckets Analytics' `LENGTH` filter uses — all from HLTB "Main + Sides" data, see below.
 
+## Play Next (`[P]`)
+
+A hand-picked shortlist to choose the next game from (2026-12-23). It is a pool, not a queue, so it has no order. **It is not the `[W]` Watchlist**, which tracks unreleased titles; the two share no data.
+
+- **Schema**: one checkbox, `Play Next`, in the live Games DB and the Starter Template, presence-gated like the later properties (without it the chip and buttons are hidden, and `[P]` says what to add).
+- **The rule** lives in `src/click-deck/lib/playNext.js`: a `Playing`, `Abandoned`, `Coming Soon` or `Ignored` game can't be listed. `Completed` can (a replay), but any status change to `Playing`, `Abandoned` or `Completed` takes the tick off. It holds in three places: `updateGameStatus` clears the tick in the same Notion write as the status, `handleSaveGame` corrects whatever the Editor sends, and `isPlayNext` reads through the rule, so a contradiction ticked straight into Notion never shows. Always read with `isPlayNext`, never `game.playNext`.
+- **Where it appears**: `[+] PLAY NEXT` on each Timeline card, a button in the Editor, the `[PLAY NEXT]` chip beside the status chips (carried into Analytics like them), a `PLAY NEXT` row in Analytics, and the JSON export. `[PICK FOR ME]` on `[P]` opens the `[R]` modal over the shortlist.
+- **Removing keeps the row** on `[P]`, dimmed and with UNDO, until the view is left, for the same reason as `pinnedRef`: closing the gap would put the next game under a repeated tap. Starting a replay has no UNDO, because that write already cleared the old rating and date.
+- **Header**: with `[P]` the menu is eight buttons, which share one row equally below 600px and fit down to 320px.
+
 ## Watchlist ([W] Anteroom)
 
 A fourth view for anything not yet a fully active part of the collection — unreleased titles being tracked pre-release, games that recently launched, and fresh discovery candidates not yet decided on. Fully designed and hardened before any code was written (see project memory `click-deck-watchlist-plan` for the full design history); summarized here as-built.

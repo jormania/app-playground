@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { readReleaseStatus } from '../lib/releaseStatus'
+import { isPlayNext } from '../lib/playNext'
 import { isCompletedWithinDays, COMPLETION_WINDOWS } from '../lib/completionTracking'
 import { isInLengthBucket } from '../lib/lengthBuckets'
 import { isInReviewBucket, REVIEW_BUCKETS } from '../lib/steamReviews'
@@ -13,7 +14,7 @@ function escapeHtml(value) {
 
 const FILTER_DEFAULTS = {
   price: 'All', rating: 'All', era: 'All', tagCount: 'All', release: 'Released',
-  completed: 'Any', length: 'All', steam: 'All'
+  completed: 'Any', length: 'All', steam: 'All', playNext: 'All'
 }
 
 export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalCount, carriedFilters, onClearCarried }) {
@@ -39,6 +40,9 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
   // score — this matches what the [T] badge actually displays, so filtering
   // lines up with what's on screen) — 'All' applies no filter.
   const [steamFilter, setSteamFilter] = useState('All')
+
+  // The [P] shortlist.
+  const [playNextFilter, setPlayNextFilter] = useState('All')
 
   const matrixFilteredGames = useMemo(() => {
     let result = [...filteredGames]
@@ -99,8 +103,12 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
       result = result.filter(g => isInReviewBucket(g, steamFilter))
     }
 
+    if (playNextFilter !== 'All') {
+      result = result.filter(g => isPlayNext(g) === (playNextFilter === 'Listed'))
+    }
+
     return result
-  }, [filteredGames, eraFilter, ratingFilter, priceFilter, tagCountFilter, releaseFilter, completedFilter, lengthFilter, steamFilter])
+  }, [filteredGames, eraFilter, ratingFilter, priceFilter, tagCountFilter, releaseFilter, completedFilter, lengthFilter, steamFilter, playNextFilter])
 
   // Calculate tag frequencies based on currently filtered games
   const tagCounts = useMemo(() => {
@@ -153,6 +161,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
     completedFilter !== FILTER_DEFAULTS.completed ? `COMPLETED=${completedFilter}` : null,
     lengthFilter !== FILTER_DEFAULTS.length ? `LENGTH=${lengthFilter}` : null,
     steamFilter !== FILTER_DEFAULTS.steam ? `STEAM=${steamFilter}` : null,
+    playNextFilter !== FILTER_DEFAULTS.playNext ? `PLAY NEXT=${playNextFilter}` : null,
     activeTags.length > 0 ? `TAG=${activeTags.join('+')}` : null,
     activeDevs.length > 0 ? `STUDIO=${activeDevs.join('+')}` : null
   ].filter(Boolean)
@@ -166,6 +175,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
     setCompletedFilter(FILTER_DEFAULTS.completed)
     setLengthFilter(FILTER_DEFAULTS.length)
     setSteamFilter(FILTER_DEFAULTS.steam)
+    setPlayNextFilter(FILTER_DEFAULTS.playNext)
     setActiveDevs([])
     setActiveTags([])
     if (onClearCarried) onClearCarried()
@@ -224,6 +234,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
       createdTime: g.createdTime,
       completedAt: g.completedAt,
       lengthHours: g.lengthHours,
+      playNext: g.playNext,
       journalRich: g.journalRich,
       releaseStatus: g.releaseStatus,
       releasedAt: g.releasedAt,
@@ -303,6 +314,12 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
       )}
 
       <div className="cd-analytics-filters cd-panel">
+        <div className="cd-filter-row">
+          <span className="cd-filter-label">PLAY NEXT:</span>
+          {['All', 'Listed', 'Not listed'].map(p => (
+            <button key={p} className={`cd-filter-btn ${playNextFilter === p ? 'active' : ''}`} onClick={() => setPlayNextFilter(p)}>{p}</button>
+          ))}
+        </div>
         <div className="cd-filter-row">
           <span className="cd-filter-label">PRICE:</span>
           {['All', 'Free', '<$10', '$10-$30', '$30+'].map(p => (

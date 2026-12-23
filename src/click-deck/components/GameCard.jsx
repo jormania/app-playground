@@ -1,8 +1,9 @@
 import React from 'react'
 import ReactMarkdown from 'react-markdown'
+import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { hasReviewData, wasReviewChecked, reviewAccentColor } from '../lib/steamReviews'
 
-export function GameCard({ game, onEdit, onUpdateStatus, isNew = false }) {
+export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, isNew = false }) {
   const CoverTag = game.appId ? 'a' : 'div'
   const statusColors = {
     'Backlog': 'var(--cd-status-backlog)',
@@ -189,6 +190,17 @@ export function GameCard({ game, onEdit, onUpdateStatus, isNew = false }) {
             {s}
           </button>
         ))}
+        {/* Absent, not disabled, on a game that can't be listed (Playing, Abandoned). */}
+        {onTogglePlayNext && !playNextBlock(game) && (
+          <button
+            type="button"
+            className={`cd-quick-btn cd-playnext-btn ${isPlayNext(game) ? 'is-on' : ''}`}
+            aria-pressed={isPlayNext(game)}
+            onClick={() => onTogglePlayNext(game.id)}
+          >
+            {isPlayNext(game) ? '[✓]' : '[+]'} PLAY NEXT
+          </button>
+        )}
       </div>
 
       <style>{`
@@ -328,6 +340,8 @@ export function GameCard({ game, onEdit, onUpdateStatus, isNew = false }) {
           background: transparent;
           color: var(--cd-text-muted);
         }
+        .cd-playnext-btn { margin-left: auto; }
+        .cd-playnext-btn.is-on { color: var(--cd-accent-amber); border-color: var(--cd-accent-amber); }
         .cd-quick-btn.active {
           color: var(--cd-accent-cyan);
           border-color: var(--cd-accent-cyan);

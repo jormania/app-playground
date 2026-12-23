@@ -66,6 +66,8 @@ const mapPageToGame = (page) => {
     // applied, so we key off key-presence and leave these `undefined` (never
     // defaulted) until then, keeping ordinary saves safe for unpatched schemas.
     completedAt: page.properties['Completed At'] !== undefined ? (page.properties['Completed At']?.date?.start || null) : undefined,
+    // The [P] shortlist; see lib/playNext.js.
+    playNext: page.properties['Play Next'] !== undefined ? Boolean(page.properties['Play Next']?.checkbox) : undefined,
     lengthHours: page.properties['Length (hrs)'] !== undefined ? (page.properties['Length (hrs)']?.number ?? null) : undefined,
     // Same presence-gated pattern once more — these four only exist once the
     // Steam Reviews schema patch has been applied. `reviewCheckedAt` is the
@@ -142,6 +144,7 @@ const mapGameToProperties = (game) => {
   // has actually set the field (never `undefined`), so a pre-patch schema
   // never gets a PATCH referencing a property it doesn't recognize yet.
   if (game.completedAt !== undefined) props['Completed At'] = game.completedAt ? { date: { start: game.completedAt } } : { date: null }
+  if (game.playNext !== undefined) props['Play Next'] = { checkbox: Boolean(game.playNext) }
   if (game.lengthHours !== undefined) props['Length (hrs)'] = { number: game.lengthHours !== null ? parseFloat(game.lengthHours) : null }
 
   // Same conditional-write pattern once more — see mapPageToGame's comment.
@@ -296,7 +299,9 @@ export const McpConnector = {
   // (App.jsx's handleUpdateStatus) only passes a real value or `null` on an
   // observed Completed transition/exit, matching the presence-gated write
   // pattern used everywhere else in this file.
-  updateGameStatus: async (id, newStatus, newRating = null, completedAt = undefined) => {
+  // playNext follows the same rule: `false` takes the game off the shortlist in
+  // the same write as the status, so the two can't end up contradicting.
+  updateGameStatus: async (id, newStatus, newRating = null, completedAt = undefined, playNext = undefined) => {
     const token = getToken()
     const dbId = getDbId()
     if (token && dbId) {
@@ -307,6 +312,7 @@ export const McpConnector = {
         props['Rating'] = { number: null }
       }
       if (completedAt !== undefined) props['Completed At'] = completedAt ? { date: { start: completedAt } } : { date: null }
+      if (playNext !== undefined) props['Play Next'] = { checkbox: playNext }
       const data = await fetchNotion(`pages/${id}`, 'PATCH', { properties: props })
       return mapPageToGame(data)
     } else {
@@ -317,6 +323,7 @@ export const McpConnector = {
         db[index].status = newStatus
         if (newRating !== null) db[index].rating = newRating
         if (completedAt !== undefined) db[index].completedAt = completedAt
+        if (playNext !== undefined) db[index].playNext = playNext
         saveLocalDb(db)
       }
       return db[index]
