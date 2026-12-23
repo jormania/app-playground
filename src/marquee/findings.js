@@ -95,7 +95,7 @@ export const EMPTY_INDEX = buildFindingsIndex([])
 export function savedShowing(index, showing) {
   if (!index || !showing?.date) return null
   const rows = index.byShowing.get(`${fold(showing.title)}::${showing.date}`) ?? []
-  return rows.find((row) => placeMatches(row.place, showing.venue)) ?? null
+  return rows.find((row) => placeMatches(row.place, showing.place?.name ?? showing.venue)) ?? null
 }
 
 /**
@@ -128,7 +128,9 @@ export function savedShowing(index, showing) {
 export function savedForProduction(index, production) {
   if (!index || !production) return []
   const rows = index.byProduction.get(fold(production.title)) ?? []
-  const here = rows.filter((row) => placeMatches(row.place, production.venue))
+  // A touring company's show is saved under the theatre it is in, which can differ by night.
+  const places = [...new Set([production, ...(production.showings ?? [])].map((s) => s.place?.name ?? production.venue))]
+  const here = rows.filter((row) => places.some((place) => placeMatches(row.place, place)))
   if (!production.productionKey) return here
   const dates = new Set((production.showings ?? []).map((s) => s.date))
   return here.filter((row) => row.date && dates.has(row.date))

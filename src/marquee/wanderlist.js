@@ -32,6 +32,12 @@ export function placeFor(venue) {
   return `${name}, ${address}`
 }
 
+/** The building a showing is in: its own theatre for a touring company's night
+ *  (§9.107), the watched venue for everyone else. */
+export function whereOf(showing, venue) {
+  return showing?.place ? { name: showing.place.name, address: showing.place.address } : venue
+}
+
 /** The map pin. Wanderlist's `Map` property is a Google Maps search URL built
  *  from the same Place string — the app has no geocoder of its own, so a row
  *  saved without this one has no pin at all until someone fills it in by hand.
@@ -70,7 +76,7 @@ export function tagsFor(showing, venue, production = null) {
 export function describe(showing, production) {
   const facts = [
     production?.showings?.length > 1
-      ? `${production.showings.length} dates listed at ${showing.venue}.`
+      ? `${production.showings.length} dates listed ${showing.place ? 'by' : 'at'} ${showing.venue}.`
       : null,
     showing.hall ? `Hall: ${showing.hall}.` : null,
     // Every source that publishes a price publishes the CHEAPEST one, so the
@@ -95,6 +101,7 @@ export function describe(showing, production) {
  * you chose to keep is, in practice, a plan; you can clear it.
  */
 export function toDraft(showing, { venue, production } = {}) {
+  const at = whereOf(showing, venue)
   // A production's own category (ARCUB's per-event tag) wins over the
   // venue's single default — the whole reason it exists is that one Category
   // Default can't honestly describe a venue that runs theatre one night and
@@ -108,8 +115,8 @@ export function toDraft(showing, { venue, production } = {}) {
     description: describe(showing, production),
     link: showing.ticketsUrl || showing.link || null,
     category,
-    place: placeFor(venue),
-    placeUrl: mapUrlFor(venue),
+    place: placeFor(at),
+    placeUrl: mapUrlFor(at),
     tags: tagsFor(showing, venue, production),
     attended: false,
     going: false,

@@ -38,6 +38,8 @@ export function toSnapshot(events, scannedAt) {
       seatsLeft: e.seatsLeft ?? null,
       // What a watch is held on — see `diff` below.
       production: productionId(e),
+      // A company's night, which a theatre watched in its own right may take over (§9.107).
+      ...(e.place ? { touring: true } : {}),
     }
   }
   return { scannedAt: scannedAt ?? new Date().toISOString(), events: map }
@@ -109,10 +111,13 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   }
 
   const answered = new Set(current?.answeredVenues ?? [])
+  const night = (e) => `${e.date}T${e.time ?? ''}:${String(e.title).toLowerCase()}`
+  const nights = new Set(Object.values(after).map(night))
   for (const [key, event] of Object.entries(before)) {
     if (after[key]) continue
     if (event.date && event.date < todayKey) continue
     if (!answered.has(event.venue)) continue
+    if (event.touring && nights.has(night(event))) continue // now under the theatre's own row
     changes.push({ kind: CHANGE.CANCELLED, key, ...event })
   }
 

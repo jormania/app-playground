@@ -31,6 +31,7 @@ import { scanVenue, horizonFor, REQUEST_TIMEOUT_MS } from './scan.js'
 import { diff, toSnapshot, summarize, carryUnanswered, wasRead } from './diff.js'
 import { queryActiveVenues, writeScanResult, writeNotChecked } from './serverVenues.js'
 import { kvGet, kvSet } from '../kv.js'
+import { dropCovered } from './touring.js'
 import { judge, backoffFor, KIND, KIND_LABEL, TRANSIENT_KINDS } from './health.js'
 import { loadHealth, saveHealth, addEntry, entryOf, venueKey } from './history.js'
 
@@ -239,6 +240,7 @@ export async function runScheduledCheck(now = new Date(), {
   // found, but its venue does not count as having answered in full — so the
   // showings it missed are carried, never reported as cancelled.
   const answeredVenues = results.filter((r) => wasRead(r) && !r.health?.partial).map((r) => r.venue)
+  dropCovered(results, active)
   const events = results.flatMap((r) => r.events)
   const previous = await kvGet(SNAPSHOT_KEY)
   // Carried BEFORE the diff, not after: a venue this run never reached keeps

@@ -5197,3 +5197,22 @@ wrong, because 24 is a healthy count.
 - `MAX_SCREENINGS` is 60, so later nights get their hour too. A dozen are read per check, soonest first.
 - The first check after this lists Quantic's later shows as new. They were always there.
 - **mystage.ro looks capped as well**, at 10 shows a venue; not touched here.
+
+## 9.107 mystage: every show, sold-out nights, and companies (2026-12-23)
+
+*De Profundis* sold out before it was noticed, and Marquee said "no tickets listed" about it.
+
+- **Seats in the hall and none left is sold out, with or without a price.** mystage drops the price of
+  a category once it is gone. This replaces §9.47's "no price means not on sale": in every page checked,
+  the nights shaped like that are the ones mystage itself labels "Sold Out". It also applies to
+  Metropolis's co-productions, where the theatre's own page says nothing (§9.62).
+- **A page describes ten shows and lists the ids of all of them.** `nextPage` reads the public catalogue
+  (`/locatii`) for the rest; seats come from the same production's other dates or, failing that, the
+  show's own page (`enrich`, 8 a round, 2 rounds). A show whose page failed is listed without ticket state.
+  A failed catalogue is a partial read. The private API is not used: robots.txt refuses it.
+- **A company's page (`/organizatori/…`) can be watched.** An event keeps the row's name as its `venue`,
+  because diffs, filters and carried results all go by it, and has `place` for the real theatre, which is
+  what the card's hall, the map and a saved Wanderlist place use.
+- **A night on two watched rows shows once**, under the theatre (`touring.js`, matched on mystage's place
+  id in the row's URL or Adapter Config). An unread theatre row still covers its nights. A theatre watched
+  through another site isn't matched, since nothing there carries that id.

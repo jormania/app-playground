@@ -43,6 +43,8 @@ export function toSnapshot(events, scannedAt) {
       // rebuilt in the diff so the snapshot and the watchlist can never
       // disagree about what counts as the same production.
       production: productionId(e),
+      // A company's night, which a theatre watched in its own right may take over (§9.107).
+      ...(e.place ? { touring: true } : {}),
     }
   }
   return { scannedAt: scannedAt ?? new Date().toISOString(), events: map }
@@ -94,10 +96,13 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   }
 
   const answered = new Set(current?.answeredVenues ?? [])
+  const night = (e) => `${e.date}T${e.time ?? ''}:${String(e.title).toLowerCase()}`
+  const nights = new Set(Object.values(after).map(night))
   for (const [key, event] of Object.entries(before)) {
     if (after[key]) continue
     if (event.date && event.date < todayKey) continue // it simply happened
     if (!answered.has(event.venue)) continue          // see rule 2
+    if (event.touring && nights.has(night(event))) continue // now under the theatre's own row
     changes.push({ kind: CHANGE.CANCELLED, key, ...event })
   }
 

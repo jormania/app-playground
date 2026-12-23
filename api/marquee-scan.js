@@ -22,6 +22,7 @@
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { scanVenue, STATUS, horizonFor } from './_lib/marquee/scan.js'
 import { runScheduledCheck } from './_lib/marquee/serverScan.js'
+import { dropCovered } from './_lib/marquee/touring.js'
 import { judge, trustOf } from './_lib/marquee/health.js'
 import { loadHealth, saveHealth, addEntry, entryOf, venueKey, pickHealth } from './_lib/marquee/history.js'
 import { getAdapter } from './_lib/marquee/registry.js'
@@ -196,6 +197,7 @@ export default async function handler(req, res) {
     results.push(result)
   }
   if (record) await saveHealth(health, { now })
+  dropCovered(results, venues)
 
   res.status(200).json({
     scannedAt: now.toISOString(),

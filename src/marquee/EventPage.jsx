@@ -9,7 +9,7 @@ import { Poster } from './Poster.jsx'
 import { Facts } from './Facts.jsx'
 import { CHANGE_LABEL } from './changes.js'
 import { formatDay, formatRun, formatSeatsLeft, seatsAreScarce } from './format.js'
-import { mapUrlFor } from './wanderlist.js'
+import { mapUrlFor, whereOf } from './wanderlist.js'
 
 const t = words('en')
 
@@ -57,7 +57,8 @@ export default function EventPage({ production, venue, category, changedKeys = n
   const saved = production.savedDates ?? new Set()
   const Kind = KIND_ICON[category]
   const open = production.showings.find((s) => s.ticketState !== 'sold-out') ?? production.showings[0]
-  const map = mapUrlFor(venue)
+  const where = whereOf(production, venue)
+  const map = mapUrlFor(where)
   const entry = production.saved ? entryHref(savedId) ?? hrefTo('wanderlist', { day: [...saved][0] }) : null
   return (
     <div className="ct-over" role="dialog" aria-modal="true" aria-labelledby="mq-event" ref={page} key={production.id}>
@@ -91,7 +92,7 @@ export default function EventPage({ production, venue, category, changedKeys = n
         <section className="ct-over__part">
           <h2 className="ct-label">Where</h2>
           <p className="ct-place">{production.venue}{production.hall ? ` · ${production.hall}` : ''}</p>
-          {venue?.address && <p className="ct-where">{venue.address}</p>}
+          {where?.address && <p className="ct-where">{where.address}</p>}
           {map && <a className="ct-link" href={map} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
         </section>
         {radar && (

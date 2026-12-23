@@ -250,7 +250,7 @@ export function digest(text) {
  *  is what decides whether it is an event at all. A row without a title or a date
  *  is dropped — those two are the identity, and a half-row would diff as a new
  *  event every single scan. */
-export function makeEvent({ venue, title, date, time = null, hall = null, link = null, ticketState = TICKET.NONE, ticketsUrl = null, image = null, price = null, description = null, category = null, seatsLeft = null, seatsTotal = null, productionKey = null, listingSoldOut = false }) {
+export function makeEvent({ venue, title, date, time = null, hall = null, link = null, ticketState = TICKET.NONE, ticketsUrl = null, image = null, price = null, description = null, category = null, seatsLeft = null, seatsTotal = null, productionKey = null, listingSoldOut = false, place = null }) {
   const cleanTitle = textOf(title)
   if (!cleanTitle || !date) return null
   // A hall that just repeats the venue is noise: Expirat's JSON-LD names its
@@ -311,6 +311,9 @@ export function makeEvent({ venue, title, date, time = null, hall = null, link =
     // `digest` above). Null everywhere else, and null means "group by title"
     // — the behaviour every other venue has always had.
     productionKey: productionKey ? String(productionKey) : null,
+    // Where the show really is, when the row being watched is a company and not a
+    // building (§9.107): `{ id, name, address }`. Absent everywhere else.
+    ...(place?.name ? { place } : {}),
   }
 }
 

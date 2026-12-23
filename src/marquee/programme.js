@@ -96,6 +96,7 @@ export function toProductions(events) {
         title: event.title,
         venue: event.venue,
         hall: event.hall ?? null,
+        place: event.place ?? null,
         image: event.image ?? null,
         link: event.link ?? null,
         description: event.description ?? null,

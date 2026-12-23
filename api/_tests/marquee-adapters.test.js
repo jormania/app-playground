@@ -15,6 +15,7 @@ import oveit, { vendorFromUrl } from '../_lib/marquee/oveit.js'
 import iabilet, { seatsNote } from '../_lib/marquee/iabilet.js'
 import tnb from '../_lib/marquee/tnb.js'
 import mystage from '../_lib/marquee/mystage.js'
+import { dropCovered } from '../_lib/marquee/touring.js'
 import cndb, { isCourse, registrationForm } from '../_lib/marquee/cndb.js'
 import salaradio, { parseMeridiemTime } from '../_lib/marquee/salaradio.js'
 import quantic, { startTimeOf } from '../_lib/marquee/quantic.js'
@@ -1174,12 +1175,12 @@ describe('mystage (Teatrul Unteatru today — any mystage.ro venue the same way)
   it('reads ticket state off the seating map, not mystage’s own isAvailable flag (§9.47)', () => {
     // "MASS" is the reported bug: isAvailable: true on the JSON itself, same as
     // every other event on the page, but its one seating category is at
-    // available: 0 with no price — mystage's own flag doesn't distinguish this
-    // from a genuinely open show, so it can't be the signal here either.
-    expect(events.find((e) => e.title === 'MASS').ticketState).toBe('none')
+    // available: 0 with no price — which is how mystage writes a house that has
+    // sold out, and labels it (§9.107).
+    expect(events.find((e) => e.title === 'MASS').ticketState).toBe('sold-out')
     // A real showing with seats left reads open regardless of the flag too.
     expect(events.find((e) => e.title === 'Masacrul').ticketState).toBe('open')
-    // Zero seats WITH a real price is what actually sold out looks like.
+    // So is zero seats with the price still on it.
     expect(events.find((e) => e.title === 'Constructed Sold Out Example').ticketState).toBe('sold-out')
   })
 
@@ -1191,8 +1192,7 @@ describe('mystage (Teatrul Unteatru today — any mystage.ro venue the same way)
   })
 
   it('counts only categories a buyer can choose, and never counts a closed house', () => {
-    // MASS's one category has no price — the not-on-sale allocation §9.47
-    // found, and not an empty house: null, not zero.
+    // MASS's one category has no price left on it: null, not zero.
     expect(events.find((e) => e.title === 'MASS')).toMatchObject({ seatsLeft: null, seatsTotal: null })
     // A sold-out showing is already fully described by its state, the same
     // rule every other reader follows.
@@ -1214,6 +1214,71 @@ describe('mystage (Teatrul Unteatru today — any mystage.ro venue the same way)
 
   it('returns nothing rather than throwing when the page carries no __NEXT_DATA__ at all', () => {
     expect(mystage.parse([{ body: '<html><body>no data here</body></html>' }], { venue })).toEqual([])
+  })
+})
+
+describe('mystage: past the first ten, and companies (§9.107)', () => {
+  const NOW = new Date('2026-12-23T10:00:00Z')
+  // Padded: scan.js takes a page this small for an empty one.
+  const page = (pageProps) => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps } })}</script><!--${'.'.repeat(5000)}-->`
+  const seats = (available, price = '50') => ({ 1: { total: 80, available, price } })
+  const show = (id, eventId, title, date, over = {}) => ({
+    id, eventId, title, date: `${date} 19:00:00`, time: '19:00', venue: { id: '40', name: 'Teatrul de Artă', hallName: '-' }, ...over,
+  })
+  const venue = { id: 'v', name: 'Teatrul de Artă', url: 'https://www.mystage.ro/locatii/teatrul-de-arta-40', adapter: 'mystage' }
+  const listing = page({
+    eventIds: ['1', '2', '3'],
+    initialEvents: [show('1', '10', 'Unu', '2027-01-05', {
+      seating: seats(5), price: { min: { value: 50 } }, otherDates: [{ id: '2', seating: seats(7), price: { min: { value: 50 } } }],
+    })],
+  })
+  const catalogue = page({ events: [show('2', '10', 'Unu', '2027-01-06'), show('3', '30', 'Trei', '2027-01-07'), show('9', '90', 'Altundeva', '2027-01-08')] })
+  const production = page({ fetchedEvent: show('3', '30', 'Trei', '2027-01-07', { seating: seats(0, null), price: { min: { value: 0 } } }) })
+  const site = (pages) => {
+    const asked = []
+    return { asked, fetchImpl: async (url) => {
+      asked.push(url)
+      return pages[url] ? { ok: true, status: 200, text: async () => pages[url] } : { ok: false, status: 503, text: async () => '' }
+    } }
+  }
+  const all = { [venue.url]: listing, 'https://www.mystage.ro/locatii': catalogue, 'https://www.mystage.ro/spectacole/trei-30': production }
+
+  it('lists every show the page names, asking a show’s own page only where its seats are unknown', async () => {
+    const { asked, fetchImpl } = site(all)
+    const result = await scanVenue(venue, { fetchImpl, now: NOW })
+    expect(asked).toEqual(Object.keys(all))
+    expect(result.events.map((e) => [e.title, e.date, e.ticketState, e.seatsLeft])).toEqual([
+      ['Unu', '2027-01-05', 'open', 5], ['Unu', '2027-01-06', 'open', 7], ['Trei', '2027-01-07', 'sold-out', null],
+    ])
+  })
+
+  it('still lists a show whose own page failed, and calls an unread catalogue a partial read', async () => {
+    const noShow = await scanVenue(venue, { fetchImpl: site({ ...all, 'https://www.mystage.ro/spectacole/trei-30': null }).fetchImpl, now: NOW })
+    expect(noShow.events.find((e) => e.title === 'Trei').ticketState).toBe('none')
+    const noCatalogue = await scanVenue(venue, { fetchImpl: site({ ...all, 'https://www.mystage.ro/locatii': null }).fetchImpl, now: NOW })
+    expect(noCatalogue).toMatchObject({ kind: 'page-missed' })
+    expect(noCatalogue.events).toHaveLength(1)
+  })
+
+  const company = { id: 'c', name: 'Compania', url: 'https://www.mystage.ro/organizatori/compania-123', adapter: 'mystage' }
+  const museum = { id: '71', name: 'Muzeul', hall: 'Sala Oglinzilor', address: 'Calea Victoriei 49-53', city: 'București' }
+
+  it('gives a company’s show the theatre it is really in, and never says Sala twice', () => {
+    const [event] = mystage.parse([{ body: page({ initialEvents: [show('1', '1', 'De Profundis', '2027-01-22', { venue: museum })] }) }], { venue: company })
+    expect(event).toMatchObject({
+      venue: 'Compania', hall: 'Muzeul, Sala Oglinzilor', place: { id: '71', name: 'Muzeul', address: 'Calea Victoriei 49-53, București' },
+    })
+  })
+
+  it('leaves a night to the theatre’s own row when that is watched too', () => {
+    const night = (date, id) => ({ title: 'De Profundis', date, time: '19:00', place: { id, name: 'x' } })
+    const row = { id: 'm', name: 'MNAR', url: 'https://www.mystage.ro/locatii/muzeul-71' }
+    const run = (own) => dropCovered([
+      { venueId: 'c', status: 'ok', events: [night('2027-01-22', '71'), night('2027-01-23', '71'), night('2027-01-22', '11')] }, { venueId: 'm', ...own },
+    ], [company, row])[0].events.map((e) => `${e.date} ${e.place.id}`)
+    expect(run({ status: 'ok', events: [{ title: 'De Profundis', date: '2027-01-22', time: '19:00' }] })).toEqual(['2027-01-23 71', '2027-01-22 11'])
+    // Unread is not "doesn't list it": the app is still carrying what that row last showed.
+    expect(run({ status: 'throttled', events: [] })).toEqual(['2027-01-22 11'])
   })
 })
 

@@ -116,7 +116,7 @@ export const ADAPTERS = [
     label: 'mystage.ro venue page',
     rung: 'embedded-json',
     hosts: ['mystage.ro'],
-    note: 'A Next.js venue page that embeds its full event list as JSON — no HTML parsing needed.',
+    note: 'Reads a venue’s page (/locatii/…) or a company’s (/organizatori/…). A company’s shows each carry the theatre they are in, and one already on another watched venue’s page is left to that venue.',
   },
   {
     id: 'jsonld',
