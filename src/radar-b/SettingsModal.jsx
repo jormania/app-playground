@@ -1,4 +1,5 @@
 import { NotionPanel } from '../shared/NotionPanel'
+import { SettingsLayout } from '../shared/SettingsLayout'
 import { Modal, SegmentedControl } from '../ds'
 import { getToken, setToken, clearToken, isLive, radarDb, findingsDb, suggestedPage, testConnection } from './store.js'
 import { useT, LANGS } from './i18n.js'
@@ -62,76 +63,80 @@ export function SettingsModal({ prefs, onSet, onLang, linked, onCheck, onClose, 
 
   return (
     <Modal open onClose={onClose} title={t('settings.title')}>
-      <SharedSettings theme={prefs.theme} swipe={prefs.swipe !== false} fullscreen={prefs.fullscreen === true} onSet={onSet} lang={prefs.lang} />
+      <SettingsLayout
+        notion={<>
+          {/* ── Notion ───────────────────────────────────────────────── */}
+          <h3 className="ct-section settingsSection">{t('settings.connection')}</h3>
+          <NotionPanel
+            untitled
+            language={prefs.lang}
+            guide="/radar-b-guide.html"
+            without={t('settings.withoutNotion')}
+            connected={isLive()}
+            saved={{ token: getToken(), radar: isLive() ? radarDb.get() : '', findings: isLive() ? findingsDb.get() : '', suggested: isLive() ? suggestedPage.get() : '' }}
+            links={[
+              { key: 'radar', label: t('settings.radarDb'), hint: t('settings.radarDbHint'), optional: true },
+              { key: 'findings', label: t('settings.findingsDb'), hint: t('settings.findingsDbHint'), optional: true },
+              { key: 'suggested', label: t('settings.suggestedPage'), hint: t('settings.suggestedPageHint'), optional: true },
+            ]}
+            test={test}
+            onSave={save}
+            onDisconnect={() => { clearToken(); onSaved() }}
+          />
+        </>}
+      >
+        <SharedSettings theme={prefs.theme} swipe={prefs.swipe !== false} fullscreen={prefs.fullscreen === true} onSet={onSet} lang={prefs.lang} />
 
-      {/* ── This app's own ──────────────────────────────────────────────── */}
-      <h3 className="ct-section settingsSection">{t('settings.intake')}</h3>
-      <p className="settingsIntro">
-        {t('settings.intakeIntro')}
-      </p>
+        {/* ── This app's own ──────────────────────────────────────────────── */}
+        <h3 className="ct-section settingsSection">{t('settings.intake')}</h3>
+        <p className="settingsIntro">
+          {t('settings.intakeIntro')}
+        </p>
 
-      <Toggle
-        label={t('settings.hideAttended')}
-        hint={t('settings.hideAttendedHint')}
-        count={hiddenCounts.hideAttended}
-        countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideAttended })}
-        checked={intake.hideAttended}
-        onChange={(v) => setIntake({ hideAttended: v })}
-      />
-      <Toggle
-        label={t('settings.hideIdeas')}
-        hint={t('settings.hideIdeasHint')}
-        count={hiddenCounts.hideIdeas}
-        countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideIdeas })}
-        checked={intake.hideIdeas}
-        onChange={(v) => setIntake({ hideIdeas: v })}
-      />
-      <Toggle
-        label={t('settings.hideNonEvents')}
-        hint={t('settings.hideNonEventsHint')}
-        count={hiddenCounts.hideNonEvents}
-        countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideNonEvents })}
-        checked={intake.hideNonEvents}
-        onChange={(v) => setIntake({ hideNonEvents: v })}
-      />
-      <Toggle
-        label={t('settings.hideDismissed')}
-        hint={t('settings.hideDismissedHint')}
-        count={hiddenCounts.hideDismissed}
-        countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideDismissed })}
-        checked={intake.hideDismissed}
-        onChange={(v) => setIntake({ hideDismissed: v })}
-      />
+        <Toggle
+          label={t('settings.hideAttended')}
+          hint={t('settings.hideAttendedHint')}
+          count={hiddenCounts.hideAttended}
+          countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideAttended })}
+          checked={intake.hideAttended}
+          onChange={(v) => setIntake({ hideAttended: v })}
+        />
+        <Toggle
+          label={t('settings.hideIdeas')}
+          hint={t('settings.hideIdeasHint')}
+          count={hiddenCounts.hideIdeas}
+          countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideIdeas })}
+          checked={intake.hideIdeas}
+          onChange={(v) => setIntake({ hideIdeas: v })}
+        />
+        <Toggle
+          label={t('settings.hideNonEvents')}
+          hint={t('settings.hideNonEventsHint')}
+          count={hiddenCounts.hideNonEvents}
+          countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideNonEvents })}
+          checked={intake.hideNonEvents}
+          onChange={(v) => setIntake({ hideNonEvents: v })}
+        />
+        <Toggle
+          label={t('settings.hideDismissed')}
+          hint={t('settings.hideDismissedHint')}
+          count={hiddenCounts.hideDismissed}
+          countLabel={t('settings.hiddenNow', { n: hiddenCounts.hideDismissed })}
+          checked={intake.hideDismissed}
+          onChange={(v) => setIntake({ hideDismissed: v })}
+        />
 
-      <div className="field">
-        <span>{t('settings.language')}</span>
-        <SegmentedControl options={LANGS.map((l) => ({ value: l.id, label: l.label }))} value={prefs.lang} onChange={onLang} />
-      </div>
+        <div className="field">
+          <span>{t('settings.language')}</span>
+          <SegmentedControl options={LANGS.map((l) => ({ value: l.id, label: l.label }))} value={prefs.lang} onChange={onLang} />
+        </div>
 
-      <h3 className="ct-section settingsSection">{t('settings.check')}</h3>
-      <div className="checkRow">
-        <p className="hint">{linked ? t('settings.checkOn') : t('settings.checkOff')}</p>
-        <button type="button" className="ct-chip" onClick={onCheck}>{linked ? t('settings.checkEdit') : t('settings.checkSet')}</button>
-      </div>
-
-      {/* ── Notion ───────────────────────────────────────────────── */}
-      <h3 className="ct-section settingsSection">{t('settings.connection')}</h3>
-      <NotionPanel
-        untitled
-        language={prefs.lang}
-        guide="/radar-b-guide.html"
-        without={t('settings.withoutNotion')}
-        connected={isLive()}
-        saved={{ token: getToken(), radar: isLive() ? radarDb.get() : '', findings: isLive() ? findingsDb.get() : '', suggested: isLive() ? suggestedPage.get() : '' }}
-        links={[
-          { key: 'radar', label: t('settings.radarDb'), hint: t('settings.radarDbHint'), optional: true },
-          { key: 'findings', label: t('settings.findingsDb'), hint: t('settings.findingsDbHint'), optional: true },
-          { key: 'suggested', label: t('settings.suggestedPage'), hint: t('settings.suggestedPageHint'), optional: true },
-        ]}
-        test={test}
-        onSave={save}
-        onDisconnect={() => { clearToken(); onSaved() }}
-      />
+        <h3 className="ct-section settingsSection">{t('settings.check')}</h3>
+        <div className="checkRow">
+          <p className="hint">{linked ? t('settings.checkOn') : t('settings.checkOff')}</p>
+          <button type="button" className="ct-chip" onClick={onCheck}>{linked ? t('settings.checkEdit') : t('settings.checkSet')}</button>
+        </div>
+      </SettingsLayout>
 
     </Modal>
   )

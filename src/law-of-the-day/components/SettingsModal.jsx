@@ -5,6 +5,7 @@ import { usage } from '../lib/usage'
 import { lawBackup } from '../lib/backup'
 import { ClaudePanel } from '../../shared/ClaudePanel'
 import { BackupPanel } from '../../shared/BackupPanel'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import styles from './SettingsModal.module.css'
 
 const THEMES = [
@@ -27,27 +28,34 @@ export function SettingsModal({ open, onClose, difficulty, onDifficulty }) {
 
   return (
     <Modal open={open} onClose={onClose} title="Settings">
-      <section className={styles.section}>
-        <h3 className={styles.heading}>Difficulty</h3>
-        <SegmentedControl size="sm" label="Difficulty" options={TIERS} value={difficulty} onChange={onDifficulty} />
-        <p className={styles.body}>{TIER_HINTS[difficulty]}</p>
-      </section>
-      <section className={styles.section}>
-        <h3 className={styles.heading}>Theme</h3>
-        <SegmentedControl size="sm" label="Theme" options={THEMES} value={pref} onChange={setPref} />
-      </section>
-      <section className={styles.section}>
-        <h3 className={styles.heading}>Fresh scenarios</h3>
-        <p className={styles.body}>
-          With your own Anthropic API key, each day&rsquo;s scenario is newly written by Claude
-          (Sonnet) when you open the app — a few seconds, about a cent, and only on days you
-          play. Without one, the scenarios built into the app are used.
-        </p>
-        <ClaudePanel app="law-of-the-day" ledger={usage} switchable />
-      </section>
-      <section className={styles.section}>
-        <BackupPanel source={backupSource} what="your season, record and streak" without="your API key" />
-      </section>
+      <SettingsLayout
+        claude={(
+          <section className={styles.section}>
+            <h3 className={styles.heading}>Fresh scenarios</h3>
+            <p className={styles.body}>
+              With your own Anthropic API key, each day&rsquo;s scenario is newly written by Claude
+              (Sonnet) when you open the app — a few seconds, about a cent, and only on days you
+              play. Without one, the scenarios built into the app are used.
+            </p>
+            <ClaudePanel app="law-of-the-day" ledger={usage} switchable />
+          </section>
+        )}
+        backup={(
+          <section className={styles.section}>
+            <BackupPanel source={backupSource} what="your season, record and streak" without="your API key" />
+          </section>
+        )}
+      >
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Difficulty</h3>
+          <SegmentedControl size="sm" label="Difficulty" options={TIERS} value={difficulty} onChange={onDifficulty} />
+          <p className={styles.body}>{TIER_HINTS[difficulty]}</p>
+        </section>
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Theme</h3>
+          <SegmentedControl size="sm" label="Theme" options={THEMES} value={pref} onChange={setPref} />
+        </section>
+      </SettingsLayout>
     </Modal>
   )
 }

@@ -137,7 +137,7 @@ export default function App() {
   const lastToast = useRef(null)
   const pushToast = useCallback((toast) => {
     if (lastToast.current) dismissToast(lastToast.current)
-    const id = pushStack({ duration: toast.actionLabel ? 7000 : 4000, ...toast })
+    const id = pushStack(toast)
     lastToast.current = id
     return id
   }, [pushStack, dismissToast])

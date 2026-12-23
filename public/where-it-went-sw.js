@@ -1,77 +1,16 @@
-// WhereItWent's service worker: asset caching *and* upcoming-bill reminders.
-//
-// The caching half predates the notification half and is unchanged — do not
-// convert it to cache-first for navigations, and keep the PROD-only
-// registration guard in main.jsx (see CLAUDE.md "Service workers & dev").
+// WhereItWent's service worker, scoped to /where-it-went-react.html: the shared offline
+// half (public/shared-sw-core.js) *and* upcoming-bill reminders.
 //
 // The notification half follows NOTIFICATIONS.md: it reads the snapshot the
 // page mirrors into IndexedDB and re-implements the fire predicate inline,
 // because a classic worker script can't import the ES module the page uses.
 // Keep this predicate in step with `billsToNotify` in lib/reminders.js.
-importScripts('/shared-notify-idb.js');
+importScripts('/shared-sw-core.js', '/shared-notify-idb.js');
+self.sharedSwCore({ cache: 'whereitwent-cache-v1', prefix: 'whereitwent-' });
 
-var CACHE = 'whereitwent-cache-v1';
-var CACHE_PREFIX = 'whereitwent-';
 var DB = 'wiw-reminders', STORE = 'kv', APP = '/where-it-went-react.html';
 var SYNC_TAG = 'wiw-bill-reminders';
 var MAX_SENT_IDS = 200;
-
-self.addEventListener('install', function () {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      // Cache Storage is origin-wide — this repo hosts many apps on one
-      // origin, so only ever touch our own prefixed caches, never another
-      // app's.
-      return Promise.all(
-        keys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE; })
-          .map(function (k) { return caches.delete(k); })
-      );
-    }).then(function () { return self.clients.claim(); })
-  );
-});
-
-self.addEventListener('fetch', function (e) {
-  // The manifest always comes from the network (the stored copy only when offline), so a
-  // changed icon or name reaches Chrome's install and update checks at once instead of a
-  // cached copy (CLAUDE.md, "PWA icon"). Checked by scripts/pwa-scope.test.js.
-  if (new URL(e.request.url).pathname.endsWith('.webmanifest')) {
-    e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request); }));
-    return;
-  }
-  var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
-  if (req.cache === 'no-store') return;
-
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === 'basic') {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return caches.match(req); })
-    );
-    return;
-  }
-
-  e.respondWith(
-    caches.open(CACHE).then(function (cache) {
-      return cache.match(req).then(function (cached) {
-        var network = fetch(req).then(function (res) {
-          if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
-          return res;
-        }).catch(function () { return cached; });
-        return cached || network;
-      });
-    })
-  );
-});
 
 // --- Upcoming-bill reminders ------------------------------------------------
 

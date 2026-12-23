@@ -50,7 +50,8 @@ The shared layer is deliberately thin. Each app owns:
    apps never cross-contaminate). See `sol-odyssey/lib/useReminderSync.ts` or
    `journal/reminders.js`'s `writeReminderState`.
 3. **Its own service worker file**, registered scoped to its own page (never the root `/`,
-   so apps' workers never collide) — importing `/shared-notify-idb.js`, reading its own IDB
+   so apps' workers never collide) — importing `/shared-sw-core.js` for its caching and
+   `/shared-notify-idb.js`, reading its own IDB
    snapshot, re-implementing its own fire predicates inline (vanilla JS, no build step), and
    handling its own `periodicsync` + `notificationclick` (the latter should focus/open the
    app, optionally routing to a specific in-app screen via `postMessage`).
@@ -88,9 +89,8 @@ keeps a bounded *set* instead. Reach for the shared shape first; when the domain
 needs a different one, write it in the app and say why — don't bend the shared layer to fit
 one caller.
 
-Its worker also carries asset caching *alongside* the notification half (the other three are
-notification-only), so `public/where-it-went-sw.js` is the example to copy when an app needs
-both. `where-it-went/lib/reminders.sw.test.js` lifts the worker's duplicated predicate out of
+`public/where-it-went-sw.js` is the example to copy: caching is one call to
+`sharedSwCore` (`public/shared-sw-core.js`), and the rest of the file is its reminders. `where-it-went/lib/reminders.sw.test.js` lifts the worker's duplicated predicate out of
 the file with `new Function` and runs it against the page's copy — worth stealing for any app
 that reimplements a predicate inside its worker.
 
@@ -112,10 +112,10 @@ that reimplements a predicate inside its worker.
    `schedule.ts` fits.
 2. `createIdbKv('<app>-reminders', 'kv')` for the state snapshot; write it from an effect that
    fires whenever the relevant data changes.
-3. Write a minimal service worker (`public/<app>-sw.js`), `importScripts('/shared-notify-idb.js')`,
-   reimplement the predicate(s) inline, register `periodicsync` + `notificationclick`.
-4. Register the worker from the app's entry point, scoped to the app's own page — resume
-   `registerPeriodicSync()` on load if the user had previously opted in.
+3. Write a minimal service worker (`public/<app>-sw.js`), `importScripts('/shared-sw-core.js', '/shared-notify-idb.js')`,
+   call `sharedSwCore({ cache, prefix })`, reimplement the predicate(s) inline, register `periodicsync` + `notificationclick`.
+4. `startApp` registers the worker, scoped to the app's own page; its `onWorker` is where to resume
+   `registerPeriodicSync()` if the user had previously opted in.
 5. Settings UI: `<ReminderPanel>` (`src/shared/`), which has the switches, the permission request and
    every message. Pass one item per nudge type.
 6. Its `diagnostics` prop is the reveal: seven quick taps on the panel's last line.

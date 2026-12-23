@@ -9,9 +9,11 @@ interface SyncStatus {
   online: boolean
   pending: number
   syncing: boolean
+  /** Try now what is still waiting. */
+  retry: () => void
 }
 
-const SyncContext = createContext<SyncStatus>({ online: true, pending: 0, syncing: true })
+const SyncContext = createContext<SyncStatus>({ online: true, pending: 0, syncing: true, retry: () => {} })
 
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettings()
@@ -84,7 +86,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
   }, [flush])
 
-  return <SyncContext.Provider value={{ online, pending, syncing }}>{children}</SyncContext.Provider>
+  return <SyncContext.Provider value={{ online, pending, syncing, retry: () => void flush() }}>{children}</SyncContext.Provider>
 }
 
 export function useSyncStatus(): SyncStatus {

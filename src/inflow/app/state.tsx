@@ -248,7 +248,7 @@ export function InflowProvider({ children, store: injected, today: fixedToday, n
   }, [repo, device])
 
   const fail = useCallback((e: unknown, what: string) => {
-    toast({ message: `${what} failed: ${(e as Error).message || 'unknown error'}`, tone: 'danger', duration: 8000 })
+    toast({ message: `${what} failed: ${(e as Error).message || 'unknown error'}`, tone: 'danger' })
   }, [toast])
 
   const dataRef = useRef(data)
@@ -260,7 +260,7 @@ export function InflowProvider({ children, store: injected, today: fixedToday, n
       const stored = input.id ? d.records.find((x) => x.id === input.id) : undefined
       // A payment with refunds keeps what they depend on (D1, D2): refused here, whatever screen asked.
       const why = paymentEditError(stored, input, d.refunds)
-      if (why) { toast({ message: why, tone: 'danger', duration: 8000 }); return null }
+      if (why) { toast({ message: why, tone: 'danger' }); return null }
       // Each payment carries its venue's deal as it stood then (see `stampTerms`).
       const r = stampTerms(input, stored, d.venues, { keep })
       const saved = await repo.saveRecord(r)

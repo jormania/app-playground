@@ -61,6 +61,9 @@ New apps build on [`src/ds/`](src/ds/). Legacy apps — `src/touch-grass/`,
 
 ## Shared logic (`src/shared/`)
 
+Joining the apps up further (one Notion connection, a Today page, hand-offs) is written down and **not to be
+started unasked**: [`INTEGRATION_ROADMAP.md`](INTEGRATION_ROADMAP.md).
+
 **`src/city/` is the design Radar-B, Marquee and Wanderlist share**, and only theirs: read its
 [`CLAUDE.md`](src/city/CLAUDE.md) before changing how any of the three looks.
 
@@ -68,7 +71,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `useWakeLock`, `theme`,
-`findings`, `share`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -85,28 +88,30 @@ reconciling anything. Rules that apply from any app:
   `<BackupPanel>` (data only on the device; `<BackupReminder>` on the front screen), and
   `<SyncBanner>` for offline and unsynced changes. `Dictated` is the one microphone.
 - **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
-  anything that erases. Notion may lead until it is connected.
+  anything that erases, which `<SettingsLayout>` keeps. With `connected`, Notion leads until it is.
+- **A line that says what just happened** (saved, deleted, Undo) takes its timing from `notice.ts`; the app draws it.
 - **An app with a guide opens it from its own screen**: an open-book icon (`<GuideLink>`) or a menu
-  line, never a row at the end of Settings. `guideAccess.test.js` lists where each one is.
+  line, never a row at the end of Settings. The registry's `joins.guide` says where each one is.
 - **Restyling an app?** Read "What the redesigns taught" in [`src/ds/README.md`](src/ds/README.md) first: reading and
   touch rules every app follows, whatever its style.
 - **`UpdateNotice`** ("A newer version is ready") comes with `CrashScreen`; add none. An app that
   runs something a reload would cut off says so with `useBusy` (`useWakeLock` does it already).
-- **Device-only data or a theme setting in a new app** joins the Cabinet's "All my apps" page:
-  `PARTS` in `src/cabinet/lib/allBackups.js`, `THEMED` in `appThemes.js`.
+- **What an app takes part in is said once**, in `joins` in `src/apps-registry.js` (where its data is, a theme,
+  Claude, its guide). `apps-registry.joins.test.js` holds the app's code and the Cabinet's lists (`PARTS`, `THEMED`,
+  `LEDGERS`) to it, so a new app can't be left out of the one backup.
 - **No `window.confirm`, `alert` or `prompt`.** `useConfirm` asks; each app draws the question
   in its own dialog style. `noBrowserDialogs.test.js` enforces it.
-- Every `react-vite` app calls `watchInstalled('<file>.html')` from
-  `src/shared/installFlag.ts` once at startup.
-- Every `react-vite` app wraps its root in `<CrashScreen app="…">` from
-  `src/shared/CrashScreen.tsx` (Lexi5 and Daily Stoic have their own);
-  `CrashScreen.test.tsx` fails on an entry without one.
+- Every `react-vite` app starts with `startApp({ app, page, worker }, …)` from `src/shared/startApp.tsx`: the
+  install flag, the service worker, the crash screen (Lexi5 and Daily Stoic pass their own) and the root.
+  `CrashScreen.test.tsx` fails on an entry without it.
 
 ## Service workers
 
-Every `react-vite` app registers its own scoped service worker from its
-`main.{jsx,tsx}`, cache-first. **Registration is gated on `import.meta.env.PROD`** in
-every entry: under `vite dev` a worker serves the first-cached copy of unhashed URLs
+Every `react-vite` app has its own scoped service worker, registered by `startApp`. Caching is one shared script,
+`public/shared-sw-core.js`: a worker names its cache and calls `sharedSwCore`, and holds only what is its own
+(reminders, a share target). **Change caching there, for all of them, and nowhere else**; `scripts/sw-core.test.js`
+runs every worker. Click Deck and Sol Odyssey get theirs from Workbox at build time.
+**Registration is gated on `import.meta.env.PROD`**: under `vite dev` a worker serves the first-cached copy of unhashed URLs
 forever (if one already has, unregister it and clear caches once in DevTools →
 Application). All apps share one origin, so **nothing may claim the root**: each manifest
 declares an `id` and a `scope` narrower than `/`, each worker registers with an

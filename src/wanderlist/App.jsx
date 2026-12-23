@@ -36,6 +36,7 @@ import { setShared, useSharedSettings } from '../city/settings.js'
 import { words } from '../city/words.js'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { useConfirm } from '../shared/useConfirm'
+import { useNotice } from '../shared/notice'
 import { useBackToClose } from '../shared/useBackToClose'
 import { neighbours } from '../shared/useSwipePager'
 
@@ -99,7 +100,7 @@ export default function App() {
   // The order an open item was reached from (ids), for its Previous/Next: the list as
   // filtered and sorted, or the calendar by date. Frozen at open — see useSwipePager.
   const [viewOrder, setViewOrder] = useState([])
-  const [toast, setToast] = useState(null)       // null | { text, undo? }
+  const { notice: toast, say: showToast, drop: dropToast } = useNotice() // null | { text, undo? }
   const [preset, setPresetState] = useState(loadPreset())
   const [mode, setMode] = useState(() => themeMode())
 
@@ -429,19 +430,12 @@ export default function App() {
     const back = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
     const mine = { text: `${text} — ${entry.name || 'Untitled'}`, undo: () => updateFields({ ...entry, ...patch }, back) }
     showToast(mine)
-    updateFields(entry, patch).then(ok => { if (!ok) setToast(cur => (cur === mine ? null : cur)) })
+    updateFields(entry, patch).then(ok => { if (!ok) dropToast(mine) })
   }
   const toggleAttended = (entry) => quickToggle(entry, { attended: !entry.attended }, entry.attended ? 'Back on the Backlog' : 'Marked attended')
   const toggleGoing = (entry) => quickToggle(entry, { going: !entry.going }, entry.going ? 'Still deciding' : 'Going')
   const toggleAttendedFromList = toggleAttended
 
-  const toastTimer = useRef(null)
-  function showToast(next) {
-    window.clearTimeout(toastTimer.current)
-    setToast(next)
-    toastTimer.current = window.setTimeout(() => setToast(null), 5000)
-  }
-  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
   toastRef.current = showToast
 
 
@@ -689,7 +683,7 @@ export default function App() {
         <div className="toast ct-toast" role="status">
           <span>{toast.text}</span>
           {toast.undo && (
-            <button type="button" className="toast-undo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>Undo</button>
+            <button type="button" className="toast-undo" onClick={() => { dropToast(toast); toast.undo() }}>Undo</button>
           )}
         </div>
       )}

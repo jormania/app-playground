@@ -11,6 +11,7 @@
 // The request-shaping is split into PURE builders (unit-tested, no network) and one thin
 // async caller, so the wiring is verifiable without hitting Notion.
 
+import { patientFetch } from '../../shared/patient'
 import type { Settings } from './settings'
 import {
   buildCreateOdysseyProperties,
@@ -298,7 +299,7 @@ async function callRelay(
   fetchImpl: typeof fetch,
 ): Promise<unknown> {
   if (!token.trim()) throw new Error('Add your Notion token in Settings first.')
-  const res = await fetchImpl(RELAY_ENDPOINT, buildRelayInit(token, req))
+  const res = await patientFetch(RELAY_ENDPOINT, buildRelayInit(token, req), fetchImpl)
 
   // The relay always answers with JSON. Non-JSON means we never reached it — almost always
   // a local `vite dev` server, where the /api/notion serverless function isn't running.

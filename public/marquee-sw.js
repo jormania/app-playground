@@ -1,8 +1,6 @@
-// Marquee service worker: stale-while-revalidate for same-origin GETs, scoped to the
-// Marquee page (enables PWA installability and offline reading of the last fetch) —
-// AND, below, opt-in periodic checking for tickets that just opened. Same file for
-// both, same shape public/where-it-went-sw.js uses when an app needs caching and
-// notifications together (see NOTIFICATIONS.md).
+// Marquee's service worker, scoped to /marquee-react.html: the shared offline half
+// (public/shared-sw-core.js; the last fetch stays readable offline) and, below, opt-in
+// periodic checking for tickets that just opened (see NOTIFICATIONS.md).
 //
 // The notification half is genuinely different from the other three apps wired
 // into src/shared/notify/: their workers only ever READ a snapshot the page
@@ -11,72 +9,13 @@
 // answered by re-reading the venue pages, and a worker woken while the app is
 // closed has no other way to find out. See src/marquee/notify.js for the page
 // half and the reasoning behind the extra, independent snapshot this keeps.
-importScripts('/shared-notify-idb.js');
+importScripts('/shared-sw-core.js', '/shared-notify-idb.js');
+self.sharedSwCore({ cache: 'marquee-cache-v1', prefix: 'marquee-cache-' });
 
-const CACHE = 'marquee-cache-v1';
-// Cache Storage is origin-wide and every app here shares one origin: activate only
-// ever deletes this worker's own older caches, never another app's.
-const CACHE_PREFIX = 'marquee-cache-';
 const REMINDERS_DB = 'marquee-reminders', REMINDERS_STORE = 'kv';
 const VENUES_KEY = 'venues', PREFS_KEY = 'prefs', SNAPSHOT_KEY = 'snapshot';
 const SCAN_URL = '/api/marquee-scan';
 const APP_URL = '/marquee-react.html';
-
-self.addEventListener('install', function () {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(
-        keys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); })
-      );
-    }).then(function () { return self.clients.claim(); })
-  );
-});
-
-self.addEventListener('fetch', function (e) {
-  // The manifest always comes from the network (the stored copy only when offline), so a
-  // changed icon or name reaches Chrome's install and update checks at once instead of a
-  // cached copy (CLAUDE.md, "PWA icon"). Checked by scripts/pwa-scope.test.js.
-  if (new URL(e.request.url).pathname.endsWith('.webmanifest')) {
-    e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request); }));
-    return;
-  }
-  var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Asked for fresh on purpose (is there a newer version?): straight to the network, never the cache.
-  if (req.cache === 'no-store') return;
-
-  // Navigations are network-first so a fresh deploy shows immediately; falls back
-  // to cache when offline.
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === 'basic') {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return caches.match(req); })
-    );
-    return;
-  }
-
-  // Hashed assets (immutable by filename) are cache-first with background refresh.
-  e.respondWith(
-    caches.open(CACHE).then(function (cache) {
-      return cache.match(req).then(function (cached) {
-        var network = fetch(req).then(function (res) {
-          if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
-          return res;
-        }).catch(function () { return cached; });
-        return cached || network;
-      });
-    })
-  );
-});
 
 // ── Notifications: opt-in checking for tickets that just opened ───────────
 

@@ -29,6 +29,8 @@ import { RootsView } from './components/RootsView'
 import { ForageView } from './components/ForageView'
 import { ProvocationBanner } from './components/ProvocationBanner'
 import { GuideLink } from '../shared/GuideLink'
+import { SyncBanner } from '../shared/SyncBanner'
+import { useOnline } from '../shared/useOnline'
 import { HearthView } from './components/HearthView'
 import { Toasts, useToasts } from './components/Toasts'
 import { TabBar } from './components/TabBar'
@@ -210,6 +212,7 @@ export default function App() {
   useEffect(() => onClaudeKeyChange(() => setConfig((c) => ({ ...c, anthropicKey: claudeKey('silva') }))), [])
   const store = useMemo(() => new SilvaStore(config.notionToken), [config.notionToken])
   const { toasts, notify, dismiss } = useToasts()
+  const online = useOnline()
 
   function handleConfigChange(patch: Partial<SilvaConfig>) {
     setConfig((prev) => {
@@ -2077,6 +2080,10 @@ export default function App() {
       )}
 
       <main className={styles.main} data-view={view}>
+        {config.notionToken && !loading && (
+          <SyncBanner offline={!online} offlineNote="Your forest is here to read, and a new capture is kept. Other changes need a connection."
+            pending={pendingIds.size} onRetry={() => void drainOutbox()} />
+        )}
         {loading ? (
           <p className={styles.loading}>Walking into the forest…</p>
         ) : view === 'nursery' ? (

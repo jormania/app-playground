@@ -673,7 +673,7 @@ mistakes without introducing a complex "Trash" view.
 
 **Built:**
 - **Unretire:** A one-tap reactivation inside `GarmentDetailsModal` if the item is already retired.
-- **Delayed Deletion & Undo Toast:** Instead of immediately calling Notion to archive, deleting a garment visually hides it and shows a 5-second `UndoToast`. Tapping "Undo" restores it locally and cancels the API call entirely.
+- **Delayed Deletion & Undo Toast:** Instead of immediately calling Notion to archive, deleting a garment visually hides it and shows an `UndoToast` for 8 seconds (`lib/useHeldDelete.ts`). Leaving the app in that time sends the delete. Tapping "Undo" restores it locally and cancels the API call entirely.
 - **Undo Outfit Logs:** The History tab gained a delete button for outfits. Accidental "Wore this" / "Not today" clicks can now be reverted by archiving the log, restoring the recommender's state safely.
 - **Wear Count Display:** `wearCount` is now lightly surfaced as a small `5x` indicator on garment tiles and "Worn: X times" inside the details modal, making its invisible effect on the recommender more transparent.
 

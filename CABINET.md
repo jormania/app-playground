@@ -383,24 +383,26 @@ add it while still iterating. When it is:
      section's "Changing the list", including checking every other app against it
 2. Make sure that app has a real webmanifest + scoped service worker. If it
    doesn't yet (see `LEGACY.md` for apps that predate this), copy the pattern in
-   `public/law-of-the-day.webmanifest` + `public/law-of-the-day-sw.js` +
-   `src/law-of-the-day/main.jsx`'s registration snippet. The manifest's `icons`
+   `public/law-of-the-day.webmanifest` + `public/law-of-the-day-sw.js` (a cache name and
+   one call to the shared core). The manifest's `icons`
    are the shared Cone of Cold set (`/coneofcold-icon-192.png`, `-512.png`,
    `-512-maskable.png`), never the app's own: see CLAUDE.md, "PWA icon". An icon
    script is only for the app's favicon and logo.
 3. Nothing to add to [`public/cabinet.webmanifest`](public/cabinet.webmanifest) —
    its `related_applications` list was removed on purpose (see "The Cabinet's
    WebAPK: a dead end"); the next step is what wires up detection.
-4. Call `watchInstalled('your-app-file.html')` from
-   [`src/shared/installFlag.ts`](src/shared/installFlag.ts) at the top of the
-   app's own `main.jsx`/`main.tsx` — see "Install detection, take two" below
-   for why, and any existing `main.jsx` for the one-line pattern.
+4. Start the app with `startApp({ app, page, worker }, <App />)` from
+   [`src/shared/startApp.tsx`](src/shared/startApp.tsx) in its own `main` — it
+   registers the worker and writes the install flag ("Install detection, take two"
+   says why).
 5. `npm test` — the registry test (`src/apps-registry.test.js`) checks every
    `react-vite` entry has a manifest path, and `src/apps-registry.tags.test.js`
    checks the tags' shape (closed list, one to four, order, a purpose tag).
 
-6. If it keeps data only on the device, or has a light/dark setting, add it to
-   "All my apps" (above).
+6. Say what it `joins` in its registry entry: where its data is kept, whether it has
+   light and dark, whether it asks Claude, where its guide opens from.
+   `src/apps-registry.joins.test.js` then fails until it is in the backup, the theme
+   and Spending wherever that applies ("All my apps", above).
 
 That's it — the Cabinet's grid and index.html's card grid both update
 automatically from the one registry entry.

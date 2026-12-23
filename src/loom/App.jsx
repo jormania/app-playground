@@ -24,6 +24,8 @@ import DraftsModal from './components/DraftsModal.jsx'
 import RhythmHistoryModal from './components/RhythmHistoryModal.jsx'
 import TrashModal from './components/TrashModal.jsx'
 import PlanRitual from './components/PlanRitual.jsx'
+import { SyncBanner } from '../shared/SyncBanner'
+import { useOnline } from '../shared/useOnline'
 import styles from './App.module.css'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -73,6 +75,7 @@ export default function App() {
   const [castTick, setCastTick] = useState(0) // bumps when a draft is cast, so banners re-read
   const [confirmTemplate, setConfirmTemplate] = useState(null) // { skein, title, ids }
   const toasts = useToastStack()
+  const online = useOnline()
 
   // The status line: one brief sentence for what just happened — added, moved,
   // woven, renamed, synced — with Undo where it can be undone. A new one
@@ -83,13 +86,12 @@ export default function App() {
     if (infoToast.current) toasts.dismiss(infoToast.current)
     infoToast.current = toasts.push({
       message,
-      duration: undo ? 5000 : 3000,
       ...(undo ? { actionLabel: 'Undo', onAction: undo } : {}),
     })
   }, [toasts])
   // Background news (an offline queue landing) gets its own toast, so it never
   // takes the Undo off the message for what the user just did.
-  noticeRef.current = message => toasts.push({ message, duration: 3500 })
+  noticeRef.current = message => toasts.push({ message })
 
   // Synced settings (lib/configSync.js): live mode with a settings page set.
   // Read on load; each local change is pushed a moment later, after checking
@@ -192,7 +194,6 @@ export default function App() {
     toasts.push({
       message,
       actionLabel: 'Undo',
-      duration: 6000,
       onAction: () => { items.forEach(({ thread, removal }) => reravelOne(thread, removal)) },
     })
   }, [toasts, reravelOne])
@@ -506,6 +507,12 @@ export default function App() {
       </header>
 
       <main className={styles.main}>
+        {loom.mode === 'live' && loom.status !== 'loading' && (
+          <div className={styles.sync}>
+            <SyncBanner offline={!online} offlineNote="This is your board as it was last seen." pending={loom.queued} onRetry={loom.refresh} />
+          </div>
+        )}
+
         {loom.status === 'loading' && (
           <p className={styles.state}>{t('loadingLoom')}</p>
         )}

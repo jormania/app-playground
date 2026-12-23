@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
+import { useNotice as useSharedNotice } from '../../shared/notice'
 import { useApp } from './context'
 import styles from './notice.module.css'
 
@@ -11,26 +12,14 @@ export interface NoticeItem {
 /** Say one thing; with `undo`, offer to put it back. A new message replaces the one showing. */
 export type Notify = (message: string, undo?: () => void) => void
 
-const PLAIN_MS = 4000
-const UNDO_MS = 8000
-
 /** The one status line (KEYPATH_TUTOR.md §9, "Its own face, and it says what it did"). */
 export function useNotice() {
-  const [notice, setNotice] = useState<NoticeItem | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const { notice, say, drop } = useSharedNotice<NoticeItem>()
   const nextId = useRef(0)
-  const dismiss = useCallback(() => {
-    clearTimeout(timer.current)
-    setNotice(null)
-  }, [])
+  const dismiss = useCallback(() => drop(), [drop])
   /** An Undo belongs to the screen it was offered on, and to what was there: gone once either has changed. */
-  const dropUndo = useCallback(() => setNotice((n) => (n?.undo ? null : n)), [])
-  const notify = useCallback<Notify>((message, undo) => {
-    clearTimeout(timer.current)
-    setNotice({ id: ++nextId.current, message, undo })
-    timer.current = setTimeout(() => setNotice(null), undo ? UNDO_MS : PLAIN_MS)
-  }, [])
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const dropUndo = useCallback(() => drop((n) => Boolean(n.undo)), [drop])
+  const notify = useCallback<Notify>((message, undo) => say({ id: ++nextId.current, message, undo }), [say])
   return { notice, notify, dismiss, dropUndo }
 }
 

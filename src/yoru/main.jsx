@@ -1,5 +1,3 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 // Yoru's type: one Japanese superfamily. Zen Old Mincho for the display face
 // (the 夜 glyph and titles), Zen Kaku Gothic New for UI text — both carry the
 // kanji and elegant Latin.
@@ -15,29 +13,17 @@ import '@fontsource/zen-kaku-gothic-new/latin-500.css'
 import './fonts.css'
 import '../ds/tokens.css'
 import './yoru.css'
-import { watchInstalled } from '../shared/installFlag'
 import App from './App'
-import { CrashScreen } from '../shared/CrashScreen'
 import { BackCloses } from '../ds/components/backCloses'
+import { startApp } from '../shared/startApp'
 
-watchInstalled('yoru-react.html')
-
-// Scoped service worker, registered ourselves so it stays confined to this
-// page — same pattern as Tempo / Law of the Day. Production only (see CLAUDE.md "Service workers & dev").
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/yoru-sw.js', { scope: '/yoru-react.html' })
-      .catch(() => {})
-  })
-}
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <CrashScreen app="Yoru" dark>
-      <BackCloses.Provider value>
-        <App />
-      </BackCloses.Provider>
-    </CrashScreen>
-  </StrictMode>,
+startApp({
+  app: 'Yoru',
+  page: '/yoru-react.html',
+  worker: '/yoru-sw.js',
+  dark: true,
+},
+  <BackCloses.Provider value>
+    <App />
+  </BackCloses.Provider>,
 )

@@ -69,7 +69,7 @@ export default function AmorFatiControl({
     onFateInputChange([...kept, current].join(ENTRY_SEPARATOR));
     triggerHaptic('light');
     const gone = previous[index];
-    showToast('Removed.', 'info', 7000, {
+    showToast('Removed.', 'info', undefined, {
       label: 'Undo',
       run: () => {
         // Into the list as it stands by then: more may have been written since.

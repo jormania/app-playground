@@ -103,7 +103,7 @@ export default function CommitmentsPanel({ today, mode }: CommitmentsPanelProps)
                     type="button"
                     onClick={() => {
                       const undo = remove(c.id);
-                      showToast('Withdrawn.', 'info', 7000, { label: 'Undo', run: undo });
+                      showToast('Withdrawn.', 'info', undefined, { label: 'Undo', run: undo });
                       triggerHaptic('light');
                     }}
                     className="hb-icon -my-2.5"

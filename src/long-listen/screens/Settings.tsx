@@ -21,6 +21,7 @@ import { usage } from '../app/usage'
 import type { BackupSource } from '../../shared/backup'
 import { ClaudePanel } from '../../shared/ClaudePanel'
 import { BackupPanel } from '../../shared/BackupPanel'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import { RELEASE } from '../app/release'
 import s from '../styles/editorial.module.css'
 import { Twisty } from '../components/Twisty'
@@ -127,39 +128,44 @@ export function SettingsScreen() {
         New here? <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">The user’s guide</a> walks through setting up, a section at a time.
       </p>
 
-      <Part title={side ? "The side room’s music" : "Your music"} intro={`${side ? "The side room keeps settings of its own; the main hall’s are unchanged by these. " : ""}The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.`}>
-        <ExplorationSections />
-      </Part>
+      <SettingsLayout
+        notion={(
+          <Part title="Connections" intro="Keys and tokens stay on this device and go only to the service they belong to.">
+            <SpotifySection />
+            <NotionSection />
+            <ClaudeSection />
+          </Part>
+        )}
+        backup={(
+          <Part title={side ? "The side room’s data" : "Your data"} intro={side ? "Everything lives on this device. The side room keeps a journey of its own: a backup or a fresh start here is the side room’s alone, and the main hall is untouched." : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side room keeps its own."}>
+            <DataSections />
+          </Part>
+        )}
+      >
+        <Part title={side ? "The side room’s music" : "Your music"} intro={`${side ? "The side room keeps settings of its own; the main hall’s are unchanged by these. " : ""}The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.`}>
+          <ExplorationSections />
+        </Part>
 
-      <Part title="The app">
-        <Card>
-          <Setting label="Theme">
-            <SegmentedControl size="sm" className={s.compactTrack} label="Theme" value={settings.theme} onChange={(v) => updateSettings({ theme: v as ThemeChoice })}
-              options={[{ value: 'system', label: 'Device' }, { value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }]} />
-          </Setting>
-          <Setting label="Text size">
-            <SegmentedControl size="sm" className={s.compactTrack} label="Text size" value={settings.textSize} onChange={(v) => updateSettings({ textSize: v as 'standard' | 'large' })}
-              options={[{ value: 'standard', label: 'Standard' }, { value: 'large', label: 'Larger' }]} />
-          </Setting>
-          <Switch
-            label="Hide what I skip, everywhere"
-            hint="Gone from the programme, the running order, the Journal, the Library and the playlist. Not deleted: the curator still knows, and a programme can show them again for a moment."
-            checked={settings.hideSkipped}
-            onChange={(v) => updateSettings({ hideSkipped: v })}
-          />
-          <TimeZoneField />
-        </Card>
-      </Part>
-
-      <Part title="Connections" intro="Keys and tokens stay on this device and go only to the service they belong to.">
-        <SpotifySection />
-        <NotionSection />
-        <ClaudeSection />
-      </Part>
-
-      <Part title={side ? "The side room’s data" : "Your data"} intro={side ? "Everything lives on this device. The side room keeps a journey of its own: a backup or a fresh start here is the side room’s alone, and the main hall is untouched." : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side room keeps its own."}>
-        <DataSections />
-      </Part>
+        <Part title="The app">
+          <Card>
+            <Setting label="Theme">
+              <SegmentedControl size="sm" className={s.compactTrack} label="Theme" value={settings.theme} onChange={(v) => updateSettings({ theme: v as ThemeChoice })}
+                options={[{ value: 'system', label: 'Device' }, { value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }]} />
+            </Setting>
+            <Setting label="Text size">
+              <SegmentedControl size="sm" className={s.compactTrack} label="Text size" value={settings.textSize} onChange={(v) => updateSettings({ textSize: v as 'standard' | 'large' })}
+                options={[{ value: 'standard', label: 'Standard' }, { value: 'large', label: 'Larger' }]} />
+            </Setting>
+            <Switch
+              label="Hide what I skip, everywhere"
+              hint="Gone from the programme, the running order, the Journal, the Library and the playlist. Not deleted: the curator still knows, and a programme can show them again for a moment."
+              checked={settings.hideSkipped}
+              onChange={(v) => updateSettings({ hideSkipped: v })}
+            />
+            <TimeZoneField />
+          </Card>
+        </Part>
+      </SettingsLayout>
 
       <Part title="About">
         <Card>

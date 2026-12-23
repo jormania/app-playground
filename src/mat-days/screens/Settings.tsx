@@ -17,6 +17,7 @@ import { isBackup } from '../store/repo'
 import type { Backup } from '../domain/types'
 import type { BackupSource } from '../../shared/backup'
 import { BackupPanel } from '../../shared/BackupPanel'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import { ImportPanel } from './ImportPanel'
 import { ChannelSync } from './ChannelSync'
 import { RELEASE } from '../app/release'
@@ -113,166 +114,171 @@ export function Settings() {
         <h1 className={s.pageTitle}>Settings</h1>
       </header>
 
-      <section className={s.panel}>
-        <h2>Your practice</h2>
-        <p className={s.sectionLede}>Today’s suggestions and Surprise Me’s Perfect match lean towards these. Leave any of them empty for no preference.</p>
-        <ChipGroup label="Styles you enjoy" options={STYLES} selected={preferences.preferredStyles}
-          onChange={(v) => savePreferences({ ...preferences, preferredStyles: v })} />
-        <ChipGroup<number> label="Intensity you usually want" options={[1, 2, 3, 4, 5]} selected={preferences.preferredIntensities}
-          render={(i) => INTENSITY_LABELS[i - 1]} onChange={(v) => savePreferences({ ...preferences, preferredIntensities: v })} />
-        <ChipGroup label="Goals you practise for" options={OBJECTIVES} selected={preferences.favouriteGoals}
-          onChange={(v) => savePreferences({ ...preferences, favouriteGoals: v })} />
-        <div className={s.rows}>
-          <MinutesRow label="Usual practice length" hint="Suggestions prefer sessions this long or shorter."
-            value={preferences.preferredMaxDuration} placeholder="Any" onChange={(v) => savePreferences({ ...preferences, preferredMaxDuration: v })} />
-          <MinutesRow label="Weekly goal" hint="Minutes a week, shown beside your week on Today and in My Practice."
-            value={preferences.weeklyTargetMinutes} placeholder="None" onChange={(v) => savePreferences({ ...preferences, weeklyTargetMinutes: v })} />
-        </div>
-      </section>
-
-      <section className={s.panel}>
-        <h2>Surprise Me</h2>
-        <div className={s.rows}>
-          <label className={`${s.settingRow} ${s.settingStack}`}>
-            <span className={s.settingText}>
-              <span className={s.settingLabel}>Starts with</span>
-              <span className={s.settingHint}>How Surprise Me chooses when you open it. You can always switch there.</span>
-            </span>
-            <select className={s.select} value={preferences.surpriseMode}
-              onChange={(e) => savePreferences({ ...preferences, surpriseMode: e.target.value as typeof preferences.surpriseMode })}>
-              {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </select>
-          </label>
-          <SettingsToggle label="Leave out practices for women’s particular needs" checked={preferences.skipWomenSpecific !== false}
-            hint="Pregnancy, the cycle, menopause and the like are never suggested on Today, in Surprise Me or Practise for. They stay in Explore and search."
-            onChange={(e) => savePreferences({ ...preferences, skipWomenSpecific: e.target.checked })} />
-        </div>
-      </section>
-
-      <section className={s.panel}>
-        <h2>Appearance and reminders</h2>
-        <div className={s.rows}>
-          <div className={`${s.settingRow} ${s.settingStack}`}>
-            <span className={s.settingText}>
-              <span className={s.settingLabel}>Theme</span>
-              <span className={s.settingHint}>“Device” follows your phone’s light or dark mode.</span>
-            </span>
-            <SegmentedControl label="Theme" size="sm" value={preferences.theme}
-              onChange={(v) => savePreferences({ ...preferences, theme: v as typeof preferences.theme })}
-              options={[{ value: 'system', label: 'Device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
-          </div>
-          <SettingsToggle label="Ask “Did you finish?” when I come back" checked={preferences.askOnReturn}
-            hint="After you’ve been away on YouTube for a minute or more. Nothing is recorded unless you say yes."
-            onChange={(e) => savePreferences({ ...preferences, askOnReturn: e.target.checked })} />
-        </div>
-      </section>
-
-      <section className={s.panel}>
-        <h2>Opening videos</h2>
-        <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
-          On Android, Start opens the video in the app your phone uses for YouTube links, so a patched player such as Morphe or
-          ReVanced keeps its settings. If nothing opens, it falls back to the browser. iPhones and computers always let the device decide.
-        </p>
-        <SegmentedControl label="On Android" value={preferences.openMethod} wrap
-          onChange={(v) => savePreferences({ ...preferences, openMethod: v as typeof preferences.openMethod })}
-          options={[{ value: 'auto', label: 'My YouTube app' }, { value: 'custom', label: 'A named app' }, { value: 'youtube', label: 'Official YouTube' }, { value: 'link', label: 'Plain link' }]} />
-        <p className={s.settingHint} style={{ marginTop: 'var(--space-xs)' }}>
-          {{
-            auto: 'The app Android opens YouTube links with. Set it under Settings › Apps › your player › Open by default.',
-            custom: 'Always this app, by its package name. Use it if My YouTube app still opens the official one.',
-            youtube: 'Google’s YouTube app, even if another player handles YouTube links.',
-            link: 'A plain web link: the phone or the browser decides.',
-          }[preferences.openMethod]}
-        </p>
-        {preferences.openMethod === 'custom' && (
-          <div style={{ marginTop: 'var(--space-sm)' }}>
-            <Field label="Package name" value={preferences.openPackage ?? ''} placeholder="e.g. app.revanced.android.youtube"
-              autoCapitalize="none" autoCorrect="off" spellCheck={false}
-              onChange={(e) => savePreferences({ ...preferences, openPackage: e.target.value.trim() })}
-              hint="Android Settings › Apps › your player › App info shows it (often at the bottom, or under App details)." />
-            {preferences.openPackage && !isPackageName(preferences.openPackage) && <p className={s.settingHint}>That doesn’t look like a package name (it reads like com.example.app).</p>}
-          </div>
+      <SettingsLayout
+        backup={(
+          <section className={s.panel}>
+            <h2>Backup</h2>
+            <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences">
+              {backupDue && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
+            </BackupPanel>
+          </section>
         )}
-        <div style={{ marginTop: 'var(--space-lg)' }}><PlaybackTest /></div>
-      </section>
-
-      <ChannelSync />
-
-      <section className={s.panel}>
-        <div className={s.spread}>
-          <h2>Library</h2>
-          <span className={s.muted}>{sessions.length} sessions{demos.length ? `, ${demos.length} demo` : ''}</span>
-        </div>
-        <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
-          Build the library gradually: paste links one at a time, or keep a spreadsheet and import it as CSV. Lists go in one cell,
-          separated by “|”. Re-importing the same file is safe: duplicates are matched by YouTube video id.
-        </p>
-        <div className={s.row}>
-          <Button onClick={() => navigate({ name: 'editor' })}><Plus size={16} /> Add a session</Button>
-          <ImportPanel />
-          <Button variant="ghost" onClick={() => downloadText(`mat-days-library-${stamp()}.json`, exportJson(sessions), 'application/json')}><Download size={16} /> JSON</Button>
-          <Button variant="ghost" onClick={() => downloadText(`mat-days-library-${stamp()}.csv`, exportCsv(sessions), 'text/csv')}><Download size={16} /> CSV</Button>
-          <Button variant="ghost" onClick={() => downloadText('mat-days-template.csv', csvTemplate(), 'text/csv')}><FileSpreadsheet size={16} /> CSV template</Button>
-        </div>
-        {demos.length > 0 && (
-          <p className={s.demoNote} style={{ marginTop: 'var(--space-md)' }}>
-            {demos.length} demonstration records are in your library.{' '}
-            <button type="button" className={s.textLink} onClick={() => setConfirm('demo')}>Remove demo records</button>
-          </p>
+        erase={(
+          <section className={s.panel}>
+            <h2>Reset</h2>
+            <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>Erase every Mat Days record on this device. Save a backup first if you might want it back.</p>
+            <Button variant="danger" onClick={() => setConfirm('reset')}>Erase all data on this device</Button>
+          </section>
         )}
-        <div className={s.rows} style={{ marginTop: 'var(--space-md)' }}>
-          <label className={`${s.settingRow} ${s.settingStack}`}>
-            <span className={s.settingText}>
-              <span className={s.settingLabel}>Instructor for new sessions</span>
-              <span className={s.settingHint}>Used when you add a session or import one without an instructor.</span>
-            </span>
-            <input className={s.settingInput} value={preferences.defaultInstructor}
-              onChange={(e) => savePreferences({ ...preferences, defaultInstructor: e.target.value })} />
-          </label>
-        </div>
-        <div style={{ marginTop: 'var(--space-lg)' }}>
-          <Field label="Find a session to edit" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Part of a title"
-            hint={q.trim() ? undefined : `Type to search all ${sessions.length} sessions.`} />
-          {q.trim() && <div className={s.catalogueList}>
-            {list.length === 0 && <p className={s.muted}>No session with that title.</p>}
-            {list.slice(0, 100).map((x) => (
-              <div key={x.id} className={s.catRow}>
-                <a className={s.entryTitle} href={hrefOf({ name: 'editor', id: x.id })}>{x.title}</a>
-                <button type="button" className={s.iconBtn} aria-label={`Delete ${x.title}`} onClick={() => setConfirm({ kind: 'delete', id: x.id, title: x.title })}><Trash2 size={15} /></button>
-              </div>
-            ))}
-            {list.length > 100 && <p className={s.muted}>{list.length - 100} more; type more to narrow the list.</p>}
-          </div>}
-        </div>
-      </section>
-
-      {hidden.length > 0 && (
+      >
         <section className={s.panel}>
-          <h2>Hidden from suggestions</h2>
-          <p className={s.muted} style={{ marginBottom: 'var(--space-sm)' }}>Still in your library and Explore, but never proposed by Today or Surprise Me.</p>
-          <div className={s.catalogueList}>
-            {hidden.map((x) => (
-              <div key={x.id} className={s.catRow}>
-                <a className={s.entryTitle} href={hrefOf({ name: 'session', id: x.id })}>{shortTitle(x, state.seriesDefs).title}</a>
-                <button type="button" className={s.textLink} onClick={() => setUserData({ ...userData[x.id], excluded: false })}><Eye size={14} style={{ verticalAlign: '-2px' }} /> Show again</button>
-              </div>
-            ))}
+          <h2>Your practice</h2>
+          <p className={s.sectionLede}>Today’s suggestions and Surprise Me’s Perfect match lean towards these. Leave any of them empty for no preference.</p>
+          <ChipGroup label="Styles you enjoy" options={STYLES} selected={preferences.preferredStyles}
+            onChange={(v) => savePreferences({ ...preferences, preferredStyles: v })} />
+          <ChipGroup<number> label="Intensity you usually want" options={[1, 2, 3, 4, 5]} selected={preferences.preferredIntensities}
+            render={(i) => INTENSITY_LABELS[i - 1]} onChange={(v) => savePreferences({ ...preferences, preferredIntensities: v })} />
+          <ChipGroup label="Goals you practise for" options={OBJECTIVES} selected={preferences.favouriteGoals}
+            onChange={(v) => savePreferences({ ...preferences, favouriteGoals: v })} />
+          <div className={s.rows}>
+            <MinutesRow label="Usual practice length" hint="Suggestions prefer sessions this long or shorter."
+              value={preferences.preferredMaxDuration} placeholder="Any" onChange={(v) => savePreferences({ ...preferences, preferredMaxDuration: v })} />
+            <MinutesRow label="Weekly goal" hint="Minutes a week, shown beside your week on Today and in My Practice."
+              value={preferences.weeklyTargetMinutes} placeholder="None" onChange={(v) => savePreferences({ ...preferences, weeklyTargetMinutes: v })} />
           </div>
         </section>
-      )}
 
-      <section className={s.panel}>
-        <h2>Backup</h2>
-        <BackupPanel untitled source={backup} what="your library, favourites, ratings, practice history, collections, series progress and preferences">
-          {backupDue && <p className={s.demoNote}>It’s been a while. A fresh backup keeps your history safe if the phone is reset or the browser clears its data.</p>}
-        </BackupPanel>
-      </section>
+        <section className={s.panel}>
+          <h2>Surprise Me</h2>
+          <div className={s.rows}>
+            <label className={`${s.settingRow} ${s.settingStack}`}>
+              <span className={s.settingText}>
+                <span className={s.settingLabel}>Starts with</span>
+                <span className={s.settingHint}>How Surprise Me chooses when you open it. You can always switch there.</span>
+              </span>
+              <select className={s.select} value={preferences.surpriseMode}
+                onChange={(e) => savePreferences({ ...preferences, surpriseMode: e.target.value as typeof preferences.surpriseMode })}>
+                {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+            <SettingsToggle label="Leave out practices for women’s particular needs" checked={preferences.skipWomenSpecific !== false}
+              hint="Pregnancy, the cycle, menopause and the like are never suggested on Today, in Surprise Me or Practise for. They stay in Explore and search."
+              onChange={(e) => savePreferences({ ...preferences, skipWomenSpecific: e.target.checked })} />
+          </div>
+        </section>
 
-      <section className={s.panel}>
-        <h2>Reset</h2>
-        <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>Erase every Mat Days record on this device. Save a backup first if you might want it back.</p>
-        <Button variant="danger" onClick={() => setConfirm('reset')}>Erase all data on this device</Button>
-      </section>
+        <section className={s.panel}>
+          <h2>Appearance and reminders</h2>
+          <div className={s.rows}>
+            <div className={`${s.settingRow} ${s.settingStack}`}>
+              <span className={s.settingText}>
+                <span className={s.settingLabel}>Theme</span>
+                <span className={s.settingHint}>“Device” follows your phone’s light or dark mode.</span>
+              </span>
+              <SegmentedControl label="Theme" size="sm" value={preferences.theme}
+                onChange={(v) => savePreferences({ ...preferences, theme: v as typeof preferences.theme })}
+                options={[{ value: 'system', label: 'Device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+            </div>
+            <SettingsToggle label="Ask “Did you finish?” when I come back" checked={preferences.askOnReturn}
+              hint="After you’ve been away on YouTube for a minute or more. Nothing is recorded unless you say yes."
+              onChange={(e) => savePreferences({ ...preferences, askOnReturn: e.target.checked })} />
+          </div>
+        </section>
+
+        <section className={s.panel}>
+          <h2>Opening videos</h2>
+          <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
+            On Android, Start opens the video in the app your phone uses for YouTube links, so a patched player such as Morphe or
+            ReVanced keeps its settings. If nothing opens, it falls back to the browser. iPhones and computers always let the device decide.
+          </p>
+          <SegmentedControl label="On Android" value={preferences.openMethod} wrap
+            onChange={(v) => savePreferences({ ...preferences, openMethod: v as typeof preferences.openMethod })}
+            options={[{ value: 'auto', label: 'My YouTube app' }, { value: 'custom', label: 'A named app' }, { value: 'youtube', label: 'Official YouTube' }, { value: 'link', label: 'Plain link' }]} />
+          <p className={s.settingHint} style={{ marginTop: 'var(--space-xs)' }}>
+            {{
+              auto: 'The app Android opens YouTube links with. Set it under Settings › Apps › your player › Open by default.',
+              custom: 'Always this app, by its package name. Use it if My YouTube app still opens the official one.',
+              youtube: 'Google’s YouTube app, even if another player handles YouTube links.',
+              link: 'A plain web link: the phone or the browser decides.',
+            }[preferences.openMethod]}
+          </p>
+          {preferences.openMethod === 'custom' && (
+            <div style={{ marginTop: 'var(--space-sm)' }}>
+              <Field label="Package name" value={preferences.openPackage ?? ''} placeholder="e.g. app.revanced.android.youtube"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                onChange={(e) => savePreferences({ ...preferences, openPackage: e.target.value.trim() })}
+                hint="Android Settings › Apps › your player › App info shows it (often at the bottom, or under App details)." />
+              {preferences.openPackage && !isPackageName(preferences.openPackage) && <p className={s.settingHint}>That doesn’t look like a package name (it reads like com.example.app).</p>}
+            </div>
+          )}
+          <div style={{ marginTop: 'var(--space-lg)' }}><PlaybackTest /></div>
+        </section>
+
+        <ChannelSync />
+
+        <section className={s.panel}>
+          <div className={s.spread}>
+            <h2>Library</h2>
+            <span className={s.muted}>{sessions.length} sessions{demos.length ? `, ${demos.length} demo` : ''}</span>
+          </div>
+          <p className={s.muted} style={{ marginBottom: 'var(--space-md)' }}>
+            Build the library gradually: paste links one at a time, or keep a spreadsheet and import it as CSV. Lists go in one cell,
+            separated by “|”. Re-importing the same file is safe: duplicates are matched by YouTube video id.
+          </p>
+          <div className={s.row}>
+            <Button onClick={() => navigate({ name: 'editor' })}><Plus size={16} /> Add a session</Button>
+            <ImportPanel />
+            <Button variant="ghost" onClick={() => downloadText(`mat-days-library-${stamp()}.json`, exportJson(sessions), 'application/json')}><Download size={16} /> JSON</Button>
+            <Button variant="ghost" onClick={() => downloadText(`mat-days-library-${stamp()}.csv`, exportCsv(sessions), 'text/csv')}><Download size={16} /> CSV</Button>
+            <Button variant="ghost" onClick={() => downloadText('mat-days-template.csv', csvTemplate(), 'text/csv')}><FileSpreadsheet size={16} /> CSV template</Button>
+          </div>
+          {demos.length > 0 && (
+            <p className={s.demoNote} style={{ marginTop: 'var(--space-md)' }}>
+              {demos.length} demonstration records are in your library.{' '}
+              <button type="button" className={s.textLink} onClick={() => setConfirm('demo')}>Remove demo records</button>
+            </p>
+          )}
+          <div className={s.rows} style={{ marginTop: 'var(--space-md)' }}>
+            <label className={`${s.settingRow} ${s.settingStack}`}>
+              <span className={s.settingText}>
+                <span className={s.settingLabel}>Instructor for new sessions</span>
+                <span className={s.settingHint}>Used when you add a session or import one without an instructor.</span>
+              </span>
+              <input className={s.settingInput} value={preferences.defaultInstructor}
+                onChange={(e) => savePreferences({ ...preferences, defaultInstructor: e.target.value })} />
+            </label>
+          </div>
+          <div style={{ marginTop: 'var(--space-lg)' }}>
+            <Field label="Find a session to edit" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Part of a title"
+              hint={q.trim() ? undefined : `Type to search all ${sessions.length} sessions.`} />
+            {q.trim() && <div className={s.catalogueList}>
+              {list.length === 0 && <p className={s.muted}>No session with that title.</p>}
+              {list.slice(0, 100).map((x) => (
+                <div key={x.id} className={s.catRow}>
+                  <a className={s.entryTitle} href={hrefOf({ name: 'editor', id: x.id })}>{x.title}</a>
+                  <button type="button" className={s.iconBtn} aria-label={`Delete ${x.title}`} onClick={() => setConfirm({ kind: 'delete', id: x.id, title: x.title })}><Trash2 size={15} /></button>
+                </div>
+              ))}
+              {list.length > 100 && <p className={s.muted}>{list.length - 100} more; type more to narrow the list.</p>}
+            </div>}
+          </div>
+        </section>
+
+        {hidden.length > 0 && (
+          <section className={s.panel}>
+            <h2>Hidden from suggestions</h2>
+            <p className={s.muted} style={{ marginBottom: 'var(--space-sm)' }}>Still in your library and Explore, but never proposed by Today or Surprise Me.</p>
+            <div className={s.catalogueList}>
+              {hidden.map((x) => (
+                <div key={x.id} className={s.catRow}>
+                  <a className={s.entryTitle} href={hrefOf({ name: 'session', id: x.id })}>{shortTitle(x, state.seriesDefs).title}</a>
+                  <button type="button" className={s.textLink} onClick={() => setUserData({ ...userData[x.id], excluded: false })}><Eye size={14} style={{ verticalAlign: '-2px' }} /> Show again</button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </SettingsLayout>
 
 
       <footer className={s.stack} style={{ textAlign: 'center', padding: 'var(--space-lg) 0' }}>

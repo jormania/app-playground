@@ -48,7 +48,7 @@ describe('every app has one', () => {
     .flatMap((d) => readdirSync(join(src, d.name)).filter((f) => /^main\.[jt]sx$/.test(f)).map((f) => `${d.name}/${f}`))
 
   it.each(entries)('%s', (file) => {
-    // Lexi5 and Daily Stoic have their own, made for them.
-    expect(readFileSync(join(src, file), 'utf8')).toMatch(/<(CrashScreen|ErrorBoundary)\b/)
+    // startApp draws it, or the app's own (Lexi5, Daily Stoic): startApp.test.tsx.
+    expect(readFileSync(join(src, file), 'utf8')).toMatch(/^startApp\(\{/m)
   })
 })

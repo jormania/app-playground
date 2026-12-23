@@ -27,13 +27,12 @@ export default function ReminderSettings({ data, leadDays }) {
   };
 
   return (
-    <div style={{ marginBottom: 'var(--space-xl)' }}>
-      <ReminderPanel
-        what="A notification before a recurring transaction, a charge or income you collect, with the lead time above."
-        items={[{ id: 'upcoming', label: 'Notify me about upcoming transactions', on: enabled, onChange: toggle }]}
-        sample={{ title: 'WhereItWent', body: 'This is how an upcoming transaction will look.' }}
-        diagnostics={{ dbName: REMINDERS_DB, storeName: REMINDERS_STORE, keys: [STATE_KEY, SENT_KEY] }}
-      />
-    </div>
+    <ReminderPanel
+      untitled
+      what="A notification before a recurring transaction, a charge or income you collect, as many days ahead as Recurring says."
+      items={[{ id: 'upcoming', label: 'Notify me about upcoming transactions', on: enabled, onChange: toggle }]}
+      sample={{ title: 'WhereItWent', body: 'This is how an upcoming transaction will look.' }}
+      diagnostics={{ dbName: REMINDERS_DB, storeName: REMINDERS_STORE, keys: [STATE_KEY, SENT_KEY] }}
+    />
   );
 }

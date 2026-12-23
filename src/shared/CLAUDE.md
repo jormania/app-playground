@@ -19,8 +19,11 @@ first app's tests prove the move was behaviour-preserving.
 - [`notify/`](notify/) — local notifications: Periodic Background Sync, IndexedDB
   state mirroring, a diagnostics reveal. Read
   [`NOTIFICATIONS.md`](../../NOTIFICATIONS.md) before adding notifications to an app.
-- [`installFlag.ts`](installFlag.ts) — every `react-vite` app calls
-  `watchInstalled('<file>.html')` once at startup, so The Cabinet can detect install
+- [`startApp.tsx`](startApp.tsx) — how every app's `main` starts: the install flag, the service worker (production
+  only, on load, scoped to the page), `StrictMode`, the crash screen and the root. `onWorker` gets the registration,
+  `ready` is waited for before drawing, `boundary` replaces the crash screen. What an app does before that
+  (fonts, its theme, its providers) stays in its `main`.
+- [`installFlag.ts`](installFlag.ts) — `watchInstalled('<file>.html')`, called by `startApp`, so The Cabinet can detect install
   (CABINET.md, "Install detection, take two").
 - [`weather.ts`](weather.ts) — Open-Meteo fetch and WMO mapping. Touch Grass wraps it
   to add its own prose.
@@ -100,6 +103,17 @@ first app's tests prove the move was behaviour-preserving.
 - [`ReminderPanel.tsx`](ReminderPanel.tsx) — the reminder switches and every message around them. It asks the
   browser itself, so an app's `onChange(true)` only schedules. **Wanderlist's email reminder stays apart**: it is
   sent by the server.
+- [`SettingsLayout.tsx`](SettingsLayout.tsx) — the one order of Settings, as slots: `children` (the app's own),
+  `reminders`, `notion`, `claude`, `backup`, `erase`. It draws nothing itself. `connected={false}` as Settings opens puts
+  Notion first. The Long Listen's "Connections" keeps Spotify and Claude beside Notion in that slot, and Lexi5's own
+  options sit above the layout. `settingsLayout.test.tsx` fails on a settings screen without it.
+- [`notice.ts`](notice.ts) — the line that says what just happened, with Undo: 4 s for a plain one, 8 s for an Undo or a
+  failure (they ran from 2.6 s to 8 s before). `useNotice` is one line at a time, except that a plain line never removes
+  a failure. **The look is each app's.** The DS `useToastStack`, Daily Stoic, WhereItWent and Tempo keep their own list
+  and take the times (`noticeMs`, `NOTICE_MS`). **Left alone**: Click Deck's stack (it has no Undo) and Lexi5's two-second
+  asides, though its Undo takes the shared time. Fit Check's `useHeldDelete` sends a delete only once its Undo has gone.
+- [`patient.ts`](patient.ts) — Notion's 429 waited out: `patientProxy` for `notionProxy`'s callers, `patientFetch` for a
+  client of its own (Sol Odyssey, Daily Stoic, Click Deck). Not for an app that already retries.
 - [`SyncBanner.tsx`](SyncBanner.tsx) and [`useOnline.ts`](useOnline.ts) — no connection, changes waiting, changes
   Notion refused: one line at the top. Each app keeps its own queue and says what each refusal means.
 - [`useConfirm.ts`](useConfirm.ts) — "Are you sure?" as a promise. **Only the mechanism is shared: each app draws the

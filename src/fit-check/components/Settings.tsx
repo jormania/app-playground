@@ -6,6 +6,7 @@ import { Check, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
 import { Button, SegmentedControl } from '../../ds'
 import { NotionClient } from '../lib/notionClient.ts'
 import { parseNotionId } from '../../shared/notionId.ts'
+import { SettingsLayout } from '../../shared/SettingsLayout'
 import WardrobeManager from './WardrobeManager.tsx'
 import type { FitCheckConfig } from '../lib/config.ts'
 import type { Wardrobe } from '../lib/wardrobes.ts'
@@ -132,65 +133,70 @@ export default function Settings({
         </span>
       </p>
 
-      <section className="fc-settings-group">
-        <h2>Appearance</h2>
-        <p className="fc-settings-hint">Follows your phone unless you pick one.</p>
-        <SegmentedControl
-          value={config.theme ?? 'system'}
-          onChange={(v) => onChange({ theme: v === 'system' ? null : (v as 'light' | 'dark') })}
-          options={[
-            { value: 'system', label: 'Auto' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
+      <SettingsLayout
+        notion={(
+          <section className="fc-settings-group">
+            <h2>Notion</h2>
+            <NotionPanel
+              untitled
+              template="https://app.notion.com/p/3b5d3e6d60db81c987d8fbbf162ed216"
+              guide="/fit-check-guide.html"
+              without="This is the demo wardrobe."
+              connected={!demoMode}
+              saved={{ token: config.notionToken, garments: config.garmentsDbId, wardrobes: config.wardrobesDbId, outfits: config.outfitsDbId }}
+              links={[
+                { key: 'garments', label: 'Garments database' },
+                { key: 'wardrobes', label: 'Wardrobes database', optional: true, hint: "Without this, your wardrobes can't be saved or shared between devices." },
+                { key: 'outfits', label: 'Outfits database', optional: true },
+              ]}
+              test={(v) => new NotionClient(v.token, { garments: parseNotionId(v.garments), outfits: parseNotionId(v.outfits), wardrobes: parseNotionId(v.wardrobes) }).testConnection()}
+              onSave={(v) => onChange({ notionToken: v.token, garmentsDbId: parseNotionId(v.garments), outfitsDbId: parseNotionId(v.outfits), wardrobesDbId: parseNotionId(v.wardrobes) })}
+              onDisconnect={() => onChange({ notionToken: '' })}
+              actions={
+                <Button variant="ghost" onClick={onSync} disabled={syncing} title="Edited something directly in Notion? This brings it in.">
+                  {syncing
+                    ? <><Loader2 size={16} className="fc-spin" aria-hidden="true" /> Syncing…</>
+                    : <><RefreshCw size={16} aria-hidden="true" /> Sync now</>}
+                </Button>
+              }
+            />
+          </section>
+        )}
+        claude={(
+          <section className="fc-settings-group">
+            <h2>AI tagging</h2>
+            <p className="fc-settings-hint">
+              Used once per photo to suggest tags. Nothing else is sent. Without it, tags are added by hand.
+            </p>
+            <ClaudePanel app="fit-check" ledger={usage} switchable />
+          </section>
+        )}
+      >
+        <section className="fc-settings-group">
+          <h2>Appearance</h2>
+          <p className="fc-settings-hint">Follows your phone unless you pick one.</p>
+          <SegmentedControl
+            value={config.theme ?? 'system'}
+            onChange={(v) => onChange({ theme: v === 'system' ? null : (v as 'light' | 'dark') })}
+            options={[
+              { value: 'system', label: 'Auto' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </section>
+
+        <WardrobeManager
+          wardrobes={wardrobes}
+          garments={garments}
+          busy={wardrobeBusy}
+          progress={wardrobeProgress}
+          onCreate={onCreateWardrobe}
+          onRename={onRenameWardrobe}
+          onToggleActive={onToggleWardrobe}
+          onDelete={onDeleteWardrobe}
         />
-      </section>
-
-      <WardrobeManager
-        wardrobes={wardrobes}
-        garments={garments}
-        busy={wardrobeBusy}
-        progress={wardrobeProgress}
-        onCreate={onCreateWardrobe}
-        onRename={onRenameWardrobe}
-        onToggleActive={onToggleWardrobe}
-        onDelete={onDeleteWardrobe}
-      />
-
-      <section className="fc-settings-group">
-        <h2>Notion</h2>
-        <NotionPanel
-          untitled
-          template="https://app.notion.com/p/3b5d3e6d60db81c987d8fbbf162ed216"
-          guide="/fit-check-guide.html"
-          without="This is the demo wardrobe."
-          connected={!demoMode}
-          saved={{ token: config.notionToken, garments: config.garmentsDbId, wardrobes: config.wardrobesDbId, outfits: config.outfitsDbId }}
-          links={[
-            { key: 'garments', label: 'Garments database' },
-            { key: 'wardrobes', label: 'Wardrobes database', optional: true, hint: "Without this, your wardrobes can't be saved or shared between devices." },
-            { key: 'outfits', label: 'Outfits database', optional: true },
-          ]}
-          test={(v) => new NotionClient(v.token, { garments: parseNotionId(v.garments), outfits: parseNotionId(v.outfits), wardrobes: parseNotionId(v.wardrobes) }).testConnection()}
-          onSave={(v) => onChange({ notionToken: v.token, garmentsDbId: parseNotionId(v.garments), outfitsDbId: parseNotionId(v.outfits), wardrobesDbId: parseNotionId(v.wardrobes) })}
-          onDisconnect={() => onChange({ notionToken: '' })}
-          actions={
-            <Button variant="ghost" onClick={onSync} disabled={syncing} title="Edited something directly in Notion? This brings it in.">
-              {syncing
-                ? <><Loader2 size={16} className="fc-spin" aria-hidden="true" /> Syncing…</>
-                : <><RefreshCw size={16} aria-hidden="true" /> Sync now</>}
-            </Button>
-          }
-        />
-      </section>
-
-      <section className="fc-settings-group">
-        <h2>AI tagging</h2>
-        <p className="fc-settings-hint">
-          Used once per photo to suggest tags. Nothing else is sent. Without it, tags are added by hand.
-        </p>
-        <ClaudePanel app="fit-check" ledger={usage} switchable />
-      </section>
+      </SettingsLayout>
 
     </>
   )

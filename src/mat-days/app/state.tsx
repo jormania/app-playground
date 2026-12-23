@@ -110,7 +110,7 @@ export function StateProvider({ children, repo: injected, seed = [] }: { childre
 
   const toast = useCallback((message: string, opts?: ToastTone | ToastOptions) => {
     const o: ToastOptions = typeof opts === 'string' ? { tone: opts } : opts ?? {}
-    push({ message, tone: o.tone ?? 'neutral', actionLabel: o.actionLabel, onAction: o.onAction, duration: o.onAction ? 6000 : undefined })
+    push({ message, tone: o.tone ?? 'neutral', actionLabel: o.actionLabel, onAction: o.onAction })
   }, [push])
 
   const fail = useCallback((e: unknown) => {

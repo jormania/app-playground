@@ -20,6 +20,7 @@ import { ClaudePanel } from '../../shared/ClaudePanel'
 import { enableReminders, unregisterPeriodicSync, parseDailyTime, parseWeeklySlot, REMINDERS_DB } from '../lib/reminders'
 import { ReminderPanel } from '../../shared/ReminderPanel'
 
+import { SettingsLayout } from '../../shared/SettingsLayout'
 const REMINDER_DIAG_KEYS = ['state', 'lastDailySent', 'lastWeeklySent', 'lastStartSent', 'lastHarvestSent']
 
 /** The text fields the connection form owns (booleans are handled by the toggles below, so
@@ -81,9 +82,6 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
   const { settings, update, reload } = useSettings()
   const { preset, setPreset } = useTheme()
   const [clearing, setClearing] = useState(false)
-  // Notion comes first until it is connected, and then takes the place it has in every app.
-  // Decided as Settings opens, so the panel doesn't move under a finger.
-  const [connectedFirst] = useState(isConfigured(settings))
   const [form, setForm] = useState<Record<StringKey, string>>(() =>
     Object.fromEntries(STRING_KEYS.map((k) => [k, settings[k]])) as Record<StringKey, string>,
   )
@@ -151,232 +149,236 @@ export function SettingsPage({ navigate }: { navigate: (to: string) => void }) {
         never on a server or baked into the app.
       </p>
 
-      {!connectedFirst && notion}
+      <SettingsLayout
+        connected={isConfigured(settings)}
+        reminders={(
+          <Part title="Reminders" aside="optional"><div className="so-stack">
+            <ReminderPanel
+              untitled
+              what="A nudge to log each day, at your Daily check-in time, and to reflect each week, at your Weekly call slot. Everything also shows inside the app."
+              items={[
+                { id: 'all', label: 'Enable reminders', on: settings.remindersEnabled, onChange: toggleReminders },
+                { id: 'daily', label: 'Daily check-in', on: settings.remindersDaily, onChange: (v) => update({ remindersDaily: v }) },
+                { id: 'weekly', label: 'Weekly reflection', on: settings.remindersWeekly, onChange: (v) => update({ remindersWeekly: v }) },
+                { id: 'start', label: 'A planned Odyssey’s start', on: settings.remindersStart, onChange: (v) => update({ remindersStart: v }) },
+                { id: 'harvest', label: 'Reaching the summit (harvest)', on: settings.remindersHarvest, onChange: (v) => update({ remindersHarvest: v }) },
+              ]}
+              sample={{ title: 'Sol Odyssey', body: 'A moment for today’s check-in.' }}
+              diagnostics={{ dbName: REMINDERS_DB, keys: REMINDER_DIAG_KEYS }}
+            />
+            {settings.remindersEnabled && parseDailyTime(form.dailyTime) == null && (
+              <p className="so-alert">
+                Set a <strong>Daily check-in time</strong> above for the daily reminder to fire.
+              </p>
+            )}
+            {settings.remindersEnabled && form.weeklySlot.trim() && !parseWeeklySlot(form.weeklySlot) && (
+              <p className="so-alert">
+                Pick <strong>both a day and a time</strong> for the weekly call slot so the weekly reminder
+                can fire.
+              </p>
+            )}
+            <SupportingNote note="reminders" />
+          </div></Part>
+        )}
+        notion={notion}
+        claude={(
+          <Part title="AI companion" aside="optional"><div className="so-stack">
+            <p className="so-note">
+              A gentle reflective witness for the in-between — it mirrors back what you write on a
+              check-in or weekly reflection. It’s optional and never replaces your human buddy, who
+              stays the heart of the process. It needs a Claude key and the switch below; your text goes
+              straight to Anthropic under your key — never to a server of ours.
+            </p>
+            <ClaudePanel app="sol-odyssey" ledger={usage} />
+            <Switch
+              label="Enable the AI companion"
+              description="When on, a “Reflect with your companion” appears wherever you’ve written something to reflect on — your daily check-in (once today is logged), your weekly reflection, and your safety line. It mirrors back your own words."
+              checked={settings.companionEnabled}
+              onCheckedChange={(v) => update({ companionEnabled: v })}
+            />
 
-      <Part title="You & your buddy"><div className="so-stack">
-        <p className="so-note">
-          The emails you draft are signed from <strong>you</strong> and sent to one{' '}
-          <strong>buddy</strong> — the person who knows what you’re attempting and checks in.
-          Recorded here only; Sol Odyssey doesn’t message anyone.
-        </p>
-
-        <div className="so-stack">
-          <p className="so-label">You</p>
-          <Field
-            label="Your name"
-            hint="Shown in the subject of the emails you draft, so your buddy sees who they’re from."
-            value={form.userName}
-            onChange={set('userName')}
-          />
-        </div>
-
-        <div className="so-stack">
-          <p className="so-label">
-            Your buddy
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Buddy name" value={form.buddyName} onChange={set('buddyName')} />
-            <div className="so-stack-tight">
-              <Field
-                label="Buddy email"
-                type="email"
-                autoComplete="off"
-                value={form.buddyEmail}
-                onChange={set('buddyEmail')}
-              />
-              {form.buddyEmail.trim() && !isValidEmail(form.buddyEmail) && (
-                <p className="so-alert">
-                  That email looks off — check it so you can actually reach your buddy.
-                </p>
-              )}
+            <SupportingNote note="aiCompanion" />
+          </div></Part>
+        )}
+        erase={(
+          <Part title="This device"><div className="so-stack">
+            <p className="so-note">
+              Everything above is stored only in this browser. Clearing it removes your Notion token and
+              buddy from this device. Your Notion records are untouched, and so is the Anthropic key, which every app here uses.
+            </p>
+            <div>
+              <Button variant="secondary" onClick={() => setClearing(true)}>
+                <Trash2 size={18} aria-hidden />
+                Clear data on this device
+              </Button>
             </div>
-            <Field
-              label="Daily check-in time"
-              type="time"
-              value={form.dailyTime}
-              onChange={set('dailyTime')}
-            />
-            <div />
-            <Select
-              label="Weekly call — day"
-              placeholder="—"
-              options={WEEKDAYS}
-              value={slotParts(form.weeklySlot).day}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, weeklySlot: composeSlot(e.target.value, slotParts(f.weeklySlot).time) }))
-                setSaved(false)
-              }}
-            />
-            <Field
-              label="Weekly call — time"
-              type="time"
-              value={slotParts(form.weeklySlot).time}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, weeklySlot: composeSlot(slotParts(f.weeklySlot).day, e.target.value) }))
-                setSaved(false)
-              }}
-            />
-          </div>
-        </div>
-
-        <Select
-          label="Compose emails with"
-          hint="Which email opens when you draft a note. On phones, your device’s default mail app is always used. Either way the note is copied to your clipboard, so you can paste it into any email."
-          value={settings.mailProvider}
-          options={[
-            { value: 'default', label: 'Default mail app' },
-            { value: 'gmail', label: 'Gmail' },
-            { value: 'outlook', label: 'Outlook (web)' },
-          ]}
-          onChange={(e) => update({ mailProvider: e.target.value })}
-        />
-
-        <div className="so-stack-tight">
-          <h4 className="font-display text-lg" style={{ fontWeight: 500 }}>Welcome package</h4>
+          </div></Part>
+        )}
+      >
+        <Part title="You & your buddy"><div className="so-stack">
           <p className="so-note">
-            Send this once when you ask someone to be your buddy. It explains the whole Odyssey — what
-            it is, what they’ll receive, what’s asked of them, and how to read your notes — so the
-            daily and weekly emails can stay short. It copies the note to your clipboard and opens your
-            email; paste to drop it in.
+            The emails you draft are signed from <strong>you</strong> and sent to one{' '}
+            <strong>buddy</strong> — the person who knows what you’re attempting and checks in.
+            Recorded here only; Sol Odyssey doesn’t message anyone.
           </p>
-          <div className="pt-1">
-            <BuddyEmailButton
-              email={buddyWelcomeEmail(form.buddyName, form.userName)}
-              to={form.buddyEmail}
-              inSettings
-              label="Copy the welcome package & open email"
+
+          <div className="so-stack">
+            <p className="so-label">You</p>
+            <Field
+              label="Your name"
+              hint="Shown in the subject of the emails you draft, so your buddy sees who they’re from."
+              value={form.userName}
+              onChange={set('userName')}
             />
           </div>
-        </div>
-        <div className="so-row">
-          <Button onClick={handleSave}>
-            <Save size={18} aria-hidden />
-            Save to this device
-          </Button>
-          {saved && <span className="so-note" role="status">Saved.</span>}
-        </div>
-      </div></Part>
 
-      <Part title="Appearance"><div className="so-stack">
-        <p className="so-note">
-          Pick a palette — four light, four dark. The sun or
-          moon in the header cycles through them in order, and the field guide follows light or dark.
-        </p>
-        <ThemePicker preset={preset} setPreset={setPreset} />
-      </div></Part>
+          <div className="so-stack">
+            <p className="so-label">
+              Your buddy
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Buddy name" value={form.buddyName} onChange={set('buddyName')} />
+              <div className="so-stack-tight">
+                <Field
+                  label="Buddy email"
+                  type="email"
+                  autoComplete="off"
+                  value={form.buddyEmail}
+                  onChange={set('buddyEmail')}
+                />
+                {form.buddyEmail.trim() && !isValidEmail(form.buddyEmail) && (
+                  <p className="so-alert">
+                    That email looks off — check it so you can actually reach your buddy.
+                  </p>
+                )}
+              </div>
+              <Field
+                label="Daily check-in time"
+                type="time"
+                value={form.dailyTime}
+                onChange={set('dailyTime')}
+              />
+              <div />
+              <Select
+                label="Weekly call — day"
+                placeholder="—"
+                options={WEEKDAYS}
+                value={slotParts(form.weeklySlot).day}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, weeklySlot: composeSlot(e.target.value, slotParts(f.weeklySlot).time) }))
+                  setSaved(false)
+                }}
+              />
+              <Field
+                label="Weekly call — time"
+                type="time"
+                value={slotParts(form.weeklySlot).time}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, weeklySlot: composeSlot(slotParts(f.weeklySlot).day, e.target.value) }))
+                  setSaved(false)
+                }}
+              />
+            </div>
+          </div>
 
-      <Part title="New Odysseys"><div className="so-stack">
-        <Select
-          label="Default start day"
-          hint="What a new Charter's Day 1 defaults to (you can always change it in the wizard)."
-          value={settings.defaultStart}
-          options={[
-            { value: 'today', label: 'Today' },
-            { value: 'mon', label: 'Next Monday' },
-            { value: 'tue', label: 'Next Tuesday' },
-            { value: 'wed', label: 'Next Wednesday' },
-            { value: 'thu', label: 'Next Thursday' },
-            { value: 'fri', label: 'Next Friday' },
-            { value: 'sat', label: 'Next Saturday' },
-            { value: 'sun', label: 'Next Sunday' },
-          ]}
-          onChange={(e) => update({ defaultStart: e.target.value })}
-        />
-      </div></Part>
+          <Select
+            label="Compose emails with"
+            hint="Which email opens when you draft a note. On phones, your device’s default mail app is always used. Either way the note is copied to your clipboard, so you can paste it into any email."
+            value={settings.mailProvider}
+            options={[
+              { value: 'default', label: 'Default mail app' },
+              { value: 'gmail', label: 'Gmail' },
+              { value: 'outlook', label: 'Outlook (web)' },
+            ]}
+            onChange={(e) => update({ mailProvider: e.target.value })}
+          />
 
-      <Part title="Guidance"><div className="so-stack">
-        <p className="so-note">
-          New here? Keep these on for gentle background notes along the way. Switch them off once
-          the method is second nature.
-        </p>
-        <Switch
-          label="Show gentle background notes"
-          description="The “why this?” notes beside the practical fields, and the line for the day on Today."
-          checked={settings.showGuidance}
-          onCheckedChange={(v) => update({ showGuidance: v })}
-        />
-        <Switch
-          label="Show the landing page"
-          description="The short intro screen shown at home before an Odyssey is under way."
-          checked={settings.showLanding}
-          onCheckedChange={(v) => update({ showLanding: v })}
-        />
-      </div></Part>
+          <div className="so-stack-tight">
+            <h4 className="font-display text-lg" style={{ fontWeight: 500 }}>Welcome package</h4>
+            <p className="so-note">
+              Send this once when you ask someone to be your buddy. It explains the whole Odyssey — what
+              it is, what they’ll receive, what’s asked of them, and how to read your notes — so the
+              daily and weekly emails can stay short. It copies the note to your clipboard and opens your
+              email; paste to drop it in.
+            </p>
+            <div className="pt-1">
+              <BuddyEmailButton
+                email={buddyWelcomeEmail(form.buddyName, form.userName)}
+                to={form.buddyEmail}
+                inSettings
+                label="Copy the welcome package & open email"
+              />
+            </div>
+          </div>
+          <div className="so-row">
+            <Button onClick={handleSave}>
+              <Save size={18} aria-hidden />
+              Save to this device
+            </Button>
+            {saved && <span className="so-note" role="status">Saved.</span>}
+          </div>
+        </div></Part>
 
-      <Part title="State check-in" aside="optional"><div className="so-stack">
-        <p className="so-note">
-          A private, thirty-second moment on Today to name what's here before you log — nothing
-          about it is saved anywhere, in the app or in Notion.
-        </p>
-        <Switch
-          label="Show the state check-in on Today"
-          description="A short, on-device-only ritual above the daily check-in. Off by default."
-          checked={settings.stateCheckinEnabled}
-          onCheckedChange={(v) => update({ stateCheckinEnabled: v })}
-        />
-        <SupportingNote note="stateCheckin" />
-      </div></Part>
-
-      <Part title="Reminders" aside="optional"><div className="so-stack">
-        <ReminderPanel
-          untitled
-          what="A nudge to log each day, at your Daily check-in time, and to reflect each week, at your Weekly call slot. Everything also shows inside the app."
-          items={[
-            { id: 'all', label: 'Enable reminders', on: settings.remindersEnabled, onChange: toggleReminders },
-            { id: 'daily', label: 'Daily check-in', on: settings.remindersDaily, onChange: (v) => update({ remindersDaily: v }) },
-            { id: 'weekly', label: 'Weekly reflection', on: settings.remindersWeekly, onChange: (v) => update({ remindersWeekly: v }) },
-            { id: 'start', label: 'A planned Odyssey’s start', on: settings.remindersStart, onChange: (v) => update({ remindersStart: v }) },
-            { id: 'harvest', label: 'Reaching the summit (harvest)', on: settings.remindersHarvest, onChange: (v) => update({ remindersHarvest: v }) },
-          ]}
-          sample={{ title: 'Sol Odyssey', body: 'A moment for today’s check-in.' }}
-          diagnostics={{ dbName: REMINDERS_DB, keys: REMINDER_DIAG_KEYS }}
-        />
-        {settings.remindersEnabled && parseDailyTime(form.dailyTime) == null && (
-          <p className="so-alert">
-            Set a <strong>Daily check-in time</strong> above for the daily reminder to fire.
+        <Part title="Appearance"><div className="so-stack">
+          <p className="so-note">
+            Pick a palette — four light, four dark. The sun or
+            moon in the header cycles through them in order, and the field guide follows light or dark.
           </p>
-        )}
-        {settings.remindersEnabled && form.weeklySlot.trim() && !parseWeeklySlot(form.weeklySlot) && (
-          <p className="so-alert">
-            Pick <strong>both a day and a time</strong> for the weekly call slot so the weekly reminder
-            can fire.
+          <ThemePicker preset={preset} setPreset={setPreset} />
+        </div></Part>
+
+        <Part title="New Odysseys"><div className="so-stack">
+          <Select
+            label="Default start day"
+            hint="What a new Charter's Day 1 defaults to (you can always change it in the wizard)."
+            value={settings.defaultStart}
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: 'mon', label: 'Next Monday' },
+              { value: 'tue', label: 'Next Tuesday' },
+              { value: 'wed', label: 'Next Wednesday' },
+              { value: 'thu', label: 'Next Thursday' },
+              { value: 'fri', label: 'Next Friday' },
+              { value: 'sat', label: 'Next Saturday' },
+              { value: 'sun', label: 'Next Sunday' },
+            ]}
+            onChange={(e) => update({ defaultStart: e.target.value })}
+          />
+        </div></Part>
+
+        <Part title="Guidance"><div className="so-stack">
+          <p className="so-note">
+            New here? Keep these on for gentle background notes along the way. Switch them off once
+            the method is second nature.
           </p>
-        )}
-        <SupportingNote note="reminders" />
-      </div></Part>
+          <Switch
+            label="Show gentle background notes"
+            description="The “why this?” notes beside the practical fields, and the line for the day on Today."
+            checked={settings.showGuidance}
+            onCheckedChange={(v) => update({ showGuidance: v })}
+          />
+          <Switch
+            label="Show the landing page"
+            description="The short intro screen shown at home before an Odyssey is under way."
+            checked={settings.showLanding}
+            onCheckedChange={(v) => update({ showLanding: v })}
+          />
+        </div></Part>
 
-      {connectedFirst && notion}
-
-      <Part title="AI companion" aside="optional"><div className="so-stack">
-        <p className="so-note">
-          A gentle reflective witness for the in-between — it mirrors back what you write on a
-          check-in or weekly reflection. It’s optional and never replaces your human buddy, who
-          stays the heart of the process. It needs a Claude key and the switch below; your text goes
-          straight to Anthropic under your key — never to a server of ours.
-        </p>
-        <ClaudePanel app="sol-odyssey" ledger={usage} />
-        <Switch
-          label="Enable the AI companion"
-          description="When on, a “Reflect with your companion” appears wherever you’ve written something to reflect on — your daily check-in (once today is logged), your weekly reflection, and your safety line. It mirrors back your own words."
-          checked={settings.companionEnabled}
-          onCheckedChange={(v) => update({ companionEnabled: v })}
-        />
-
-        <SupportingNote note="aiCompanion" />
-      </div></Part>
-
-      <Part title="This device"><div className="so-stack">
-        <p className="so-note">
-          Everything above is stored only in this browser. Clearing it removes your Notion token and
-          buddy from this device. Your Notion records are untouched, and so is the Anthropic key, which every app here uses.
-        </p>
-        <div>
-          <Button variant="secondary" onClick={() => setClearing(true)}>
-            <Trash2 size={18} aria-hidden />
-            Clear data on this device
-          </Button>
-        </div>
-      </div></Part>
+        <Part title="State check-in" aside="optional"><div className="so-stack">
+          <p className="so-note">
+            A private, thirty-second moment on Today to name what's here before you log — nothing
+            about it is saved anywhere, in the app or in Notion.
+          </p>
+          <Switch
+            label="Show the state check-in on Today"
+            description="A short, on-device-only ritual above the daily check-in. Off by default."
+            checked={settings.stateCheckinEnabled}
+            onCheckedChange={(v) => update({ stateCheckinEnabled: v })}
+          />
+          <SupportingNote note="stateCheckin" />
+        </div></Part>
+      </SettingsLayout>
 
       <Modal open={clearing} onClose={() => setClearing(false)} title="Clear data on this device?">
         <p className="so-note">

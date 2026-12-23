@@ -1,32 +1,13 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import '../shared/fonts/inter.css';
 import '../shared/fonts/jetbrains-mono.css';
 import '../shared/fonts/fraunces.css'; // Added for Sol Odyssey themes
 import './styles/index.css'; // Replaces ds/tokens.css
 import App from './App';
-import { watchInstalled } from '../shared/installFlag';
 import { registerPeriodicSync } from '../shared/notify/periodicSync';
 import { ThemeProvider } from './lib/themeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { UpdateNotice } from '../shared/UpdateNotice';
 import { BackCloses } from '../ds/components/backCloses';
-
-watchInstalled('daily-stoic-react.html');
-
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/daily-stoic-sw.js', { scope: '/daily-stoic-react.html' })
-      .then(() => {
-        const enabled = localStorage.getItem('daily-stoic:reminder-enabled') === 'true';
-        if (enabled) {
-          // Register background sync: min interval 12 hours (43200000 ms)
-          void registerPeriodicSync('daily-stoic-reminders', 43200000);
-        }
-      })
-      .catch((err) => console.error('Service worker registration failed:', err));
-  });
-}
+import { startApp } from '../shared/startApp';
 
 // Preview notification query hook (?notify=1)
 if ('serviceWorker' in navigator && new URL(window.location.href).searchParams.has('notify')) {
@@ -42,15 +23,19 @@ if ('serviceWorker' in navigator && new URL(window.location.href).searchParams.h
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <ThemeProvider>
-        <BackCloses.Provider value>
-          <App />
-        </BackCloses.Provider>
-      </ThemeProvider>
-    </ErrorBoundary>
-    <UpdateNotice />
-  </StrictMode>
+startApp({
+  app: 'Daily Stoic',
+  page: '/daily-stoic-react.html',
+  worker: '/daily-stoic-sw.js',
+  boundary: ErrorBoundary,
+  onWorker: () => {
+    // At most every 12 hours, for someone who had the reminders on.
+    if (localStorage.getItem('daily-stoic:reminder-enabled') === 'true') void registerPeriodicSync('daily-stoic-reminders', 43200000);
+  },
+},
+  <ThemeProvider>
+    <BackCloses.Provider value>
+      <App />
+    </BackCloses.Provider>
+  </ThemeProvider>,
 );

@@ -7,6 +7,7 @@ import { notionProxy } from '../../shared/notionClient'
 import { LastSync } from './LastSync'
 import { NotionPanel } from '../../shared/NotionPanel'
 
+import { SettingsLayout } from '../../shared/SettingsLayout'
 // Accept what people actually paste: Notion's "Copy link" URL. A value that
 // already looks like an id is kept exactly as typed, so an existing stored
 // id is never rewritten into a different-looking (if equivalent) form.
@@ -29,9 +30,6 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
   }
   const savedToken = localStorage.getItem('cd_notion_token') || ''
   const savedDb = localStorage.getItem('cd_notion_db') || ''
-  // Notion comes first until it is connected, and then takes the place it has in every app.
-  // Decided as Settings opens, so the panel doesn't move under a finger.
-  const [connectedFirst] = useState(Boolean(savedToken && savedDb))
   // Its own save, apart from SAVE_SETTINGS below: a connection takes effect once it has been tested.
   const connect = (token, db) => {
     localStorage.setItem('cd_notion_token', token)
@@ -224,242 +222,243 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
         </div>
         
-        {!connectedFirst && notion}
-
-        <div className="cd-form-group">
-          <label>AESTHETIC THEME</label>
-          <select 
-            value={theme}
-            onChange={e => {
-              setTheme(e.target.value)
-              document.documentElement.setAttribute('data-theme', e.target.value)
-            }}
-            style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
-          >
-            <option value="union">Union City (Cyan/Amber)</option>
-            <option value="voodoo">Voodoo (Toxic/Purple)</option>
-            <option value="noir">Noir (Grayscale/Gold)</option>
-            <option value="sierra">Sierra Nights (Indigo/Gold)</option>
-            <option value="amber-terminal">Amber Terminal (DOS CRT)</option>
-            <option value="cga">CGA (Cyan/Magenta)</option>
-          </select>
-        </div>
-
-        <div className="cd-form-group">
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={crtEffect}
+        <SettingsLayout
+          connected={Boolean(savedToken && savedDb)}
+          notion={notion}
+        >
+          <div className="cd-form-group">
+            <label>AESTHETIC THEME</label>
+            <select 
+              value={theme}
               onChange={e => {
-                setCrtEffect(e.target.checked)
-                document.documentElement.setAttribute('data-crt', e.target.checked ? 'true' : 'false')
+                setTheme(e.target.value)
+                document.documentElement.setAttribute('data-theme', e.target.value)
               }}
-              style={{ width: 'auto' }}
-            />
-            RETRO CRT MODE
-          </label>
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            Scanlines, a screen vignette, and viewfinder corner brackets on every panel.
-          </p>
-        </div>
+              style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
+            >
+              <option value="union">Union City (Cyan/Amber)</option>
+              <option value="voodoo">Voodoo (Toxic/Purple)</option>
+              <option value="noir">Noir (Grayscale/Gold)</option>
+              <option value="sierra">Sierra Nights (Indigo/Gold)</option>
+              <option value="amber-terminal">Amber Terminal (DOS CRT)</option>
+              <option value="cga">CGA (Cyan/Magenta)</option>
+            </select>
+          </div>
 
-        <div className="cd-form-group">
-          <label>RANDOM PICK WEIGHTING</label>
-          <select
-            value={randomWeight}
-            onChange={e => setRandomWeight(e.target.value)}
-            style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
-          >
-            <option value="taste">Favor your taste (tags + studio affinity)</option>
-            <option value="uniform">Uniform (equal odds)</option>
-            <option value="oldest">Favor oldest backlog entries</option>
-            <option value="cheapest">Favor cheapest entries</option>
-            <option value="acclaimed">Favor critically acclaimed (Steam ratings)</option>
-          </select>
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            Controls how [R] picks your next playthrough from the backlog. "Favor your taste" blends
-            the average rating of games sharing a candidate's tags (~2/3 weight) with its studio's
-            average rating (~1/3 weight) — falls back to uniform odds until you've rated at least 3 games.
-            "Favor critically acclaimed" ranks by Steam's review data with a confidence adjustment for
-            low review counts, so a handful of glowing reviews can't outrank an established classic.
-          </p>
-        </div>
-
-        <div className="cd-form-group">
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={bannerPersistent}
-              onChange={e => setBannerPersistent(e.target.checked)}
-              style={{ width: 'auto' }}
-            />
-            SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
-          </label>
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            Off by default: dismissing the banner snoozes it for 24 hours. Turn this on to keep it visible permanently whenever anything's on sale.
-          </p>
-          <div style={{ marginTop: '0.8rem' }}>
-            <button type="button" onClick={handleShowBannerNow}>Show Sale Banner Now</button>
-            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
-              Dismissed it by accident? This clears the snooze immediately — no need to wait for tomorrow.
+          <div className="cd-form-group">
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={crtEffect}
+                onChange={e => {
+                  setCrtEffect(e.target.checked)
+                  document.documentElement.setAttribute('data-crt', e.target.checked ? 'true' : 'false')
+                }}
+                style={{ width: 'auto' }}
+              />
+              RETRO CRT MODE
+            </label>
+            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+              Scanlines, a screen vignette, and viewfinder corner brackets on every panel.
             </p>
-            {bannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{bannerStatus}</div>}
           </div>
-        </div>
 
-        <div className="cd-form-group">
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={releaseBannerPersistentState}
-              onChange={e => setReleaseBannerPersistentState(e.target.checked)}
-              style={{ width: 'auto' }}
-            />
-            RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
-          </label>
-          <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-            Same idea as the sale banner: off by default (24h snooze on dismiss), or keep it permanently visible whenever something released recently.
-          </p>
-          <div style={{ marginTop: '0.8rem' }}>
-            <button type="button" onClick={handleShowReleaseBannerNow}>Show Release Banner Now</button>
-            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
-              Dismissed it by accident? This clears the snooze immediately.
+          <div className="cd-form-group">
+            <label>RANDOM PICK WEIGHTING</label>
+            <select
+              value={randomWeight}
+              onChange={e => setRandomWeight(e.target.value)}
+              style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
+            >
+              <option value="taste">Favor your taste (tags + studio affinity)</option>
+              <option value="uniform">Uniform (equal odds)</option>
+              <option value="oldest">Favor oldest backlog entries</option>
+              <option value="cheapest">Favor cheapest entries</option>
+              <option value="acclaimed">Favor critically acclaimed (Steam ratings)</option>
+            </select>
+            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+              Controls how [R] picks your next playthrough from the backlog. "Favor your taste" blends
+              the average rating of games sharing a candidate's tags (~2/3 weight) with its studio's
+              average rating (~1/3 weight) — falls back to uniform odds until you've rated at least 3 games.
+              "Favor critically acclaimed" ranks by Steam's review data with a confidence adjustment for
+              low review counts, so a handful of glowing reviews can't outrank an established classic.
             </p>
-            {releaseBannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{releaseBannerStatus}</div>}
           </div>
-        </div>
 
-        {connectedFirst && notion}
-
-        <LastSync />
-
-        <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
-          <label style={{ marginBottom: '0.5rem', display: 'block' }}>FOLLOWED STUDIOS</label>
-          <p style={{ fontSize: '0.95rem', color: 'var(--cd-text-muted)', marginBottom: '1rem', lineHeight: '1.4' }}>
-            The studios [W]'s "Find New Games" searches for unreleased/uncollected titles. Lives in its own Notion database, separate from your collection — paste its ID below (same one on every device, same as your main Database ID above). <strong>Tier</strong> is a number ranking how much a new release from that studio deserves your attention — higher tiers surface first in New Candidates (suggested scale: 1 opportunistic, 2 strong, 3 automatic follow, but any number works). <strong>Notes</strong> is just for you — why you follow them.
-          </p>
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <input
-              type="text"
-              placeholder="UUID of Followed Studios DB"
-              value={studiosDbId}
-              onChange={e => setStudiosDbId(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button type="button" onClick={handleConnectStudiosDb} style={{ whiteSpace: 'nowrap' }}>CONNECT</button>
+          <div className="cd-form-group">
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={bannerPersistent}
+                onChange={e => setBannerPersistent(e.target.checked)}
+                style={{ width: 'auto' }}
+              />
+              SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
+            </label>
+            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+              Off by default: dismissing the banner snoozes it for 24 hours. Turn this on to keep it visible permanently whenever anything's on sale.
+            </p>
+            <div style={{ marginTop: '0.8rem' }}>
+              <button type="button" onClick={handleShowBannerNow}>Show Sale Banner Now</button>
+              <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
+                Dismissed it by accident? This clears the snooze immediately — no need to wait for tomorrow.
+              </p>
+              {bannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{bannerStatus}</div>}
+            </div>
           </div>
-          {StudiosConnector.getDbId() && (
-            <>
-              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
-                <input
-                  type="text"
-                  placeholder="Studio name..."
-                  value={newStudioName}
-                  onChange={e => setNewStudioName(e.target.value)}
-                  style={{ flex: 2, minWidth: '160px' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Exact Steam developer tag (optional)"
-                  value={newStudioDev}
-                  onChange={e => setNewStudioDev(e.target.value)}
-                  style={{ flex: 2, minWidth: '160px' }}
-                />
-                <input
-                  type="number"
-                  placeholder="Tier"
-                  title="Personal Value Tier — how much a new release from this studio deserves your attention. Higher ranks first in New Candidates."
-                  value={newStudioTier}
-                  onChange={e => setNewStudioTier(e.target.value)}
-                  style={{ flex: '0 0 70px' }}
-                />
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                <input
-                  type="text"
-                  placeholder="Notes — why you follow this studio (optional)"
-                  value={newStudioNotes}
-                  onChange={e => setNewStudioNotes(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <button type="button" onClick={handleAddStudio} style={{ whiteSpace: 'nowrap' }}>+ ADD</button>
-              </div>
-              {studiosLoading ? (
-                <p className="cd-text-muted">Loading...</p>
-              ) : studios.length === 0 ? (
-                <p className="cd-text-muted">No studios yet — add one above.</p>
-              ) : (
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  {studios.map(s => (
-                    <li key={s.id} style={{ fontSize: '0.9rem', borderBottom: '1px solid var(--cd-border-color)', paddingBottom: '0.5rem' }}>
-                      {editingStudioId === s.id ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            <input
-                              type="text"
-                              value={editDraft.name}
-                              onChange={e => setEditDraft(d => ({ ...d, name: e.target.value }))}
-                              style={{ flex: 2, minWidth: '140px' }}
-                            />
-                            <input
-                              type="text"
-                              placeholder="Steam developer tag"
-                              value={editDraft.steamDeveloper}
-                              onChange={e => setEditDraft(d => ({ ...d, steamDeveloper: e.target.value }))}
-                              style={{ flex: 2, minWidth: '140px' }}
-                            />
-                            <input
-                              type="number"
-                              placeholder="Tier"
-                              value={editDraft.valueTier}
-                              onChange={e => setEditDraft(d => ({ ...d, valueTier: e.target.value }))}
-                              style={{ flex: '0 0 70px' }}
-                            />
-                          </div>
-                          <input
-                            type="text"
-                            placeholder="Notes"
-                            value={editDraft.notes}
-                            onChange={e => setEditDraft(d => ({ ...d, notes: e.target.value }))}
-                          />
-                          <div style={{ display: 'flex', gap: '0.5rem' }}>
-                            <button type="button" className="cd-btn-icon" onClick={() => handleSaveEdit(s.id)}>SAVE</button>
-                            <button type="button" className="cd-btn-icon" onClick={handleCancelEdit}>CANCEL</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                          <div>
-                            <div>
-                              <span
-                                title={typeof s.valueTier === 'number' ? `Personal Value Tier ${s.valueTier}` : 'No tier set'}
-                                style={{
-                                  display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%',
-                                  background: tierAccentColor(s.valueTier), marginRight: '0.5rem'
-                                }}
-                              ></span>
-                              {typeof s.valueTier === 'number' && (
-                                <span className="cd-text-muted" style={{ marginRight: '0.4rem' }}>TIER {s.valueTier}</span>
-                              )}
-                              <span>{s.name}</span>
-                              {s.steamDeveloper ? <span className="cd-text-muted"> ({s.steamDeveloper})</span> : ''}
+
+          <div className="cd-form-group">
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={releaseBannerPersistentState}
+                onChange={e => setReleaseBannerPersistentState(e.target.checked)}
+                style={{ width: 'auto' }}
+              />
+              RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
+            </label>
+            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+              Same idea as the sale banner: off by default (24h snooze on dismiss), or keep it permanently visible whenever something released recently.
+            </p>
+            <div style={{ marginTop: '0.8rem' }}>
+              <button type="button" onClick={handleShowReleaseBannerNow}>Show Release Banner Now</button>
+              <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.4rem 0 0' }}>
+                Dismissed it by accident? This clears the snooze immediately.
+              </p>
+              {releaseBannerStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.4rem' }}>{releaseBannerStatus}</div>}
+            </div>
+          </div>
+
+          <LastSync />
+
+          <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
+            <label style={{ marginBottom: '0.5rem', display: 'block' }}>FOLLOWED STUDIOS</label>
+            <p style={{ fontSize: '0.95rem', color: 'var(--cd-text-muted)', marginBottom: '1rem', lineHeight: '1.4' }}>
+              The studios [W]'s "Find New Games" searches for unreleased/uncollected titles. Lives in its own Notion database, separate from your collection — paste its ID below (same one on every device, same as your main Database ID above). <strong>Tier</strong> is a number ranking how much a new release from that studio deserves your attention — higher tiers surface first in New Candidates (suggested scale: 1 opportunistic, 2 strong, 3 automatic follow, but any number works). <strong>Notes</strong> is just for you — why you follow them.
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+              <input
+                type="text"
+                placeholder="UUID of Followed Studios DB"
+                value={studiosDbId}
+                onChange={e => setStudiosDbId(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button type="button" onClick={handleConnectStudiosDb} style={{ whiteSpace: 'nowrap' }}>CONNECT</button>
+            </div>
+            {StudiosConnector.getDbId() && (
+              <>
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    placeholder="Studio name..."
+                    value={newStudioName}
+                    onChange={e => setNewStudioName(e.target.value)}
+                    style={{ flex: 2, minWidth: '160px' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Exact Steam developer tag (optional)"
+                    value={newStudioDev}
+                    onChange={e => setNewStudioDev(e.target.value)}
+                    style={{ flex: 2, minWidth: '160px' }}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Tier"
+                    title="Personal Value Tier — how much a new release from this studio deserves your attention. Higher ranks first in New Candidates."
+                    value={newStudioTier}
+                    onChange={e => setNewStudioTier(e.target.value)}
+                    style={{ flex: '0 0 70px' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                  <input
+                    type="text"
+                    placeholder="Notes — why you follow this studio (optional)"
+                    value={newStudioNotes}
+                    onChange={e => setNewStudioNotes(e.target.value)}
+                    style={{ flex: 1 }}
+                  />
+                  <button type="button" onClick={handleAddStudio} style={{ whiteSpace: 'nowrap' }}>+ ADD</button>
+                </div>
+                {studiosLoading ? (
+                  <p className="cd-text-muted">Loading...</p>
+                ) : studios.length === 0 ? (
+                  <p className="cd-text-muted">No studios yet — add one above.</p>
+                ) : (
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {studios.map(s => (
+                      <li key={s.id} style={{ fontSize: '0.9rem', borderBottom: '1px solid var(--cd-border-color)', paddingBottom: '0.5rem' }}>
+                        {editingStudioId === s.id ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <input
+                                type="text"
+                                value={editDraft.name}
+                                onChange={e => setEditDraft(d => ({ ...d, name: e.target.value }))}
+                                style={{ flex: 2, minWidth: '140px' }}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Steam developer tag"
+                                value={editDraft.steamDeveloper}
+                                onChange={e => setEditDraft(d => ({ ...d, steamDeveloper: e.target.value }))}
+                                style={{ flex: 2, minWidth: '140px' }}
+                              />
+                              <input
+                                type="number"
+                                placeholder="Tier"
+                                value={editDraft.valueTier}
+                                onChange={e => setEditDraft(d => ({ ...d, valueTier: e.target.value }))}
+                                style={{ flex: '0 0 70px' }}
+                              />
                             </div>
-                            {s.notes && <div className="cd-text-muted" style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>{s.notes}</div>}
+                            <input
+                              type="text"
+                              placeholder="Notes"
+                              value={editDraft.notes}
+                              onChange={e => setEditDraft(d => ({ ...d, notes: e.target.value }))}
+                            />
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <button type="button" className="cd-btn-icon" onClick={() => handleSaveEdit(s.id)}>SAVE</button>
+                              <button type="button" className="cd-btn-icon" onClick={handleCancelEdit}>CANCEL</button>
+                            </div>
                           </div>
-                          <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                            <button type="button" className="cd-btn-icon" onClick={() => handleStartEdit(s)}>EDIT</button>
-                            <button type="button" className="cd-btn-icon" onClick={() => handleRemoveStudio(s.id)}>[X]</button>
+                        ) : (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                            <div>
+                              <div>
+                                <span
+                                  title={typeof s.valueTier === 'number' ? `Personal Value Tier ${s.valueTier}` : 'No tier set'}
+                                  style={{
+                                    display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%',
+                                    background: tierAccentColor(s.valueTier), marginRight: '0.5rem'
+                                  }}
+                                ></span>
+                                {typeof s.valueTier === 'number' && (
+                                  <span className="cd-text-muted" style={{ marginRight: '0.4rem' }}>TIER {s.valueTier}</span>
+                                )}
+                                <span>{s.name}</span>
+                                {s.steamDeveloper ? <span className="cd-text-muted"> ({s.steamDeveloper})</span> : ''}
+                              </div>
+                              {s.notes && <div className="cd-text-muted" style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>{s.notes}</div>}
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+                              <button type="button" className="cd-btn-icon" onClick={() => handleStartEdit(s)}>EDIT</button>
+                              <button type="button" className="cd-btn-icon" onClick={() => handleRemoveStudio(s.id)}>[X]</button>
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          {studiosStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.6rem' }}>{studiosStatus}</div>}
-        </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            {studiosStatus && <div style={{ color: 'var(--cd-accent-cyan)', fontSize: '0.9rem', marginTop: '0.6rem' }}>{studiosStatus}</div>}
+          </div>
+        </SettingsLayout>
 
 
         <div className="cd-modal-actions">
