@@ -153,6 +153,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
   const activeQuery = [
     carriedFilters?.statusFilter && carriedFilters.statusFilter !== 'All' ? `STATUS=${carriedFilters.statusFilter.toUpperCase()}` : null,
     carriedFilters?.searchQuery ? `SEARCH="${carriedFilters.searchQuery}"` : null,
+    carriedFilters?.activeDeveloper ? `DEVELOPER=${carriedFilters.activeDeveloper}` : null,
     priceFilter !== FILTER_DEFAULTS.price ? `PRICE=${priceFilter}` : null,
     ratingFilter !== FILTER_DEFAULTS.rating ? `RATING=${ratingFilter}★` : null,
     eraFilter !== FILTER_DEFAULTS.era ? `ERA=${eraFilter}` : null,
@@ -163,7 +164,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
     steamFilter !== FILTER_DEFAULTS.steam ? `STEAM=${steamFilter}` : null,
     playNextFilter !== FILTER_DEFAULTS.playNext ? `PLAY NEXT=${playNextFilter}` : null,
     activeTags.length > 0 ? `TAG=${activeTags.join('+')}` : null,
-    activeDevs.length > 0 ? `STUDIO=${activeDevs.join('+')}` : null
+    activeDevs.length > 0 ? `DEVELOPER=${activeDevs.join('+')}` : null
   ].filter(Boolean)
 
   const resetQuery = () => {
@@ -270,7 +271,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
             <tr>
               <th>Name</th>
               <th>Year</th>
-              <th>Studio</th>
+              <th>Developer</th>
               <th>Status</th>
               <th>Rating</th>
               <th>Price</th>
@@ -304,10 +305,11 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
       {/* Status and search come from [T] and still apply here — the status
           chips aren't on this screen, so say so rather than letting a
           [COMPLETED] chosen on the Timeline quietly shrink every query. */}
-      {carriedFilters && (carriedFilters.statusFilter !== 'All' || carriedFilters.searchQuery) && (
+      {carriedFilters && (carriedFilters.statusFilter !== 'All' || carriedFilters.searchQuery || carriedFilters.activeDeveloper) && (
         <p className="cd-carried-filters">
           ALSO FILTERED FROM [T]:
           {carriedFilters.statusFilter !== 'All' && ` STATUS=${carriedFilters.statusFilter.toUpperCase()}`}
+          {carriedFilters.activeDeveloper && ` DEVELOPER=${carriedFilters.activeDeveloper}`}
           {carriedFilters.searchQuery && ` SEARCH="${carriedFilters.searchQuery}"`}
           {' '}<button type="button" className="cd-btn-icon cd-reset-query" onClick={onClearCarried}>[CLEAR]</button>
         </p>
@@ -394,7 +396,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
         </div>
         
         <div className="cd-word-cloud cd-panel">
-          <h3>STUDIO_MATRIX</h3>
+          <h3>DEVELOPER_MATRIX</h3>
           <div className="cd-cloud-wrapper">
             {devCounts.map(([dev, count]) => {
               const isActive = activeDevs.includes(dev)

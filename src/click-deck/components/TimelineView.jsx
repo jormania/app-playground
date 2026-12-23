@@ -17,6 +17,7 @@ function TimelineEmptyState({ context }) {
   const filters = []
   if (context?.searchQuery) filters.push(`SEARCH "${context.searchQuery}"`)
   if (context?.statusFilter && context.statusFilter !== 'All') filters.push(context.statusFilter === 'Play Next' ? 'PLAY NEXT' : `STATUS ${context.statusFilter.toUpperCase()}`)
+  if (context?.activeDeveloper) filters.push(`DEVELOPER ${context.activeDeveloper}`)
   if (context?.activeTags?.length > 0) filters.push(`TAGS ${context.activeTags.join(' + ')}`)
 
   if (context && context.collectionCount === 0) {
@@ -53,7 +54,7 @@ function TimelineEmptyState({ context }) {
   )
 }
 
-export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, emptyContext }) {
+export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, emptyContext }) {
   const timelineRef = useRef(null)
 
   useEffect(() => {
@@ -96,7 +97,7 @@ export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, 
           <div className="cd-timeline-marker"></div>
           <div className="cd-timeline-content">
             <div className="cd-timeline-year-badge">YEAR: {game.year}</div>
-            <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />
+            <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onPickDeveloper={onPickDeveloper} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />
           </div>
         </div>
       ))}
