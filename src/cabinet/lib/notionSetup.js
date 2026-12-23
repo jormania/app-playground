@@ -19,6 +19,9 @@ import { readJson, readSessionJson, removeJson, writeJson, writeSessionJson } fr
 
 export const SETUP_TITLE = 'Cabinet setup'
 const SETUP_PAGE = 'notion:setup-page'
+// Apps that would have been ticked but for a database the token couldn't open: ticked once it can.
+const WAITING = 'notion:waiting'
+const waitingNow = () => { const ids = readJson(WAITING, []); return Array.isArray(ids) ? ids : [] }
 
 const raw = (key) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
 // Throws when the browser won't store it, so an app half written is reported rather than called done.
@@ -101,7 +104,7 @@ export const CONNECTIONS = [
   { id: 'inflow', title: 'InFlow', links: [db('income', 'Income')], ...inFlow, data: 'It would show what is in Notion instead of what is on this device.' },
   { id: 'journal', title: 'Journal of Delights', links: [db('journal', 'Journal', { builtIn: 'cf04e03098294448a206d9a4e66f7187' })], ...separate('jod_token', { journal: 'jod_database' }) },
   { id: 'loom', title: 'Loom', links: [db('threads', 'Threads', { builtIn: '0798789cc792422b9cac6206bee0ff1d' }), db('settings', 'Settings page', { optional: true, page: true })], ...separate('loom_token', { threads: 'loom_database', settings: 'loom_config_page' }) },
-  { id: 'long-listen', title: 'The Long Listen', links: [db('notebook', 'Notebook page', { page: true })], ...inside('long-listen:settings', 'notionToken', { notebook: 'notionPage' }), data: 'It writes this device’s journey over the notebook. On a new device, restore its backup first.' },
+  { id: 'long-listen', title: 'The Long Listen', links: [db('notebook', 'Notebook page', { page: true })], ...inside('long-listen:settings', 'notionToken', { notebook: 'notionPage' }), data: 'On a new device, restore its backup first. Until then it won’t write to a notebook that already holds a journey.' },
   { id: 'marquee', title: 'Marquee', links: [db('venues', 'Watched Venues', { builtIn: '7c2ed57e41b74660868f014e9965ff19' }), db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('marquee_token', { venues: 'marquee_venues_db', findings: 'marquee_findings_db' }, { json: true }) },
   { id: 'radar-b', title: 'Radar-B', links: [db('radar', 'Radar', { builtIn: 'fbe904166c9e40fcbf723417e15a17bf' }), db('findings', 'Findings', { builtIn: FINDINGS }), db('suggested', 'Suggested events page', { optional: true, page: true, builtIn: '377d3e6d60db81a688e1c81e0604a9a0' })], ...separate('radarb_token', { radar: 'radarb_radar_db', findings: 'radarb_findings_db', suggested: 'radarb_suggested_page' }, { json: true }) },
   { id: 'silva', title: 'Silva', links: [db('things', 'Things', { builtIn: 'cf9d0865e4254928ae8ba7896e31dac1' }), db('sources', 'Sources', { builtIn: '9b78aa55b2164565b9242bc68b2b083b' }), db('loci', 'Loci', { builtIn: '8483aa21cf084203b32d8cc2ab8a87f3' }), db('paths', 'Paths', { builtIn: '4cda34538ca0407baa70f08410b4b79b' })], ...inside('silva_config', 'notionToken', { things: 'thingsDb', sources: 'sourcesDb', loci: 'lociDb', paths: 'pathsDb' }) },
@@ -245,6 +248,7 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
     }
     return seen.get(id)
   }
+  const waited = waitingNow()
   const survey = async (setup) => {
     const found = []
     for (const app of apps) {
@@ -265,8 +269,9 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
       }
       const ok = !unset.length && closed.every((c) => c.optional)
       // Ticked for you: what follows the Cabinet already, what has nothing yet, and, the first time, the apps being moved over.
-      const chosen = ok && (state === 'shared' || (state === 'none' ? !app.data : !before))
-      found.push({ app, state, ids, closed: closed.map((c) => c.label), unset, ok, chosen })
+      // And what only waited for access the last time.
+      const wanted = state === 'shared' || (state === 'none' ? !app.data : !before) || waited.includes(app.id)
+      found.push({ app, state, ids, closed: closed.map((c) => c.label), unset, ok, chosen: ok && wanted, waiting: wanted && !ok && closed.some((c) => !c.optional) })
     }
     return found
   }
@@ -277,6 +282,8 @@ export async function lookAround(token, { call = paced(), apps = CONNECTIONS, st
     setup = await findBeside(call, token, near)
     if (setup) found = await survey(setup)
   }
+  // One that opens now stays on the list until it is connected or left out: a cancelled check decides nothing.
+  writeJson(WAITING, found.filter((a) => a.waiting || (a.ok && waited.includes(a.app.id))).map((a) => a.app.id))
   return { token, setup, parent: near[0] ?? null, apps: found }
 }
 
@@ -289,6 +296,7 @@ export async function connectApps(look, chosen, call = paced()) {
     if (!ok || !chosen.includes(app.id)) continue
     try { await app.write({ token: look.token, ids }); done.push(app.title) } catch { failed.push(app.title) }
   }
+  writeJson(WAITING, look.apps.filter((a) => a.waiting || failed.includes(a.app.title)).map((a) => a.app.id))
   let listed = false
   try { listed = await keepSetup(call, look.token, look.setup, look.parent) } catch { /* said on screen: the apps are connected all the same */ }
   return { done, failed, listed }
@@ -302,6 +310,6 @@ export async function disconnectApps(apps = CONNECTIONS) {
     if (state !== 'shared') continue
     try { await app.write({ token: '' }) } catch { failed.push(app.title) }
   }
-  if (!failed.length) saveSharedNotionToken('')
+  if (!failed.length) { saveSharedNotionToken(''); removeJson(WAITING) }
   return failed
 }

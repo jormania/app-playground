@@ -7,7 +7,11 @@
 // token is supplied per-request by the client (BYO model, like Touch Grass's
 // Anthropic key) in the `x-notion-token` header, and is relayed as
 // `Authorization: Bearer`. Nothing is logged or persisted here.
+//
+// One other thing is folded in, to save a function: GET ?mode=server-tokens says whether the
+// tokens the scheduled jobs use still work (_lib/serverTokens.js).
 import { NOTION_BASE, originAllowed, rateLimited, clientIp } from './_shared.js'
+import { checkServerTokens } from './_lib/serverTokens.js'
 
 // Classic, long-stable version: lets the app query `databases/{id}/query` and
 // create pages with `parent.database_id`, so users only need a database URL.
@@ -25,7 +29,8 @@ const ALLOWED_VERSIONS = new Set([NOTION_VERSION, NOTION_FILES_VERSION, NOTION_T
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PATCH'])
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
+  const asksServer = req.method === 'GET' && req.query?.mode === 'server-tokens'
+  if (req.method !== 'POST' && !asksServer) {
     res.status(405).json({ message: 'Use POST to /api/notion.' })
     return
   }
@@ -43,6 +48,12 @@ export default async function handler(req, res) {
   const token = req.headers['x-notion-token']
   if (!token) {
     res.status(401).json({ message: 'Missing Notion token. Add it in the app settings.' })
+    return
+  }
+
+  if (asksServer) {
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(200).json({ jobs: await checkServerTokens(token) })
     return
   }
 

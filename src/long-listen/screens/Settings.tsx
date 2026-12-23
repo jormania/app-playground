@@ -290,10 +290,33 @@ function SpotifySection() {
 function NotionSection() {
   const { settings, updateSettings, notion, syncNotion, notionState, room } = useServices()
   const failing = Boolean(notion && notionState.error)
+  const held = notion ? notionState.held : undefined
+  const [asking, setAsking] = useState(false)
   return (
-    <Card title="Notion" status={{ on: Boolean(notion) && !failing, text: notion ? (failing ? 'Not updated' : 'Connected') : 'Not connected' }}>
+    <Card title="Notion" status={{ on: Boolean(notion) && !failing, text: notion ? (held ? 'Waiting for you' : failing ? 'Not updated' : 'Connected') : 'Not connected' }}>
       <p className={s.settingText}>Your journal and taste, mirrored to Notion as readable pages.</p>
       {failing && <p className={s.settingWarn}>{notionState.error}</p>}
+      {held && (
+        <>
+          <p className={s.settingText}>{held === 'unknown'
+            ? 'To carry on with that journey here, save a backup on the device that has it, then restore it under Backup below.'
+            : 'To carry on from where it is now, save a new backup on the device you used last, then restore it under Backup below.'}</p>
+          <div className={s.settingsActions}>
+            <button className={`${s.outlineButton} ${s.smallButton} ${s.dangerOutline}`} onClick={() => setAsking(true)} disabled={notionState.syncing}>Write to it anyway…</button>
+          </div>
+          <ConfirmModal
+            isOpen={asking}
+            title="Write over this notebook?"
+            message={held === 'unknown'
+              ? 'The Musical taste page is replaced with what this device knows, and this week’s programme there is marked as earlier. The other pages stay, beside the ones this device adds.'
+              : 'The Musical taste page and every row this backup knows go back to how they were when it was made. Pages added since stay as they are.'}
+            confirmText="Write over it"
+            variant="danger"
+            onConfirm={() => { setAsking(false); void syncNotion({ takeOver: true }) }}
+            onCancel={() => setAsking(false)}
+          />
+        </>
+      )}
       <NotionPanel
         untitled
         template={STARTER_TEMPLATE_URL}

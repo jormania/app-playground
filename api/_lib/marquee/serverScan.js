@@ -27,6 +27,7 @@
 // it can see, records the skip on the skipped venues' own rows, reports it to
 // the caller, and starts the next run with whatever it dropped.
 
+import { DEFAULT_VENUES_DB_ID } from './venuesDb.js'
 import { scanVenue, horizonFor, REQUEST_TIMEOUT_MS } from './scan.js'
 import { CHANGE, diff, toSnapshot, summarize, carryUnanswered, wasRead } from './diff.js'
 import { queryActiveVenues, writeScanResult, writeNotChecked } from './serverVenues.js'
@@ -38,7 +39,6 @@ import { loadHealth, saveHealth, addEntry, entryOf, venueKey } from './history.j
 const SNAPSHOT_KEY = 'marquee:server-snapshot'
 /** Which venue the next run should begin with — see `rotate` below. */
 const CURSOR_KEY = 'marquee:server-scan-cursor'
-const DEFAULT_VENUES_DB_ID = '7c2ed57e41b74660868f014e9965ff19' // "Marquee — Watched Venues"
 
 /**
  * The clock the loop runs against, in milliseconds from the START OF THE
