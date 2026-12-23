@@ -368,6 +368,17 @@ input:focus, select:focus, textarea:focus {
   padding-bottom: 1rem;
 }
 
+/* Settings keeps each choice as it is made, so [X] is the only way out: it
+   stays in reach however far down the sheet you are. */
+.cd-settings .cd-modal-header {
+  position: sticky;
+  top: -1rem; /* cancels the panel's own padding, or text shows above it */
+  z-index: 2;
+  margin: -1rem -1rem 1rem;
+  padding: 1rem;
+  background: var(--cd-bg-panel);
+}
+
 .cd-modal-header h2 {
   margin: 0;
 }

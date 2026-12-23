@@ -45,6 +45,15 @@ async function mcp() {
   return (await import('./lib/mcp-connector')).McpConnector
 }
 
+// The one part of Settings that reloads the collection.
+function reconnectFromSettings() {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ object: 'database' }) })))
+  fireEvent.click(screen.getByLabelText('Settings'))
+  fireEvent.change(screen.getByLabelText('Notion token'), { target: { value: 'secret_abc' } })
+  fireEvent.change(screen.getByLabelText('Games database'), { target: { value: '0123456789abcdef0123456789abcdef' } })
+  fireEvent.click(screen.getByText('Test and connect'))
+}
+
 describe('App resilience', () => {
   beforeEach(async () => {
     localStorage.clear()
@@ -58,6 +67,7 @@ describe('App resilience', () => {
   })
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -119,9 +129,8 @@ describe('App resilience', () => {
 
     fireEvent.click(screen.getByText('[RETRY]'))
     await waitFor(() => expect(M.getGames).toHaveBeenCalledTimes(2))
-    // A second load while the first retry is still out — Settings' save path.
-    fireEvent.click(screen.getByLabelText('Settings'))
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
+    // A second load while the first retry is still out — Settings' Notion connection.
+    reconnectFromSettings()
     await waitFor(() => expect(screen.getByText('Fresh Title')).toBeTruthy())
 
     await act(async () => { slow.resolve([{ ...games[0], title: 'Stale Title' }]) })
@@ -134,9 +143,8 @@ describe('App resilience', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     M.getGames.mockRejectedValueOnce(Object.assign(new Error('Unauthorized'), { status: 401, code: 'unauthorized' }))
-    // Trigger a reload through the Settings save path.
-    fireEvent.click(screen.getByLabelText('Settings'))
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
+    // Trigger a reload by reconnecting in Settings.
+    reconnectFromSettings()
     await waitFor(() => expect(screen.getByText(/SYNC FAILED: Notion rejected the token/)).toBeTruthy())
     expect(screen.getByText(/may be out of date/)).toBeTruthy()
     expect(screen.getByText('[SETTINGS]')).toBeTruthy()
@@ -242,7 +250,7 @@ describe('App resilience', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     fireEvent.click(screen.getByLabelText('Settings'))
-    fireEvent.keyDown(screen.getByText('SAVE_SETTINGS'), { key: 'n' })
+    fireEvent.keyDown(screen.getByText('SYSTEM_SETTINGS'), { key: 'n' })
     expect(screen.queryByText('NEW_ENTRY')).toBeNull()
   })
 })

@@ -971,6 +971,8 @@ export function App() {
             } else {
               setGames([])
             }
+          }}
+          onChange={() => {
             setIsBannerPersistent(isDiscountBannerPersistent())
             setIsReleasePersistent(isReleaseBannerPersistent())
             setCrtEffect(localStorage.getItem('cd_crt_effect') === 'true')

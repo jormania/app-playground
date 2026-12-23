@@ -50,7 +50,7 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
 
       {rows.length === 0 ? (
         <>
-          <p className="cd-text-muted">Nothing shortlisted. Tap [+] PLAY NEXT on any game in the Timeline to keep it close.</p>
+          <p className="cd-text-muted">Nothing shortlisted. Tap ADD TO PLAY NEXT on any game in the Timeline to keep it close.</p>
           <button type="button" className="cd-btn-icon" onClick={onBrowse}>[BROWSE BACKLOG]</button>
         </>
       ) : (
