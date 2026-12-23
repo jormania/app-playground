@@ -99,6 +99,11 @@ The sliders in the header open **All my apps** (`#all`), a page like Spending:
   its title and updates it on every connect. Daily Stoic, InFlow and The Long Listen may hold data on
   a device that isn't connected, so those are never ticked by themselves. The server's own tokens
   (Vercel) are separate. **A new app that uses Notion joins `CONNECTIONS`.**
+  An app left out only because the token couldn't open its database is remembered (`notion:waiting`)
+  and ticked by the next check that can open it. Under it, a line for each job on the server
+  (Wanderlist's emails, Click Deck's prices, Marquee in the emails) says whether its token on Vercel
+  works and is the one kept here: `GET /api/notion?mode=server-tokens` (`api/_lib/serverTokens.js`),
+  which never returns a token or a database id.
 - **The Claude key** ([`src/shared/ClaudeKeyForm.tsx`](src/shared/ClaudeKeyForm.tsx)): added, tested,
   replaced and removed here and nowhere else (the owner's ask, 2026-12-22). Each app's Settings says
   whether there is one and links here, and can hold a key for that app alone.

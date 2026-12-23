@@ -380,6 +380,19 @@ and a duplicated Starter Template's "Journal" both count) and creates only what
 is missing. **Test Notion** (`checkNotebook`) reads, never writes: it reports
 databases found and missing, and any column a found database lacks.
 
+**A notebook this device didn't write is never written over unasked** (23 December
+2026, the owner's ask). The first sync to a page that already holds rows, or a taste
+page with anything learned on it, throws `NotebookHeld` before its first write: a
+new device's empty journey would otherwise have replaced the taste page. After a
+backup is restored on such a device, the `notion:look` mark has the sync check
+that nothing in the notebook was edited after the backup was made. Settings →
+Notion then reads *Waiting for you*, points to a (newer) backup, and offers *Write
+to it anyway…* (`takeOver`), which asks once more. The check sits in
+`ensureSetup`, so it holds however the app was connected, from the Cabinet
+included, and for each room's own notebook. The device that writes the notebook is
+never asked. Not covered: two devices that both write it keep two journeys, and
+the taste page shows whichever learned something last.
+
 The live notebook is **Dev → App Databases → The Long Listen**; the empty copy
 is **Dev → Starter Templates → The Long Listen — Starter Template**; spec and
 handover sit in App Specs and App Handovers, per *Dev — Building an App*. Hash-skipped: an unchanged entity is never rewritten. No ids,

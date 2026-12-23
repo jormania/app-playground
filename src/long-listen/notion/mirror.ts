@@ -2,7 +2,7 @@ import type { Comparison, Concert, Feedback, ListeningEvent, NotionDatabases, No
 import { creditLine, displaySurname, sameWork } from '../domain/identity'
 import { latestFeedback, listeningState, reactionLabel } from '../domain/listening'
 import { weekFromKey } from '../domain/week'
-import type { Repo } from '../store/repo'
+import { NOTION_LOOK, type Repo } from '../store/repo'
 import { notionProxy } from '../../shared/notionClient'
 import type { ListenerPreferences } from '../domain/types'
 import { observationsByStance } from '../curation/taste'
@@ -160,6 +160,7 @@ export const DATABASES: Record<DbRole, { title: string; properties: Record<strin
   },
 }
 export const TASTE_PAGE_TITLE = 'Musical taste'
+const TOLD_HEADING = 'What you’ve told the curator'
 
 function titleProp(text: string) { return { title: richText(text) } }
 function textProp(text: string) { return { rich_text: richText(text.slice(0, 1900)) } }
@@ -272,13 +273,54 @@ export async function sideRoomPage(call: NotionCall, notebookPageId: string, rep
   return id
 }
 
-/** The notebook's databases on this page — found, or created where missing. */
+/**
+ * A notebook this device must not write over without being told to (the owner's ask, 23 December 2026).
+ * The mirror is one way, so a device that doesn't hold the journey behind a notebook would replace its taste
+ * page with an empty one and mark its week over. Nothing has been written when this is thrown.
+ *   'unknown'  the notebook holds a journey, and this device has never written to it
+ *   'newer'    a backup was restored here, and the notebook has changed since that backup was made
+ */
+export class NotebookHeld extends Error {
+  constructor(readonly why: 'unknown' | 'newer') {
+    super(why === 'unknown'
+      ? 'This notebook already holds a journey that isn’t on this device. Nothing was written to it.'
+      : 'This notebook has changed since the backup restored here was made. Nothing was written to it.')
+    this.name = 'NotebookHeld'
+  }
+}
+
+/** Does the notebook hold a journey (or, with `since`, anything changed after that moment)? Reads only. */
+async function holdsMore(call: NotionCall, d: Discovered, since?: string): Promise<boolean> {
+  for (const id of Object.values(d.databases)) {
+    const res = await call<{ results?: unknown[] }>({
+      path: `databases/${id}/query`, method: 'POST',
+      body: { page_size: 1, ...(since ? { filter: { timestamp: 'last_edited_time', last_edited_time: { after: since } } } : {}) },
+    })
+    if (res?.results?.length) return true
+  }
+  if (!d.tastePage) return false
+  if (since) {
+    const page = await call<{ last_edited_time?: string }>({ path: `pages/${d.tastePage}`, method: 'GET' })
+    if (page?.last_edited_time && Date.parse(page.last_edited_time) <= Date.parse(since)) return false
+  }
+  // An empty journey's page, and the Starter Template's, have an opening line and perhaps the music settings.
+  return (await childrenOf(call, d.tastePage)).some((b) => b.type === 'heading_2' && plainText(b) !== TOLD_HEADING)
+}
+
+/** The notebook's databases on this page — found, or created where missing. Throws NotebookHeld before any write. */
 export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string, opts: SyncOptions = {}): Promise<NotionDatabases & { composers: string; concerts: string }> {
   const withConcerts = opts.concerts !== false
   const mark = await repo.marks.get('notion:setup')
   const cached = mark?.value as (NotionDatabases & { composers: string; concerts: string; pageId: string }) | undefined
   // A setup from before a database was added (Composers, then Concerts) is looked at again, and the new one made.
-  if (cached && cached.pageId === pageId && cached.composers && (cached.concerts || !withConcerts)) return cached
+  const look = await repo.marks.get(NOTION_LOOK)
+  const ours = cached?.pageId === pageId && !look
+  if (ours && cached.composers && (cached.concerts || !withConcerts)) return cached
+  const d = await discover(call, pageId)
+  if (!ours && !opts.takeOver) {
+    const since = cached?.pageId === pageId ? (look?.value as { since?: string } | undefined)?.since : undefined
+    if (await holdsMore(call, d, since)) throw new NotebookHeld(since ? 'newer' : 'unknown')
+  }
   // Another notebook than the one written to: every row's state points into the old one, and with its hash
   // unchanged nothing would be written here — the new notebook would stay empty while edits went to the old.
   // Forgotten, every row (and the taste page) is written afresh into this one.
@@ -287,7 +329,6 @@ export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string, 
   }
 
   const parent = { type: 'page_id', page_id: pageId }
-  const d = await discover(call, pageId)
   const ids = {} as Record<DbRole, string>
   for (const role of Object.keys(DATABASES) as DbRole[]) {
     if (role === 'concerts' && !withConcerts) { ids[role] = d.databases[role] ?? ''; continue }
@@ -305,6 +346,7 @@ export async function ensureSetup(call: NotionCall, repo: Repo, pageId: string, 
 
   const dbs = { ...ids, tastePage, pageId }
   await repo.marks.put({ id: 'notion:setup', at: new Date().toISOString(), value: dbs })
+  if (look) await repo.marks.delete(NOTION_LOOK)
   return dbs
 }
 
@@ -413,7 +455,7 @@ export function tasteBlocks(t: TasteProfile, prefs?: ListenerPreferences): unkno
     for (const q of t.questions) out.push(bullet(q))
   }
   if (prefs) {
-    out.push(h2('What you’ve told the curator'))
+    out.push(h2(TOLD_HEADING))
     for (const line of preferenceLines(prefs)) out.push(bullet(line))
   }
   if (t.notesToCurator) out.push(h2('Your notes to the curator'), ...paragraphs(t.notesToCurator))
@@ -632,7 +674,8 @@ export function syncToNotion(call: NotionCall, repo: Repo, pageId: string, curre
   return next
 }
 
-export interface SyncOptions { concerts?: boolean }
+/** `takeOver`: the listener said to write to a notebook that NotebookHeld would keep from this device. */
+export interface SyncOptions { concerts?: boolean; takeOver?: boolean }
 
 async function syncWithRepair(call: NotionCall, repo: Repo, pageId: string, currentWeek: string, opts: SyncOptions): Promise<SyncReport> {
   try {
@@ -642,7 +685,8 @@ async function syncWithRepair(call: NotionCall, repo: Repo, pageId: string, curr
     // pointing at nothing, and every sync after would fail the same way. Look
     // for the notebook's pages again (making what is missing) and try once more.
     if (!isGone(e) || !(await repo.marks.get('notion:setup'))) throw e
-    await repo.marks.delete('notion:setup')
+    // The page is still remembered as this device's own, or its next look would hold the notebook (NotebookHeld).
+    await repo.marks.put({ id: 'notion:setup', at: new Date().toISOString(), value: { pageId } })
     return syncOnce(call, repo, pageId, currentWeek, opts)
   }
 }

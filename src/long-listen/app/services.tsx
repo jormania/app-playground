@@ -8,7 +8,7 @@ import { SpotifyClient } from '../spotify/client'
 import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
 import { syncRecentPlays, verifyEverything } from '../spotify/verify'
 import { refreshSpotifyDetails } from '../spotify/refresh'
-import { relayCaller, sideRoomPage, syncToNotion, type NotionCall } from '../notion/mirror'
+import { NotebookHeld, relayCaller, sideRoomPage, syncToNotion, type NotionCall } from '../notion/mirror'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
 import { SETTINGS_KEY, THEME_KEY, loadSettings, saveSettings, type Settings } from './settings'
@@ -43,8 +43,9 @@ export interface Services {
   /** Where the Notion notebook is written, if anywhere. */
   notion: { call: NotionCall; pageId: string } | null
   testSpotify: () => Promise<{ name: string; devices: { name: string; type: string; active: boolean }[] }>
-  notionState: { syncing: boolean; error?: string; lastSync?: string }
-  syncNotion: () => Promise<void>
+  /** `held`: the notebook holds what this device doesn't, and waits for the listener's word (notion/mirror.ts). */
+  notionState: { syncing: boolean; error?: string; lastSync?: string; held?: NotebookHeld['why'] }
+  syncNotion: (opts?: { takeOver?: boolean }) => Promise<void>
   syncSpotify: () => Promise<number>
   say: (message: string, tone?: 'neutral' | 'success' | 'danger') => void
   week: ListeningWeek
@@ -181,20 +182,26 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
 
   // Set when the last sync failed, so the connection's return tries again (below).
   const notionFailed = useRef(false)
-  const syncNotion = useCallback(async () => {
+  const syncNotion = useCallback(async ({ takeOver = false }: { takeOver?: boolean } = {}) => {
     if (!notion) return
-    setNotionState((s) => ({ ...s, syncing: true, error: undefined }))
+    setNotionState((s) => ({ ...s, syncing: true, error: undefined, held: undefined }))
     try {
       // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
       const page = room === 'side' ? await sideRoomPage(notion.call, notion.pageId, repo) : notion.pageId
-      await syncToNotion(notion.call, repo, page, journey.currentWeek().key, { concerts: room === 'journal' })
+      await syncToNotion(notion.call, repo, page, journey.currentWeek().key, { concerts: room === 'journal', takeOver })
       notionFailed.current = false
       setNotionState({ syncing: false, lastSync: new Date().toISOString() })
     } catch (e) {
       notionFailed.current = true
+      if (e instanceof NotebookHeld) {
+        setNotionState({ syncing: false, error: e.message, held: e.why })
+        // Settings shows it in the Notion card; anywhere else it would go unseen.
+        if (!window.location.hash.startsWith('#/settings')) say(`${e.message} See Notion in Settings.`, 'danger')
+        return
+      }
       setNotionState({ syncing: false, error: e instanceof CuratorUnavailable ? e.message : 'Notion couldn’t be updated just now.' })
     }
-  }, [notion, repo, journey, room])
+  }, [notion, repo, journey, room, say])
 
   // Both rooms' listening, whichever is open: Spotify keeps only the last fifty plays, and a side-room album
   // heard while the journal was on screen must still reach the side room's journey.

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { useSharedNotionToken } from '../../shared/notionShared'
 import styles from '../../shared/panels.module.css'
 import { CONNECTIONS, connectApps, connectionsNow, disconnectApps, lookAround } from '../lib/notionSetup'
+import { serverTokenLines } from '../lib/serverTokens'
 import own from './AllApps.module.css'
 
 const list = (names) => new Intl.ListFormat('en-GB').format(names)
@@ -9,9 +10,9 @@ const apps = (n) => `${n} ${n === 1 ? 'app' : 'apps'}`
 const main = `${styles.button} ${styles.main}`
 
 /** One line on each app: what this token can't open, or what ticking it changes. */
-function say({ app, state, closed, unset, ok }) {
+function say({ app, state, closed, unset, ok, waiting }) {
   if (unset.length) return `Needs its links: ${list(unset)}. Connect it once in its own Settings, with this token.`
-  if (!ok) return `Your integration can’t open ${list(closed)}. In Notion, open ${closed.length === 1 ? 'it' : 'each one'}, tap •••, then Connections, and add the integration. Then check again here.`
+  if (!ok) return `Your integration can’t open ${list(closed)}. In Notion, open ${closed.length === 1 ? 'it' : 'each one'}, tap •••, then Connections, and add the integration. Then check again here${waiting ? ', and it will be ticked for you' : ''}.`
   const now = state === 'shared' ? 'Uses this already' : state === 'own' ? 'Has its own token now; keeps its databases' : app.data ? `Not connected. ${app.data}` : 'Not connected yet'
   return closed.length ? `${now}. Works without ${list(closed)}, which can’t be opened` : now
 }
@@ -36,6 +37,15 @@ export function NotionSetup() {
     document.addEventListener('visibilitychange', seen)
     return () => document.removeEventListener('visibilitychange', seen)
   }, [])
+
+  // The jobs on the server have tokens of their own, which nothing on this device can change.
+  const [server, setServer] = useState(null)
+  useEffect(() => {
+    let live = true
+    setServer(null)
+    if (saved) void serverTokenLines(saved).then((lines) => { if (live) setServer(lines) })
+    return () => { live = false }
+  }, [saved])
 
   const now = connectionsNow(CONNECTIONS, saved)
   const of = (state) => now.filter((a) => a.state === state).map((a) => a.app.title)
@@ -141,6 +151,12 @@ export function NotionSetup() {
       <p role="status" className={styles.quiet} data-tone={said && !step ? (said.bad ? 'bad' : 'good') : undefined}>{step || said?.text || ''}</p>
       {saved && !look && (of('own').length > 0 || of('none').length > 0) && (
         <p className={styles.quiet}>{[of('own').length && `With a token of their own: ${list(of('own'))}.`, of('none').length && `Not connected: ${list(of('none'))}.`].filter(Boolean).join(' ')}</p>
+      )}
+      {server?.length > 0 && !look && (
+        <div role="group" aria-label="On the server">
+          <p className={styles.quiet}>Sent from the server, with tokens kept on Vercel:</p>
+          {server.map((l) => <p key={l.id} className={styles.quiet} data-tone={l.bad ? 'bad' : undefined}>{l.text}</p>)}
+        </div>
       )}
       <p className={styles.quiet}>Any app can use another token and other databases, set in its own Settings.</p>
     </section>

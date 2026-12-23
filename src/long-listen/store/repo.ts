@@ -103,6 +103,9 @@ export interface Meta {
 
 export const EMPTY_TASTE: TasteProfile = { observations: [], questions: [], notesToCurator: '', updatedAt: '' }
 
+/** The mark a restore leaves on a device new to its notebook: `value.since`, when the backup was made (notion/mirror.ts, NotebookHeld). */
+export const NOTION_LOOK = 'notion:look'
+
 /**
  * Everything the app keeps, by collection. Every screen and service goes
  * through one of these rather than the raw store.
@@ -219,7 +222,7 @@ export class Repo {
     const prefs = await this.preferences()
     // What is kept is never deleted, only rewritten, and all of it in one change: a page
     // closed halfway leaves the journey whole or gone, never half of it.
-    const keep = new Set([SINGLETON.preferences, `${PREFIX}mark:notion:setup`])
+    const keep = new Set([SINGLETON.preferences, `${PREFIX}mark:notion:setup`, `${PREFIX}mark:${NOTION_LOOK}`])
     const clear = (await this.store.keys()).filter((k) => k.startsWith(PREFIX) && !keep.has(k))
     await this.store.replace(clear, [[SINGLETON.preferences, { ...prefs, nextRequest: '' }]])
   }
@@ -244,12 +247,14 @@ export class Repo {
    * sync — a page the backup knows may since have gone to the trash (a fresh
    * start does that) and is then written afresh — and the taste page is
    * rewritten. Where the backup has no notebook, this device's is kept.
+   * On a device that didn't write that notebook itself, `NOTION_LOOK` has the
+   * mirror look first: the notebook may have moved on since the backup.
    */
   async importAll(backup: unknown, room: 'journal' | 'side' = 'journal'): Promise<number> {
     const refused = checkBackup(backup, room)
     if (refused) throw new Error(refused)
     const pairs = backupPairs((backup as { records: Record<string, unknown> }).records)
-      .filter(([k]) => k !== `${PREFIX}notion:taste`)
+      .filter(([k]) => k !== `${PREFIX}notion:taste` && k !== `${PREFIX}mark:${NOTION_LOOK}`)
       .map(([k, v]): [string, unknown] => (k.startsWith(`${PREFIX}notion:`) ? [k, { ...(v as NotionSyncState), hash: '' }] : [k, v]))
     // Like a fresh start, a restore replaces the journey a curator call in
     // flight was asked about: its answer must not be written over the backup.
@@ -258,6 +263,14 @@ export class Repo {
     // This device's notebook stays unless the backup brings one; everything else not in the backup goes.
     const setup = `${PREFIX}mark:notion:setup`
     const gone = (await this.store.keys()).filter((k) => k.startsWith(PREFIX) && !incoming.has(k) && k !== setup)
+    const page = (mark: unknown) => (mark as { value?: { pageId?: string } } | undefined)?.value?.pageId
+    const here = page(await this.marks.get('notion:setup'))
+    const theirs = page(pairs.find(([k]) => k === setup)?.[1])
+    if (theirs && (here !== theirs || (await this.marks.get(NOTION_LOOK)))) {
+      const at = (backup as { exportedAt?: unknown }).exportedAt
+      const since = typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? at : undefined
+      pairs.push([`${PREFIX}mark:${NOTION_LOOK}`, { id: NOTION_LOOK, at: new Date().toISOString(), value: { since } }])
+    }
     // One change: a restore that fails halfway leaves the journey that was here, not a mixture.
     await this.store.replace(gone, pairs)
     return pairs.length

@@ -18,6 +18,22 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
+it('says which server job needs a new token, and stays quiet when the server can’t be asked', async () => {
+  localStorage.setItem('notion:token', '"ntn_all"')
+  const jobs = [{ id: 'wanderlist', state: 'ok', same: true }, { id: 'click-deck', state: 'ok', same: false }, { id: 'marquee', state: 'refused', same: false }]
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ jobs })))
+  vi.stubGlobal('fetch', fetch)
+  render(<NotionSetup />)
+  await screen.findByText('Wanderlist’s reminder emails: working.')
+  expect(screen.getByText(/Click Deck’s nightly prices: working, with another token.*Replace CLICKDECK_NOTION_TOKEN/)).toBeTruthy()
+  expect(screen.getByText(/no longer accepts its token\. Replace MARQUEE_NOTION_TOKEN/).dataset.tone).toBe('bad')
+  cleanup()
+  fetch.mockImplementation(async () => new Response('<html>', { status: 404 }))
+  render(<NotionSetup />)
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  expect(screen.queryByRole('group', { name: 'On the server' })).toBeNull()
+})
+
 it('checks first, says what each app gets, and changes only what is ticked', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 400 })
   render(<NotionSetup />)

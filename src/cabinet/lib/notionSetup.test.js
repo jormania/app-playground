@@ -176,6 +176,36 @@ describe('moving apps from tokens of their own', () => {
   })
 })
 
+describe('an app waiting for access', () => {
+  const shut = everyLink['radar-b'].radar
+  const own = () => { localStorage.setItem('radarb_token', '"ntn_radar"'); localStorage.setItem('radarb_radar_db', JSON.stringify(shut)) }
+
+  it('is ticked by itself once the token can open it, and only then', async () => {
+    own()
+    const before = notion({ links: everyLink, closed: [shut] })
+    const look = await lookAround('ntn_all', { call: before.call })
+    expect(by(look, 'radar-b')).toMatchObject({ ok: false, chosen: false, waiting: true })
+    await connectApps(look, ticked(look), before.call)
+    expect(ticked(await lookAround('ntn_all', { call: before.call }))).not.toContain('radar-b')
+    const after = notion({ links: everyLink })
+    // Looking and cancelling decides nothing: still ticked the next time.
+    await lookAround('ntn_all', { call: after.call })
+    const again = await lookAround('ntn_all', { call: after.call })
+    expect(ticked(again)).toContain('radar-b')
+    // Unticked by hand is an answer: it is left alone from then on.
+    await connectApps(again, ticked(again).filter((id) => id !== 'radar-b'), after.call)
+    expect(ticked(await lookAround('ntn_all', { call: after.call }))).not.toContain('radar-b')
+  })
+
+  it('is not one that holds data here, nor one left on its own token', async () => {
+    saveSharedNotionToken('ntn_all')
+    own()
+    const n = notion({ links: everyLink, closed: [shut, everyLink['long-listen'].notebook] })
+    const look = await lookAround('ntn_all', { call: n.call })
+    expect(look.apps.filter((a) => a.waiting)).toEqual([])
+  })
+})
+
 describe('when it can’t', () => {
   it('a refused token or no connection changes nothing', async () => {
     localStorage.setItem('jod_token', 'ntn_journal')
