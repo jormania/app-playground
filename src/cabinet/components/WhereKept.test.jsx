@@ -13,16 +13,16 @@ it('every app is in one list, and only one', () => {
   const rooms = ON_DEVICE.filter((p) => APPS.some((a) => a.src === p.id)).map((p) => p.title)
   expect([...IN_NOTION, ...KEEP_NOTHING].map((a) => a.title).concat(rooms).sort()).toEqual(APPS.map((a) => a.title).sort())
   // Whatever isn't Notion's is in the backup the page points to.
-  expect(PARTS.filter((p) => !ON_DEVICE.includes(p)).map((p) => p.id)).toEqual(['inflow'])
+  expect(PARTS.filter((p) => !ON_DEVICE.includes(p)).map((p) => p.id)).toEqual(['inflow', 'long-listen', 'long-listen-side'])
 })
 
-it('InFlow is Notion’s, and the two that keep something here are not', () => {
+it('InFlow and The Long Listen are Notion’s, and Daily Stoic is not', () => {
   const notion = IN_NOTION.map((a) => a.src)
-  expect(notion).toContain('inflow')
+  expect(notion).toEqual(expect.arrayContaining(['inflow', 'long-listen']))
   render(<OnDevice />)
   const here = within(screen.getByRole('region', { name: 'Only on this device' }))
   expect(here.getByText('Daily Stoic').nextSibling.textContent).toMatch(/^commitments and notes/)
-  expect(here.getByText('The Long Listen').nextSibling.textContent).toMatch(/not to restore from/)
+  expect(here.queryByText(/The Long Listen/)).toBeNull()
 })
 
 it('says when InFlow is keeping its data here after all', () => {
@@ -34,4 +34,14 @@ it('says when InFlow is keeping its data here after all', () => {
   render(<><InNotion /><Scope /></>)
   expect(screen.getByText(/The Cabinet, Daily Stoic, KeyPath.*Tempo, The Long Listen \(both rooms\), Touch Grass/)).toBeTruthy()
   expect(screen.queryByText(/InFlow isn’t using Notion/)).toBeNull()
+})
+
+it('says whether The Long Listen’s rooms are only here, and keeps them in the backup either way', () => {
+  render(<><InNotion /><Scope /></>)
+  expect(screen.getByText(/isn’t connected to Notion on this device, so both its rooms/)).toBeTruthy()
+  cleanup()
+  localStorage.setItem('long-listen:settings', JSON.stringify({ notionToken: 'ntn_x', notionPage: 'a'.repeat(32) }))
+  render(<><InNotion /><Scope /></>)
+  expect(screen.getByText(/keeps a full copy of each room in Notion/)).toBeTruthy()
+  expect(screen.getByText(/The Long Listen \(both rooms\)/)).toBeTruthy()
 })

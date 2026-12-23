@@ -105,6 +105,8 @@ export const EMPTY_TASTE: TasteProfile = { observations: [], questions: [], note
 
 /** The mark a restore leaves on a device new to its notebook: `value.since`, when the backup was made (notion/mirror.ts, NotebookHeld). */
 export const NOTION_LOOK = 'notion:look'
+/** Which copy in Notion this device carries on from (notion/copy.ts). The device's own: a backup never brings one, and a restore or a fresh start here keeps it. */
+const NOTION_COPY = 'notion:copy'
 
 /**
  * Everything the app keeps, by collection. Every screen and service goes
@@ -222,7 +224,7 @@ export class Repo {
     const prefs = await this.preferences()
     // What is kept is never deleted, only rewritten, and all of it in one change: a page
     // closed halfway leaves the journey whole or gone, never half of it.
-    const keep = new Set([SINGLETON.preferences, `${PREFIX}mark:notion:setup`, `${PREFIX}mark:${NOTION_LOOK}`])
+    const keep = new Set([SINGLETON.preferences, `${PREFIX}mark:notion:setup`, `${PREFIX}mark:${NOTION_LOOK}`, `${PREFIX}mark:${NOTION_COPY}`])
     const clear = (await this.store.keys()).filter((k) => k.startsWith(PREFIX) && !keep.has(k))
     await this.store.replace(clear, [[SINGLETON.preferences, { ...prefs, nextRequest: '' }]])
   }
@@ -254,7 +256,7 @@ export class Repo {
     const refused = checkBackup(backup, room)
     if (refused) throw new Error(refused)
     const pairs = backupPairs((backup as { records: Record<string, unknown> }).records)
-      .filter(([k]) => k !== `${PREFIX}notion:taste` && k !== `${PREFIX}mark:${NOTION_LOOK}`)
+      .filter(([k]) => k !== `${PREFIX}notion:taste` && k !== `${PREFIX}mark:${NOTION_LOOK}` && k !== `${PREFIX}mark:${NOTION_COPY}`)
       .map(([k, v]): [string, unknown] => (k.startsWith(`${PREFIX}notion:`) ? [k, { ...(v as NotionSyncState), hash: '' }] : [k, v]))
     // Like a fresh start, a restore replaces the journey a curator call in
     // flight was asked about: its answer must not be written over the backup.
@@ -262,7 +264,7 @@ export class Repo {
     const incoming = new Set(pairs.map(([k]) => k))
     // This device's notebook stays unless the backup brings one; everything else not in the backup goes.
     const setup = `${PREFIX}mark:notion:setup`
-    const gone = (await this.store.keys()).filter((k) => k.startsWith(PREFIX) && !incoming.has(k) && k !== setup)
+    const gone = (await this.store.keys()).filter((k) => k.startsWith(PREFIX) && !incoming.has(k) && k !== setup && k !== `${PREFIX}mark:${NOTION_COPY}`)
     const page = (mark: unknown) => (mark as { value?: { pageId?: string } } | undefined)?.value?.pageId
     const here = page(await this.marks.get('notion:setup'))
     const theirs = page(pairs.find(([k]) => k === setup)?.[1])

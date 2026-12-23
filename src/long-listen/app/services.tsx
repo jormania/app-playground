@@ -9,6 +9,8 @@ import { completeSignIn, isCallback, SpotifyAuthError } from '../spotify/auth'
 import { syncRecentPlays, verifyEverything } from '../spotify/verify'
 import { refreshSpotifyDetails } from '../spotify/refresh'
 import { NotebookHeld, relayCaller, sideRoomPage, syncToNotion, type NotionCall } from '../notion/mirror'
+import { CopyElsewhere, copyState, keepCopy, readCopy, relayFiles, type Copy, type Files } from '../notion/copy'
+import { replaceJourney } from './restore'
 import { parseNotionId } from '../../shared/notionId'
 import { demoCurator } from '../dev/demoCurator'
 import { SETTINGS_KEY, THEME_KEY, loadSettings, saveSettings, type Settings } from './settings'
@@ -41,11 +43,13 @@ export interface Services {
   /** Can the curator be asked anything right now? (A key, or the demo.) */
   curatorReady: boolean
   /** Where the Notion notebook is written, if anywhere. */
-  notion: { call: NotionCall; pageId: string } | null
+  notion: { call: NotionCall; files: Files; pageId: string } | null
   testSpotify: () => Promise<{ name: string; devices: { name: string; type: string; active: boolean }[] }>
   /** `held`: the notebook holds what this device doesn't, and waits for the listener's word (notion/mirror.ts). */
-  notionState: { syncing: boolean; error?: string; lastSync?: string; held?: NotebookHeld['why'] }
+  notionState: { syncing: boolean; error?: string; lastSync?: string; held?: NotebookHeld['why'] | 'copy'; copy?: Copy; copyError?: string }
   syncNotion: (opts?: { takeOver?: boolean }) => Promise<void>
+  /** Put the newest copy in Notion in this room's place (notion/copy.ts). Throws with nothing changed. */
+  restoreCopy: () => Promise<void>
   syncSpotify: () => Promise<number>
   say: (message: string, tone?: 'neutral' | 'success' | 'danger') => void
   week: ListeningWeek
@@ -169,7 +173,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   // The listener's own Notion token, through the shared /api/notion relay.
   const ownPage = parseNotionId(settings.notionPage)
   const notion = useMemo<Services['notion']>(() => {
-    if (settings.notionToken.trim() && ownPage) return { call: relayCaller(settings.notionToken.trim()), pageId: ownPage }
+    if (settings.notionToken.trim() && ownPage) return { call: relayCaller(settings.notionToken.trim()), files: relayFiles(settings.notionToken.trim()), pageId: ownPage }
     return null
   }, [settings.notionToken, ownPage])
 
@@ -182,26 +186,66 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
 
   // Set when the last sync failed, so the connection's return tries again (below).
   const notionFailed = useRef(false)
+  // Set once a sync has gone through: until then, whether this device may write at all isn't known.
+  const mayCopy = useRef(false)
+  // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
+  const notebookPage = useCallback(async (n: NonNullable<Services['notion']>) => (room === 'side' ? await sideRoomPage(n.call, n.pageId, repo) : n.pageId), [room, repo])
   const syncNotion = useCallback(async ({ takeOver = false }: { takeOver?: boolean } = {}) => {
     if (!notion) return
-    setNotionState((s) => ({ ...s, syncing: true, error: undefined, held: undefined }))
+    mayCopy.current = false
+    setNotionState((s) => ({ ...s, syncing: true, error: undefined, held: undefined, copy: undefined, copyError: undefined }))
     try {
-      // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
-      const page = room === 'side' ? await sideRoomPage(notion.call, notion.pageId, repo) : notion.pageId
+      const page = await notebookPage(notion)
+      // Another device carried on since: the notebook too would go back to how things were here.
+      const copies = await copyState(notion.call, repo, page)
+      if (copies.kind === 'elsewhere' && !takeOver) throw new CopyElsewhere(copies.copies.at(-1)!)
       await syncToNotion(notion.call, repo, page, journey.currentWeek().key, { concerts: room === 'journal', takeOver })
       notionFailed.current = false
-      setNotionState({ syncing: false, lastSync: new Date().toISOString() })
+      // After the notebook, so the copy knows which pages its rows are on. A copy that fails doesn't undo it.
+      const copyError = await keepCopy(notion.call, notion.files, repo, page, room, { takeOver }).then(() => undefined, (e: unknown) => {
+        if (e instanceof CopyElsewhere) throw e
+        return 'The backup copy couldn’t be saved to Notion just now. It is tried again after your next change.'
+      })
+      mayCopy.current = true
+      setNotionState({ syncing: false, lastSync: new Date().toISOString(), copyError })
     } catch (e) {
       notionFailed.current = true
-      if (e instanceof NotebookHeld) {
-        setNotionState({ syncing: false, error: e.message, held: e.why })
+      if (e instanceof NotebookHeld || e instanceof CopyElsewhere) {
+        setNotionState({ syncing: false, error: e.message, ...(e instanceof CopyElsewhere ? { held: 'copy', copy: e.copy } : { held: e.why }) })
         // Settings shows it in the Notion card; anywhere else it would go unseen.
         if (!window.location.hash.startsWith('#/settings')) say(`${e.message} See Notion in Settings.`, 'danger')
         return
       }
       setNotionState({ syncing: false, error: e instanceof CuratorUnavailable ? e.message : 'Notion couldn’t be updated just now.' })
     }
-  }, [notion, repo, journey, room, say])
+  }, [notion, repo, journey, room, say, notebookPage])
+
+  const restoreCopy = useCallback(async () => {
+    if (!notion) return
+    const page = await notebookPage(notion)
+    const { data, accept } = await readCopy(notion.call, notion.files, repo, page, room)
+    await replaceJourney(repo, data, room, settings.timeZone, notion.call)
+    await accept()
+    bump()
+    void syncNotion()
+  }, [notion, notebookPage, repo, room, settings.timeZone, bump, syncNotion])
+
+  // What happens during a visit reaches the copy a minute after it settles, not at the next visit.
+  useEffect(() => {
+    if (!notion) return
+    const t = setTimeout(() => {
+      if (!mayCopy.current || navigator.onLine === false) return
+      void notebookPage(notion).then((page) => keepCopy(notion.call, notion.files, repo, page, room)).then(
+        (saved) => { if (saved) setNotionState((s) => ({ ...s, copyError: undefined })) },
+        (e: unknown) => {
+          if (!(e instanceof CopyElsewhere)) return
+          mayCopy.current = false
+          setNotionState((s) => ({ ...s, error: e.message, held: 'copy', copy: e.copy }))
+        },
+      )
+    }, 60_000)
+    return () => clearTimeout(t)
+  }, [version, notion, notebookPage, repo, room])
 
   // Both rooms' listening, whichever is open: Spotify keeps only the last fifty plays, and a side-room album
   // heard while the journal was on screen must still reach the side room's journey.
@@ -307,7 +351,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
     room, switchRoom, elsewhere,
     repo, journey, curator, spotify, settings, updateSettings, version, bump, prompts: promptVersions(),
     curatorReady, notion, testSpotify,
-    notionState, syncNotion, syncSpotify, say, week: journey.currentWeek(),
+    notionState, syncNotion, restoreCopy, syncSpotify, say, week: journey.currentWeek(),
   }
   return (
     <Ctx.Provider value={value}>

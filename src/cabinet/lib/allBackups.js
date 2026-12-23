@@ -92,7 +92,7 @@ export const PARTS = [
     },
   },
   { id: 'tempo', title: 'Tempo', what: 'routines and setups', open: plain(async () => (await import('../../tempo/lib/backup.js')).tempoBackup) },
-  { id: 'long-listen', title: 'The Long Listen', what: 'the main hall’s journey', onlyHere: 'the main hall’s journey; Notion has a copy to read, not to restore from', open: room('journal') },
+  { id: 'long-listen', title: 'The Long Listen', what: 'the main hall’s journey', open: room('journal') },
   { id: 'long-listen-side', title: 'The Long Listen, side room', what: 'the side room’s journey', open: room('side') },
   {
     id: 'touch-grass', title: 'Touch Grass', what: 'finds and saved mixes', adds: true,
