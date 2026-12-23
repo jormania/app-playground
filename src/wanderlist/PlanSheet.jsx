@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal.jsx'
 import { CalendarIcon } from './icons.jsx'
-import { formatMedium, keyToDate, todayKey } from './dates.js'
+import { formatMedium, isPlannedPast, keyToDate, todayKey } from './dates.js'
 import { isStillOn } from './byDay.js'
 
 /** Days to go instead, one tap each: tomorrow, the weekend, and the last day it is open. */
@@ -22,16 +22,44 @@ export default function PlanSheet({ entry, saving, onSave, onCancel }) {
   const [plannedDate, setPlannedDate] = useState(entry.plannedDate || '')
   const [plannedTime, setPlannedTime] = useState(entry.plannedTime || '')
   const slipped = isStillOn(entry, todayKey())
-  // Having meant to go on the day that passed says nothing about the next one.
-  const [going, setGoing] = useState(Boolean(entry.going) && !slipped)
+  // Having meant to go on the day that passed says nothing about the next one, unless it is paid for. Something
+  // paid for before it had a date is something you are going to.
+  const [going, setGoing] = useState(entry.plannedDate ? Boolean(entry.going) && (!isPlannedPast(entry) || entry.paid > 0) : entry.paid > 0)
 
   function submit(ev) {
     ev.preventDefault()
+    if (entry.attended) return onSave({ plannedDate: plannedDate || null, plannedTime: plannedDate === entry.plannedDate ? entry.plannedTime || null : null })
     onSave({
       plannedDate: plannedDate || null,
       plannedTime: plannedDate ? (plannedTime || null) : null,
       going: plannedDate ? going : false,
     })
+  }
+
+  // You have been: the day is all there is to say, and it isn't one to come.
+  if (entry.attended) {
+    const today = todayKey(), before = keyToDate(today)
+    before.setDate(before.getDate() - 1)
+    return (
+      <Modal title="When you went" onClose={onCancel}>
+        <form onSubmit={submit}>
+          <p className="plan-name">{entry.name || 'Untitled'}</p>
+          <div className="new-days" role="group" aria-label="The day you went">
+            {[['Today', today], ['Yesterday', todayKey(before)]].map(([label, day]) => (
+              <button key={day} type="button" className="ct-chip" aria-pressed={plannedDate === day} onClick={() => setPlannedDate(day)}>{label}</button>
+            ))}
+          </div>
+          <div className="field">
+            <label htmlFor="p-when"><CalendarIcon /> The day</label>
+            <input id="p-when" type="date" max={today} value={plannedDate} onChange={e => setPlannedDate(e.target.value)} />
+          </div>
+          <div className="btn-row">
+            <button type="submit" className="btn primary" disabled={saving}>Save</button>
+            <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+          </div>
+        </form>
+      </Modal>
+    )
   }
 
   return (

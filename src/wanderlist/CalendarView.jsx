@@ -1,4 +1,5 @@
 import { isClosed } from '../shared/findings.js'
+import { priceWords } from './Paid.jsx'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
 import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
@@ -195,18 +196,18 @@ export default function CalendarView({ entries, today, startOn = null, onOpen, o
                 <div className="row-badges ct-when">
                   {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
                   {entry.skipped && <span className="attended-pill">skipped</span>}
-                  {planned && (
+                  {planned && !isClosed(entry) && (
                     <span className={`planned-pill${entry.going ? ' going' : ''}`}>
                       <CalendarIcon /> {entry.going ? 'going' : 'planned'}{entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
                     </span>
                   )}
-                  {expiring && <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)}</span>}
+                  {expiring && !isClosed(entry) && <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)}</span>}
                 </div>
                 <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
                   <span className="agenda-name ct-name">{entry.name || 'Untitled'}</span>
                 </button>
                 <PlaceLine place={entry.place} placeUrl={entry.placeUrl} onChip={onChip} />
-                <Facts category={entry.category} tags={entry.tags} cost={entry.cost} onChip={onChip} />
+                <Facts category={entry.category} tags={entry.tags} price={priceWords(entry)} onChip={onChip} />
                 {(safeHref(entry.link) || entry.tickets?.length > 0) && (
                   <div className="row-tools">
                     {safeHref(entry.link) && (

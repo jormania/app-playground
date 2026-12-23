@@ -197,7 +197,7 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
         notion={notion}
       >
         <div className="field">
-          <SharedSettings {...shared} swipeNote="Right marks attended, left opens the plan" onSet={onShared} />
+          <SharedSettings {...shared} swipeNote="Right says you are going, or went; left sets the date" onSet={onShared} />
         </div>
 
         {/* ── Palette ── this app's own; light or dark above picks its half. */}

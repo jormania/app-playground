@@ -71,10 +71,10 @@ describe('computeBeen', () => {
   const b = computeBeen(list, '2026-12-23')
 
   test('counts what you paid, never the listed price: went, skipped, and still ahead are told apart', () => {
-    expect(b).toMatchObject({ count: 5, spent: 245, missed: { count: 1, lei: 60 }, ahead: { count: 1, lei: 100 }, unnoted: 1, undated: 2 })
+    expect(b).toMatchObject({ count: 5, spent: 245, missed: { count: 1, lei: 60 }, ahead: { count: 1, lei: 100 }, unnoted: 1, undated: 1 })
   })
   test('every month from the first, the empty ones too; one you skipped adds its money and no visit', () => {
-    expect(b.months.map(({ key, count, spent }) => [key, count, spent])).toEqual([['2026-12', 2, 60], ['2026-11', 0, 0], ['2026-10', 1, 160]])
+    expect(b.months.map(({ key, count, spent }) => [key, count, spent])).toEqual([['2026-12', 3, 85], ['2026-11', 0, 0], ['2026-10', 1, 160]])
   })
   test('one place written two ways is one place, and only repeats are listed', () => {
     expect(b.places).toMatchObject([{ name: 'Expirat', count: 2, spent: 160 }])
@@ -83,8 +83,8 @@ describe('computeBeen', () => {
   test('nothing attended is nothing', () => {
     expect(computeBeen([{ name: 'x' }], '2026-12-23')).toMatchObject({ count: 0, spent: 0, months: [], places: [] })
   })
-  test('to go through: attended, not free, nothing noted; the ones with a price first, then the latest', () => {
-    const more = [been({ name: 'no price', plannedDate: '2026-12-20' }), been({ name: 'old', cost: 10, plannedDate: '2026-01-01' }), been({ name: 'new', cost: 10, plannedDate: '2026-11-01' }), been({ name: 'zero', cost: 0 }), { name: 'open', cost: 10 }]
-    expect(toReview(more).map((e) => e.name)).toEqual(['new', 'old', 'no price'])
+  test('to go through: attended, nothing noted; the ones with a price first; free ones only from before Skipped existed', () => {
+    const more = [been({ name: 'no price', plannedDate: '2026-12-20' }), been({ name: 'old', cost: 10, plannedDate: '2026-01-01' }), been({ name: 'new', cost: 10, plannedDate: '2026-11-01' }), been({ name: 'free then', tags: ['free'], plannedDate: '2026-12-23' }), been({ name: 'free now', tags: ['free'], plannedDate: '2026-12-24' }), { name: 'open', cost: 10 }]
+    expect(toReview(more).map((e) => e.name)).toEqual(['new', 'old', 'free then', 'no price'])
   })
 })

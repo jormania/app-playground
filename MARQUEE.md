@@ -5304,4 +5304,4 @@ change both or neither.
 Wanderlist can now close a row as **Skipped** (WANDERLIST.md, "Attended, Skipped, Paid"). A night of this run that you
 skipped reads **in Wanderlist · skipped**; one skipped on another date is neither *seen* nor *kept for*, so a new run
 of the show is offered like any other. It leaves the week's plans, and the email's seat warning (§9.114) leaves out
-what is skipped and what is paid for.
+what is skipped, has anything noted as paid (0 included) or has a ticket on file.

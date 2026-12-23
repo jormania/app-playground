@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { daysUntil, expiryLabel, formatMedium, formatTime, isPlannedPast } from './dates.js'
+import { daysUntil, expiryLabel, formatMedium, formatTime, hasStarted, isPlannedPast } from './dates.js'
 import { TicketIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitPlace, splitSource } from './sections.js'
 import { isClosed } from '../shared/findings.js'
-import { paidWords } from './Paid.jsx'
+import { priceWords } from './Paid.jsx'
 import { byDay, isOver, isStillOn } from './byDay.js'
 import Lightbox from './Lightbox.jsx'
 import TicketsModal from './TicketsModal.jsx'
@@ -49,19 +49,21 @@ function lead(e, day, today) {
 }
 
 /**
- * One item, on the card the three city apps share (src/city/Card.jsx). Right marks it attended, which
- * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Only something planned has
- * a stop, at the left: open while you are deciding, filled once you are going, and a tap on it changes that.
+ * One item, on the card the three city apps share (src/city/Card.jsx). Right gives the answer that fits the moment,
+ * the same as on its page: going, until it starts, and attended from then on or without a day; the round ✓ is there
+ * only for the second. Left opens the Plan sheet. Only something planned has a stop, at the left: open while you are
+ * deciding, filled once you are going, and a tap on it changes that.
  */
 function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onToggleSkipped, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId, still }) {
   const canGo = isAhead(e, today)
   const stop = ['stop', canGo && 'planned', canGo && e.going && 'going', line].filter(Boolean).join(' ')
   const { body, source } = splitSource(e.description)
   const place = splitPlace(e.place)
-  const free = (e.tags || []).includes('free')
-  const price = e.paid > 0 ? `paid ${paidWords(e.paid)}` : free ? 'free' : e.cost != null && e.cost !== '' ? `${e.cost} lei` : null
+  // Nobody has been to what hasn't begun.
+  const ahead = canGo && !hasStarted(e, today)
   // It is over and nobody has said: both answers are on the row, so the round one isn't needed as well.
   const ask = !compact && isOver(e, today)
+  const go = () => { haptic(); onToggleGoing(e) }
   const attend = () => { haptic(); onToggleAttended(e) }
   const from = CITY[source?.via]
   // Your own photo, or the picture Radar-B or Marquee has for the same event.
@@ -74,12 +76,12 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onTo
   return (
     <div className={stop} data-last={still ? e.dateExpiring : undefined}>
       {canGo && (
-        <button type="button" className="stop__go" aria-pressed={e.going} onClick={() => { haptic(); onToggleGoing(e) }}
+        <button type="button" className="stop__go" aria-pressed={e.going} onClick={go}
           aria-label={`${e.going ? 'Mark as still deciding' : 'Mark as going'}: ${e.name || 'Untitled'}`} title={e.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'} />
       )}
       <Card
         className={`entry-row${isClosed(e) ? ' attended' : ''}`} title={e.name || 'Untitled'} current={openId === e.id} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
-        when={(isClosed(e) || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
+        when={(isClosed(e) || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={priceWords(e)}
         about={body || null} where={place ? place.name || place.address : null} facts={facts.length > 0 && facts}
         extra={ask ? (
           <span className="did" role="group" aria-label={`Did you go? ${e.name || 'Untitled'}`}>
@@ -95,9 +97,9 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onTo
             onClick={() => { haptic(); if (e.tickets.length > 1) onTickets(e); else openTickets(e, onOpen) }}><TicketIcon /></button>
         )}
         cover={<Cover src={picture} kind={e.category} label="Open photo" onOpen={e.photo ? () => { haptic(); onPhoto(e.photo.url) } : undefined} />}
-        yes={!ask && <Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
-        right={{ label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
-        left={{ label: 'Plan', run: () => { haptic(); onPlan?.(e) } }}
+        yes={!ask && !ahead && <Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
+        right={ahead ? { label: e.going ? '↺ Still deciding' : '✓ Going', run: go } : { label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
+        left={{ label: e.attended ? 'Date' : 'Plan', run: () => { haptic(); onPlan?.(e) } }}
       />
     </div>
   )

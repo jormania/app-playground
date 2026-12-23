@@ -63,7 +63,7 @@ describe('the buttons at the foot of the page', () => {
   it('are solid only when on, and never to suggest the next step', () => {
     expect(foot()).toEqual(['Change the date', 'Going: off', 'Skip: off'])
     expect(foot({ going: true })).toEqual(['Change the date', 'Going: on (solid)', 'Skip: off'])
-    expect(foot({ going: true, attended: true })).toEqual(['Attended: on (solid)', 'Skipped: off'])
+    expect(foot({ going: true, attended: true })).toEqual(['When you went', 'Attended: on (solid)', 'Skipped: off'])
     expect(foot({ skipped: true })).toEqual(['Attended: off', 'Skipped: on (solid)'])
     expect(document.querySelector('.ct-pager .ct-btn--main')).toBeNull()
   })

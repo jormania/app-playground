@@ -7,6 +7,7 @@ import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
 import { haptic } from './haptics.js'
 import { paidWords } from './Paid.jsx'
+import { isFree } from './stats.js'
 import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
@@ -57,8 +58,9 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as Facts (MetaChips.jsx): no price on a thing tagged free.
   const showCost = entry.cost != null && entry.cost !== '' && !(entry.tags || []).includes('free')
-  // Asked where money can have changed hands: there is a price, a day, or it is over. Never of a bare idea.
-  const askPaid = Boolean(onPaid) && (entry.paid != null || (!(entry.tags || []).includes('free') && (showCost || closed || Boolean(entry.plannedDate))))
+  // What you paid needs no ticket on file, no listed price and no date. Only something free has nothing to ask;
+  // a sum noted before it was marked free stays in sight, to be put right.
+  const askPaid = Boolean(onPaid) && (!isFree(entry) || entry.paid > 0)
   // Moving to another item lands on its title, so a keyboard or screen-reader user
   // starts reading the new one at the top (not on a pager button at the far end).
   const titleRef = useRef(null)
@@ -226,9 +228,10 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {/* Outside the article: that moves with a swipe, and would carry this along. Plan is the
           swipe-left sheet, since setting a date was the most common reason to open the full editor. */}
       <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} go={go}>
-        {onPlan && !closed && (
-          <button type="button" className="ct-btn" onClick={() => onPlan(entry)} aria-label={entry.plannedDate ? 'Change the date' : 'Plan a date'}>
-            <CalendarIcon /> {entry.plannedDate ? <Label full="Change date" short="Date" /> : 'Plan'}
+        {/* Once you have been, it is the day you went; what you skipped comes back with Skipped itself. */}
+        {onPlan && !entry.skipped && (
+          <button type="button" className="ct-btn" onClick={() => onPlan(entry)} aria-label={entry.attended ? 'When you went' : entry.plannedDate ? 'Change the date' : 'Plan a date'}>
+            <CalendarIcon /> {entry.plannedDate ? <Label full="Change date" short="Date" /> : entry.attended ? <Label full="Add the date" short="Date" /> : 'Plan'}
           </button>
         )}
         {canGo && <Toggle on={entry.going} onClick={() => onToggleGoing(entry)} disabled={saving}>Going</Toggle>}

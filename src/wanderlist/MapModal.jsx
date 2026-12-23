@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Modal from './Modal.jsx'
 import { PlaceLine, Facts } from './MetaChips.jsx'
+import { priceWords } from './Paid.jsx'
 import { HourglassIcon, CalendarIcon } from './icons.jsx'
 import { mapEntries, embedSrc } from './mapView.js'
 import { expiryLabel, formatMedium } from './dates.js'
@@ -39,7 +40,7 @@ export default function MapModal({ entries, today, onOpen, onClose }) {
             <div className="map-focus-actions" aria-live="polite">
               <div>
                 <PlaceLine place={focus.place} placeUrl={focus.placeUrl} />
-                <Facts category={focus.category} tags={focus.tags} cost={focus.cost} />
+                <Facts category={focus.category} tags={focus.tags} price={priceWords(focus)} />
               </div>
               <button type="button" className="btn btn-sm" onClick={() => { onClose(); onOpen(focus) }}>Open “{focus.name || 'Untitled'}”</button>
             </div>

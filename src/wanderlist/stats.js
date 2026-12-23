@@ -32,11 +32,15 @@ const inNextDays = (dateKey, today, days) => {
 /** Nothing to pay: tagged so, or listed at 0. */
 export const isFree = (e) => (e.tags || []).includes('free') || (e.cost != null && e.cost !== '' && Number(e.cost) === 0)
 
-/** Attended, with nothing said about money: the ones with a listed price first, then the latest. */
+/** Until this day Attended was also the only way to clear what you never went to. */
+const SKIPPED_SINCE = '2026-12-24'
+
+/** Attended, with nothing said about it yet: the ones with a listed price first, then the latest. Something free is
+ *  asked about only from before Skipped existed, for whether you went; there is no sum to ask of a newer one. */
 export function toReview(entries) {
   const priced = (e) => (Number(e.cost) > 0 ? 1 : 0)
   const day = (e) => e.plannedDate || e.dateExpiring || e.dateAdded || ''
-  return (entries || []).filter(e => e?.attended && e.paid == null && !isFree(e)).sort((a, b) => priced(b) - priced(a) || day(b).localeCompare(day(a)))
+  return (entries || []).filter(e => e?.attended && e.paid == null && (!isFree(e) || (e.plannedDate || e.dateAdded || '') < SKIPPED_SINCE)).sort((a, b) => priced(b) - priced(a) || day(b).localeCompare(day(a)))
 }
 
 /**
@@ -54,7 +58,8 @@ export function computeBeen(entries, today = todayKey()) {
   const been = all.filter(e => e.attended)
   const missed = all.filter(e => e.skipped && lei(e) > 0)
   const counted = [...been, ...missed]
-  const dayOf = (e) => (e.plannedDate && e.plannedDate <= today ? e.plannedDate : null)
+  // Closed ahead of its day (a ticket you won't use), it belongs to now.
+  const dayOf = (e) => (e.plannedDate > today ? today : e.plannedDate || null)
   // Times are the ones you went; the money of one you skipped still counts.
   const group = (list, keyOf, nameOf) => {
     const out = new Map()
@@ -83,7 +88,7 @@ export function computeBeen(entries, today = todayKey()) {
     spent: sum(counted).lei,
     missed: sum(missed),
     ahead: sum(all.filter(e => !isClosed(e) && lei(e) > 0)),
-    unnoted: toReview(all).length,
+    unnoted: been.filter(e => e.paid == null && !isFree(e)).length,
     undated: counted.filter(e => !dayOf(e)).length,
     months,
     kinds: group(counted, e => e.category, e => e.category).sort(often),

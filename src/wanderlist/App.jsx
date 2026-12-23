@@ -480,7 +480,7 @@ export default function App() {
   // It shows at once, not when saved, so the next tap replaces it; a write that fails takes it back down. The
   // name is left out where you are looking at it.
   function quickToggle(entry, patch, text) {
-    const back = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
+    const back = Object.fromEntries(Object.keys(patch).map(k => [k, k === 'skipped' ? Boolean(entry[k]) : entry[k]]))
     const mine = { text: focus?.kind === 'view' && focus.entry.id === entry.id ? text : `${text} — ${entry.name || 'Untitled'}`, undo: () => updateFields({ ...entry, ...patch }, back) }
     showToast(mine)
     updateFields(entry, patch).then(ok => { if (!ok) dropToast(mine) })
@@ -572,9 +572,10 @@ export default function App() {
   function savePlan(patch) {
     const entry = planFor
     setPlanFor(null)
-    if (Object.keys(patch).every(k => (patch[k] || null) === (entry[k] || null))) return
-    // A new day for something you had skipped puts it back on the list.
+    // A day to come for something you had skipped puts it back on the list.
     if (entry.skipped && patch.plannedDate >= today) patch = { ...patch, skipped: false }
+    if (Object.keys(patch).every(k => (patch[k] || null) === (entry[k] || null))) return
+    if (entry.attended) return quickToggle(entry, patch, patch.plannedDate ? `Attended ${formatMedium(patch.plannedDate, today)}` : 'Date cleared')
     quickToggle(entry, patch, !patch.plannedDate ? 'Plan cleared' : `${patch.going ? 'Going' : 'Planned for'} ${formatMedium(patch.plannedDate, today)}`)
   }
 
@@ -675,7 +676,7 @@ export default function App() {
           )}
           {/* Only among what is done, where the question belongs. */}
           {!covered && status === 'attended' && unnoted > 0 && !filtering && (
-            <p className="review-line">{unnoted === 1 ? '1 attended thing has' : `${unnoted} attended things have`} no amount noted. <button type="button" className="linklike" onClick={() => setReviewing(true)}>Go through {unnoted === 1 ? 'it' : 'them'}</button></p>
+            <p className="review-line">{unnoted} to check: did you go, and what did you pay? <button type="button" className="linklike" onClick={() => setReviewing(true)}>Go through {unnoted === 1 ? 'it' : 'them'}</button></p>
           )}
           {!covered && !loading && <FirstRunHint swipe={swipe} />}
           {live && !covered && (

@@ -2,9 +2,10 @@
 // From a price to money spent, in the app itself (demo list): what the Paid line writes, and what going through the
 // attended ones changes.
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
+import { todayKey } from './dates.js'
 import { __resetBackToClose } from '../shared/useBackToClose'
 
 const KEY = 'wanderlist_fixture_entries'
@@ -48,13 +49,22 @@ test('noted by mistake and emptied, it is not noted, rather than nothing paid', 
   expect(saved('Expo').going).toBe(false) // its day has passed
 })
 
-test('a bare idea or a free thing is not asked about money', async () => {
+test('anything can be paid for, with no ticket, price or date; only a free thing is not asked', async () => {
   await start([{ id: 'Idea' }, { id: 'Free', plannedDate: '2099-01-10', tags: ['free'] }])
-  for (const name of ['Idea', 'Free']) {
-    await open(name)
-    expect(screen.queryByText('Add what you paid')).toBeNull()
-    await press('Back')
-  }
+  await open('Free')
+  expect(screen.queryByText('Add what you paid')).toBeNull()
+  await press('Back')
+  await open('Idea')
+  await press('Add what you paid')
+  await userEvent.type(screen.getByLabelText(/Paid in all/), '1.200 lei')
+  await press('Save', within(screen.getByRole('dialog')))
+  await waitFor(() => expect(saved('Idea').paid).toBe(1200))
+  // Given a day, it is something you are going to: it is paid for.
+  await press('Plan a date')
+  const plan = within(screen.getByRole('dialog'))
+  fireEvent.change(plan.getByLabelText(/Planned/), { target: { value: '2099-01-10' } })
+  await press('Save plan', plan)
+  await waitFor(() => expect(saved('Idea')).toMatchObject({ plannedDate: '2099-01-10', going: true }))
 })
 
 test('attended and skipped are never both, and skipping leaves the backlog', async () => {
@@ -88,5 +98,59 @@ test('going through what was attended: went and paid for two, never went, and la
   expect(saved('C').paid).toBeUndefined()
   await press('Close', { getByRole: (r, o) => sheet.getAllByRole(r, o).at(-1) })
   await act(async () => {})
-  expect(screen.getByText(/1 attended thing has/)).toBeTruthy()
+  expect(screen.getByText(/1 to check/)).toBeTruthy()
+})
+
+test('something free from before is only asked whether you went, and not again', async () => {
+  await start([{ id: 'Walk', attended: true, tags: ['free'], plannedDate: '2026-05-01' }])
+  await userEvent.click(screen.getByRole('tab', { name: 'Done' }))
+  await press('Go through it')
+  const sheet = within(screen.getByRole('dialog'))
+  expect(sheet.queryByLabelText(/Paid in all/)).toBeNull()
+  await press('Save and next', sheet)
+  await waitFor(() => expect(saved('Walk')).toMatchObject({ attended: true, paid: 0 }))
+  expect(screen.queryByText(/to check/)).toBeNull()
+})
+
+test('the day you went can be put right, and is never one to come', async () => {
+  await start([{ id: 'Expo', attended: true, going: true, cost: 30 }])
+  await userEvent.click(screen.getByRole('tab', { name: 'Done' }))
+  await open('Expo')
+  await press('When you went')
+  const sheet = within(screen.getByRole('dialog'))
+  await press('Yesterday', sheet)
+  await press('Save', sheet)
+  await waitFor(() => expect(saved('Expo').plannedDate).toBeTruthy())
+  expect(saved('Expo').plannedDate < todayKey()).toBe(true)
+  expect(saved('Expo')).toMatchObject({ attended: true, going: true })
+})
+
+test('skipped, then given a day to come in the editor, it is back on the list', async () => {
+  await start([{ id: 'Late', skipped: true, plannedDate: '2020-01-10' }])
+  await userEvent.click(screen.getByRole('tab', { name: 'Done' }))
+  await open('Late')
+  await press('Edit')
+  fireEvent.change(screen.getByLabelText(/Planned/), { target: { value: '2099-01-10' } })
+  await press('Save changes')
+  await waitFor(() => expect(saved('Late')).toMatchObject({ skipped: false, plannedDate: '2099-01-10' }))
+})
+
+test('the first ticket on something ahead marks you as going; taken out again, it does not', async () => {
+  await start([{ id: 'Gig', plannedDate: '2099-01-10' }])
+  await open('Gig')
+  await press('Edit')
+  const file = new File(['x'], 'ticket.pdf', { type: 'application/pdf' })
+  await userEvent.upload([...document.querySelectorAll('input[type=file]')].find((i) => i.multiple), file)
+  expect(await screen.findByText(/marked as going/)).toBeTruthy()
+  expect(screen.getByLabelText(/decided I'm going/).checked).toBe(true)
+  await userEvent.click(screen.getByRole('button', { name: /Remove.*ticket/i }))
+  expect(screen.getByLabelText(/decided I'm going/).checked).toBe(false)
+})
+
+test('skipped in the list, Undo brings it back', async () => {
+  await start([{ id: 'Gone', plannedDate: '2020-01-10' }, { id: 'Other' }])
+  await press('Skipped')
+  await waitFor(() => expect(saved('Gone').skipped).toBe(true))
+  await press('Undo')
+  await waitFor(() => expect(saved('Gone').skipped).toBe(false))
 })

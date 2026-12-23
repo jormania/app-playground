@@ -107,7 +107,7 @@ export function filterByShared(entries, only) {
 // Both off (the default) is a no-op — existing behaviour, unchanged.
 export function filterByFlags(entries, { goingOnly = false, ticketsOnly = false } = {}) {
   let list = entries || []
-  if (goingOnly) list = list.filter(e => Boolean(e?.going))
+  if (goingOnly) list = list.filter(e => Boolean(e?.going) && !isClosed(e))
   if (ticketsOnly) list = list.filter(e => (e?.tickets?.length || 0) > 0)
   return list
 }

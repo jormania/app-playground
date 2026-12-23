@@ -30,16 +30,14 @@ export function PlaceLine({ place, placeUrl, onChip }) {
   )
 }
 
-/** What kind of thing it is, what it costs, its tags. No price on anything tagged `free`: a price on
- *  a free thing is a contradiction. */
-export function Facts({ category, tags = [], cost = null, onChip }) {
+/** What kind of thing it is, its price in words (Paid.jsx's `priceWords`), its tags. */
+export function Facts({ category, tags = [], price = null, onChip }) {
   const list = tags || []
-  const showCost = cost != null && cost !== '' && !list.includes('free')
-  if (!category && !list.length && !showCost) return null
+  if (!category && !list.length && !price) return null
   return (
     <div className="ct-facts">
       {category && <Word scope="category" value={category} onChip={onChip}>{categoryGlyph(category)}{category}</Word>}
-      {showCost && <span className="word cost" title="Cost">{cost} lei</span>}
+      {price && price !== 'free' && <span className="word cost">{price}</span>}
       {list.map(t => <Word key={t} scope="tags" value={t} onChip={onChip}>{t}</Word>)}
     </div>
   )

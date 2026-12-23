@@ -58,9 +58,15 @@ it('what is over asks what happened, on the row; what is done has neither questi
   expect([onToggleSkipped.mock.calls[0][0].name, onToggleAttended.mock.calls[0][0].name]).toEqual(['Slipped', 'Slipped'])
   // The round ✓ would be a second Attended there.
   expect(row('Slipped').querySelector('.ct-yes')).toBeNull()
-  expect(row('Ahead').querySelector('.ct-yes')).toBeTruthy()
+  // Nor has anyone been to what is still to come.
+  expect(row('Ahead').querySelector('.ct-yes')).toBeNull()
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent).slice(-3)).toEqual(['Past1', 'Attended1', 'Skipped1'])
   expect(circle('Not that one')).toBeNull()
   expect(row('Not that one').textContent).toContain('skipped')
   expect(row('Been').textContent).toContain('paid 160 lei')
+})
+
+it('a listed price is only for what is still open; free is free, whatever was noted', () => {
+  show([{ name: 'Open', cost: 80 }, { name: 'Gift', cost: 80, paid: 0 }, { name: 'Done', cost: 80, attended: true }, { name: 'Free', tags: ['free'], paid: 0, attended: true }])
+  expect(['Open', 'Gift', 'Done', 'Free'].map((n) => row(n).querySelector('.ct-price')?.textContent ?? null)).toEqual(['80 lei', 'paid nothing', null, 'free'])
 })

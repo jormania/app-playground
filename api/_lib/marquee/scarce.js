@@ -22,6 +22,8 @@ function fold(text) {
 
 const keyOf = (plan) => `${plan.id}::${plan.plannedDate}`
 
+const hasTicket = (plan) => plan.paid != null || Boolean(plan.ticketFiles?.length || plan.ticketLinks?.length)
+
 /** The nights on sale with few enough seats to be worth saying (`SEATS_SCARCE`). */
 export function scarceNights(results) {
   return (results ?? [])
@@ -30,8 +32,8 @@ export function scarceNights(results) {
 }
 
 /**
- * The plans to warn about: dated after today, not marked Going and with nothing paid
- * (either says you have a ticket) and not warned about for that date before.
+ * The plans to warn about: dated after today, not marked Going, nothing noted as
+ * paid and no ticket on file (any of them says you are sorted, and 0 is a ticket someone gave you) and not warned about for that date before.
  *
  * Two sittings on one evening are told apart by the plan's time. A plan with no
  * time, or a time the venue doesn't list, gets the sitting with fewest seats.
@@ -41,7 +43,7 @@ export function selectScarce(plans, results, { today, warned } = {}) {
   const scarce = new Set(scarceNights(results))
   const out = []
   for (const plan of plans ?? []) {
-    if (!plan.plannedDate || plan.plannedDate <= today || plan.going || plan.attended || plan.skipped || plan.paid > 0) continue
+    if (!plan.plannedDate || plan.plannedDate <= today || plan.going || plan.attended || plan.skipped || hasTicket(plan)) continue
     if (warned?.[keyOf(plan)]) continue
     const title = fold(plan.name)
     const place = fold(plan.place)

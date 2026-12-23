@@ -580,12 +580,23 @@ At the foot of an item: the date, then Going until the planned hour and Attended
 hour counts from its morning), then Skip. Once closed: Attended and Skipped, a tap on the other moves it over, on the
 same one reopens it. **Past** rows in the list have both answers and no round ✓.
 
+The second look (2026-12-23) made the rest follow the same two questions:
+
+- **A row says what its page says.** What is planned and hasn't started has no ✓, and a swipe right is Going; from the
+  hour it starts, both are Attended.
+- **An attended item keeps its date button**, for the day you went (never one to come). Most exhibitions had none, so they
+  were in no month in Stats.
+- **A ticket file says Going too**, in the editor, with the switch turned on in front of you; a plan with a ticket or any
+  Paid is not warned about seats. Something paid for before it had a date is Going once it gets one.
+- **A closed row shows no listed price**, only what was paid; *Going only* leaves closed things out, and the calendar
+  no longer calls one "going".
+
 - **Paying says Going**, the first time and only while it is ahead. Turned off after that (tickets for someone else),
   it stays off.
-- **Paid is offered** where money can have changed hands: a price, a planned day, or it is closed. Not on a bare idea
-  or a free thing.
+- **Paid is offered** on everything but what is free (tagged, or listed at 0). It asks for no ticket file, price or date.
 - **Going through the old ones** (`ReviewSheet`, from Done and from Stats): what was attended before this can't be told
-  apart by the app, so it asks and never guesses, the ones with a price first.
+  apart by the app, so it asks and never guesses, the ones with a price first. Free ones from before are asked only whether you went
+  (`SKIPPED_SINCE` in `stats.js`), and the answer is kept as Paid 0.
 - **`skipped` and `paid` are left out of the model when the database has no such column**, and `toFindingsProps`
   writes only what is there. A copy made earlier keeps working, and the email leaves skipped rows out in code, since
   Notion refuses a query that names a missing column.

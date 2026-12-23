@@ -46,6 +46,8 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   // Skipped and Paid go the same way, where the database has them.
   const attended = Boolean(initial.attended)
   const kept = Object.fromEntries(['skipped', 'paid'].filter(k => initial[k] !== undefined).map(k => [k, initial[k]]))
+  // A new day for something you had skipped puts it back on the list, as the Plan sheet does.
+  const again = (day) => (initial.skipped && day && day !== initial.plannedDate && day >= todayKey() ? { skipped: false } : {})
   const nameRef = useRef(null)
   const client = useMemo(() => getClient(), [])
 
@@ -62,6 +64,15 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   // removed this session, plus any freshly uploaded) — TicketsField only curates this list;
   // the whole thing is written to Notion in one go on Save (see notionClient.setTickets).
   const [tickets, setTicketsState] = useState(initial.tickets || [])
+
+  // The first ticket for something ahead says you are going, as paying for it does. The switch above shows it, and
+  // turning that off wins; taking the ticket out again takes it back.
+  const [byTicket, setByTicket] = useState(false)
+  function changeTickets(list) {
+    setTicketsState(list)
+    if (list.length && !tickets.length && !initial.tickets?.length && !going && !attended && plannedDate >= todayKey()) { setGoing(true); setByTicket(true) }
+    else if (!list.length && byTicket) { setGoing(false); setByTicket(false) }
+  }
 
   // A picked photo's local preview is a blob: URL — release it whenever it's replaced or
   // the editor closes without saving, so we don't leak it. NOT when it WAS just saved,
@@ -207,6 +218,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
       going: plannedDate ? going : false,
       attended,
       ...kept,
+      ...again(plannedDate),
       dateAdded: initial.dateAdded || todayKey(),
       photoAction,
       ticketsAction,
@@ -334,11 +346,12 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
       <TicketsField
         client={client}
         tickets={tickets}
-        onChange={setTicketsState}
+        onChange={changeTickets}
         onBusyChange={setTicketsBusy}
         saving={saving}
         offline={offline}
       />
+      {byTicket && going && <p className="hint" role="status">You have a ticket, so this is marked as going.</p>}
 
       {/* Sticks to the bottom of the screen while the form scrolls: the editor is long on
           a phone, and Save used to be a scroll away from every field but Tickets. */}
