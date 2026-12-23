@@ -1,9 +1,10 @@
 import React from 'react'
 import ReactMarkdown from 'react-markdown'
+import { DeveloperLink } from './DeveloperLink'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { hasReviewData, wasReviewChecked, reviewAccentColor } from '../lib/steamReviews'
 
-export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, isNew = false }) {
+export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, isNew = false }) {
   const CoverTag = game.appId ? 'a' : 'div'
   const statusColors = {
     'Backlog': 'var(--cd-status-backlog)',
@@ -105,7 +106,7 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, isNew
         </div>
       </div>
       <div className="cd-game-meta">
-        <span className="cd-developer">{game.developer}</span>
+        <DeveloperLink className="cd-developer" name={game.developer} onPick={onPickDeveloper} />
         <span className="cd-separator">|</span>
         <span className="cd-status" style={{ color: getStatusColor(game.status) }}>
           [{game.status}]

@@ -1,4 +1,5 @@
 import { useConfirm } from '../../shared/useConfirm'
+import { DeveloperLink } from './DeveloperLink'
 import { Ask } from './Ask'
 import React, { useState, useEffect, useMemo } from 'react'
 import { readReleaseStatus } from '../lib/releaseStatus'
@@ -180,7 +181,7 @@ export function DrumRollIcon({ className }) {
   )
 }
 
-export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, onToast }) {
+export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, onToast, onPickDeveloper }) {
   const [ask, question] = useConfirm()
   const [studios, setStudios] = useState([])
   const [isSearching, setIsSearching] = useState(false)
@@ -486,6 +487,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
                   <WatchlistCover game={game} overlayLabel={`🔭 ${expected}`} />
                   <div className="cd-watchlist-card-body">
                     <h4>{game.title}</h4>
+                    {game.developer && <p className="cd-watchlist-developer"><DeveloperLink name={game.developer} onPick={onPickDeveloper} /></p>}
                     <p className={`cd-watchlist-expected cd-expected-${dateKind}`}>
                       🔭 EXPECTED: {expected}{dateKind === 'overdue' && ' ⚠ (OVERDUE)'}
                     </p>
@@ -516,6 +518,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
                   <WatchlistCover game={game} overlayLabel={`✓ ${released}`} />
                   <div className="cd-watchlist-card-body">
                     <h4>{game.title}</h4>
+                    {game.developer && <p className="cd-watchlist-developer"><DeveloperLink name={game.developer} onPick={onPickDeveloper} /></p>}
                     <p className="cd-watchlist-released">✓ RELEASED: {released}</p>
                     <button type="button" className="cd-btn-icon" onClick={() => onEdit(game)}>[E]DIT</button>
                   </div>
@@ -816,6 +819,11 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
           color: var(--cd-text-primary);
           font-family: var(--cd-font-sans);
           font-size: 1rem;
+        }
+        .cd-watchlist-developer {
+          margin: 0 0 0.4rem;
+          font-size: 0.85rem;
+          color: var(--cd-text-muted);
         }
         .cd-watchlist-expected {
           color: var(--cd-accent-cyan);

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { DeveloperLink } from './DeveloperLink'
 import { readReleaseStatus, isIgnored } from '../lib/releaseStatus'
 import { getRecentlyReleasedGames, sortComingSoonSoonestFirst } from '../lib/releaseTracking'
 import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from '../lib/completionTracking'
@@ -11,7 +12,7 @@ import { DrumRollIcon } from './WatchlistView'
 // collection) — `watchlistGames` is deliberately the separate, unfiltered
 // array so this component can compute its own Watchlist-specific numbers
 // from it without those numbers leaking into any of the collection stats.
-export function StatsView({ games, watchlistGames = [] }) {
+export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
   const watchlistStats = useMemo(() => {
     const comingSoon = sortComingSoonSoonestFirst(watchlistGames.filter(g => readReleaseStatus(g) === 'Coming Soon'))
     const recentlyReleased = getRecentlyReleasedGames(watchlistGames)
@@ -377,12 +378,12 @@ export function StatsView({ games, watchlistGames = [] }) {
 
         {/* Developer Insights */}
         <div className="cd-panel">
-          <h3>STUDIO_PROFILES</h3>
+          <h3>DEVELOPER_PROFILES</h3>
           <div className="cd-sub-panel">
             <h4>MOST FREQUENT</h4>
             <ul className="cd-stat-list slim">
               {stats.topDevs.map((d, i) => (
-                <li key={i}><span className="label">{d.name}</span> <span className="val">{d.count}</span></li>
+                <li key={i}><DeveloperLink className="label" name={d.name} onPick={onPickDeveloper} /> <span className="val">{d.count}</span></li>
               ))}
             </ul>
           </div>
@@ -390,7 +391,7 @@ export function StatsView({ games, watchlistGames = [] }) {
             <h4>HIGHEST RATED</h4>
             <ul className="cd-stat-list slim">
               {stats.highestRatedDevs.map((d, i) => (
-                <li key={i}><span className="label">{d.name}</span> <span className="val">{d.avgRating.toFixed(1)} ★</span></li>
+                <li key={i}><DeveloperLink className="label" name={d.name} onPick={onPickDeveloper} /> <span className="val">{d.avgRating.toFixed(1)} ★</span></li>
               ))}
             </ul>
           </div>

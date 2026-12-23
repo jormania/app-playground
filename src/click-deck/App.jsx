@@ -95,6 +95,8 @@ export function App() {
   
   // Analytics filters
   const [activeTags, setActiveTags] = useState([])
+  // One developer, matched exactly, set by tapping its name anywhere in the app.
+  const [activeDeveloper, setActiveDeveloper] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   // Sort/status filter survive a reload (theme and CRT mode already did) —
   // guarded against a corrupted/stale localStorage value falling outside the
@@ -543,13 +545,14 @@ export function App() {
         (g.journal && g.journal.toLowerCase().includes(q))
       )
     }
+    if (activeDeveloper) result = result.filter(g => g.developer === activeDeveloper)
     if (activeTags.length > 0) {
       result = result.filter(g => 
         activeTags.every(t => g.tags.includes(t))
       )
     }
     return result
-  }, [games, searchQuery, activeTags])
+  }, [games, searchQuery, activeTags, activeDeveloper])
 
   // Reused across renders to keep an already-visible game's position stable
   // through a live in-place edit (rating a game while sorted by Highest
@@ -574,7 +577,7 @@ export function App() {
   const filteredGames = useMemo(() => {
     let result = [...baseFilteredGames]
 
-    const key = `${sortBy}|${statusFilter}|${searchQuery}|${activeTags.join(',')}`
+    const key = `${sortBy}|${statusFilter}|${searchQuery}|${activeTags.join(',')}|${activeDeveloper || ''}`
     if (pinnedRef.current.key !== key) pinnedRef.current = { key, ids: new Set() }
     const pinned = pinnedRef.current.ids
 
@@ -635,7 +638,7 @@ export function App() {
     }
     sortOrderRef.current = { key, order: orderedIds }
     return orderedIds.map(id => gameMap.get(id))
-  }, [baseFilteredGames, sortBy, statusFilter, searchQuery, activeTags])
+  }, [baseFilteredGames, sortBy, statusFilter, searchQuery, activeTags, activeDeveloper])
 
   // Timeline permanently excludes Coming Soon games — no toggle, a hard
   // rule (see project memory "click-deck-watchlist-plan"). [W] is the
@@ -650,6 +653,23 @@ export function App() {
     () => filteredGames.filter(g => readReleaseStatus(g) !== 'Coming Soon'),
     [filteredGames]
   )
+
+  // Coming Soon games stay off the Timeline even here, so say how many it leaves out.
+  const developerUnreleased = activeDeveloper
+    ? games.filter(g => g.developer === activeDeveloper && readReleaseStatus(g) === 'Coming Soon').length
+    : 0
+
+  // Tapping a developer asks for all of its games, so whatever else was narrowing
+  // the list is dropped: from a [BACKLOG] list the finished ones would be missing.
+  const showDeveloper = (name) => {
+    setActiveDeveloper(name)
+    setSearchQuery('')
+    setStatusFilter('All')
+    setActiveTags([])
+    setIsRandomOpen(false)
+    setView('timeline')
+    window.scrollTo(0, 0)
+  }
 
   const discountedGames = useMemo(() => {
     // Biggest discount first — the deal you'd most regret missing, not
@@ -782,6 +802,18 @@ export function App() {
           </div>
         )}
         
+        {isInitialized && activeDeveloper && (view === 'timeline' || view === 'analytics') && (
+          <div className="cd-active-filters-slim">
+            <span className="cd-filter-label">DEVELOPER:</span>
+            <button type="button" className="cd-active-tag cd-active-developer" onClick={() => setActiveDeveloper(null)} aria-label={`Stop filtering by ${activeDeveloper}`}>
+              {activeDeveloper} [X]
+            </button>
+            {view === 'timeline' && developerUnreleased > 0 && (
+              <button type="button" className="cd-active-tag cd-active-developer" onClick={() => setView('watchlist')}>+{developerUnreleased} UNRELEASED ON [W]</button>
+            )}
+          </div>
+        )}
+
         {isInitialized && activeTags.length > 0 && (
           <div className="cd-active-filters-slim">
             <span className="cd-filter-label">ACTIVE_TAGS:</span>
@@ -888,13 +920,15 @@ export function App() {
                     searchQuery,
                     statusFilter,
                     activeTags,
-                    onClearFilters: () => { setSearchQuery(''); setStatusFilter('All'); setActiveTags([]) },
+                    activeDeveloper,
+                    onClearFilters: () => { setSearchQuery(''); setStatusFilter('All'); setActiveTags([]); setActiveDeveloper(null) },
                     onAddGame: () => { setEditingGame(null); setIsEditorOpen(true) },
                     onOpenWatchlist: () => setView('watchlist')
                   }}
                   onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
                   onUpdateStatus={handleUpdateStatus}
                   onTogglePlayNext={playNextReady ? handleTogglePlayNext : undefined}
+                  onPickDeveloper={showDeveloper}
                 />
               </div>
             )}
@@ -902,8 +936,8 @@ export function App() {
               <AnalyticsView
                 filteredGames={filteredGames}
                 totalCount={games.filter(g => !isIgnoredStatus(g)).length}
-                carriedFilters={{ statusFilter, searchQuery }}
-                onClearCarried={() => { setStatusFilter('All'); setSearchQuery('') }}
+                carriedFilters={{ statusFilter, searchQuery, activeDeveloper }}
+                onClearCarried={() => { setStatusFilter('All'); setSearchQuery(''); setActiveDeveloper(null) }}
                 activeTags={activeTags}
                 setActiveTags={setActiveTags}
               />
@@ -917,7 +951,7 @@ export function App() {
                 onUndoStart={handleUndoStart}
                 onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
                 onPick={() => setIsRandomOpen('playnext')}
-                onBrowse={() => { setStatusFilter('Backlog'); setView('timeline') }}
+                onBrowse={() => { setActiveDeveloper(null); setStatusFilter('Backlog'); setView('timeline') }}
               />
             )}
             {view === 'watchlist' && (
@@ -927,6 +961,7 @@ export function App() {
                 onApplyGameUpdates={handleApplyGameUpdates}
                 onAddGame={handleSaveGame}
                 onToast={showToast}
+                onPickDeveloper={showDeveloper}
               />
             )}
             {view === 'stats' && (
@@ -934,7 +969,7 @@ export function App() {
                 {/* Coming Soon games have no real price and can't be played, and
                     Ignored games were explicitly declined — both excluded from
                     every stat here, same as Random Game below. */}
-                <StatsView games={games.filter(isActiveCollectionGame)} watchlistGames={games} />
+                <StatsView games={games.filter(isActiveCollectionGame)} watchlistGames={games} onPickDeveloper={showDeveloper} />
               </div>
             )}
           </div>
@@ -996,6 +1031,7 @@ export function App() {
           allGames={games}
           onClose={() => setIsRandomOpen(false)}
           onUpdateStatus={handleUpdateStatus}
+          onPickDeveloper={showDeveloper}
         />
       )}
 
@@ -1186,6 +1222,7 @@ export function App() {
           color: var(--cd-accent-cyan);
           padding: 0.2rem 0.4rem;
         }
+        .cd-active-developer { min-height: 40px; font-size: 0.8rem; padding: 0.2rem 0.6rem; }
         @media (max-width: 600px) {
           .cd-header-top {
             flex-direction: column;

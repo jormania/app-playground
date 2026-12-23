@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { DeveloperLink } from './DeveloperLink'
 import { pickWeightedGame, COLD_START_MIN_RATED } from '../lib/randomWeighting'
 import { hasReviewData } from '../lib/steamReviews'
 
-export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus }) {
+export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus, onPickDeveloper }) {
   const [selectedGame, setSelectedGame] = useState(null)
   const [isRolling, setIsRolling] = useState(true)
   // Settings → "Random pick weighting"; 'taste' (tag/studio affinity from
@@ -62,6 +63,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
           <h2>
             <span className="cd-random-header-prefix">SYSTEM DIRECTIVE:</span><br/>
             NEXT PLAYTHROUGH
+            <span className="cd-random-badges">
             {fromPlayNext && <span className="cd-random-weight-badge">FROM PLAY NEXT</span>}
             {weightMode !== 'uniform' && (
               <span className="cd-random-weight-badge">
@@ -73,6 +75,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
                   : 'FAVORING YOUR TASTE'}
               </span>
             )}
+            </span>
           </h2>
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
         </div>
@@ -106,7 +109,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
               })()}
               
               <h3 className="cd-random-title">{selectedGame.title}</h3>
-              <p className="cd-developer cd-random-dev">{selectedGame.developer} | {selectedGame.year}</p>
+              <p className="cd-developer cd-random-dev"><DeveloperLink name={selectedGame.developer} onPick={isRolling ? undefined : onPickDeveloper} /> | {selectedGame.year}</p>
               
               <div className="cd-random-tags">
                 {selectedGame.tags.map(tag => (
