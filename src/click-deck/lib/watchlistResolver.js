@@ -7,7 +7,7 @@
 // a game object before calling McpConnector.updateGame), since the server
 // copy returns raw Notion PATCH properties instead.
 
-import { inferTagsFromSteamData, inferMatureTag } from './tagInference'
+import { inferTagsFromSteamData, inferMatureTag, MAX_TAGS } from './tagInference'
 
 export function parseYearFromReleaseDateString(dateStr) {
   if (!dateStr || typeof dateStr !== 'string') return null
@@ -16,7 +16,7 @@ export function parseYearFromReleaseDateString(dateStr) {
 }
 
 // Mature is prioritized first (a reliable required_age-based signal, not a
-// keyword guess) so it never gets pushed out by the 7-tag cap; the rest
+// keyword guess) so it never gets pushed out by the tag cap; the rest
 // come from inferTagsFromSteamData's genre-passthrough + keyword matching.
 export function buildInferredTags(data) {
   const tags = []
@@ -25,7 +25,7 @@ export function buildInferredTags(data) {
   for (const t of inferTagsFromSteamData(data.genres, [data.short_description, data.about_the_game, data.detailed_description])) {
     if (!tags.includes(t)) tags.push(t)
   }
-  return tags.slice(0, 7)
+  return tags.slice(0, MAX_TAGS)
 }
 
 // See api/_lib/clickdeckWatchlist.js's resolveReleaseFlip for the full

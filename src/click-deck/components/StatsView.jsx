@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { DeveloperLink } from './DeveloperLink'
-import { readReleaseStatus, isIgnored } from '../lib/releaseStatus'
+import { readReleaseStatus } from '../lib/releaseStatus'
 import { getRecentlyReleasedGames, sortComingSoonSoonestFirst } from '../lib/releaseTracking'
 import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from '../lib/completionTracking'
 import { lengthBucketOf, LENGTH_BUCKETS } from '../lib/lengthBuckets'
@@ -16,14 +16,12 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
   const watchlistStats = useMemo(() => {
     const comingSoon = sortComingSoonSoonestFirst(watchlistGames.filter(g => readReleaseStatus(g) === 'Coming Soon'))
     const recentlyReleased = getRecentlyReleasedGames(watchlistGames)
-    const ignoredCount = watchlistGames.filter(isIgnored).length
     const expectedThisYear = comingSoon.filter(g => g.year === new Date().getFullYear()).length
     return {
       comingSoonCount: comingSoon.length,
       expectedThisYear,
       recentlyReleasedCount: recentlyReleased.length,
-      nextUp: comingSoon[0] || null,
-      ignoredCount
+      nextUp: comingSoon[0] || null
     }
   }, [watchlistGames])
 
@@ -263,7 +261,6 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
             <li><span className="label">TRACKED</span> <span className="val">{watchlistStats.comingSoonCount}</span></li>
             <li><span className="label">EXPECTED THIS YEAR</span> <span className="val">{watchlistStats.expectedThisYear}</span></li>
             <li><span className="label">RECENTLY RELEASED (365D)</span> <span className="val">{watchlistStats.recentlyReleasedCount}</span></li>
-            <li><span className="label">IGNORED</span> <span className="val">{watchlistStats.ignoredCount}</span></li>
           </ul>
           {watchlistStats.nextUp && (
             <div className="cd-watchlist-next-up">

@@ -1,4 +1,4 @@
-import { inferTagsFromSteamData, inferMatureTag } from './clickdeckTagInference.js'
+import { inferTagsFromSteamData, inferMatureTag, MAX_TAGS } from './clickdeckTagInference.js'
 
 // Shared "did this Coming Soon game just release" resolver — used by the
 // nightly pricing cron (api/clickdeck-pricing.js, widened to also fetch
@@ -21,7 +21,7 @@ export function parseYearFromReleaseDateString(dateStr) {
 }
 
 // Mature is prioritized first (a reliable required_age-based signal, not a
-// keyword guess) so it never gets pushed out by the 7-tag cap; the rest
+// keyword guess) so it never gets pushed out by the tag cap; the rest
 // come from inferTagsFromSteamData's genre-passthrough + keyword matching.
 function buildInferredTags(data) {
   const tags = []
@@ -30,7 +30,7 @@ function buildInferredTags(data) {
   for (const t of inferTagsFromSteamData(data.genres, [data.short_description, data.about_the_game, data.detailed_description])) {
     if (!tags.includes(t)) tags.push(t)
   }
-  return tags.slice(0, 7)
+  return tags.slice(0, MAX_TAGS)
 }
 
 // Given one Notion-side game row (needs `releaseStatus`, plus `tags`/
@@ -69,11 +69,10 @@ function buildInferredTags(data) {
 //     starting point the instant there's something to fill it with,
 //     mirroring the enrichment an already-released discovery add gets
 //     immediately. Tags come from `inferTagsFromSteamData`/`inferMatureTag`
-//     (clickdeckTagInference.js) — Click Deck's own curated ~118-tag
-//     vocabulary matched against Steam's genres + description text, NOT a
+//     (clickdeckTagInference.js) — Click Deck's own closed tag
+//     list matched against Steam's genres + description text, NOT a
 //     raw genre-list passthrough (Steam's genres alone are broad/generic —
-//     Adventure, Indie, RPG — nowhere near this collection's 5-7 tag
-//     policy). If the field is already populated (e.g. the user
+//     Adventure, Indie, RPG). If the field is already populated (e.g. the user
 //     hand-tagged/wrote notes on it pre-release), derivation is skipped —
 //     this never overwrites a human's own work. Length (hrs) is
 //     deliberately NEVER auto-derived here, at

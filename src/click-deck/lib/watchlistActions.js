@@ -3,6 +3,7 @@
 // anything Notion-related (same token/write path as the rest of the app).
 import { McpConnector } from './mcp-connector'
 import { readReleaseStatus, isIgnored } from './releaseStatus'
+import { TAG_MAX } from './tags'
 import { resolveReleaseFlip, buildWatchlistUpdateFields, parseYearFromReleaseDateString, buildInferredTags, resolveRefreshPrice } from './watchlistResolver'
 import { DEFAULT_TIER_WEIGHT } from './studios-connector'
 
@@ -121,7 +122,7 @@ export async function searchFollowedStudios(studios, games) {
 // Enrichment from the discovery search (tags from Steam genres, a description,
 // price/cover) is applied ONLY to already-released titles. A Coming Soon add
 // deliberately lands with empty tags and journal — you can't meaningfully tag
-// or review a game you haven't played, that's what the collection's 5-7 tag
+// or review a game you haven't played, that's what the collection's tag
 // policy is for, and it's what keeps the one-time "just released — add tags &
 // notes?" nudge (fired when it later flips) an honest prompt rather than a
 // no-op on top of pre-filled Steam marketing copy.
@@ -131,7 +132,7 @@ export function candidateToNewGame(candidate) {
     title: candidate.title,
     year: candidate.year || null,
     developer: candidate.developer || candidate.matchedStudio || '',
-    tags: enrich ? (candidate.tags || []).slice(0, 7) : [],
+    tags: enrich ? (candidate.tags || []).slice(0, TAG_MAX) : [],
     status: 'Backlog',
     rating: null,
     journal: enrich ? (candidate.shortDescription || '') : '',

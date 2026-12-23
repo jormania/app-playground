@@ -77,11 +77,11 @@ describe('resolveReleaseFlip', () => {
       success: true,
       data: {
         release_date: { coming_soon: false, date: '15 Jul, 2026' },
-        genres: [{ description: 'Adventure' }, { description: 'Indie' }, { description: '' }]
+        genres: [{ description: 'Adventure' }, { description: 'RPG' }, { description: '' }]
       }
     }
     const resolved = resolveReleaseFlip(comingSoonGame, appData, now)
-    expect(resolved.derivedTags).toEqual(['Adventure', 'Indie'])
+    expect(resolved.derivedTags).toEqual(['RPG'])
   })
 
   test('on flip, never overwrites tags the game already has', () => {
@@ -94,7 +94,7 @@ describe('resolveReleaseFlip', () => {
     expect(resolved.derivedTags).toBeNull()
   })
 
-  test('on flip, caps derived tags at 7 even when Steam text matches many more keywords', () => {
+  test('on flip, caps derived tags at 8 even when Steam text matches many more keywords', () => {
     const appData = {
       success: true,
       data: {
@@ -104,7 +104,7 @@ describe('resolveReleaseFlip', () => {
       }
     }
     const resolved = resolveReleaseFlip(comingSoonGame, appData, now)
-    expect(resolved.derivedTags).toHaveLength(7)
+    expect(resolved.derivedTags).toHaveLength(8)
   })
 
   test('on flip, derives journal from Steam short_description when the game has none yet', () => {

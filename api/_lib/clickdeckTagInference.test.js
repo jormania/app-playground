@@ -5,7 +5,7 @@ describe('inferTagsFromSteamData — genre passthrough', () => {
   test('passes through genres that match a real Click Deck tag', () => {
     const genres = [{ description: 'Adventure' }, { description: 'RPG' }, { description: 'Indie' }, { description: 'Casual' }]
     const tags = inferTagsFromSteamData(genres, [])
-    expect(tags).toEqual(['Adventure', 'RPG', 'Indie', 'Casual'])
+    expect(tags).toEqual(['RPG'])
   })
 
   test('silently drops Steam genres with no ALL_TAGS equivalent rather than inventing one', () => {
@@ -21,10 +21,10 @@ describe('inferTagsFromSteamData — keyword matching from description text', ()
   })
 
   test('combines genre passthrough and keyword matches, deduped', () => {
-    const genres = [{ description: 'Adventure' }, { description: 'Indie' }]
-    const text = ['A charming point-and-click mystery with dark humor.']
+    const genres = [{ description: 'RPG' }]
+    const text = ['A cozy point-and-click mystery with dark humor.']
     const tags = inferTagsFromSteamData(genres, text)
-    expect(tags).toEqual(expect.arrayContaining(['Adventure', 'Indie', 'Point & Click', 'Mystery', 'Dark Humor', 'Cute']))
+    expect(tags).toEqual(expect.arrayContaining(['RPG', 'Point & Click', 'Mystery', 'Dark Humor', 'Cozy']))
   })
 
   test('strips HTML before matching so tags in detailed_description markup still match', () => {
@@ -39,33 +39,19 @@ describe('inferTagsFromSteamData — keyword matching from description text', ()
     )
   })
 
-  test('word-boundary matching avoids the "cult classic" false positive for Cults', () => {
-    const tags = inferTagsFromSteamData([], ['An instant cult classic beloved by fans.'])
-    expect(tags).not.toContain('Cults')
-  })
-
-  test('requires the plural "cults"/"cultists" to actually tag Cults', () => {
-    const tags = inferTagsFromSteamData([], ['A story about escaping a dangerous cult and its cultists.'])
-    expect(tags).toContain('Cults')
-  })
-
-  test('word-boundary matching avoids "difficult" false-firing Cults', () => {
-    expect(inferTagsFromSteamData([], ['A difficult puzzle game.'])).not.toContain('Cults')
-  })
-
-  test('does not false-positive Automata from "available on Android"', () => {
-    expect(inferTagsFromSteamData([], ['Available on Android and iOS.'])).not.toContain('Automata')
+  test('does not false-positive Robots & AI from "available on Android"', () => {
+    expect(inferTagsFromSteamData([], ['Available on Android and iOS.'])).not.toContain('Robots & AI')
   })
 
   test('does not false-positive on generic short substrings ("art" inside "party", "ai" inside "again")', () => {
     const tags = inferTagsFromSteamData([], ['A party game you can play again and again with friends.'])
-    expect(tags).not.toContain('Artificial Intelligence')
+    expect(tags).not.toContain('Robots & AI')
   })
 
-  test('caps at 7 tags even when many keywords match', () => {
+  test('caps at 8 tags even when many keywords match', () => {
     const text = ['noir detective mystery thriller horror supernatural cyberpunk dystopian fantasy gothic']
     const tags = inferTagsFromSteamData([], text)
-    expect(tags.length).toBeLessThanOrEqual(7)
+    expect(tags.length).toBeLessThanOrEqual(8)
   })
 
   test('returns an empty array (not padded/invented tags) when nothing matches', () => {

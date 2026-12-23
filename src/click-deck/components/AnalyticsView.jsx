@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { readReleaseStatus } from '../lib/releaseStatus'
+import { TAG_MIN, TAG_MAX } from '../lib/tags'
 import { isPlayNext } from '../lib/playNext'
 import { isCompletedWithinDays, COMPLETION_WINDOWS } from '../lib/completionTracking'
 import { isInLengthBucket } from '../lib/lengthBuckets'
@@ -12,6 +13,9 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
+const UNDER_TAGGED = `Under ${TAG_MIN}`
+const OVER_TAGGED = `Over ${TAG_MAX}`
+
 const FILTER_DEFAULTS = {
   price: 'All', rating: 'All', era: 'All', tagCount: 'All', release: 'Released',
   completed: 'Any', length: 'All', steam: 'All', playNext: 'All'
@@ -22,7 +26,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
   const [priceFilter, setPriceFilter] = useState('All')
   const [ratingFilter, setRatingFilter] = useState('All')
   const [eraFilter, setEraFilter] = useState('All')
-  // Surfaces entries that fall outside the collection's documented 5-7 tag
+  // Surfaces entries that fall outside the collection's documented tag
   // policy (CLICK_DECK.md), so drifted entries are easy to find and fix.
   const [tagCountFilter, setTagCountFilter] = useState('All')
   const [activeDevs, setActiveDevs] = useState([])
@@ -82,12 +86,12 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
     if (tagCountFilter !== 'All') {
       result = result.filter(g => {
         // An unplayed Coming Soon entry deliberately ships with no tags —
-        // the 5-7 policy is for played/owned games, so it would otherwise
-        // permanently show as a false-positive "Under 5" data-quality issue.
+        // the tag policy is for played/owned games, so it would otherwise
+        // permanently show as a false-positive "Under" data-quality issue.
         if (readReleaseStatus(g) === 'Coming Soon') return false
         const count = g.tags?.length || 0
-        if (tagCountFilter === 'Under 5') return count < 5
-        if (tagCountFilter === 'Over 7') return count > 7
+        if (tagCountFilter === UNDER_TAGGED) return count < TAG_MIN
+        if (tagCountFilter === OVER_TAGGED) return count > TAG_MAX
         return true
       })
     }
@@ -342,7 +346,7 @@ export function AnalyticsView({ filteredGames, activeTags, setActiveTags, totalC
         </div>
         <div className="cd-filter-row">
           <span className="cd-filter-label">TAGS:</span>
-          {['All', 'Under 5', 'Over 7'].map(t => (
+          {['All', UNDER_TAGGED, OVER_TAGGED].map(t => (
             <button key={t} className={`cd-filter-btn ${tagCountFilter === t ? 'active' : ''}`} onClick={() => setTagCountFilter(t)}>{t}</button>
           ))}
         </div>

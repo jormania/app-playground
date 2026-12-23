@@ -95,13 +95,13 @@ describe('StatsView', () => {
     const ignored = { id: 'ig1', title: 'Skipped', releaseStatus: 'Ignored', tags: [] }
     const watchlistGames = [comingSoonNear, comingSoonFar, recentlyReleased, ignored]
 
-    it('renders TRACKED, EXPECTED THIS YEAR, RECENTLY RELEASED and IGNORED counts, all independent of the collection stats', () => {
+    it('renders TRACKED, EXPECTED THIS YEAR and RECENTLY RELEASED counts, never ignored games, all independent of the collection stats', () => {
       render(<StatsView games={mockGames} watchlistGames={watchlistGames} />)
       expect(screen.getByText('WATCHLIST')).toBeTruthy()
       expect(screen.getByText('TRACKED')).toBeTruthy()
       expect(screen.getByText('EXPECTED THIS YEAR')).toBeTruthy()
       expect(screen.getByText('RECENTLY RELEASED (365D)').closest('li').textContent).toContain('1')
-      expect(screen.getByText('IGNORED').closest('li').textContent).toContain('1')
+      expect(screen.queryByText('IGNORED')).toBeNull()
       // TRACKED = 2 Coming Soon games (near + far), independent of mockGames' 4.
       expect(screen.getByText('TRACKED').closest('li').textContent).toContain('2')
     })

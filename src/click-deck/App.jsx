@@ -674,7 +674,7 @@ export function App() {
   const discountedGames = useMemo(() => {
     // Biggest discount first — the deal you'd most regret missing, not
     // whatever order the collection happens to come back in.
-    return games.filter(g => g.status === 'Backlog' && g.discountPercent > 0)
+    return games.filter(g => g.status === 'Backlog' && g.discountPercent > 0 && isActiveCollectionGame(g))
       .sort((a, b) => b.discountPercent - a.discountPercent)
   }, [games])
 
@@ -1028,7 +1028,7 @@ export function App() {
         <RandomGameModal
           backlogGames={isRandomOpen === 'playnext' ? games.filter(isPlayNext) : games.filter(g => g.status === 'Backlog' && isActiveCollectionGame(g))}
           fromPlayNext={isRandomOpen === 'playnext'}
-          allGames={games}
+          allGames={games.filter(isActiveCollectionGame)}
           onClose={() => setIsRandomOpen(false)}
           onUpdateStatus={handleUpdateStatus}
           onPickDeveloper={showDeveloper}

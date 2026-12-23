@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { normalizeTagForDriftCheck, findNearDuplicateTags } from './tagDrift'
-import { ALL_TAGS } from './seed-data'
+import { ALL_TAGS } from './tags'
 
 describe('normalizeTagForDriftCheck', () => {
   it('collapses ampersand/whitespace/case variants to the same key', () => {

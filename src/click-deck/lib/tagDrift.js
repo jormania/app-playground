@@ -1,4 +1,4 @@
-// Guards against accidentally adding a near-duplicate to ALL_TAGS (seed-data.js)
+// Guards against accidentally adding a near-duplicate to ALL_TAGS (tags.js)
 // — e.g. "Point and Click" alongside the existing "Point & Click", or "Dark
 // Humour" alongside "Dark Humor". Normalizes case/whitespace/punctuation so
 // two spellings of the same underlying tag collapse to the same key, without

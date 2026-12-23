@@ -2,6 +2,8 @@
 // behavior, mirroring priceTracking.js's discount-banner helpers exactly —
 // same shape, own keys, so the two banners can never cross-interfere.
 
+import { isIgnored } from './releaseStatus'
+
 const SNOOZE_KEY = 'cd_release_snooze_until'
 const PERSISTENT_KEY = 'cd_release_banner_persistent'
 
@@ -50,7 +52,7 @@ export function isRecentlyReleased(game, now = Date.now()) {
 
 export function getRecentlyReleasedGames(games, now = Date.now()) {
   return games
-    .filter(g => isRecentlyReleased(g, now))
+    .filter(g => !isIgnored(g) && isRecentlyReleased(g, now))
     .sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt))
 }
 

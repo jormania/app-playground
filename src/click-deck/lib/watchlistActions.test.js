@@ -9,7 +9,7 @@ describe('candidateToNewGame', () => {
     appId: 123, title: 'Old Skies', developer: 'Wadjet Eye Games', matchedStudio: 'Wadjet Eye Games',
     comingSoon: false, releaseDateString: '23 May, 2025', year: 2025, price: 19.99,
     headerImage: 'https://example.com/123.jpg', shortDescription: 'A time-travel adventure.',
-    tags: ['Adventure', 'Point & Click', 'Story Rich', 'Sci-Fi', 'Time Travel', 'Mystery', 'Detective', 'Pixel Graphics'],
+    tags: ['Adventure', 'Point & Click', 'Story Rich', 'Sci-Fi', 'Time Travel', 'Mystery', 'Detective', 'Pixel Art', 'Noir'],
     steamReviewPercent: 92, steamReviewDesc: 'Very Positive', steamReviewCount: 1500, reviewCheckedAt: '2026-07-24T00:00:00.000Z'
   }
   const comingSoonCandidate = {
@@ -19,11 +19,11 @@ describe('candidateToNewGame', () => {
     tags: ['Adventure', 'Indie']
   }
 
-  it('an already-released candidate is enriched: Steam tags (capped at 7), a description, price, cover', () => {
+  it('an already-released candidate is enriched: Steam tags (capped at 8), a description, price, cover', () => {
     const g = candidateToNewGame(releasedCandidate)
     expect(g.releaseStatus).toBe('Released')
     expect(g.releasedAt).toBeNull() // never stamped on a direct add (blocking finding #1)
-    expect(g.tags).toHaveLength(7) // sliced from 8 down to the 7-tag cap
+    expect(g.tags).toHaveLength(8) // sliced from 9 down to the cap
     expect(g.journal).toBe('A time-travel adventure.')
     expect(g.coverUrl).toBe('https://example.com/123.jpg')
     expect(g.price).toBe(19.99)
@@ -34,7 +34,7 @@ describe('candidateToNewGame', () => {
     expect(g.reviewCheckedAt).toBe('2026-07-24T00:00:00.000Z')
   })
 
-  it('a Coming Soon candidate lands intentionally bare: no tags, no journal — so the 5-7 policy and the post-release nudge stay honest', () => {
+  it('a Coming Soon candidate lands intentionally bare: no tags, no journal — so the tag policy and the post-release nudge stay honest', () => {
     const g = candidateToNewGame(comingSoonCandidate)
     expect(g.releaseStatus).toBe('Coming Soon')
     expect(g.releasedAt).toBeNull()
@@ -188,7 +188,7 @@ describe('unignoreGame', () => {
     const result = await unignoreGame(ignoredGame)
     // Curated inference, same as the flip: genres that exist in ALL_TAGS plus
     // phrase matches from the description ("time-travel" -> Time Travel).
-    expect(result.tags).toEqual(['Adventure', 'Indie', 'Time Travel'])
+    expect(result.tags).toEqual(['Time Travel'])
     expect(result.journal).toBe('A time-travel adventure.')
     expect(result.developer).toBe('Wadjet Eye Games')
   })
@@ -201,14 +201,14 @@ describe('unignoreGame', () => {
           success: true,
           data: {
             release_date: { coming_soon: false, date: '1 Jun, 2026' },
-            genres: [{ description: 'Action' }, { description: 'Early Access' }, { description: 'Adventure' }],
+            genres: [{ description: 'Action' }, { description: 'Early Access' }, { description: 'RPG' }],
             short_description: 'Shoot things.'
           }
         }
       })
     }))
     const result = await unignoreGame({ id: 'g1', title: 'Ignored', appId: 123, releaseStatus: 'Ignored', tags: [], journal: '' })
-    expect(result.tags).toContain('Adventure')
+    expect(result.tags).toContain('RPG')
     expect(result.tags).not.toContain('Action')
     expect(result.tags).not.toContain('Early Access')
   })

@@ -12,7 +12,7 @@
 // (reusing steamMatch.js) after receiving these candidates. This endpoint
 // only ever talks to Steam.
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
-import { inferTagsFromSteamData, inferMatureTag } from './_lib/clickdeckTagInference.js'
+import { inferTagsFromSteamData, inferMatureTag, MAX_TAGS } from './_lib/clickdeckTagInference.js'
 import { fetchReviewSummary } from './_lib/clickdeckReviews.js'
 
 // One search + up to PER_STUDIO_CAP one-at-a-time appdetails calls per studio,
@@ -237,8 +237,7 @@ export default async function handler(req, res) {
       // Matched against Click Deck's own curated Tags vocabulary (genre
       // passthrough + description-text keyword matching), not a raw
       // Steam-genre-list passthrough — Steam's genres alone are broad and
-      // generic (Adventure, Indie, RPG), nowhere near this collection's 5-7
-      // tag policy. See api/_lib/clickdeckTagInference.js for the full
+      // generic (Adventure, Indie, RPG). See api/_lib/clickdeckTagInference.js for the full
       // rationale. Mature is prioritized first (a required_age-based
       // signal, not a keyword guess) so it never gets pushed out by the cap.
       const tags = []
@@ -247,7 +246,7 @@ export default async function handler(req, res) {
       for (const t of inferTagsFromSteamData(data.genres, [data.short_description, data.about_the_game, data.detailed_description])) {
         if (!tags.includes(t)) tags.push(t)
       }
-      const cappedTags = tags.slice(0, 7)
+      const cappedTags = tags.slice(0, MAX_TAGS)
 
       candidates.push({
         appId,
