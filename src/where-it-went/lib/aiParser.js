@@ -6,7 +6,7 @@ import { CURRENCIES, canConvert, fetchRate, convert, BASE_CURRENCY } from './fx'
 import { pickDefaultAccount } from './accountPicker';
 import { buildVendorMemory, lookupVendor, preferredAccountForTrip } from './vendorMemory';
 import { formatTripDates, isTripOngoing } from '../domain/Trip';
-import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic';
+import { extractAnthropicText, MODEL_HAIKU, noThinking, requestAnthropic } from '../../shared/anthropic';
 import { usage } from './usage';
 
 const MODEL = MODEL_HAIKU;
@@ -24,23 +24,13 @@ async function callClaude(apiKey, { system, message, maxTokens, op }) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res;
   try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: maxTokens,
-        ...noThinking(MODEL),
-        system,
-        messages: [{ role: 'user', content: message }],
-      }),
-      signal: controller.signal,
-    });
+    res = await requestAnthropic(apiKey, {
+      model: MODEL,
+      max_tokens: maxTokens,
+      ...noThinking(MODEL),
+      system,
+      messages: [{ role: 'user', content: message }],
+    }, { signal: controller.signal });
   } catch (e) {
     if (e.name === 'AbortError') {
       throw new Error('The AI took too long to respond. Please try again.');
