@@ -1,6 +1,7 @@
 import React, { useState, useId, useEffect } from "react";
 import { Modal } from "../../ds/components/Modal";
 import { Field } from "../../ds/components/Field";
+import { ChoiceChips } from "../../ds/components/ChoiceChips";
 import { CategorySelect } from "./CategorySelect";
 import { FormError } from "../../ds/components/FormError";
 import { ModalFooter } from "../../ds/components/ModalFooter";
@@ -119,21 +120,6 @@ export default function SplitTransactionModal({ isOpen, onClose, transaction, ca
     color: active ? "var(--color-on-accent)" : "var(--color-muted)",
   });
 
-  const chipStyle = (active) => ({
-    padding: "5px 10px",
-    borderRadius: "999px",
-    fontSize: "var(--text-xs)",
-    fontWeight: "var(--weight-medium)",
-    cursor: "pointer",
-    border: "1px solid",
-    transition: "all 0.15s",
-    backgroundColor: active
-      ? "color-mix(in srgb, var(--color-accent) 18%, transparent)"
-      : "transparent",
-    borderColor: active ? "var(--color-accent)" : "var(--color-border)",
-    color: active ? "var(--color-accent)" : "var(--color-muted)",
-  });
-
   return (
     <Modal open={isOpen} onClose={onClose} title="Split Transaction">
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px", boxSizing: "border-box", minWidth: 0 }}>
@@ -174,20 +160,13 @@ export default function SplitTransactionModal({ isOpen, onClose, transaction, ca
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {/* Quick-select chips */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {QUICK_PCTS.map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className="wiw-key"
-                    aria-pressed={Number(splitPct) === p}
-                    style={chipStyle(Number(splitPct) === p)}
-                    onClick={() => setSplitPct(String(p))}
-                  >
-                    {p}%
-                  </button>
-                ))}
-              </div>
+              <ChoiceChips
+                mode="one"
+                label="Quick percentage"
+                options={QUICK_PCTS.map(p => ({ value: String(p), label: `${p}%` }))}
+                value={String(Number(splitPct))}
+                onChange={setSplitPct}
+              />
               {/* Custom % input */}
               <Field
                 label="Custom %"

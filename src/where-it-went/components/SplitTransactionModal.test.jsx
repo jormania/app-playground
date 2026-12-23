@@ -31,7 +31,7 @@ describe('SplitTransactionModal', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Percentage %' }));
-    await user.click(screen.getByRole('button', { name: '33%' }));
+    await user.click(screen.getByRole('radio', { name: '33%' }));
 
     // Pick the split category.
     const select = document.querySelector('select');
@@ -84,5 +84,20 @@ describe('SplitTransactionModal', () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText(/Enter a split amount or percentage/i)).toBeTruthy();
+  });
+
+  it('quick percentages are one radio group that follows the custom field', async () => {
+    render(
+      <SplitTransactionModal isOpen transaction={expenseTx} categories={categories} onSave={vi.fn()} onClose={() => {}} />
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Percentage %' }));
+    expect(screen.getByRole('radiogroup', { name: 'Quick percentage' })).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: '25%' }));
+    expect(screen.getByRole('radio', { name: '25%' }).getAttribute('aria-checked')).toBe('true');
+    await user.clear(screen.getByLabelText('Custom %'));
+    await user.type(screen.getByLabelText('Custom %'), '50');
+    expect(screen.getByRole('radio', { name: '50%' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: '25%' }).getAttribute('aria-checked')).toBe('false');
   });
 });
