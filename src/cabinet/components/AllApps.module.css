@@ -8,10 +8,9 @@
 .choose span { min-width: 0; overflow-wrap: anywhere; }
 .choose small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
 
-.inside summary { width: fit-content; min-height: 44px; line-height: 44px; font-weight: 500; color: var(--color-accent); cursor: pointer; list-style: none; }
-.inside summary::-webkit-details-marker { display: none; }
-.inside summary::after { content: '+'; margin-inline-start: 8px; }
-.inside[open] summary::after { content: '−'; }
-.inside dl { margin: 0 0 12px; }
-.inside dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.4; }
-.inside dd { margin: 0; color: var(--color-muted); }
+/* Twice, to win over .part, whose file may load after this one. */
+.stack.stack { gap: 28px; }
+.strong { font-weight: 600; }
+.kept h4 { font: inherit; font-weight: 600; }
+.kept dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.4; }
+.kept dd { color: var(--color-muted); }

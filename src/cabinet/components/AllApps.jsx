@@ -4,11 +4,12 @@ import { ClaudeKeyForm } from '../../shared/ClaudeKeyForm'
 import { KeepData } from '../../shared/KeepData'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { BackupNote } from '../../shared/backup'
-import { PARTS, lastAll, readAll, restoreAll, saveAll } from '../lib/allBackups'
+import { lastAll, readAll, restoreAll, saveAll } from '../lib/allBackups'
 import { setThemes, themesNow } from '../lib/appThemes'
 import { useTheme } from '../lib/themeContext'
 import { IconArrowLeft } from './icons'
 import { NotionSetup } from './NotionSetup'
+import { InNotion, OnDevice, Scope } from './WhereKept'
 import styles from './Spending.module.css'
 import own from './AllApps.module.css'
 
@@ -97,24 +98,22 @@ export default function AllApps({ onClose }) {
         <h2 className={styles.title}>All my apps</h2>
         <p className={styles.dek}>once, for all of them</p>
       </header>
-      <section className={styles.part}><NotionSetup /></section>
-      <section className={styles.part}><ClaudeKeyForm /></section>
-      <section className={styles.part}>
+      <section className={`${styles.part} ${own.stack}`}><NotionSetup /><InNotion /></section>
+      <section className={`${styles.part} ${own.stack}`}>
+        <OnDevice />
         <BackupPanel
           source={source}
-          what="the data of the apps below"
+          what="the data of the apps above"
           without="your keys and tokens, or what the other apps keep in Notion"
           choose={(value, onChange) => <Choose value={value} onChange={onChange} />}
           canRestore={(value) => value.chosen.length > 0}
         >
-          <details className={own.inside}>
-            <summary>What goes in</summary>
-            <dl>{PARTS.map((p) => <div key={p.id}><dt>{p.title}</dt><dd>{p.what}</dd></div>)}</dl>
-            <p className={styles.note}>Each app keeps its own Backup too. Before a restore, a copy of what it replaces goes to your downloads.</p>
-          </details>
+          <Scope />
+          <p className={styles.note}>Each app keeps its own Backup too. Before a restore, a copy of what it replaces goes to your downloads.</p>
           <KeepData />
         </BackupPanel>
       </section>
+      <section className={styles.part}><ClaudeKeyForm /></section>
       <Look />
     </main>
   )
