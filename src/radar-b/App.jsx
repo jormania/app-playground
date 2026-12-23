@@ -36,6 +36,7 @@ import { setShared, useSharedSettings } from '../city/settings.js'
 import { words } from '../city/words.js'
 import { plansByDay, toLedger, weekAhead } from './week.js'
 import { areaName } from './areas.js'
+import { useNotice } from '../shared/notice'
 import { addedSince, currentRun, endRun, getLink, RUN_MINUTES, startRun } from './run.js'
 import {
   getClient, isLive, loadPrefs, savePrefs, loadLocal, saveLocal, stampFirstSeen,
@@ -81,7 +82,7 @@ function RadarB({ prefs, setPrefs }) {
   // hiding or saving one mustn't shift the way forward (src/shared/useSwipePager).
   const [openOrder, setOpenOrder] = useState([])
   const [saving, setSaving] = useState(null) // the event being saved
-  const [toast, setToast] = useState(null)   // { text, undo?: () => void }
+  const { notice: toast, say, drop: dropToast } = useNotice()   // { text, undo?: () => void }
   const [changesResult, setChangesResult] = useState(loadLastChanges)
   const [dismissedChangeKeys, setDismissedChangeKeys] = useState(loadDismissedChanges)
 
@@ -330,7 +331,7 @@ function RadarB({ prefs, setPrefs }) {
   const clearFilters = (keepQuery) => {
     const before = filters
     setFilters((f) => ({ ...emptyFilters(), query: keepQuery ? f.query : '' }))
-    setToast({ text: t('toast.filtersCleared'), undo: () => setFilters((f) => ({ ...before, query: keepQuery ? f.query : before.query })) })
+    say({ text: t('toast.filtersCleared'), undo: () => setFilters((f) => ({ ...before, query: keepQuery ? f.query : before.query })) })
   }
   const clearAllFilters = () => clearFilters(false)
   // Where else there is something, for an empty lens: a way forward instead of
@@ -349,7 +350,7 @@ function RadarB({ prefs, setPrefs }) {
     const signatures = (changesResult?.changes ?? []).map(changeSignature)
     setDismissedChangeKeys(signatures)
     saveDismissedChanges(signatures)
-    setToast({
+    say({
       text: t('toast.changesDismissed'),
       undo: () => { setDismissedChangeKeys(before); saveDismissedChanges(before) },
     })
@@ -404,7 +405,7 @@ function RadarB({ prefs, setPrefs }) {
     setOpen(null)
     const res = await setDismissedState(event, true)
     const name = event.name
-    setToast({
+    say({
       text: res.synced
         ? t('toast.hiddenEverywhere', { name })
         : res.error
@@ -413,7 +414,7 @@ function RadarB({ prefs, setPrefs }) {
       undo: async () => {
         const back = await setDismissedState(event, false)
         // A Radar row that couldn't be written stays hidden on every other device.
-        setToast({ text: back.error ? t('toast.restoredHereOnly', { name, error: back.error }) : t('toast.restored', { name }) })
+        say({ text: back.error ? t('toast.restoredHereOnly', { name, error: back.error }) : t('toast.restored', { name }) })
       },
     })
   }
@@ -428,14 +429,14 @@ function RadarB({ prefs, setPrefs }) {
     const name = draft.name
     setData((d) => ({ ...d, saved: [...d.saved, entry] }))
     setOpen(null)
-    setToast({
+    say({
       text: t('toast.saved', { name }),
       undo: async () => {
         try {
           await getClient().unsaveFromWanderlist(entry.id)
           setData((d) => ({ ...d, saved: d.saved.filter((e) => e.id !== entry.id) }))
-          setToast({ text: t('toast.unsaved', { name }) })
-        } catch { setToast({ text: t('toast.unsaveFailed') }) }
+          say({ text: t('toast.unsaved', { name }) })
+        } catch { say({ text: t('toast.unsaveFailed') }) }
       },
     })
   }
@@ -445,7 +446,7 @@ function RadarB({ prefs, setPrefs }) {
     if (!getLink()) { setShowCheck(true); return }
     try {
       setRun(await startRun())
-      setToast({ text: t('check.started') })
+      say({ text: t('check.started') })
     } catch (err) {
       const why = err.status === 401 ? t('check.refused') : /paused/i.test(err.message) ? t('check.paused') : err.message
       setNoticeRun({ id: `failed:${Date.now()}`, text: t('check.failed', { error: why }) })
@@ -468,18 +469,18 @@ function RadarB({ prefs, setPrefs }) {
       if (!fresh && !over) return
       endRun()
       setRun(null)
-      if (fresh) setToast({ text: t('check.done', { n: fresh }) })
+      if (fresh) say({ text: t('check.done', { n: fresh }) })
       else setNoticeRun({ id: `ended:${at}`, text: t('check.nothing'), session: runRef.current?.session })
     }
     const timer = setInterval(tick, 60_000)
     return () => clearInterval(timer)
-  }, [run, load, t])
+  }, [run, load, t, say])
 
   async function askRecommender() {
     // The week ahead is a question; every date to come would be a list.
     const text = toBrief({ ...stream, days: stream.days.slice(0, 7) }, prefs.view, t)
     const res = await shareNative({ name: 'Radar-B', description: text }, 'Radar-B')
-    setToast(res.copied ? { text: t('toast.copied') } : res.shared ? null : { text: t('toast.copyFailed') })
+    say(res.copied ? { text: t('toast.copied') } : res.shared ? null : { text: t('toast.copyFailed') })
   }
 
   // The masthead's tap-to-refresh says what it found. Background refreshes
@@ -487,7 +488,7 @@ function RadarB({ prefs, setPrefs }) {
   async function refresh() {
     const res = await load()
     if (!res || res.failed === 3) return // the error notice already says so
-    setToast({
+    say({
       text: !isLive()
         ? t('toast.refreshedDemo')
         : res.failed
@@ -495,14 +496,6 @@ function RadarB({ prefs, setPrefs }) {
           : t('toast.refreshed', { n: res.events }),
     })
   }
-
-  useEffect(() => {
-    if (!toast) return
-    // An Undo needs time to be reached for — after a swipe the thumb is still on
-    // the far side of the screen. A plain notice can go sooner.
-    const t = setTimeout(() => setToast(null), toast.undo ? 6000 : 2600)
-    return () => clearTimeout(t)
-  }, [toast])
 
   // Previous/Next inside the detail. Moving swaps the event in place: no history
   // entry of its own, so Back still returns to the stream in one step.
@@ -742,7 +735,7 @@ function RadarB({ prefs, setPrefs }) {
           <div className="toast ct-toast">
             <span className="toastText">{toast.text}</span>
             {toast.undo && (
-              <button type="button" className="toastUndo" onClick={() => { const fn = toast.undo; setToast(null); fn() }}>
+              <button type="button" className="toastUndo" onClick={() => { dropToast(toast); toast.undo() }}>
                 <UndoIcon /> {t('app.undo')}
               </button>
             )}
@@ -763,7 +756,7 @@ function RadarB({ prefs, setPrefs }) {
           onClose={() => setOpen(null)}
           onSave={setSaving}
           onDismiss={dismiss}
-          onCalendar={() => setToast({ text: t('toast.calendar') })}
+          onCalendar={() => say({ text: t('toast.calendar') })}
           marquee={marquee}
           lang={prefs.lang}
         />
@@ -786,7 +779,7 @@ function RadarB({ prefs, setPrefs }) {
       )}
 
       {showCheck && (
-        <CheckSheet lang={prefs.lang} onClose={() => setShowCheck(false)} onSaved={() => { setShowCheck(false); setToast({ text: t('check.saved') }) }} />
+        <CheckSheet lang={prefs.lang} onClose={() => setShowCheck(false)} onSaved={() => { setShowCheck(false); say({ text: t('check.saved') }) }} />
       )}
 
       {showSettings && (
@@ -800,7 +793,7 @@ function RadarB({ prefs, setPrefs }) {
           onIntake={(intake) => setPrefs((p) => ({ ...p, intake }))}
           hiddenCounts={hiddenCounts}
           onClose={() => setShowSettings(false)}
-          onSaved={() => { setShowSettings(false); setToast({ text: t('toast.settingsSaved') }); load() }}
+          onSaved={() => { setShowSettings(false); say({ text: t('toast.settingsSaved') }); load() }}
         />
       )}
     </div>

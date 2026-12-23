@@ -9,6 +9,7 @@ import AddGarment from './components/AddGarment.tsx'
 import Settings from './components/Settings.tsx'
 import GarmentDetailsModal from './components/GarmentDetailsModal.tsx'
 import UndoToast from './components/UndoToast.tsx'
+import { useHeldDelete } from './lib/useHeldDelete.ts'
 import { NotionClient } from './lib/notionClient.ts'
 import { pruneCache } from './lib/imageCache.ts'
 import { claudeKey, onClaudeKeyChange } from '../shared/claudeKey.ts'
@@ -52,7 +53,7 @@ export default function App() {
   // browsing everywhere shouldn't mean re-tapping the same wardrobe chip five
   // times. Session-only on purpose: it's a small convenience, not a setting.
   const [lastWardrobeIds, setLastWardrobeIds] = useState<string[] | null>(null)
-  const [undoToast, setUndoToast] = useState<{ id: string, message: string, onUndo: () => void } | null>(null)
+  const { notice, holdDelete, undoDelete } = useHeldDelete()
 
   // Asked for once, and a refusal is fine — Bucharest stands in. The resolved
   // position is remembered so later visits skip the permission round-trip and
@@ -414,27 +415,11 @@ export default function App() {
               onDeleteOutfit={(outfit) => {
                 const deletedOutfit = outfits.find(o => o.id === outfit.id)
                 setOutfits((prev) => prev.filter((o) => o.id !== outfit.id))
-                
                 if (!deletedOutfit) return
-                
-                let executeDelete = true
-                
-                const timeout = setTimeout(() => {
-                  if (executeDelete && canPersistOutfits) {
-                    runTask(async () => { await client().deleteOutfit(outfit.id) })
-                  }
-                  setUndoToast(current => current?.id === outfit.id ? null : current)
-                }, 5000)
-                
-                setUndoToast({
-                  id: outfit.id,
-                  message: `Outfit log deleted`,
-                  onUndo: () => {
-                    executeDelete = false
-                    clearTimeout(timeout)
-                    setOutfits((prev) => [...prev, deletedOutfit])
-                    setUndoToast(null)
-                  }
+                holdDelete({
+                  text: 'Outfit log deleted',
+                  restore: () => setOutfits((prev) => [...prev, deletedOutfit]),
+                  commit: () => { if (canPersistOutfits) void runTask(async () => { await client().deleteOutfit(outfit.id) }) },
                 })
               }}
             />
@@ -473,27 +458,11 @@ export default function App() {
           const deletedGarment = garments.find(g => g.id === id)
           setGarments((prev) => prev.filter((g) => g.id !== id))
           setSelectedGarment(null)
-          
           if (!deletedGarment) return
-          
-          let executeDelete = true
-          
-          const timeout = setTimeout(() => {
-            if (executeDelete && !demoMode) {
-              runTask(async () => { await client().deleteGarment(id) })
-            }
-            setUndoToast(current => current?.id === id ? null : current)
-          }, 5000)
-          
-          setUndoToast({
-            id,
-            message: `Garment deleted`,
-            onUndo: () => {
-              executeDelete = false
-              clearTimeout(timeout)
-              setGarments((prev) => [...prev, deletedGarment])
-              setUndoToast(null)
-            }
+          holdDelete({
+            text: 'Garment deleted',
+            restore: () => setGarments((prev) => [...prev, deletedGarment]),
+            commit: () => { if (!demoMode) void runTask(async () => { await client().deleteGarment(id) }) },
           })
         }}
         onToggleFavourite={(garment) => {
@@ -506,13 +475,7 @@ export default function App() {
 
       <Navigation tab={tab} onChange={setTab} />
       
-      {undoToast && (
-        <UndoToast
-          key={undoToast.id}
-          message={undoToast.message}
-          onUndo={undoToast.onUndo}
-        />
-      )}
+      <UndoToast notice={notice} onUndo={undoDelete} />
     </>
   )
 }

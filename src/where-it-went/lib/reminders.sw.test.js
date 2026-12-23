@@ -54,7 +54,7 @@ const state = (over = {}) => ({
 
 describe('service worker mirrors lib/reminders.js', () => {
   it('has the notification half wired up at all', () => {
-    expect(swSource).toContain("importScripts('/shared-notify-idb.js')");
+    expect(swSource).toMatch(/importScripts\(.*'\/shared-notify-idb\.js'/);
     expect(swSource).toContain("addEventListener('periodicsync'");
     expect(swSource).toContain("addEventListener('notificationclick'");
   });
@@ -62,7 +62,7 @@ describe('service worker mirrors lib/reminders.js', () => {
   it('still keeps the caching half it had before reminders were added', () => {
     // Regression guard: the notification work must not have eaten the worker's
     // original job.
-    expect(swSource).toContain("addEventListener('fetch'");
+    expect(swSource).toContain('self.sharedSwCore({'); // run in scripts/sw-core.test.js
     expect(swSource).toContain('whereitwent-cache-v1');
   });
 

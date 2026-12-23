@@ -11,15 +11,11 @@ import React from 'react';
  * abroad; the rest of the year it filed silently.
  *
  * Transient by design. It states the outcome and gets out of the way after
- * `SAVE_NOTICE_MS` — a confirmation you have to dismiss is a chore attached to
+ * a few seconds (src/shared/notice.ts) — a confirmation you have to dismiss is a chore attached to
  * every single save. The only control is **Change**, for when the figure or
  * the filing is wrong: dismissal isn't a decision worth a button when waiting
  * four seconds does the same thing.
  */
-export const SAVE_NOTICE_MS = 4000;
-/** A delete waits longer: its Undo has to be read, decided on and reached. */
-export const UNDO_NOTICE_MS = 8000;
-
 /**
  * The figure as it was actually spent, with the stored one alongside when they
  * differ. Printing `${tx.amount} ${tx.originalCurrency}` pairs the *RON* number

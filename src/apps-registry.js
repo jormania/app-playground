@@ -27,6 +27,14 @@
 // manifest: path to the app's own webmanifest — required on every
 // "react-vite" entry so the Cabinet can ask the browser whether it's installed.
 // "static" entries never have one.
+// src: the app's folder under src/. joins: what it takes part in, once per app, so that nothing
+// shared can quietly leave a new app out. Every "react-vite" entry says all four:
+//   data    where what you enter is kept: "notion", "device", both, or neither when nothing is worth
+//           keeping. "device" means a <BackupPanel> and a place in the Cabinet's one backup (PARTS).
+//   theme   it has light and dark to choose from, so the Cabinet can set it with the rest (THEMED).
+//   claude  it can ask Claude: a <ClaudePanel>, and a ledger in Spending (LEDGERS).
+//   guide   [the file its way in lives in, the link found there], or null without a guide.
+// src/apps-registry.joins.test.js checks each against the app's code and against those lists.
 // See CABINET.md for the full checklist when adding a new app.
 // ─────────────────────────────────────────────────────
 // In display order. Purpose tags first; the last two, ai and notion, say how an
@@ -76,6 +84,8 @@ export const APPS = [
       "Notion-backed (Income, Costs, Clients, Sources, Venues) or kept on this device; a two-year coaching-practice demo kept apart from your data, one switch away and back; a short welcome guide; installable, works offline",
     ],
     file: "inflow-react.html",
+    src: "inflow",
+    joins: { data: ["notion", "device"], theme: true, claude: false, guide: ["App.tsx", "#/manual"] },
   },
   {
     emoji: "🪷",
@@ -102,6 +112,8 @@ export const APPS = [
       "Everything stays on the phone: works offline, backup to Drive through the share sheet, installable as an app",
     ],
     file: "mat-days-react.html",
+    src: "mat-days",
+    joins: { data: ["device"], theme: true, claude: false, guide: null },
   },
   {
     emoji: "🎻",
@@ -127,6 +139,8 @@ export const APPS = [
       "No streaks, points, stats or progress bars, ever",
     ],
     file: "long-listen-react.html",
+    src: "long-listen",
+    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["App.tsx", "GUIDE_URL"] },
   },
   {
     emoji: "🎹",
@@ -151,6 +165,8 @@ export const APPS = [
       "Everything stays on the phone, with a one-file backup; Settings → Diagnostics keeps the full MIDI probe",
     ],
     file: "keypath-react.html",
+    src: "keypath",
+    joins: { data: ["device"], theme: false, claude: true, guide: ["app/screens/Home.tsx", "GUIDE_URL"] },
   },
   {
     emoji: "🎭",
@@ -177,6 +193,8 @@ export const APPS = [
       "Bring your own Notion token, or browse real Bucharest venues in demo mode with zero setup",
     ],
     file: "marquee-react.html",
+    src: "marquee",
+    joins: { data: ["notion"], theme: true, claude: false, guide: ["App.jsx", "/marquee-guide.html"] },
   },
   {
     emoji: "🐝",
@@ -204,6 +222,8 @@ export const APPS = [
       "Bring your own Notion token, or browse a full demo week with zero setup",
     ],
     file: "radar-b-react.html",
+    src: "radar-b",
+    joins: { data: ["notion"], theme: true, claude: false, guide: ["App.jsx", "/radar-b-guide.html"] },
   },
   {
     emoji: "🌲",
@@ -230,6 +250,8 @@ export const APPS = [
       "Bring your own Notion workspace and Anthropic key from the Hearth — both stay on your device, or explore the built-in demo forest with zero setup",
     ],
     file: "silva-react.html",
+    src: "silva",
+    joins: { data: ["notion"], theme: true, claude: true, guide: ["App.tsx", "/silva-guide.html"] },
     guide: "silva-guide.html",
   },
   {
@@ -258,6 +280,8 @@ export const APPS = [
       "Offline-first PWA that installs to your home screen",
     ],
     file: "lexi5-react.html",
+    src: "lexi5",
+    joins: { data: ["device"], theme: true, claude: true, guide: ["components/HowToPlay.jsx", "/lexi5-guide.html"] },
   },
   {
     emoji: "👗",
@@ -282,6 +306,8 @@ export const APPS = [
       "Everything lives in your own Notion workspace — no account, no subscription, nothing stored anywhere else",
     ],
     file: "fit-check-react.html",
+    src: "fit-check",
+    joins: { data: ["notion"], theme: true, claude: true, guide: ["components/Settings.tsx", "/fit-check-guide.html"] },
     guide: "fit-check-guide.html",
   },
   {
@@ -312,6 +338,8 @@ export const APPS = [
     ],
     guide: "where-it-went-guide.html",
     file: "where-it-went-react.html",
+    src: "where-it-went",
+    joins: { data: ["notion"], theme: true, claude: true, guide: ["components/Settings.jsx", "/where-it-went-guide.html"] },
   },  {
     emoji: "🖱️",
     iconBg: "rgba(0,229,255,0.15)",
@@ -340,6 +368,8 @@ export const APPS = [
     ],
     guide: "click-deck-guide.html",
     file: "click-deck-react.html",
+    src: "click-deck",
+    joins: { data: ["notion"], theme: false, claude: false, guide: ["App.jsx", "/click-deck-guide.html"] },
   },
   {
     emoji: "🧵",
@@ -368,6 +398,8 @@ export const APPS = [
     ],
     guide: "loom-guide.html",
     file: "loom-react.html",
+    src: "loom",
+    joins: { data: ["notion"], theme: true, claude: false, guide: ["components/Toolbar.jsx", "/loom-guide.html"] },
   },
   {
     emoji: "🏛️",
@@ -391,7 +423,9 @@ export const APPS = [
       "PWA support to install on mobile or desktop and use offline"
     ],
     guide: "daily-stoic-guide.html",
-    file: "daily-stoic-react.html"
+    file: "daily-stoic-react.html",
+    src: "daily-stoic",
+    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["App.tsx", "/daily-stoic-guide.html"] },
   },
   {
     emoji: "🗺️",
@@ -419,6 +453,8 @@ export const APPS = [
     ],
     guide: "wanderlist-guide.html",
     file: "wanderlist-react.html",
+    src: "wanderlist",
+    joins: { data: ["notion"], theme: true, claude: false, guide: ["MenuBar.jsx", "/wanderlist-guide.html"] },
   },
   {
     emoji: "🌙",
@@ -445,6 +481,8 @@ export const APPS = [
     ],
     guide: "yoru-guide.html",
     file: "yoru-react.html",
+    src: "yoru",
+    joins: { data: ["device"], theme: false, claude: false, guide: ["components/Settings.jsx", "/yoru-guide.html"] },
   },
   {
     emoji: "⚖️",
@@ -470,6 +508,8 @@ export const APPS = [
     ],
     guide: "law-of-the-day-guide.html",
     file: "law-of-the-day-react.html",
+    src: "law-of-the-day",
+    joins: { data: ["device"], theme: true, claude: true, guide: ["App.jsx", "/law-of-the-day-guide.html"] },
   },
   {
     emoji: "🌿",
@@ -494,6 +534,8 @@ export const APPS = [
     ],
     guide: "tempo-guide.html",
     file: "tempo-react.html",
+    src: "tempo",
+    joins: { data: ["device"], theme: true, claude: false, guide: ["components/ModePicker.jsx", "/tempo-guide.html"] },
   },
   {
     emoji: "🧭",
@@ -520,6 +562,8 @@ export const APPS = [
     ],
     guide: "sol-odyssey-guide.html",
     file: "sol-odysseys-react.html",
+    src: "sol-odyssey",
+    joins: { data: ["notion"], theme: true, claude: true, guide: ["App.tsx", "/sol-odyssey-guide.html"] },
   },
   {
     emoji: "🔮",
@@ -544,6 +588,8 @@ export const APPS = [
     ],
     guide: "touch-grass-react-guide.html",
     file: "touch-grass-react.html",
+    src: "touch-grass",
+    joins: { data: ["device"], theme: false, claude: true, guide: ["App.jsx", "/touch-grass-react-guide.html"] },
   },
   {
     emoji: "🍊",
@@ -570,6 +616,8 @@ export const APPS = [
     ],
     guide: "journal-of-delights-guide.html",
     file: "journal-of-delights-react.html",
+    src: "journal",
+    joins: { data: ["notion"], theme: true, claude: false, guide: ["MenuBar.jsx", "/journal-of-delights-guide.html"] },
   },
   {
     emoji: "🏋️",
@@ -590,6 +638,8 @@ export const APPS = [
       "Built in React + Vite as the foundation for dynamic content to come",
     ],
     file: "kettlebell-training-react.html",
+    src: "kettlebell",
+    joins: { data: [], theme: false, claude: false, guide: null },
   },
   {
     emoji: "🌿",

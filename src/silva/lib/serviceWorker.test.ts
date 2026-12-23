@@ -5,27 +5,31 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-type Listener = (event: unknown) => void
+type Listener = (event: { request: unknown; respondWith: (answer: Promise<unknown>) => void }) => void
 
 function loadWorker() {
-  const listeners: Record<string, Listener> = {}
+  const listeners: Record<string, Listener[]> = {}
   const self = {
     location: { origin: 'https://coneofcold.vercel.app' },
-    addEventListener: (type: string, fn: Listener) => { listeners[type] = fn },
+    addEventListener: (type: string, fn: Listener) => { (listeners[type] ??= []).push(fn) },
     skipWaiting: () => {},
     clients: { claim: () => Promise.resolve() },
   }
   const source = readFileSync(resolve(__dirname, '../../../public/silva-sw.js'), 'utf8')
   const cache = { match: () => Promise.resolve(undefined), put: () => Promise.resolve() }
   const caches = { open: () => Promise.resolve(cache), match: () => Promise.resolve(undefined) }
-  new Function('self', 'caches', 'fetch', source)(self, caches, () => Promise.reject(new Error('offline')))
+  const offline = () => Promise.reject(new Error('offline'))
+  const importScripts = (...files: string[]) => {
+    for (const file of files) new Function('self', 'caches', 'fetch', readFileSync(resolve(__dirname, `../../../public${file}`), 'utf8'))(self, caches, offline)
+  }
+  new Function('self', 'caches', 'fetch', 'importScripts', source)(self, caches, offline, importScripts)
   return listeners
 }
 
 function intercepts(url: string, mode = 'cors') {
   const { fetch } = loadWorker()
   let answered = false
-  fetch({ request: { url, method: 'GET', mode }, respondWith: () => { answered = true } })
+  for (const listen of fetch) listen({ request: { url, method: 'GET', mode }, respondWith: (answer) => { answered = true; answer.catch(() => {}) } })
   return answered
 }
 

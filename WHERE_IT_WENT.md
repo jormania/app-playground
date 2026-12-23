@@ -1585,7 +1585,7 @@ seconds was the desired behaviour it didn't yet have.
   you were abroad. Now the text box, dictation and the **+ Add** form all
   report: `Saved 30 PLN (25 L) — filed under Travel, on your ✈️ 2026 – Poland
   trip, from Revolut.`
-- **It leaves by itself after `SAVE_NOTICE_MS` (4s).** A confirmation you have
+- **It leaves by itself after 4 s** (8 s for a delete, whose Undo has to be reached; `src/shared/notice.ts`). A confirmation you have
   to dismiss is a chore attached to every single save — the opposite trade to
   the bill reminders, which persist because they're about something *not yet
   handled*. This one is about something already done.

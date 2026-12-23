@@ -53,8 +53,7 @@
 @media (min-width: 640px) { .so-tab { min-width: 44px; padding: 0 0.7rem; } }
 @media (max-width: 379px) { .so-tab { min-width: 33px; padding: 0 0.3rem; } }
 
-.so-sync { display: flex; align-items: center; gap: 0.4rem; font-family: var(--so-mono); font-size: 0.75rem; color: var(--color-accent); }
-.so-sync[data-offline="true"] { color: var(--color-caution-ink); }
+.so-syncing:not(:empty) { margin-bottom: 1.5rem; }
 
 /* ── A page's head ── */
 .so-head h2 {

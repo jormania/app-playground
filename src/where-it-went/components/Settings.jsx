@@ -2,6 +2,7 @@ import { GuideLink } from '../../shared/GuideLink';
 import { NotionPanel } from '../../shared/NotionPanel';
 import { useState, lazy, Suspense } from 'react';
 import { ClaudePanel } from '../../shared/ClaudePanel';
+import { SettingsLayout } from '../../shared/SettingsLayout';
 import { usage } from '../lib/usage';
 import { Moon, Sun } from 'lucide-react';
 import { Field } from '../../ds/components/Field';
@@ -149,9 +150,6 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
   const [status, setStatus] = useState({ type: '', msg: '' });
   const [showScrubPrompt, setShowScrubPrompt] = useState(false);
   const [testing, setTesting] = useState(false);
-  // Notion comes first until it is connected, and then takes the place it has in every app.
-  // Decided as Settings opens, so the panel doesn't move under a finger.
-  const [connectedFirst] = useState(Boolean(config.token && config.transactionsDb) && !config.demoMode);
   const [scrubProgress, setScrubProgress] = useState(null);
   const [editingSub, setEditingSub] = useState(null);
   const [isAddingSub, setIsAddingSub] = useState(false);
@@ -408,566 +406,574 @@ export default function Settings({ config, onSave, onThemeChange, onDone, data, 
         </div>
       )}
 
-      {!connectedFirst && notion}
-
-      <CollapsibleSection id="features" title="Feature Toggles">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <SettingsToggle
-            label="Budget limits"
-            hint="Show spending limits per category on the Dashboard, with progress bars, and the Budget Left KPI card."
-            checked={features.budgeting}
-            onChange={e => handleFeatureToggle('budgeting', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Cash flow"
-            hint="Show the income-vs-expenses chart, and the 90-day projection in Insights."
-            checked={features.cashFlow}
-            onChange={e => handleFeatureToggle('cashFlow', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Quick Templates"
-            hint="1-Tap Quick Entry Shortcuts for highly repetitive daily expenses, pinned to the Dashboard."
-            checked={features.quickTemplates === true}
-            onChange={e => handleFeatureToggle('quickTemplates', e.target.checked)}
-          />
-          {features.cashFlow !== false && (
-            <div style={{ marginTop: 'calc(-1 * var(--space-sm))' }}>
-              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', marginBottom: '4px' }}>Cash flow trend line</div>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginBottom: '8px', maxWidth: '400px', lineHeight: 1.4 }}>Overlay a mathematical trend line on the chart to visualize your spending momentum.</div>
-              <SegmentedControl
-                options={[
-                  { value: 'none', label: 'Off' },
-                  { value: 'smooth', label: 'Curve' },
-                  { value: 'moving_average', label: 'Average' },
-                  { value: 'linear_regression', label: 'Trajectory' }
-                ]}
-                value={features.trendLineMode || 'none'}
-                onChange={value => handleFeatureToggle('trendLineMode', value)}
-                size="sm"
+      <SettingsLayout
+        connected={Boolean(config.token && config.transactionsDb) && !config.demoMode}
+        reminders={data?.subscriptions && features.upcoming !== false && (
+          <CollapsibleSection id="reminders" title="Reminders">
+            <ReminderSettings data={data} leadDays={Number(upcomingLeadDays) || DEFAULT_LEAD_DAYS} />
+          </CollapsibleSection>
+        )}
+        notion={notion}
+        claude={(
+          <CollapsibleSection id="ai" title="AI & Automation">
+            <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+              Supercharge your transaction logging with Claude AI. Instead of strict keyword rules, you can 
+              type natural phrases and the AI will perfectly categorize them, match exact accounts, and 
+              infer dates.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+              <SettingsToggle
+                label="Enable AI Parser"
+                hint="Replaces the local Smart Text Entry parser with a Claude-powered cloud engine."
+                checked={features.aiParser === true}
+                onChange={e => handleFeatureToggle('aiParser', e.target.checked)}
               />
+              <ClaudePanel app="where-it-went" ledger={usage} />
             </div>
-          )}
-          <SettingsToggle
-            label="Transfers"
-            hint="Adds a third transaction type for moving money between your own accounts. Transfers are never counted as income or spending."
-            checked={features.transfers === true}
-            onChange={e => handleFeatureToggle('transfers', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Upcoming activity"
-            hint="Warn you before a recurring transaction happens, on the Dashboard and in a bar at the top."
-            checked={features.upcoming !== false}
-            onChange={e => handleFeatureToggle('upcoming', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Mobile Swipe Gestures"
-            hint="Enable swiping left or right on a transaction to quickly Repeat or Split it."
-            checked={features.mobileSwipe !== false}
-            onChange={e => handleFeatureToggle('mobileSwipe', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Multi-Currency Totals"
-            hint="KPI cards calculate and display foreign currency aggregations instead of unifying entirely to RON."
-            checked={features.multiCurrency}
-            onChange={e => handleFeatureToggle('multiCurrency', e.target.checked)}
-          />
-        </div>
-      </CollapsibleSection>
+          </CollapsibleSection>
+        )}
+        backup={(
+          <CollapsibleSection id="export" title="Data Export">
+            <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+              Download your entire transaction history as a CSV or HTML file for backup or analysis in other tools.
+            </p>
+            <Suspense fallback={<div>Loading export module...</div>}>
+              <LedgerExport data={data} />
+            </Suspense>
+          </CollapsibleSection>
+        )}
+        erase={(
+          <div style={{ marginTop: 'var(--space-xl)', paddingTop: 'var(--space-xl)', borderTop: '1px solid var(--color-border)' }}>
+            {status.msg && (
+              <div role="status" style={{
+                marginBottom: 'var(--space-md)',
+                padding: 'var(--space-sm)', borderRadius: 'var(--radius-md)',
+                backgroundColor: `color-mix(in srgb, ${status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)'} 12%, transparent)`,
+                color: status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)',
+                border: `1px solid color-mix(in srgb, ${status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)'} 30%, transparent)`
+              }}>
+                {status.msg}
+                {scrubProgress && scrubProgress.total ? ` (${scrubProgress.done}/${scrubProgress.total})` : ''}
+              </div>
+            )}
 
-      <CollapsibleSection id="visual-flair" title="Visual Flair">
-        <div style={{ padding: '0 var(--space-sm) var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-            Add state-of-the-art UI flourishes to the app. (Requires modern browser).
+            <div className="settings-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
+              <Button variant="primary" onClick={handleSave} disabled={testing}>
+                Save settings
+              </Button>
+              <Button variant="danger" onClick={handleScrub} disabled={testing}>
+                Erase Notion data & use samples
+              </Button>
+            </div>
           </div>
-          
-          <SettingsToggle
-            label="Master Toggle: Enable All Visual Flair"
-            hint="Switch off to immediately disable all non-essential animations, transitions, and hover effects."
-            checked={features.flairMaster}
-            onChange={e => {
-              const on = e.target.checked;
-              const next = {
-                ...features,
-                flairMaster: on,
-                flairDepth: on,
-                flairTactile: on,
-                flairPulse: on,
-                flairEmpty: on,
-                flairBudget: on,
-                flairTheme: on,
-                flairTab: on,
-                flairAmbientGlow: on,
-                flairGlass: on,
-                flairStagger: on,
-                flairHover: on,
-                flairLucideIcons: on
-              };
-              setFeatures(next);
-              onSave({ ...config, features: next });
-            }}
-          />
-          <SettingsToggle
-            label="Use Lucide Icons"
-            hint="Replace the classical emoji icons with elegant Lucide SVGs across the entire app."
-            checked={features.flairLucideIcons === true && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairLucideIcons', e.target.checked)}
-          />
-          <SettingsToggle
-            label="3D Depth"
-            hint="Buttons stand up as keys, fields are set into the page, and cards sit on it as slabs."
-            checked={features.flairDepth && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairDepth', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Tactile Press States"
-            hint="Buttons go down when you press them."
-            checked={features.flairTactile && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairTactile', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Add Button Pulse"
-            hint="The primary action button continuously pulses when hovered."
-            checked={features.flairPulse && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairPulse', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Animated Empty States"
-            hint="Empty state icons float gently to keep the page feeling alive."
-            checked={features.flairEmpty && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairEmpty', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Budget Bar Growth"
-            hint="Budget chart bars smoothly animate from 0 to their target value on load."
-            checked={features.flairBudget && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairBudget', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Theme Transitions"
-            hint="Colors crossfade elegantly rather than snapping instantly when navigating or switching dark mode."
-            checked={features.flairTheme && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairTheme', e.target.checked)}
-          />
-          <SettingsToggle
-            label="Active Tab Glow"
-            hint="The selected navigation tab icon pops with an animated scale effect."
-            checked={features.flairTab && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairTab', e.target.checked)}
-          />
-          
-          <SettingsToggle
-            label="Ambient Mesh Glow"
-            hint="Adds a slowly animating, blurred gradient to the background to give the app depth."
-            checked={features.flairAmbientGlow === true && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairAmbientGlow', e.target.checked)}
-          />
-          
-          <SettingsToggle
-            label="Frosted Glassmorphism"
-            hint="Cards and containers become slightly translucent, blurring the background beneath them."
-            checked={features.flairGlass === true && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairGlass', e.target.checked)}
-          />
-          
-          <SettingsToggle
-            label="Waterfall Entrances"
-            hint="Sections cascade onto the screen smoothly rather than appearing instantly."
-            checked={features.flairStagger === true && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairStagger', e.target.checked)}
-          />
-
-          <SettingsToggle
-            label="Reactive Hover Glows"
-            hint="KPI cards and rows lift and glow subtly when you hover over them."
-            checked={features.flairHover === true && features.flairMaster !== false}
-            disabled={features.flairMaster === false}
-            onChange={e => handleFeatureToggle('flairHover', e.target.checked)}
-          />
-
-          <SettingsToggle
-            label="Modern Layout"
-            hint="Moves navigation to a left sidebar on desktop and a bottom tab bar on mobile."
-            checked={features.flairModernLayout === true}
-            onChange={e => handleFeatureToggle('flairModernLayout', e.target.checked)}
-          />
-
-          <SettingsToggle
-            label="Compact Density"
-            hint="Reduces padding and font sizes slightly to fit more data on the screen."
-            checked={features.flairCompactDensity === true}
-            onChange={e => handleFeatureToggle('flairCompactDensity', e.target.checked)}
-          />
-        </div>
-      </CollapsibleSection>
-
-      {features.budgeting !== false && data?.categories && (
-        <CollapsibleSection id="budgets" title="Budget Limits">
-          <Suspense fallback={<div style={{ padding: 'var(--space-md)' }}>Loading budget editor...</div>}>
-            <BudgetSettings
-              categories={data.categories}
-              client={client}
-              onDataChange={onDataChange}
-              config={config}
-              onConfigChange={onSave}
+        )}
+      >
+        <CollapsibleSection id="features" title="Feature Toggles">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+            <SettingsToggle
+              label="Budget limits"
+              hint="Show spending limits per category on the Dashboard, with progress bars, and the Budget Left KPI card."
+              checked={features.budgeting}
+              onChange={e => handleFeatureToggle('budgeting', e.target.checked)}
             />
-          </Suspense>
-        </CollapsibleSection>
-      )}
-
-      {data?.subscriptions && (
-        <CollapsibleSection
-          id="subscriptions"
-          title="Recurring"
-          action={<Button variant="secondary" onClick={() => setIsAddingSub(true)}>+ Add Subscription</Button>}
-        >
-          <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-            Anything that recurs on a schedule (weekly, monthly, or yearly) — an expense like streaming,
-            the gym, or annual insurance, or income like a salary or rent you collect as a landlord.
-            WhereItWent adds each one to your ledger automatically on its day, and warns you a few days 
-            beforehand so nothing lands unexpectedly.
-          </p>
-
-          {features.upcoming !== false && (
-            <>
-              <div style={{ maxWidth: '220px', marginBottom: 'var(--space-md)' }}>
-                <Field
-                  label="Warn me this many days ahead"
-                  type="number" min="1" max="31"
-                  value={upcomingLeadDays}
-                  onChange={e => setUpcomingLeadDays(e.target.value)}
+            <SettingsToggle
+              label="Cash flow"
+              hint="Show the income-vs-expenses chart, and the 90-day projection in Insights."
+              checked={features.cashFlow}
+              onChange={e => handleFeatureToggle('cashFlow', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Quick Templates"
+              hint="1-Tap Quick Entry Shortcuts for highly repetitive daily expenses, pinned to the Dashboard."
+              checked={features.quickTemplates === true}
+              onChange={e => handleFeatureToggle('quickTemplates', e.target.checked)}
+            />
+            {features.cashFlow !== false && (
+              <div style={{ marginTop: 'calc(-1 * var(--space-sm))' }}>
+                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--color-ink)', marginBottom: '4px' }}>Cash flow trend line</div>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginBottom: '8px', maxWidth: '400px', lineHeight: 1.4 }}>Overlay a mathematical trend line on the chart to visualize your spending momentum.</div>
+                <SegmentedControl
+                  options={[
+                    { value: 'none', label: 'Off' },
+                    { value: 'smooth', label: 'Curve' },
+                    { value: 'moving_average', label: 'Average' },
+                    { value: 'linear_regression', label: 'Trajectory' }
+                  ]}
+                  value={features.trendLineMode || 'none'}
+                  onChange={value => handleFeatureToggle('trendLineMode', value)}
+                  size="sm"
                 />
               </div>
-              <ReminderSettings data={data} leadDays={Number(upcomingLeadDays) || DEFAULT_LEAD_DAYS} />
-            </>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            {data.subscriptions.length === 0 ? (
-              <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-                Nothing recurring yet. Add your rent or a streaming plan and it will be
-                logged for you each month.
-              </div>
-            ) : (
-              [...data.subscriptions].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(sub => {
-                const catName = data.categories?.find(c => c.id === sub.categoryId)?.name || 'Unknown';
-                const catColor = getCategoryColor(catName);
-                return (
-                  <div
-                    key={sub.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setEditingSub(sub)}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingSub(sub); } }}
-                    className="settings-row"
-                    style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
-                      borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
-                      borderLeft: `4px solid ${catColor}`, cursor: 'pointer',
-                      transition: 'background-color 0.2s'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{sub.name}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '4px' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                          {sub.frequency === 'Yearly'
-                            ? `Every ${MONTH_NAMES[Math.min(Math.max(Number(sub.monthOfYear) || 1, 1), 12) - 1]} ${ordinal(sub.dayOfMonth)}`
-                            : sub.frequency === 'Weekly'
-                              ? `Every ${WEEKDAY_NAMES[Math.min(Math.max(Number(sub.dayOfMonth) || 0, 0), 6)]}`
-                              : `Every ${ordinal(sub.dayOfMonth)} of the month`}
-                        </span>
-                        <span style={{
-                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: sub.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
-                          color: sub.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
-                          textTransform: 'uppercase', letterSpacing: '0.5px'
-                        }}>
-                          {sub.active !== false ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 'var(--weight-bold)', color: sub.type === 'Income' ? 'var(--color-success)' : 'var(--color-ink)' }}>
-                        {sub.type === 'Income' ? '+' : '-'}{formatCurrency(sub.amount)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
             )}
+            <SettingsToggle
+              label="Transfers"
+              hint="Adds a third transaction type for moving money between your own accounts. Transfers are never counted as income or spending."
+              checked={features.transfers === true}
+              onChange={e => handleFeatureToggle('transfers', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Upcoming activity"
+              hint="Warn you before a recurring transaction happens, on the Dashboard and in a bar at the top."
+              checked={features.upcoming !== false}
+              onChange={e => handleFeatureToggle('upcoming', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Mobile Swipe Gestures"
+              hint="Enable swiping left or right on a transaction to quickly Repeat or Split it."
+              checked={features.mobileSwipe !== false}
+              onChange={e => handleFeatureToggle('mobileSwipe', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Multi-Currency Totals"
+              hint="KPI cards calculate and display foreign currency aggregations instead of unifying entirely to RON."
+              checked={features.multiCurrency}
+              onChange={e => handleFeatureToggle('multiCurrency', e.target.checked)}
+            />
           </div>
         </CollapsibleSection>
-      )}
 
-      {features.quickTemplates && data?.templates && (
-        <CollapsibleSection
-          id="quickTemplates"
-          title="Quick Templates"
-          action={<Button variant="secondary" onClick={() => setIsAddingTemplate(true)}>+ Add Template</Button>}
-        >
-          <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-            1-Tap Quick Entry Shortcuts for highly repetitive daily expenses. These are pinned to your Dashboard for instant access.
-          </p>
+        <CollapsibleSection id="visual-flair" title="Visual Flair">
+          <div style={{ padding: '0 var(--space-sm) var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+            <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
+              Add state-of-the-art UI flourishes to the app. (Requires modern browser).
+            </div>
+          
+            <SettingsToggle
+              label="Master Toggle: Enable All Visual Flair"
+              hint="Switch off to immediately disable all non-essential animations, transitions, and hover effects."
+              checked={features.flairMaster}
+              onChange={e => {
+                const on = e.target.checked;
+                const next = {
+                  ...features,
+                  flairMaster: on,
+                  flairDepth: on,
+                  flairTactile: on,
+                  flairPulse: on,
+                  flairEmpty: on,
+                  flairBudget: on,
+                  flairTheme: on,
+                  flairTab: on,
+                  flairAmbientGlow: on,
+                  flairGlass: on,
+                  flairStagger: on,
+                  flairHover: on,
+                  flairLucideIcons: on
+                };
+                setFeatures(next);
+                onSave({ ...config, features: next });
+              }}
+            />
+            <SettingsToggle
+              label="Use Lucide Icons"
+              hint="Replace the classical emoji icons with elegant Lucide SVGs across the entire app."
+              checked={features.flairLucideIcons === true && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairLucideIcons', e.target.checked)}
+            />
+            <SettingsToggle
+              label="3D Depth"
+              hint="Buttons stand up as keys, fields are set into the page, and cards sit on it as slabs."
+              checked={features.flairDepth && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairDepth', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Tactile Press States"
+              hint="Buttons go down when you press them."
+              checked={features.flairTactile && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairTactile', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Add Button Pulse"
+              hint="The primary action button continuously pulses when hovered."
+              checked={features.flairPulse && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairPulse', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Animated Empty States"
+              hint="Empty state icons float gently to keep the page feeling alive."
+              checked={features.flairEmpty && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairEmpty', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Budget Bar Growth"
+              hint="Budget chart bars smoothly animate from 0 to their target value on load."
+              checked={features.flairBudget && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairBudget', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Theme Transitions"
+              hint="Colors crossfade elegantly rather than snapping instantly when navigating or switching dark mode."
+              checked={features.flairTheme && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairTheme', e.target.checked)}
+            />
+            <SettingsToggle
+              label="Active Tab Glow"
+              hint="The selected navigation tab icon pops with an animated scale effect."
+              checked={features.flairTab && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairTab', e.target.checked)}
+            />
+          
+            <SettingsToggle
+              label="Ambient Mesh Glow"
+              hint="Adds a slowly animating, blurred gradient to the background to give the app depth."
+              checked={features.flairAmbientGlow === true && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairAmbientGlow', e.target.checked)}
+            />
+          
+            <SettingsToggle
+              label="Frosted Glassmorphism"
+              hint="Cards and containers become slightly translucent, blurring the background beneath them."
+              checked={features.flairGlass === true && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairGlass', e.target.checked)}
+            />
+          
+            <SettingsToggle
+              label="Waterfall Entrances"
+              hint="Sections cascade onto the screen smoothly rather than appearing instantly."
+              checked={features.flairStagger === true && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairStagger', e.target.checked)}
+            />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            {data.templates.length === 0 ? (
-              <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-                No templates yet. Add your daily coffee or bus ticket for quick access.
-              </div>
-            ) : (
-              [...data.templates].sort((a, b) => (a.description || '').localeCompare(b.description || '')).map(tpl => {
-                const catName = data.categories?.find(c => c.id === tpl.categoryId)?.name || 'Unknown';
-                const catColor = getCategoryColor(catName);
-                return (
-                  <div
-                    key={tpl.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setEditingTemplate(tpl)}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingTemplate(tpl); } }}
-                    className="settings-row"
-                    style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
-                      borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
-                      borderLeft: `4px solid ${catColor}`, cursor: 'pointer',
-                      transition: 'background-color 0.2s'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{tpl.description}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '4px' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                          {catName}
-                        </span>
-                        <span style={{
-                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: tpl.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
-                          color: tpl.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
-                          textTransform: 'uppercase', letterSpacing: '0.5px'
-                        }}>
-                          {tpl.active !== false ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 'var(--weight-bold)', color: tpl.type === 'Income' ? 'var(--color-success)' : 'var(--color-ink)' }}>
-                        {tpl.type === 'Income' ? '+' : '-'}{formatCurrency(tpl.amount)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+            <SettingsToggle
+              label="Reactive Hover Glows"
+              hint="KPI cards and rows lift and glow subtly when you hover over them."
+              checked={features.flairHover === true && features.flairMaster !== false}
+              disabled={features.flairMaster === false}
+              onChange={e => handleFeatureToggle('flairHover', e.target.checked)}
+            />
+
+            <SettingsToggle
+              label="Modern Layout"
+              hint="Moves navigation to a left sidebar on desktop and a bottom tab bar on mobile."
+              checked={features.flairModernLayout === true}
+              onChange={e => handleFeatureToggle('flairModernLayout', e.target.checked)}
+            />
+
+            <SettingsToggle
+              label="Compact Density"
+              hint="Reduces padding and font sizes slightly to fit more data on the screen."
+              checked={features.flairCompactDensity === true}
+              onChange={e => handleFeatureToggle('flairCompactDensity', e.target.checked)}
+            />
           </div>
         </CollapsibleSection>
-      )}
 
-      <Suspense fallback={null}>
-        {(isAddingSub || editingSub) && (
-          <SubscriptionEditorModal
-            isOpen={isAddingSub || !!editingSub}
-            onClose={() => { setIsAddingSub(false); setEditingSub(null); }}
-            sub={editingSub}
-            data={data}
-            onSave={async (id, subData) => {
-              if (id) await client.updateSubscription(id, subData);
-              else await client.addSubscription(subData);
-              if (onDataChange) onDataChange();
-            }}
-            onDelete={async (id) => {
-              await client.deleteSubscription(id);
-              if (onDataChange) onDataChange();
-            }}
-          />
+        {features.budgeting !== false && data?.categories && (
+          <CollapsibleSection id="budgets" title="Budget Limits">
+            <Suspense fallback={<div style={{ padding: 'var(--space-md)' }}>Loading budget editor...</div>}>
+              <BudgetSettings
+                categories={data.categories}
+                client={client}
+                onDataChange={onDataChange}
+                config={config}
+                onConfigChange={onSave}
+              />
+            </Suspense>
+          </CollapsibleSection>
         )}
-      </Suspense>
 
-      <Suspense fallback={null}>
-        {(isAddingTemplate || editingTemplate) && (
-          <TemplateEditorModal
-            isOpen={true}
-            template={editingTemplate}
-            categories={data?.categories || []}
-            accounts={data?.accounts || []}
-            onClose={() => {
-              setIsAddingTemplate(false);
-              setEditingTemplate(null);
-            }}
-            onSave={async (tpl) => {
-              if (editingTemplate) {
-                await client?.updateTemplate?.(editingTemplate.id, tpl);
-              } else {
-                await client?.addTemplate?.(tpl);
-              }
-              if (onDataChange) onDataChange();
-              setIsAddingTemplate(false);
-              setEditingTemplate(null);
-            }}
-            onDelete={async (id) => {
-              await client?.deleteTemplate?.(id);
-              if (onDataChange) onDataChange();
-              setIsAddingTemplate(false);
-              setEditingTemplate(null);
-            }}
-          />
-        )}
-      </Suspense>
+        {data?.subscriptions && (
+          <CollapsibleSection
+            id="subscriptions"
+            title="Recurring"
+            action={<Button variant="secondary" onClick={() => setIsAddingSub(true)}>+ Add Subscription</Button>}
+          >
+            <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+              Anything that recurs on a schedule (weekly, monthly, or yearly) — an expense like streaming,
+              the gym, or annual insurance, or income like a salary or rent you collect as a landlord.
+              WhereItWent adds each one to your ledger automatically on its day, and warns you a few days 
+              beforehand so nothing lands unexpectedly.
+            </p>
 
-      {data?.trips && (
-        <CollapsibleSection
-          id="trips"
-          title="Trips Management"
-          action={<Button variant="secondary" onClick={() => setIsAddingTrip(true)}>+ Add Trip</Button>}
-        >
-          <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-            Group travel spending under a named trip. Anything you tag to it is totalled
-            separately in Insights — flights, hotels and day-to-day costs — and the trip's
-            currency becomes the default for those transactions.
-          </p>
+            {features.upcoming !== false && (
+              <>
+                <div style={{ maxWidth: '220px', marginBottom: 'var(--space-md)' }}>
+                  <Field
+                    label="Warn me this many days ahead"
+                    type="number" min="1" max="31"
+                    value={upcomingLeadDays}
+                    onChange={e => setUpcomingLeadDays(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            {data.trips.length === 0 ? (
-              <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-                No trips yet. Add one before you travel and you can tag spending to it as
-                you go.
-              </div>
-            ) : (
-              data.trips.map(trip => {
-                const statusColor = trip.status === 'Active'
-                  ? 'var(--color-success)'
-                  : trip.status === 'Completed'
-                    ? 'var(--color-muted)'
-                    : 'var(--color-accent)';
-                const statusBg = trip.status === 'Active'
-                  ? 'color-mix(in srgb, var(--color-success) 15%, transparent)'
-                  : trip.status === 'Completed'
-                    ? 'color-mix(in srgb, var(--color-muted) 15%, transparent)'
-                    : 'color-mix(in srgb, var(--color-accent) 15%, transparent)';
-
-                return (
-                  <div
-                    key={trip.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setEditingTrip(trip)}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingTrip(trip); } }}
-                    className="settings-row"
-                    style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
-                      borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
-                      borderLeft: `4px solid ${statusColor}`, cursor: 'pointer',
-                      transition: 'background-color 0.2s'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{trip.name}</div>
-                      {trip.destination && (
-                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '2px' }}>
-                          <Emoji of="📍" inline />{trip.destination}
-                        </div>
-                      )}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px var(--space-xs)', marginTop: '6px' }}>
-                        {trip.startDate && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+              {data.subscriptions.length === 0 ? (
+                <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                  Nothing recurring yet. Add your rent or a streaming plan and it will be
+                  logged for you each month.
+                </div>
+              ) : (
+                [...data.subscriptions].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(sub => {
+                  const catName = data.categories?.find(c => c.id === sub.categoryId)?.name || 'Unknown';
+                  const catColor = getCategoryColor(catName);
+                  return (
+                    <div
+                      key={sub.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setEditingSub(sub)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingSub(sub); } }}
+                      className="settings-row"
+                      style={{
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                        padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
+                        borderLeft: `4px solid ${catColor}`, cursor: 'pointer',
+                        transition: 'background-color 0.2s'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{sub.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '4px' }}>
                           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                            <Emoji of="📅" inline />{tripDates(trip.startDate, trip.endDate)}
+                            {sub.frequency === 'Yearly'
+                              ? `Every ${MONTH_NAMES[Math.min(Math.max(Number(sub.monthOfYear) || 1, 1), 12) - 1]} ${ordinal(sub.dayOfMonth)}`
+                              : sub.frequency === 'Weekly'
+                                ? `Every ${WEEKDAY_NAMES[Math.min(Math.max(Number(sub.dayOfMonth) || 0, 0), 6)]}`
+                                : `Every ${ordinal(sub.dayOfMonth)} of the month`}
                           </span>
-                        )}
-                        <span style={{
-                          fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
-                          borderRadius: 'var(--radius-sm)', backgroundColor: statusBg, color: statusColor,
-                          textTransform: 'uppercase', letterSpacing: '0.5px'
-                        }}>
-                          {trip.status || 'Planned'}
-                        </span>
+                          <span style={{
+                            fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                            borderRadius: 'var(--radius-sm)',
+                            backgroundColor: sub.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
+                            color: sub.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
+                            textTransform: 'uppercase', letterSpacing: '0.5px'
+                          }}>
+                            {sub.active !== false ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontWeight: 'var(--weight-bold)', color: sub.type === 'Income' ? 'var(--color-success)' : 'var(--color-ink)' }}>
+                          {sub.type === 'Income' ? '+' : '-'}{formatCurrency(sub.amount)}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <Button 
-                        variant="secondary" 
-                        style={{ padding: '4px 8px', fontSize: 'var(--text-xs)' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setExportingTrip(trip);
-                        }}
-                      >
-                        Export
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </CollapsibleSection>
-      )}
-
-      {connectedFirst && notion}
-
-      <CollapsibleSection id="ai" title="AI & Automation">
-        <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-          Supercharge your transaction logging with Claude AI. Instead of strict keyword rules, you can 
-          type natural phrases and the AI will perfectly categorize them, match exact accounts, and 
-          infer dates.
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <SettingsToggle
-            label="Enable AI Parser"
-            hint="Replaces the local Smart Text Entry parser with a Claude-powered cloud engine."
-            checked={features.aiParser === true}
-            onChange={e => handleFeatureToggle('aiParser', e.target.checked)}
-          />
-          <ClaudePanel app="where-it-went" ledger={usage} />
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection id="export" title="Data Export">
-        <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-          Download your entire transaction history as a CSV or HTML file for backup or analysis in other tools.
-        </p>
-        <Suspense fallback={<div>Loading export module...</div>}>
-          <LedgerExport data={data} />
-        </Suspense>
-      </CollapsibleSection>
-
-      <div style={{ marginTop: 'var(--space-xl)', paddingTop: 'var(--space-xl)', borderTop: '1px solid var(--color-border)' }}>
-        {status.msg && (
-          <div role="status" style={{
-            marginBottom: 'var(--space-md)',
-            padding: 'var(--space-sm)', borderRadius: 'var(--radius-md)',
-            backgroundColor: `color-mix(in srgb, ${status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)'} 12%, transparent)`,
-            color: status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)',
-            border: `1px solid color-mix(in srgb, ${status.type === 'error' ? 'var(--color-danger)' : 'var(--color-success)'} 30%, transparent)`
-          }}>
-            {status.msg}
-            {scrubProgress && scrubProgress.total ? ` (${scrubProgress.done}/${scrubProgress.total})` : ''}
-          </div>
+                  );
+                })
+              )}
+            </div>
+          </CollapsibleSection>
         )}
 
-        <div className="settings-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
-          <Button variant="primary" onClick={handleSave} disabled={testing}>
-            Save settings
-          </Button>
-          <Button variant="danger" onClick={handleScrub} disabled={testing}>
-            Erase Notion data & use samples
-          </Button>
-        </div>
-      </div>
+        {features.quickTemplates && data?.templates && (
+          <CollapsibleSection
+            id="quickTemplates"
+            title="Quick Templates"
+            action={<Button variant="secondary" onClick={() => setIsAddingTemplate(true)}>+ Add Template</Button>}
+          >
+            <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+              1-Tap Quick Entry Shortcuts for highly repetitive daily expenses. These are pinned to your Dashboard for instant access.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+              {data.templates.length === 0 ? (
+                <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                  No templates yet. Add your daily coffee or bus ticket for quick access.
+                </div>
+              ) : (
+                [...data.templates].sort((a, b) => (a.description || '').localeCompare(b.description || '')).map(tpl => {
+                  const catName = data.categories?.find(c => c.id === tpl.categoryId)?.name || 'Unknown';
+                  const catColor = getCategoryColor(catName);
+                  return (
+                    <div
+                      key={tpl.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setEditingTemplate(tpl)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingTemplate(tpl); } }}
+                      className="settings-row"
+                      style={{
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                        padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
+                        borderLeft: `4px solid ${catColor}`, cursor: 'pointer',
+                        transition: 'background-color 0.2s'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{tpl.description}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', marginTop: '4px' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
+                            {catName}
+                          </span>
+                          <span style={{
+                            fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                            borderRadius: 'var(--radius-sm)',
+                            backgroundColor: tpl.active !== false ? 'color-mix(in srgb, var(--color-success) 15%, transparent)' : 'color-mix(in srgb, var(--color-muted) 15%, transparent)',
+                            color: tpl.active !== false ? 'var(--color-success)' : 'var(--color-muted)',
+                            textTransform: 'uppercase', letterSpacing: '0.5px'
+                          }}>
+                            {tpl.active !== false ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontWeight: 'var(--weight-bold)', color: tpl.type === 'Income' ? 'var(--color-success)' : 'var(--color-ink)' }}>
+                          {tpl.type === 'Income' ? '+' : '-'}{formatCurrency(tpl.amount)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </CollapsibleSection>
+        )}
+
+        <Suspense fallback={null}>
+          {(isAddingSub || editingSub) && (
+            <SubscriptionEditorModal
+              isOpen={isAddingSub || !!editingSub}
+              onClose={() => { setIsAddingSub(false); setEditingSub(null); }}
+              sub={editingSub}
+              data={data}
+              onSave={async (id, subData) => {
+                if (id) await client.updateSubscription(id, subData);
+                else await client.addSubscription(subData);
+                if (onDataChange) onDataChange();
+              }}
+              onDelete={async (id) => {
+                await client.deleteSubscription(id);
+                if (onDataChange) onDataChange();
+              }}
+            />
+          )}
+        </Suspense>
+
+        <Suspense fallback={null}>
+          {(isAddingTemplate || editingTemplate) && (
+            <TemplateEditorModal
+              isOpen={true}
+              template={editingTemplate}
+              categories={data?.categories || []}
+              accounts={data?.accounts || []}
+              onClose={() => {
+                setIsAddingTemplate(false);
+                setEditingTemplate(null);
+              }}
+              onSave={async (tpl) => {
+                if (editingTemplate) {
+                  await client?.updateTemplate?.(editingTemplate.id, tpl);
+                } else {
+                  await client?.addTemplate?.(tpl);
+                }
+                if (onDataChange) onDataChange();
+                setIsAddingTemplate(false);
+                setEditingTemplate(null);
+              }}
+              onDelete={async (id) => {
+                await client?.deleteTemplate?.(id);
+                if (onDataChange) onDataChange();
+                setIsAddingTemplate(false);
+                setEditingTemplate(null);
+              }}
+            />
+          )}
+        </Suspense>
+
+        {data?.trips && (
+          <CollapsibleSection
+            id="trips"
+            title="Trips Management"
+            action={<Button variant="secondary" onClick={() => setIsAddingTrip(true)}>+ Add Trip</Button>}
+          >
+            <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+              Group travel spending under a named trip. Anything you tag to it is totalled
+              separately in Insights — flights, hotels and day-to-day costs — and the trip's
+              currency becomes the default for those transactions.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+              {data.trips.length === 0 ? (
+                <div style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                  No trips yet. Add one before you travel and you can tag spending to it as
+                  you go.
+                </div>
+              ) : (
+                data.trips.map(trip => {
+                  const statusColor = trip.status === 'Active'
+                    ? 'var(--color-success)'
+                    : trip.status === 'Completed'
+                      ? 'var(--color-muted)'
+                      : 'var(--color-accent)';
+                  const statusBg = trip.status === 'Active'
+                    ? 'color-mix(in srgb, var(--color-success) 15%, transparent)'
+                    : trip.status === 'Completed'
+                      ? 'color-mix(in srgb, var(--color-muted) 15%, transparent)'
+                      : 'color-mix(in srgb, var(--color-accent) 15%, transparent)';
+
+                  return (
+                    <div
+                      key={trip.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setEditingTrip(trip)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditingTrip(trip); } }}
+                      className="settings-row"
+                      style={{
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                        padding: 'var(--space-md)', backgroundColor: 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)',
+                        borderLeft: `4px solid ${statusColor}`, cursor: 'pointer',
+                        transition: 'background-color 0.2s'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 'var(--weight-bold)', color: 'var(--color-ink)' }}>{trip.name}</div>
+                        {trip.destination && (
+                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: '2px' }}>
+                            <Emoji of="📍" inline />{trip.destination}
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px var(--space-xs)', marginTop: '6px' }}>
+                          {trip.startDate && (
+                            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
+                              <Emoji of="📅" inline />{tripDates(trip.startDate, trip.endDate)}
+                            </span>
+                          )}
+                          <span style={{
+                            fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', padding: '2px 6px',
+                            borderRadius: 'var(--radius-sm)', backgroundColor: statusBg, color: statusColor,
+                            textTransform: 'uppercase', letterSpacing: '0.5px'
+                          }}>
+                            {trip.status || 'Planned'}
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <Button 
+                          variant="secondary" 
+                          style={{ padding: '4px 8px', fontSize: 'var(--text-xs)' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExportingTrip(trip);
+                          }}
+                        >
+                          Export
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </CollapsibleSection>
+        )}
+      </SettingsLayout>
 
 
       <Suspense fallback={null}>

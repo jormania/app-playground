@@ -8,9 +8,6 @@ import { kindsIn, KINDS } from './kinds.js'
 import { WORDS } from './words.js'
 import { loadPreset, modeOf, themeMode, wanderlistTheme } from '../wanderlist/theme.js'
 
-const relay = vi.hoisted(() => ({ notionProxy: vi.fn() }))
-vi.mock('../shared/notionClient.ts', () => relay)
-
 beforeEach(() => { localStorage.clear(); window.history.replaceState(null, '', '/x') })
 const now = new Date(2026, 11, 22, 20, 0)
 
@@ -128,22 +125,5 @@ describe('the kinds, and the words', () => {
   test('Romanian says everything English does', () => {
     expect(Object.keys(WORDS.ro).sort()).toEqual(Object.keys(WORDS.en).sort())
     for (const k of Object.keys(WORDS.en)) expect([...WORDS.ro[k].matchAll(/\{\w+\}/g)].map(String).sort(), k).toEqual([...WORDS.en[k].matchAll(/\{\w+\}/g)].map(String).sort())
-  })
-})
-
-describe('when Notion says to slow down', () => {
-  test('it waits and asks again, but only for that', async () => {
-    const { patientProxy } = await import('./patient.js')
-    vi.useFakeTimers()
-    const busy = Object.assign(new Error('slow'), { status: 429 })
-    relay.notionProxy.mockReset().mockRejectedValueOnce(busy).mockRejectedValueOnce(busy).mockResolvedValue('ok')
-    const answer = patientProxy('t', 'pages')
-    await vi.runAllTimersAsync()
-    expect(await answer).toBe('ok')
-    expect(relay.notionProxy).toHaveBeenCalledTimes(3)
-    relay.notionProxy.mockReset().mockRejectedValue(Object.assign(new Error('no'), { status: 401 }))
-    await expect(patientProxy('t', 'pages')).rejects.toThrow('no')
-    expect(relay.notionProxy).toHaveBeenCalledTimes(1)
-    vi.useRealTimers()
   })
 })

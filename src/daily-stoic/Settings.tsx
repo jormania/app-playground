@@ -17,6 +17,7 @@ import { useDiagnosticsReveal } from '../shared/notify/useDiagnosticsReveal';
 import { useTheme } from './lib/themeContext';
 import type { ThemePref } from './lib/theme';
 import { triggerHaptic } from '../shared/haptics';
+import { SettingsLayout } from '../shared/SettingsLayout';
 import { PartHead } from './components/Handbook';
 import { Page } from './components/Pages';
 import { showToast } from './components/Toast';
@@ -172,156 +173,164 @@ export default function Settings({ onClose, onResetCycle }: SettingsProps) {
   return (
     <Page title="Settings" onClose={onClose} closeTitle="Close Settings" onTitleClick={triggerDiagnosticsReveal}>
       <div>
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Your years</PartHead>
-          <Field
-            label="Birth Date"
-            type="date"
-            value={birthDate}
-            onChange={(e) => {
-              localStorage.setItem('daily-stoic:birthdate', e.target.value);
-              setBirthDate(e.target.value);
-            }}
-            hint="Required to calculate the Memento Mori life progress grid."
-          />
-        </section>
-
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Appearance</PartHead>
-          <SegmentedControl
-            options={THEME_OPTIONS}
-            value={theme}
-            onChange={(value) => {
-              setTheme(value as ThemePref);
-              triggerHaptic('light');
-            }}
-          />
-          <p className="hb-meta">
-            <strong>System</strong> follows your device, and keeps
-            following it when it changes.
-          </p>
-        </section>
-
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>The practice</PartHead>
-          <SettingsToggle
-            label="Lite Practice"
-            hint="One page instead of the four-step journey: the reading, the exercise, Memento Mori, a reflection and a mood. Nothing is deleted. Switch back any time and every entry is where you left it."
-            checked={localStorage.getItem(JOURNAL_MODE_KEY) === 'lite'}
-            onChange={(e) => {
-              const checked = e.target.checked;
-              localStorage.setItem(JOURNAL_MODE_KEY, checked ? 'lite' : 'full');
-              window.dispatchEvent(new Event('daily-stoic:settings-updated'));
-              // The morning nudge follows the mode — re-sync the worker's copy.
-              if (reminderEnabled) void syncIdb(true, checked);
-              triggerHaptic('light');
-              forceUpdate();
-            }}
-          />
-          <SettingsToggle
-            label="Show Gentle Concept Guides"
-            hint="Short notes on each idea, folded under the forms."
-            checked={localStorage.getItem('daily-stoic:show-guides') !== 'false'}
-            onChange={(e) => {
-              const checked = e.target.checked;
-              localStorage.setItem('daily-stoic:show-guides', checked.toString());
-              window.dispatchEvent(new Event('daily-stoic:settings-updated'));
-              triggerHaptic('light');
-              forceUpdate();
-            }}
-          />
-        </section>
-
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Reminders</PartHead>
-          <ReminderPanel
-            untitled
-            what={isLite ? 'An evening nudge to sit with today’s reading.' : 'A morning nudge to prepare and an evening one to look back.'}
-            items={[{ id: 'nudges', label: isLite ? 'Evening Nudge' : 'Morning & Evening Nudges', on: reminderEnabled, onChange: handleToggleReminder }]}
-            sample={{ title: 'Daily Stoic', body: 'Time for this evening’s reflection.' }}
-            diagnostics={{ dbName: 'daily-stoic-reminders', keys: ['state', 'lastNudgeSent'] }}
-          >
-            <div className="flex flex-col gap-4">
-              {!isLite && (
-                <div>
-                  <label className="hb-question-label" htmlFor="stoic-morning">Morning Prep Time</label>
-                  <input id="stoic-morning" type="time" value={morningTime} onChange={handleMorningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
+        <SettingsLayout
+          reminders={(
+            <section className="hb-part flex flex-col gap-4">
+              <PartHead>Reminders</PartHead>
+              <ReminderPanel
+                untitled
+                what={isLite ? 'An evening nudge to sit with today’s reading.' : 'A morning nudge to prepare and an evening one to look back.'}
+                items={[{ id: 'nudges', label: isLite ? 'Evening Nudge' : 'Morning & Evening Nudges', on: reminderEnabled, onChange: handleToggleReminder }]}
+                sample={{ title: 'Daily Stoic', body: 'Time for this evening’s reflection.' }}
+                diagnostics={{ dbName: 'daily-stoic-reminders', keys: ['state', 'lastNudgeSent'] }}
+              >
+                <div className="flex flex-col gap-4">
+                  {!isLite && (
+                    <div>
+                      <label className="hb-question-label" htmlFor="stoic-morning">Morning Prep Time</label>
+                      <input id="stoic-morning" type="time" value={morningTime} onChange={handleMorningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
+                    </div>
+                  )}
+                  <div>
+                    <label className="hb-question-label" htmlFor="stoic-evening">{isLite ? 'Reminder Time' : 'Evening Review Time'}</label>
+                    <input id="stoic-evening" type="time" value={eveningTime} onChange={handleEveningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
+                  </div>
                 </div>
-              )}
-              <div>
-                <label className="hb-question-label" htmlFor="stoic-evening">{isLite ? 'Reminder Time' : 'Evening Review Time'}</label>
-                <input id="stoic-evening" type="time" value={eveningTime} onChange={handleEveningTimeChange} className="hb-input" style={{ maxWidth: '10rem' }} />
+              </ReminderPanel>
+            </section>
+          )}
+          notion={(
+            <section className="hb-part flex flex-col gap-4">
+              <PartHead>Notion</PartHead>
+              <NotionPanel
+                untitled
+                guide="/daily-stoic-guide.html"
+                without="Your journal is kept on this device."
+                connected={connected}
+                saved={{ token, db: database }}
+                links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
+                test={testNotion}
+                onSave={({ token: newToken, db }) => {
+                  localStorage.setItem('daily-stoic:notion-token', newToken);
+                  localStorage.setItem('daily-stoic:notion-db', db);
+                  setToken(newToken);
+                  setDatabase(db);
+                }}
+                onDisconnect={handleDisconnect}
+              />
+            </section>
+          )}
+          claude={<>
+            {!isLite && (
+            <section className="hb-part flex flex-col gap-4">
+              <PartHead>The Socratic Mentor</PartHead>
+              <p className="hb-meta">
+                An optional AI guide who reads your practice — the frictions you foresee, the promises you
+                keep or break, the passions you admit — and drives it forward: a Stoic challenge each
+                morning, a reckoning each night. It is <strong>Socratic</strong> —
+                it asks the question you can’t dodge and never merely echoes you.
+              </p>
+              <p className="hb-meta">No reply is ever saved.</p>
+              <ClaudePanel app="daily-stoic" ledger={usage} />
+              <SettingsToggle
+                label="Enable the mentor"
+                hint="Show the mentor’s morning challenge and evening reckoning in the daily journey. The Commitments ledger works with or without this."
+                checked={mentorEnabled}
+                onChange={(e) => handleToggleMentor(e.target.checked)}
+              />
+            </section>
+            )}
+          </>}
+          backup={(
+            <section className="hb-part flex flex-col gap-4">
+              <PartHead>Backup</PartHead>
+              <BackupPanel
+                untitled
+                source={backupSource}
+                what="your entries, commitments, notes and settings"
+                without="your Notion and Anthropic keys"
+              >
+                {connected && <p className="hb-meta">Restoring one doesn’t touch your Notion journal.</p>}
+              </BackupPanel>
+            </section>
+          )}
+          erase={(
+            <section className="hb-part flex flex-col gap-4">
+              <PartHead>Starting over</PartHead>
+              <p className="hb-meta">
+                Cycles already advance automatically every 28 days — nothing is ever deleted by normal
+                progress. This button is a separate, manual reset: it wipes your local journal database
+                and archives every synced record on your connected Notion workspace (credentials are
+                kept), then starts fresh at Cycle 1, Week 1.
+              </p>
+              <div className="mt-2">
+                <Button variant="outline" onClick={() => setAskReset(true)} disabled={isResetting}>
+                  {isResetting ? 'Starting Over...' : 'Start Over From Cycle 1'}
+                </Button>
               </div>
-            </div>
-          </ReminderPanel>
-        </section>
+            </section>
+          )}
+        >
+          <section className="hb-part flex flex-col gap-4">
+            <PartHead>Your years</PartHead>
+            <Field
+              label="Birth Date"
+              type="date"
+              value={birthDate}
+              onChange={(e) => {
+                localStorage.setItem('daily-stoic:birthdate', e.target.value);
+                setBirthDate(e.target.value);
+              }}
+              hint="Required to calculate the Memento Mori life progress grid."
+            />
+          </section>
 
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Notion</PartHead>
-          <NotionPanel
-            untitled
-            guide="/daily-stoic-guide.html"
-            without="Your journal is kept on this device."
-            connected={connected}
-            saved={{ token, db: database }}
-            links={[{ key: 'db', label: 'Reflections database', hint: 'Your copy of the Starter Template.' }]}
-            test={testNotion}
-            onSave={({ token: newToken, db }) => {
-              localStorage.setItem('daily-stoic:notion-token', newToken);
-              localStorage.setItem('daily-stoic:notion-db', db);
-              setToken(newToken);
-              setDatabase(db);
-            }}
-            onDisconnect={handleDisconnect}
-          />
-        </section>
+          <section className="hb-part flex flex-col gap-4">
+            <PartHead>Appearance</PartHead>
+            <SegmentedControl
+              options={THEME_OPTIONS}
+              value={theme}
+              onChange={(value) => {
+                setTheme(value as ThemePref);
+                triggerHaptic('light');
+              }}
+            />
+            <p className="hb-meta">
+              <strong>System</strong> follows your device, and keeps
+              following it when it changes.
+            </p>
+          </section>
 
-        {!isLite && (
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>The Socratic Mentor</PartHead>
-          <p className="hb-meta">
-            An optional AI guide who reads your practice — the frictions you foresee, the promises you
-            keep or break, the passions you admit — and drives it forward: a Stoic challenge each
-            morning, a reckoning each night. It is <strong>Socratic</strong> —
-            it asks the question you can’t dodge and never merely echoes you.
-          </p>
-          <p className="hb-meta">No reply is ever saved.</p>
-          <ClaudePanel app="daily-stoic" ledger={usage} />
-          <SettingsToggle
-            label="Enable the mentor"
-            hint="Show the mentor’s morning challenge and evening reckoning in the daily journey. The Commitments ledger works with or without this."
-            checked={mentorEnabled}
-            onChange={(e) => handleToggleMentor(e.target.checked)}
-          />
-        </section>
-        )}
-
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Backup</PartHead>
-          <BackupPanel
-            untitled
-            source={backupSource}
-            what="your entries, commitments, notes and settings"
-            without="your Notion and Anthropic keys"
-          >
-            {connected && <p className="hb-meta">Restoring one doesn’t touch your Notion journal.</p>}
-          </BackupPanel>
-        </section>
-
-        <section className="hb-part flex flex-col gap-4">
-          <PartHead>Starting over</PartHead>
-          <p className="hb-meta">
-            Cycles already advance automatically every 28 days — nothing is ever deleted by normal
-            progress. This button is a separate, manual reset: it wipes your local journal database
-            and archives every synced record on your connected Notion workspace (credentials are
-            kept), then starts fresh at Cycle 1, Week 1.
-          </p>
-          <div className="mt-2">
-            <Button variant="outline" onClick={() => setAskReset(true)} disabled={isResetting}>
-              {isResetting ? 'Starting Over...' : 'Start Over From Cycle 1'}
-            </Button>
-          </div>
-        </section>
+          <section className="hb-part flex flex-col gap-4">
+            <PartHead>The practice</PartHead>
+            <SettingsToggle
+              label="Lite Practice"
+              hint="One page instead of the four-step journey: the reading, the exercise, Memento Mori, a reflection and a mood. Nothing is deleted. Switch back any time and every entry is where you left it."
+              checked={localStorage.getItem(JOURNAL_MODE_KEY) === 'lite'}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                localStorage.setItem(JOURNAL_MODE_KEY, checked ? 'lite' : 'full');
+                window.dispatchEvent(new Event('daily-stoic:settings-updated'));
+                // The morning nudge follows the mode — re-sync the worker's copy.
+                if (reminderEnabled) void syncIdb(true, checked);
+                triggerHaptic('light');
+                forceUpdate();
+              }}
+            />
+            <SettingsToggle
+              label="Show Gentle Concept Guides"
+              hint="Short notes on each idea, folded under the forms."
+              checked={localStorage.getItem('daily-stoic:show-guides') !== 'false'}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                localStorage.setItem('daily-stoic:show-guides', checked.toString());
+                window.dispatchEvent(new Event('daily-stoic:settings-updated'));
+                triggerHaptic('light');
+                forceUpdate();
+              }}
+            />
+          </section>
+        </SettingsLayout>
 
 
         {isDiagnosticsVisible && (

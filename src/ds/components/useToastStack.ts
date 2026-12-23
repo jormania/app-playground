@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { noticeMs } from '../../shared/notice'
 
 export type ToastTone = 'neutral' | 'success' | 'danger'
 
 export interface ToastInput {
   message: string
   tone?: ToastTone
+  /** Left out, the time every app gives its kind (src/shared/notice.ts): longer for an action to
+   *  reach or a failure to read. Only for a message that is truly longer than most. */
   duration?: number
   /** A single optional action — "Undo", "Retry" — shown as a button inside the
    *  toast. Firing it does NOT auto-dismiss; call `dismiss` yourself if the
@@ -16,8 +19,6 @@ export interface ToastInput {
 export interface ToastItem extends ToastInput {
   id: string
 }
-
-const DEFAULT_DURATION = 5000
 
 /**
  * A small stack of auto-dismissing toasts — the fourth copy of this shape in
@@ -45,7 +46,7 @@ export function useToastStack() {
 
   const push = useCallback((toast: ToastInput) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const duration = toast.duration ?? DEFAULT_DURATION
+    const duration = toast.duration ?? noticeMs({ undo: toast.onAction, alarm: toast.tone === 'danger' })
     setToasts((current) => [...current, { ...toast, id }])
     timers.current.set(id, setTimeout(() => dismiss(id), duration))
     return id

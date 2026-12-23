@@ -4,6 +4,8 @@
 // inside it. Mirrors mcp-connector.js's shape (BYO token, real-Notion path +
 // localStorage-only demo fallback) deliberately, for the same reasons.
 
+import { patientFetch } from '../../shared/patient'
+
 const LOCAL_STORAGE_KEY = 'click_deck_mock_studios'
 
 // The 11 studios named when this feature was designed. Seeded once on first
@@ -108,7 +110,7 @@ async function fetchNotion(path, method = 'POST', body = null) {
   const payload = { path, method }
   if (body) payload.body = body
 
-  const res = await fetch('/api/notion', {
+  const res = await patientFetch('/api/notion', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -15,7 +15,7 @@ import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
 import { PROXY_URL } from '../shared/notionClient.ts'
-import { patientProxy } from '../city/patient.js'
+import { patientProxy } from '../shared/patient'
 
 export { PROXY_URL }
 
