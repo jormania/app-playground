@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BreathOrb from './BreathOrb'
 import Note from './Note'
 import NightSky from './NightSky'
@@ -7,7 +7,7 @@ import { useWakeLock } from '../lib/useWakeLock'
 import { useMediaSession } from '../../shared/mediaSession'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { useCoords } from '../lib/useCoords'
-import { createNightSoundscape, ebbStartSec } from '../lib/soundscape'
+import { createNightSoundscape, ebbStartSec, resolveMix } from '../lib/soundscape'
 import { phaseLabel } from '../lib/breath'
 import MoonGlyph from './MoonGlyph'
 import { moonBrief, moonPhase } from '../lib/sky'
@@ -96,6 +96,11 @@ export default function Session({ session, onNote, onFinish }) {
     return () => clearInterval(id)
   }, [coords])
 
+  // Paused from the lock screen or a headset: silent, with the night still running.
+  const [hushed, setHushed] = useState(false)
+  const hush = useCallback(() => { sound.current?.setQuiet(true); setHushed(true) }, [])
+  const unhush = useCallback(() => { sound.current?.setQuiet(false); setHushed(false) }, [])
+
   // On returning to the app: revive the soundscape if the browser suspended it
   // while backgrounded (iOS Safari does this on tab-hide / screen-lock, in every
   // display mode), and — only from 'off' — come back to 'lit'.
@@ -103,6 +108,7 @@ export default function Session({ session, onNote, onFinish }) {
     const onVis = () => {
       if (document.visibilityState !== 'visible') return
       sound.current?.resume()
+      unhush() // no control for it on screen, so opening the app brings the sound back
       if (screenMode === 'off') {
         clearTimeout(peekTimer.current)
         setScreenMode('lit')
@@ -111,7 +117,7 @@ export default function Session({ session, onNote, onFinish }) {
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
-  }, [screenMode])
+  }, [screenMode, unhush])
 
   // Keep the screen awake except in 'off' (there we let the device sleep).
   useWakeLock(!off)
@@ -120,17 +126,20 @@ export default function Session({ session, onNote, onFinish }) {
   // what keeps Android Chrome from throttling or suspending the soundscape
   // once the screen locks (most relevant in 'off', which deliberately drops
   // the wake lock above, but any display mode can end up screen-off from a
-  // manual lock). Yoru has no pause, only ending, so only 'stop' is wired: a
-  // lock-screen/headset stop ends the night immediately, without the
-  // press-and-hold confirmation the on-screen orb requires (that friction is
+  // manual lock). `holdAudio` is the part that does it; a night with no sound
+  // doesn't ask, so it leaves your own music playing. Chrome's notification
+  // always has a pause button, and earbuds send one when they fall out: it
+  // hushes the sound and never ends the night. A lock-screen/headset stop does
+  // end it, at once, without the press-and-hold confirmation the on-screen orb requires (that friction is
   // for a stray touch through fabric, which doesn't apply to a deliberate
   // remote control).
   useMediaSession({
     active: true,
     title: 'Yoru — 夜',
     artist: 'a wind-down for the night',
-    status: 'running',
-    actions: { stop: onFinish },
+    status: hushed ? 'paused' : 'running',
+    holdAudio: resolveMix(session.mix).master > 0,
+    actions: { play: unhush, pause: hush, stop: onFinish },
   })
 
   const { progress, scale, phase, remainingSec } = useDescent({

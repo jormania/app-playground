@@ -249,8 +249,8 @@ rendering the engine offline and measuring it, not by ear:
    the page's own timer ran 3 times and the worker's 330. Waves, rustles and chimes are
    also placed 75 s ahead, and the drop fields need no timers at all.
 
-**Not checked:** a phone. Android can also freeze a hidden page outright, which stops
-workers too; Media Session is what guards against that.
+Android can also freeze a hidden page outright, on battery above all, which stops
+workers too; the held clip below is what guards against that.
 
 The two noise beds are generated **once per sample rate and shared across
 contexts** (`sharedNoise`). Settings rebuilds the entire soundscape on every
@@ -581,8 +581,8 @@ appears, pick a mode).
 
 **Keeping the soundscape alive with the screen off** — `Session` holds an
 active [Media Session](src/shared/mediaSession.js) for the whole session
-(`stop` mapped to ending the night; no `play`/`pause`, since Yoru only ever
-ends, never pauses). This isn't for on-screen controls — it's what keeps
+(`stop` ends the night; `pause` hushes the sound while the night runs on, and
+`play` or opening the app brings it back). This isn't for on-screen controls — it's what keeps
 Android Chrome from throttling or suspending the synthesised audio once the
 screen locks, which used to cut the soundscape off well before its own timed
 ebb, especially in *Turn off* (which deliberately drops the wake lock so the
@@ -592,6 +592,16 @@ and resumes a suspended `AudioContext` directly, since a stray suspension
 doesn't always line up with a visibility event landing in time. Promoted from
 Tempo, which used the same trick first for its own lock-screen transport
 controls — `src/tempo/lib/mediaSession.js` is now a thin re-export.
+
+**Corrected 2026-12-23:** the silent clip behind this had never played. Its base64 was cut
+short, every browser refused it, and the error was swallowed, so the sound lived or died by
+Android's mood: cut on battery, usually spared on the charger. It was also 0.1 s, and Chrome
+counts only [5 s or more](https://developer.chrome.com/blog/media-notifications). Now a 10 s
+clip built in code (`holdAudio`). Two consequences: Yoru shows a media notification and
+pauses other apps' music while its own sound is on, and the end of the night is a timer as
+well as a frame (`useDescent`), so a finished night lets the phone sleep. Checked in desktop
+Chrome; **the phone, on battery with the screen off, is still to be confirmed.** If it is
+cut there: Android Settings → Apps → Chrome → Battery → Unrestricted.
 
 Under that control sits **one quiet line about the moon**, led by tonight's moon
 drawn at its real phase ([`MoonGlyph`](src/yoru/components/MoonGlyph.jsx), sized

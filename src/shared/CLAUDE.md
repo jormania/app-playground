@@ -145,9 +145,9 @@ first app's tests prove the move was behaviour-preserving.
   (2026-12-04) and the owner dropped it: no use for those apps.
 - [`haptics.ts`](haptics.ts) — `triggerHaptic(type)` for a named intent (`light`,
   `heavy`, `success`, `transition`).
-- [`mediaSession.js`](mediaSession.js) — `useMediaSession()`, which holds a silent
-  looping WAV so a browser will surface lock-screen, headset and watch transport
-  controls at all.
+- [`mediaSession.js`](mediaSession.js) — `useMediaSession()`: lock-screen, headset and
+  watch controls. `holdAudio` also loops a silent clip, which keeps Web Audio alive with
+  the screen off but pauses music from other apps, so only Yoru asks for it.
 - [`qrCode.ts`](qrCode.ts) — `appQrUrl(file)` and `renderAppQr()`, against the same
   hardcoded production origin as Cabinet's `installState.js`.
 - [`useSwipeAction.ts`](useSwipeAction.ts) — the swipe-to-act gesture hook.

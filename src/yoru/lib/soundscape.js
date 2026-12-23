@@ -538,6 +538,7 @@ export function resolveMix(mix) {
 export function createNightSoundscape() {
   let ctx = null
   let master = null
+  let output = null // after everything: only setQuiet moves it
   let bedGain = null
   let bedBase = 0
   let nodes = []
@@ -1597,7 +1598,7 @@ export function createNightSoundscape() {
     // suspension goes unnoticed for a while). Poll and self-heal directly
     // rather than depending solely on that one signal.
     clock.every(3000, () => {
-      if (!stopped && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
+      resume()
     })
 
     master = ctx.createGain()
@@ -1634,7 +1635,9 @@ export function createNightSoundscape() {
       chain = mhp
     }
     chain.connect(limiter)
-    limiter.connect(ctx.destination)
+    output = ctx.createGain()
+    limiter.connect(output)
+    output.connect(ctx.destination)
 
     // One global brightness low-pass everything passes through.
     const tone = ctx.createBiquadFilter()
@@ -1688,8 +1691,16 @@ export function createNightSoundscape() {
   // exact "Turn off and listen till I sleep" flow), and it doesn't come back on
   // its own. Call this when the page becomes visible again. No-op otherwise.
   function resume() {
-    if (stopped || !ctx || ctx.state !== 'suspended') return
+    // Not only 'suspended': a call can leave it 'interrupted'.
+    if (stopped || !ctx || ctx.state === 'running') return
     ctx.resume().catch(() => {})
+  }
+
+  // The lock screen's pause and play. The night goes on underneath, so its clock and
+  // its ebb are where they should be when the sound returns.
+  function setQuiet(quiet) {
+    if (stopped || !ctx || !output) return
+    output.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.25)
   }
 
   // Always release with a gentle fade — the sound must flow out, never cut,
@@ -1731,8 +1742,9 @@ export function createNightSoundscape() {
     }, releaseMs)
     ctx = null
     master = null
+    output = null
     bedGain = null
   }
 
-  return { start, setBreath, stop, resume }
+  return { start, setBreath, setQuiet, stop, resume }
 }
