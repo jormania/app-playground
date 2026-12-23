@@ -5181,3 +5181,19 @@ UI and bookkeeping only; no adapter or schema change. The shared parts are descr
 - **A "What changed" row clears every filter** before it goes to its card.
 - **`recordScan` writes are paced** (three, then one every 0.9 s): fifteen at once spent the relay's
   allowance and Wanderlist, opened next, was refused.
+
+## 9.106 iabilet's listing has more than one page (2026-12-23)
+
+A venue page on iabilet.ro prints 24 rows and a "mai mult" button. The reader took the first page
+as the whole programme, so Quantic stopped at 24 shows with three pages listed; nothing looked
+wrong, because 24 is a healthy count.
+
+- **`nextPage(page)`**, a new optional adapter hook. Each page links only to the one after it, so
+  `scan.js` walks them, up to `MAX_LISTING_PAGES` (5). They are read on every check: `follow` would
+  have cached them and charged them to the detail budget (§9.78), and these pages are the programme.
+- **A later page that fails is a partial read** (`page-missed`): what did load is shown, with an amber
+  line, and shows on the missing page are carried rather than reported as cancelled (§9.100's rule).
+  A linked page with no rows on it counts as failed, which is how a bot check at HTTP 200 is caught.
+- `MAX_SCREENINGS` is 60, so later nights get their hour too. A dozen are read per check, soonest first.
+- The first check after this lists Quantic's later shows as new. They were always there.
+- **mystage.ro looks capped as well**, at 10 shows a venue; not touched here.

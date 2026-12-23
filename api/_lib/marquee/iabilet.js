@@ -55,7 +55,7 @@
 // request at all. It is a scarcity notice and not an inventory: silence means
 // "more than iabilet bothers to warn about", never a number.
 
-import { TICKET, makeEvent, monthNumber, inferYear, parseTime, textOf, parseIsoDateTime } from './shared.js'
+import { TICKET, makeEvent, monthNumber, inferYear, parseTime, textOf, parseIsoDateTime, absoluteUrl, decodeEntities } from './shared.js'
 import { listingBlocks } from './iabiletRows.js'
 
 // **The CDATA wrapper went the same day the listing JSON-LD did** (§9.94).
@@ -88,7 +88,24 @@ const MAX_BUNDLES = 12
 // fully timed. Capped all the same: a template change that starts matching the
 // wrong links must not turn one venue into a hundred requests (§9.75, learned
 // on TNB at 61).
-const MAX_SCREENINGS = 30
+//
+// 60 since the listing is read past its first page (§9.106). The soonest nights
+// come first, and the scan's own budget still decides how many are read per check.
+const MAX_SCREENINGS = 60
+
+/** The listing's "mai mult" button. Each page of 24 rows links only to the one
+ *  after it, so the pages are walked rather than listed (§9.106). */
+const MORE_LINK = /data-event-list="more"[^>]*>\s*<a\s[^>]*href="([^"]+)"/
+
+/** Marks a further page of the listing, as opposed to an event's own page. */
+const LISTING = 'listing'
+
+/** Every row the venue lists: its first page, then any further ones. */
+function listedBlocks(pages, { venue, now } = {}) {
+  return pages
+    .filter((page, i) => i === 0 || page.tag === LISTING)
+    .flatMap((page) => listingBlocks(page.body ?? '', { now, base: venue?.url }))
+}
 
 // One screening's own page, in a single flat block:
 //   <div class="date"> miercuri, 30 septembrie, ora 19:00 <meta …></div>
@@ -232,6 +249,19 @@ export default {
 
   requests: (venue) => [{ url: venue.url }],
 
+  /** The next page of the programme, or null on the last one. Its rows are
+   *  shows, so the scan reads it every time: never cached, never budgeted. */
+  nextPage(page, { venue } = {}) {
+    const href = MORE_LINK.exec(page?.body ?? '')?.[1]
+    const url = href ? absoluteUrl(decodeEntities(href), page.url ?? venue?.url) : null
+    return url ? { url, tag: LISTING } : null
+  },
+
+  /** Did a further page arrive as a listing? One that was linked to and holds no
+   *  rows is a bot check or an error page, not the end of the programme. */
+  isListingPage: (page, { venue, now } = {}) =>
+    listingBlocks(page?.body ?? '', { now, base: venue?.url }).length > 0,
+
   /** The venue page's own JSON-LD names one bundle per themed weekend, each
    *  with its own child page — that child page is where the showings are.
    *
@@ -239,7 +269,7 @@ export default {
    *  fetching its page would buy nothing but a start time and cost a request
    *  per screening — eleven hops instead of two, on the day this was measured. */
   follow(pages, { venue, now } = {}) {
-    const blocks = listingBlocks(pages[0]?.body ?? '', { now, base: venue?.url })
+    const blocks = listedBlocks(pages, { venue, now })
     const bundles = [...new Set(blocks.filter(isBundle).map((b) => b?.url).filter(Boolean))]
       .slice(0, MAX_BUNDLES)
     // **A row that already states its hour is not followed.** The whitelabel
@@ -297,7 +327,7 @@ export default {
       if (record?.time) times.set(url, record.time)
     }
     for (const page of pages.slice(1)) {
-      if (!page.url) continue
+      if (!page.url || page.tag === LISTING) continue
       const own = parseLdBlocks(page.body ?? '')[0]
       if (own && isBundle(own)) continue // its showings come from the tariff rows
       const t = startTimeOf(page.body ?? '')
@@ -309,7 +339,7 @@ export default {
     // passes are over disjoint blocks and cannot produce the same showing
     // twice — a bundle's own dates live on its child page's tariff rows, and a
     // single-day block is never followed.
-    for (const block of listingBlocks(pages[0]?.body ?? '', { now, base: venue?.url })) {
+    for (const block of listedBlocks(pages, { venue, now })) {
       if (isBundle(block)) continue
       const { date, time } = parseIsoDateTime(String(block?.startDate ?? ''))
       if (!date) continue
@@ -335,8 +365,8 @@ export default {
         description: block.description,
       }))
     }
-    // Page 0 is the venue page and carries no tariffs at all — the loop below
-    // simply finds nothing on it. Every later page is one bundle, whose own
+    // The listing pages carry no tariffs at all — the loop below simply finds
+    // nothing on them. Every other page is one bundle, whose own
     // JSON-LD supplies the year-bearing reference date the day-and-month-only
     // tariff rows need (inferYear alone, anchored on "today", would get this
     // wrong for a bundle that spans a New Year).

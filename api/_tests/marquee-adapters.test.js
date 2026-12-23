@@ -25,6 +25,7 @@ import odeon, { parseLocationLine } from '../_lib/marquee/odeon.js'
 import { dropUmbrellaListings } from '../_lib/marquee/jsonld.js'
 import { inferYear, slug, eventKey, parseTime, parseIsoDateTime, decodeEntities, dedupe, makeEvent, proseParagraphs } from '../_lib/marquee/shared.js'
 import { assess, scanVenue, horizonFor, failureReason, looksLikeWaitingRoom, isWaitingRoomUrl, probeWaitingRoom, HORIZON_DAYS, MOVIE_HORIZON_DAYS, STATUS } from '../_lib/marquee/scan.js'
+import { judge } from '../_lib/marquee/health.js'
 import { summarize } from '../_lib/marquee/diff.js'
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../_lib/marquee/__fixtures__')
@@ -2416,6 +2417,62 @@ describe('quantic (iabilet.ro venue page)', () => {
     // a starved bundle costs its nights while a starved concert costs an hour.
     expect(urls[0].url).toContain('funk-rock-hotel');
   });
+
+  describe('a programme longer than one page (§9.106)', () => {
+    // The button exactly as the live page prints it: relative, no trailing
+    // slash, naming only the page after this one.
+    const more = (n) => `<div class="btn-more-container text-center" data-event-list="more">
+                <a href="/bilete-quantic-venue-1705?page=${n}" class="btn btn-more">
+                    mai mult                </a></div>`
+    const row = (title, day, month, id) => `<div data-event-list="item"><div class="row event-list-item">
+      <div class="date-start"><span class="date-day">${day}</span><span class="date-month">${month}</span></div>
+      <div class="title"><a href="/bilete-${id}/">${title}</a></div></div></div>`
+    const first = fixture('iabilet-rows-quantic.html') + more(2)
+    const second = row('Concert Second Page', 20, 'nov', 'second-page-900001') + more(3)
+    const third = row('Concert Third Page', 28, 'nov', 'third-page-900002')
+    const P = (n) => `https://www.iabilet.ro/bilete-quantic-venue-1705?page=${n}`
+    const res = (body, status = 200) => ({
+      ok: status < 400, status, headers: { get: () => 'text/html' }, text: async () => body,
+    })
+    const scan = async (site) => {
+      const asked = []
+      const result = await scanVenue({ ...venue, adapter: 'quantic' }, {
+        now: AUG,
+        detailStore: { get: async () => null, set: async () => {} },
+        fetchImpl: async (url) => { asked.push(url); return site[url] ?? res('', 404) },
+      })
+      return { result, asked, titles: result.events.map((e) => e.title) }
+    }
+
+    it('reads every page, once each, and asks for the later shows’ hours too', async () => {
+      const { result, asked, titles } = await scan({ [venue.url]: res(first), [P(2)]: res(second), [P(3)]: res(third) })
+      expect(titles).toContain('Concert Swallow The Sun')
+      expect(titles).toContain('Concert Second Page')
+      expect(titles).toContain('Concert Third Page')
+      expect(asked.filter((u) => u.includes('?page='))).toEqual([P(2), P(3)])
+      expect(asked).toContain('https://www.iabilet.ro/bilete-second-page-900001/')
+      expect(result.kind).toBeNull()
+    })
+
+    it.each([['an error', res('', 502)], ['a bot check', res('One moment, please...')]])(
+      'keeps the first page when the second is %s, and does not take it as a full answer',
+      async (_, broken) => {
+        const { result, titles } = await scan({ [venue.url]: res(first), [P(2)]: broken })
+        expect(result.status).toBe('ok')
+        expect(titles).toContain('Concert Swallow The Sun')
+        expect(result.kind).toBe('page-missed')
+        expect(judge(result, null)).toMatchObject({ verdict: 'partial', partial: true })
+      },
+    )
+
+    it('stops at a page it has already read, and at the page cap', async () => {
+      const loop = await scan({ [venue.url]: res(first), [P(2)]: res(second.replace('page=3', 'page=2')) })
+      expect(loop.asked.filter((u) => u.includes('?page='))).toEqual([P(2)])
+      const endless = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [P(i + 2), res(row('X', 20, 'nov', 'x-1') + more(i + 3))]))
+      const run = await scan({ [venue.url]: res(first), ...endless })
+      expect(run.asked.filter((u) => u.includes('?page='))).toHaveLength(4)
+    })
+  })
 
   it('puts the hour on the event it belongs to', () => {
     const events = quantic.parse([listing, detail], { venue, now: AUG });

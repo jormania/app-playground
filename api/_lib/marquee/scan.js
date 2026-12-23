@@ -251,6 +251,10 @@ export const REQUEST_TIMEOUT_MS = 15000
  */
 export const DETAIL_BUDGET_PER_SCAN = 12
 
+/** How many pages of one listing `nextPage` may walk, the first included. Five
+ *  iabilet pages are 120 rows; the longest programme seen has three (§9.106). */
+export const MAX_LISTING_PAGES = 5
+
 /** How many times `enrich` may be asked for more requests. Two is what the
  *  deepest chain here needs (oveit.js); the third round is where an adapter
  *  that keeps asking gets stopped. */
@@ -530,6 +534,28 @@ export async function scanVenue(venue, {
           : `Could not reach the page: ${failed.error}.`,
       events: [],
     })
+  }
+
+  // A listing whose pages each name only the next one (iabilet, §9.106). Walked
+  // here and not in `follow`, because these pages ARE the programme and `follow`
+  // spends a caching adapter's requests from a budget meant for detail pages.
+  // One that fails costs its own shows, never the venue, and is remembered:
+  // what it would have listed is unread, not cancelled.
+  let missedPage = false
+  if (typeof adapter.nextPage === 'function') {
+    const seen = new Set(pages.map((p) => p.url))
+    let last = pages[0]
+    for (let n = 1; n < MAX_LISTING_PAGES; n++) {
+      const request = adapter.nextPage(last, { venue, now })
+      if (!request || seen.has(request.url)) break
+      seen.add(request.url)
+      last = await get(request)
+      if (!adapter.isListingPage(last, { venue, now })) {
+        missedPage = true
+        break
+      }
+      pages.push(last)
+    }
   }
 
   // Extra pages (eventbook's pagination) are discovered from the first response.
@@ -817,6 +843,21 @@ export async function scanVenue(venue, {
   const upcoming = events
     .filter((e) => validDate(e.date) && e.date >= todayKey && e.date <= horizon)
     .sort((a, b) => (a.date === b.date ? String(a.time).localeCompare(String(b.time)) : a.date.localeCompare(b.date)))
+
+  // Before the floor: with a page missing, that is why there are few.
+  if (missedPage) {
+    return finish({
+      ...base,
+      cache,
+      status: upcoming.length ? STATUS.OK : STATUS.EMPTY,
+      kind: KIND.PAGE_MISSED,
+      parsed: events.length,
+      quality: inspectEvents(raw, upcoming, { now }),
+      detail: 'A later page of this venue’s programme did not load, so its furthest shows may be missing today.',
+      ...(failed ? { servedStatus: failed.status } : {}),
+      events: upcoming,
+    })
+  }
 
   if (belowFloor) {
     return finish({

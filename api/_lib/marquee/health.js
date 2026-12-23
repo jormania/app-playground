@@ -36,6 +36,7 @@ export const KIND = {
   BELOW_FLOOR: 'below-floor',       // fewer events than the adapter's minItems
   NO_DATES: 'no-dates',
   EMPTY: 'empty',                   // read fine, nothing upcoming
+  PAGE_MISSED: 'page-missed',       // read, but a later page of the listing did not load
   NOTHING_LISTED: 'nothing-listed', // the venue's own page, with its list blank
   UNSUPPORTED: 'unsupported',
   SKIPPED: 'skipped',               // the scheduled run chose not to ask (budget or backoff)
@@ -97,6 +98,7 @@ export const KIND_LABEL = {
   [KIND.EMPTY_BODY]: 'empty page',
   [KIND.PARSER]: 'nothing readable',
   [KIND.BELOW_FLOOR]: 'too few events',
+  [KIND.PAGE_MISSED]: 'a later page did not load',
   [KIND.NO_DATES]: 'no dates',
   [KIND.EMPTY]: 'nothing upcoming',
   [KIND.UNSUPPORTED]: 'no reader',
@@ -267,6 +269,12 @@ export function judge(result, record) {
   // the venue): a partial read by definition, whatever the history says.
   if (kind === KIND.BELOW_FLOOR) {
     return { verdict: VERDICT.PARTIAL, note: result?.detail ?? null, short: 'fewer events than usual — shown anyway', partial: true }
+  }
+
+  // The first pages read and a later one did not (§9.106): shown, and not an answer
+  // about the shows on the page that is missing.
+  if (kind === KIND.PAGE_MISSED) {
+    return { verdict: VERDICT.PARTIAL, note: result?.detail ?? null, short: 'a later page did not load', partial: true }
   }
 
   // The venue's list is blank. Said plainly, and `partial` so that a list blanked for an
