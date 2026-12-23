@@ -33,6 +33,20 @@ export function useDescent({ startedAt, totalSec, breath, running, onDone }) {
     firedDone.current = false
 
     let raf = 0
+    let timer = 0
+    const finish = () => {
+      if (firedDone.current) return
+      firedDone.current = true
+      onDoneRef.current?.()
+    }
+    // No frames are drawn with the screen off, so a timer ends the night there. Without
+    // it the finished night would hold the phone awake, playing silence, until morning.
+    const endIfDue = () => {
+      const left = startedAt + totalSec * 1000 - Date.now()
+      if (left <= 0) finish()
+      else timer = setTimeout(endIfDue, left)
+    }
+    timer = setTimeout(endIfDue, Math.max(0, startedAt + totalSec * 1000 - Date.now()))
 
     const frame = () => {
       const elapsed = Math.max(0, (Date.now() - startedAt) / 1000)
@@ -55,16 +69,18 @@ export function useDescent({ startedAt, totalSec, breath, running, onDone }) {
 
       setState({ progress, remainingSec, scale, phase: b.phase.phase })
 
-      if (!firedDone.current && elapsed >= totalSec) {
-        firedDone.current = true
-        onDoneRef.current?.()
+      if (elapsed >= totalSec) {
+        finish()
         return // stop the loop; the session is over
       }
       raf = requestAnimationFrame(frame)
     }
 
     raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(timer)
+    }
   }, [startedAt, totalSec, breath, running])
 
   return state

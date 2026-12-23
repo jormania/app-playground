@@ -331,7 +331,10 @@ whatever was asked.
 1. **Music interruption.** Does starting a session pause or duck music from another app
    (Spotify, YouTube Music) on the S24 and on an iPhone? Suspects: the silent audio loop the
    shared media-session code plays to keep the lock-screen controls alive, and the Web Audio
-   unlock on Begin. Not yet investigated, by the owner's choice.
+   unlock on Begin. Not yet investigated, by the owner's choice. (2026-12-23: the loop is
+   ruled out. Its clip was broken and never played; Tempo no longer asks for one, so its
+   lock-screen controls probably never appear on Android. Turning on `holdAudio` would bring
+   them, and would pause that music.)
 2. **Spoken cues on the phones**: the voice picked on a Romanian-locale S24; whether speech
    still fires with the screen locked (it may not, on iOS especially).
 3. **T7 locked-screen bell timing** (above): Sit–Walk with 1-minute blocks, phone locked.
