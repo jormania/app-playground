@@ -63,7 +63,7 @@ describe('watchlistResolver (client-side twin)', () => {
       }
     }
     const resolved = resolveReleaseFlip({ releaseStatus: 'Coming Soon', tags: [], journal: '' }, appData, now)
-    expect(resolved.derivedTags).toEqual(['Adventure', 'Indie', 'Time Travel'])
+    expect(resolved.derivedTags).toEqual(['Time Travel'])
     expect(resolved.derivedJournal).toBe('A time-travel adventure.')
   })
 

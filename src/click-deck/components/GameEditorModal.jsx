@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { ALL_TAGS } from '../lib/seed-data'
+import { ALL_TAGS, TAG_RULES, TAG_MIN, TAG_MAX } from '../lib/tags'
 import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
-import { readReleaseStatus } from '../lib/releaseStatus'
+import { readReleaseStatus, isActiveCollectionGame } from '../lib/releaseStatus'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { useConfirm } from '../../shared/useConfirm'
 import { Ask } from './Ask'
@@ -113,12 +113,12 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
       if (prev.tags.includes(tag)) {
         return { ...prev, tags: prev.tags.filter(t => t !== tag) }
       } else {
-        if (prev.tags.length >= 7) return prev // Max 7 tags per prompt instructions
+        if (prev.tags.length >= TAG_MAX) return prev
         return { ...prev, tags: [...prev.tags, tag] }
       }
     })
   }
-  const tagsFull = formData.tags.length >= 7
+  const tagsFull = formData.tags.length >= TAG_MAX
 
   // True only when the plain-text journal shown in the textarea is exactly what was
   // loaded from the original rich-text entry — i.e. the user hasn't touched it, so
@@ -464,7 +464,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
         )}
 
         <div className="cd-form-group">
-          <label>TAGS ({formData.tags.length}/7){tagsFull && <span className="cd-tag-full"> — FULL, remove one to swap</span>}</label>
+          <label>TAGS ({formData.tags.length}/{TAG_MAX}){tagsFull && <span className="cd-tag-full"> — FULL, remove one to swap</span>}</label>
           <div className="cd-tag-picker">
             {/* Canonical tags plus any already on this entry that predate the list,
                 so off-list tags stay visible and removable instead of vanishing. */}
@@ -474,6 +474,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
                 <button
                   type="button"
                   key={tag}
+                  title={TAG_RULES[tag] || 'No longer in the list'}
                   className={`cd-picker-tag ${isActive ? 'active' : ''}`}
                   aria-pressed={isActive}
                   disabled={!isActive && tagsFull}
@@ -484,15 +485,14 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
               )
             })}
           </div>
-          {/* The 5-7 tag policy is for played/owned games — a Coming Soon
-              entry deliberately ships with no tags until it's actually
-              released, so the warning would otherwise be a permanent,
+          {/* The tag policy is for games in the collection — a Coming Soon
+              or Ignored entry has no tags by design, so the warning would otherwise be a permanent,
               unfixable false positive. */}
-          {readReleaseStatus(formData) !== 'Coming Soon' && formData.tags.length > 0 && formData.tags.length < 5 && (
-            <p className="cd-tag-warning">⚠ Collection policy calls for 5–7 tags per entry — only {formData.tags.length} selected.</p>
+          {isActiveCollectionGame(formData) && formData.tags.length > 0 && formData.tags.length < TAG_MIN && (
+            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — only {formData.tags.length} selected.</p>
           )}
-          {readReleaseStatus(formData) !== 'Coming Soon' && formData.tags.length > 7 && (
-            <p className="cd-tag-warning">⚠ Collection policy calls for 5–7 tags per entry — {formData.tags.length} selected (predates the current cap).</p>
+          {isActiveCollectionGame(formData) && formData.tags.length > TAG_MAX && (
+            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — {formData.tags.length} selected (predates the current cap).</p>
           )}
         </div>
 

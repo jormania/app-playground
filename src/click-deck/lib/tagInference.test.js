@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { inferTagsFromSteamData, inferMatureTag } from './tagInference'
+import { inferTagsFromSteamData, inferMatureTag, KEYWORD_TAGS, PARENTS, MAX_TAGS } from './tagInference'
+import * as server from '../../../api/_lib/clickdeckTagInference.js'
+import { ALL_TAGS, PARENT_TAGS, TAG_MAX } from './tags'
 
 // This is the client-side twin of api/_lib/clickdeckTagInference.js — see
 // that file's test for the full false-positive rationale; this just
@@ -7,7 +9,7 @@ import { inferTagsFromSteamData, inferMatureTag } from './tagInference'
 describe('tagInference (client-side twin)', () => {
   it('passes through genres that match a real Click Deck tag, drops the rest', () => {
     const genres = [{ description: 'Adventure' }, { description: 'RPG' }, { description: 'Action' }]
-    expect(inferTagsFromSteamData(genres, [])).toEqual(['Adventure', 'RPG'])
+    expect(inferTagsFromSteamData(genres, [])).toEqual(['RPG'])
   })
 
   it('matches curated tags from description text', () => {
@@ -20,14 +22,24 @@ describe('tagInference (client-side twin)', () => {
     expect(tags).toContain('Gothic')
   })
 
-  it('avoids the "cult classic" false positive, requires plural for Cults', () => {
-    expect(inferTagsFromSteamData([], ['An instant cult classic.'])).not.toContain('Cults')
-    expect(inferTagsFromSteamData([], ['A game about a dangerous cults.'])).toContain('Cults')
+  it('is the same table as the server copy, and only writes tags from the list', () => {
+    expect(server.KEYWORD_TAGS).toEqual(KEYWORD_TAGS)
+    expect(server.PARENTS).toEqual(PARENTS)
+    expect(PARENTS).toEqual(PARENT_TAGS)
+    expect([MAX_TAGS, server.MAX_TAGS]).toEqual([TAG_MAX, TAG_MAX])
+    expect(KEYWORD_TAGS.map(([, tag]) => tag).filter(t => !ALL_TAGS.includes(t))).toEqual([])
   })
 
-  it('caps at 7 tags', () => {
+  it('brings the broad tag with a narrow one, even at the cap', () => {
+    expect(inferTagsFromSteamData([], ['A cyberpunk satire.']).sort()).toEqual(['Comedy', 'Cyberpunk', 'Satire', 'Sci-Fi'])
+    const all = inferTagsFromSteamData([], [KEYWORD_TAGS.map(([phrases]) => phrases[0]).join('. ')])
+    expect(all).toHaveLength(TAG_MAX)
+    for (const t of all) if (PARENTS[t]) expect(all).toContain(PARENTS[t])
+  })
+
+  it('caps at the tag limit', () => {
     const text = ['noir detective mystery thriller horror supernatural cyberpunk dystopian fantasy gothic']
-    expect(inferTagsFromSteamData([], text).length).toBeLessThanOrEqual(7)
+    expect(inferTagsFromSteamData([], text).length).toBeLessThanOrEqual(TAG_MAX)
   })
 
   it('returns empty rather than inventing tags when nothing matches', () => {

@@ -529,6 +529,20 @@ describe('App', () => {
       expect(screen.getByText('TOTAL ENTRIES').closest('.cd-stat-box').textContent).toContain('2')
     })
 
+    it('never appears in a search, the sale banner or the release banner', async () => {
+      const { McpConnector } = await import('./lib/mcp-connector')
+      McpConnector.getGames.mockResolvedValueOnce([
+        ...games, { ...ignoredGame, discountPercent: 0.8, price: 1, releasedAt: new Date().toISOString() }
+      ])
+      render(<App />)
+      await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
+      expect(screen.getByText(/ON SALE!/).textContent).toMatch(/^1 BACKLOG GAME /) // Monkey Island's own
+      expect(document.body.textContent).not.toContain('Skipped Title')
+      fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: 'Skipped' } })
+      await waitFor(() => expect(screen.queryByText('Monkey Island')).toBeNull())
+      expect(document.querySelectorAll('.cd-game-title')).toHaveLength(0)
+    })
+
     it('still shows up on [W], in its own IGNORED section', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])

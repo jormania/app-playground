@@ -91,11 +91,11 @@ describe('GameEditorModal', () => {
     expect(screen.getByText(/STEAM APP ID: 32340/)).toBeTruthy()
   })
 
-  it('makes tags keyboard-reachable buttons and disables unselected ones at the 7-tag cap', () => {
-    const tags = ['Comedy', 'Noir', 'Sci-Fi', 'Fantasy', 'Mystery', 'Classic', 'Atmospheric']
+  it('makes tags keyboard-reachable buttons and disables unselected ones at the 8-tag cap', () => {
+    const tags = ['Comedy', 'Noir', 'Sci-Fi', 'Fantasy', 'Mystery', 'Horror', 'Surreal', 'Meta']
     render(<GameEditorModal game={{ id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags, journal: '' }} onSave={() => {}} onClose={() => {}} />)
     const selected = screen.getAllByRole('button', { pressed: true })
-    expect(selected.length).toBe(7)
+    expect(selected.length).toBe(8)
     const unselected = screen.getAllByRole('button', { pressed: false }).filter(b => b.classList.contains('cd-picker-tag'))
     expect(unselected.every(b => b.disabled)).toBe(true)
     expect(screen.getByText(/FULL, remove one to swap/)).toBeTruthy()
@@ -125,34 +125,34 @@ describe('GameEditorModal', () => {
     expect(screen.queryByText('Some Retired Tag')).toBeNull()
   })
 
-  it('blocks adding a new tag once 7 are already selected', () => {
+  it('blocks adding a new tag once 8 are already selected', () => {
     const game = {
       title: 'Tag Heavy', year: 2000, developer: '', status: 'Backlog',
-      // 7 real tags from the picker, so no 8th can be added.
-      tags: ['Point & Click', 'Sci-Fi', 'Cyberpunk', 'Mystery', 'Detective', 'Noir', 'Classic'],
+      // 8 real tags from the picker, so no 9th can be added.
+      tags: ['Point & Click', 'Sci-Fi', 'Cyberpunk', 'Mystery', 'Detective', 'Noir', 'Dystopian', 'Thriller'],
       journal: ''
     }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} />)
-    expect(screen.getByText('TAGS (7/7)')).toBeTruthy()
+    expect(screen.getByText('TAGS (8/8)')).toBeTruthy()
     fireEvent.click(screen.getByText('Comedy'))
-    // Still 7 — the 8th click is a no-op.
-    expect(screen.getByText('TAGS (7/7)')).toBeTruthy()
+    // Still 8 — the 9th click is a no-op.
+    expect(screen.getByText('TAGS (8/8)')).toBeTruthy()
     expect(screen.getByText('Comedy').className).not.toContain('active')
   })
 
-  it('warns when an entry has fewer than 5 tags', () => {
+  it('warns when an entry has fewer than 4 tags', () => {
     const game = {
       title: 'Sparse', year: 2000, developer: '', status: 'Backlog',
       tags: ['Comedy', 'Sci-Fi'], journal: ''
     }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} />)
-    expect(screen.getByText(/Collection policy calls for 5–7 tags/)).toBeTruthy()
+    expect(screen.getByText(/Collection policy calls for 4–8 tags/)).toBeTruthy()
   })
 
-  it('warns when a legacy entry has more than 7 tags, but not for a valid entry', () => {
+  it('warns when a legacy entry has more than 8 tags, but not for a valid entry', () => {
     const overTagged = {
       title: 'Over', year: 2000, developer: '', status: 'Backlog',
-      tags: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], journal: ''
+      tags: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'], journal: ''
     }
     const { rerender } = render(<GameEditorModal game={overTagged} onSave={() => {}} onClose={() => {}} />)
     expect(screen.getByText(/predates the current cap/)).toBeTruthy()
@@ -162,7 +162,7 @@ describe('GameEditorModal', () => {
       tags: ['Point & Click', 'Sci-Fi', 'Cyberpunk', 'Mystery', 'Detective'], journal: ''
     }
     rerender(<GameEditorModal game={inRange} onSave={() => {}} onClose={() => {}} />)
-    expect(screen.queryByText(/Collection policy calls for 5–7 tags/)).toBeNull()
+    expect(screen.queryByText(/Collection policy calls for 4–8 tags/)).toBeNull()
   })
 
   describe('rich-text journal preservation', () => {

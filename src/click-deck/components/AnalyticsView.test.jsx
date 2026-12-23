@@ -84,19 +84,19 @@ describe('AnalyticsView', () => {
     const withTagCounts = [
       { id: '1', title: 'Under', year: 2000, status: 'Backlog', tags: ['A', 'B'] },
       { id: '2', title: 'InRange', year: 2001, status: 'Backlog', tags: ['A', 'B', 'C', 'D', 'E'] },
-      { id: '3', title: 'Over', year: 2002, status: 'Backlog', tags: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }
+      { id: '3', title: 'Over', year: 2002, status: 'Backlog', tags: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'] }
     ]
 
-    it('shows only entries with fewer than 5 tags under "Under 5"', () => {
+    it('shows only entries with fewer than 4 tags under "Under 4"', () => {
       render(<AnalyticsView filteredGames={withTagCounts} activeTags={[]} setActiveTags={() => {}} />)
-      fireEvent.click(screen.getByText('Under 5'))
+      fireEvent.click(screen.getByText('Under 4'))
       expect(screen.getByText('MATCHING ENTRIES: 1')).toBeTruthy()
       expect(screen.getByText('Under')).toBeTruthy()
     })
 
-    it('shows only entries with more than 7 tags under "Over 7"', () => {
+    it('shows only entries with more than 8 tags under "Over 8"', () => {
       render(<AnalyticsView filteredGames={withTagCounts} activeTags={[]} setActiveTags={() => {}} />)
-      fireEvent.click(screen.getByText('Over 7'))
+      fireEvent.click(screen.getByText('Over 8'))
       expect(screen.getByText('MATCHING ENTRIES: 1')).toBeTruthy()
       expect(screen.getByText('Over')).toBeTruthy()
     })

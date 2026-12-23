@@ -1,138 +1,101 @@
-// Maps Steam signals (genres + marketing text) onto Click Deck's own curated
-// Tags vocabulary (ALL_TAGS in src/click-deck/lib/seed-data.js — duplicated
-// here rather than imported, same api/<->src boundary convention as every
-// other twin pair in this codebase, e.g. steamMatch.js/backfill-steam-ids.py).
-// Steam's own genre list is broad and generic (Adventure, Indie, RPG,
-// Casual, Action, Simulation...) — only a handful of those words happen to
-// match a real Click Deck tag; the rest of the signal has to come from
-// scanning Steam's own description text for the same kind of specific,
-// flavorful language a human curator would use (noir, psychological horror,
-// choices matter, southern gothic, etc.). This is what replaced a prior,
-// much weaker version that just pasted Steam's raw genre list in verbatim —
-// usually only 2-3 generic words, nowhere near the collection's 5-7 tag
-// policy, and now safely writable at all since all 118 ALL_TAGS entries are
-// registered as real Notion multi_select options (2026-07-23 schema sync;
-// before that, several of these — Folklore, Melancholy, Whodunit, Heist,
-// Romance, etc. — would 400 the entire PATCH if ever written).
+// Maps Steam signals (genres + store-page text) onto Click Deck's own tag
+// vocabulary: the closed list in src/click-deck/lib/tags.js, which has each
+// tag's rule. Duplicated here rather than imported, same api/<->src boundary
+// convention as every other twin pair in this codebase. The client twin is
+// src/click-deck/lib/tagInference.js; its test holds the two tables equal and
+// every tag here to the list.
 //
-// Two tags are deliberately EXCLUDED from inference, not by oversight:
-//   - Mature: Steam's own `required_age` field is a far more reliable
-//     signal than guessing from marketing copy — see inferMatureTag below.
-//   - Female Protagonist, LGBTQ+: identity attributes aren't something to
-//     guess at from promotional text; these stay human-assigned only.
+// Steam's genres are broad (Adventure, Indie, Casual, Action...) and only RPG
+// is one of our tags, so nearly all the signal comes from scanning Steam's own
+// description text for specific language (noir, psychological horror, choices
+// matter). It is a first guess to correct by hand, never padded to a minimum.
+//
+// Deliberately NOT inferred:
+//   - Mature: Steam's `required_age` is far more reliable than marketing copy,
+//     see inferMatureTag below.
+//   - LGBTQ+: identity isn't something to guess at from promotional text.
+//   - SCUMM, SCUMM-like, Puzzle-Heavy, Psychological, Music: store copy names
+//     them too loosely, or for too few games, to be worth a guess.
 
-// Steam's genre strings that happen to be exact matches for a real Click
-// Deck tag. Everything else Steam might return (Action, Simulation,
-// Strategy, Racing, Sports, Massively Multiplayer, Free to Play, Early
-// Access, ...) has no ALL_TAGS equivalent and is silently dropped rather
-// than invented.
-const GENRE_PASSTHROUGH = new Set(['Adventure', 'RPG', 'Indie', 'Casual'])
+// Steam genres that are exactly one of our tags. Everything else is dropped.
+const GENRE_PASSTHROUGH = new Set(['RPG'])
 
 // [phrase(s), tag] — every phrase in the same entry maps to the same tag.
 // Checked independently (not mutually exclusive / not span-consuming), so a
 // description containing both "psychological horror" and "detective" adds
 // both Psychological Horror and Detective — tags aren't meant to be
 // exclusive genre labels. Phrases were reviewed for common false-positive
-// wording ("cult classic" vs. an actual cult, "available on Android" vs.
-// Automata, "AI" as a common short word) and tightened accordingly — see
-// project memory for the specific cases found during design.
-const KEYWORD_TAGS = [
+// wording ("available on Android" vs. a robot, "AI" as a common short word)
+// and tightened accordingly.
+export const KEYWORD_TAGS = [
   [['point-and-click', 'point & click', 'point and click'], 'Point & Click'],
   [['text parser'], 'Text Parser'],
+  [['narrative adventure', 'narrative-driven adventure', 'story-driven adventure'], 'Narrative Adventure'],
   [['interactive drama'], 'Interactive Drama'],
   [['walking simulator'], 'Walking Simulator'],
-  [['visual novel'], 'Visual Novel'],
-  [['interactive fiction'], 'Interactive Fiction'],
-  [['escape room'], 'Escape Room'],
-  [['party-based', 'party based'], 'Party Based'],
-  [['full motion video', 'fmv'], 'FMV'],
-  [['episodic'], 'Episodic'],
-  [['pixel art'], 'Pixel Art'],
-  [['hand-drawn', 'hand drawn'], 'Hand-Drawn'],
-  [['comic book', 'graphic novel'], 'Comic Book Style'],
-  [['minimalist'], 'Minimalist'],
-  [['cinematic'], 'Cinematic'],
-  [['voxel'], 'Voxel'],
-  [['low poly', 'low-poly'], 'Low Poly'],
-  [['cel-shaded', 'cel shaded'], 'Cel-Shaded'],
-  [['first-person', 'first person'], 'First-Person'],
-  [['isometric'], 'Isometric'],
-  [['science fiction', 'sci-fi', 'sci fi'], 'Sci-Fi'],
+  [['interactive fiction', 'visual novel'], 'Interactive Fiction'],
+  [['deduction', 'deduce'], 'Deduction'],
+  [['psychological horror'], 'Psychological Horror'],
+  [['horror'], 'Horror'],
+  [['detective'], 'Detective'],
+  [['mystery', 'whodunit'], 'Mystery'],
+  [['thriller'], 'Thriller'],
+  [['noir'], 'Noir'],
+  [['dark humor', 'dark humour', 'dark comedy'], 'Dark Humor'],
+  [['satire', 'satirical', 'parody'], 'Satire'],
+  [['comedy', 'comedic', 'hilarious', 'humor', 'humour', 'funny'], 'Comedy'],
   [['cyberpunk'], 'Cyberpunk'],
+  [['science fiction', 'sci-fi', 'sci fi'], 'Sci-Fi'],
+  [['fantasy'], 'Fantasy'],
+  [['supernatural'], 'Supernatural'],
   [['dystopian', 'dystopia'], 'Dystopian'],
   [['post-apocalyptic', 'post apocalyptic', 'post-apocalypse'], 'Post-Apocalyptic'],
   [['steampunk'], 'Steampunk'],
-  [['urban fantasy'], 'Urban Fantasy'],
-  [['magical realism'], 'Magical Realism'],
-  [['fantasy'], 'Fantasy'],
-  [['mythology', 'mythological'], 'Mythology'],
-  [['psychological horror'], 'Psychological Horror'],
-  [['lovecraftian', 'cosmic horror'], 'Lovecraftian'],
-  [['horror'], 'Horror'],
-  [['transylvania', 'vampire', 'vampires'], 'Transylvania'],
-  [['detective'], 'Detective'],
-  [['mystery'], 'Mystery'],
-  [['thriller'], 'Thriller'],
-  [['noir'], 'Noir'],
-  [['southern gothic'], 'Southern Gothic'],
-  [['americana'], 'Americana'],
+  [['outer space', 'spaceship', 'space station'], 'Space'],
   [['historical'], 'Historical'],
   [['medieval'], 'Medieval'],
   [['archaeology', 'archaeologist'], 'Archaeology'],
-  [['politics', 'political'], 'Politics'],
-  [['pirates', 'pirate'], 'Pirates'],
-  [['voodoo'], 'Voodoo'],
-  [['supernatural'], 'Supernatural'],
-  [['afterlife'], 'Afterlife'],
-  [['alien', 'aliens'], 'Alien'],
-  [['automata', 'automaton', 'robots', 'robot'], 'Automata'],
-  [['submarine'], 'Submarine'],
-  [['time travel', 'time-travel'], 'Time Travel'],
-  [['biker', 'motorcycle'], 'Biker'],
-  [['exploration'], 'Exploration'],
-  [['whodunit'], 'Whodunit'],
-  [['heist'], 'Heist'],
-  [['espionage', 'spies', 'spy'], 'Espionage'],
+  [['mythology', 'mythological'], 'Mythology'],
   [['folklore', 'folk tale', 'folktale'], 'Folklore'],
-  [['cults', 'cultists'], 'Cults'],
-  [['amnesia', 'memory loss'], 'Amnesia'],
-  [['artificial intelligence'], 'Artificial Intelligence'],
-  [['dark humor', 'dark comedy'], 'Dark Humor'],
-  [['comedy', 'comedic', 'hilarious', 'humor', 'humour', 'funny'], 'Comedy'],
-  [['satire', 'satirical'], 'Satire'],
-  [['parody'], 'Parody'],
-  [['fourth wall', 'fourth-wall'], 'Meta'],
-  [['tragedy', 'tragic'], 'Tragedy'],
-  [['existential', 'existentialism'], 'Existential'],
-  [['psychological'], 'Psychological'],
-  [['surreal', 'surrealist', 'dreamlike'], 'Surreal'],
-  [['atmospheric'], 'Atmospheric'],
-  [['cozy'], 'Cozy'],
-  [['charming', 'whimsical'], 'Cute'],
+  [['southern gothic'], 'Southern Gothic'],
+  [['gothic', 'vampire', 'vampires'], 'Gothic'],
+  [['americana'], 'Americana'],
+  [['lovecraftian', 'cosmic horror'], 'Lovecraftian'],
+  [['magical realism'], 'Magical Realism'],
+  [['pirates', 'pirate'], 'Pirates'],
+  [['automata', 'automaton', 'robots', 'robot', 'artificial intelligence'], 'Robots & AI'],
+  [['time travel', 'time-travel'], 'Time Travel'],
+  [['time loop', 'time-loop', 'groundhog day'], 'Time Loop'],
+  [['politics', 'political'], 'Politics'],
+  [['philosophy', 'philosophical', 'existential', 'existentialism'], 'Philosophy'],
   [['coming-of-age', 'coming of age'], 'Coming of Age'],
   [['nostalgia', 'nostalgic'], 'Nostalgia'],
   [['romance', 'romantic'], 'Romance'],
-  [['philosophy', 'philosophical'], 'Philosophy'],
-  [['melancholy', 'melancholic', 'bittersweet'], 'Melancholy'],
-  [['wholesome'], 'Wholesome'],
-  [['gothic'], 'Gothic'],
-  [['story-rich', 'story rich'], 'Story Rich'],
-  [['narrative-driven', 'narrative'], 'Narrative'],
+  [['based on the film', 'based on the movie', 'based on the novel', 'based on the comic'], 'Adaptation'],
+  [['choices matter', 'your choices', 'branching narrative', 'multiple endings'], 'Choices Matter'],
   [['text-heavy', 'text heavy'], 'Text-Heavy'],
-  [['dialogue-heavy', 'dialogue heavy'], 'Dialogue Heavy'],
-  [['choices matter', 'your choices', 'branching narrative'], 'Choices Matter'],
-  [['multiple endings'], 'Multiple Endings'],
-  [['non-linear', 'nonlinear'], 'Non-Linear'],
-  [['branching'], 'Branching'],
-  [['time loop', 'time-loop', 'groundhog day'], 'Time Loop'],
-  [['epic'], 'Epic'],
-  [['classic'], 'Classic'],
-  [['retro'], 'Retro'],
-  [['movie tie-in', 'based on the film', 'based on the movie'], 'Movie Tie-in'],
-  [['magical', 'magic'], 'Magic'],
-  [['space'], 'Space'],
-  [['dark'], 'Dark']
+  [['episodic'], 'Episodic'],
+  [['surreal', 'surrealist', 'dreamlike'], 'Surreal'],
+  [['melancholy', 'melancholic', 'bittersweet'], 'Melancholy'],
+  [['cozy', 'wholesome'], 'Cozy'],
+  [['fourth wall', 'fourth-wall'], 'Meta'],
+  [['pixel art'], 'Pixel Art'],
+  [['hand-drawn', 'hand drawn'], 'Hand-Drawn'],
+  [['comic book', 'graphic novel'], 'Comic Book Style'],
+  [['first-person', 'first person'], 'First-Person'],
+  [['isometric'], 'Isometric'],
+  [['full motion video', 'fmv'], 'FMV']
 ]
+
+// Same pairs as PARENT_TAGS in src/click-deck/lib/tags.js.
+export const PARENTS = {
+  'Psychological Horror': 'Horror',
+  'Cyberpunk': 'Sci-Fi',
+  'Space': 'Sci-Fi',
+  'Detective': 'Mystery',
+  'Deduction': 'Mystery',
+  'Satire': 'Comedy'
+}
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -143,7 +106,8 @@ const KEYWORD_PATTERNS = KEYWORD_TAGS.map(([phrases, tag]) => [
   tag
 ])
 
-const MAX_TAGS = 7
+// The collection's cap: TAG_MAX in src/click-deck/lib/tags.js.
+export const MAX_TAGS = 8
 
 // `genres` is Steam appdetails' `data.genres` (array of {description}).
 // `textFields` is any mix of short_description/about_the_game/
@@ -175,7 +139,14 @@ export function inferTagsFromSteamData(genres, textFields) {
 
   for (const [regex, tag] of KEYWORD_PATTERNS) {
     if (tags.length >= MAX_TAGS) break
-    if (regex.test(combinedText)) add(tag)
+    if (!regex.test(combinedText)) continue
+    // A narrow tag brings its broad one, or neither goes in.
+    const parent = PARENTS[tag]
+    if (parent && !seen.has(parent)) {
+      if (tags.length + 2 > MAX_TAGS) continue
+      add(parent)
+    }
+    add(tag)
   }
 
   return tags.slice(0, MAX_TAGS)
