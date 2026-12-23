@@ -4,6 +4,7 @@ export function showInRow(row, chosen) {
   const it = row?.querySelector(chosen)
   if (!it) return
   const r = row.getBoundingClientRect(), i = it.getBoundingClientRect()
-  if (i.left < r.left) row.scrollLeft -= r.left - i.left
-  else if (i.right > r.right) row.scrollLeft += i.right - r.right
+  // Short of the edge by the page's margin, so the next one is seen to be there.
+  if (i.left < r.left + 16) row.scrollLeft -= r.left + 16 - i.left
+  else if (i.right > r.right - 16) row.scrollLeft += i.right - r.right + 16
 }

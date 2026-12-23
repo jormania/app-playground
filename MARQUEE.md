@@ -5250,3 +5250,10 @@ is still drawn by the widget (§9.95).
   list half of §9.72, and the lit bulbs.
 - The week's dots, and their scale against the week's median, are now a bar (`src/city/WeekStrip.jsx`).
 - Eventbook's `postergeneral.jpg` is its own logo and counts as no poster.
+
+## 9.112 The venues of a chosen kind, on the page (2026-12-23)
+
+Asked for after the redesign had put every venue filter behind the funnel. Choosing a kind on the page's row
+opens a second one with the venues that have some of it, fullest first, and one tap narrows to one. No kind,
+no row; one venue, no row. It is the cascade's own state (§9.60), so the funnel agrees with it. "All", or the
+same kind again, clears the venue too, since its row is gone. Halls stay behind the funnel.

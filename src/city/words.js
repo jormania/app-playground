@@ -2,7 +2,7 @@
 const EN = {
   nav: 'Your city apps', top: 'Back to the top', search: 'Search', closeSearch: 'Close search',
   filter: 'Filter', filterOn: 'Filter ({n} on)', more: 'More', showAs: 'Show as', cards: 'Cards', compact: 'Compact',
-  kinds: 'What kind', allKinds: 'All', done: 'Done', clear: 'Clear', close: 'Close',
+  kinds: 'What kind', where: 'Where', allKinds: 'All', done: 'Done', clear: 'Clear', close: 'Close',
   away: 'Hide until the next check', check: 'Check', checking: 'Checking',
   week: 'Day by day', going: 'Going', planned: 'Planned', inApp: '{n} in {app}', alsoIn: 'Also in', keep: 'Keep', hide: 'Hide',
   kept: 'In Wanderlist', openKept: 'Open in Wanderlist', guide: 'How it works', settings: 'Settings', toDark: 'Dark look', toLight: 'Light look',
@@ -22,7 +22,7 @@ const EN = {
 const RO = {
   nav: 'Aplicațiile pentru oraș', top: 'Înapoi sus', search: 'Caută', closeSearch: 'Închide căutarea',
   filter: 'Filtre', filterOn: 'Filtre ({n} active)', more: 'Mai multe', showAs: 'Arată ca', cards: 'Carduri', compact: 'Compact',
-  kinds: 'Ce fel', allKinds: 'Toate', done: 'Gata', clear: 'Șterge', close: 'Închide',
+  kinds: 'Ce fel', where: 'Unde', allKinds: 'Toate', done: 'Gata', clear: 'Șterge', close: 'Închide',
   away: 'Ascunde până la următoarea verificare', check: 'Caută', checking: 'Caut…',
   week: 'Zi cu zi', going: 'Mergi', planned: 'Plănuit', inApp: '{n} în {app}', alsoIn: 'Și în', keep: 'Păstrează', hide: 'Ascunde',
   kept: 'În Wanderlist', openKept: 'Deschide în Wanderlist', guide: 'Cum funcționează', settings: 'Setări', toDark: 'Aspect întunecat', toLight: 'Aspect luminos',

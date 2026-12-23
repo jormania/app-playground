@@ -178,6 +178,10 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .ct-kinds { display: flex; gap: 6px; margin: 0 -16px; padding: 12px 16px 2px; overflow-x: auto; scrollbar-width: none; }
 .ct-kinds::-webkit-scrollbar { display: none; }
 .ct-kinds svg { font-size: 16px; }
+/* The places under a chosen kind: a step down from it, so no edges until one is chosen. */
+.ct-kinds--under { gap: 2px; padding: 2px 16px 0 10px; }
+.ct-kinds--under .ct-chip { padding: 0 10px; }
+.ct-kinds--under .ct-chip:not([aria-pressed="true"]) { border-color: transparent; }
 .ct-narrow { display: flex; align-items: center; gap: 10px; font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted); }
 .ct-narrow > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ct-elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 6px; font-size: 0.8125rem; color: var(--color-faint); }

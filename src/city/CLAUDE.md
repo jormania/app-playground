@@ -26,6 +26,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
   A day's bar is measured against the fullest day of its week; a ring in Wanderlist's blue is a day with a plan.
+- `PlaceRow` goes under `KindRow` once a kind is chosen, never before (Marquee uses it).
 - `Notice` + `useNotices(app, stamp)`: a warning swipes away until the data is read again.
 - `Sheet` (filters, in the order kind, where, when, state, price), `KeepSheet`, `Pager`, `Menu`.
 - Names and headings in Alegreya; everything else in Inter. No capitals, no typewriter labels. Hairlines,

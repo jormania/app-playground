@@ -3,7 +3,7 @@ import { Button, ConfirmModal, ToastStack, useToastStack } from '../ds'
 import { RefreshCw as RefreshIcon } from 'lucide-react'
 import { Masthead } from '../city/Masthead.jsx'
 import { Bar } from '../city/Bar.jsx'
-import { KindRow } from '../city/KindRow.jsx'
+import { KindRow, PlaceRow } from '../city/KindRow.jsx'
 import { FilterLine } from '../city/Sheet.jsx'
 import { Elsewhere } from '../city/DayHead.jsx'
 import { Notice, useNotices } from '../city/Notice.jsx'
@@ -898,9 +898,17 @@ export default function App() {
   }
   const beside = wide && onProgramme && Boolean(scan)
   const notices = useNotices('marquee', scan?.scannedAt ?? 'none')
-  // The kind is on its own row, in sight, so the funnel counts only what is behind it.
-  const narrowedBy = [activeVenueFilter, activeHallFilter, ...whenFilter.map((w) => WHEN[w]), statusFilter ? facetById(statusFilter)?.label : null].filter(Boolean)
-  const clearNarrowed = () => { setVenueFilter(null); setHallFilter(null); setWhenFilter([]); setStatusFilter(null) }
+  // Under a chosen kind, the venues that have some of it, fullest first. Not without a kind, and not when
+  // there is only one (§9.112). The funnel has the same choice, whole, whatever is chosen.
+  const places = categoryFilter
+    ? venuesInScope.map((v) => ({ name: v.name, count: venueCounts.get(v.name) ?? 0 }))
+      .filter((v) => v.count > 0 || v.name === activeVenueFilter)
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ro'))
+    : []
+  const placesShown = places.length > 1
+  // The kind and its venue are on their own rows, in sight, so the funnel counts only what is behind it.
+  const narrowedBy = [placesShown ? null : activeVenueFilter, activeHallFilter, ...whenFilter.map((w) => WHEN[w]), statusFilter ? facetById(statusFilter)?.label : null].filter(Boolean)
+  const clearNarrowed = () => { if (!placesShown) setVenueFilter(null); setHallFilter(null); setWhenFilter([]); setStatusFilter(null) }
   const words = onProgramme ? search : venueSearch
   const found = onProgramme && search.trim()
     ? { radar: findIn(radar, search).length, wanderlist: findIn(findingRows.filter((r) => !r.attended).map((r) => ({ title: r.name, venue: r.place, dates: [] })), search).length }
@@ -941,7 +949,12 @@ export default function App() {
       </Bar>
       {onProgramme && scan && (
         <div className="narrow">
-          <KindRow kinds={categories.map((kind) => ({ kind, count: typeCounts.get(kind) ?? 0 }))} value={categoryFilter ? [categoryFilter] : []} onChange={([kind = null]) => handleTypeFilter(kind)} />
+          <KindRow kinds={categories.map((kind) => ({ kind, count: typeCounts.get(kind) ?? 0 }))} value={categoryFilter ? [categoryFilter] : []} onChange={([kind = null]) => {
+            handleTypeFilter(kind)
+            // Back to all kinds takes the venue row away, and what was chosen on it.
+            if (!kind) handleVenueFilter(null)
+          }} />
+          {placesShown && <PlaceRow key={categoryFilter} places={places} value={activeVenueFilter} onChange={handleVenueFilter} />}
           <FilterLine parts={narrowedBy} onClear={clearNarrowed} />
         </div>
       )}

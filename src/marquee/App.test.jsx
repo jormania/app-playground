@@ -254,6 +254,49 @@ describe('Marquee, end to end in demo mode', () => {
     vi.unstubAllGlobals();
   });
 
+  it('choosing a kind on the page brings its venues under it, and nothing before that (§9.112)', async () => {
+    const user = userEvent.setup();
+    const on = (venue, title, category, n) => ({ key: `${venue}:2099-01-0${n}:${title}`, venue, title, date: `2099-01-0${n}`, ticketState: 'open', category });
+    const events = [on('Teatrul Excelsior', 'Hamlet', 'play', 2), on('Teatrul Excelsior', 'Livada', 'play', 3),
+      on('ARCUB', 'Nunta', 'play', 4), on('ARCUB', 'Teodora Brody', 'concert', 5)];
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        scannedAt: new Date().toISOString(),
+        venues: ['Teatrul Excelsior', 'ARCUB'].map((venue) => ({ venue, status: 'ok', events: events.filter((e) => e.venue === venue) })),
+        events,
+      }),
+    })));
+    try {
+      render(<App />);
+      await user.click(screen.getByRole('button', { name: 'Check venues' }));
+      await screen.findByText('Hamlet');
+      const kinds = within(screen.getByRole('group', { name: 'What kind' }));
+      const row = () => screen.queryByRole('group', { name: 'Where' });
+      expect(row()).toBeNull();
+
+      await user.click(kinds.getByRole('button', { name: 'Theatre' }));
+      expect(within(row()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Teatrul Excelsior2', 'ARCUB1']);
+      await user.click(within(row()).getByRole('button', { name: 'ARCUB' }));
+      expect(names()).toEqual(['Nunta']);
+      // In sight on its own row, so neither said again above the list nor counted on the funnel.
+      expect(document.querySelector('.ct-narrow')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Filter' })).toBeTruthy();
+      await user.click(within(row()).getByRole('button', { name: 'ARCUB' }));
+      expect(names()).toHaveLength(3);
+
+      // Only one venue has concerts: nothing to choose between.
+      await user.click(kinds.getByRole('button', { name: 'Concert' }));
+      expect(row()).toBeNull();
+
+      await user.click(kinds.getByRole('button', { name: 'Theatre' }));
+      await user.click(within(row()).getByRole('button', { name: 'ARCUB' }));
+      await user.click(kinds.getByRole('button', { name: 'All' }));
+      expect(row()).toBeNull();
+      expect(names()).toHaveLength(4);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('a type the selected venue has nothing in steps back out to that type’s own venues', async () => {
     // The other half of the rule above: keep the venue when the new type
     // still contains it, drop it when it doesn't, rather than leaving the
