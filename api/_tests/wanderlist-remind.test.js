@@ -232,4 +232,79 @@ describe('the Marquee section (piggybacking on this same send)', () => {
       expect(res.body.reason).toBe('nothing-due')
     })
   })
+
+  describe('a plan that is nearly sold out', () => {
+    const night = (over = {}) => ({ venue: 'Teatrul ACT', title: 'O scrisoare pierdută', date: '2099-01-14', time: '19:00', ticketState: 'open', seatsLeft: 6, link: 'https://x.ro/a', ...over })
+    const row = ({ id = 'p1', name = 'O SCRISOARE PIERDUTA', place = 'Teatrul Act, Calea Victoriei 126, București', start = '2099-01-14T19:00:00+02:00', going = false } = {}) => ({
+      id,
+      properties: {
+        Name: { title: [{ plain_text: name }] }, Place: { rich_text: [{ plain_text: place }] },
+        'Planned Date': { date: { start } }, Going: { checkbox: going }, Attended: { checkbox: false },
+      },
+    })
+    let sent
+    const evening = (events, rows, { resendOk = true } = {}) => {
+      sent = []
+      runScheduledCheck.mockResolvedValue({ configured: true, changes: [], venues: [{ venue: 'Teatrul ACT', status: 'ok', events }] })
+      vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+        if (String(url).includes('api.resend.com')) { sent.push(JSON.parse(init.body)); return { ok: resendOk, status: 500, text: async () => '' } }
+        // Only the plans query asks for everything from tomorrow on.
+        return { ok: true, json: async () => ({ results: String(init.body).includes('on_or_after') ? rows : [], has_more: false }) }
+      }))
+    }
+    // The hour gate: 17:30 UTC in December is 19:30 in Bucharest.
+    beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-23T17:30:00Z'), toFake: ['Date'] }) })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('leads the email and its subject, on a night with no other news', async () => {
+      evening([night()], [row()])
+      const res = await call()
+      expect(res.body.scarce).toBe(1)
+      expect(sent[0].subject).toBe('“O SCRISOARE PIERDUTA”: only 6 seats left')
+      expect(sent[0].text).toMatch(/^Hi Gabe,\n\nYou planned this, and it’s nearly sold out:/)
+      expect(sent[0].text).toContain('Teatrul ACT · Wed 14 Jan · 19:00')
+      expect(sent[0].html).toContain('https://x.ro/a')
+    })
+
+    it('is said once, and again only if the plan moves to another scarce night', async () => {
+      const events = [night(), night({ date: '2099-01-15' })]
+      evening(events, [row()])
+      await call()
+      expect((await call()).body.reason).toBe('nothing-due')
+      evening(events, [row({ start: '2099-01-15' })])
+      expect((await call()).body.scarce).toBe(1)
+    })
+
+    it('is not used up by a dry run, a test, or an email that failed to go', async () => {
+      evening([night()], [row()], { resendOk: false })
+      expect((await call({ query: { dryRun: '1' } })).body.scarce).toBe(1)
+      expect((await call()).statusCode).toBe(502)
+      evening([night()], [row()])
+      expect((await call({ query: { test: '1' }, headers: { 'x-notion-token': TOKEN } })).body.scarce).toBe(1)
+      expect((await call()).body.scarce).toBe(1)
+    })
+
+    it.each([
+      ['you are going', [night()], row({ going: true })],
+      ['there are seats enough', [night({ seatsLeft: 11 })], row()],
+      ['the venue gives no count', [night({ seatsLeft: null })], row()],
+      ['it is the other sitting that is scarce', [night(), night({ time: '16:00', seatsLeft: 60 })], row({ start: '2099-01-14T16:00:00+02:00' })],
+      ['it is planned for another night', [night()], row({ start: '2099-01-20' })],
+      ['it is another theatre’s', [night()], row({ place: 'Teatrul Odeon, București' })],
+    ])('stays quiet when %s', async (_, events, plan) => {
+      evening(events, [plan])
+      expect((await call()).body.reason).toBe('nothing-due')
+    })
+
+    it('a plan with no time gets the sitting with fewest seats', async () => {
+      evening([night({ seatsLeft: 9 }), night({ time: '16:00', seatsLeft: 1 })], [row({ start: '2099-01-14' })])
+      await call()
+      expect(sent[0].subject).toMatch(/only 1 seat left/)
+    })
+
+    it('goes by the theatre a touring company is in', async () => {
+      evening([night({ venue: 'Teatrul Stela Popescu', place: { name: 'Teatrul Metropolis' } })], [row({ place: 'Teatrul Metropolis, Str. Mihai Eminescu 89, București' })])
+      expect((await call()).body.scarce).toBe(1)
+    })
+  })
 })

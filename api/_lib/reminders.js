@@ -141,11 +141,17 @@ function statusPhrase(it) {
   return parts.join(' · ')
 }
 
+const seatsPhrase = (n) => n === 0 ? 'no seats left' : `only ${n} seat${n === 1 ? '' : 's'} left`
+const shortDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 // Compose the digest email (subject + plain-text + minimal HTML body). `items` are the
 // things due tomorrow (each carrying `statuses` from selectDueTomorrow); `ideas` is the
 // optional weekly stale-idea nudge (from selectStaleIdeas) — either list may be empty, but
 // the cron only calls this when at least one has something. Pure + presentation-only.
-export function buildReminderEmail(items, { name = '', ideas = [] } = {}) {
+//
+// `scarce` (marquee/scarce.js) is what you planned that is nearly sold out. It is the one
+// part that can't wait until tomorrow, so it leads both the email and its subject.
+export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] } = {}) {
   const n = items.length
   const ideaN = ideas.length
   const greeting = name ? `Hi ${name},` : 'Hi,'
@@ -153,7 +159,9 @@ export function buildReminderEmail(items, { name = '', ideas = [] } = {}) {
 
   // Subject: the due items lead when there are any; otherwise it's an ideas-only nudge.
   let subject
-  if (n === 1) subject = `Wanderlist: “${items[0].name}” — ${statusPhrase(items[0])}`
+  if (scarce.length === 1) subject = `“${scarce[0].name}”: ${seatsPhrase(scarce[0].seatsLeft)}`
+  else if (scarce.length > 1) subject = `${scarce.length} of your plans are nearly sold out`
+  else if (n === 1) subject = `Wanderlist: “${items[0].name}” — ${statusPhrase(items[0])}`
   else if (n > 1) subject = `Wanderlist: ${n} things tomorrow`
   else subject = ideaN === 1 ? 'Wanderlist: an idea you haven’t scheduled' : `Wanderlist: ${ideaN} ideas you haven’t scheduled`
 
@@ -170,7 +178,13 @@ export function buildReminderEmail(items, { name = '', ideas = [] } = {}) {
     return `• ${bits.join('\n')}`
   })
 
+  const scarceHeading = scarce.length === 1 ? 'You planned this, and it’s nearly sold out:' : 'You planned these, and they’re nearly sold out:'
+  const scarceWhere = (s) => [s.venue, shortDay(s.date), s.time].filter(Boolean).join(' · ')
+
   const textParts = [greeting, '']
+  if (scarce.length > 0) {
+    textParts.push(scarceHeading, '', ...scarce.map(s => `• ${s.name} — ${seatsPhrase(s.seatsLeft)}\n  ${scarceWhere(s)}${s.link ? `\n  ${s.link}` : ''}`), '')
+  }
   if (n > 0) {
     textParts.push(
       n === 1 ? 'One thing on your Wanderlist, for tomorrow:' : `${n} things on your Wanderlist, for tomorrow:`,
@@ -202,6 +216,12 @@ export function buildReminderEmail(items, { name = '', ideas = [] } = {}) {
     return `<li style="margin:6px 0">${title}${place}</li>`
   }).join('')
   let html = `<div style="font-family:system-ui,sans-serif;color:#2b2417;line-height:1.6"><p>${esc(greeting)}</p>`
+  if (scarce.length > 0) {
+    html += `<p>${scarceHeading}</p><ul style="padding-left:18px">` + scarce.map(s => {
+      const title = s.link ? `<a href="${esc(s.link).replace(/"/g, '&quot;')}">${esc(s.name)}</a>` : esc(s.name)
+      return `<li style="margin:6px 0">${title} — <b>${seatsPhrase(s.seatsLeft)}</b><br><span style="color:#8a7f6a;font-size:0.9em">${esc(scarceWhere(s))}</span></li>`
+    }).join('') + '</ul>'
+  }
   if (n > 0) {
     html += `<p>${n === 1 ? 'One thing on your Wanderlist, for tomorrow:' : `${n} things on your Wanderlist, for tomorrow:`}</p>` +
       `<ul style="padding-left:18px">${dueHtmlItems}</ul>` +

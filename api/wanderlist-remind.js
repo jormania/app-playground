@@ -44,6 +44,10 @@
 // Requires its own MARQUEE_NOTION_TOKEN (see that file); absent, this section is simply
 // skipped and everything above behaves exactly as it did before Marquee existed.
 //
+// Between the two sits one warning, at the top of the email: something planned, not marked
+// Going, whose night the check just found nearly sold out (api/_lib/marquee/scarce.js).
+// Said once per plan and date, and remembered only once a real evening email has gone.
+//
 // `?test=1` skips the CRON_SECRET (browsers can't hold it) and the local-hour gate (a
 // test press should always send now, not wait for evening) and is instead gated exactly
 // like a prefs write: only a caller whose `x-notion-token` matches
@@ -64,6 +68,7 @@ import { selectDueTomorrow, selectStaleIdeas, zonedTomorrowKey, zonedTodayKey, z
 import { kvConfigured, kvGet, kvSet } from './_lib/kv.js'
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { runScheduledCheck } from './_lib/marquee/serverScan.js'
+import { selectScarce, scarceNights, rememberWarned, WARNED_KEY } from './_lib/marquee/scarce.js'
 import { marqueeEmailSection, marqueeOnlySubject } from './_lib/marquee/emailSection.js'
 
 /**
@@ -329,32 +334,50 @@ export default async function handler(req, res) {
   // fresh verdict.
   let marqueeChanges = []
   let marqueeTrouble = {}
+  let marqueeResults = []
   try {
     const marquee = await runScheduledCheck(now, { startedAt: invokedAt })
     marqueeChanges = marquee.changes
+    marqueeResults = marquee.venues ?? []
     marqueeTrouble = { truncated: marquee.truncated, writeFailures: marquee.writeFailures }
   } catch { /* the reminder still sends without it */ }
+
+  let scarce = []
+  let warned = {}
+  try {
+    // Asked only when some night is nearly gone, which most evenings none is.
+    if (scarceNights(marqueeResults).length > 0) {
+      warned = (await kvGet(WARNED_KEY)) || {}
+      const plans = await queryNotion(dbId, token, {
+        and: [
+          { property: 'Attended', checkbox: { equals: false } },
+          { property: 'Planned Date', date: { on_or_after: tomorrow } },
+        ],
+      })
+      scarce = selectScarce(plans, marqueeResults, { today: todayK, warned })
+    }
+  } catch { /* as above: the reminder still sends without it */ }
 
   const marqueeSection = marqueeEmailSection(marqueeChanges, marqueeTrouble)
   const marqueeHasSomethingToSay = marqueeSection.text !== ''
 
-  if (items.length === 0 && ideas.length === 0 && !marqueeHasSomethingToSay) {
+  if (items.length === 0 && ideas.length === 0 && scarce.length === 0 && !marqueeHasSomethingToSay) {
     res.status(200).json({ sent: 0, tomorrow, reason: 'nothing-due' })
     return
   }
 
-  const email = buildReminderEmail(items, { name: prefs.name, ideas })
+  const email = buildReminderEmail(items, { name: prefs.name, ideas, scarce })
   if (marqueeHasSomethingToSay) {
     email.text += marqueeSection.text
     email.html = email.html.replace('</div>', `${marqueeSection.html}</div>`)
     // Wanderlist's own subject only makes sense when Wanderlist has something due;
     // otherwise this email is really a Marquee email that happens to share the pipe.
-    if (items.length === 0 && ideas.length === 0) email.subject = marqueeOnlySubject(marqueeChanges, marqueeTrouble)
+    if (items.length === 0 && ideas.length === 0 && scarce.length === 0) email.subject = marqueeOnlySubject(marqueeChanges, marqueeTrouble)
   }
   if (isTest) email.subject = `[Test] ${email.subject}`
 
   if (dryRun) {
-    res.status(200).json({ dryRun: true, tomorrow, count: items.length, ideas: ideas.length, marquee: marqueeChanges.length, ...marqueeTrouble, to: prefs.email, email })
+    res.status(200).json({ dryRun: true, tomorrow, count: items.length, ideas: ideas.length, scarce: scarce.length, marquee: marqueeChanges.length, ...marqueeTrouble, to: prefs.email, email })
     return
   }
 
@@ -374,9 +397,15 @@ export default async function handler(req, res) {
     return
   }
 
+  // After the send, so a warning that never left is tried again tomorrow, and not on a test,
+  // which must not use up the real one.
+  if (scarce.length > 0 && !isTest) {
+    try { await kvSet(WARNED_KEY, rememberWarned(warned, scarce, todayK)) } catch { /* said twice beats not said */ }
+  }
+
   // The truncation is reported in the RESPONSE as well as the email: a manual run
   // (`?dryRun=1`, or a `curl` with the cron secret) is the other place anyone asks
   // this function what it managed to do, and it should not have to read an inbox
   // to find out.
-  res.status(200).json({ sent: items.length + ideas.length, due: items.length, ideas: ideas.length, marquee: marqueeChanges.length, ...marqueeTrouble, tomorrow, test: isTest })
+  res.status(200).json({ sent: items.length + ideas.length, due: items.length, ideas: ideas.length, scarce: scarce.length, marquee: marqueeChanges.length, ...marqueeTrouble, tomorrow, test: isTest })
 }

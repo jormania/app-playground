@@ -5265,3 +5265,12 @@ shows wasn't in the list, so a tap skipped past it and the plan was never named.
 now has its heading with the plan under it (`src/city/plans.js`), up to the last day listed, except while
 searching or narrowed to a venue, a status or a time. The mark is the same in all three apps: a ring for
 planned, filled for going.
+
+## 9.114 A plan that is nearly sold out (2026-12-23)
+
+The evening email reported what changed at a venue, never what that meant for you: a night planned in
+Wanderlist could go from 60 seats to 6 unsaid, and the first word of it was "sold out". `api/_lib/marquee/scarce.js`
+now sets the night's check against the plans that aren't marked Going, and one with `SEATS_SCARCE` (10) seats or
+fewer leads the email and its subject. Once per plan and date, remembered in KV after a real email has gone. The
+match is `findings.js`'s `savedShowing`, so it covers what a card calls "in Wanderlist", and only venues that
+publish seat counts.

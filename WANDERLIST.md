@@ -184,6 +184,8 @@ with the app closed.
   or (`Planned Date` + `Going`) fall on **tomorrow (Europe/Bucharest)**, and sends one digest
   via **Resend** — each item labelled with which of Expiring/Planned/Going it's due under
   (an item can be more than one, e.g. expiring and planned the same day).
+- It opens with a **warning when something planned is nearly sold out**: ten seats or fewer, not marked Going, at a
+  venue Marquee watches that publishes seat counts. Once per item and date (`api/_lib/marquee/scarce.js`, MARQUEE.md §9.114).
 - **Pure rule** in `api/_lib/reminders.js` (`selectDueTomorrow`, `statusesFor`, `zonedHour`,
   `zonedTomorrowKey`, `splitPlannedStart`, `formatTime12`, `buildReminderEmail`) —
   unit-tested in `api/_lib/reminders.test.js`.
