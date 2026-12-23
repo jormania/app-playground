@@ -359,6 +359,7 @@ export const APPS = [
       "Analytics View with a dynamic Tag Word Cloud, advanced filters (incl. a tag-count data-quality filter), and HTML/JSON export",
       "Stats Screen with multi-dimensional tracking, financial breakdown, completion velocity, and playtime analysis",
       "Completed At auto-tracking and HowLongToBeat-sourced length, both feeding Analytics filters and Stats panels",
+      "Play Next: a hand-picked shortlist to choose your next game from, with its own view and filter",
       "Random Game picker, weighted toward your taste (tag + studio affinity) by default, or oldest/cheapest/uniform",
       "Live Notion backend syncs via MCP proxy",
       "Automated Vercel cron job for nightly real-time Steam price + discount syncing, with a price-drop toast on your next visit",

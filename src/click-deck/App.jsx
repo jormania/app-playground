@@ -4,10 +4,12 @@ import { changedGameFields } from './lib/gameDiff'
 import { describeNotionError, classifyNotionError, isTransientNotionError } from './lib/notionErrors'
 import { steamReviewScore } from './lib/steamReviews'
 import { readReleaseStatus, isIgnored as isIgnoredStatus, isActiveCollectionGame } from './lib/releaseStatus'
+import { isPlayNext, playNextBlock, losesPlayNext, PLAY_NEXT_COMFORTABLE } from './lib/playNext'
 import { TimelineView } from './components/TimelineView'
 import { AnalyticsView } from './components/AnalyticsView'
 import { StatsView } from './components/StatsView'
 import { WatchlistView } from './components/WatchlistView'
+import { PlayNextView } from './components/PlayNextView'
 import { OnboardingWizard } from './components/OnboardingWizard'
 import { GameEditorModal } from './components/GameEditorModal'
 import { SettingsModal } from './components/SettingsModal'
@@ -37,7 +39,8 @@ const SORT_OPTIONS = [
   { value: 'priceAsc', label: 'Price (Asc)', group: 'METRICS' },
   { value: 'priceDesc', label: 'Price (Desc)', group: 'METRICS' }
 ]
-const STATUS_FILTERS = ['All', 'Backlog', 'Playing', 'Completed', 'Abandoned']
+// 'Play Next' isn't a status, but it narrows the list the same way, one chip at a time.
+const STATUS_FILTERS = ['All', 'Play Next', 'Backlog', 'Playing', 'Completed', 'Abandoned']
 
 // Rating is a final verdict on a game you're actually done with — either
 // played it through (Completed) or given up on it for good (Abandoned;
@@ -82,11 +85,11 @@ function resolveRatingOnStatusChange(prevStatus, nextStatus, requestedRating) {
 export function App() {
   const [isInitialized, setIsInitialized] = useState(McpConnector.isInitialized())
   const [games, setGames] = useState([])
-  const [view, setView] = useState('timeline') // 'timeline' | 'analytics' | 'stats' | 'watchlist'
+  const [view, setView] = useState('timeline') // 'timeline' | 'analytics' | 'stats' | 'watchlist' | 'playnext'
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isDiscountOpen, setIsDiscountOpen] = useState(false)
-  const [isRandomOpen, setIsRandomOpen] = useState(false)
+  const [isRandomOpen, setIsRandomOpen] = useState(false) // false | 'backlog' | 'playnext' (what to roll from)
   const [editingGame, setEditingGame] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
   
@@ -349,6 +352,8 @@ export function App() {
     // still holds the old rating value would silently carry it forward.
     // No-ops for a brand-new add (no oldGame to have "left" a status from).
     gameData = { ...gameData, rating: resolveRatingOnStatusChange(oldGame?.status, gameData.status, gameData.rating) }
+    // The Play Next rule holds on every path into Notion, whatever the form said.
+    if (gameData.playNext && playNextBlock(gameData)) gameData.playNext = false
     // What this save is a change *to*: the record the editor opened with, or
     // the current one for saves that don't come from the editor. Only fields
     // that differ from it are applied locally and written to Notion, so a
@@ -429,18 +434,61 @@ export function App() {
     // always pass the game's own current status.
     const nextRating = resolveRatingOnStatusChange(prevGame?.status, status, rating)
 
+    const offShortlist = losesPlayNext(prevGame, status)
+
     // Keep the card where it is for this view (see pinnedRef).
     if (prevGame && prevGame.status !== status) pinnedRef.current.ids.add(id)
 
     const seq = beginWrite(id)
-    setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}) } : g))
+    setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}), ...(offShortlist ? { playNext: false } : {}) } : g))
     try {
-      await McpConnector.updateGameStatus(id, status, nextRating, completedAt)
+      await McpConnector.updateGameStatus(id, status, nextRating, completedAt, ...(offShortlist ? [false] : []))
+      if (offShortlist && isPlayNext(prevGame)) showToast(`OFF PLAY NEXT: ${prevGame.title} is now ${status}.`)
+      return true
     } catch (err) {
       if (prevGame && isLatestWrite(id, seq)) restoreGame(prevGame)
       const what = prevGame && prevGame.status === status ? 'rating' : 'status'
       showToast(`UPDATE FAILED: ${prevGame?.title || 'game'} — ${what} change undone. ${describeNotionError(err)}`)
+      return false
     }
+  }
+
+  // Writes the Play Next tick and nothing else. Deliberately outside
+  // beginWrite: it is its own field, so it must not stop a failing status
+  // write on the same game from rolling back, and its own rollback puts back
+  // only the tick. Resolves true when the write landed.
+  const setPlayNext = async (id, on) => {
+    const game = games.find(g => g.id === id)
+    if (!game) return false
+    setGames(prev => prev.map(g => g.id === id ? { ...g, playNext: on } : g))
+    try {
+      // The record it is a change to, with the tick as the opposite of what is
+      // asked: an undo runs on a copy of `game` from before the tick came off.
+      await McpConnector.updateGame(id, { ...game, playNext: on }, { ...game, playNext: !on })
+      return true
+    } catch (err) {
+      setGames(prev => prev.map(g => g.id === id && g.playNext === on ? { ...g, playNext: !on } : g))
+      showToast(`UPDATE FAILED: ${game.title} — Play Next change undone. ${describeNotionError(err)}`)
+      return false
+    }
+  }
+
+  const handleTogglePlayNext = async (id) => {
+    const game = games.find(g => g.id === id)
+    // The buttons aren't offered on a blocked game; this is for the paths that might forget.
+    if (!game || playNextBlock(game)) return
+    // A removed card stays put under the [PLAY NEXT] chip (see pinnedRef).
+    pinnedRef.current.ids.add(id)
+    const adding = !isPlayNext(game)
+    const size = games.filter(isPlayNext).length + 1
+    if (!(await setPlayNext(id, adding))) return
+    if (!adding) showToast(`OFF PLAY NEXT: ${game.title}`)
+    else if (size > PLAY_NEXT_COMFORTABLE) showToast(`⚠ ON PLAY NEXT: ${game.title}. That makes ${size}; it is meant to be a short list.`)
+    else showToast(`ON PLAY NEXT: ${game.title}`)
+  }
+
+  const handleUndoStart = async (game) => {
+    if (await handleUpdateStatus(game.id, 'Backlog', game.rating ?? null)) await setPlayNext(game.id, true)
   }
 
   const handleDeleteGame = async (id) => {
@@ -530,7 +578,9 @@ export function App() {
     if (pinnedRef.current.key !== key) pinnedRef.current = { key, ids: new Set() }
     const pinned = pinnedRef.current.ids
 
-    if (statusFilter !== 'All') {
+    if (statusFilter === 'Play Next') {
+      result = result.filter(g => isPlayNext(g) || pinned.has(g.id))
+    } else if (statusFilter !== 'All') {
       result = result.filter(g => g.status === statusFilter || pinned.has(g.id))
     }
 
@@ -623,6 +673,9 @@ export function App() {
   // Same check for the R2 Length (hrs) field.
   const lengthHoursSchemaReady = useMemo(() => games.some(g => g.lengthHours !== undefined), [games])
 
+  // Same check for Play Next. The local demo has no schema to lack.
+  const playNextReady = useMemo(() => !isLiveNotion || games.some(g => g.playNext !== undefined), [games, isLiveNotion])
+
   // Same check for the Steam Reviews schema patch.
   const reviewSchemaReady = useMemo(() => games.some(g => g.steamReviewPercent !== undefined), [games])
 
@@ -651,15 +704,16 @@ export function App() {
           <nav className="cd-nav">
             <button aria-label="Timeline view" className={view === 'timeline' ? 'primary' : ''} onClick={() => setView('timeline')}>[T]</button>
             <button aria-label="Analytics view" className={view === 'analytics' ? 'primary' : ''} onClick={() => setView('analytics')}>[A]</button>
+            <button aria-label="Play Next view" className={view === 'playnext' ? 'primary' : ''} onClick={() => setView('playnext')}>[P]</button>
             <button aria-label="Watchlist view" className={view === 'watchlist' ? 'primary' : ''} onClick={() => setView('watchlist')}>[W]</button>
             <button aria-label="Add new game" onClick={() => { setEditingGame(null); setIsEditorOpen(true) }}>+</button>
-            <button aria-label="Random game from backlog" onClick={() => setIsRandomOpen(true)}>[R]</button>
+            <button aria-label="Random game from backlog" onClick={() => setIsRandomOpen('backlog')}>[R]</button>
             <button aria-label="Stats view" className={view === 'stats' ? 'primary' : ''} onClick={() => setView('stats')}>[S]</button>
             <button aria-label="Settings" onClick={() => setIsSettingsOpen(true)}>⚙</button>
           </nav>
         </div>
 
-        {isInitialized && view !== 'stats' && view !== 'watchlist' && (
+        {isInitialized && (view === 'timeline' || view === 'analytics') && (
           <div className="cd-header-controls">
             <div className="cd-search-wrap">
               <input
@@ -715,14 +769,14 @@ export function App() {
 
         {isInitialized && view === 'timeline' && (
           <div className="cd-status-filters-row">
-            {STATUS_FILTERS.map(s => (
+            {STATUS_FILTERS.filter(s => s !== 'Play Next' || playNextReady).map(s => (
               <button 
                 key={s} 
                 className={`cd-status-chip ${statusFilter === s ? 'active' : ''}`}
                 onClick={() => setStatusFilter(s)}
               >
                 {s === 'All' ? '[ALL]' : `[${s.toUpperCase()}]`}
-                  <span className="cd-status-count">({s === 'All' ? timelineEligibleGames.length : timelineEligibleGames.filter(g => g.status === s).length})</span>
+                  <span className="cd-status-count">({s === 'All' ? timelineEligibleGames.length : timelineEligibleGames.filter(g => s === 'Play Next' ? isPlayNext(g) : g.status === s).length})</span>
               </button>
             ))}
           </div>
@@ -840,6 +894,7 @@ export function App() {
                   }}
                   onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
                   onUpdateStatus={handleUpdateStatus}
+                  onTogglePlayNext={playNextReady ? handleTogglePlayNext : undefined}
                 />
               </div>
             )}
@@ -851,6 +906,18 @@ export function App() {
                 onClearCarried={() => { setStatusFilter('All'); setSearchQuery('') }}
                 activeTags={activeTags}
                 setActiveTags={setActiveTags}
+              />
+            )}
+            {view === 'playnext' && (
+              <PlayNextView
+                games={games}
+                isReady={playNextReady}
+                onSet={setPlayNext}
+                onStart={(g) => handleUpdateStatus(g.id, 'Playing', g.rating ?? null)}
+                onUndoStart={handleUndoStart}
+                onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
+                onPick={() => setIsRandomOpen('playnext')}
+                onBrowse={() => { setStatusFilter('Backlog'); setView('timeline') }}
               />
             )}
             {view === 'watchlist' && (
@@ -886,6 +953,7 @@ export function App() {
           completedAtSchemaReady={completedAtSchemaReady}
           lengthHoursSchemaReady={lengthHoursSchemaReady}
           reviewSchemaReady={reviewSchemaReady}
+          playNextReady={playNextReady}
         />
       )}
 
@@ -921,7 +989,8 @@ export function App() {
 
       {isRandomOpen && (
         <RandomGameModal
-          backlogGames={games.filter(g => g.status === 'Backlog' && isActiveCollectionGame(g))}
+          backlogGames={isRandomOpen === 'playnext' ? games.filter(isPlayNext) : games.filter(g => g.status === 'Backlog' && isActiveCollectionGame(g))}
+          fromPlayNext={isRandomOpen === 'playnext'}
           allGames={games}
           onClose={() => setIsRandomOpen(false)}
           onUpdateStatus={handleUpdateStatus}
@@ -1130,12 +1199,17 @@ export function App() {
             width: 50%;
             min-width: 0;
           }
+          /* Eight buttons share one row, down to a 320px screen. */
           .cd-nav {
-            justify-content: space-between;
+            width: 100%;
+            gap: 4px;
           }
           .cd-nav button {
-            flex: 1;
-            text-align: center;
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 40px;
+            padding: 0.25rem 0;
+            font-size: 1rem;
           }
         }
         .cd-toast-stack {

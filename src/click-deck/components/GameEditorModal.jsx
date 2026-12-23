@@ -3,10 +3,11 @@ import { ALL_TAGS } from '../lib/seed-data'
 import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
 import { readReleaseStatus } from '../lib/releaseStatus'
+import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { useConfirm } from '../../shared/useConfirm'
 import { Ask } from './Ask'
 
-export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false }) {
+export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false, playNextReady = false }) {
   // Only offer the Release Status control once we know Notion actually has
   // the property — either the collection already has at least one game
   // carrying it (watchlistSchemaReady, computed in App.jsx), or this
@@ -46,7 +47,10 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     if (game) {
       setFormData({
         ...game,
-        rating: game.rating || null
+        rating: game.rating || null,
+        // A tick the rule hides (set in Notion on a Playing game) is dropped
+        // here, so changing the status can't bring it back.
+        ...(game.playNext ? { playNext: isPlayNext(game) } : {})
       })
     }
   }, [game])
@@ -56,7 +60,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
   // FETCH HLTB / FETCH RATING followed by Escape discarded the result with
   // no prompt.
   const EDITABLE_KEYS = ['title', 'year', 'developer', 'tags', 'status', 'rating', 'journal', 'coverUrl',
-    'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount']
+    'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount', 'playNext']
   const norm = (v) => (v == null || v === '' ? null : (typeof v === 'number' || /^\d+$/.test(String(v)) ? String(v) : JSON.stringify(v)))
   const isDirty = () => {
     if (!game) {
@@ -64,6 +68,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     }
     return EDITABLE_KEYS.some(k => {
       if (k === 'rating') return norm(formData.rating || null) !== norm(game.rating || null)
+      if (k === 'playNext') return isPlayNext(formData) !== isPlayNext(game)
       if (k === 'status') return (formData.status || 'Backlog') !== (game.status || 'Backlog')
       return norm(formData[k]) !== norm(game[k])
     })
@@ -97,7 +102,9 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'year' ? parseInt(value) || value : value
+      [name]: name === 'year' ? parseInt(value) || value : value,
+      // Same as the quick-status buttons: only Backlog keeps a game shortlisted.
+      ...(name === 'status' && value !== 'Backlog' && prev.playNext ? { playNext: false } : {})
     }))
   }
 
@@ -352,6 +359,23 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
             </div>
           )}
         </div>
+
+        {playNextReady && (
+          <div className="cd-form-group">
+            <label>PLAY NEXT</label>
+            <button
+              type="button"
+              aria-pressed={isPlayNext(formData)}
+              disabled={Boolean(playNextBlock(formData))}
+              onClick={() => setFormData(prev => ({ ...prev, playNext: !isPlayNext(prev) }))}
+            >
+              {isPlayNext(formData) ? '[✓] ON THE SHORTLIST' : '[+] ADD TO SHORTLIST'}
+            </button>
+            {playNextBlock(formData) && (
+              <p className="cd-tag-warning cd-field-note is-muted">Can't be on Play Next: {playNextBlock(formData)}.</p>
+            )}
+          </div>
+        )}
 
         {schemaSupportsReleaseStatus && (
           <div className="cd-form-group">

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { pickWeightedGame, COLD_START_MIN_RATED } from '../lib/randomWeighting'
 import { hasReviewData } from '../lib/steamReviews'
 
-export function RandomGameModal({ backlogGames, allGames = [], onClose, onUpdateStatus }) {
+export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus }) {
   const [selectedGame, setSelectedGame] = useState(null)
   const [isRolling, setIsRolling] = useState(true)
   // Settings → "Random pick weighting"; 'taste' (tag/studio affinity from
@@ -62,6 +62,7 @@ export function RandomGameModal({ backlogGames, allGames = [], onClose, onUpdate
           <h2>
             <span className="cd-random-header-prefix">SYSTEM DIRECTIVE:</span><br/>
             NEXT PLAYTHROUGH
+            {fromPlayNext && <span className="cd-random-weight-badge">FROM PLAY NEXT</span>}
             {weightMode !== 'uniform' && (
               <span className="cd-random-weight-badge">
                 {weightMode === 'oldest' ? 'FAVORING OLDEST BACKLOG'
