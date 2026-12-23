@@ -1,10 +1,18 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { DeveloperLink } from './DeveloperLink'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { hasReviewData, wasReviewChecked, reviewAccentColor } from '../lib/steamReviews'
 
-export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, isNew = false }) {
+export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, onPickTag, onOpen, isNew = false }) {
+  // Finishing a game here earns a stamp, once. Not on a card that opens finished.
+  const [stamped, setStamped] = useState(false)
+  const lastStatus = useRef(game.status)
+  useEffect(() => {
+    setStamped(game.status === 'Completed' && lastStatus.current !== 'Completed')
+    lastStatus.current = game.status
+  }, [game.status])
+
   const CoverTag = game.appId ? 'a' : 'div'
   const statusColors = {
     'Backlog': 'var(--cd-status-backlog)',
@@ -100,7 +108,9 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
       {game.isDiscounted && <div className="cd-sale-badge">% SALE</div>}
       {isNew && <div className="cd-new-badge">NEW</div>}
       <div className="cd-game-header">
-        <h3 className="cd-game-title">{game.title}</h3>
+        <h3 className="cd-game-title">
+          {onOpen ? <button type="button" className="cd-title-link" onClick={() => onOpen(game)}>{game.title}</button> : game.title}
+        </h3>
         <div className="cd-game-actions">
           <button className="cd-btn-icon" onClick={() => onEdit(game)}>[E]DIT</button>
         </div>
@@ -166,7 +176,9 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
       
       <div className="cd-tags">
         {game.tags.map(tag => (
-          <span key={tag} className="cd-tag">{tag}</span>
+          onPickTag
+            ? <button key={tag} type="button" className="cd-tag" onClick={() => onPickTag(tag)} aria-label={`Show games tagged ${tag}`}>{tag}</button>
+            : <span key={tag} className="cd-tag">{tag}</span>
         ))}
       </div>
 
@@ -183,6 +195,7 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
       {/* Status is one choice of four, so it is one joined strip. Play Next is
           a separate on/off, so it sits apart. Both use the main accent when on. */}
       <div className="cd-quick-update">
+        {stamped && <div className="cd-stamp" aria-hidden="true" onAnimationEnd={() => setStamped(false)}>CASE CLOSED</div>}
         <div className="cd-status-strip" role="group" aria-label="Status">
           {['Backlog', 'Playing', 'Completed', 'Abandoned'].map(s => (
             <button
@@ -209,172 +222,6 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
         )}
       </div>
 
-      <style>{`
-        .cd-game-card {
-          margin-bottom: 1rem;
-          position: relative;
-        }
-        .cd-game-cover {
-          display: block;
-          height: 180px;
-          margin: -1rem -1rem 1rem -1rem;
-          border-bottom: 1px solid var(--cd-border-accent);
-          position: relative;
-          overflow: hidden;
-          background: var(--cd-bg-dark);
-          cursor: default;
-        }
-        a.cd-game-cover {
-          cursor: pointer;
-        }
-        .cd-game-cover img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-        .cd-game-cover::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(to bottom, transparent 0%, var(--cd-bg-panel) 100%);
-        }
-        .cd-game-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          margin-bottom: 0.5rem;
-        }
-        .cd-game-title {
-          margin: 0;
-          font-size: 1.8rem;
-          line-height: 1.1;
-        }
-        .cd-btn-icon {
-          font-size: 0.9rem;
-          padding: 0.2rem 0.5rem;
-          background: transparent;
-          border: 1px solid var(--cd-border-color);
-        }
-        .cd-game-meta {
-          font-family: var(--cd-font-terminal);
-          color: var(--cd-text-muted);
-          margin-bottom: 1rem;
-          font-size: 1.1rem;
-        }
-        .cd-separator {
-          margin: 0 0.5rem;
-          color: var(--cd-border-color);
-        }
-        .cd-steam-rating {
-          font-weight: bold;
-        }
-        .cd-steam-rating-empty {
-          font-weight: normal;
-          color: var(--cd-text-muted);
-        }
-        .cd-rating-star {
-          background: none;
-          border: none;
-          box-shadow: none;
-          padding: 0;
-          margin: 0;
-          font-family: inherit;
-          font-size: inherit;
-          text-transform: none;
-          cursor: pointer;
-          line-height: 1;
-        }
-        .cd-rating-star:hover {
-          box-shadow: none;
-        }
-        .cd-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.5rem;
-          margin-bottom: 1rem;
-        }
-        .cd-tag {
-          font-size: 0.8rem;
-          text-transform: uppercase;
-          border: 1px solid var(--cd-border-accent);
-          padding: 0.2rem 0.4rem;
-          color: var(--cd-text-primary);
-          background: rgba(0, 229, 255, 0.05);
-        }
-        .cd-journal {
-          border-left: 2px solid var(--cd-accent-amber);
-          padding-left: 1rem;
-          margin-bottom: 1rem;
-          color: var(--cd-text-muted);
-        }
-        .cd-journal p {
-          margin-top: 0;
-          font-style: italic;
-        }
-        .cd-journal strong {
-          color: var(--cd-accent-amber);
-        }
-        .cd-journal-rich {
-          white-space: pre-wrap;
-        }
-        .cd-rt-bold { font-weight: bold; }
-        .cd-rt-italic { font-style: italic; }
-        .cd-rt-strike { text-decoration: line-through; }
-        .cd-rt-underline { text-decoration: underline; }
-        .cd-rt-code {
-          font-family: var(--cd-font-terminal);
-          background: rgba(0, 0, 0, 0.4);
-          padding: 0.1rem 0.3rem;
-          border-radius: 3px;
-        }
-        .cd-rt-p { display: inline; }
-        .cd-rt-p + .cd-rt-p::before {
-          content: "\\A\\A";
-          white-space: pre-wrap;
-        }
-        .cd-quick-update {
-          display: flex;
-          flex-direction: column;
-          gap: 0.5rem;
-          border-top: 1px solid var(--cd-border-color);
-          padding-top: 0.8rem;
-        }
-        .cd-status-strip { display: flex; }
-        .cd-quick-btn, .cd-playnext-btn {
-          min-height: 40px;
-          font-size: 0.8rem;
-          background: transparent;
-          color: var(--cd-text-muted);
-        }
-        .cd-quick-btn { flex: 1 1 auto; padding: 0.2rem 0; }
-        .cd-quick-btn + .cd-quick-btn { margin-left: -1px; }
-        .cd-quick-btn:hover, .cd-quick-btn:focus-visible { position: relative; z-index: 1; }
-        .cd-playnext-btn { padding: 0.2rem 0.5rem; }
-        .cd-quick-btn.active {
-          background: var(--cd-accent-cyan);
-          border-color: var(--cd-accent-cyan);
-          color: var(--cd-bg-dark);
-          font-weight: bold;
-        }
-        /* Same colour, but tinted: a solid bar this wide outshouts the title. */
-        .cd-playnext-btn.active {
-          background: var(--cd-accent-cyan-dim);
-          border-color: var(--cd-accent-cyan);
-          color: var(--cd-accent-cyan);
-          font-weight: bold;
-        }
-        @media (max-width: 420px) {
-          .cd-quick-btn { font-size: 0.68rem; letter-spacing: 0; }
-        }
-        /* Too narrow for four in a row: two by two, still joined. */
-        @media (max-width: 345px) {
-          .cd-status-strip { display: grid; grid-template-columns: 1fr 1fr; }
-          .cd-quick-btn { font-size: 0.8rem; }
-          .cd-quick-btn:nth-child(3) { margin-left: 0; }
-          .cd-quick-btn:nth-child(n+3) { margin-top: -1px; }
-        }
-      `}</style>
     </div>
   )
 }

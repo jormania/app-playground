@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { ALL_TAGS, TAG_RULES, TAG_MIN, TAG_MAX } from '../lib/tags'
+import { TAG_MIN, TAG_MAX } from '../lib/tags'
+import { TagGroups } from './TagGroups'
 import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
 import { readReleaseStatus, isActiveCollectionGame } from '../lib/releaseStatus'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { useConfirm } from '../../shared/useConfirm'
+import { useBackToClose } from '../../shared/useBackToClose'
 import { Ask } from './Ask'
 
 export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false, playNextReady = false }) {
@@ -64,7 +66,8 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
   const norm = (v) => (v == null || v === '' ? null : (typeof v === 'number' || /^\d+$/.test(String(v)) ? String(v) : JSON.stringify(v)))
   const isDirty = () => {
     if (!game) {
-      return formData.title !== '' || formData.developer !== '' || formData.tags.length > 0 || formData.journal !== '' || formData.coverUrl !== '' || formData.appId != null
+      return formData.title !== '' || formData.developer !== '' || formData.tags.length > 0 || formData.journal !== '' || formData.coverUrl !== '' || formData.appId != null ||
+        formData.status !== 'Backlog' || formData.rating != null || formData.lengthHours != null || Boolean(formData.playNext)
     }
     return EDITABLE_KEYS.some(k => {
       if (k === 'rating') return norm(formData.rating || null) !== norm(game.rating || null)
@@ -81,6 +84,13 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     }
     onClose()
   }
+
+  // Back closes it too, asking first when something is unsaved.
+  useBackToClose(true, () => {
+    if (!isDirty()) return onClose()
+    handleClose()
+    return false
+  })
 
   // Escape reads the latest close through a ref, set on every render: the listener used to be swapped in an
   // effect after each change, so an Escape pressed between a fetched value landing and that effect running
@@ -291,17 +301,12 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
 
   const showRating = ['Completed', 'Playing', 'Abandoned'].includes(formData.status)
 
-  return (
-    <div className="cd-modal-overlay">
-      <div className="cd-modal cd-panel" role="dialog" aria-modal="true" aria-labelledby="cd-editor-title">
-        <div className="cd-modal-header">
-          <h2 id="cd-editor-title">{game ? 'EDIT_ENTRY' : 'NEW_ENTRY'}</h2>
-          <button className="cd-btn-icon" onClick={handleClose} aria-label="Close">[X]</button>
-        </div>
-
+  // Title, cover, year and developer: first on a new game, folded on an existing one.
+  const identity = (
+      <>
         <div className="cd-form-group">
           <label>TITLE</label>
-          <input name="title" value={formData.title} onChange={handleChange} autoFocus />
+          <input name="title" value={formData.title} onChange={handleChange} autoFocus={!game} />
         </div>
 
         <div className="cd-form-group">
@@ -336,6 +341,21 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
             <input name="developer" value={formData.developer} onChange={handleChange} />
           </div>
         </div>
+
+      </>
+  )
+
+  return (
+    <div className="cd-modal-overlay">
+      <div className="cd-modal cd-panel cd-editor" role="dialog" aria-modal="true" aria-labelledby="cd-editor-title">
+        <div className="cd-modal-header">
+          <h2 id="cd-editor-title">{game ? 'EDIT_ENTRY' : 'NEW_ENTRY'}{game && <span className="cd-editor-name">{formData.title}</span>}</h2>
+          <button className="cd-btn-icon" onClick={handleClose} aria-label="Close">[X]</button>
+        </div>
+
+        {/* What changes from week to week comes first. What a game *is* gets filled in
+            once, so on a game you already have it is folded at the end. */}
+        {!game && identity}
 
         <div className="cd-form-row">
           <div className="cd-form-group">
@@ -378,22 +398,42 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
           </div>
         )}
 
-        {schemaSupportsReleaseStatus && (
-          <div className="cd-form-group">
-            <label>RELEASE STATUS</label>
-            <select
-              name="releaseStatus"
-              value={formData.releaseStatus ?? (game ? readReleaseStatus(game) : 'Released')}
-              onChange={handleChange}
-            >
-              <option value="Released">Released</option>
-              <option value="Coming Soon">Coming Soon</option>
-            </select>
-            <p className="cd-tag-warning" style={{ color: 'var(--cd-text-muted)' }}>
-              Coming Soon games are hidden from the Timeline, Stats and Random Game — see them on the [W] Watchlist view instead.
-            </p>
-          </div>
-        )}
+        <div className="cd-form-group">
+          <label>JOURNAL/NOTES</label>
+          <textarea
+            name="journal"
+            value={formData.journal || ''}
+            onChange={handleChange}
+            rows={4}
+          />
+          {journalHasRichFormatting && !journalUnchanged && (
+            <p className="cd-tag-warning">⚠ This entry has Notion rich-text formatting (bold/color). Saving your edit here will replace it with plain text.</p>
+          )}
+        </div>
+
+        <div className="cd-form-group">
+          <label>TAGS ({formData.tags.length}/{TAG_MAX}){tagsFull && <span className="cd-tag-full"> — FULL, remove one to swap</span>}</label>
+          {formData.tags.length > 0 && (
+            <div className="cd-tag-group-body">
+              {formData.tags.map(tag => (
+                <button key={tag} type="button" className="cd-picker-tag active" onClick={() => toggleTag(tag)} aria-label={`Remove tag ${tag}`}>{tag} ×</button>
+              ))}
+            </div>
+          )}
+          <details className="cd-editor-more">
+            <summary>CHOOSE TAGS</summary>
+            <TagGroups selected={formData.tags} onToggle={toggleTag} full={tagsFull} />
+          </details>
+          {/* The tag policy is for games in the collection — a Coming Soon
+              or Ignored entry has no tags by design, so the warning would otherwise be a permanent,
+              unfixable false positive. */}
+          {isActiveCollectionGame(formData) && formData.tags.length > 0 && formData.tags.length < TAG_MIN && (
+            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — only {formData.tags.length} selected.</p>
+          )}
+          {isActiveCollectionGame(formData) && formData.tags.length > TAG_MAX && (
+            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — {formData.tags.length} selected (predates the current cap).</p>
+          )}
+        </div>
 
         {schemaSupportsCompletedAt && (
           <div className="cd-form-group">
@@ -405,7 +445,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
               onChange={(e) => setFormData(prev => ({ ...prev, completedAt: e.target.value || null }))}
             />
             <p className="cd-tag-warning" style={{ color: 'var(--cd-text-muted)' }}>
-              Auto-stamped the moment you mark a game Completed from the Timeline — edit here to backdate or correct it.
+              Auto-stamped the moment you mark a game Completed on its card or page — edit here to backdate or correct it.
             </p>
           </div>
         )}
@@ -426,6 +466,27 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
                 {isFetchingLength ? 'FETCHING...' : 'FETCH HLTB'}
               </button>
             </div>
+          </div>
+        )}
+
+        <details className="cd-editor-more" open={!game || undefined}>
+          <summary>{game ? 'TITLE, COVER, DEVELOPER, STEAM' : 'RELEASE AND STEAM RATING'}</summary>
+          {game && identity}
+
+        {schemaSupportsReleaseStatus && (
+          <div className="cd-form-group">
+            <label>RELEASE STATUS</label>
+            <select
+              name="releaseStatus"
+              value={formData.releaseStatus ?? (game ? readReleaseStatus(game) : 'Released')}
+              onChange={handleChange}
+            >
+              <option value="Released">Released</option>
+              <option value="Coming Soon">Coming Soon</option>
+            </select>
+            <p className="cd-tag-warning" style={{ color: 'var(--cd-text-muted)' }}>
+              Coming Soon games are left out of the Collection, Stats and the random pick. They are on the Watchlist.
+            </p>
           </div>
         )}
 
@@ -462,54 +523,9 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
             )}
           </div>
         )}
+        </details>
 
-        <div className="cd-form-group">
-          <label>TAGS ({formData.tags.length}/{TAG_MAX}){tagsFull && <span className="cd-tag-full"> — FULL, remove one to swap</span>}</label>
-          <div className="cd-tag-picker">
-            {/* Canonical tags plus any already on this entry that predate the list,
-                so off-list tags stay visible and removable instead of vanishing. */}
-            {[...ALL_TAGS, ...formData.tags.filter(t => !ALL_TAGS.includes(t))].map(tag => {
-              const isActive = formData.tags.includes(tag)
-              return (
-                <button
-                  type="button"
-                  key={tag}
-                  title={TAG_RULES[tag] || 'No longer in the list'}
-                  className={`cd-picker-tag ${isActive ? 'active' : ''}`}
-                  aria-pressed={isActive}
-                  disabled={!isActive && tagsFull}
-                  onClick={() => toggleTag(tag)}
-                >
-                  {tag}
-                </button>
-              )
-            })}
-          </div>
-          {/* The tag policy is for games in the collection — a Coming Soon
-              or Ignored entry has no tags by design, so the warning would otherwise be a permanent,
-              unfixable false positive. */}
-          {isActiveCollectionGame(formData) && formData.tags.length > 0 && formData.tags.length < TAG_MIN && (
-            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — only {formData.tags.length} selected.</p>
-          )}
-          {isActiveCollectionGame(formData) && formData.tags.length > TAG_MAX && (
-            <p className="cd-tag-warning">⚠ Collection policy calls for {TAG_MIN}–{TAG_MAX} tags per entry — {formData.tags.length} selected (predates the current cap).</p>
-          )}
-        </div>
-
-        <div className="cd-form-group">
-          <label>JOURNAL/NOTES</label>
-          <textarea
-            name="journal"
-            value={formData.journal || ''}
-            onChange={handleChange}
-            rows={4}
-          />
-          {journalHasRichFormatting && !journalUnchanged && (
-            <p className="cd-tag-warning">⚠ This entry has Notion rich-text formatting (bold/color). Saving your edit here will replace it with plain text.</p>
-          )}
-        </div>
-
-        <div className="cd-modal-actions" style={{ justifyContent: game ? 'space-between' : 'flex-end', display: 'flex', flexWrap: 'wrap-reverse', gap: '1rem', width: '100%', alignItems: 'center' }}>
+        <div className="cd-modal-actions cd-editor-actions" style={{ justifyContent: game ? 'space-between' : 'flex-end', display: 'flex', flexWrap: 'wrap-reverse', gap: '0.6rem', alignItems: 'center' }}>
           {game && (
             <button
               onClick={async () => {
@@ -519,7 +535,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
                 if (await ask({ title: 'DELETE_ENTRY?', message: `“${game.title}”. ${consequence}`, yes: 'DELETE', danger: true })) onDelete(game.id)
               }}
               style={{ color: 'var(--cd-accent-amber)', borderColor: 'var(--cd-accent-amber)', whiteSpace: 'nowrap' }}>
-              [ DELETE ENTRY ]
+              [DELETE]
             </button>
           )}
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -534,16 +550,6 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
       <Ask question={question} />
       <style>{`
         .cd-playnext-on, .cd-playnext-on:hover { background: var(--cd-accent-cyan-dim); border-color: var(--cd-accent-cyan); color: var(--cd-accent-cyan); font-weight: bold; }
-        .cd-tag-picker {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.5rem;
-          max-height: 150px;
-          overflow-y: auto;
-          padding: 0.5rem;
-          border: 1px solid var(--cd-border-color);
-          background: var(--cd-bg-dark);
-        }
         .cd-tag-warning {
           margin: 0.5rem 0 0;
           font-size: 0.85rem;
@@ -560,29 +566,13 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
           font-size: 0.8rem;
           letter-spacing: 0;
         }
-        .cd-picker-tag {
-          font-family: var(--cd-font-sans);
-          text-transform: none;
-          background: transparent;
-          font-size: 0.8rem;
-          padding: 0.2rem 0.4rem;
-          border: 1px solid var(--cd-border-color);
-          cursor: pointer;
-          color: var(--cd-text-muted);
-        }
-        .cd-picker-tag:hover {
-          color: var(--cd-text-primary);
-        }
-        .cd-picker-tag:disabled {
-          opacity: 0.35;
-          cursor: not-allowed;
-          box-shadow: none;
-        }
-        .cd-picker-tag.active {
-          background: var(--cd-accent-cyan-dim);
-          border-color: var(--cd-accent-cyan);
-          color: var(--cd-accent-cyan);
-        }
+        .cd-editor-name { display: block; font-size: 1rem; color: var(--cd-text-primary); text-transform: none; letter-spacing: 0; }
+        .cd-editor-more > summary { cursor: pointer; padding: 0.7rem 0; font-family: var(--cd-font-terminal); color: var(--cd-accent-cyan); letter-spacing: 1px; }
+        .cd-editor > .cd-editor-more { border-top: 1px solid var(--cd-border-color); }
+        .cd-editor > .cd-editor-more > summary { margin-bottom: 0.5rem; }
+        /* Saving is always in reach, however long the form is. */
+        .cd-editor-actions { position: sticky; bottom: -1rem; z-index: 2; margin: 1rem -1rem -1rem; padding: 0.8rem 1rem; background: var(--cd-bg-panel); }
+        @media (max-width: 600px) { .cd-editor-actions button { padding: 0.5rem 0.7rem; font-size: 1rem; } }
       `}</style>
     </div>
   )

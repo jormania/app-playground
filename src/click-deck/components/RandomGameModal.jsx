@@ -1,19 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { DeveloperLink } from './DeveloperLink'
-import { pickWeightedGame, COLD_START_MIN_RATED } from '../lib/randomWeighting'
+import { useBackToClose } from '../../shared/useBackToClose'
+import { pickWeightedGame, judgedGames, COLD_START_MIN_RATED } from '../lib/randomWeighting'
 import { hasReviewData } from '../lib/steamReviews'
 
-export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus, onPickDeveloper }) {
+export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus, onPickDeveloper, onOpen }) {
   const [selectedGame, setSelectedGame] = useState(null)
   const [isRolling, setIsRolling] = useState(true)
   // Settings → "Random pick weighting"; 'taste' (tag/studio affinity from
-  // your rated history) is the R2 default — see randomWeighting.js's
+  // what you rated or abandoned) is the R2 default — see randomWeighting.js's
   // COLD_START_MIN_RATED for the uniform fallback on a fresh collection.
   const weightMode = typeof localStorage !== 'undefined' ? (localStorage.getItem('cd_random_weight') || 'taste') : 'taste'
-  // Only 'taste' mode reads this — the rated history to build tag/studio
-  // affinity from, necessarily a different (mostly-Completed) pool than the
-  // Backlog candidates being ranked.
-  const ratedGames = allGames.filter(g => g.rating)
+  // Only 'taste' mode reads this: the games you rated or abandoned, a different
+  // pool from the Backlog candidates being ranked.
+  const judged = judgedGames(allGames)
+  useBackToClose(true, onClose)
 
   const rolling = useRef(null) // the roll's timer: closing mid-roll stops it
   const roll = () => {
@@ -23,7 +24,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
     const maxRolls = 15
     clearInterval(rolling.current)
     rolling.current = setInterval(() => {
-      setSelectedGame(pickWeightedGame(backlogGames, weightMode, Math.random, { ratedGames }))
+      setSelectedGame(pickWeightedGame(backlogGames, weightMode, Math.random, { judgedGames: judged }))
       rolls++
       if (rolls >= maxRolls) {
         clearInterval(rolling.current)
@@ -71,7 +72,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
                   : weightMode === 'cheapest' ? 'FAVORING CHEAPEST'
                   : weightMode === 'acclaimed'
                     ? (backlogGames.some(hasReviewData) ? 'FAVORING CRITICALLY ACCLAIMED' : 'FAVORING CRITICALLY ACCLAIMED (NO STEAM RATINGS CHECKED YET)')
-                  : ratedGames.length < COLD_START_MIN_RATED ? 'FAVORING YOUR TASTE (COLD START — UNIFORM)'
+                  : judged.length < COLD_START_MIN_RATED ? 'FAVORING YOUR TASTE (COLD START — UNIFORM)'
                   : 'FAVORING YOUR TASTE'}
               </span>
             )}
@@ -108,7 +109,9 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
                 )
               })()}
               
-              <h3 className="cd-random-title">{selectedGame.title}</h3>
+              <h3 className="cd-random-title">
+                {isRolling || !onOpen ? selectedGame.title : <button type="button" className="cd-developer-link" onClick={() => onOpen(selectedGame)}>{selectedGame.title}</button>}
+              </h3>
               <p className="cd-developer cd-random-dev"><DeveloperLink name={selectedGame.developer} onPick={isRolling ? undefined : onPickDeveloper} /> | {selectedGame.year}</p>
               
               <div className="cd-random-tags">

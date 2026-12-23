@@ -1,7 +1,7 @@
-// Play Next: the hand-picked shortlist to choose the next game from ([P]).
+// Play Next: the hand-picked shortlist to choose the next game from.
 // A pool to consider, not a queue, so it has no order.
 //
-// Not the [W] Watchlist, which tracks unreleased titles. The two share no
+// Not the Watchlist Watchlist, which tracks unreleased titles. The two share no
 // data, and an unreleased game can't be on this list.
 //
 // One Notion checkbox, `Play Next`. Like every later property it reads as

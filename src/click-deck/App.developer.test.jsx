@@ -19,6 +19,9 @@ const titles = () => [...document.querySelectorAll('.cd-game-title')].map(e => e
 const tapDeveloper = (title) => fireEvent.click(
   within(screen.getByText(title).closest('.cd-game-card')).getByRole('button', { name: /^Show games by/ }))
 
+// The app opens on Now; the cards are in the Collection.
+const renderCollection = () => { render(<App />); fireEvent.click(screen.getByLabelText('Collection view')) }
+
 describe('Developer filter', () => {
   beforeEach(async () => {
     localStorage.clear()
@@ -30,7 +33,7 @@ describe('Developer filter', () => {
       game('4', 'Mentions Him', 'Joe Richardson Fans', { journal: 'Joe Richardson' }),
       game('5', 'Unreleased', 'Joe Richardson', { releaseStatus: 'Coming Soon' })
     ])
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('First')).toBeTruthy())
   })
   afterEach(cleanup)
@@ -54,18 +57,17 @@ describe('Developer filter', () => {
     expect(screen.getByText('Unreleased')).toBeTruthy()
   })
 
-  it('works from Stats and from the Watchlist', () => {
-    for (const view of ['Stats view', 'Watchlist view']) {
-      fireEvent.click(screen.getByRole('button', { name: view }))
-      fireEvent.click(screen.getAllByRole('button', { name: 'Show games by Joe Richardson' })[0])
-      expect(titles()).toEqual(['First', 'Second', 'Third'])
-    }
+  it('works from the Watchlist', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Watchlist view' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show games by Joe Richardson' })[0])
+    expect(titles()).toEqual(['First', 'Second', 'Third'])
   })
 
-  it('carries into Analytics, which says so', () => {
+  it('is one of the filters, where a second developer can join it', () => {
     tapDeveloper('First')
-    fireEvent.click(screen.getByRole('button', { name: 'Analytics view' }))
-    expect(screen.getByText(/ALSO FILTERED FROM/).textContent).toContain('DEVELOPER=Joe Richardson')
-    expect(screen.getByText(/MATCHING ENTRIES: 3/)).toBeTruthy()
+    fireEvent.click(screen.getByText('FILTERS (1) ▼'))
+    fireEvent.click(screen.getByRole('button', { name: /^Joe Richardson Fans/ }))
+    expect(titles()).toHaveLength(4)
+    expect(screen.getByText('FILTERS (2) ▲')).toBeTruthy()
   })
 })

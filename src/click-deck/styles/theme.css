@@ -138,6 +138,8 @@ html, body {
   min-height: 100vh;
   overflow-x: hidden;
 }
+/* Hidden on both made <body> a scroller of its own, and nothing sticky ever stuck. */
+body { overflow-x: clip; }
 
 * {
   box-sizing: border-box;
@@ -163,7 +165,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Retro CRT Mode (Settings toggle, opt-in): viewfinder-style corner brackets on
    every panel, echoing the same bracket motif as the header logo and the
-   [T]/[E]DIT UI language. Off by default — with ~70 timeline cards on screen
+   [NOW]/[E]DIT UI language. Off by default — with ~70 timeline cards on screen
    at once this reads as clutter unless the user specifically wants the look.
    Excludes .cd-sort-menu: it's a transient, absolutely-positioned dropdown
    that also carries .cd-panel for its background/border, and this rule's
@@ -459,8 +461,8 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* NEW badge — a Coming Soon game that flipped to Released within the last
-   30 days (a tighter window than the 365-day [W] Recently Released list),
-   so a Timeline card that also happens to show in [W] reads as "just
+   30 days (a tighter window than the 365-day Watchlist Recently Released list),
+   so a Timeline card that also happens to show in Watchlist reads as "just
    landed" rather than looking duplicated. Top-left, deliberately away from
    the sale badge's top-right corner in case both ever apply at once. */
 .cd-new-badge {
@@ -491,7 +493,7 @@ input:focus, select:focus, textarea:focus {
 }
 .cd-random-modal .cd-modal-header { margin-bottom: 0; padding-bottom: 0.75rem; text-align: left; }
 .cd-random-modal .cd-random-actions { margin-top: 0; }
-/* GameCard's own <style> has these too, but it is only on the page on [T]:
+/* GameCard's own <style> has these too, but it is only on the page with a card:
    opened from anywhere else, the dialog had bare tags and an oversized [X]. */
 .cd-random-modal .cd-btn-icon {
   flex-shrink: 0;
@@ -592,10 +594,10 @@ a.cd-random-cover-wrapper {
   color: var(--cd-text-muted);
 }
 
-/* From [P] there are two badges: side by side while they fit. */
+/* From Play Next there are two badges: side by side while they fit. */
 .cd-random-badges { display: flex; flex-wrap: wrap; column-gap: 0.8rem; }
 .cd-random-weight-badge {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--cd-accent-amber);
   letter-spacing: 1px;
   margin-top: 0.3rem;
@@ -659,10 +661,6 @@ a.cd-random-cover-wrapper {
     flex-direction: column;
     gap: 0;
   }
-  .cd-header-top {
-    flex-direction: column;
-    gap: 1rem;
-  }
   .cd-timeline-content {
     width: 95%;
   }
@@ -698,7 +696,7 @@ a.cd-random-cover-wrapper {
   .cd-random-title { font-size: 1.2rem; }
   .cd-random-dev { font-size: 1rem; margin-bottom: 0.5rem; }
   .cd-random-tags { gap: 0.3rem; }
-  .cd-random-modal .cd-tag { font-size: 0.7rem; padding: 0.1rem 0.3rem; }
+  .cd-random-modal .cd-tag { font-size: 0.8rem; padding: 0.1rem 0.3rem; }
   .cd-random-modal .cd-modal-header { padding-bottom: 0.5rem; }
 }
 /* A phone on its side: no height to stack in, so the cover sits beside the text. */
@@ -750,7 +748,7 @@ a.cd-random-cover-wrapper {
 }
 
 /* Click Deck leans heavily on animation for its terminal/CRT identity
-   (banner pulses, icon spin, drum roll, CRT flicker/static, the [R] roll) —
+   (banner pulses, icon spin, drum roll, CRT flicker/static, the random roll) —
    none of it was gated on prefers-reduced-motion before. This single global
    rule collapses every animation/transition in the app (inline <style>
    blocks included, since they inject into the same document) to effectively
@@ -759,6 +757,7 @@ a.cd-random-cover-wrapper {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
@@ -792,3 +791,473 @@ body { --panel-surface: var(--cd-bg-panel); --panel-ink: var(--cd-text-primary);
   text-underline-offset: 0.2em;
 }
 .cd-developer-link:hover { color: var(--cd-accent-cyan); }
+
+/* ---------- A game's card (GameCard.jsx), in the Collection and on its page ---------- */
+.cd-game-card {
+  margin-bottom: 1rem;
+  position: relative;
+}
+.cd-game-cover {
+  display: block;
+  height: 180px;
+  margin: -1rem -1rem 1rem -1rem;
+  border-bottom: 1px solid var(--cd-border-accent);
+  position: relative;
+  overflow: hidden;
+  background: var(--cd-bg-dark);
+  cursor: default;
+}
+/* The class's own display, which .cd-game-cover would undo. */
+.cd-game-cover.fallback-cover { display: flex; }
+a.cd-game-cover {
+  cursor: pointer;
+}
+.cd-game-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cd-game-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, var(--cd-bg-panel) 100%);
+}
+.cd-game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+.cd-game-title {
+  margin: 0;
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.cd-title-link, .cd-title-link:hover { background: none; border: none; box-shadow: none; }
+.cd-title-link { font: inherit; color: inherit; letter-spacing: inherit; text-align: left; padding: 0; }
+.cd-title-link::after { content: ' ›'; color: var(--cd-text-muted); }
+.cd-title-link:hover { text-decoration: underline; text-underline-offset: 0.15em; }
+.cd-btn-icon {
+  font-size: 0.9rem;
+  padding: 0.2rem 0.5rem;
+  background: transparent;
+  border: 1px solid var(--cd-border-color);
+}
+.cd-game-meta {
+  font-family: var(--cd-font-terminal);
+  color: var(--cd-text-muted);
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+.cd-separator {
+  margin: 0 0.5rem;
+  color: var(--cd-border-color);
+}
+.cd-steam-rating {
+  font-weight: bold;
+}
+.cd-steam-rating-empty {
+  font-weight: normal;
+  color: var(--cd-text-muted);
+}
+.cd-rating-star {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  text-transform: none;
+  cursor: pointer;
+  line-height: 1;
+}
+.cd-rating-star:hover {
+  box-shadow: none;
+}
+.cd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.cd-tag {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  border: 1px solid var(--cd-border-accent);
+  padding: 0.2rem 0.4rem;
+  color: var(--cd-text-primary);
+  background: rgba(0, 229, 255, 0.05);
+}
+.cd-journal {
+  border-left: 2px solid var(--cd-accent-amber);
+  padding-left: 1rem;
+  margin-bottom: 1rem;
+  color: var(--cd-text-muted);
+}
+.cd-journal p {
+  margin-top: 0;
+  font-style: italic;
+}
+.cd-journal strong {
+  color: var(--cd-accent-amber);
+}
+.cd-journal-rich {
+  white-space: pre-wrap;
+}
+.cd-rt-bold { font-weight: bold; }
+.cd-rt-italic { font-style: italic; }
+.cd-rt-strike { text-decoration: line-through; }
+.cd-rt-underline { text-decoration: underline; }
+.cd-rt-code {
+  font-family: var(--cd-font-terminal);
+  background: rgba(0, 0, 0, 0.4);
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+}
+.cd-rt-p { display: inline; }
+.cd-rt-p + .cd-rt-p::before {
+  content: "\A\A";
+  white-space: pre-wrap;
+}
+.cd-quick-update {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px solid var(--cd-border-color);
+  padding-top: 0.8rem;
+}
+.cd-status-strip { display: flex; }
+.cd-quick-btn, .cd-playnext-btn {
+  min-height: 40px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: var(--cd-text-muted);
+}
+.cd-quick-btn { flex: 1 1 auto; padding: 0.2rem 0; }
+.cd-quick-btn + .cd-quick-btn { margin-left: -1px; }
+.cd-quick-btn:hover, .cd-quick-btn:focus-visible { position: relative; z-index: 1; }
+.cd-playnext-btn { padding: 0.2rem 0.5rem; }
+.cd-quick-btn.active {
+  background: var(--cd-accent-cyan);
+  border-color: var(--cd-accent-cyan);
+  color: var(--cd-bg-dark);
+  font-weight: bold;
+}
+/* Same colour, but tinted: a solid bar this wide outshouts the title. */
+.cd-playnext-btn.active {
+  background: var(--cd-accent-cyan-dim);
+  border-color: var(--cd-accent-cyan);
+  color: var(--cd-accent-cyan);
+  font-weight: bold;
+}
+/* Four in a row left no room for a readable word on a phone: two by two, still joined. */
+@media (max-width: 480px) {
+  .cd-status-strip { display: grid; grid-template-columns: 1fr 1fr; }
+  .cd-quick-btn, .cd-playnext-btn { min-height: 44px; font-size: 0.9rem; }
+  .cd-quick-btn:nth-child(3) { margin-left: 0; }
+  .cd-quick-btn:nth-child(n+3) { margin-top: -1px; }
+}
+
+/* ---------- The banners at the top of Now (NewsBanners.jsx) ---------- */
+.cd-discount-banner {
+  background: linear-gradient(90deg, rgba(76, 107, 34, 0.8), rgba(0, 0, 0, 0.6));
+  border: 1px solid #a4d007;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.2s ease;
+  animation: pulseBanner 2s infinite alternate;
+}
+.cd-banner-text, .cd-banner-cta {
+  cursor: pointer;
+}
+.cd-banner-dismiss {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #a4d007;
+  font-family: var(--cd-font-terminal);
+  font-size: 0.8rem;
+  padding: 0.1rem 0.4rem;
+  opacity: 0.7;
+}
+.cd-banner-dismiss:hover {
+  opacity: 1;
+  border-color: #a4d007;
+  color: #a4d007;
+  box-shadow: none;
+}
+.cd-discount-banner:hover {
+  background: linear-gradient(90deg, rgba(76, 107, 34, 1), rgba(0, 0, 0, 0.8));
+  box-shadow: 0 0 15px rgba(164, 208, 7, 0.3);
+  transform: translateY(-2px);
+}
+.cd-banner-icon {
+  font-size: 1.2rem;
+}
+.cd-banner-text {
+  font-family: var(--cd-font-terminal);
+  color: #a4d007;
+  font-weight: bold;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  flex: 1;
+}
+.cd-banner-cta {
+  font-family: var(--cd-font-terminal);
+  color: #a4d007;
+  font-size: 0.8rem;
+  border-bottom: 1px dashed #a4d007;
+}
+@media (max-width: 600px) {
+  .cd-discount-banner {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .cd-banner-icon {
+    font-size: 1rem;
+  }
+  .cd-banner-text {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+  }
+  .cd-banner-cta {
+    font-size: 0.85rem;
+  }
+}
+
+@keyframes pulseBanner {
+  0% { box-shadow: 0 0 5px rgba(164, 208, 7, 0.1); }
+  100% { box-shadow: 0 0 15px rgba(164, 208, 7, 0.4); }
+}
+
+/* Release banner — same structure/animation as the discount banner
+   above, but its own accent color and icon (🎉 vs 🔥) so the two are
+   never visually confused, per feedback: "keep these 2 in sync from
+   a styling perspective but use different SVGs and colours." */
+.cd-release-banner {
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.25), rgba(0, 0, 0, 0.6));
+  border: 1px solid var(--cd-accent-cyan);
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.2s ease;
+  animation: pulseReleaseBanner 2s infinite alternate;
+}
+.cd-release-banner:hover {
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.4), rgba(0, 0, 0, 0.8));
+  box-shadow: 0 0 15px var(--cd-accent-cyan-glow);
+  transform: translateY(-2px);
+}
+.cd-release-banner-text, .cd-release-banner-cta {
+  color: var(--cd-accent-cyan);
+}
+.cd-release-banner-text {
+  font-family: var(--cd-font-terminal);
+  font-weight: bold;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  flex: 1;
+  cursor: pointer;
+}
+.cd-release-banner-cta {
+  font-family: var(--cd-font-terminal);
+  font-size: 0.8rem;
+  border-bottom: 1px dashed var(--cd-accent-cyan);
+  cursor: pointer;
+}
+.cd-release-banner-dismiss {
+  color: var(--cd-accent-cyan);
+}
+.cd-release-banner-dismiss:hover {
+  border-color: var(--cd-accent-cyan);
+  color: var(--cd-accent-cyan);
+}
+@keyframes pulseReleaseBanner {
+  0% { box-shadow: 0 0 5px rgba(0, 229, 255, 0.1); }
+  100% { box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); }
+}
+@media (max-width: 600px) {
+  .cd-release-banner {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .cd-release-banner-text {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+  }
+  .cd-release-banner-cta {
+    font-size: 0.85rem;
+  }
+}
+
+.cd-banner-open, .cd-banner-open:hover, .cd-banner-open:active { background: none; border: none; box-shadow: none; }
+.cd-banner-open { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 1rem; padding: 0; text-align: left; text-transform: none; }
+.cd-banner-dismiss { min-width: 40px; min-height: 40px; }
+.cd-release-banner .cd-banner-text, .cd-release-banner .cd-banner-cta, .cd-release-banner .cd-banner-dismiss { color: var(--cd-accent-cyan); border-color: transparent; }
+.cd-release-banner .cd-banner-cta { border-bottom-color: var(--cd-accent-cyan); }
+/* The third of the family, in the theme's other accent. */
+.cd-upcoming-banner {
+  background: linear-gradient(90deg, var(--cd-accent-amber-glow), rgba(0, 0, 0, 0.6));
+  border: 1px solid var(--cd-accent-amber);
+  display: flex;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+}
+.cd-upcoming-banner .cd-banner-text, .cd-upcoming-banner .cd-banner-icon { color: var(--cd-accent-amber); }
+.cd-upcoming-banner .cd-banner-cta { color: var(--cd-accent-amber); border-bottom-color: var(--cd-accent-amber); }
+.cd-upcoming-date { display: block; font-size: 0.85rem; font-weight: normal; color: var(--cd-text-primary); }
+.cd-drum-roll circle { animation: cd-drum 1.2s infinite ease-in-out; transform-origin: center; transform-box: fill-box; }
+.cd-drum-roll circle:nth-child(2) { animation-delay: 0.15s; }
+.cd-drum-roll circle:nth-child(3) { animation-delay: 0.3s; }
+@keyframes cd-drum { 0%, 60%, 100% { transform: scale(0.75); } 30% { transform: scale(1.1); } }
+@media (max-width: 600px) { .cd-banner-open { gap: 0.6rem; } .cd-news > * { margin-bottom: 0.8rem; } }
+
+/* ---------- Rows, covers, sections ---------- */
+.cd-now, .cd-game-page { display: flex; flex-direction: column; gap: 1.2rem; }
+.cd-news:empty { display: none; }
+.cd-news { margin-bottom: -0.5rem; }
+.cd-section h3 { margin-bottom: 0.5rem; }
+.cd-row { position: relative; display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem 0; min-height: 56px; }
+.cd-rows .cd-row + .cd-row { border-top: 1px solid var(--cd-border-color); }
+.is-compact .cd-row { padding: 0.5rem; background: var(--cd-bg-panel); border: 1px solid var(--cd-border-color); }
+.is-compact .cd-row:hover { border-color: var(--cd-accent-cyan); }
+.cd-thumb { flex: none; width: 112px; aspect-ratio: 460 / 215; overflow: hidden; background: var(--cd-bg-dark); border: 1px solid var(--cd-border-color); }
+.cd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cd-thumb.fallback-cover::before, .cd-cover-art.fallback-cover::before { font-size: 0.75rem; letter-spacing: 0; }
+.cd-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+.cd-row-title, .cd-row-title:hover { background: none; border: none; box-shadow: none; }
+.cd-row-title.cd-game-title { padding: 0; font-size: 1.05rem; font-weight: bold; line-height: 1.25; text-align: left; text-transform: none; color: var(--cd-accent-cyan); }
+.cd-row-title::after { content: ''; position: absolute; inset: 0; }
+.cd-row-meta { font-size: 0.85rem; color: var(--cd-text-muted); }
+.cd-row-dev { position: relative; z-index: 1; font-size: 0.85rem; color: var(--cd-text-muted); }
+@media (max-width: 600px) { .cd-thumb { width: 88px; } }
+
+.cd-cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 1rem; }
+.cd-cover-item { display: flex; flex-direction: column; gap: 0.25rem; padding: 0 0 0.5rem; background: var(--cd-bg-panel); text-align: left; text-transform: none; overflow: hidden; }
+.cd-cover-art { width: 100%; aspect-ratio: 460 / 215; background-color: var(--cd-bg-dark); }
+.cd-cover-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cd-cover-title.cd-game-title { font-size: 0.95rem; line-height: 1.25; color: var(--cd-text-primary); }
+.cd-cover-item .cd-cover-title, .cd-cover-item .cd-row-meta { padding: 0 0.5rem; }
+
+/* ---------- A game's page ---------- */
+.cd-game-page { max-width: 720px; margin: 0 auto; }
+.cd-page-back { align-self: flex-start; min-height: 44px; padding: 0 1rem; }
+.cd-game-page .cd-game-card { margin: 0; }
+.cd-game-page .cd-game-card:hover { transform: none; }
+/* Steam's covers are 460 by 215: here the whole of it shows. */
+.cd-game-page .cd-game-cover { height: auto; aspect-ratio: 460 / 215; }
+.cd-page-facts { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; align-items: center; justify-content: space-between; }
+.cd-page-facts dl { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; margin: 0; }
+.cd-page-facts dt { font-size: 0.8rem; color: var(--cd-text-muted); }
+.cd-page-facts dd { margin: 0; }
+.cd-page-steam { display: inline-flex; align-items: center; min-height: 44px; color: var(--cd-accent-cyan); }
+
+/* ---------- Filters and the tag groups ---------- */
+.cd-filter-panel { display: flex; flex-direction: column; gap: 0.5rem; }
+.cd-filter-panel h3 { margin: 0.8rem 0 0; }
+.cd-filter-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.cd-filter-row .cd-filter-label { flex: 0 0 6.5rem; }
+.cd-filter-label { font-size: 0.85rem; color: var(--cd-accent-cyan); }
+.cd-filter-btn, .cd-picker-tag { min-height: 40px; padding: 0.2rem 0.6rem; font-size: 0.85rem; text-transform: none; background: transparent; color: var(--cd-text-muted); }
+.cd-filter-btn.active, .cd-picker-tag.active { background: var(--cd-accent-cyan-dim); border-color: var(--cd-accent-cyan); color: var(--cd-accent-cyan); }
+.cd-picker-tag:disabled { opacity: 0.4; cursor: not-allowed; }
+.cd-tag-group { border-top: 1px solid var(--cd-border-color); }
+.cd-tag-group summary { cursor: pointer; padding: 0.7rem 0; color: var(--cd-text-primary); }
+.cd-tag-group-body { display: flex; flex-wrap: wrap; gap: 0.35rem; padding-bottom: 0.7rem; }
+.cd-tag-count { color: var(--cd-text-muted); }
+.cd-filter-export { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; font-size: 0.85rem; }
+@media (max-width: 600px) { .cd-filter-row .cd-filter-label { flex-basis: 100%; } }
+
+button.cd-tag { min-height: 32px; cursor: pointer; }
+
+/* ---------- Effects. Each one marks something that happened; prefers-reduced-motion
+   above turns them all off. ---------- */
+
+/* Changing screen is changing channel: one bright line runs down the set. */
+.cd-channel-sweep {
+  position: fixed; inset: 0 0 auto; height: 18vh; z-index: 900; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, transparent, var(--cd-accent-cyan-dim) 70%, var(--cd-accent-cyan-glow) 98%, var(--cd-accent-cyan));
+  animation: cd-sweep 0.55s cubic-bezier(0.3, 0, 0.6, 1);
+}
+@keyframes cd-sweep { 0% { transform: translateY(-100%); opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translateY(100vh); opacity: 0; } }
+
+/* A game's page tunes its cover in: static, a torn picture, then the signal holds. */
+.cd-game-page .cd-game-cover img { animation: cd-tune 0.9s steps(7, end); }
+.cd-game-page .cd-game-cover:not(.fallback-cover)::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, #0b0b0b 0 2px, #8a8a8a 2px 3px, #222 3px 5px); background-size: 100% 41px;
+  animation: cd-static 0.8s steps(9, end);
+}
+@keyframes cd-tune {
+  0% { transform: translateX(-9%) skewX(14deg); filter: grayscale(1) contrast(3) brightness(1.8); }
+  45% { transform: translateX(4%) skewX(-5deg); filter: grayscale(1) contrast(2) brightness(1.2); }
+  75% { transform: translateX(-1%) skewX(1deg); filter: grayscale(0.4) contrast(1.4); }
+  100% { transform: none; filter: none; }
+}
+@keyframes cd-static { 0% { opacity: 0.9; background-position: 0 0; } 60% { opacity: 0.4; } 100% { opacity: 0; background-position: 0 190px; } }
+
+/* The light that says a game is running. */
+.cd-led { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.6rem; border-radius: 50%; background: var(--cd-accent-elite); box-shadow: 0 0 10px var(--cd-accent-elite); animation: cd-led 1.8s ease-in-out infinite; }
+@keyframes cd-led { 50% { opacity: 0.35; box-shadow: 0 0 2px var(--cd-accent-elite-glow); } }
+
+/* Finishing a game: stamped, then it fades. */
+.cd-stamp {
+  position: absolute; bottom: 35%; left: 50%; z-index: 5; pointer-events: none; white-space: nowrap;
+  padding: 0.3rem 1rem; border: 5px double var(--cd-accent-amber); color: var(--cd-accent-amber);
+  background: rgba(0, 0, 0, 0.55); font-family: var(--cd-font-terminal); font-size: clamp(1.4rem, 7vw, 2.4rem); font-weight: bold; letter-spacing: 3px;
+  animation: cd-stamp 2.4s ease-in both;
+}
+@keyframes cd-stamp {
+  0% { transform: translateX(-50%) rotate(-9deg) scale(3.2); opacity: 0; }
+  10% { transform: translateX(-50%) rotate(-9deg) scale(0.94); opacity: 1; }
+  15%, 75% { transform: translateX(-50%) rotate(-9deg) scale(1); opacity: 1; }
+  100% { transform: translateX(-50%) rotate(-9deg) scale(1); opacity: 0; }
+}
+
+/* A score keeps to its line beside a long tag. */
+.cd-stat-list .val { white-space: nowrap; }
+
+/* Arriving: rows and covers come up one after another, the first dozen only. */
+.cd-section .cd-row, .cd-cover-item { animation: cd-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes cd-rise { from { opacity: 0; transform: translateY(10px); } }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(2) { animation-delay: 0.04s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(3) { animation-delay: 0.08s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(4) { animation-delay: 0.12s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(5) { animation-delay: 0.16s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(6) { animation-delay: 0.20s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(7) { animation-delay: 0.24s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(8) { animation-delay: 0.28s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(9) { animation-delay: 0.32s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(10) { animation-delay: 0.36s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(11) { animation-delay: 0.40s; }
+:is(.cd-section .cd-row, .cd-cover-item):nth-child(12) { animation-delay: 0.44s; }
+/* Unfolding: filters, tag groups, the Editor's folded parts, the sort menu. */
+.cd-filter-panel, .cd-sort-menu, .cd-app-container details[open] > :not(summary) { animation: cd-unfold 0.22s ease-out; }
+@keyframes cd-unfold { from { opacity: 0; transform: translateY(-6px); } }
+/* The place you are in is underlined as you arrive, and the charts draw themselves. */
+.cd-nav button.primary { animation: cd-underline 0.3s ease-out; }
+@keyframes cd-underline { from { box-shadow: inset 0 0 0 var(--cd-accent-amber); } }
+.cd-bar-fill { animation: cd-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: left; }
+@keyframes cd-grow { from { transform: scaleX(0); } }
+.cd-status-chip:active, .cd-quick-btn:active, .cd-nav button:active, .cd-actions button:active { transform: scale(0.95); }
+
+/* Glass, as the other apps' bars have it: what scrolls beneath shows through, softened.
+   On a layer of its own, or it would trap anything fixed inside the bar. */
+.cd-stick::before, .cd-decade-jump::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--cd-bg-dark) 72%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
+}
+.cd-stick button:not(.primary) { background-color: color-mix(in srgb, var(--cd-bg-panel) 55%, transparent); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cd-stick::before, .cd-decade-jump::before { background: var(--cd-bg-dark); } }
+@media (prefers-reduced-transparency: reduce) { .cd-stick::before, .cd-decade-jump::before { background: var(--cd-bg-dark); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* Whatever is scrolled to stops below the bar. */
+html { scroll-padding-top: calc(var(--cd-stick, 0px) + 0.5rem); }

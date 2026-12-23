@@ -66,7 +66,7 @@ const mapPageToGame = (page) => {
     // applied, so we key off key-presence and leave these `undefined` (never
     // defaulted) until then, keeping ordinary saves safe for unpatched schemas.
     completedAt: page.properties['Completed At'] !== undefined ? (page.properties['Completed At']?.date?.start || null) : undefined,
-    // The [P] shortlist; see lib/playNext.js.
+    // The Play Next shortlist; see lib/playNext.js.
     playNext: page.properties['Play Next'] !== undefined ? Boolean(page.properties['Play Next']?.checkbox) : undefined,
     lengthHours: page.properties['Length (hrs)'] !== undefined ? (page.properties['Length (hrs)']?.number ?? null) : undefined,
     // Same presence-gated pattern once more — these four only exist once the
@@ -321,7 +321,7 @@ export const McpConnector = {
       const index = db.findIndex(g => g.id === id)
       if (index !== -1) {
         db[index].status = newStatus
-        if (newRating !== null) db[index].rating = newRating
+        db[index].rating = newRating // null clears it, as in Notion
         if (completedAt !== undefined) db[index].completedAt = completedAt
         if (playNext !== undefined) db[index].playNext = playNext
         saveLocalDb(db)

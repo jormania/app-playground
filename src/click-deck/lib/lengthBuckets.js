@@ -1,5 +1,5 @@
-// Shared HLTB "Main + Sides" length bucketing, used by both the [A] LENGTH:
-// filter row and the [S] PLAYTIME_ANALYSIS panel — a single source of truth
+// Shared HLTB "Main + Sides" length bucketing, used by both the Collection's LENGTH:
+// filter row and Stats' PLAYTIME_ANALYSIS panel — a single source of truth
 // so the two surfaces can't disagree about which bucket a game falls into.
 export const LENGTH_BUCKETS = {
   Short: { label: 'Short (<4h)', max: 4 },

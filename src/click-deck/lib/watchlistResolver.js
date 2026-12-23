@@ -1,5 +1,5 @@
 // Client-side twin of api/_lib/clickdeckWatchlist.js, used by the manual
-// "Refresh Release Dates" action on [W]. Deliberately duplicated rather than
+// "Refresh Release Dates" action on the Watchlist. Deliberately duplicated rather than
 // imported across the api/ <-> src/ boundary (same convention as
 // scripts/backfill-steam-ids.py mirroring steamMatch.js) — keep the flip
 // RULES identical between the two copies if either changes. The shapes

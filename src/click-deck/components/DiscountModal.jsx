@@ -1,6 +1,8 @@
 import React from 'react'
+import { useBackToClose } from '../../shared/useBackToClose'
 
 export function DiscountModal({ games, onClose }) {
+  useBackToClose(true, onClose)
   return (
     <div className="cd-modal-overlay" style={{ alignItems: 'flex-start', paddingTop: '4rem' }} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="cd-modal-content cd-discount-modal cd-panel">

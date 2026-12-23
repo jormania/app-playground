@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { isPlayNext } from '../lib/playNext'
 import { hasReviewData } from '../lib/steamReviews'
 
-// [P]: the shortlist, one compact row per candidate so they can be weighed
+// The shortlist on Now, one compact row per candidate so they can be weighed
 // against each other. The Timeline's [PLAY NEXT] chip shows the same games as
 // full cards, with every sort.
 //
@@ -10,7 +10,7 @@ import { hasReviewData } from '../lib/steamReviews'
 // is left. Closing the gap at once would slide the next game under the finger,
 // and a repeated tap would remove that one too (the same incident as pinnedRef
 // in App.jsx, 2026-12-20). The row that stays is also where UNDO lives.
-export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStart, onEdit, onPick, onBrowse }) {
+export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStart, onEdit, onPick, onBrowse, onOpen }) {
   const [left, setLeft] = useState({}) // id -> the status it had on the list
 
   if (!isReady) {
@@ -50,7 +50,7 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
 
       {rows.length === 0 ? (
         <>
-          <p className="cd-text-muted">Nothing shortlisted. Tap ADD TO PLAY NEXT on any game in the Timeline to keep it close.</p>
+          <p className="cd-text-muted">Nothing shortlisted. Tap ADD TO PLAY NEXT on any game in the Collection to keep it close.</p>
           <button type="button" className="cd-btn-icon" onClick={onBrowse}>[BROWSE BACKLOG]</button>
         </>
       ) : (
@@ -58,10 +58,6 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
           {rows.map(game => {
             const on = isPlayNext(game)
             const was = left[game.id]
-            const Title = game.appId ? 'a' : 'span'
-            const link = game.appId
-              ? { href: `https://store.steampowered.com/app/${game.appId}`, target: '_blank', rel: 'noopener noreferrer' }
-              : {}
             return (
               <li key={game.id} className={`cd-pn-row ${on ? '' : 'is-off'}`}>
                 <div className={`cd-pn-cover ${game.coverUrl ? '' : 'fallback-cover'}`}>
@@ -71,7 +67,7 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
                   )}
                 </div>
                 <div className="cd-pn-info">
-                  <Title className="cd-pn-title" {...link}>{game.title}</Title>
+                  <button type="button" className="cd-pn-title" onClick={() => onOpen(game)}>{game.title}</button>
                   <span className="cd-pn-meta">
                     {[
                       game.lengthHours ? `${game.lengthHours}h` : null,
@@ -123,11 +119,11 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
         .cd-pn-row.is-off .cd-pn-cover, .cd-pn-row.is-off .cd-pn-info { opacity: 0.5; }
         .cd-pn-cover { width: 120px; height: 56px; flex-shrink: 0; background: var(--cd-bg-steel); position: relative; }
         .cd-pn-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .cd-pn-cover.fallback-cover::before { font-size: 0.5rem; letter-spacing: 1px; }
+        .cd-pn-cover.fallback-cover::before { font-size: 0.8rem; letter-spacing: 0; }
         .cd-pn-info { flex: 1 1 9rem; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
-        .cd-pn-title { color: var(--cd-accent-cyan); font-weight: bold; text-decoration: none; }
-        a.cd-pn-title:hover { text-decoration: underline; }
-        .cd-pn-meta { font-size: 0.8rem; color: var(--cd-text-muted); }
+        .cd-pn-title { color: var(--cd-accent-cyan); font-weight: bold; background: none; border: none; box-shadow: none; padding: 0.3rem 0; font-size: 1rem; text-align: left; text-transform: none; }
+        .cd-pn-title:hover { text-decoration: underline; box-shadow: none; }
+        .cd-pn-meta { font-size: 0.85rem; color: var(--cd-text-muted); }
         .cd-pn-actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
         .cd-pn-actions .cd-btn-icon { min-width: 2.5rem; min-height: 2.5rem; padding: 0.3rem 0.7rem; font-size: 0.95rem; }
         @media (max-width: 600px) {

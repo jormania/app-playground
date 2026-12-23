@@ -1,4 +1,4 @@
-// Orchestration for [W]'s two manual actions — kept out of the component so
+// Orchestration for the Watchlist's two manual actions — kept out of the component so
 // WatchlistView.jsx stays focused on rendering. Both talk to McpConnector for
 // anything Notion-related (same token/write path as the rest of the app).
 import { McpConnector } from './mcp-connector'
@@ -254,7 +254,7 @@ export async function unignoreGame(game) {
   return nextGame
 }
 
-// The exportable "what did I ignore" list — see [W]'s IGNORED section.
+// The exportable "what did I ignore" list — see the Watchlist's IGNORED section.
 export function getIgnoredGames(games) {
   return games.filter(isIgnored)
 }

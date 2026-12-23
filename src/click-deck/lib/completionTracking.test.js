@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from './completionTracking'
+import { isCompletedWithinDays, countUndatedCompleted, localToday, COMPLETION_WINDOWS } from './completionTracking'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -47,5 +47,11 @@ describe('countUndatedCompleted', () => {
 describe('COMPLETION_WINDOWS', () => {
   it('defines the four documented windows in days', () => {
     expect(COMPLETION_WINDOWS).toEqual({ '1mo': 30, '3mo': 90, '6mo': 182, '12mo': 365 })
+  })
+})
+
+describe('localToday', () => {
+  it('is the date where you are, just after midnight too', () => {
+    expect(localToday(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05')
   })
 })

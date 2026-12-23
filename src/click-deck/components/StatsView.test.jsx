@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, within, fireEvent, cleanup } from '@testing-library/react'
 import { StatsView } from './StatsView'
 import { afterEach } from 'vitest'
 
@@ -78,59 +78,36 @@ describe('StatsView', () => {
     expect(screen.getByText(`PRICES LAST SYNCED: ${expected}`)).toBeTruthy()
   })
 
-  describe('WATCHLIST panel', () => {
-    const now = Date.now()
-    const comingSoonNear = {
-      id: 'cs1', title: 'Sooner Game', releaseStatus: 'Coming Soon', year: new Date().getFullYear(),
-      releaseDate: 'Q1', tags: [], createdTime: '2026-01-01T00:00:00.000Z'
-    }
-    const comingSoonFar = {
-      id: 'cs2', title: 'Later Game', releaseStatus: 'Coming Soon', year: new Date().getFullYear() + 2,
-      tags: [], createdTime: '2026-01-01T00:00:00.000Z'
-    }
-    const recentlyReleased = {
-      id: 'r1', title: 'Just Out', releaseStatus: 'Released',
-      releasedAt: new Date(now - 5 * 24 * 60 * 60 * 1000).toISOString(), tags: []
-    }
-    const ignored = { id: 'ig1', title: 'Skipped', releaseStatus: 'Ignored', tags: [] }
-    const watchlistGames = [comingSoonNear, comingSoonFar, recentlyReleased, ignored]
+  it('leads from a status and a decade to the games behind them', () => {
+    const onShow = vi.fn()
+    render(<StatsView games={mockGames} onShow={onShow} />)
+    fireEvent.click(screen.getByRole('button', { name: 'COMPLETED' }))
+    expect(onShow).toHaveBeenLastCalledWith({ status: 'Completed' })
+    fireEvent.click(screen.getAllByRole('button', { name: /^\d{4}s$/ })[0])
+    expect(onShow.mock.calls[1][0].era).toMatch(/^\d0s$/)
+  })
 
-    it('renders TRACKED, EXPECTED THIS YEAR and RECENTLY RELEASED counts, never ignored games, all independent of the collection stats', () => {
-      render(<StatsView games={mockGames} watchlistGames={watchlistGames} />)
-      expect(screen.getByText('WATCHLIST')).toBeTruthy()
-      expect(screen.getByText('TRACKED')).toBeTruthy()
-      expect(screen.getByText('EXPECTED THIS YEAR')).toBeTruthy()
-      expect(screen.getByText('RECENTLY RELEASED (365D)').closest('li').textContent).toContain('1')
-      expect(screen.queryByText('IGNORED')).toBeNull()
-      // TRACKED = 2 Coming Soon games (near + far), independent of mockGames' 4.
-      expect(screen.getByText('TRACKED').closest('li').textContent).toContain('2')
-    })
+  it('YOUR_TASTE counts an unrated abandoned game against its tags, and leaves out tags with too few games', () => {
+    const g = (id, tags, over) => ({ id: String(id), title: `G${id}`, year: 2000, developer: '', status: 'Completed', tags, ...over })
+    render(<StatsView games={[
+      ...[1, 2, 3].map(i => g(i, ['Comedy'], { rating: 5 })),
+      ...[4, 5, 6].map(i => g(i, ['Horror'], { status: 'Abandoned', rating: null })),
+      g(7, ['Space'], { rating: 5 })
+    ]} />)
+    const panel = screen.getByText('YOUR_TASTE').closest('.cd-panel')
+    expect(within(panel).getByText('Comedy').closest('.cd-sub-panel').textContent).toContain('LIKE MOST')
+    expect(within(panel).getByText('Horror').closest('.cd-sub-panel').textContent).toContain('LIKE LEAST')
+    expect(within(panel).queryByText('Space')).toBeNull()
+  })
 
-    it('shows the soonest-expected Coming Soon game as NEXT UP, not just the first in the array', () => {
-      render(<StatsView games={mockGames} watchlistGames={watchlistGames} />)
-      expect(screen.getByText('NEXT UP')).toBeTruthy()
-      expect(screen.getByText('Sooner Game')).toBeTruthy()
-      expect(screen.queryByText('Later Game')).toBeNull() // only the soonest one is shown
-    })
-
-    it('omits the NEXT UP block entirely when there is nothing Coming Soon', () => {
-      render(<StatsView games={mockGames} watchlistGames={[recentlyReleased, ignored]} />)
-      expect(screen.queryByText('NEXT UP')).toBeNull()
-    })
-
-    it('adds a COMING SOON line to STATUS_MATRIX reflecting the watchlist count, without it affecting COMPLETED/PLAYING/etc.', () => {
-      render(<StatsView games={mockGames} watchlistGames={watchlistGames} />)
-      const statusMatrix = screen.getByText('STATUS_MATRIX').closest('.cd-panel')
-      expect(within(statusMatrix).getByText('COMING SOON').closest('li').textContent).toContain('2')
-      // The collection counts are unaffected — still computed from `games`, not `watchlistGames`.
-      expect(within(statusMatrix).getByText('COMPLETED').closest('li').textContent).toContain('2')
-    })
-
-    it('defaults watchlistGames to empty (no crash, no WATCHLIST panel data) when the prop is omitted', () => {
-      render(<StatsView games={mockGames} />)
-      expect(screen.getByText('TRACKED').closest('li').textContent).toContain('0')
-      expect(screen.queryByText('NEXT UP')).toBeNull()
-    })
+  it('leads from a tag and a developer you like to their games', () => {
+    const onPickTag = vi.fn(), onPickDeveloper = vi.fn()
+    const g = (id, developer, tag, rating) => ({ id, title: id, year: 2000, developer, status: 'Completed', tags: [tag], rating })
+    render(<StatsView onPickTag={onPickTag} onPickDeveloper={onPickDeveloper} games={[
+      g('a', 'Joe', 'Noir', 5), g('b', 'Joe', 'Noir', 5), g('c', 'Joe', 'Noir', 5), g('d', 'X', 'Space', 1)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Noir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Joe' }))
+    expect([onPickTag.mock.calls[0][0], onPickDeveloper.mock.calls[0][0]]).toEqual(['Noir', 'Joe'])
   })
 
   describe('STEAM_CONSENSUS panel', () => {

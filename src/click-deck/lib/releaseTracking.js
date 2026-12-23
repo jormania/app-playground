@@ -7,7 +7,7 @@ import { isIgnored } from './releaseStatus'
 const SNOOZE_KEY = 'cd_release_snooze_until'
 const PERSISTENT_KEY = 'cd_release_banner_persistent'
 
-// How long a game stays in the "recently released" banner/[W] section after
+// How long a game stays in the "recently released" banner/Watchlist section after
 // its Coming Soon -> Released transition. 365 days (not 30) so the very
 // first production run already has something to show rather than an empty
 // section for a month.
@@ -35,7 +35,7 @@ export function setReleaseBannerPersistent(value) {
   localStorage.setItem(PERSISTENT_KEY, value ? 'true' : 'false')
 }
 
-// The one predicate shared by the banner AND [W]'s Recently Released group —
+// The one predicate shared by the banner AND the Watchlist's Recently Released group —
 // deliberately the single source of truth so the two surfaces can never
 // disagree about which games count. Released At is only ever stamped on an
 // observed transition (never on a direct add of an already-out game), so
@@ -58,7 +58,7 @@ export function getRecentlyReleasedGames(games, now = Date.now()) {
 
 // Soonest-expected first: parsed year (nulls last), then the raw Steam date
 // string as a tiebreak, then when it was added to the watchlist. Shared by
-// [W]'s Coming Soon grid and the Stats screen's "next up" metric, so the two
+// the Watchlist's Coming Soon grid and the Stats screen's "next up" metric, so the two
 // can't disagree about which game is "next."
 export function sortComingSoonSoonestFirst(games) {
   return [...games].sort((a, b) => {
@@ -73,7 +73,7 @@ export function sortComingSoonSoonestFirst(games) {
 }
 
 // The Timeline "NEW" ribbon — a tighter 30-day window than the 365-day
-// banner/[W] one, so a card only reads as "just landed" for about a month
+// banner/Watchlist one, so a card only reads as "just landed" for about a month
 // rather than for the entire time it'd still show in Recently Released.
 export function isRecentlyReleasedWithinDays(game, days, now = Date.now()) {
   if (!game.releasedAt) return false

@@ -4,7 +4,7 @@ import { inferTagsFromSteamData, inferMatureTag, MAX_TAGS } from './clickdeckTag
 // nightly pricing cron (api/clickdeck-pricing.js, widened to also fetch
 // release_date) and mirrored client-side by
 // src/click-deck/lib/watchlistResolver.js for the manual "Refresh Release
-// Dates" button on [W]. The two copies are deliberately kept in sync the same
+// Dates" button on the Watchlist. The two copies are deliberately kept in sync the same
 // way scripts/backfill-steam-ids.py mirrors steamMatch.js — see that file's
 // header comment. Keep the flip RULES identical between both copies even if
 // the surrounding plumbing (server env-var auth vs. client BYO-token) differs.

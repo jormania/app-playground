@@ -1,15 +1,20 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { McpConnector } from './lib/mcp-connector'
 import { changedGameFields } from './lib/gameDiff'
 import { describeNotionError, classifyNotionError, isTransientNotionError } from './lib/notionErrors'
 import { steamReviewScore } from './lib/steamReviews'
+import { localToday } from './lib/completionTracking'
 import { readReleaseStatus, isIgnored as isIgnoredStatus, isActiveCollectionGame } from './lib/releaseStatus'
 import { isPlayNext, playNextBlock, losesPlayNext, PLAY_NEXT_COMFORTABLE } from './lib/playNext'
 import { TimelineView } from './components/TimelineView'
-import { AnalyticsView } from './components/AnalyticsView'
+import { FilterPanel } from './components/FilterPanel'
+import { CoverGrid } from './components/CoverGrid'
+import { GamePage } from './components/GamePage'
+import { NowView } from './components/NowView'
+import { NewsBanners } from './components/NewsBanners'
+import { BackLayer } from './components/BackLayer'
 import { StatsView } from './components/StatsView'
 import { WatchlistView } from './components/WatchlistView'
-import { PlayNextView } from './components/PlayNextView'
 import { OnboardingWizard } from './components/OnboardingWizard'
 import { GameEditorModal } from './components/GameEditorModal'
 import { SettingsModal } from './components/SettingsModal'
@@ -21,8 +26,11 @@ import {
 } from './lib/priceTracking'
 import {
   isReleaseBannerSnoozed, snoozeReleaseBanner, isReleaseBannerPersistent,
-  getRecentlyReleasedGames, takeUnnudgedRecentlyReleased
+  getRecentlyReleasedGames, takeUnnudgedRecentlyReleased, sortComingSoonSoonestFirst
 } from './lib/releaseTracking'
+import { NO_FILTERS, applyFilters, activeFilters } from './lib/collectionFilters'
+import { readGamesCopy, saveGamesCopy, clearGamesCopy } from './lib/gamesCache'
+import { downloadHtml, downloadJson } from './lib/exportGames'
 import { GuideLink } from '../shared/GuideLink'
 
 const SORT_OPTIONS = [
@@ -56,7 +64,7 @@ const STATUS_FILTERS = ['All', 'Play Next', 'Backlog', 'Playing', 'Completed', '
 const FINAL_VERDICT_STATUSES = new Set(['Completed', 'Abandoned'])
 
 const TOAST_DURATION = { info: 3500, warn: 6000, error: 8000 }
-// Most call sites (including the Editor and [W] via onToast) pass a plain
+// Most call sites (including the Editor and the Watchlist via onToast) pass a plain
 // string, so tone is read from the wording they already use.
 function toastToneOf(msg) {
   const s = String(msg || '')
@@ -65,12 +73,22 @@ function toastToneOf(msg) {
   return 'info'
 }
 
-// Enter/Space on a role="button" element, matching a real <button>.
-function activateOnKey(e, fn) {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    fn()
-  }
+// The four places in the menu. The app opens on Now, and Back returns to it.
+const PLACES = [['now', 'Now'], ['collection', 'Collection'], ['watchlist', 'Watchlist'], ['stats', 'Stats']]
+
+// "14:05" today, "20 Dec, 14:05" otherwise: an offline copy can be days old.
+function whenLoaded(date) {
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
+}
+
+function DiceIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" />
+      {[[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="currentColor" stroke="none" />)}
+    </svg>
+  )
 }
 
 function hasLiveNotionConfig() {
@@ -84,8 +102,13 @@ function resolveRatingOnStatusChange(prevStatus, nextStatus, requestedRating) {
 
 export function App() {
   const [isInitialized, setIsInitialized] = useState(McpConnector.isInitialized())
-  const [games, setGames] = useState([])
-  const [view, setView] = useState('timeline') // 'timeline' | 'analytics' | 'stats' | 'watchlist' | 'playnext'
+  // Opens on the copy kept on this device, while Notion is asked for the current one.
+  const [copy] = useState(() => readGamesCopy())
+  const [games, setGames] = useState(copy?.games || [])
+  const [view, setView] = useState('now') // one of PLACES
+  // The game pages open on top of the view, the last one showing. Each keeps where
+  // the screen beneath it was scrolled to, for the way back.
+  const [pages, setPages] = useState([]) // [{ id, scroll }]
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isDiscountOpen, setIsDiscountOpen] = useState(false)
@@ -93,10 +116,14 @@ export function App() {
   const [editingGame, setEditingGame] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
   
-  // Analytics filters
+  // Collection filters
+  const [filterValues, setFilterValues] = useState(NO_FILTERS)
+  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const [layout, setLayout] = useState(() => (localStorage.getItem('cd_layout') === 'covers' ? 'covers' : 'list'))
+  const [isCompact, setIsCompact] = useState(() => localStorage.getItem('cd_compact') === 'true')
   const [activeTags, setActiveTags] = useState([])
-  // One developer, matched exactly, set by tapping its name anywhere in the app.
-  const [activeDeveloper, setActiveDeveloper] = useState(null)
+  // Matched exactly. Tapping a name anywhere in the app sets one; the filters can add more.
+  const [activeDevelopers, setActiveDevelopers] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   // Sort/status filter survive a reload (theme and CRT mode already did) —
   // guarded against a corrupted/stale localStorage value falling outside the
@@ -150,7 +177,35 @@ export function App() {
   }
 
   const [syncError, setSyncError] = useState(null)
-  const [lastLoadedAt, setLastLoadedAt] = useState(null)
+  const [lastLoadedAt, setLastLoadedAt] = useState(copy?.at || null)
+
+  // Going to a place closes any game page, and starts it from the top.
+  const goTo = (place) => {
+    setPages([])
+    setView(place)
+    setIsRandomOpen(false)
+    window.scrollTo(0, 0)
+  }
+  const openGame = (game) => {
+    setIsRandomOpen(false)
+    setPages(prev => [...prev, { id: game.id, scroll: window.scrollY }])
+  }
+  const scrollBackRef = useRef(null)
+  const closeGame = () => {
+    scrollBackRef.current = pages[pages.length - 1]?.scroll ?? 0
+    setPages(prev => prev.slice(0, -1))
+  }
+  // Before the browser paints, so the list never flashes at the wrong place.
+  useLayoutEffect(() => {
+    if (scrollBackRef.current !== null) window.scrollTo(0, scrollBackRef.current)
+    else if (pages.length > 0) window.scrollTo(0, 0)
+    scrollBackRef.current = null
+  }, [pages])
+
+  // Every change to a collection that came from Notion goes into the copy too.
+  useEffect(() => {
+    if (lastLoadedAt && hasLiveNotionConfig()) saveGamesCopy(games, lastLoadedAt)
+  }, [games, lastLoadedAt])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -167,7 +222,9 @@ export function App() {
       }
       if (e.key === '/') {
         e.preventDefault()
-        document.querySelector('.cd-search-input-slim')?.focus()
+        setPages([])
+        setView('collection')
+        requestAnimationFrame(() => document.querySelector('.cd-search-input-slim')?.focus())
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault()
         setEditingGame(null)
@@ -195,6 +252,7 @@ export function App() {
 
   useEffect(() => { localStorage.setItem('cd_sort_by', sortBy) }, [sortBy])
   useEffect(() => { localStorage.setItem('cd_status_filter', statusFilter) }, [statusFilter])
+  useEffect(() => { localStorage.setItem('cd_layout', layout) }, [layout])
 
   const selectSort = (value) => {
     setSortBy(value)
@@ -251,13 +309,39 @@ export function App() {
   // older, slower response used to be able to land last and overwrite a
   // newer one (or clear isLoading while the newer request was still out).
   const loadSeqRef = useRef(0)
+
+  // The offline copy can be changed while Notion is still being asked for the
+  // current collection, and the answer may have been read before that change
+  // landed. Those games keep what is on screen: id -> when its last write
+  // ended, or Infinity while one is out.
+  const writtenAtRef = useRef(new Map())
+  const tracked = async (id, write) => {
+    writtenAtRef.current.set(id, Infinity)
+    try {
+      return await write()
+    } finally {
+      writtenAtRef.current.set(id, Date.now())
+    }
+  }
+  const keepNewerWrites = (data, prev, startedAt) => {
+    const isNewer = (id) => (writtenAtRef.current.get(id) ?? 0) >= startedAt
+    if (![...writtenAtRef.current.keys()].some(isNewer)) return data
+    const here = new Map(prev.map(g => [g.id, g]))
+    const inData = new Set(data.map(g => g.id))
+    return [
+      ...data.filter(g => !isNewer(g.id) || here.has(g.id)).map(g => (isNewer(g.id) ? here.get(g.id) : g)),
+      ...prev.filter(g => isNewer(g.id) && !inData.has(g.id)) // added meanwhile
+    ]
+  }
   const loadGames = async () => {
     const seq = ++loadSeqRef.current
+    const startedAt = Date.now()
     setIsLoading(true)
     try {
       const data = await McpConnector.getGames()
       if (seq !== loadSeqRef.current) return
-      setGames(data)
+      sortOrderRef.current = { key: null, order: [] } // new data: sort it afresh
+      setGames(prev => keepNewerWrites(data, prev, startedAt))
       setSyncError(null)
       setLastLoadedAt(new Date())
 
@@ -267,7 +351,7 @@ export function App() {
       // Folded into one toast with the release nudge below when both fire, so
       // neither is lost under the other.
       const notices = []
-      const drops = detectPriceDrops(data)
+      const drops = detectPriceDrops(data.filter(g => !isIgnoredStatus(g)))
       if (drops.length > 0) {
         const label = drops.length === 1 ? drops[0].title : `${drops.length} GAMES`
         notices.push(`PRICE DROP: ${label}`)
@@ -280,7 +364,7 @@ export function App() {
       if (freshlyReleased.length > 0) {
         notices.push(freshlyReleased.length === 1
           ? `🎉 ${freshlyReleased[0].title} just released — add tags & notes?`
-          : `🎉 ${freshlyReleased.length} games just released — check [W] to add tags & notes.`)
+          : `🎉 ${freshlyReleased.length} games just released — check the Watchlist to add tags & notes.`)
       }
       if (notices.length > 0) showToast(notices.join(' · '), { tone: 'info', duration: 6000 })
     } catch (err) {
@@ -341,8 +425,8 @@ export function App() {
   }
 
   // Resolves true when the write landed, false when it failed (and has been
-  // rolled back and reported). [W]'s add/ignore rely on this: before, a
-  // failure was swallowed here and [W] went on to report success and drop
+  // rolled back and reported). the Watchlist's add/ignore rely on this: before, a
+  // failure was swallowed here and the Watchlist went on to report success and drop
   // the candidate.
   const handleSaveGame = async (gameData, { announce = false } = {}) => {
     const isNew = !gameData.id
@@ -374,6 +458,7 @@ export function App() {
         // no separate updateGameCover round-trip is needed here. Guarantee the
         // cover is present in local state regardless of what Notion echoes back.
         const added = await McpConnector.addGame(gameData)
+        writtenAtRef.current.set(added.id, Date.now())
         setGames(prev => [...prev, { ...gameData, ...added, coverUrl: gameData.coverUrl || added.coverUrl || '' }])
         if (announce) showToast(`SAVED: ${gameData.title}`)
         return true
@@ -386,7 +471,7 @@ export function App() {
       }
     }
     try {
-      await McpConnector.updateGame(gameData.id, gameData, baseline)
+      await tracked(gameData.id, () => McpConnector.updateGame(gameData.id, gameData, baseline))
     } catch (err) {
       if (oldGame && isLatestWrite(gameData.id, seq)) restoreGame(oldGame)
       showToast(`SAVE FAILED: changes to "${gameData.title}" were not saved. ${describeNotionError(err)}`)
@@ -399,7 +484,7 @@ export function App() {
     // back everything would show old values Notion no longer holds.
     if (gameData.coverUrl !== undefined && gameData.coverUrl !== baseline?.coverUrl) {
       try {
-        await McpConnector.updateGameCover(gameData.id, gameData.coverUrl)
+        await tracked(gameData.id, () => McpConnector.updateGameCover(gameData.id, gameData.coverUrl))
       } catch (err) {
         if (isLatestWrite(gameData.id, seq)) {
           setGames(prev => prev.map(g => g.id === gameData.id ? { ...g, coverUrl: oldGame?.coverUrl || '' } : g))
@@ -425,7 +510,7 @@ export function App() {
     // and only once the schema patch is present (prevGame.completedAt !== undefined).
     let completedAt
     if (prevGame && prevGame.completedAt !== undefined) {
-      if (!wasCompleted && isCompleted) completedAt = new Date().toISOString().slice(0, 10)
+      if (!wasCompleted && isCompleted) completedAt = localToday()
       else if (wasCompleted && !isCompleted) completedAt = null
     }
 
@@ -439,12 +524,12 @@ export function App() {
     const offShortlist = losesPlayNext(prevGame, status)
 
     // Keep the card where it is for this view (see pinnedRef).
-    if (prevGame && prevGame.status !== status) pinnedRef.current.ids.add(id)
+    if (prevGame) pinnedRef.current.ids.add(id)
 
     const seq = beginWrite(id)
     setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}), ...(offShortlist ? { playNext: false } : {}) } : g))
     try {
-      await McpConnector.updateGameStatus(id, status, nextRating, completedAt, ...(offShortlist ? [false] : []))
+      await tracked(id, () => McpConnector.updateGameStatus(id, status, nextRating, completedAt, ...(offShortlist ? [false] : [])))
       if (offShortlist && isPlayNext(prevGame)) showToast(`OFF PLAY NEXT: ${prevGame.title} is now ${status}.`)
       return true
     } catch (err) {
@@ -466,7 +551,7 @@ export function App() {
     try {
       // The record it is a change to, with the tick as the opposite of what is
       // asked: an undo runs on a copy of `game` from before the tick came off.
-      await McpConnector.updateGame(id, { ...game, playNext: on }, { ...game, playNext: !on })
+      await tracked(id, () => McpConnector.updateGame(id, { ...game, playNext: on }, { ...game, playNext: !on }))
       return true
     } catch (err) {
       setGames(prev => prev.map(g => g.id === id && g.playNext === on ? { ...g, playNext: !on } : g))
@@ -497,10 +582,13 @@ export function App() {
     const deleted = games.find(g => g.id === id)
     beginWrite(id)
     setGames(prev => prev.filter(g => g.id !== id))
+    // Its page goes with it, back to where that was opened from.
+    if (pages[pages.length - 1]?.id === id) scrollBackRef.current = pages[pages.length - 1].scroll
+    setPages(prev => prev.filter(p => p.id !== id))
     setIsEditorOpen(false)
     setEditingGame(null)
     try {
-      await McpConnector.deleteGame(id)
+      await tracked(id, () => McpConnector.deleteGame(id))
       if (deleted) {
         showToast(isLiveNotion
           ? `DELETED: ${deleted.title} — recoverable from Notion's trash for 30 days.`
@@ -517,11 +605,12 @@ export function App() {
     }
   }
 
-  // Merges a batch of already-written game updates (from [W]'s "Refresh
+  // Merges a batch of already-written game updates (from the Watchlist's "Refresh
   // Release Dates") into local state by id — the writes themselves already
   // happened in watchlistActions.js via the normal McpConnector.updateGame
   // path, this just avoids a full reload to reflect them.
   const handleApplyGameUpdates = (updatedGames) => {
+    updatedGames.forEach(g => writtenAtRef.current.set(g.id, Date.now()))
     setGames(prev => {
       const byId = new Map(updatedGames.map(g => [g.id, g]))
       return prev.map(g => byId.has(g.id) ? { ...g, ...byId.get(g.id) } : g)
@@ -530,12 +619,24 @@ export function App() {
 
 
 
-  // Ignored games (declined from [W]'s New Candidates) are hard-excluded here,
-  // upstream of both Timeline and Analytics, so neither view can surface them
-  // under any filter combination — unlike Coming Soon, which Analytics is
-  // still allowed to optionally include via its own RELEASE: filter.
-  const baseFilteredGames = useMemo(() => {
+  // Games whose status or rating was changed from a card while the
+  // current filter/sort/search was active. They stay in the list (showing
+  // their new status) until that view changes, even if they no longer match
+  // the filters. Without this, marking a card Completed in [PLAYING]
+  // removed it instantly and the next card slid up under the finger, so a
+  // repeated tap completed it too; found live 2026-12-20, when one tap
+  // meant for Norco completed all five Playing games in three seconds.
+  const pinnedRef = useRef({ key: null, ids: new Set() })
+  const viewKey = JSON.stringify([sortBy, statusFilter, searchQuery, activeTags, activeDevelopers, filterValues])
+  if (pinnedRef.current.key !== viewKey) pinnedRef.current = { key: viewKey, ids: new Set() }
+
+  // Ignored games (declined from the Watchlist's New Candidates) are hard-excluded here,
+  // so no combination of filters can surface them. Coming Soon games are left out
+  // by the RELEASE filter's own default, and can be asked for.
+  const beforeDevelopers = useMemo(() => {
     let result = games.filter(g => !isIgnoredStatus(g))
+    const passing = new Set(applyFilters(result, filterValues).map(g => g.id))
+    result = result.filter(g => passing.has(g.id) || pinnedRef.current.ids.has(g.id))
     if (searchQuery) {
       const q = searchQuery.toLowerCase()
       result = result.filter(g =>
@@ -545,14 +646,18 @@ export function App() {
         (g.journal && g.journal.toLowerCase().includes(q))
       )
     }
-    if (activeDeveloper) result = result.filter(g => g.developer === activeDeveloper)
     if (activeTags.length > 0) {
       result = result.filter(g => 
         activeTags.every(t => g.tags.includes(t))
       )
     }
     return result
-  }, [games, searchQuery, activeTags, activeDeveloper])
+  }, [games, searchQuery, activeTags, filterValues])
+  const baseFilteredGames = useMemo(
+    () => (activeDevelopers.length > 0 ? beforeDevelopers.filter(g => activeDevelopers.includes(g.developer)) : beforeDevelopers),
+    [beforeDevelopers, activeDevelopers]
+  )
+  const matchesStatus = (g) => statusFilter === 'All' || (statusFilter === 'Play Next' ? isPlayNext(g) : g.status === statusFilter)
 
   // Reused across renders to keep an already-visible game's position stable
   // through a live in-place edit (rating a game while sorted by Highest
@@ -565,20 +670,11 @@ export function App() {
   // screen, so re-sorting live is never actually necessary except right
   // after sort/filter itself changes or the matching set changes shape.
   const sortOrderRef = useRef({ key: null, order: [] })
-  // Games whose status was changed with the quick-status buttons while the
-  // current filter/sort/search was active. They stay in the list (showing
-  // their new status) until that view changes, even if they no longer match
-  // the status filter. Without this, marking a card Completed in [PLAYING]
-  // removed it instantly and the next card slid up under the finger, so a
-  // repeated tap completed it too; found live 2026-12-20, when one tap
-  // meant for Norco completed all five Playing games in three seconds.
-  const pinnedRef = useRef({ key: null, ids: new Set() })
 
   const filteredGames = useMemo(() => {
     let result = [...baseFilteredGames]
 
-    const key = `${sortBy}|${statusFilter}|${searchQuery}|${activeTags.join(',')}|${activeDeveloper || ''}`
-    if (pinnedRef.current.key !== key) pinnedRef.current = { key, ids: new Set() }
+    const key = viewKey
     const pinned = pinnedRef.current.ids
 
     if (statusFilter === 'Play Next') {
@@ -638,38 +734,39 @@ export function App() {
     }
     sortOrderRef.current = { key, order: orderedIds }
     return orderedIds.map(id => gameMap.get(id))
-  }, [baseFilteredGames, sortBy, statusFilter, searchQuery, activeTags, activeDeveloper])
+  }, [baseFilteredGames, sortBy, statusFilter, viewKey])
 
-  // Timeline permanently excludes Coming Soon games — no toggle, a hard
-  // rule (see project memory "click-deck-watchlist-plan"). [W] is the
-  // dedicated home for anything not yet released; Analytics keeps its own
-  // independent RELEASE: filter and is deliberately NOT restricted here, so
-  // it can still optionally include Coming Soon in its queries.
-  const timelineEligibleGames = useMemo(
-    () => baseFilteredGames.filter(g => readReleaseStatus(g) !== 'Coming Soon'),
-    [baseFilteredGames]
-  )
-  const timelineGames = useMemo(
-    () => filteredGames.filter(g => readReleaseStatus(g) !== 'Coming Soon'),
-    [filteredGames]
-  )
-
-  // Coming Soon games stay off the Timeline even here, so say how many it leaves out.
-  const developerUnreleased = activeDeveloper
-    ? games.filter(g => g.developer === activeDeveloper && readReleaseStatus(g) === 'Coming Soon').length
+  // Coming Soon games stay off the Collection even here, so say how many it leaves out.
+  const developerUnreleased = filterValues.release === NO_FILTERS.release
+    ? games.filter(g => activeDevelopers.includes(g.developer) && readReleaseStatus(g) === 'Coming Soon').length
     : 0
 
   // Tapping a developer asks for all of its games, so whatever else was narrowing
   // the list is dropped: from a [BACKLOG] list the finished ones would be missing.
-  const showDeveloper = (name) => {
-    setActiveDeveloper(name)
+  const clearFilters = () => {
     setSearchQuery('')
     setStatusFilter('All')
     setActiveTags([])
-    setIsRandomOpen(false)
-    setView('timeline')
-    window.scrollTo(0, 0)
+    setActiveDevelopers([])
+    setFilterValues(NO_FILTERS)
   }
+  const showInCollection = ({ developer, tag, status, era }) => {
+    clearFilters()
+    if (developer) setActiveDevelopers([developer])
+    if (tag) setActiveTags([tag])
+    if (status) setStatusFilter(status)
+    if (era) setFilterValues({ ...NO_FILTERS, era })
+    goTo('collection')
+  }
+  const showDeveloper = (developer) => showInCollection({ developer })
+  const showTag = (tag) => showInCollection({ tag })
+  const toggleIn = (set) => (item) => set(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]))
+  const changedFilters = activeFilters(filterValues)
+  const filterCount = changedFilters.length + activeTags.length + activeDevelopers.length
+  const query = [
+    statusFilter !== 'All' ? statusFilter : null, searchQuery ? `"${searchQuery}"` : null,
+    ...activeDevelopers, ...activeTags, ...changedFilters.map(f => f.text)
+  ].filter(Boolean)
 
   const discountedGames = useMemo(() => {
     // Biggest discount first — the deal you'd most regret missing, not
@@ -679,6 +776,19 @@ export function App() {
   }, [games])
 
   const recentlyReleasedGames = useMemo(() => getRecentlyReleasedGames(games), [games])
+  const nextOut = useMemo(() => sortComingSoonSoonestFirst(games.filter(g => readReleaseStatus(g) === 'Coming Soon'))[0], [games])
+  const activeGames = useMemo(() => games.filter(isActiveCollectionGame), [games])
+
+  const openPages = pages.filter(p => games.some(g => g.id === p.id))
+  const pageGame = openPages.length > 0 ? games.find(g => g.id === openPages[openPages.length - 1].id) : null
+  const openEditor = (game) => { setEditingGame(game); setIsEditorOpen(true) }
+  const cardActions = {
+    onOpen: openGame,
+    onEdit: openEditor,
+    onUpdateStatus: handleUpdateStatus,
+    onPickDeveloper: showDeveloper,
+    onPickTag: showTag
+  }
 
   // Whether the Watchlist schema patch has been applied — a database-level
   // property, so if any loaded game carries the key, all of them do. Gates
@@ -699,9 +809,29 @@ export function App() {
   // Same check for the Steam Reviews schema patch.
   const reviewSchemaReady = useMemo(() => games.some(g => g.steamReviewPercent !== undefined), [games])
 
+  // The bar at the top stays while the page scrolls under it. What sits below it
+  // (the decade buttons, where a jump lands) needs its height, which changes with
+  // the width and the mode tag.
+  const stickRef = useRef(null)
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined' || !stickRef.current) return
+    const bar = stickRef.current
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => root.style.setProperty('--cd-stick', `${bar.offsetHeight}px`))
+    observer.observe(bar)
+    return () => { observer.disconnect(); root.style.removeProperty('--cd-stick') }
+  }, [])
+
+  const isCollection = isInitialized && view === 'collection' && !pageGame
+
   return (
     <div className="cd-app-container">
-      <header className="cd-header">
+      {/* In this order: Back closes what opened last, and Now is underneath it all. */}
+      {view !== 'now' && <BackLayer onBack={() => goTo('now')} />}
+      {openPages.map((p, i) => <BackLayer key={`${i}-${p.id}`} onBack={closeGame} />)}
+      {/* The sweep of a set changing channel, once per screen. */}
+      {isInitialized && <div key={`${view}-${pageGame?.id || ''}`} className="cd-channel-sweep" aria-hidden="true" />}
+      <header className="cd-stick" ref={stickRef}>
         <div className="cd-header-top">
           <div className="cd-header-title">
             <img src="/click-deck-logo.svg" alt="" className="cd-logo-icon" />
@@ -719,21 +849,25 @@ export function App() {
                 {isLiveNotion ? '[NOTION]' : '[DEMO · LOCAL]'}
               </span>
             )}
+          </div>
+          <div className="cd-actions">
+            <button aria-label="Add new game" onClick={() => openEditor(null)}>+<span className="cd-action-word"> ADD</span></button>
+            <button aria-label="Random game from backlog" onClick={() => setIsRandomOpen('backlog')}><DiceIcon /><span className="cd-action-word"> RANDOM</span></button>
+            <button aria-label="Settings" onClick={() => setIsSettingsOpen(true)}>⚙</button>
             <GuideLink href="/click-deck-guide.html" size={22} className="cd-guide" />
           </div>
-          <nav className="cd-nav">
-            <button aria-label="Timeline view" className={view === 'timeline' ? 'primary' : ''} onClick={() => setView('timeline')}>[T]</button>
-            <button aria-label="Analytics view" className={view === 'analytics' ? 'primary' : ''} onClick={() => setView('analytics')}>[A]</button>
-            <button aria-label="Play Next view" className={view === 'playnext' ? 'primary' : ''} onClick={() => setView('playnext')}>[P]</button>
-            <button aria-label="Watchlist view" className={view === 'watchlist' ? 'primary' : ''} onClick={() => setView('watchlist')}>[W]</button>
-            <button aria-label="Add new game" onClick={() => { setEditingGame(null); setIsEditorOpen(true) }}>+</button>
-            <button aria-label="Random game from backlog" onClick={() => setIsRandomOpen('backlog')}>[R]</button>
-            <button aria-label="Stats view" className={view === 'stats' ? 'primary' : ''} onClick={() => setView('stats')}>[S]</button>
-            <button aria-label="Settings" onClick={() => setIsSettingsOpen(true)}>⚙</button>
-          </nav>
         </div>
+        {isInitialized && (
+          <nav className="cd-nav" aria-label="Places">
+            {PLACES.map(([place, name]) => (
+              <button key={place} aria-label={`${name} view`} aria-current={view === place ? 'page' : undefined}
+                className={view === place ? 'primary' : ''} onClick={() => goTo(place)}>[{name.toUpperCase()}]</button>
+            ))}
+          </nav>
+        )}
+      </header>
 
-        {isInitialized && (view === 'timeline' || view === 'analytics') && (
+      {isCollection && <div className="cd-header">
           <div className="cd-header-controls">
             <div className="cd-search-wrap">
               <input
@@ -749,45 +883,65 @@ export function App() {
                 <button type="button" className="cd-search-clear" onClick={() => setSearchQuery('')} aria-label="Clear search">[X]</button>
               )}
             </div>
-            {view === 'timeline' && (
-              <div className="cd-custom-select-container">
-                <button
-                  ref={sortTriggerRef}
-                  className="cd-sort-select-btn"
-                  aria-haspopup="menu"
-                  aria-expanded={isSortMenuOpen}
-                  onClick={() => (isSortMenuOpen ? setIsSortMenuOpen(false) : openSortMenu())}
-                  onKeyDown={handleSortTriggerKeyDown}
-                >
-                  {SORT_OPTIONS.find(o => o.value === sortBy)?.label || 'Timeline'}
-                  <span className="cd-chevron">▼</span>
-                </button>
-                {isSortMenuOpen && (
-                  <div className="cd-sort-menu cd-panel" role="menu" ref={sortMenuRef} onKeyDown={handleSortMenuKeyDown}>
-                    {['TIME', 'METRICS'].map(group => (
-                      <React.Fragment key={group}>
-                        <div className="cd-sort-group">--- {group} ---</div>
-                        {SORT_OPTIONS.filter(o => o.group === group).map(opt => (
-                          <button
-                            key={opt.value}
-                            role="menuitemradio"
-                            aria-checked={sortBy === opt.value}
-                            className={`cd-sort-option ${sortBy === opt.value ? 'active' : ''}`}
-                            onClick={() => selectSort(opt.value)}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <div className="cd-custom-select-container">
+              <button
+                ref={sortTriggerRef}
+                className="cd-sort-select-btn"
+                aria-haspopup="menu"
+                aria-expanded={isSortMenuOpen}
+                onClick={() => (isSortMenuOpen ? setIsSortMenuOpen(false) : openSortMenu())}
+                onKeyDown={handleSortTriggerKeyDown}
+              >
+                {SORT_OPTIONS.find(o => o.value === sortBy)?.label || 'Timeline'}
+                <span className="cd-chevron">▼</span>
+              </button>
+              {isSortMenuOpen && (
+                <div className="cd-sort-menu cd-panel" role="menu" ref={sortMenuRef} onKeyDown={handleSortMenuKeyDown}>
+                  {['TIME', 'METRICS'].map(group => (
+                    <React.Fragment key={group}>
+                      <div className="cd-sort-group">--- {group} ---</div>
+                      {SORT_OPTIONS.filter(o => o.group === group).map(opt => (
+                        <button
+                          key={opt.value}
+                          role="menuitemradio"
+                          aria-checked={sortBy === opt.value}
+                          className={`cd-sort-option ${sortBy === opt.value ? 'active' : ''}`}
+                          onClick={() => selectSort(opt.value)}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+
+          <div className="cd-list-tools">
+            <button type="button" className={`cd-status-chip ${isFilterOpen ? 'active' : ''}`} aria-expanded={isFilterOpen} aria-controls="cd-filters" onClick={() => setIsFilterOpen(o => !o)}>
+              FILTERS{filterCount > 0 && ` (${filterCount})`} {isFilterOpen ? '▲' : '▼'}
+            </button>
+            {[['list', 'LIST'], ['covers', 'COVERS']].map(([key, name]) => (
+              <button key={key} type="button" className={`cd-status-chip ${layout === key ? 'active' : ''}`} aria-pressed={layout === key} onClick={() => setLayout(key)}>{name}</button>
+            ))}
+            <span className="cd-list-count">{filteredGames.length === activeGames.length ? `${activeGames.length} GAMES` : `${filteredGames.length} OF ${activeGames.length}`}</span>
+          </div>
+        {isFilterOpen && (
+          <FilterPanel
+            games={filteredGames}
+            beforeDevelopers={beforeDevelopers.filter(matchesStatus)}
+            values={filterValues}
+            onChange={setFilterValues}
+            activeTags={activeTags}
+            onToggleTag={toggleIn(setActiveTags)}
+            activeDevelopers={activeDevelopers}
+            onToggleDeveloper={toggleIn(setActiveDevelopers)}
+            onExportHtml={() => downloadHtml(filteredGames, query)}
+            onExportJson={() => downloadJson(filteredGames)}
+          />
         )}
 
-        {isInitialized && view === 'timeline' && (
           <div className="cd-status-filters-row">
             {STATUS_FILTERS.filter(s => s !== 'Play Next' || playNextReady).map(s => (
               <button 
@@ -796,80 +950,29 @@ export function App() {
                 onClick={() => setStatusFilter(s)}
               >
                 {s === 'All' ? '[ALL]' : `[${s.toUpperCase()}]`}
-                  <span className="cd-status-count">({s === 'All' ? timelineEligibleGames.length : timelineEligibleGames.filter(g => s === 'Play Next' ? isPlayNext(g) : g.status === s).length})</span>
+                  <span className="cd-status-count">({s === 'All' ? baseFilteredGames.length : baseFilteredGames.filter(g => s === 'Play Next' ? isPlayNext(g) : g.status === s).length})</span>
               </button>
             ))}
           </div>
-        )}
-        
-        {isInitialized && activeDeveloper && (view === 'timeline' || view === 'analytics') && (
-          <div className="cd-active-filters-slim">
-            <span className="cd-filter-label">DEVELOPER:</span>
-            <button type="button" className="cd-active-tag cd-active-developer" onClick={() => setActiveDeveloper(null)} aria-label={`Stop filtering by ${activeDeveloper}`}>
-              {activeDeveloper} [X]
-            </button>
-            {view === 'timeline' && developerUnreleased > 0 && (
-              <button type="button" className="cd-active-tag cd-active-developer" onClick={() => setView('watchlist')}>+{developerUnreleased} UNRELEASED ON [W]</button>
-            )}
-          </div>
-        )}
 
-        {isInitialized && activeTags.length > 0 && (
+        {filterCount > 0 && (
           <div className="cd-active-filters-slim">
-            <span className="cd-filter-label">ACTIVE_TAGS:</span>
+            {activeDevelopers.map(name => (
+              <button key={name} type="button" className="cd-active-tag" onClick={() => toggleIn(setActiveDevelopers)(name)} aria-label={`Stop filtering by ${name}`}>{name} [X]</button>
+            ))}
+            {developerUnreleased > 0 && (
+              <button type="button" className="cd-active-tag" onClick={() => goTo('watchlist')}>+{developerUnreleased} UNRELEASED ON THE WATCHLIST</button>
+            )}
             {activeTags.map(tag => (
-              <button key={tag} className="cd-active-tag" onClick={() => setActiveTags(activeTags.filter(t => t !== tag))}>
-                {tag} [X]
-              </button>
+              <button key={tag} type="button" className="cd-active-tag" onClick={() => toggleIn(setActiveTags)(tag)} aria-label={`Stop filtering by ${tag}`}>{tag} [X]</button>
             ))}
-            {activeTags.length > 1 && (
-              <button className="cd-active-tag cd-clear-all" onClick={() => setActiveTags([])}>CLEAR ALL</button>
-            )}
+            {changedFilters.map(f => (
+              <button key={f.key} type="button" className="cd-active-tag" onClick={() => setFilterValues(v => ({ ...v, [f.key]: NO_FILTERS[f.key] }))} aria-label={`Stop filtering by ${f.text}`}>{f.text} [X]</button>
+            ))}
+            {filterCount > 1 && <button type="button" className="cd-active-tag cd-clear-all" onClick={clearFilters}>CLEAR ALL</button>}
           </div>
         )}
-      </header>
-
-      {discountedGames.length > 0 && (isBannerPersistent || !isBannerSnoozed) && view === 'timeline' && (
-        <div className="cd-discount-banner">
-          <span className="cd-banner-icon">🔥</span>
-          <span className="cd-banner-text" onClick={() => setIsDiscountOpen(true)}>
-            {discountedGames.length} {discountedGames.length === 1 ? 'BACKLOG GAME' : 'BACKLOG GAMES'} ON SALE!
-          </span>
-          <span className="cd-banner-cta" role="button" tabIndex={0} onClick={() => setIsDiscountOpen(true)} onKeyDown={(e) => activateOnKey(e, () => setIsDiscountOpen(true))}>[VIEW]</span>
-          {/* Nothing to dismiss in persistent mode — hiding this avoids a button
-              that would appear to do nothing (the banner just reappears). */}
-          {!isBannerPersistent && (
-            <button
-              type="button"
-              className="cd-banner-dismiss"
-              onClick={(e) => { e.stopPropagation(); dismissDiscountBanner() }}
-              aria-label="Dismiss for 24 hours"
-            >
-              [X]
-            </button>
-          )}
-        </div>
-      )}
-
-      {recentlyReleasedGames.length > 0 && (isReleasePersistent || !isReleaseSnoozed) && view === 'timeline' && (
-        <div className="cd-release-banner">
-          <span className="cd-banner-icon">🎉</span>
-          <span className="cd-banner-text cd-release-banner-text" onClick={() => setView('watchlist')}>
-            {recentlyReleasedGames.length} {recentlyReleasedGames.length === 1 ? 'GAME' : 'GAMES'} JUST RELEASED!
-          </span>
-          <span className="cd-banner-cta cd-release-banner-cta" role="button" tabIndex={0} onClick={() => setView('watchlist')} onKeyDown={(e) => activateOnKey(e, () => setView('watchlist'))}>[VIEW]</span>
-          {!isReleasePersistent && (
-            <button
-              type="button"
-              className="cd-banner-dismiss cd-release-banner-dismiss"
-              onClick={(e) => { e.stopPropagation(); dismissReleaseBanner() }}
-              aria-label="Dismiss for 24 hours"
-            >
-              [X]
-            </button>
-          )}
-        </div>
-      )}
+      </div>}
 
       {isInitialized && syncError && (
         // Distinct from "0 records found" — a bad token, a revoked integration,
@@ -882,7 +985,7 @@ export function App() {
             SYNC FAILED: {describeNotionError(syncError)}
             {games.length > 0 && (
               <span className="cd-sync-error-stale">
-                {' '}Showing your collection as last loaded{lastLoadedAt ? ` (${lastLoadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''} — it may be out of date.
+                {' '}Showing your collection as last loaded{lastLoadedAt ? ` (${whenLoaded(lastLoadedAt)})` : ''} — it may be out of date.
               </span>
             )}
           </span>
@@ -908,56 +1011,74 @@ export function App() {
           // rather than "the sync failed", directly contradicting the banner above.
           null
         ) : (
-          <div key={view} className="cd-view-transition">
-            {view === 'timeline' && (
-              <div className="cd-timeline-container">
+          <>
+          {pageGame && (
+            <GamePage
+              key={pageGame.id}
+              game={pageGame}
+              games={games}
+              onBack={closeGame}
+              onTogglePlayNext={playNextReady ? handleTogglePlayNext : undefined}
+              {...cardActions}
+            />
+          )}
+          {/* Kept, hidden, under a game's page: going back finds it as it was. */}
+          <div key={view} className="cd-view-transition" hidden={Boolean(pageGame)}>
+            {view === 'now' && (
+              <NowView
+                games={games}
+                onOpen={openGame}
+                onPickDeveloper={showDeveloper}
+                playNext={{
+                  isReady: playNextReady,
+                  onSet: setPlayNext,
+                  onStart: (g) => handleUpdateStatus(g.id, 'Playing', g.rating ?? null),
+                  onUndoStart: handleUndoStart,
+                  onEdit: openEditor,
+                  onPick: () => setIsRandomOpen('playnext'),
+                  onBrowse: () => showInCollection({ status: 'Backlog' })
+                }}
+              >
+                <NewsBanners
+                  saleCount={isBannerPersistent || !isBannerSnoozed ? discountedGames.length : 0}
+                  releasedCount={isReleasePersistent || !isReleaseSnoozed ? recentlyReleasedGames.length : 0}
+                  nextOut={nextOut}
+                  onOpenSales={() => setIsDiscountOpen(true)}
+                  onOpenWatchlist={() => goTo('watchlist')}
+                  onDismissSales={isBannerPersistent ? undefined : dismissDiscountBanner}
+                  onDismissReleases={isReleasePersistent ? undefined : dismissReleaseBanner}
+                />
+              </NowView>
+            )}
+            {view === 'collection' && (layout === 'covers' && filteredGames.length > 0
+              ? <CoverGrid games={filteredGames} onOpen={openGame} byYear={sortBy === 'timeline'} />
+              : (
                 <TimelineView
-                  games={timelineGames}
+                  games={filteredGames}
+                  compact={isCompact}
+                  byYear={sortBy === 'timeline'}
                   emptyContext={{
-                    activeCount: timelineEligibleGames.length,
-                    collectionCount: games.filter(isActiveCollectionGame).length,
+                    activeCount: baseFilteredGames.length,
+                    collectionCount: activeGames.length,
                     comingSoonCount: games.filter(g => readReleaseStatus(g) === 'Coming Soon').length,
                     searchQuery,
                     statusFilter,
                     activeTags,
-                    activeDeveloper,
-                    onClearFilters: () => { setSearchQuery(''); setStatusFilter('All'); setActiveTags([]); setActiveDeveloper(null) },
-                    onAddGame: () => { setEditingGame(null); setIsEditorOpen(true) },
-                    onOpenWatchlist: () => setView('watchlist')
+                    activeDevelopers,
+                    activeFilters: changedFilters.map(f => f.text),
+                    onClearFilters: clearFilters,
+                    onAddGame: () => openEditor(null),
+                    onOpenWatchlist: () => goTo('watchlist')
                   }}
-                  onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
-                  onUpdateStatus={handleUpdateStatus}
                   onTogglePlayNext={playNextReady ? handleTogglePlayNext : undefined}
-                  onPickDeveloper={showDeveloper}
+                  {...cardActions}
                 />
-              </div>
-            )}
-            {view === 'analytics' && (
-              <AnalyticsView
-                filteredGames={filteredGames}
-                totalCount={games.filter(g => !isIgnoredStatus(g)).length}
-                carriedFilters={{ statusFilter, searchQuery, activeDeveloper }}
-                onClearCarried={() => { setStatusFilter('All'); setSearchQuery(''); setActiveDeveloper(null) }}
-                activeTags={activeTags}
-                setActiveTags={setActiveTags}
-              />
-            )}
-            {view === 'playnext' && (
-              <PlayNextView
-                games={games}
-                isReady={playNextReady}
-                onSet={setPlayNext}
-                onStart={(g) => handleUpdateStatus(g.id, 'Playing', g.rating ?? null)}
-                onUndoStart={handleUndoStart}
-                onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
-                onPick={() => setIsRandomOpen('playnext')}
-                onBrowse={() => { setActiveDeveloper(null); setStatusFilter('Backlog'); setView('timeline') }}
-              />
-            )}
+              ))}
             {view === 'watchlist' && (
               <WatchlistView
                 games={games}
-                onEdit={(g) => { setEditingGame(g); setIsEditorOpen(true) }}
+                onOpen={openGame}
+                onEdit={openEditor}
                 onApplyGameUpdates={handleApplyGameUpdates}
                 onAddGame={handleSaveGame}
                 onToast={showToast}
@@ -969,10 +1090,11 @@ export function App() {
                 {/* Coming Soon games have no real price and can't be played, and
                     Ignored games were explicitly declined — both excluded from
                     every stat here, same as Random Game below. */}
-                <StatsView games={games.filter(isActiveCollectionGame)} watchlistGames={games} onPickDeveloper={showDeveloper} />
+                <StatsView games={activeGames} onShow={showInCollection} onPickTag={showTag} onPickDeveloper={showDeveloper} />
               </div>
             )}
           </div>
+          </>
         )}
       </main>
 
@@ -1001,15 +1123,18 @@ export function App() {
             const initialized = McpConnector.isInitialized()
             setIsLiveNotion(hasLiveNotionConfig())
             setIsInitialized(initialized)
-            if (initialized) {
-              loadGames()
-            } else {
-              setGames([])
-            }
+            // Never one database's games under another's name, on screen or in the copy.
+            if (!hasLiveNotionConfig()) clearGamesCopy()
+            const kept = readGamesCopy()
+            setGames(kept?.games || [])
+            setLastLoadedAt(kept?.at || null)
+            setPages([])
+            if (initialized) loadGames()
           }}
           onChange={() => {
             setIsBannerPersistent(isDiscountBannerPersistent())
             setIsReleasePersistent(isReleaseBannerPersistent())
+            setIsCompact(localStorage.getItem('cd_compact') === 'true')
             setCrtEffect(localStorage.getItem('cd_crt_effect') === 'true')
           }}
           onShowBannerNow={() => setIsBannerSnoozed(false)}
@@ -1028,7 +1153,8 @@ export function App() {
         <RandomGameModal
           backlogGames={isRandomOpen === 'playnext' ? games.filter(isPlayNext) : games.filter(g => g.status === 'Backlog' && isActiveCollectionGame(g))}
           fromPlayNext={isRandomOpen === 'playnext'}
-          allGames={games.filter(isActiveCollectionGame)}
+          allGames={activeGames}
+          onOpen={openGame}
           onClose={() => setIsRandomOpen(false)}
           onUpdateStatus={handleUpdateStatus}
           onPickDeveloper={showDeveloper}
@@ -1050,7 +1176,13 @@ export function App() {
         .cd-app-container {
           max-width: 1000px;
           margin: 0 auto;
-          padding: 2rem 1rem;
+          padding: 0.75rem 1rem 2rem;
+        }
+        .cd-stick {
+          position: sticky; top: 0; z-index: 50;
+          display: flex; flex-direction: column; gap: 0.5rem;
+          margin: 0 -1rem 1rem; padding: 0.5rem 1rem;
+          border-bottom: 1px solid var(--cd-border-color);
         }
         .cd-header {
           display: flex;
@@ -1066,7 +1198,7 @@ export function App() {
           align-items: center;
           flex-wrap: wrap;
           gap: 0.5rem;
-          margin-bottom: 1rem;
+          margin-bottom: 0;
         }
         .cd-header-title {
           display: flex;
@@ -1077,8 +1209,9 @@ export function App() {
           width: 36px;
           height: 36px;
         }
-        .cd-header h1 {
+        .cd-stick h1 {
           margin: 0;
+          white-space: nowrap;
           line-height: 1;
           font-size: 1.5rem;
           letter-spacing: 2px;
@@ -1139,7 +1272,7 @@ export function App() {
           box-shadow: 0 4px 12px rgba(0,0,0,0.5);
         }
         .cd-sort-group {
-          font-size: 0.75rem;
+          font-size: 0.8rem;
           color: var(--cd-text-muted);
           margin-top: 0.5rem;
           margin-bottom: 0.2rem;
@@ -1175,9 +1308,10 @@ export function App() {
           background: transparent;
           border: 1px solid var(--cd-border-color);
           color: var(--cd-text-muted);
+          min-height: 40px;
           padding: 0.3rem 0.6rem;
           font-family: var(--cd-font-terminal);
-          font-size: 0.8rem;
+          font-size: 0.85rem;
           cursor: pointer;
           transition: all 0.2s ease;
         }
@@ -1194,15 +1328,13 @@ export function App() {
           margin-left: 0.3rem;
           opacity: 0.6;
         }
-        .cd-nav {
-          display: flex;
-          gap: 0.5rem;
-          align-items: center;
-        }
-        .cd-nav button {
-          padding: 0.3rem 0.5rem;
-          font-size: 0.8rem;
-        }
+        .cd-nav { display: flex; gap: 0.5rem; }
+        .cd-nav button { flex: 1 1 auto; min-height: 44px; padding: 0.25rem 0.2rem; font-size: 0.95rem; }
+        .cd-nav button.primary { box-shadow: inset 0 -3px 0 var(--cd-accent-amber); }
+        .cd-actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+        .cd-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 40px; height: 40px; padding: 0 0.6rem; font-size: 0.9rem; }
+        .cd-list-tools { display: flex; align-items: center; gap: 0.5rem; }
+        .cd-list-count { margin-left: auto; font-size: 0.85rem; color: var(--cd-text-muted); }
         .cd-active-filters-slim {
           display: flex;
           flex-wrap: wrap;
@@ -1216,18 +1348,27 @@ export function App() {
           font-size: 0.8rem;
         }
         .cd-active-tag {
-          font-size: 0.7rem;
+          min-height: 40px;
+          font-size: 0.85rem;
           background: var(--cd-accent-cyan-dim);
           border-color: var(--cd-accent-cyan);
           color: var(--cd-accent-cyan);
-          padding: 0.2rem 0.4rem;
+          padding: 0.2rem 0.6rem;
         }
-        .cd-active-developer { min-height: 40px; font-size: 0.8rem; padding: 0.2rem 0.6rem; }
         @media (max-width: 600px) {
-          .cd-header-top {
-            flex-direction: column;
-            align-items: stretch;
-          }
+          .cd-action-word { display: none; }
+          .cd-header-top { flex-wrap: nowrap; }
+          .cd-header-title { flex-wrap: wrap; min-width: 0; }
+          .cd-actions { gap: 0.2rem; }
+          /* One line you can swipe, not three: the list matters more than its filters. */
+          .cd-status-filters-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+          .cd-status-chip { flex: none; }
+          .cd-actions button { padding: 0; }
+          .cd-app-container { padding-top: 0; }
+          .cd-stick h1 { font-size: 1.15rem; letter-spacing: 1px; }
+          .cd-logo-icon { width: 28px; height: 28px; }
+          .cd-mode-tag { display: none; }
+          .cd-mode-tag.is-demo { display: inline; }
           .cd-header-controls {
             flex-direction: row;
             flex-wrap: nowrap;
@@ -1238,19 +1379,10 @@ export function App() {
             width: 50%;
             min-width: 0;
           }
-          /* Eight buttons share one row, down to a 320px screen. */
-          .cd-nav {
-            width: 100%;
-            gap: 4px;
-          }
-          .cd-nav button {
-            flex: 1 1 0;
-            min-width: 0;
-            min-height: 40px;
-            padding: 0.25rem 0;
-            font-size: 1rem;
-          }
+          .cd-nav { gap: 4px; }
+          .cd-nav button { font-size: 0.8rem; letter-spacing: 0; }
         }
+        @media (max-width: 380px) { .cd-logo-icon { display: none; } }
         .cd-toast-stack {
           position: fixed;
           bottom: 20px;
@@ -1292,7 +1424,7 @@ export function App() {
         }
         .cd-mode-tag {
           font-family: var(--cd-font-terminal);
-          font-size: 0.7rem;
+          font-size: 0.75rem;
           letter-spacing: 1px;
           margin-left: 0.4rem;
           padding: 0.1rem 0.35rem;
@@ -1365,140 +1497,6 @@ export function App() {
           .cd-sync-error-actions { width: 100%; justify-content: flex-end; }
         }
 
-        .cd-discount-banner {
-          background: linear-gradient(90deg, rgba(76, 107, 34, 0.8), rgba(0, 0, 0, 0.6));
-          border: 1px solid #a4d007;
-          padding: 0.5rem 1rem;
-          margin-bottom: 1.5rem;
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          transition: all 0.2s ease;
-          animation: pulseBanner 2s infinite alternate;
-        }
-        .cd-banner-text, .cd-banner-cta {
-          cursor: pointer;
-        }
-        .cd-banner-dismiss {
-          background: transparent;
-          border: 1px solid transparent;
-          color: #a4d007;
-          font-family: var(--cd-font-terminal);
-          font-size: 0.8rem;
-          padding: 0.1rem 0.4rem;
-          opacity: 0.7;
-        }
-        .cd-banner-dismiss:hover {
-          opacity: 1;
-          border-color: #a4d007;
-          color: #a4d007;
-          box-shadow: none;
-        }
-        .cd-discount-banner:hover {
-          background: linear-gradient(90deg, rgba(76, 107, 34, 1), rgba(0, 0, 0, 0.8));
-          box-shadow: 0 0 15px rgba(164, 208, 7, 0.3);
-          transform: translateY(-2px);
-        }
-        .cd-banner-icon {
-          font-size: 1.2rem;
-        }
-        .cd-banner-text {
-          font-family: var(--cd-font-terminal);
-          color: #a4d007;
-          font-weight: bold;
-          font-size: 1rem;
-          letter-spacing: 1px;
-          flex: 1;
-        }
-        .cd-banner-cta {
-          font-family: var(--cd-font-terminal);
-          color: #a4d007;
-          font-size: 0.8rem;
-          border-bottom: 1px dashed #a4d007;
-        }
-        @media (max-width: 600px) {
-          .cd-discount-banner {
-            gap: 0.5rem;
-            padding: 0.5rem 0.75rem;
-          }
-          .cd-banner-icon {
-            font-size: 1rem;
-          }
-          .cd-banner-text {
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-          }
-          .cd-banner-cta {
-            font-size: 0.7rem;
-          }
-        }
-
-        @keyframes pulseBanner {
-          0% { box-shadow: 0 0 5px rgba(164, 208, 7, 0.1); }
-          100% { box-shadow: 0 0 15px rgba(164, 208, 7, 0.4); }
-        }
-
-        /* Release banner — same structure/animation as the discount banner
-           above, but its own accent color and icon (🎉 vs 🔥) so the two are
-           never visually confused, per feedback: "keep these 2 in sync from
-           a styling perspective but use different SVGs and colours." */
-        .cd-release-banner {
-          background: linear-gradient(90deg, rgba(0, 229, 255, 0.25), rgba(0, 0, 0, 0.6));
-          border: 1px solid var(--cd-accent-cyan);
-          padding: 0.5rem 1rem;
-          margin-bottom: 1.5rem;
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          transition: all 0.2s ease;
-          animation: pulseReleaseBanner 2s infinite alternate;
-        }
-        .cd-release-banner:hover {
-          background: linear-gradient(90deg, rgba(0, 229, 255, 0.4), rgba(0, 0, 0, 0.8));
-          box-shadow: 0 0 15px var(--cd-accent-cyan-glow);
-          transform: translateY(-2px);
-        }
-        .cd-release-banner-text, .cd-release-banner-cta {
-          color: var(--cd-accent-cyan);
-        }
-        .cd-release-banner-text {
-          font-family: var(--cd-font-terminal);
-          font-weight: bold;
-          font-size: 1rem;
-          letter-spacing: 1px;
-          flex: 1;
-          cursor: pointer;
-        }
-        .cd-release-banner-cta {
-          font-family: var(--cd-font-terminal);
-          font-size: 0.8rem;
-          border-bottom: 1px dashed var(--cd-accent-cyan);
-          cursor: pointer;
-        }
-        .cd-release-banner-dismiss {
-          color: var(--cd-accent-cyan);
-        }
-        .cd-release-banner-dismiss:hover {
-          border-color: var(--cd-accent-cyan);
-          color: var(--cd-accent-cyan);
-        }
-        @keyframes pulseReleaseBanner {
-          0% { box-shadow: 0 0 5px rgba(0, 229, 255, 0.1); }
-          100% { box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); }
-        }
-        @media (max-width: 600px) {
-          .cd-release-banner {
-            gap: 0.5rem;
-            padding: 0.5rem 0.75rem;
-          }
-          .cd-release-banner-text {
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-          }
-          .cd-release-banner-cta {
-            font-size: 0.7rem;
-          }
-        }
       `}</style>
     </div>
   )

@@ -23,7 +23,7 @@ describe('watchlistResolver (client-side twin)', () => {
     // The client twin also carries checkedAt (the server copy doesn't need it —
     // the cron already stamps Price Updated At through the pricing resolver;
     // the manual "Refresh Release Dates" path has no pricing pass, so it uses
-    // checkedAt to keep [W]'s "last checked" staleness age honest).
+    // checkedAt to keep the Watchlist's "last checked" staleness age honest).
     expect(resolved).toEqual({
       flipped: true, releaseDateString: '15 Jul, 2026', year: 2026,
       releasedAt: now.toISOString(), checkedAt: now.toISOString(),

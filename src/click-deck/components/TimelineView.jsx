@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react'
 import { GameCard } from './GameCard'
+import { GameRow } from './GameRow'
+import { DecadeCard, DecadeJump, decadesIn } from './DecadeCard'
 import { isRecentlyReleasedWithinDays } from '../lib/releaseTracking'
 
-// A freshly-flipped Coming Soon -> Released game also appears in [W]'s
+// A freshly-flipped Coming Soon -> Released game also appears in the Watchlist's
 // Recently Released section for a full 365 days — this tighter 30-day
 // window is what makes the Timeline card read as "this just landed" rather
 // than the two views looking like they're showing duplicated entries.
@@ -13,12 +15,13 @@ const NEW_RIBBON_DAYS = 30
 // filter that excluded everything. Each now says which it is and offers the
 // way out, in the same terminal voice. Without a context (older callers,
 // tests) it falls back to the original two lines.
-function TimelineEmptyState({ context }) {
+export function TimelineEmptyState({ context }) {
   const filters = []
   if (context?.searchQuery) filters.push(`SEARCH "${context.searchQuery}"`)
   if (context?.statusFilter && context.statusFilter !== 'All') filters.push(context.statusFilter === 'Play Next' ? 'PLAY NEXT' : `STATUS ${context.statusFilter.toUpperCase()}`)
-  if (context?.activeDeveloper) filters.push(`DEVELOPER ${context.activeDeveloper}`)
+  if (context?.activeDevelopers?.length > 0) filters.push(`DEVELOPER ${context.activeDevelopers.join(' + ')}`)
   if (context?.activeTags?.length > 0) filters.push(`TAGS ${context.activeTags.join(' + ')}`)
+  if (context?.activeFilters?.length > 0) filters.push(...context.activeFilters)
 
   if (context && context.collectionCount === 0) {
     return (
@@ -27,7 +30,7 @@ function TimelineEmptyState({ context }) {
         {context.comingSoonCount > 0 && (
           <p className="cd-empty-line cd-empty-hint">
             &gt; {context.comingSoonCount} UNRELEASED {context.comingSoonCount === 1 ? 'TITLE WAITS' : 'TITLES WAIT'} ON THE WATCHLIST.{' '}
-            <button type="button" className="cd-btn-icon" onClick={context.onOpenWatchlist}>[W] OPEN</button>
+            <button type="button" className="cd-btn-icon" onClick={context.onOpenWatchlist}>OPEN WATCHLIST</button>
           </p>
         )}
         <p className="cd-empty-line blink">&gt; PRESS [+] OR N TO LOG YOUR FIRST GAME_</p>
@@ -54,7 +57,9 @@ function TimelineEmptyState({ context }) {
   )
 }
 
-export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, emptyContext }) {
+// `byYear` when the list is in release order: only then do year badges in the
+// compact list, and the decade buttons, make sense.
+export function TimelineView({ games, onOpen, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, onPickTag, emptyContext, compact = false, byYear = false }) {
   const timelineRef = useRef(null)
 
   useEffect(() => {
@@ -77,7 +82,7 @@ export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, 
     }
 
     return () => observer.disconnect()
-  }, [games])
+  }, [games, compact])
 
   if (games.length === 0) {
     return <TimelineEmptyState context={emptyContext} />
@@ -86,20 +91,29 @@ export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, 
   // Adjust scan duration based on the number of games so it doesn't zip too fast
   const scanDuration = Math.max(4, games.length * 0.6);
 
-  // Group by year or just render sequentially
+  // Each decade opens with its own title, which is where its button lands.
+  const { decades, openers } = decadesIn(games, byYear)
+
   return (
-    <div className="cd-timeline" ref={timelineRef}>
+    <>
+    <DecadeJump decades={decades} />
+    <div className={`cd-timeline ${compact ? 'is-compact' : ''}`} ref={timelineRef}>
       <div className="cd-timeline-line">
         <div className="cd-timeline-glow" style={{ animationDuration: `${scanDuration}s` }}></div>
       </div>
-      {games.map((game) => (
-        <div key={game.id} className="cd-timeline-node">
+      {games.map((game, i) => (
+        <React.Fragment key={game.id}>
+        {openers.has(game.id) && <DecadeCard {...openers.get(game.id)} />}
+        <div className="cd-timeline-node">
           <div className="cd-timeline-marker"></div>
           <div className="cd-timeline-content">
-            <div className="cd-timeline-year-badge">YEAR: {game.year}</div>
-            <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onPickDeveloper={onPickDeveloper} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />
+            {(!compact || (byYear && games[i - 1]?.year !== game.year)) && <div className="cd-timeline-year-badge">YEAR: {game.year}</div>}
+            {compact
+              ? <GameRow game={game} onOpen={onOpen} onPickDeveloper={onPickDeveloper} />
+              : <GameCard game={game} onOpen={onOpen} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onPickDeveloper={onPickDeveloper} onPickTag={onPickTag} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />}
           </div>
         </div>
+        </React.Fragment>
       ))}
 
       <style>{`
@@ -190,12 +204,19 @@ export function TimelineView({ games, onEdit, onUpdateStatus, onTogglePlayNext, 
           font-size: 1.2rem;
         }
 
+        .cd-timeline.is-compact { padding-top: 1rem; }
+        .is-compact .cd-timeline-node { margin-bottom: 0.5rem; opacity: 1; transform: none; }
+        .is-compact .cd-timeline-marker { display: none; }
+        .is-compact .cd-timeline-year-badge { margin: 0.6rem 0 0.5rem; }
+
         @media (max-width: 600px) {
+          .is-compact .cd-timeline-content { padding-left: 1.9rem; }
           .cd-timeline-content {
             padding-left: 2.5rem;
           }
         }
       `}</style>
     </div>
+    </>
   )
 }

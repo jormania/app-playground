@@ -1,30 +1,42 @@
 import React, { useMemo } from 'react'
-import { DeveloperLink } from './DeveloperLink'
-import { readReleaseStatus } from '../lib/releaseStatus'
-import { getRecentlyReleasedGames, sortComingSoonSoonestFirst } from '../lib/releaseTracking'
+import { computeTagAffinity, computeStudioAffinity, judgedGames } from '../lib/randomWeighting'
+import { eraOf } from '../lib/collectionFilters'
 import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from '../lib/completionTracking'
 import { lengthBucketOf, LENGTH_BUCKETS } from '../lib/lengthBuckets'
 import { hasReviewData, steamReviewScore } from '../lib/steamReviews'
-import { DrumRollIcon } from './WatchlistView'
 
-// `games` here is already Coming-Soon/Ignored-filtered by App.jsx (every
-// stat below should only ever reflect your active, played-or-playable
-// collection) — `watchlistGames` is deliberately the separate, unfiltered
-// array so this component can compute its own Watchlist-specific numbers
-// from it without those numbers leaking into any of the collection stats.
-export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
-  const watchlistStats = useMemo(() => {
-    const comingSoon = sortComingSoonSoonestFirst(watchlistGames.filter(g => readReleaseStatus(g) === 'Coming Soon'))
-    const recentlyReleased = getRecentlyReleasedGames(watchlistGames)
-    const expectedThisYear = comingSoon.filter(g => g.year === new Date().getFullYear()).length
-    return {
-      comingSoonCount: comingSoon.length,
-      expectedThisYear,
-      recentlyReleasedCount: recentlyReleased.length,
-      nextUp: comingSoon[0] || null
-    }
-  }, [watchlistGames])
+// Fewer games than this say more about luck than about you.
+const MIN_TAG_GAMES = 3
+const MIN_DEVELOPER_GAMES = 2
 
+// `games` is already without Coming Soon and Ignored ones (App.jsx). Counts here
+// lead to the games behind them: `onShow` opens the Collection on a status or a
+// decade, `onPickTag` / `onPickDeveloper` on a tag or a developer.
+// A label that leads to the games behind its number.
+function StatLink({ onClick, className = 'label', children }) {
+  return onClick
+    ? <button type="button" className={`cd-developer-link ${className}`} onClick={onClick}>{children}</button>
+    : <span className={className}>{children}</span>
+}
+
+function TasteList({ title, items, onPick }) {
+  if (items.length === 0) return null
+  return (
+    <div className="cd-sub-panel">
+      <h4>{title}</h4>
+      <ul className="cd-stat-list slim">
+        {items.map(t => (
+          <li key={t.name}>
+            <StatLink onClick={onPick && (() => onPick(t.name))}>{t.name}</StatLink>
+            <span className="val">{t.score.toFixed(1)}★ <span className="cd-taste-count">{t.count} games</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
   const stats = useMemo(() => {
     if (!games || games.length === 0) return null;
 
@@ -53,62 +65,24 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
     }, {});
     const sortedDecades = Object.entries(decades).sort((a, b) => a[0].localeCompare(b[0]));
 
-    // 3. Developer Insights
-    const devMap = {};
-    games.forEach(g => {
-      if (!g.developer) return;
-      if (!devMap[g.developer]) devMap[g.developer] = { count: 0, sumRating: 0, ratedCount: 0 };
-      devMap[g.developer].count += 1;
-      if (g.rating) {
-        devMap[g.developer].sumRating += g.rating;
-        devMap[g.developer].ratedCount += 1;
-      }
-    });
-    
-    const devs = Object.entries(devMap).map(([name, data]) => ({
-      name, 
-      count: data.count, 
-      avgRating: data.ratedCount > 0 ? (data.sumRating / data.ratedCount) : 0,
-      ratedCount: data.ratedCount
-    }));
-    
-    const topDevs = [...devs].sort((a, b) => b.count - a.count).slice(0, 5);
-    const highestRatedDevs = [...devs]
-      .filter(d => d.ratedCount >= 2)
-      .sort((a, b) => b.avgRating - a.avgRating)
-      .slice(0, 5);
-
-    // 4. Genre & Vibe Analytics
-    const tagMap = {};
-    games.forEach(g => {
-      if (!g.tags) return;
-      g.tags.forEach(tag => {
-        if (!tagMap[tag]) tagMap[tag] = { count: 0, sumRating: 0, ratedCount: 0 };
-        tagMap[tag].count += 1;
-        if (g.rating) {
-          tagMap[tag].sumRating += g.rating;
-          tagMap[tag].ratedCount += 1;
-        }
-      });
-    });
-
-    const tags = Object.entries(tagMap).map(([name, data]) => ({
-      name,
-      count: data.count,
-      avgRating: data.ratedCount > 0 ? (data.sumRating / data.ratedCount) : 0,
-      ratedCount: data.ratedCount
-    }));
-
-    const topTags = [...tags].sort((a, b) => b.count - a.count).slice(0, 5);
-    const highestRatedTags = [...tags]
-      .filter(t => t.ratedCount >= 3) // min 3 ratings to be meaningful
-      .sort((a, b) => b.avgRating - a.avgRating)
-      .slice(0, 5);
+    // 3. Taste, by the same scores the random pick uses: a few ratings only
+    // nudge a tag, and a game you abandoned without rating counts against it.
+    const rank = ({ affinity }, min) => Object.entries(affinity)
+      .filter(([, v]) => v.count >= min).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.score - a.score)
+    const tagTaste = computeTagAffinity(games)
+    const studioTaste = computeStudioAffinity(games)
+    const rankedTags = rank(tagTaste, MIN_TAG_GAMES)
+    const taste = {
+      judged: judgedGames(games).length,
+      usual: tagTaste.usual,
+      likes: rankedTags.filter(t => t.score > tagTaste.usual).slice(0, 5),
+      dislikes: rankedTags.filter(t => t.score < tagTaste.usual).slice(-5).reverse(),
+      developers: rank(studioTaste, MIN_DEVELOPER_GAMES).filter(d => d.score > studioTaste.usual).slice(0, 5)
+    }
 
     // 5. Financials — whole dollars only, no cents, so the stat boxes don't
     // overflow their fixed width at higher totals.
     const gamesWithPrice = games.filter(g => g.price !== null && g.price !== undefined);
-    const totalSpent = Math.round(gamesWithPrice.reduce((sum, g) => sum + g.price, 0));
     const backlogValue = Math.round(gamesWithPrice.filter(g => g.status === 'Backlog').reduce((sum, g) => sum + g.price, 0));
     const completedValue = Math.round(gamesWithPrice.filter(g => g.status === 'Completed').reduce((sum, g) => sum + g.price, 0));
     const avgPrice = gamesWithPrice.length > 0 ? Math.round(gamesWithPrice.reduce((sum, g) => sum + g.price, 0) / gamesWithPrice.length) : 'N/A';
@@ -154,7 +128,7 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
 
     // 8. Steam Review Consensus — a separate signal from your own 1-5★
     // rating above, never conflated with it. "Most acclaimed" ranks by the
-    // same Wilson-adjusted score [R]'s weighting and [T]'s sort use (not
+    // same Wilson-adjusted score the random pick's weighting and the Collection's sort use (not
     // raw %), so a 3-review fluke can't take the top spot. The agreement
     // line compares your rating against Steam's on the same games (both
     // normalized to a 0-100 scale) rather than claiming a real statistical
@@ -178,9 +152,8 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
     return {
       totalGames, completed, backlog, playing, abandoned, avgRating,
       oldest, newest, sortedDecades,
-      topDevs, highestRatedDevs,
-      topTags, highestRatedTags,
-      totalSpent, backlogValue, completedValue, avgPrice, gamesWithPriceCount: gamesWithPrice.length,
+      taste,
+      backlogValue, completedValue, avgPrice, gamesWithPriceCount: gamesWithPrice.length,
       lastPriceSync, velocity, playtime, steamConsensus
     };
   }, [games]);
@@ -198,7 +171,7 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
   return (
     <div className="cd-stats-container">
       <div className="cd-stats-header">
-        <h2>DATABANK_ANALYTICS</h2>
+        <h2>STATS</h2>
         <div className="cd-stats-summary">
           <div className="cd-stat-box primary">
             <span className="cd-stat-val">{stats.totalGames}</span>
@@ -213,8 +186,8 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
             <span className="cd-stat-label">COMPLETION RATE</span>
           </div>
           <div className="cd-stat-box">
-            <span className="cd-stat-val" style={{ color: 'var(--cd-accent-amber)' }}>${stats.totalSpent}</span>
-            <span className="cd-stat-label">TOTAL VALUE</span>
+            <span className="cd-stat-val" style={{ color: 'var(--cd-accent-amber)' }}>{stats.playtime.backlogHours}h</span>
+            <span className="cd-stat-label">STILL TO PLAY</span>
           </div>
         </div>
       </div>
@@ -224,15 +197,29 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
         <div className="cd-panel">
           <h3>STATUS_MATRIX</h3>
           <ul className="cd-stat-list">
-            <li><span className="label">COMPLETED</span> <span className="val">{stats.completed}</span></li>
-            <li><span className="label">PLAYING</span> <span className="val">{stats.playing}</span></li>
-            <li><span className="label">BACKLOG</span> <span className="val">{stats.backlog}</span></li>
-            <li><span className="label">ABANDONED</span> <span className="val">{stats.abandoned}</span></li>
-            {/* Not part of the count above (this panel is scoped to your
-                active collection) — a single at-a-glance pointer to the
-                dedicated WATCHLIST panel for the rest of the detail. */}
-            <li><span className="label">COMING SOON</span> <span className="val">{watchlistStats.comingSoonCount}</span></li>
+            {['Completed', 'Playing', 'Backlog', 'Abandoned'].map(status => (
+              <li key={status}>
+                <StatLink onClick={onShow && (() => onShow({ status }))}>{status.toUpperCase()}</StatLink>
+                <span className="val">{stats[status.toLowerCase()]}</span>
+              </li>
+            ))}
           </ul>
+        </div>
+
+        <div className="cd-panel">
+          <h3>YOUR_TASTE</h3>
+          {stats.taste.likes.length + stats.taste.dislikes.length + stats.taste.developers.length === 0 ? (
+            <p className="cd-text-muted">Rate or abandon a few more games and this fills in.</p>
+          ) : (
+            <>
+              <TasteList title="TAGS YOU LIKE MOST" items={stats.taste.likes} onPick={onPickTag} />
+              <TasteList title="TAGS YOU LIKE LEAST" items={stats.taste.dislikes} onPick={onPickTag} />
+              <TasteList title="DEVELOPERS YOU LIKE MOST" items={stats.taste.developers} onPick={onPickDeveloper} />
+              <p className="cd-price-sync-note">
+                From {stats.taste.judged} games you rated or abandoned; your usual is {stats.taste.usual.toFixed(1)}★. A game abandoned without a rating counts as 2★, and a few games move a score less than many. The random pick uses the same scores.
+              </p>
+            </>
+          )}
         </div>
 
         {/* Completion Velocity */}
@@ -252,31 +239,10 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
           )}
         </div>
 
-        {/* Watchlist — deliberately its own panel with its own numbers, not
-            folded into the collection stats above (see the StatsView props
-            comment for why the two arrays are kept separate). */}
-        <div className="cd-panel">
-          <h3>WATCHLIST</h3>
-          <ul className="cd-stat-list">
-            <li><span className="label">TRACKED</span> <span className="val">{watchlistStats.comingSoonCount}</span></li>
-            <li><span className="label">EXPECTED THIS YEAR</span> <span className="val">{watchlistStats.expectedThisYear}</span></li>
-            <li><span className="label">RECENTLY RELEASED (365D)</span> <span className="val">{watchlistStats.recentlyReleasedCount}</span></li>
-          </ul>
-          {watchlistStats.nextUp && (
-            <div className="cd-watchlist-next-up">
-              <DrumRollIcon className="cd-drum-roll-icon" />
-              <div>
-                <h4>NEXT UP</h4>
-                <p className="cd-next-up-title">{watchlistStats.nextUp.title}</p>
-                <p className="cd-next-up-date">{watchlistStats.nextUp.releaseDate || (watchlistStats.nextUp.year ? String(watchlistStats.nextUp.year) : 'TBA')}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* Financials Breakdown */}
         <div className="cd-panel">
           <h3>FINANCIAL_OVERVIEW</h3>
+          <p className="cd-text-muted cd-panel-note">At today's Steam prices, not what you paid.</p>
           <ul className="cd-stat-list">
             <li><span className="label">BACKLOG VALUE</span> <span className="val">${stats.backlogValue}</span></li>
             <li><span className="label">COMPLETED VALUE</span> <span className="val">${stats.completedValue}</span></li>
@@ -362,7 +328,7 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
               const width = (count / maxCount) * 100;
               return (
                 <div key={decade} className="cd-bar-row">
-                  <span className="cd-bar-label">{decade}</span>
+                  <StatLink className="cd-bar-label" onClick={onShow && (() => onShow({ era: eraOf(parseInt(decade)) }))}>{decade}</StatLink>
                   <div className="cd-bar-track">
                     <div className="cd-bar-fill" style={{ width: `${width}%` }}></div>
                   </div>
@@ -370,48 +336,6 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Developer Insights */}
-        <div className="cd-panel">
-          <h3>DEVELOPER_PROFILES</h3>
-          <div className="cd-sub-panel">
-            <h4>MOST FREQUENT</h4>
-            <ul className="cd-stat-list slim">
-              {stats.topDevs.map((d, i) => (
-                <li key={i}><DeveloperLink className="label" name={d.name} onPick={onPickDeveloper} /> <span className="val">{d.count}</span></li>
-              ))}
-            </ul>
-          </div>
-          <div className="cd-sub-panel">
-            <h4>HIGHEST RATED</h4>
-            <ul className="cd-stat-list slim">
-              {stats.highestRatedDevs.map((d, i) => (
-                <li key={i}><DeveloperLink className="label" name={d.name} onPick={onPickDeveloper} /> <span className="val">{d.avgRating.toFixed(1)} ★</span></li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Genre Analytics */}
-        <div className="cd-panel">
-          <h3>TAG_CORRELATIONS</h3>
-          <div className="cd-sub-panel">
-            <h4>MOST FREQUENT</h4>
-            <ul className="cd-stat-list slim">
-              {stats.topTags.map((t, i) => (
-                <li key={i}><span className="label">{t.name}</span> <span className="val">{t.count}</span></li>
-              ))}
-            </ul>
-          </div>
-          <div className="cd-sub-panel">
-            <h4>HIGHEST RATED</h4>
-            <ul className="cd-stat-list slim">
-              {stats.highestRatedTags.map((t, i) => (
-                <li key={i}><span className="label">{t.name}</span> <span className="val">{t.avgRating.toFixed(1)} ★</span></li>
-              ))}
-            </ul>
           </div>
         </div>
 
@@ -473,16 +397,8 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
         }
         .cd-stats-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
           gap: 1.5rem;
-        }
-        .cd-stats-grid.extremes {
-          grid-template-columns: 1fr;
-        }
-        @media (min-width: 800px) {
-          .cd-stats-grid.extremes {
-            grid-template-columns: 1fr 1fr;
-          }
         }
         .cd-panel h3 {
           margin-top: 0;
@@ -503,43 +419,9 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
         }
         .cd-price-sync-note {
           margin: 1rem 0 0;
-          font-size: 0.75rem;
+          font-size: 0.85rem;
           color: var(--cd-text-muted);
           letter-spacing: 0.5px;
-        }
-        .cd-watchlist-next-up {
-          margin-top: 1rem;
-          padding-top: 1rem;
-          border-top: 1px dashed var(--cd-border-color);
-          display: flex;
-          align-items: center;
-          gap: 0.8rem;
-        }
-        .cd-watchlist-next-up h4 {
-          margin: 0 0 0.2rem 0;
-          font-size: 0.75rem;
-          color: var(--cd-accent-cyan);
-          opacity: 0.8;
-        }
-        .cd-next-up-title {
-          margin: 0;
-          color: var(--cd-text-primary);
-          font-weight: bold;
-        }
-        .cd-next-up-date {
-          margin: 0.1rem 0 0;
-          font-family: var(--cd-font-terminal);
-          font-size: 0.85rem;
-          color: var(--cd-accent-cyan);
-        }
-        .cd-drum-roll-icon {
-          flex-shrink: 0;
-          color: var(--cd-accent-amber);
-          animation: drumRoll 0.6s ease-in-out infinite alternate;
-        }
-        @keyframes drumRoll {
-          0% { transform: translateY(0); }
-          100% { transform: translateY(-3px); }
         }
         .cd-stat-list {
           list-style: none;
@@ -552,6 +434,7 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
         .cd-stat-list li {
           display: flex;
           justify-content: space-between;
+          gap: 1rem;
           border-bottom: 1px solid rgba(255,255,255,0.05);
           padding-bottom: 0.2rem;
         }
@@ -564,8 +447,11 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
         .cd-stat-list li .val {
           color: var(--cd-accent-amber);
           font-weight: bold;
+          text-align: right;
         }
-        
+        .cd-taste-count { color: var(--cd-text-muted); font-weight: normal; }
+        .cd-panel-note { margin: 0 0 0.8rem; font-size: 0.85rem; }
+
         /* Bar Chart */
         .cd-bar-chart {
           margin-top: 1rem;
@@ -579,8 +465,9 @@ export function StatsView({ games, watchlistGames = [], onPickDeveloper }) {
           gap: 0.5rem;
         }
         .cd-bar-label {
-          width: 40px;
-          font-size: 0.8rem;
+          width: 48px;
+          flex-shrink: 0;
+          font-size: 0.85rem;
           color: var(--cd-text-muted);
         }
         .cd-bar-track {

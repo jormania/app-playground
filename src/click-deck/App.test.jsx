@@ -37,6 +37,9 @@ window.IntersectionObserver = class {
   disconnect() {}
 }
 
+// The app opens on Now; the cards are in the Collection.
+const renderCollection = () => { render(<App />); fireEvent.click(screen.getByLabelText('Collection view')) }
+
 describe('App', () => {
   afterEach(() => {
     cleanup()
@@ -50,7 +53,7 @@ describe('App', () => {
   })
 
   it('renders games correctly', async () => {
-    render(<App />)
+    renderCollection()
 
     await waitFor(() => {
       expect(screen.getByText('Monkey Island')).toBeTruthy()
@@ -58,7 +61,7 @@ describe('App', () => {
   })
 
   it('filters the timeline by search query', async () => {
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     fireEvent.change(screen.getByPlaceholderText('SEARCH...'), { target: { value: 'Last Express' } })
@@ -70,7 +73,7 @@ describe('App', () => {
   })
 
   it('filters the timeline by status chip', async () => {
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     fireEvent.click(screen.getByText('[BACKLOG]'))
@@ -84,7 +87,7 @@ describe('App', () => {
   it('keeps a card in place when its quick-status moves it out of the status filter, so a repeat tap cannot hit the next card', async () => {
     const { McpConnector } = await import('./lib/mcp-connector')
     McpConnector.updateGameStatus.mockClear()
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     fireEvent.click(screen.getByText('[BACKLOG]'))
@@ -105,7 +108,7 @@ describe('App', () => {
 
   it('shows the discount banner and opens the discount modal for on-sale games', async () => {
     render(<App />)
-    await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('PLAYING NOW')).toBeTruthy())
 
     expect(screen.getByText(/GAME ON SALE/)).toBeTruthy()
     fireEvent.click(screen.getByText(/GAME ON SALE/))
@@ -124,7 +127,7 @@ describe('App', () => {
 
     cleanup()
     render(<App />)
-    await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('PLAYING NOW')).toBeTruthy())
     expect(screen.queryByText(/GAME ON SALE/)).toBeNull()
   })
 
@@ -148,7 +151,7 @@ describe('App', () => {
 
   it('toasts a price drop detected against the previously seen price', async () => {
     localStorage.setItem('cd_last_prices', JSON.stringify({ '2': 99.99 }))
-    render(<App />)
+    renderCollection()
 
     await waitFor(() => {
       expect(screen.getByText(/PRICE DROP/)).toBeTruthy()
@@ -156,7 +159,7 @@ describe('App', () => {
   })
 
   it('broadens search to match tags and journal text, not just title/developer', async () => {
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     fireEvent.change(screen.getByPlaceholderText('SEARCH...'), { target: { value: 'mystery' } })
@@ -170,7 +173,7 @@ describe('App', () => {
     const { McpConnector } = await import('./lib/mcp-connector')
     McpConnector.getGames.mockRejectedValueOnce(new Error('Invalid token'))
 
-    render(<App />)
+    renderCollection()
 
     await waitFor(() => {
       expect(screen.getByText(/SYNC FAILED: Invalid token/)).toBeTruthy()
@@ -180,7 +183,7 @@ describe('App', () => {
 
   it('updates status optimistically without a full games re-fetch', async () => {
     const { McpConnector } = await import('./lib/mcp-connector')
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     const callsBefore = McpConnector.getGames.mock.calls.length
@@ -211,7 +214,7 @@ describe('App', () => {
     it('stamps completedAt = today on an observed non-Completed -> Completed transition', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(schemaGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       // Monkey Island starts Backlog — cycle it to Completed via its own
@@ -219,7 +222,8 @@ describe('App', () => {
       const card = screen.getByText('Monkey Island').closest('.cd-game-card')
       fireEvent.click(within(card).getByText('Completed'))
 
-      const today = new Date().toISOString().slice(0, 10)
+      const now = new Date()
+      const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
       await waitFor(() => {
         expect(McpConnector.updateGameStatus).toHaveBeenCalledWith('1', 'Completed', null, today)
       })
@@ -228,7 +232,7 @@ describe('App', () => {
     it('clears completedAt on an observed Completed -> non-Completed transition', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(schemaGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('The Last Express')).toBeTruthy())
 
       // Cycle the already-Completed card's status back to Backlog via its
@@ -250,7 +254,7 @@ describe('App', () => {
         }
       ]
       McpConnector.getGames.mockResolvedValueOnce(ratedGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Pentiment')).toBeTruthy())
 
       const card = screen.getByText('Pentiment').closest('.cd-game-card')
@@ -268,7 +272,7 @@ describe('App', () => {
     it('does not clear rating when the star buttons change rating without changing status', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(schemaGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('The Last Express')).toBeTruthy())
 
       const card = screen.getByText('The Last Express').closest('.cd-game-card')
@@ -283,7 +287,7 @@ describe('App', () => {
   it('rolls back an optimistic status update and toasts on failure', async () => {
     const { McpConnector } = await import('./lib/mcp-connector')
     McpConnector.updateGameStatus.mockRejectedValueOnce(new Error('network down'))
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
     fireEvent.click(screen.getByLabelText('Rate 3 stars'))
@@ -308,7 +312,7 @@ describe('App', () => {
     it('restores a previously-saved sort mode and status filter on load instead of resetting to defaults', async () => {
       localStorage.setItem('cd_sort_by', 'alpha')
       localStorage.setItem('cd_status_filter', 'Backlog')
-      render(<App />)
+      renderCollection()
 
       await waitFor(() => expect(screen.getByText('Alphabetical')).toBeTruthy())
       expect(screen.getByText('[BACKLOG]').closest('button').className).toContain('active')
@@ -317,14 +321,14 @@ describe('App', () => {
     it('falls back to defaults when localStorage holds a value outside the known option set', async () => {
       localStorage.setItem('cd_sort_by', 'not-a-real-mode')
       localStorage.setItem('cd_status_filter', 'not-a-real-status')
-      render(<App />)
+      renderCollection()
 
       await waitFor(() => expect(screen.getByText('Timeline')).toBeTruthy())
       expect(screen.getByText('[ALL]').closest('button').className).toContain('active')
     })
 
     it('persists a sort change so it survives a reload', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -334,7 +338,7 @@ describe('App', () => {
     })
 
     it('offers a separate "Steam Rating" sort alongside the renamed "My Rating", so the two can never be confused', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -346,7 +350,7 @@ describe('App', () => {
     })
 
     it('persists a status filter change so it survives a reload', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       fireEvent.click(screen.getByText('[BACKLOG]'))
@@ -368,7 +372,7 @@ describe('App', () => {
     it('sorts Longest first, with an unknown length pushed last rather than treated as longest', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(lengthGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Short Game')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -382,7 +386,7 @@ describe('App', () => {
     it('sorts Shortest first, with an unknown length pushed last rather than treated as shortest', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(lengthGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Short Game')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -407,7 +411,7 @@ describe('App', () => {
     it('sorts cheapest first in Price (Asc), with an unknown price pushed last rather than treated as free', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(priceGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Cheap Game')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -421,7 +425,7 @@ describe('App', () => {
     it('sorts priciest first in Price (Desc), with an unknown price still pushed last, not treated as most expensive', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce(priceGames)
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Cheap Game')).toBeTruthy())
 
       fireEvent.click(screen.getByText('Timeline'))
@@ -435,7 +439,7 @@ describe('App', () => {
 
   describe('sort menu keyboard navigation', () => {
     it('opens the menu and moves focus through the options with arrow keys', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       const trigger = screen.getByText('Timeline').closest('button')
@@ -458,7 +462,7 @@ describe('App', () => {
     })
 
     it('selects the focused option on Enter and returns focus to the trigger', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       const trigger = screen.getByText('Timeline').closest('button')
@@ -477,7 +481,7 @@ describe('App', () => {
     })
 
     it('closes the menu and returns focus to the trigger on Escape', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
 
       const trigger = screen.getByText('Timeline').closest('button')
@@ -503,25 +507,27 @@ describe('App', () => {
     it('never appears on the Timeline, even under [ALL]', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
       expect(screen.queryByText('Skipped Title')).toBeNull()
     })
 
-    it('never appears in Analytics, regardless of its RELEASE filter', async () => {
+    it('never appears under any RELEASE filter', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
-      fireEvent.click(screen.getByLabelText('Analytics view'))
-      await waitFor(() => expect(screen.getByText('TAG_MATRIX')).toBeTruthy())
-      expect(screen.queryByText('Skipped Title')).toBeNull()
+      fireEvent.click(screen.getByText(/^FILTERS/))
+      for (const release of ['Any', 'Coming Soon']) {
+        fireEvent.click(within(screen.getByRole('group', { name: 'RELEASE' })).getByText(release))
+        expect(screen.queryByText('Skipped Title')).toBeNull()
+      }
     })
 
     it('is not counted in Stats\' TOTAL ENTRIES', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
       fireEvent.click(screen.getByLabelText('Stats view'))
       await waitFor(() => expect(screen.getByText('TOTAL ENTRIES')).toBeTruthy())
@@ -534,19 +540,23 @@ describe('App', () => {
       McpConnector.getGames.mockResolvedValueOnce([
         ...games, { ...ignoredGame, discountPercent: 0.8, price: 1, releasedAt: new Date().toISOString() }
       ])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
-      expect(screen.getByText(/ON SALE!/).textContent).toMatch(/^1 BACKLOG GAME /) // Monkey Island's own
       expect(document.body.textContent).not.toContain('Skipped Title')
+      fireEvent.click(screen.getByLabelText('Now view'))
+      expect(screen.getByText(/ON SALE!/).textContent).toMatch(/^1 BACKLOG GAME /) // The Last Express's own
+      expect(screen.queryByText(/JUST RELEASED/)).toBeNull()
+      expect(document.body.textContent).not.toContain('Skipped Title')
+      fireEvent.click(screen.getByLabelText('Collection view'))
       fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: 'Skipped' } })
       await waitFor(() => expect(screen.queryByText('Monkey Island')).toBeNull())
       expect(document.querySelectorAll('.cd-game-title')).toHaveLength(0)
     })
 
-    it('still shows up on [W], in its own IGNORED section', async () => {
+    it('still shows up on the Watchlist, in its own IGNORED section', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
       fireEvent.click(screen.getByLabelText('Watchlist view'))
       await waitFor(() => expect(screen.getByText('[+] IGNORED (1)')).toBeTruthy())

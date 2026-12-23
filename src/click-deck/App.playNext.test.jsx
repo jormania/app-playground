@@ -20,6 +20,9 @@ const game = (id, title, status, over = {}) => ({
 })
 const card = (title) => screen.getByText(title).closest('.cd-game-card')
 
+// The app opens on Now; the cards are in the Collection.
+const renderCollection = () => { render(<App />); fireEvent.click(screen.getByLabelText('Collection view')) }
+
 describe('Play Next', () => {
   beforeEach(async () => {
     localStorage.clear()
@@ -30,7 +33,7 @@ describe('Play Next', () => {
       game('2', 'Other Game', 'Backlog'),
       game('3', 'Current Game', 'Playing', { playNext: true }) // a contradiction typed into Notion
     ])
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Listed Game')).toBeTruthy())
   })
   afterEach(cleanup)
@@ -71,16 +74,16 @@ describe('Play Next', () => {
     await waitFor(() => expect(within(card('Listed Game')).getByRole('button', { name: /PLAY NEXT/ }).getAttribute('aria-pressed')).toBe('true'))
   })
 
-  it('[P] keeps a removed row in place with an UNDO that puts it back', async () => {
-    fireEvent.click(screen.getByLabelText('Play Next view'))
+  it('Now keeps a removed row in place with an UNDO that puts it back', async () => {
+    fireEvent.click(screen.getByLabelText('Now view'))
     fireEvent.click(screen.getByLabelText('Remove Listed Game from Play Next'))
     fireEvent.click(await screen.findByLabelText('Put Listed Game back'))
     await waitFor(() => expect(screen.getByLabelText('Start playing Listed Game')).toBeTruthy())
     expect(M.updateGame.mock.calls.map(c => [c[1].playNext, c[2].playNext])).toEqual([[false, true], [true, false]])
   })
 
-  it('[P] PLAY starts the game, and UNDO returns it to Backlog and to the list', async () => {
-    fireEvent.click(screen.getByLabelText('Play Next view'))
+  it('PLAY on Now starts the game, and UNDO returns it to Backlog and to the list', async () => {
+    fireEvent.click(screen.getByLabelText('Now view'))
     fireEvent.click(screen.getByLabelText('Start playing Listed Game'))
     fireEvent.click(await screen.findByLabelText('Put Listed Game back'))
     await waitFor(() => expect(M.updateGame).toHaveBeenCalledTimes(1))

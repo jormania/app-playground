@@ -1,11 +1,18 @@
-// Shared "how recently was this completed" windowing, used by both the [S]
-// COMPLETION_VELOCITY panel and the [A] COMPLETED: filter row — a single
+// Shared "how recently was this completed" windowing, used by both Stats'
+// COMPLETION_VELOCITY panel and the Collection's COMPLETED: filter row — a single
 // source of truth so the two surfaces can't disagree about which games fall
 // inside a given window. Completed At is only ever stamped on an observed
 // Backlog/Playing/Abandoned -> Completed transition (see App.jsx's
 // handleUpdateStatus), never on a direct add or Editor save of an
 // already-Completed game — mirrors Released At's "observed transition only"
 // rule in releaseTracking.js.
+
+// Today where you are. In UTC a game finished after midnight in Bucharest was
+// stamped with the day before.
+export function localToday(now = new Date()) {
+  const two = (n) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+}
 
 export const COMPLETION_WINDOWS = { '1mo': 30, '3mo': 90, '6mo': 182, '12mo': 365 }
 

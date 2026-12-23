@@ -1,4 +1,4 @@
-// The Followed Studios list backing the [W] Anteroom's "Find New Games"
+// The Followed Studios list backing the Watchlist Anteroom's "Find New Games"
 // discovery — a small, separate Notion database (own DB id, `cd_studios_db_id`
 // in localStorage) so it lives alongside the main Click Deck DB rather than
 // inside it. Mirrors mcp-connector.js's shape (BYO token, real-Notion path +

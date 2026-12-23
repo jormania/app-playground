@@ -1,14 +1,8 @@
 import { steamReviewScore } from './steamReviews'
 
-// Midpoint of the 1-5 rating scale — the neutral score given to a candidate
-// whose tags/studio have no rated history to draw an affinity from, so an
-// unknown quantity lands squarely in the middle of the pack rather than being
-// penalized (too low) or favored (too high) by default.
-const NEUTRAL_AFFINITY = 3
-
-// Below this many rated games, any affinity computed from them is really just
+// Below this many judged games, any affinity computed from them is really just
 // noise — fall back to a uniform roll entirely rather than let two or three
-// ratings pretend to know your taste. Exported so the [R] modal's badge text
+// ratings pretend to know your taste. Exported so the random pick's badge text
 // can tell "favoring your taste" from "still cold-starting" without
 // duplicating the threshold.
 export const COLD_START_MIN_RATED = 3
@@ -18,45 +12,47 @@ export const COLD_START_MIN_RATED = 3
 const TAG_WEIGHT = 2
 const STUDIO_WEIGHT = 1
 
-// Average rating per tag, computed only from games that actually have both a
-// rating and that tag. Exported so Settings/tests can inspect it directly.
-export function computeTagAffinity(ratedGames) {
+// Giving up on a game is a verdict even when it was never rated. Two stars, not
+// one: it wasn't for you, which is milder than a game you finished and hated.
+export const ABANDONED_VERDICT = 2
+
+// Every average starts as if you had already given this many games your own
+// usual rating. One five-star game then nudges a tag up a little, and ten move
+// it most of the way. Without it a single rating counted as much as ten.
+const PRIOR_GAMES = 3
+
+// What you thought of a game, or null when you haven't judged it.
+export const verdictOf = (game) => game?.rating || (game?.status === 'Abandoned' ? ABANDONED_VERDICT : null)
+export const judgedGames = (games) => (games || []).filter(g => verdictOf(g) !== null)
+
+function affinityBy(games, keysOf) {
+  const judged = judgedGames(games)
+  const usual = judged.length ? judged.reduce((sum, g) => sum + verdictOf(g), 0) / judged.length : 3
   const sums = {}
-  ratedGames.forEach(g => {
-    if (!g.rating) return
-    ;(g.tags || []).forEach(tag => {
-      if (!sums[tag]) sums[tag] = { sum: 0, count: 0 }
-      sums[tag].sum += g.rating
-      sums[tag].count += 1
-    })
-  })
+  judged.forEach(g => keysOf(g).forEach(key => {
+    if (!sums[key]) sums[key] = { sum: 0, count: 0 }
+    sums[key].sum += verdictOf(g)
+    sums[key].count += 1
+  }))
   const affinity = {}
-  Object.entries(sums).forEach(([tag, { sum, count }]) => { affinity[tag] = sum / count })
-  return affinity
+  Object.entries(sums).forEach(([key, { sum, count }]) => {
+    affinity[key] = { score: (sum + usual * PRIOR_GAMES) / (count + PRIOR_GAMES), count }
+  })
+  return { usual, affinity }
 }
 
-// Average rating per developer/studio, same shape as computeTagAffinity.
-export function computeStudioAffinity(ratedGames) {
-  const sums = {}
-  ratedGames.forEach(g => {
-    if (!g.rating || !g.developer) return
-    if (!sums[g.developer]) sums[g.developer] = { sum: 0, count: 0 }
-    sums[g.developer].sum += g.rating
-    sums[g.developer].count += 1
-  })
-  const affinity = {}
-  Object.entries(sums).forEach(([dev, { sum, count }]) => { affinity[dev] = sum / count })
-  return affinity
-}
+// How you tend to like each tag / developer: { usual, affinity: { name: { score, count } } }.
+// The Stats screen shows the same numbers the roll uses.
+export const computeTagAffinity = (games) => affinityBy(games, g => g.tags || [])
+export const computeStudioAffinity = (games) => affinityBy(games, g => (g.developer ? [g.developer] : []))
 
-// A candidate's blended taste score: the average tag affinity across its own
-// tags, blended ~2:1 with its studio affinity, falling back to the neutral
-// midpoint wherever there's no rated history to draw from (a candidate with
-// zero known tags/studio still gets a plain neutral score, same as uniform).
-function tasteScore(game, tagAffinity, studioAffinity) {
-  const tagScores = (game.tags || []).map(t => tagAffinity[t]).filter(v => v !== undefined)
-  const tagScore = tagScores.length > 0 ? tagScores.reduce((a, b) => a + b, 0) / tagScores.length : NEUTRAL_AFFINITY
-  const studioScore = game.developer && studioAffinity[game.developer] !== undefined ? studioAffinity[game.developer] : NEUTRAL_AFFINITY
+// A candidate's blended taste score: the average affinity across its own tags,
+// blended ~2:1 with its developer's. Anything you have no history with sits at
+// your usual rating, so an unknown is neither favored nor penalized.
+function tasteScore(game, tags, studios) {
+  const tagScores = (game.tags || []).map(t => tags.affinity[t]?.score ?? tags.usual)
+  const tagScore = tagScores.length > 0 ? tagScores.reduce((a, b) => a + b, 0) / tagScores.length : tags.usual
+  const studioScore = studios.affinity[game.developer]?.score ?? studios.usual
   return (TAG_WEIGHT * tagScore + STUDIO_WEIGHT * studioScore) / (TAG_WEIGHT + STUDIO_WEIGHT)
 }
 
@@ -64,8 +60,8 @@ function tasteScore(game, tagAffinity, studioAffinity) {
 // the favored dimension, then give the most-favored entry a weight of N (the pool
 // size), decreasing to 1 for the least-favored — so bias scales gracefully with
 // however many backlog games there are, without needing a fixed weight constant.
-// `context.ratedGames` is only read by 'taste' mode — the rated history to build
-// tag/studio affinity from, which is necessarily a different (usually larger,
+// `context.judgedGames` is only read by 'taste' mode — the games you have rated or
+// abandoned, to build tag/studio affinity from, which is necessarily a different (usually larger,
 // mostly-Completed) pool than `games` itself (the Backlog candidates being ranked).
 export function computeWeights(games, mode, context = {}) {
   const n = games.length
@@ -100,16 +96,14 @@ export function computeWeights(games, mode, context = {}) {
     return games.map(g => n - rankedIds.indexOf(g.id))
   }
   if (mode === 'taste') {
-    const ratedGames = (context.ratedGames || []).filter(g => g.rating)
-    if (ratedGames.length < COLD_START_MIN_RATED) return games.map(() => 1)
-    const tagAffinity = computeTagAffinity(ratedGames)
-    const studioAffinity = computeStudioAffinity(ratedGames)
-    // Descending — the highest taste score lands at index 0, which is what
-    // the shared "n - rank" formula below treats as most-favored.
-    const rankedIds = [...games]
-      .sort((a, b) => tasteScore(b, tagAffinity, studioAffinity) - tasteScore(a, tagAffinity, studioAffinity))
-      .map(g => g.id)
-    return games.map(g => n - rankedIds.indexOf(g.id))
+    const judged = judgedGames(context.judgedGames)
+    if (judged.length < COLD_START_MIN_RATED) return games.map(() => 1)
+    const tags = computeTagAffinity(judged)
+    const studios = computeStudioAffinity(judged)
+    const scores = games.map(g => tasteScore(g, tags, studios))
+    // One, plus one for each candidate it beats, so equal scores weigh the same
+    // instead of whichever came first in the list winning.
+    return scores.map(score => 1 + scores.filter(other => other < score - 1e-9).length)
   }
   return games.map(() => 1)
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { useBackToClose } from '../../shared/useBackToClose'
 import { isDiscountBannerPersistent, setDiscountBannerPersistent, clearDiscountBannerSnooze } from '../lib/priceTracking'
 import { isReleaseBannerPersistent, setReleaseBannerPersistent, clearReleaseBannerSnooze } from '../lib/releaseTracking'
 import { StudiosConnector, tierAccentColor } from '../lib/studios-connector'
@@ -32,6 +33,7 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
     onClose()
   }
   const [theme, setTheme] = useState(localStorage.getItem('cd_theme') || 'union')
+  const [compact, setCompact] = useState(localStorage.getItem('cd_compact') === 'true')
   const [crtEffect, setCrtEffect] = useState(localStorage.getItem('cd_crt_effect') === 'true')
   // 'taste' (tag/studio affinity from your rated history) is the R2 default.
   const [randomWeight, setRandomWeight] = useState(localStorage.getItem('cd_random_weight') || 'taste')
@@ -167,6 +169,7 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
     setReleaseBannerStatus('Banner will show again now (if anything released recently).')
   }
 
+  useBackToClose(true, onClose)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   useEffect(() => {
@@ -250,6 +253,25 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
           </div>
 
           <div className="cd-form-group">
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={compact}
+                onChange={e => {
+                  setCompact(e.target.checked)
+                  localStorage.setItem('cd_compact', e.target.checked ? 'true' : 'false')
+                  onChange?.()
+                }}
+                style={{ width: 'auto' }}
+              />
+              COMPACT TIMELINE
+            </label>
+            <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
+              One small row per game instead of the full cards. Handy for finding something in a long list.
+            </p>
+          </div>
+
+          <div className="cd-form-group">
             <label>RANDOM PICK WEIGHTING</label>
             <select
               value={randomWeight}
@@ -266,9 +288,10 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
               <option value="acclaimed">Favor critically acclaimed (Steam ratings)</option>
             </select>
             <p style={{ fontSize: '0.85rem', color: 'var(--cd-text-muted)', margin: '0.3rem 0 0' }}>
-              Controls how [R] picks your next playthrough from the backlog. "Favor your taste" blends
-              the average rating of games sharing a candidate's tags (~2/3 weight) with its studio's
-              average rating (~1/3 weight) — falls back to uniform odds until you've rated at least 3 games.
+              How a random pick chooses from the backlog. "Favor your taste" looks at the games you rated or
+              abandoned: it leans towards the tags you like (two thirds) and the developers you like (one third).
+              A game abandoned without a rating counts as two stars, and one rating moves it less than many. Until you have
+              judged 3 games, every game has the same chance.
               "Favor critically acclaimed" ranks by Steam's review data with a confidence adjustment for
               low review counts, so a handful of glowing reviews can't outrank an established classic.
             </p>
@@ -331,7 +354,7 @@ export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow,
           <div className="cd-form-group" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--cd-border-color)', background: 'rgba(0, 0, 0, 0.2)' }}>
             <label style={{ marginBottom: '0.5rem', display: 'block' }}>FOLLOWED STUDIOS</label>
             <p style={{ fontSize: '0.95rem', color: 'var(--cd-text-muted)', marginBottom: '1rem', lineHeight: '1.4' }}>
-              The studios [W]'s "Find New Games" searches for unreleased/uncollected titles. Lives in its own Notion database, separate from your collection — paste its ID below (same one on every device, same as your main Database ID above). <strong>Tier</strong> is a number ranking how much a new release from that studio deserves your attention — higher tiers surface first in New Candidates (suggested scale: 1 opportunistic, 2 strong, 3 automatic follow, but any number works). <strong>Notes</strong> is just for you — why you follow them.
+              The studios the Watchlist's "Find New Games" searches for unreleased/uncollected titles. Lives in its own Notion database, separate from your collection — paste its ID below (same one on every device, same as your main Database ID above). <strong>Tier</strong> is a number ranking how much a new release from that studio deserves your attention — higher tiers surface first in New Candidates (suggested scale: 1 opportunistic, 2 strong, 3 automatic follow, but any number works). <strong>Notes</strong> is just for you — why you follow them.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               <input

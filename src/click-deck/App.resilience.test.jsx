@@ -54,6 +54,9 @@ function reconnectFromSettings() {
   fireEvent.click(screen.getByText('Test and connect'))
 }
 
+// The app opens on Now; the cards are in the Collection.
+const renderCollection = () => { render(<App />); fireEvent.click(screen.getByLabelText('Collection view')) }
+
 describe('App resilience', () => {
   beforeEach(async () => {
     localStorage.clear()
@@ -77,7 +80,7 @@ describe('App resilience', () => {
     M.updateGameStatus
       .mockImplementationOnce(() => ratingWrite.promise) // rate Alpha (will fail)
       .mockResolvedValueOnce(undefined) // Beta -> Playing (succeeds)
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
 
     fireEvent.click(screen.getByLabelText('Rate 5 stars'))
@@ -104,7 +107,7 @@ describe('App resilience', () => {
     M.updateGameStatus
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValueOnce(undefined)
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
 
     fireEvent.click(screen.getByLabelText('Rate 4 stars'))
@@ -124,7 +127,7 @@ describe('App resilience', () => {
       .mockRejectedValueOnce(new Error('first load failed')) // initial mount
       .mockImplementationOnce(() => slow.promise) // [RETRY] #1 (slow, stale)
       .mockResolvedValueOnce([{ ...games[0], title: 'Fresh Title' }]) // [RETRY] #2
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText(/SYNC FAILED/)).toBeTruthy())
 
     fireEvent.click(screen.getByText('[RETRY]'))
@@ -140,11 +143,13 @@ describe('App resilience', () => {
 
   it('says the collection may be stale when a refresh fails over already-loaded data', async () => {
     const M = await mcp()
-    render(<App />)
+    localStorage.setItem('cd_notion_token', 'secret_old')
+    localStorage.setItem('cd_notion_db', 'abc')
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
+    cleanup()
     M.getGames.mockRejectedValueOnce(Object.assign(new Error('Unauthorized'), { status: 401, code: 'unauthorized' }))
-    // Trigger a reload by reconnecting in Settings.
-    reconnectFromSettings()
+    renderCollection()
     await waitFor(() => expect(screen.getByText(/SYNC FAILED: Notion rejected the token/)).toBeTruthy())
     expect(screen.getByText(/may be out of date/)).toBeTruthy()
     expect(screen.getByText('[SETTINGS]')).toBeTruthy()
@@ -158,7 +163,7 @@ describe('App resilience', () => {
       M.updateGameStatus
         .mockRejectedValueOnce(new Error('first'))
         .mockRejectedValueOnce(new Error('second'))
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
       vi.useFakeTimers({ shouldAdvanceTime: true })
 
@@ -177,7 +182,7 @@ describe('App resilience', () => {
     it('can be dismissed by clicking it', async () => {
       const M = await mcp()
       M.updateGameStatus.mockRejectedValueOnce(new Error('nope'))
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
       fireEvent.click(screen.getByLabelText('Rate 4 stars'))
       const toast = await screen.findByText(/UPDATE FAILED/)
@@ -188,7 +193,7 @@ describe('App resilience', () => {
 
   describe('Timeline empty states', () => {
     it('says which filter emptied the view and offers to clear it', async () => {
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
       fireEvent.change(screen.getByPlaceholderText('SEARCH...'), { target: { value: 'zzz' } })
       await waitFor(() => expect(screen.getByText(/0 OF 2 RECORDS MATCH/)).toBeTruthy())
@@ -200,20 +205,57 @@ describe('App resilience', () => {
     it('tells a genuinely empty collection apart from a filtered-out one', async () => {
       const M = await mcp()
       M.getGames.mockResolvedValueOnce([])
-      render(<App />)
+      renderCollection()
       await waitFor(() => expect(screen.getByText(/COLLECTION EMPTY/)).toBeTruthy())
       expect(screen.queryByText(/RECORDS MATCH/)).toBeNull()
     })
   })
 
+  describe('the copy kept on this device', () => {
+    const live = (db = 'db-one') => { localStorage.setItem('cd_notion_token', 'secret_x'); localStorage.setItem('cd_notion_db', db) }
+
+    it('shows the last collection when Notion cannot be reached, and says how old it is', async () => {
+      live()
+      renderCollection()
+      await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
+      cleanup()
+      const M = await mcp()
+      M.getGames.mockRejectedValueOnce(new Error('Failed to fetch'))
+      renderCollection()
+      expect(screen.getByText('Alpha Quest')).toBeTruthy() // at once, before Notion answers
+      await waitFor(() => expect(screen.getByText(/SYNC FAILED/)).toBeTruthy())
+      expect(screen.getByText(/as last loaded \(/)).toBeTruthy()
+      expect(screen.getByText('Alpha Quest')).toBeTruthy()
+    })
+
+    it('never shows one database\'s games under another', async () => {
+      live()
+      renderCollection()
+      await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
+      cleanup()
+      live('db-two')
+      const M = await mcp()
+      M.getGames.mockRejectedValueOnce(new Error('Failed to fetch'))
+      renderCollection()
+      await waitFor(() => expect(screen.getByText(/SYNC FAILED/)).toBeTruthy())
+      expect(screen.queryByText('Alpha Quest')).toBeNull()
+    })
+
+    it('is not made for the demo, which is already on the device', async () => {
+      renderCollection()
+      await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
+      expect(localStorage.getItem('cd_games_copy')).toBeNull()
+    })
+  })
+
   it('shows whether the app is on the local demo or a live Notion database', async () => {
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     expect(screen.getByText('[DEMO · LOCAL]')).toBeTruthy()
     cleanup()
     localStorage.setItem('cd_notion_token', 'secret_x')
     localStorage.setItem('cd_notion_db', 'abc')
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     expect(screen.getByText('[NOTION]')).toBeTruthy()
   })
@@ -221,7 +263,7 @@ describe('App resilience', () => {
   it('keeps properties that saved when only the separate cover write fails', async () => {
     const M = await mcp()
     M.updateGameCover.mockRejectedValueOnce(new Error('cover failed'))
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     fireEvent.click(screen.getAllByText('[E]DIT')[0])
     fireEvent.change(screen.getByDisplayValue('Studio A'), { target: { value: 'Studio Renamed' } })
@@ -233,7 +275,7 @@ describe('App resilience', () => {
 
   it('saves an edit against the record the editor opened with, writing only the changed field locally', async () => {
     const M = await mcp()
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     fireEvent.click(screen.getAllByText('[E]DIT')[0])
     fireEvent.change(screen.getByDisplayValue('Studio A'), { target: { value: 'Studio Renamed' } })
@@ -247,7 +289,7 @@ describe('App resilience', () => {
   })
 
   it('does not open a second Editor from the n shortcut while a modal is open', async () => {
-    render(<App />)
+    renderCollection()
     await waitFor(() => expect(screen.getByText('Alpha Quest')).toBeTruthy())
     fireEvent.click(screen.getByLabelText('Settings'))
     fireEvent.keyDown(screen.getByText('SYSTEM_SETTINGS'), { key: 'n' })

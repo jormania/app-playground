@@ -1,4 +1,4 @@
-// Discovery endpoint behind [W]'s "Find New Games" button. Given a list of
+// Discovery endpoint behind the Watchlist's "Find New Games" button. Given a list of
 // followed studios, searches Steam per studio and verifies each candidate's
 // actual developer/publisher fields server-side — rather than trusting a
 // name-search term alone — before returning it as a real candidate. This is

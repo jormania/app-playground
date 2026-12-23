@@ -16,7 +16,7 @@ const STALE_DAYS = 180
 // Cache the current search's candidates in sessionStorage so they survive a
 // switch to another view (or a reload) within the same tab session — a
 // "Find New Games" run is a real network round-trip you don't want to lose
-// just by clicking [T] and back. Cleared on add (per candidate) and naturally
+// just by clicking the Collection and back. Cleared on add (per candidate) and naturally
 // gone when the tab closes.
 function getCachedCandidates() {
   try {
@@ -142,7 +142,7 @@ function WatchlistCover({ game, overlayLabel }) {
   )
 }
 
-// The two [W] header actions are now small, quiet icon buttons — the daily
+// The two the Watchlist header actions are now small, quiet icon buttons — the daily
 // cron does the real work, so discovery and a manual re-check are both
 // optional nudges that shouldn't compete with the stat line. A magnifier
 // (find new games) and a circular-arrows refresh (re-check Steam) read
@@ -181,7 +181,7 @@ export function DrumRollIcon({ className }) {
   )
 }
 
-export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, onToast, onPickDeveloper }) {
+export function WatchlistView({ games, onOpen, onEdit, onApplyGameUpdates, onAddGame, onToast, onPickDeveloper }) {
   const [ask, question] = useConfirm()
   const [studios, setStudios] = useState([])
   const [isSearching, setIsSearching] = useState(false)
@@ -486,7 +486,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
                 <div key={game.id} className="cd-watchlist-card cd-panel">
                   <WatchlistCover game={game} overlayLabel={`🔭 ${expected}`} />
                   <div className="cd-watchlist-card-body">
-                    <h4>{game.title}</h4>
+                    <h4>{onOpen ? <button type="button" className="cd-title-link" onClick={() => onOpen(game)}>{game.title}</button> : game.title}</h4>
                     {game.developer && <p className="cd-watchlist-developer"><DeveloperLink name={game.developer} onPick={onPickDeveloper} /></p>}
                     <p className={`cd-watchlist-expected cd-expected-${dateKind}`}>
                       🔭 EXPECTED: {expected}{dateKind === 'overdue' && ' ⚠ (OVERDUE)'}
@@ -517,7 +517,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
                 <div key={game.id} className="cd-watchlist-card cd-panel">
                   <WatchlistCover game={game} overlayLabel={`✓ ${released}`} />
                   <div className="cd-watchlist-card-body">
-                    <h4>{game.title}</h4>
+                    <h4>{onOpen ? <button type="button" className="cd-title-link" onClick={() => onOpen(game)}>{game.title}</button> : game.title}</h4>
                     {game.developer && <p className="cd-watchlist-developer"><DeveloperLink name={game.developer} onPick={onPickDeveloper} /></p>}
                     <p className="cd-watchlist-released">✓ RELEASED: {released}</p>
                     <button type="button" className="cd-btn-icon" onClick={() => onEdit(game)}>[E]DIT</button>
@@ -692,7 +692,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
           background: var(--cd-bg-steel);
         }
         .cd-candidate-cover-container.fallback-cover::before {
-          font-size: 0.5rem;
+          font-size: 0.8rem;
           letter-spacing: 1px;
         }
         .cd-candidate-cover {
@@ -721,7 +721,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
           color: var(--cd-text-muted);
         }
         .cd-dup-flag {
-          font-size: 0.75rem;
+          font-size: 0.8rem;
         }
         .cd-dup-flag.exact {
           color: var(--cd-accent-amber);
@@ -796,7 +796,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
           opacity: 1;
         }
         .cd-watchlist-overlay-dev {
-          font-size: 0.75rem;
+          font-size: 0.8rem;
           color: var(--cd-text-muted);
         }
         .cd-watchlist-overlay-date {
@@ -806,7 +806,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
         }
         .cd-watchlist-overlay-cta {
           font-family: var(--cd-font-terminal);
-          font-size: 0.7rem;
+          font-size: 0.8rem;
           color: var(--cd-accent-cyan);
           border-bottom: 1px dashed var(--cd-accent-cyan);
           margin-top: 0.2rem;
@@ -844,7 +844,7 @@ export function WatchlistView({ games, onEdit, onApplyGameUpdates, onAddGame, on
           margin: 0 0 0.3rem;
         }
         .cd-watchlist-checked {
-          font-size: 0.75rem;
+          font-size: 0.8rem;
           color: var(--cd-text-muted);
           margin: 0 0 0.6rem;
         }

@@ -97,7 +97,7 @@ describe('findBestSteamMatch', () => {
   })
 })
 
-describe('findDuplicateInCollection (the [W] two-tier dedupe check)', () => {
+describe('findDuplicateInCollection (the Watchlist two-tier dedupe check)', () => {
   it('reports an exact match when the candidate\'s App ID is already in the collection — the hard-block case', () => {
     const games = [{ title: 'Gibbous - A Cthulhu Adventure', appId: 12345 }]
     const candidate = { title: 'Some Other Listing Name', appId: 12345 }

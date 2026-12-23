@@ -1,7 +1,7 @@
 // Shared Steam review-rating logic — the confidence-adjusted rank score,
 // the display buckets, and the "never checked" vs "checked, nothing there"
-// distinction. Used by [T]'s sort, [A]'s filter row, [S]'s consensus panel,
-// [R]'s weighting mode, and the Timeline card badge, so none of them can
+// distinction. Used by the Collection's sort, the Collection's filter row, Stats' consensus panel,
+// the random pick's weighting mode, and the Timeline card badge, so none of them can
 // disagree about what a game's Steam rating actually is.
 
 // 95%-confidence z-score for a Wilson score interval lower bound — the same
@@ -30,9 +30,9 @@ export function wilsonLowerBound(percentPositive, reviewCount) {
 
 // A game's confidence-adjusted review score (0-1), or null when there's
 // nothing to rank by (never checked, or checked and Steam reported zero
-// reviews). This — NOT the raw percentage — is what [R]'s weighting and
-// [T]'s "Steam Rating" sort key off, so a tiny-sample fluke can't outrank an
-// established classic. [A]'s filter buckets deliberately use the raw
+// reviews). This — NOT the raw percentage — is what the random pick's weighting and
+// the Collection's "Steam Rating" sort key off, so a tiny-sample fluke can't outrank an
+// established classic. the Collection's filter buckets deliberately use the raw
 // percentage instead (see reviewBucketOf) — that's the number the badge
 // actually displays, so filtering matches what's on screen.
 export function steamReviewScore(game) {
@@ -88,7 +88,7 @@ export function isInReviewBucket(game, bucket) {
   return reviewBucketOf(game.steamReviewDesc) === bucket
 }
 
-// Colour accent for the [T] badge — reuses the current theme's own accent
+// Colour accent for the Collection badge — reuses the current theme's own accent
 // vocabulary (cyan/amber/muted/danger-red/elite) rather than a literal
 // Steam-style green-to-red gradient, which would clash badly across this
 // app's 6 palettes (a hardcoded green is the one thing that doesn't belong

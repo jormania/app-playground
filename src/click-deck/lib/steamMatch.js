@@ -95,7 +95,7 @@ export function pickBestSteamMatch(items, title) {
   return findBestSteamMatch(items, title).match
 }
 
-// Two-tier duplicate check for the [W] "New Candidates" review list — a
+// Two-tier duplicate check for the Watchlist "New Candidates" review list — a
 // Steam-discovered candidate can be a duplicate of something already in the
 // collection even without a matching App ID, because not every existing row
 // has one (an entry added before "Fetch Steam" existed, or with the App ID
