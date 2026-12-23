@@ -100,8 +100,27 @@ blank or `unsupported`. Marquee's own scheduled check (`api/_lib/marquee/serverS
 applies this exact same second condition before treating a venue as read. Skipping it
 here would mean a venue marked `active` with no working reader attached gets excluded
 from this skill too — covered by neither system, a pure gap. Build the excluded set from
-`Name`, matched case- and diacritic-insensitively (so "Cinema Union" and any stray
-capitalisation/diacritic variant of it match the same entry).
+`Name`, `Address` and `Programme URL`.
+
+**Match the place, not the spelling.** Sources rarely write a venue the way Marquee does,
+so an exact comparison lets the same night through under another name. A source's venue
+matches a row when, ignoring case and diacritics:
+
+- **it is the same name**, give or take words like *Teatrul*, *Cinema*, *Club*, *Hub* or
+  *București*, and nothing says it is somewhere else. The row "POINT" covers "POINT HUB",
+  "Teatrul Point" and "Teatrul POINT"; when the name is that short, check the street. Or
+- **it is the same hall under a fuller or shorter name** at the row's `Address`.
+
+Two kinds of row need reading before matching:
+
+- **A company, not a building**: its `Programme URL` contains `/organizatori/` and it has no
+  `Address` (Teatrul Stela Popescu). It covers that company's shows **in whatever theatre
+  they play**, so check who produces a show and not only where it is: *De Profundis* at the
+  museum and *COCK* at Nottara are both its. Other shows in those theatres are not covered.
+- **One room of a larger institution**: the `Name` gives both, as in "MNAR — Sala
+  Oglinzilor". It covers the **ticketed performances** in that room, also when a source says
+  only "Muzeul Național de Artă al României" or "MNAR". The museum's exhibitions, guided
+  tours, talks and films are **not** covered: keep recommending those.
 
 **This is the whole mechanism — there is no separate list to maintain, in this file or
 anywhere else.** The set is read fresh from Marquee's own Notion database every single
