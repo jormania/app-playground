@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { beginSignIn, completeSignIn, challengeFor, isCallback, SpotifyAuthError } from './auth'
-import { verifyRecording, playsToEvents, playedAtMarks, rejectMatch, confirmMatch, aboutDuration, saveProgrammePlaylist, keepPlaylistCurrent, needsLook, spotifyCandidates, syncRecentPlays } from './verify'
+import { sameRelease, verifyRecording, playsToEvents, playedAtMarks, rejectMatch, confirmMatch, aboutDuration, saveProgrammePlaylist, keepPlaylistCurrent, needsLook, spotifyCandidates, syncRecentPlays } from './verify'
 import { SpotifyClient, playbackOf, shortDevice } from './client'
 import { Repo, memoryStore } from '../store/repo'
 import type { Recording, ProposedRecording, ListeningEvent } from '../domain/types'
@@ -641,5 +641,33 @@ describe('every programme looked at again when the matcher changes (December 202
     // One lookup, for the newest week; the older two wait for the next start.
     expect(spotify.searchTracks).toHaveBeenCalledTimes(1)
     expect(await repo.marks.get(`sweep:${MATCHER_VERSION}`)).toBeUndefined()
+  })
+
+  it('keeps the listening when a re-check moves to another release of the same performance', async () => {
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put(rec)
+    const spotify = fakeSpotify([t('m2', 'La mer, L. 109: II. Jeux de vagues', 2)])
+    const { recording } = await verifyRecording(repo, spotify, 'rec1', proposed, 'now')
+    const heard = async (ms: number) => {
+      await repo.recordings.put({ ...recording, checkedWith: 2, albumId: 'old', spotify: { ...recording.spotify!, albumId: 'old', trackIds: ['o1', 'o2', 'o3'], trackDurationsMs: recording.spotify!.trackDurationsMs!.map((d) => d + ms) } })
+      await repo.events.put({ id: 'e1', at: 'x', kind: 'heard', recordingId: 'rec1', workId: rec.workId, source: 'spotify-recent', playedAt: 'x' })
+      expect((await verifyRecording(repo, spotify, 'rec1', proposed, 'later')).recording.albumId).toBe('alb1')
+      return (await repo.events.all()).length
+    }
+    expect(await heard(2000)).toBe(1)
+    expect(await heard(90_000)).toBe(0)
+  })
+
+  it('tells the same performance on another release from another work by the same players', () => {
+    const on = (albumId: string, trackDurationsMs: number[], extra: Partial<Recording> = {}): Recording => ({
+      ...rec, verification: 'verified', albumId, ...extra,
+      spotify: { albumId, albumName: albumId, albumUri: 'u', artistNames: ['Claude Debussy', 'Pierre Boulez'], trackIds: [], trackUris: [], confidence: 'strong', matchedAt: 'x', trackDurationsMs },
+    })
+    const first = on('a', [254_000, 292_000, 133_000])
+    expect(sameRelease(first, on('b', [253_000, 295_000, 135_000]))).toBe(true)
+    expect(sameRelease(first, on('b', [380_000, 285_000, 419_000]))).toBe(false)
+    expect(sameRelease(first, on('b', [254_000, 292_000, 133_000], { verification: 'unconfirmed' }))).toBe(false)
+    expect(sameRelease(on('a', [234_000]), on('b', [82_000, 113_000, 234_000]))).toBe(false) // one movement of it
+    expect(sameRelease(first, on('b', []))).toBe(false)
   })
 })

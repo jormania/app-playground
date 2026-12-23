@@ -7,6 +7,8 @@ interface Props<T> {
   source: BackupSource<T>
   /** What lives only on this device, to finish "Kept only on this device: …": "your season, record and streak". */
   what: string
+  /** Said in place of "Kept only on this device: …", where that isn't so (The Long Listen's copy in Notion). */
+  intro?: string
   /** What the file never carries, to finish "Not in it: …": "your API key". */
   without?: string
   language?: PanelLanguage
@@ -27,7 +29,7 @@ interface Props<T> {
  * is changed. What goes in the file is the app's (`source`); the words, the order
  * and the look are this panel's.
  */
-export function BackupPanel<T>({ source, what, without, language = 'en', disabled = false, untitled = false, children, choose, canRestore }: Props<T>) {
+export function BackupPanel<T>({ source, what, intro, without, language = 'en', disabled = false, untitled = false, children, choose, canRestore }: Props<T>) {
   const t = panelText(language)
   const [last, setLast] = useState<string | null | undefined>(undefined)
   const [note, setNote] = useState<string | null>(null)
@@ -87,7 +89,7 @@ export function BackupPanel<T>({ source, what, without, language = 'en', disable
   return (
     <section className={styles.panel} aria-label={t.backupTitle}>
       {!untitled && <h3 className={styles.title}>{t.backupTitle}</h3>}
-      <p>{t.intro(what)}{without && ` ${t.without(without)}`}</p>
+      <p>{intro ?? t.intro(what)}{without && ` ${t.without(without)}`}</p>
       {waiting ? (
         <div role="alertdialog" aria-label={source.adds ? t.addAsk(from) : t.replaceAsk(from)} style={{ display: 'grid', gap: 12 }}>
           <p><strong>{source.adds ? t.addAsk(from) : t.replaceAsk(from)}</strong>{waiting.detail && ` ${waiting.detail}`}</p>

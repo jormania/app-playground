@@ -63,6 +63,32 @@ export function needsLook(r: Recording | undefined): boolean {
   return (r.checkedWith ?? 1) < MATCHER_VERSION
 }
 
+/** Both matches confirmed, and the same artists credited on both. */
+export function samePlayers(before: Recording, after: Recording): boolean {
+  const credited = (r: Recording) => [...new Set((r.spotify?.artistNames ?? []).map((n) => n.toLowerCase()))].sort().join('|')
+  return before.verification === 'verified' && after.verification === 'verified' && credited(before) !== '' && credited(before) === credited(after)
+}
+
+/** Two transfers of one performance differ by a few seconds a track. */
+const SAME_TRACK_MS = 5000
+
+/**
+ * The same performance on another release: the same players, and tracks of the same lengths — the players alone
+ * could be on another work of the same composer's, wrongly matched. What was played on the one was this recording.
+ * (23 December 2026: matcher 13 moved a Grieg and a Webern to another album, and their hearings were dropped.)
+ */
+export function sameRelease(before: Recording, after: Recording): boolean {
+  const [short, long] = [before.spotify?.trackDurationsMs ?? [], after.spotify?.trackDurationsMs ?? []].sort((a, b) => a.length - b.length) as [number[], number[]]
+  if (!short.length || short.length * 2 < long.length || !samePlayers(before, after)) return false
+  const left = [...long]
+  const paired = short.filter((ms) => {
+    const i = left.findIndex((x) => Math.abs(x - ms) <= SAME_TRACK_MS)
+    if (i >= 0) left.splice(i, 1)
+    return i >= 0
+  }).length
+  return paired >= short.length * 0.8
+}
+
 /**
  * Listening Spotify reported against a match that has just been withdrawn was
  * never about this recording; it goes with the match. What the listener marked
@@ -102,8 +128,6 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
   const image = [...(album.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.url
   const trackIds = work.map((t) => t.id)
   const sameAsBefore = before?.albumId === albumId && before.trackIds.join() === trackIds.join() && recording.verification === 'verified' && found.level === 'strong'
-  if (before && !sameAsBefore) await forgetSpotifyListening(repo, recordingId)
-
   const updated: Recording = {
     ...bare,
     verification: found.level === 'strong' ? 'verified' : 'unconfirmed',
@@ -127,6 +151,7 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
       trackDurationsMs: work.every((t) => t.duration_ms) ? work.map((t) => t.duration_ms!) : undefined,
     },
   }
+  if (before && !sameAsBefore && !sameRelease(recording, updated)) await forgetSpotifyListening(repo, recordingId)
   const existing = await repo.albums.get(albumId)
   const albumRecord: Album = {
     id: albumId,
