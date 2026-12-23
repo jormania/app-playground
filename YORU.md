@@ -710,5 +710,4 @@ Storm palette, walking through Settings, the mixer, breathwork, the three
 display modes, the night sky, and the note. Registered as `guide:` on Yoru's
 [`src/apps-registry.js`](src/apps-registry.js) entry, so it's linked from
 `index.html`'s card — **deliberately not linked from inside the app itself**,
-to keep Yoru down to one screen and one way in (the glyph). Notion spec: **Yoru
-— App Spec** under Dev / App Specs, also listed on **Apps at a glance**.
+to keep Yoru down to one screen and one way in (the glyph).

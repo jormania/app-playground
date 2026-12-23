@@ -84,9 +84,16 @@ The one-way rule (legacy apps never import `src/ds/`) is enforced by
 
 ## Adding a new app
 
-The full process — decisions to make up front, scaffolding, the design system, and the
-verification checklist — lives in [`CLAUDE.md`](CLAUDE.md) (enforced, in-repo) and the
-Notion page **Dev — Building an App** (human-readable narrative). In short:
+**Settle these before writing code:**
+
+- **Look and language.** A new app builds on [`src/ds/`](src/ds/README.md) and is written in
+  TypeScript, included in `tsconfig.json`, unless the owner decides otherwise.
+- **Where its data is kept**: on the device, in Notion, or on the device with a copy in Notion.
+- **Scope and milestones.** Build one milestone at a time and stop for the owner's review.
+- **Attribution.** Each app has its own policy on naming its sources, and some name none on
+  any screen (Sol Odyssey). Write it in the app's doc.
+
+**Then:**
 
 1. Register the app's entry in `vite.config.js` → `build.rollupOptions.input` (React+Vite
    apps) or drop a hand-authored `.html` file in `public/` (static apps).
@@ -96,7 +103,15 @@ Notion page **Dev — Building an App** (human-readable narrative). In short:
    `deployed`, `tags`, …) and [`CABINET.md`](CABINET.md) for the full checklist.
 3. **Add the analytics tag** — every page on this site must include it (see
    [Analytics](#analytics)).
-4. `npm test && npm run typecheck`, then push. Vercel deploys automatically.
+4. Write its guide (`public/<app>-guide.html`) and its doc (`<APP>.md`), and add its row to
+   the tables here and in CLAUDE.md. The doc is the spec, the build record and the changelog:
+   nothing of that kind is kept in Notion.
+5. **If it uses Notion**: no token or key in the repo, since each person enters
+   their own in Settings. Its live databases go on a page of its own under **App Databases**,
+   and an empty copy with the same columns, with nothing personal in it, under **Starter
+   Templates**, linked from the guide. A column added to one is added to the other the same day.
+6. `npm test`, `npm run typecheck` and `npx eslint <changed paths>`, then push. Vercel deploys
+   automatically.
 
 ---
 

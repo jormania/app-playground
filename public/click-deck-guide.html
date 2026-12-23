@@ -70,13 +70,13 @@
   <p>To connect your own real, persistent collection, set it up directly in Notion, then point the app at it from Settings — there's no in-app "create a database" step:</p>
   <ol class="steps">
     <li><b>Create an Integration:</b> Go to <a href="https://www.notion.so/my-integrations" target="_blank">Notion Integrations</a> and create a new integration. Call it "Click Deck".</li>
-    <li><b>Copy the Token:</b> Copy the Internal Integration Secret — it starts with <code>secret_</code>.</li>
-    <li><b>Duplicate the Starter Template:</b> Find the <b>Click Deck — Starter Template</b> page in Notion (ask whoever set up your workspace for the link) and duplicate it into your own workspace — top-right <code>•••</code> → <i>Duplicate</i>. It comes with the complete schema already in place — see <a href="#schema">§2</a> — so there's nothing left to build or patch.</li>
-    <li><b>Share the database with your integration:</b> Open the duplicated database, click <code>•••</code> → <b>Connections</b>, and add your "Click Deck" integration.</li>
+    <li><b>Copy the Token:</b> Copy the Internal Integration Secret — it starts with <code>ntn_</code> (older ones with <code>secret_</code>).</li>
+    <li><b>Duplicate the Starter Template:</b> Open the <a href="https://app.notion.com/p/3a4d3e6d60db81cfa12df73b326bef2a" target="_blank" rel="noopener">Click Deck — Starter Template</a> and duplicate it into your own workspace — top-right <code>•••</code> → <i>Duplicate</i>. It comes with the complete schema already in place — see <a href="#schema">§2</a> — so there's nothing left to build or patch.</li>
+    <li><b>Connect your integration:</b> Open your copy of the page, click <code>•••</code> → <b>Connections</b>, and add your "Click Deck" integration. That covers both databases on it.</li>
     <li><b>Get the Database ID:</b> Copy the database's link. The long hexadecimal string in the URL is its ID.</li>
     <li><b>Connect it:</b> Open Click Deck's Settings (⚙), paste the token and the link to your database under <b>Notion</b>, and press <b>Test and connect</b>: it is tested first and kept if it works. That's the entire connection step — same on every device, just paste the same two values again.</li>
   </ol>
-  <p class="note">Using the Watchlist (<a href="#watchlist">§5</a>)? There's a second, equally small database and template for that — <b>Click Deck — Followed Studios — Starter Template</b> — duplicated and connected the same way, from its own ID field in Settings.</p>
+  <p class="note">Using the Watchlist (<a href="#watchlist">§5</a>)? Its database, <b>Click Deck — Followed Studios</b>, is on the same template page, so you already have it. Paste its link in Settings → Followed Studios.</p>
 
   <h2 id="schema">2. The Notion Database Schema</h2>
   <p>Whether it's built by the wizard or by hand, Click Deck expects a database with these exact property names. Getting a name slightly wrong (extra space, different casing) means that property silently won't sync.</p>
@@ -155,7 +155,7 @@
   <p>Not every candidate <b>Find New Games</b> turns up is one you want to track — a <b>"− IGNORE"</b> button sits next to <b>"+ ADD"</b> on every New Candidates row for exactly that. Ignoring a game isn't just hiding it: it's written to your database (with no tags, journal or price — nothing an ignored game needs) so it genuinely stops being suggested again on future searches, rather than cluttering the same list every time. It also means it's never lost — open the collapsed <b>IGNORED (N)</b> section at the bottom of <code>[W]</code> to see everything you've declined, each with a <b>UN-IGNORE</b> button that re-checks Steam and restores it as Coming Soon or Released (whichever it actually is by now) if you change your mind. An <b>[EXPORT IGNORED JSON]</b> button downloads the full list, so "what did I skip" always has a real answer.</p>
 
   <h3>Followed Studios</h3>
-  <p>The list <b>Find New Games</b> searches — configured in <b>Settings → Followed Studios</b>, its own small Notion database (so it syncs across devices, same as your collection). Set up the same way as your main database (<a href="#byo">§1</a>): duplicate its Starter Template, share it with your integration, paste the ID into Settings. The first time it connects to an empty database, 11 starter studios seed themselves automatically — no button to click. Fully editable afterward from Settings, including an <b>EDIT</b> link on each row for adjusting anything below without leaving the app.</p>
+  <p>The list <b>Find New Games</b> searches — configured in <b>Settings → Followed Studios</b>, its own small Notion database (so it syncs across devices, same as your collection). Set up the same way as your main database (<a href="#byo">§1</a>): it comes with the Starter Template, so paste the ID of your copy into Settings. The first time it connects to an empty database, 11 starter studios seed themselves automatically — no button to click. Fully editable afterward from Settings, including an <b>EDIT</b> link on each row for adjusting anything below without leaving the app.</p>
   <p>Each studio has four fields:</p>
   <ul>
     <li><b>Studio (Title)</b> — the friendly display name, shown everywhere: candidate rows, Settings, exports. It's also the search term "Find New Games" sends to Steam by default.</li>

@@ -417,8 +417,7 @@ the app does by itself: sync marks, Spotify's details). The rules:
 - At most 4 MB, because of Vercel's request limit; the main hall was 0.24 MB after 12 weeks.
 
 The live notebook is **Dev → App Databases → The Long Listen**; the empty copy
-is **Dev → Starter Templates → The Long Listen — Starter Template**; spec and
-handover sit in App Specs and App Handovers, per *Dev — Building an App*. Hash-skipped: an unchanged entity is never rewritten. No ids,
+is **Dev → Starter Templates → The Long Listen — Starter Template**. Hash-skipped: an unchanged entity is never rewritten. No ids,
 prompt versions or match confidences cross over, and only a confirmed
 recording gets a Spotify link.
 

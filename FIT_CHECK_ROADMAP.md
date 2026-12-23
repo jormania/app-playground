@@ -1,7 +1,6 @@
 # Fit Check — Roadmap
 
-Companion to `FIT_CHECK.md` (as-built) and the Notion **Fit Check — App Spec**
-page. This file holds everything deliberately **out** of the MVP, and why.
+Companion to `FIT_CHECK.md` (as-built). This file holds everything deliberately **out** of the MVP, and why.
 
 Named by Nora (Product Owner), 2026-08-06.
 
@@ -239,12 +238,12 @@ because the name fixes every one of these:
 | Guide | `public/fit-check-guide.html` |
 | Vite input key | `fitCheck` |
 | Repo docs | `FIT_CHECK.md`, `FIT_CHECK_ROADMAP.md` |
-| Notion | `Fit Check — App Spec`, `Fit Check — Starter Template` |
+| Notion | `Fit Check — Starter Template` |
 | Cabinet detection | `watchInstalled('fit-check-react.html')` |
 
 ---
 
-## Repo paperwork owed at ship (from the Notion playbook §9)
+## Repo paperwork owed at ship
 
 - [ ] Entry HTML registered in `vite.config.js` → `build.rollupOptions.input`
 - [ ] Vercel analytics tag in the entry `<head>`
@@ -252,9 +251,7 @@ because the name fixes every one of these:
 - [ ] `watchInstalled('<app>-react.html')` in `main.tsx` for Cabinet install detection
 - [ ] App-scoped SW + manifest filenames; SW registration gated on `import.meta.env.PROD`
 - [ ] `public/<app>-guide.html` — the user guide, written for Nora
-- [ ] Notion: App Spec (with front-matter), live DBs under **App Databases**,
-      de-personalised **Starter Template**, **App Handover**, and a row in
-      **Apps at a glance**
+- [ ] Notion: live DBs under **App Databases**, de-personalised **Starter Template**
 - [ ] `npm test`, `npm run typecheck`, `npx eslint <paths>` all green
 - [ ] Push to `main` confirmed with Gabriel first — it auto-deploys to production
 
