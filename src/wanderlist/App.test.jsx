@@ -98,7 +98,7 @@ describe('Wanderlist list swipes', () => {
   test('a plain tap still opens the entry', async () => {
     await open()
     await userEvent.click(openFor(NAME))
-    expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Attended' })).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()
   })
 
@@ -118,7 +118,7 @@ describe('Wanderlist list swipes', () => {
     // On the card's surface, i.e. its open-overlay — where a real finger lands.
     swipe(openFor(NAME), 'right')
     // No swipe fired — the trailing click opened the entry instead, still unattended.
-    expect(await screen.findByRole('button', { name: /Mark attended/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Attended' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
   })
 })

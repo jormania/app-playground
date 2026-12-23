@@ -529,8 +529,8 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
   none has no line and no room kept for one.
 - **Theme** is light, dark or as the phone, shared with the other two; the palette is this app's own.
 - **Pictures in the list** (2026-12-23): your photo, or the one Radar-B or Marquee has for the same event
-  (`ledger.js`, never written to Notion), or a tile. Plan, Going (once there is a
-  day) and Mark attended are at the foot of the page, the next step filled in.
+  (`ledger.js`, never written to Notion), or a tile. Plan (Change date, once there is one),
+  Going (with a day still to come) and Attended are at the foot of the page: see "The buttons on an item".
 - An item says when it is also in Marquee or on Radar-B. The rest is in `src/city/CLAUDE.md`.
 
 ## M5+ (parked)
@@ -540,3 +540,17 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
   Deferred until the need is real; noted here and in project memory so it isn't forgotten.
 - Richer reminders (configurable lead time, not just the evening-before + weekly nudge);
   paste-a-link autofill; a week/agenda calendar layout; a same-day "you're going today" nudge.
+
+## The buttons on an item (2026-12-23)
+
+The first version filled in the *next step*, so tapping Going lit up Attended, which reads as "you've been".
+
+- **Solid with a tick is on, an outline is off, and nothing else at the foot is ever solid.** Going and Attended
+  are toggles with `aria-pressed` and a name that doesn't change. The date button does something else, so it
+  has a calendar icon. Widths don't change with what is on.
+- **No message for a toggle on the item's own page**: the button and the line under the title answer, and the
+  button takes it back. The list keeps its message with Undo, since the row may have left. A new plan has one
+  everywhere, at once rather than when saved, so its Undo can't reach past a later tap. A failed save says so
+  just above the buttons, and the button goes back.
+- **Writes queue** (`updateFields`, `settle`): in the order tapped, and the list is read once after the last,
+  with what Notion confirmed on top. It used to be read after each, so an older answer could undo a newer tap.

@@ -4,6 +4,7 @@ import { BackIcon, CheckIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassI
 import { categoryGlyph } from './categoryIcons.js'
 import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
+import { haptic } from './haptics.js'
 import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
@@ -15,20 +16,28 @@ import { hrefTo } from '../city/handoff.js'
 
 // Single-item detail view, in the order all three city apps use: Back and Edit at the top; the
 // picture, kind, name and dates; where, cost, tickets, the same show in the other two; the body; then
-// what only this app has (source, tags, the links row). Plan, Going and Mark attended are at the foot of the
+// what only this app has (source, tags, the links row). Plan, Going and Attended are at the foot of the
 // screen, under the thumb. Share opens the OS sheet (WhatsApp, Email, and everything else the device
 // offers), text-only.
 //
 // Previous/Next walk the order the item was opened from (App.jsx's viewOrder): a swipe
 // on the page, the arrow keys, or the arrows at the foot. Shared gesture:
 // src/shared/useSwipePager.
+/** On or off, and it looks it: solid with a tick is on, an outline is off, and it never hints at what to press next.
+ *  Its name stays the same, so what is said aloud is "Going, pressed". Tapping it again takes it back. */
+function Toggle({ on, onClick, disabled, children }) {
+  return (
+    <button type="button" className={`ct-btn${on ? ' ct-btn--on' : ''}`} aria-pressed={Boolean(on)} onClick={() => { haptic(); onClick() }} disabled={disabled}>
+      {on && <CheckIcon />} {children}
+    </button>
+  )
+}
+
 export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, onToggleGoing, saving, today, prev, next, position, count, onGo, paging = true, others = 0, radar = [], marquee = [] }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
   const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
-  // Going needs a day (PlanSheet's rule), so without one Plan is the way to it. What stands out is the
-  // next thing to say: that you are going, then that you have been.
-  const canGo = Boolean(onToggleGoing) && !entry.attended && Boolean(entry.plannedDate || entry.going)
-  const deciding = canGo && !entry.going && !isPlannedPast(entry, today)
+  // Going needs a day still to come (PlanSheet's rule), so without one Plan is the way to it.
+  const canGo = Boolean(onToggleGoing) && !entry.attended && Boolean(entry.plannedDate) && !isPlannedPast(entry, today)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [shareStatus, setShareStatus] = useState(null) // null | 'copied' | 'error'
   const { body, source } = splitSource(entry.description)
@@ -92,13 +101,13 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
         {/* When, right under the title: the deadline and the plan are what you act on. */}
         <div className="ev-badges ct-when">
-          {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
+          {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended{entry.plannedDate ? ` · ${formatHuman(entry.plannedDate)}` : ''}</span>}
           {/* Once attended, the deadline no longer matters (same rule as the list and the
               sort) — so no urgency-coloured "expired N days ago" on a thing already done. */}
           {!entry.attended && entry.dateExpiring && (
             <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)} · {formatHuman(entry.dateExpiring)}</span>
           )}
-          {entry.plannedDate && (
+          {!entry.attended && entry.plannedDate && (
             <span className={`when-pill${isPlannedPast(entry, today) ? ' slipped' : ''}${entry.going ? ' going' : ''}`}>
               <CalendarIcon /> {isPlannedPast(entry, today) ? 'was planned' : entry.going ? 'going' : 'planned'} · {formatHuman(entry.plannedDate)}
               {entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
@@ -198,19 +207,12 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
           swipe-left sheet, since setting a date was the most common reason to open the full editor. */}
       <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} go={go}>
         {onPlan && !entry.attended && (
-          <button type="button" className="ct-btn" onClick={() => onPlan(entry)} title="Set when you'll go"><CalendarIcon /> Plan</button>
-        )}
-        {canGo && (
-          <button type="button" className={`ct-btn ${entry.going ? 'done' : deciding ? 'ct-btn--main' : ''}`} aria-pressed={Boolean(entry.going)}
-            onClick={() => onToggleGoing(entry)} disabled={saving} title={entry.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'}>
-            {entry.going && <CheckIcon />} Going
+          <button type="button" className="ct-btn" onClick={() => onPlan(entry)} aria-label={entry.plannedDate ? 'Change the date' : 'Plan a date'}>
+            <CalendarIcon /> {entry.plannedDate ? <Label full="Change date" short="Date" /> : 'Plan'}
           </button>
         )}
-        {entry.attended
-          ? <button type="button" className="ct-btn done" onClick={() => onToggleAttended(entry)} disabled={saving} title="Tap to mark as not attended"><CheckCircleIcon /> Attended</button>
-          : <button type="button" className={`ct-btn ${deciding ? '' : 'ct-btn--main'}`} onClick={() => onToggleAttended(entry)} disabled={saving} aria-label="Mark attended">
-              <CheckCircleIcon /> {canGo ? <Label full="Mark attended" short="Attended" /> : 'Mark attended'}
-            </button>}
+        {canGo && <Toggle on={entry.going} onClick={() => onToggleGoing(entry)} disabled={saving}>Going</Toggle>}
+        <Toggle on={entry.attended} onClick={() => onToggleAttended(entry)} disabled={saving}>Attended</Toggle>
       </Pager>
     </>
   )

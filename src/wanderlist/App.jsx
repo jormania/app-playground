@@ -5,7 +5,7 @@ import '../city/city.css'
 import './wanderlist.css'
 import { isTransient } from './offlineClient.js'
 import { getClient, isLive, loadPreset, savePreset, applyPreset, modeOf, themeMode, loadViewPrefs, saveViewPrefs } from './store.js'
-import { todayKey } from './dates.js'
+import { formatMedium, todayKey } from './dates.js'
 import { triage, filterByStatus, filterByFlags, filterBySearch, filterByShared, FLAGS } from './search.js'
 import MenuBar from './MenuBar.jsx'
 import FilterSheet from './FilterSheet.jsx'
@@ -167,6 +167,8 @@ export default function App() {
   }, [])
 
   const lastLoadRef = useRef(0)
+  // Quick changes on their way to Notion (updateFields): how many, in what order, and each item as last known saved.
+  const writes = useRef({ waiting: 0, seq: 0, chain: Promise.resolve(), known: new Map() })
   const [reads, setReads] = useState(0) // when the list was last asked for: a notice put away comes back with the next
   const toastRef = useRef(null)
   // `force` skips the transient-failure backoff (reconnecting, Retry); `includeBlocked`
@@ -177,6 +179,7 @@ export default function App() {
     setLoading(true)
     setLoadError('')
     const client = getClient()
+    const seq = writes.current.seq
     try {
       if (client.sync && navigator.onLine !== false && client.hasPending()) {
         refreshSync(client, 'syncing')
@@ -191,8 +194,10 @@ export default function App() {
         }
       }
       const list = await client.listEntries()
-      setEntries(list)
       setOffline(Boolean(client.offline))
+      // Something was tapped while this was read: it may be older than what is on screen, and settle reads again.
+      if (writes.current.waiting || writes.current.seq !== seq) return
+      setEntries(list)
       // Re-point an open item at its fresh copy (and its new id, once synced).
       setFocus(f => (f?.kind === 'view' ? { kind: 'view', entry: list.find(e => e.id === f.entry.id) || f.entry } : f))
       refreshSync(client)
@@ -403,45 +408,77 @@ export default function App() {
     }
   }
 
-  // Shared by the list rail's two quick toggles (Attended, Going), the swipes and the Plan
-  // sheet — one optimistic-update + persist + reconcile shape for any patch of fields.
+  // Shared by the quick toggles (Attended, Going), the swipes and the Plan sheet. What you tapped shows at once;
+  // the writes go to Notion one after another, in the order you tapped, and the list is read back only
+  // once the last has landed. Read after each, an older answer would undo a newer tap on screen.
   async function updateFields(entry, patch) {
     setSaveError('')
+    const q = writes.current
     const updated = { ...entry, ...patch }
-    setEntries(list => list.map(e => (e.id === entry.id ? updated : e)))
-    setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: updated } : f))
+    if (!q.known.has(entry.id)) q.known.set(entry.id, { entry, saved: false })
+    show(e => (e.id === entry.id ? { ...e, ...patch } : e))
+    q.waiting++
+    q.seq++
+    // Only the patched fields reach Notion — see notionClient.updateEntry.
+    const turn = q.chain.then(() => getClient().updateEntry(entry.id, updated, Object.keys(patch)))
+    q.chain = turn.catch(() => {})
+    let failed = null
     try {
-      const client = getClient()
-      // Only the patched fields reach Notion — see notionClient.updateEntry.
-      await client.updateEntry(entry.id, updated, Object.keys(patch))
-      const list = await client.listEntries()
-      setEntries(list)
-      setOffline(Boolean(client.offline))
-      refreshSync(client)
-      setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry: list.find(e => e.id === entry.id) || updated } : f))
-      return true
+      const saved = await turn
+      q.known.set(entry.id, { entry: saved?.id ? saved : updated, saved: true })
     } catch (err) {
-      setSaveError(err.status === 429 ? 'Notion asked for a short pause, so that change was not saved. Try it again in a moment.' : err.message || 'Could not update — reloading.')
-      // After "slow down", what was tried is taken back here: asking again at once would only fail twice.
-      if (err.status === 429) {
-        setEntries(list => list.map(e => (e.id === entry.id ? entry : e)))
-        setFocus(f => (f?.kind === 'view' && f.entry.id === entry.id ? { kind: 'view', entry } : f))
-      } else load()
-      return false
+      failed = err
+      const text = err.status === 429 ? 'Notion asked for a short pause, so that change was not saved. Try it again in a moment.' : err.message || 'Could not update — reloading.'
+      // On an item's page the note at the top can be out of sight, and the button is at the foot.
+      if (focus?.kind === 'view') showToast({ text, alarm: true })
+      else setSaveError(text)
     }
+    q.waiting--
+    await settle(failed)
+    return !failed
   }
-  // Every quick toggle says what it did and offers Undo, wherever it was tapped.
-  // The toast shows at once (the row moves at once); a write that fails takes that
-  // toast back down, and the error note says why.
+  const show = (change) => {
+    setEntries(list => list.map(change))
+    setFocus(f => (f?.kind === 'view' ? { kind: 'view', entry: change(f.entry) } : f))
+  }
+  // After the last write: the list as Notion has it, with what it just confirmed on top, since a read
+  // right after a write can still give the old row. Without a list, back to what is known to be saved.
+  async function settle(failed) {
+    const q = writes.current
+    if (q.waiting) return
+    const seq = q.seq
+    const client = getClient()
+    let list = null
+    // After "slow down", asking again at once would only fail twice.
+    if (failed?.status !== 429) {
+      try { list = await client.listEntries() } catch { /* the change itself is saved; the next read brings the rest */ }
+    }
+    if (q.seq !== seq) return // tapped again meanwhile: that one settles it
+    const at = q.known // React applies `known` later, by when the next change may have begun a new one
+    q.known = new Map()
+    const known = (e) => { const k = at.get(e.id); return k && (k.saved || !list) ? k.entry : e }
+    if (list) {
+      const fresh = list.map(known)
+      setEntries(fresh)
+      setFocus(f => (f?.kind === 'view' ? { kind: 'view', entry: fresh.find(e => e.id === f.entry.id) || f.entry } : f))
+    } else show(known)
+    setOffline(Boolean(client.offline))
+    refreshSync(client)
+  }
+  // In the list a tap says what it did and offers Undo: the row may have just left. So does a new plan, anywhere.
+  // It shows at once, not when saved, so the next tap replaces it; a write that fails takes it back down. The
+  // name is left out where you are looking at it.
   function quickToggle(entry, patch, text) {
     const back = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
-    const mine = { text: `${text} — ${entry.name || 'Untitled'}`, undo: () => updateFields({ ...entry, ...patch }, back) }
+    const mine = { text: focus?.kind === 'view' && focus.entry.id === entry.id ? text : `${text} — ${entry.name || 'Untitled'}`, undo: () => updateFields({ ...entry, ...patch }, back) }
     showToast(mine)
     updateFields(entry, patch).then(ok => { if (!ok) dropToast(mine) })
   }
-  const toggleAttended = (entry) => quickToggle(entry, { attended: !entry.attended }, entry.attended ? 'Back on the Backlog' : 'Marked attended')
-  const toggleGoing = (entry) => quickToggle(entry, { going: !entry.going }, entry.going ? 'Still deciding' : 'Going')
-  const toggleAttendedFromList = toggleAttended
+  const toggleAttended = (entry) => quickToggle(entry, { attended: !entry.attended }, entry.attended ? 'Back on your list' : 'Marked attended')
+  const toggleGoing = (entry) => quickToggle(entry, { going: !entry.going }, entry.going ? 'Back to planned' : 'Going')
+  // On the item's own page the button and the line under the title are the answer, and the same button takes
+  // it back, so nothing pops up; an Undo still up from something earlier goes, or it would undo the wrong thing.
+  const toggleHere = (field) => (entry) => { dropToast(n => !n.alarm); updateFields(entry, { [field]: !entry[field] }) }
 
   toastRef.current = showToast
 
@@ -505,16 +542,11 @@ export default function App() {
     }
   }
 
-  async function savePlan(patch) {
+  function savePlan(patch) {
     const entry = planFor
     setPlanFor(null)
-    if (!(await updateFields(entry, patch))) return
-    // Undo puts back exactly the fields the sheet changed, as they were.
-    const before = Object.fromEntries(Object.keys(patch).map(k => [k, entry[k]]))
-    showToast({
-      text: patch.plannedDate ? `Planned — ${entry.name || 'Untitled'}` : `Plan cleared — ${entry.name || 'Untitled'}`,
-      undo: () => updateFields({ ...entry, ...patch }, before),
-    })
+    if (Object.keys(patch).every(k => (patch[k] || null) === (entry[k] || null))) return
+    quickToggle(entry, patch, !patch.plannedDate ? 'Plan cleared' : `${patch.going ? 'Going' : 'Planned for'} ${formatMedium(patch.plannedDate, today)}`)
   }
 
   // How many more on the backlog are at the same place: what "2 more on your list here" says and leads to.
@@ -538,8 +570,8 @@ export default function App() {
               others={othersAt(focus.entry)}
               radar={radar}
               marquee={marquee}
-              onToggleAttended={toggleAttended}
-              onToggleGoing={toggleGoing}
+              onToggleAttended={toggleHere('attended')}
+              onToggleGoing={toggleHere('going')}
               saving={saving}
               today={today}
               prev={pager?.prev}
@@ -659,7 +691,7 @@ export default function App() {
               onOpen={(e) => openView(e, filtered.map(f => f.id))}
               counts={counts}
               context={{ kind: context.kind }}
-              onToggleAttended={toggleAttendedFromList}
+              onToggleAttended={toggleAttended}
               onToggleGoing={toggleGoing}
               onPlan={setPlanFor}
               swipeEnabled={swipe}

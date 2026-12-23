@@ -387,9 +387,10 @@ button.ct-picture:focus-visible { outline: var(--ct-ring); outline-offset: 2px; 
 .ct-pager__acts { order: 2; flex: 1; min-width: 0; display: flex; gap: 8px; }
 .ct-pager__acts .ct-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; }
 .ct-pager__acts .ct-btn--main { flex-grow: 1.7; }
-/* Three of them share the width by their words, and on a phone go without their signs. */
-.ct-pager__acts:has(> :nth-child(3)) .ct-btn { flex: 1 1 auto; }
-@media (max-width: 480px) { .ct-pager__acts:has(> :nth-child(3)) { gap: 6px; } .ct-pager__acts:has(> :nth-child(3)) .ct-btn svg { display: none; } }
+/* Three of them keep their widths whatever is on, so none moves under your thumb. */
+.ct-pager__acts > .ct-btn:nth-child(2):nth-last-child(2) { flex-grow: 1.2; }
+.ct-pager__acts > .ct-btn:nth-child(3) { flex-grow: 1.3; }
+@media (max-width: 480px) { .ct-pager__acts:has(> :nth-child(3)) { gap: 6px; } .ct-pager__acts:has(> :nth-child(3)) .ct-btn { padding: 0 2px; gap: 4px; } }
 .ct-short { display: none; }
 @media (max-width: 480px) { .ct-full { display: none; } .ct-short { display: inline; } }
 
@@ -439,6 +440,8 @@ button.ct-picture:focus-visible { outline: var(--ct-ring); outline-offset: 2px; 
 .ct-btn:disabled { opacity: 0.55; cursor: default; }
 .ct-btn:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
 .ct-btn--main { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+/* A toggle that is on. An outline is off, so on one screen solid never also means "press this next". */
+.ct-btn--on { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 .ct-btn--care { border-color: var(--color-danger); color: var(--color-danger); }
 
 /* A slip of the app's own paper, as the design system's ToastStack draws it. */

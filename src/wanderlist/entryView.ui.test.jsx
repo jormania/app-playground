@@ -54,33 +54,28 @@ test('chips and the place still filter the list', async () => {
   expect(onChip).toHaveBeenLastCalledWith('place', entry.place)
 })
 
-describe('Going, at the foot of the page', () => {
-  const foot = (over) => {
-    const onToggleGoing = vi.fn()
-    const item = { ...entry, attended: false, going: false, plannedDate: '2026-12-24', ...over }
-    view({ entry: item, onToggleGoing })
-    const button = (name) => screen.queryByRole('button', { name })
-    return { item, onToggleGoing, going: button('Going'), attended: button('Mark attended') }
+describe('the buttons at the foot of the page', () => {
+  const foot = (over, props = {}) => {
+    cleanup()
+    view({ entry: { ...entry, attended: false, going: false, plannedDate: '2026-12-24', ...over }, onPlan: () => {}, onToggleGoing: () => {}, ...props })
+    return [...document.querySelectorAll('.ct-pager .ct-btn')].map((b) => `${b.getAttribute('aria-label') ?? b.textContent.trim()}${b.hasAttribute('aria-pressed') ? `: ${b.getAttribute('aria-pressed') === 'true' ? 'on' : 'off'}` : ''}${b.classList.contains('ct-btn--on') ? ' (solid)' : ''}`)
   }
-  const main = (b) => b.classList.contains('ct-btn--main')
-
-  it('is the main thing to say while you are deciding', async () => {
-    const { item, going, attended, onToggleGoing } = foot()
-    expect([main(going), main(attended)]).toEqual([true, false])
-    expect(going.getAttribute('aria-pressed')).toBe('false')
-    await userEvent.click(going)
-    expect(onToggleGoing).toHaveBeenCalledWith(item)
+  it('are solid only when on, and never to suggest the next step', () => {
+    expect(foot()).toEqual(['Change the date', 'Going: off', 'Attended: off'])
+    expect(foot({ going: true })).toEqual(['Change the date', 'Going: on (solid)', 'Attended: off'])
+    expect(foot({ going: true, attended: true })).toEqual(['Attended: on (solid)'])
+    expect(document.querySelector('.ct-pager .ct-btn--main')).toBeNull()
   })
-  it('gives way to Mark attended once you are going, or the day has passed', () => {
-    const { going, attended } = foot({ going: true })
-    expect([main(going), main(attended)]).toEqual([false, true])
-    expect(going.getAttribute('aria-pressed')).toBe('true')
-    cleanup()
-    expect(main(foot({ plannedDate: '2026-12-01' }).attended)).toBe(true)
+  it('offer Going only with a day still to come', () => {
+    expect(foot({ plannedDate: null })).toEqual(['Plan a date', 'Attended: off'])
+    expect(foot({ plannedDate: '2026-12-01', going: true })).toEqual(['Change the date', 'Attended: off'])
   })
-  it('waits for a day, and is gone once you have been', () => {
-    expect(foot({ plannedDate: null }).going).toBeNull()
-    cleanup()
-    expect(foot({ attended: true }).going).toBeNull()
+  it('hand the item over when tapped, and say "attended" above, not "going", once you have been', async () => {
+    const onToggleGoing = vi.fn()
+    foot({}, { onToggleGoing })
+    await userEvent.click(screen.getByRole('button', { name: 'Going' }))
+    expect(onToggleGoing.mock.calls[0][0].plannedDate).toBe('2026-12-24')
+    foot({ going: true, attended: true })
+    expect(document.querySelector('.ev-badges').textContent).toMatch(/^ ?attended · Thursday, 24 December/)
   })
 })
