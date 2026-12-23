@@ -23,8 +23,8 @@ import { PROXY_URL } from '../shared/notionClient.ts'
 import { patientProxy } from '../shared/patient'
 
 export { PROXY_URL }
-/** The 📡 Radar database — the event-level companion the skill writes, created as a
- *  child of the Suggested events page so the two stay visibly part of one workflow.
+/** The 📡 Radar database — the event-level companion to the Suggested events page,
+ *  written by the same skill. It lives under App Databases, with every other app's.
  *  The out-of-the-box default once a token is set; overridable in Settings. */
 export const RADAR_DATABASE_ID = 'fbe904166c9e40fcbf723417e15a17bf'
 /** The existing 🗓️ Suggested events page, as referenced by the skill. */

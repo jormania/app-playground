@@ -989,7 +989,9 @@ decided in `lib/store.js`:
   **App Databases** page, exactly where Loom, Wanderlist and the rest live.
   Their data-source ids are recorded as `DEFAULT_*_DATABASE_ID` in
   `lib/store.js` (not secrets), so a token alone is enough to run against the
-  owner's forest without pasting four ids.
+  owner's forest without pasting four ids. Since 2026-12-23 Settings also takes four
+  databases of someone else's, all or none; `forestKey` keeps the on-device copies apart,
+  and the databases can't be changed while a capture waits offline.
 - **Starter Template** — an empty, de-personalized copy of all four, grouped
   under one parent page, filed under **Starter Templates** and documented as
   "duplicate this to start" in the guide (Notion's own one-click Duplicate

@@ -95,11 +95,16 @@ first app's tests prove the move was behaviour-preserving.
   (`claude:key`; the owner's choice, 2026-12-22). `claudeKey(app)` is the key, or '' when Claude is off in that app;
   `useClaudeKey` follows it. The first read adopts whatever key an app had kept for itself (`OLD`). The panel says
   whether there is a key, and holds what the app does with it and the cost. The key is added, tested, replaced and
-  removed only in the Cabinet ([`ClaudeKeyForm.tsx`](ClaudeKeyForm.tsx), `#all`). `switchable` adds "Use Claude in this app", for an app that asks
+  removed only in the Cabinet ([`ClaudeKeyForm.tsx`](ClaudeKeyForm.tsx), `#all`). Anyone may give one app a key of its own
+  in the panel (`claude:own:<app>`; the owner's ask, 2026-12-23): it wins in that app and no other sees it. `switchable` adds "Use Claude in this app", for an app that asks
   by itself and has no switch of its own. An app never stores, tests or masks a key itself.
 - [`NotionPanel.tsx`](NotionPanel.tsx) — the Notion connection: token, links, one button that tests and then saves,
   and Test / Change / Disconnect once it works. What is tested and where it is kept are the app's; each app keeps its
   own token and databases.
+- [`notionShared.ts`](notionShared.ts) — the Notion token kept in the Cabinet for all of them (`notion:token`; the
+  owner's choice, 2026-12-23). **No app reads its connection from it.** The Cabinet writes it into each app's own place
+  (`src/cabinet/lib/notionSetup.js`), so an app follows it only while its token is the same one, and a token entered in
+  the app's Settings is its override. `NotionPanel` says which it is. **A new app that uses Notion joins `CONNECTIONS`.**
 - [`ReminderPanel.tsx`](ReminderPanel.tsx) — the reminder switches and every message around them. It asks the
   browser itself, so an app's `onChange(true)` only schedules. **Wanderlist's email reminder stays apart**: it is
   sent by the server.

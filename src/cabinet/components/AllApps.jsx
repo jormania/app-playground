@@ -8,6 +8,7 @@ import { PARTS, lastAll, readAll, restoreAll, saveAll } from '../lib/allBackups'
 import { setThemes, themesNow } from '../lib/appThemes'
 import { useTheme } from '../lib/themeContext'
 import { IconArrowLeft } from './icons'
+import { NotionSetup } from './NotionSetup'
 import styles from './Spending.module.css'
 import own from './AllApps.module.css'
 
@@ -96,6 +97,7 @@ export default function AllApps({ onClose }) {
         <h2 className={styles.title}>All my apps</h2>
         <p className={styles.dek}>once, for all of them</p>
       </header>
+      <section className={styles.part}><NotionSetup /></section>
       <section className={styles.part}><ClaudeKeyForm /></section>
       <section className={styles.part}>
         <BackupPanel

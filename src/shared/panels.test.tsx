@@ -56,6 +56,15 @@ describe('NotionPanel', () => {
     expect((button('Test and connect') as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('says when it is on the Cabinet’s token, and stops once it has its own', () => {
+    localStorage.setItem('notion:token', '"ntn_all"')
+    const panel = (token: string) => <NotionPanel saved={{ token, db: ID }} links={links} connected test={vi.fn()} onSave={vi.fn()} />
+    const { rerender } = render(panel('ntn_all'))
+    expect(screen.getByText(/Uses the Notion token you keep in the Cabinet/)).toBeTruthy()
+    rerender(panel('ntn_mine'))
+    expect(screen.queryByText(/Uses the Notion token/)).toBeNull()
+  })
+
   it('once connected, asks before it disconnects', () => {
     const leave = vi.fn()
     render(<NotionPanel saved={{ token: 'ntn_x', db: ID }} links={links} connected test={vi.fn()} onSave={vi.fn()} onDisconnect={leave} />)

@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { parseNotionId } from './notionId'
+import { NOTION_SETUP_PAGE, useSharedNotionToken } from './notionShared'
 import { panelText, type PanelLanguage } from './panelText'
 import styles from './panels.module.css'
 
@@ -47,7 +48,8 @@ interface Props {
 /**
  * The Notion connection, the same in every app that has one: the token, the links, one
  * button that tests and then saves, and once it works a single line with Test, Change and
- * Disconnect. What is tested and where it is kept are the app's.
+ * Disconnect. What is tested and where it is kept are the app's. The Cabinet can fill these in
+ * for every app (notionShared.ts); whoever changes them here puts this app on a connection of its own.
  */
 export function NotionPanel({
   saved, links, connected, test, onSave, onDisconnect, without, template, guide, language = 'en', untitled = false, extra, actions, children,
@@ -61,6 +63,7 @@ export function NotionPanel({
   /** A failed test can be saved past: offline, or a database not shared yet. */
   const [offerSave, setOfferSave] = useState(false)
   const run = useRef(0)
+  const shared = useSharedNotionToken()
   const open = !connected || mode === 'change'
 
   const set = (key: string, value: string) => { setDraft((d) => ({ ...d, [key]: value })); setResult(null); setOfferSave(false) }
@@ -115,6 +118,9 @@ export function NotionPanel({
     <section className={styles.panel} aria-label={t.notionTitle}>
       {!untitled && <h3 className={styles.title}>{t.notionTitle}</h3>}
       <p>{connected ? t.notionConnected : [t.notionNot, without].filter(Boolean).join(' ')}</p>
+      {connected
+        ? !!shared && saved.token === shared && <p className={styles.quiet}>{t.notionShared}</p>
+        : <p className={styles.quiet}>{t.notionShareable} <a href={NOTION_SETUP_PAGE} target="_blank" rel="noopener">{t.notionShareLink}</a>.</p>}
       {open ? (
         <form className={styles.formWide} onSubmit={(e) => { e.preventDefault(); if (!missing && !wrong.length && !busy) void connect() }}>
           {!connected && (template || guide) && (

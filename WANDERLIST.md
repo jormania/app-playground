@@ -13,10 +13,9 @@ Lives at `src/wanderlist/`, entry `wanderlist-react.html`, guide
 Dev → App Specs (front-matter, schema, architecture, and an "AI-assisted capture" section
 for deriving a new entry from a pasted link/text); a de-personalized **Starter Template**
 database lives under Dev → Starter Templates → Wanderlist, linked from the guide's
-Connect-Notion section. Unlike Journal of Delights/Sol Odyssey, the *live* database
-(`Findings`) is not under Dev → App Databases — it's the owner's pre-existing personal
-list under **My events**, predating the app; the spec links to it in place instead of
-relocating it.
+Connect-Notion section. The *live* database (`Findings`) is under Dev → App Databases
+with the rest. It predates the app and sat under **My events** until 2026-12-23, when the
+owner had it moved, with the same ID, so that one integration could be given every database.
 
 **Journal of Delights follows (2026-12-04).** At the owner's ask, JoD took this app's
 detail-view grammar, Previous/Next, Back-closes-every-layer and list-scroll restore.

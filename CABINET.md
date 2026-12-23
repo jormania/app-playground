@@ -88,9 +88,20 @@ where you left it.
 
 The sliders in the header open **All my apps** (`#all`), a page like Spending:
 
+- **Notion** ([`components/NotionSetup.jsx`](src/cabinet/components/NotionSetup.jsx),
+  [`lib/notionSetup.js`](src/cabinet/lib/notionSetup.js); the owner's ask, 2026-12-23): one token for
+  the thirteen apps that use Notion. It is tried on every app's databases first, and only the apps
+  ticked are changed. As with light and dark, it *writes* each app's own stored token and links, so an
+  app is on the Cabinet's connection while its token is that one, and on its own once someone enters
+  another in its Settings; that one is never ticked again unasked. Moving an app keeps its databases,
+  so a change waiting offline still goes where it was meant to. The databases come from **Cabinet
+  setup**, a page under App Databases in Notion with links and never a token; the Cabinet finds it by
+  its title and updates it on every connect. Daily Stoic, InFlow and The Long Listen may hold data on
+  a device that isn't connected, so those are never ticked by themselves. The server's own tokens
+  (Vercel) are separate. **A new app that uses Notion joins `CONNECTIONS`.**
 - **The Claude key** ([`src/shared/ClaudeKeyForm.tsx`](src/shared/ClaudeKeyForm.tsx)): added, tested,
   replaced and removed here and nowhere else (the owner's ask, 2026-12-22). Each app's Settings says
-  whether there is one and links here.
+  whether there is one and links here, and can hold a key for that app alone.
 - **Backup** ([`lib/allBackups.js`](src/cabinet/lib/allBackups.js)): one file with each app's own
   backup in it, exactly as that app would save it, so its own rules decide what goes in, what
   counts as readable, and whether a restore replaces or adds. No key or token is ever in it. On a
