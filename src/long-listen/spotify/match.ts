@@ -142,8 +142,12 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       Symphonie espagnole with Dutoit and Montréal was held as "close" to a
  *       proposal of Sarah Chang's with the same two). A track without every named
  *       soloist is not close, whoever else it credits; a soloist is searched first.
+ *  13 — an album's title is read word by word across an elision (December 2026:
+ *       "Le Fabuleux destin d'Amélie Poulain" read as "damelie", so an album named
+ *       "Amélie" was never found), and French, Italian and Spanish soundtrack billing
+ *       ("Bande originale du film", "Colonna sonora originale") is billing.
  */
-export const MATCHER_VERSION = 12
+export const MATCHER_VERSION = 13
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -847,9 +851,12 @@ export function asCredited(p: ProposedRecording, artistNames: string[]): { credi
 
 /** Words an album's billing adds that say nothing about which album it is. */
 // Hardened 12 December 2026 against reissue billing: "(Remastered 2014)", "Bonus Track Version", "Collector's Edition".
-const ALBUM_EXTRA = new Set(['original', 'motion', 'picture', 'soundtrack', 'score', 'music', 'from', 'the', 'ost', 'deluxe', 'edition', 'expanded', 'remastered', 'remaster', 'anniversary', 'version', 'series', 'television', 'tv', 'film', 'complete', 'a', 'an', 'of', 'and', 'by', 'reissue', 'bonus', 'track', 'tracks', 'special', 'collector', 'collectors', 's', 'limited', 'mono', 'stereo'])
+const ALBUM_EXTRA = new Set(['original', 'motion', 'picture', 'soundtrack', 'score', 'music', 'from', 'the', 'ost', 'deluxe', 'edition', 'expanded', 'remastered', 'remaster', 'anniversary', 'version', 'series', 'television', 'tv', 'film', 'complete', 'a', 'an', 'of', 'and', 'by', 'reissue', 'bonus', 'track', 'tracks', 'special', 'collector', 'collectors', 's', 'limited', 'mono', 'stereo',
+  // Soundtrack billing in other languages, and the elided articles an apostrophe leaves (d', l').
+  'bande', 'originale', 'originales', 'du', 'de', 'des', 'colonna', 'sonora', 'originali', 'banda', 'original', 'del', 'pelicula', 'd', 'l'])
 
-const albumWords = (s: string): string[] => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 0)
+// An apostrophe parts words before folding: "d'Amélie" is "d amelie", never "damelie".
+const albumWords = (s: string): string[] => fold(s.replace(/['’‘`]/g, ' ')).split(/[^a-z0-9]+/).filter((w) => w.length > 0)
 
 /**
  * How well an album Spotify bills agrees with the one the curator named: "strong" when every word of the
