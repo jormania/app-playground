@@ -22,15 +22,19 @@
 // Open Graph metadata as JSON, never the raw bytes. Because the URL here is
 // genuinely arbitrary rather than a signed Notion URL, this branch carries
 // its own guards: an SSRF hostname check, a request timeout, and a bounded
-// read so a huge or slow page can't tie up the function.
+// read so a huge or slow page can't tie up the function. With `event=1` (Wanderlist's
+// "paste a link") the answer also carries `event`: what the page publishes about its
+// own event (_lib/eventPreview.js), or null.
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { lookup as dnsLookup } from 'node:dns/promises'
+import { eventPreview } from './_lib/eventPreview.js'
 import { assertPublicHost, isPrivateHost, emptyPreview, parsePreview } from './_lib/linkPreview.js'
 
 const ALLOWED_HOSTS = [/^prod-files-secure\.s3\.[a-z0-9-]+\.amazonaws\.com$/, /(^|\.)notion-static\.com$/]
 const MAX_BYTES = 8 * 1024 * 1024 // matches the client-side resize cap (photo.js) plus headroom
 
 const MAX_HTML_BYTES = 300 * 1024 // a page's <head> is always well inside this
+const MAX_EVENT_HTML_BYTES = 1536 * 1024 // event data can sit at the foot of the page
 const FETCH_TIMEOUT_MS = 6000
 // Enough for http→https plus a canonical-host hop plus a shortener
 // (share.google, t.co) — and few enough that a loop gives up quickly.
@@ -166,13 +170,14 @@ async function handleLinkPreview(req, res) {
       return
     }
 
-    const html = await readBounded(upstream, MAX_HTML_BYTES)
+    const withEvent = req.query?.event === '1'
+    const html = await readBounded(upstream, withEvent ? MAX_EVENT_HTML_BYTES : MAX_HTML_BYTES)
     // Parsed against the page that actually answered, so relative images and
     // icons resolve correctly after a redirect — and a shortener's preview
     // names the real site. `url` stays the one that was asked about, which
     // is the key the client caches under.
     const preview = parsePreview(html, current)
-    res.status(200).json({ ...preview, url: parsed.href, finalUrl: current.href })
+    res.status(200).json({ ...preview, url: parsed.href, finalUrl: current.href, ...(withEvent ? { event: eventPreview(html, current) } : {}) })
   } catch {
     // A slow, unreachable, blocking or refused host is exactly as
     // unremarkable as a link with no preview — Silva just shows the plain

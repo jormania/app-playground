@@ -148,6 +148,43 @@ function statusPhrase(it) {
 const seatsPhrase = (n) => n === 0 ? 'no seats left' : `only ${n} seat${n === 1 ? '' : 's'} left`
 const shortDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
+/** What you are going to on `dayKey`, by the hour, those without one last. */
+export function selectGoing(entries, dayKey) {
+  return (entries ?? []).filter((e) => e && !e.attended && e.going && e.plannedDate === dayKey)
+    .sort((a, b) => String(a.plannedTime || '99').localeCompare(String(b.plannedTime || '99')))
+}
+
+/**
+ * The morning of a day you are going: the hour, the place and the tickets, which is all it is for.
+ * `attached` says the ticket files travel with it; without them it leads to the item, where they are.
+ */
+export function buildMorningEmail(items, { name = '', origin = '', attached = true } = {}) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const rows = items.map((it) => {
+    const n = (it.ticketFiles ?? []).length
+    return {
+      title: `${it.plannedTime ? `${formatTime24(it.plannedTime)} ` : ''}${it.name}`,
+      place: it.place,
+      tickets: n === 0 ? '' : attached ? (n === 1 ? 'Your ticket is attached.' : `Your ${n} tickets are attached.`) : (n === 1 ? 'Your ticket is in Wanderlist.' : `Your ${n} tickets are in Wanderlist.`),
+      links: [
+        ['Open in Wanderlist', `${origin}/wanderlist-react.html#/entry/${it.id}`],
+        it.place && ['Map', it.placeUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.place)}`],
+        ...(it.ticketLinks ?? []).map((url) => ['Ticket', url]),
+        it.link && ['Event page', it.link],
+      ].filter(Boolean),
+    }
+  })
+  const first = items[0]
+  const subject = items.length === 1
+    ? `Today${first.plannedTime ? ` at ${formatTime24(first.plannedTime)}` : ''}: ${first.name}`
+    : `Today: ${items.length} things you’re going to`
+  const hello = name ? `Good morning, ${name}.` : 'Good morning.'
+  const text = [hello, ...rows.map((r) => [`• ${r.title}`, r.place, r.tickets, ...r.links.map(([l, u]) => `${l}: ${u}`)].filter(Boolean).join('\n  ')), '— Wanderlist'].join('\n\n')
+  const html = `<div style="font-family:system-ui,sans-serif;color:#2b2417;line-height:1.6"><p>${esc(hello)}</p>` + rows.map((r) =>
+    `<p style="margin:0 0 18px"><b style="font-size:1.1em">${esc(r.title)}</b>${r.place ? `<br>${esc(r.place)}` : ''}${r.tickets ? `<br>${esc(r.tickets)}` : ''}<br>${r.links.map(([l, u]) => `<a href="${esc(u)}">${esc(l)}</a>`).join(' · ')}</p>`).join('') + '<p style="color:#8a7f6a">— Wanderlist</p></div>'
+  return { subject, text, html }
+}
+
 // Compose the digest email (subject + plain-text + minimal HTML body). `items` are the
 // things due tomorrow (each carrying `statuses` from selectDueTomorrow); `ideas` is the
 // optional weekly stale-idea nudge (from selectStaleIdeas) — either list may be empty, but

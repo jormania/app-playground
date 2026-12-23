@@ -68,12 +68,12 @@ describe('?mode=prefs', () => {
     kv.store.set(PREFS_KEY, { enabled: true, email: 'a@b.c', name: 'Gabe', sendHour: 19 })
     const res = await call({ query: { mode: 'prefs' }, headers: { 'x-notion-token': TOKEN } })
     expect(res.statusCode).toBe(200)
-    expect(res.body).toEqual({ configured: true, prefs: { enabled: true, email: 'a@b.c', name: 'Gabe', sendHour: 19 } })
+    expect(res.body).toEqual({ configured: true, prefs: { enabled: true, email: 'a@b.c', name: 'Gabe', sendHour: 19, morning: true } })
   })
 
   it('fills in defaults when KV holds nothing yet', async () => {
     const res = await call({ query: { mode: 'prefs' }, headers: { 'x-notion-token': TOKEN } })
-    expect(res.body.prefs).toEqual({ enabled: false, email: '', name: '', sendHour: 8 })
+    expect(res.body.prefs).toEqual({ enabled: false, email: '', name: '', sendHour: 8, morning: true })
   })
 
   it('writes prefs, sanitizing what it is given', async () => {
@@ -84,7 +84,7 @@ describe('?mode=prefs', () => {
       body: JSON.stringify({ enabled: 'yes', email: ' a@b.c ', name: 'Gabe', sendHour: 99 }),
     })
     expect(res.statusCode).toBe(200)
-    expect(res.body.prefs).toEqual({ enabled: true, email: 'a@b.c', name: 'Gabe', sendHour: 23 })
+    expect(res.body.prefs).toEqual({ enabled: true, email: 'a@b.c', name: 'Gabe', sendHour: 23, morning: true })
     expect(kv.store.get(PREFS_KEY).sendHour).toBe(23)
   })
 
@@ -133,6 +133,66 @@ describe('the send path', () => {
   })
 })
 
+describe('the morning of a day you are going', () => {
+  const row = (name, start, { going = true, attended = false, files = [] } = {}) => ({
+    id: 'a41f7c02-b8d4-471e-9c63-f5ad20e18b77',
+    properties: {
+      Name: { title: [{ plain_text: name }] }, Place: { rich_text: [{ plain_text: 'Expirat, Str. C. Istrati 1' }] },
+      'Planned Date': { date: { start } }, Going: { checkbox: going }, Attended: { checkbox: attended }, Tickets: { files },
+    },
+  })
+  const file = { name: 'bilet.pdf', type: 'file', file: { url: 'https://files.example/bilet.pdf' } }
+  let sent
+  const morning = (rows, answers = [true]) => {
+    sent = []
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+      if (String(url).includes('api.resend.com')) { sent.push(JSON.parse(init.body)); return { ok: answers[sent.length - 1] ?? true, status: 422, text: async () => 'bad file' } }
+      return { ok: true, json: async () => ({ results: rows, has_more: false }) }
+    }))
+  }
+  beforeEach(() => {
+    process.env.WANDERLIST_DB_ID = 'db1'
+    process.env.RESEND_API_KEY = 'resend-key'
+    process.env.REMINDER_FROM = 'reminders@example.com'
+    kv.store.set(PREFS_KEY, { enabled: true, email: 'me@example.com', name: 'Gabe' })
+    // 06:20 UTC in December is 08:20 in Bucharest.
+    vi.useFakeTimers({ now: new Date('2026-12-29T06:20:00Z'), toFake: ['Date'] })
+  })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); runScheduledCheck.mockReset() })
+
+  it('sends the hour, the place and the tickets, and checks no venue', async () => {
+    morning([
+      row('Late', '2026-12-29T21:30:00+02:00', { files: [file, { name: 'x', type: 'external', external: { url: 'https://tix.example/1' } }] }),
+      row('Tomorrow', '2026-12-30T10:00:00+02:00'), row('Undecided', '2026-12-29', { going: false }), row('Been', '2026-12-29', { attended: true }),
+    ])
+    const res = await call()
+    expect(res.body).toMatchObject({ sent: 1, today: '2026-12-29', attachments: 1 })
+    expect(sent[0]).toMatchObject({ subject: 'Today at 21:30: Late', attachments: [{ filename: 'bilet.pdf', path: 'https://files.example/bilet.pdf' }] })
+    expect(sent[0].text).toContain('• 21:30 Late\n  Expirat, Str. C. Istrati 1\n  Your ticket is attached.\n  Open in Wanderlist: https://coneofcold.vercel.app/wanderlist-react.html#/entry/a41f7c02-b8d4-471e-9c63-f5ad20e18b77')
+    expect(sent[0].text).toContain('Ticket: https://tix.example/1')
+    expect(runScheduledCheck).not.toHaveBeenCalled()
+  })
+
+  it('goes without the file if it can’t be attached, and says where it is', async () => {
+    morning([row('Late', '2026-12-29T21:30:00+02:00', { files: [file] })], [false, true])
+    expect((await call()).body).toMatchObject({ sent: 1, attachments: 0 })
+    expect(sent[1].attachments).toBeUndefined()
+    expect(sent[1].text).toContain('Your ticket is in Wanderlist.')
+  })
+
+  it('sends nothing on a day you are going nowhere, when switched off, or at another hour', async () => {
+    morning([row('Tomorrow', '2026-12-30')])
+    expect((await call()).body.reason).toBe('not-going-today')
+    morning([row('Late', '2026-12-29')])
+    kv.store.set(PREFS_KEY, { enabled: true, email: 'me@example.com', morning: false })
+    expect((await call()).body.reason).toBe('morning-off')
+    kv.store.set(PREFS_KEY, { enabled: true, email: 'me@example.com' })
+    vi.setSystemTime(new Date('2026-12-29T05:20:00Z'))
+    expect((await call()).body.reason).toBe('not-the-scheduled-hour-here')
+    expect(sent).toEqual([])
+  })
+})
+
 describe('the Marquee section (piggybacking on this same send)', () => {
   const marqueeChange = (over = {}) => ({
     kind: 'tickets-opened', key: 'k', title: 'Solaris', venue: 'Teatrul Excelsior', date: '2026-09-12', time: '19:00', ...over,
@@ -169,6 +229,15 @@ describe('the Marquee section (piggybacking on this same send)', () => {
     expect(res.body.email.subject).toMatch(/Solaris/)
     expect(res.body.email.html).toContain('Solaris')
     expect(res.body.email.text).toContain('Solaris')
+  })
+
+  it('a show you were watching leads the subject, with the way to its tickets', async () => {
+    runScheduledCheck.mockResolvedValue({ configured: true, venues: [], changes: [marqueeChange({ kind: 'returned', link: 'https://x.ro/b?a=1' }), marqueeChange({ key: 'j', title: 'Other' })] })
+    stubEmptyWanderlist()
+    const { email } = (await call({ query: { dryRun: '1' } })).body
+    expect(email.subject).toBe('Tickets are back: “Solaris”, Teatrul Excelsior')
+    expect(email.text).toContain('https://x.ro/b?a=1')
+    expect(email.html).toContain('<a href="https://x.ro/b?a=1">Solaris</a>')
   })
 
   it('a Marquee failure never cancels the Wanderlist reminder it rides along with', async () => {

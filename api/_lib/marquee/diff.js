@@ -25,7 +25,7 @@ export const CHANGE = {
 /** venue + title, folded — the identity of a production across its dates. The
  *  client's copy lives in src/marquee/programme.js; same rule, same string. */
 function productionId(event) {
-  return `${event.venue}::${event.title}`.toLowerCase()
+  return `${event.venue}::${event.productionKey || event.title}`.toLowerCase()
 }
 
 export function toSnapshot(events, scannedAt) {
@@ -89,19 +89,14 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   // On Bucharest's clock, to the minute: a matinee that has left the page by the evening simply happened.
   const clock = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short' }).format(now)
 
-  // Kept identical to the client's rule (§9.63), including the branch this
-  // side can never take: a watchlist lives in the browser that formed it, so
-  // `watching` is always empty here and the scheduled check reports a return
-  // as the `new-event` or `tickets-opened` it also is. The parameter exists so
-  // the two copies stay the same function rather than diverging quietly — the
-  // one thing this file's header asks for.
+  // Kept identical to the client's rule (§9.63). `watching` comes from the venues' own rows (§9.116).
   const watched = watching instanceof Set ? watching : new Set(watching ?? [])
   const isWatched = (event) => watched.size > 0 && event.production && watched.has(event.production)
 
   for (const [key, event] of Object.entries(after)) {
     const was = before[key]
     if (!was) {
-      changes.push({ kind: isWatched(event) ? CHANGE.RETURNED : CHANGE.NEW, key, ...event })
+      changes.push({ kind: isWatched(event) && event.ticketState !== 'sold-out' ? CHANGE.RETURNED : CHANGE.NEW, key, ...event })
       continue
     }
     if (was.ticketState !== 'open' && event.ticketState === 'open') {

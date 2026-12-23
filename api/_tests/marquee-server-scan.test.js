@@ -100,14 +100,14 @@ describe('queryActiveVenues', () => {
 
   it('maps rows and follows pagination', async () => {
     const fetchImpl = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page('a', 'Venue A')], has_more: true, next_cursor: 'c2' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page('a', 'Venue A', { Watching: { rich_text: [{ plain_text: 'De Profundis │ missed 2026-12-27\nPiaf │ since 2026-12-01 │ ' }, { plain_text: 'key AB12' }] } })], has_more: true, next_cursor: 'c2' }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page('b', 'Venue B')], has_more: false }) })
     vi.stubGlobal('fetch', fetchImpl)
 
     const venues = await queryActiveVenues('token', 'db1')
     expect(venues).toEqual([
-      { id: 'a', name: 'Venue A', url: 'https://example.com/a', adapter: 'jsonld', config: null, category: 'concert' },
-      { id: 'b', name: 'Venue B', url: 'https://example.com/b', adapter: 'jsonld', config: null, category: 'concert' },
+      { id: 'a', name: 'Venue A', url: 'https://example.com/a', adapter: 'jsonld', config: null, category: 'concert', watching: ['venue a::de profundis', 'venue a::ab12'] },
+      { id: 'b', name: 'Venue B', url: 'https://example.com/b', adapter: 'jsonld', config: null, category: 'concert', watching: [] },
     ])
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     // Only Status=active rows, matching the app's own pause/resume.

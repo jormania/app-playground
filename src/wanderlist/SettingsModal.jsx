@@ -55,6 +55,7 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
   // Reminders
   const localPrefs = getLocalPrefs()
   const [remOn, setRemOn] = useState(localPrefs.enabled)
+  const [morning, setMorning] = useState(localPrefs.morning)
   const [email, setEmail] = useState(localPrefs.email)
   const [name, setName] = useState(localPrefs.name)
   const [remStatus, setRemStatus] = useState(live ? 'loading' : 'offline') // loading|configured|unconfigured|error|offline|saved
@@ -70,7 +71,7 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
       if (cancelled) return
       if (res.configured) {
         setRemStatus('configured')
-        if (res.prefs) { setRemOn(res.prefs.enabled); setEmail(res.prefs.email); setName(res.prefs.name) }
+        if (res.prefs) { setRemOn(res.prefs.enabled); setMorning(res.prefs.morning !== false); setEmail(res.prefs.email); setName(res.prefs.name) }
       } else if (res.error) {
         setRemStatus('error'); setRemMsg(res.error)
       } else {
@@ -83,7 +84,7 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
   async function saveReminders() {
     setRemSaving(true)
     setRemMsg('')
-    const res = await saveServerPrefs({ enabled: remOn, email: email.trim(), name: name.trim() })
+    const res = await saveServerPrefs({ enabled: remOn, morning, email: email.trim(), name: name.trim() })
     setRemSaving(false)
     if (res.ok) { setRemStatus('saved'); setRemMsg('Saved — your reminder is set.') }
     else if (res.configured === false) { setRemStatus('unconfigured'); setRemMsg(res.message || '') }
@@ -141,17 +142,24 @@ export default function SettingsModal({ preset, onSetPreset, onClose, onChanged,
             <p style={{ marginTop: 0, marginBottom: 10 }}>
               One email around <b>7pm the evening before</b> — for anything unattended that's
               <b> Expiring</b>, <b>Planned</b>, or <b>Going</b> the next day, each labelled with
-              which it is. Sent server-side, so it reaches you even with the app closed.
+              which it is. Another around <b>8am on a day you’re Going</b>, with the time, the place
+              and your tickets attached. Sent server-side, so it reaches you even with the app closed.
             </p>
 
             {!live && <p className="hint">Connect Notion to set up reminders.</p>}
 
             {live && (
               <>
-                <label className="check-row" style={{ marginBottom: 12 }}>
+                <label className="check-row">
                   <input type="checkbox" className="ct-switch" checked={remOn} onChange={e => setRemOn(e.target.checked)} />
                   <span>Email me the evening before things are due</span>
                 </label>
+                {remOn && (
+                  <label className="check-row" style={{ marginBottom: 12 }}>
+                    <input type="checkbox" className="ct-switch" checked={morning} onChange={e => setMorning(e.target.checked)} />
+                    <span>And on the morning of a day I’m going</span>
+                  </label>
+                )}
                 <div className="field">
                   <label htmlFor="r-email">Send to</label>
                   <input id="r-email" type="email" value={email} placeholder="you@example.com"

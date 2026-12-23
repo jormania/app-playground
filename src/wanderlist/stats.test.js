@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'vitest'
-import { computeStats } from './stats.js'
+import { computeBeen, computeStats } from './stats.js'
 
 const today = '2026-07-08'
 
@@ -53,5 +53,31 @@ describe('computeStats', () => {
   test('all-attended backlog counts as empty', () => {
     const z = computeStats([entries[5]], today)
     expect(z.total).toBe(0)
+  })
+})
+
+describe('computeBeen', () => {
+  const been = (o) => ({ attended: true, ...o })
+  const b = computeBeen([
+    been({ category: 'concert', place: 'Expirat, Str. Istrati 1', plannedDate: '2026-10-03', cost: 80 }),
+    been({ category: 'concert', place: 'EXPIRAT, București', plannedDate: '2026-12-05', cost: 50 }),
+    been({ category: 'art', place: 'MNAC', plannedDate: '2026-12-06', tags: ['free'], cost: 20 }),
+    been({ category: 'event', cost: 0 }),
+    been({ category: 'movie', plannedDate: '2026-12-30' }),
+    { category: 'concert', plannedDate: '2026-12-01', cost: 999 },
+  ], '2026-12-23')
+
+  test('adds up only what has a price, and says how much of it has none', () => {
+    expect(b).toMatchObject({ count: 5, spent: 130, priced: 2, free: 2, unpriced: 1, undated: 2 })
+  })
+  test('every month from the first, the empty ones too, newest first', () => {
+    expect(b.months.map(({ key, count, spent }) => [key, count, spent])).toEqual([['2026-12', 2, 50], ['2026-11', 0, 0], ['2026-10', 1, 80]])
+  })
+  test('one place written two ways is one place, and only repeats are listed', () => {
+    expect(b.places).toMatchObject([{ name: 'Expirat', count: 2, spent: 130 }])
+    expect(b.kinds[0]).toMatchObject({ name: 'concert', count: 2, spent: 130 })
+  })
+  test('nothing attended is nothing', () => {
+    expect(computeBeen([{ name: 'x' }], '2026-12-23')).toMatchObject({ count: 0, spent: 0, months: [], places: [] })
   })
 })

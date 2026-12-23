@@ -3,7 +3,7 @@ import { daysUntil, expiryLabel, formatMedium, formatTime, isPlannedPast } from 
 import { TicketIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitPlace, splitSource } from './sections.js'
-import { byDay } from './byDay.js'
+import { byDay, isStillOn } from './byDay.js'
 import Lightbox from './Lightbox.jsx'
 import TicketsModal from './TicketsModal.jsx'
 import { openTickets } from './links.js'
@@ -50,7 +50,7 @@ function lead(e, day, today) {
  * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Only something planned has
  * a stop, at the left: open while you are deciding, filled once you are going, and a tap on it changes that.
  */
-function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId }) {
+function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId, still }) {
   const canGo = isAhead(e, today)
   const stop = ['stop', canGo && 'planned', canGo && e.going && 'going', line].filter(Boolean).join(' ')
   const { body, source } = splitSource(e.description)
@@ -67,7 +67,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
     source && <span key="s" className={from ? `ct-to ct-to--${from} ct-quiet` : 'ct-quiet'}>{from && <i aria-hidden="true" />}<span>{source.via}</span></span>,
   ].filter(Boolean)
   return (
-    <div className={stop}>
+    <div className={stop} data-last={still ? e.dateExpiring : undefined}>
       {canGo && (
         <button type="button" className="stop__go" aria-pressed={e.going} onClick={() => { haptic(); onToggleGoing(e) }}
           aria-label={`${e.going ? 'Mark as still deciding' : 'Mark as going'}: ${e.name || 'Untitled'}`} title={e.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'} />
@@ -76,6 +76,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
         className={`entry-row${e.attended ? ' attended' : ''}`} title={e.name || 'Untitled'} current={openId === e.id} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
         when={(e.attended || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
         about={body || null} where={place ? place.name || place.address : null} facts={facts.length > 0 && facts}
+        extra={isStillOn(e, today) && <button type="button" className="still-plan" onClick={() => onPlan?.(e)}>Pick a new date</button>}
         lead={lead(e, day, today)} brief={[place?.name || place?.address, e.category].filter(Boolean).join(' · ')}
         // Tickets on file are what you look for at the door, so they open from here.
         more={e.tickets?.length > 0 && (
@@ -125,7 +126,7 @@ export default function ListView({ entries, sort, onOpen, onToggleAttended, onTo
           {g.entries.map((e, i) => (
             <EntryRow key={e.id} e={e} day={g.day} today={today} line={g.day ? lineAt(i, first, last) : null}
               onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onPlan={onPlan}
-              swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} others={others} openId={openId} />
+              swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} others={others} openId={openId} still={g.still} />
           ))}
         </section>
         )

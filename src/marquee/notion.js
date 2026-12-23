@@ -37,6 +37,7 @@ export const PROP = {
   lastChecked: 'Last Checked',
   lastResult: 'Last Result',
   notes: 'Notes',
+  watching: 'Watching',
 }
 
 /** Notion's responses carry `plain_text`; the request shape this module writes
@@ -82,6 +83,7 @@ export function fromVenuePage(page) {
     lastChecked: p[PROP.lastChecked]?.date?.start ?? null,
     lastResult: plain(p[PROP.lastResult]),
     notes: plain(p[PROP.notes]),
+    watching: p[PROP.watching] ? plain(p[PROP.watching]) ?? '' : null,
   })
 }
 
@@ -103,6 +105,12 @@ export function toVenueProps(venue) {
     [PROP.address]: { rich_text: richText(v.address) },
     [PROP.notes]: { rich_text: richText(v.notes) },
   }
+}
+
+/** The Watching column alone (watch.js). `toVenueProps` leaves it out, so editing a venue can't call off a watch. */
+export function watchingProps(text) {
+  const chunks = String(text ?? '').match(/[\s\S]{1,2000}/g) ?? []
+  return { [PROP.watching]: { rich_text: chunks.map((content) => ({ type: 'text', text: { content } })) } }
 }
 
 /** The narrow patch a pause/resume needs — one column, so a toggle can never

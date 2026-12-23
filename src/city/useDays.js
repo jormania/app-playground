@@ -50,12 +50,13 @@ export function useDays({ on = true, changed } = {}) {
   }, [on, look])
   useEffect(() => { if (on) look() }, [on, look, changed])
 
-  /** To that day, or the first one after it that has anything. False if there is none. */
+  /** To that day, or a row marked `data-last` with it, or the first day after it that has anything. False if there is none. */
   const go = useCallback((day, { instant = false } = {}) => {
-    const to = sections().find((s) => s.dataset.day && s.dataset.day >= day)
+    const all = sections()
+    const to = all.find((s) => s.dataset.day === day) ?? document.querySelector(`[data-last="${day}"]`) ?? all.find((s) => s.dataset.day > day)
     if (!to) return false
-    pinned.current = to.dataset.day
-    setActive(to.dataset.day)
+    pinned.current = to.dataset.day ?? null
+    setActive(to.dataset.day ?? null)
     window.scrollTo?.({ top: Math.max(0, to.getBoundingClientRect().top + window.scrollY - line() - 10), behavior: instant || calm() ? 'instant' : 'smooth' })
     return true
   }, [])

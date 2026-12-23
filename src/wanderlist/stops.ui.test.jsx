@@ -31,3 +31,20 @@ it('the line runs from the first circle of a day to the last', () => {
   show([{ name: 'A', ...on }, { name: 'B', dateExpiring: '2026-12-24' }, { name: 'C', ...on }, { name: 'D', dateExpiring: '2026-12-24' }, { name: 'Alone', plannedDate: '2026-12-26' }])
   expect(['A', 'B', 'C', 'D', 'Alone'].map((n) => row(n).className)).toEqual(['stop planned line line--from', 'stop line', 'stop planned line line--to', 'stop', 'stop planned'])
 })
+
+it('what you missed your day for but can still catch has its own group, the first to close first', async () => {
+  const onPlan = vi.fn()
+  show([
+    { name: 'El Greco', plannedDate: '2026-12-01', dateExpiring: '2027-02-28' }, { name: 'Totul', plannedDate: '2026-12-19', dateExpiring: '2026-12-27' },
+    { name: 'Closed', plannedDate: '2026-12-01', dateExpiring: '2026-12-20' }, { name: 'Ahead', plannedDate: '2026-12-26', dateExpiring: '2027-01-10' }, { name: 'Ends', dateExpiring: '2026-12-27' },
+  ], { onPlan })
+  const group = screen.getByText('Still on').closest('.day')
+  expect([...group.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Totul', 'El Greco'])
+  // Where the week strip's mark for a last day leads.
+  expect(row('Totul').dataset.last).toBe('2026-12-27')
+  expect(row('Ends').dataset.last).toBeUndefined()
+  const again = screen.getAllByRole('button', { name: 'Pick a new date' })
+  expect(again.length).toBe(2)
+  await userEvent.click(again[0])
+  expect(onPlan.mock.calls[0][0].name).toBe('Totul')
+})

@@ -16,7 +16,7 @@ const LOCAL_KEY = 'wanderlist_reminders'
 const REMIND_ENDPOINT = '/api/wanderlist-remind'
 const ENDPOINT = `${REMIND_ENDPOINT}?mode=prefs`
 
-export const DEFAULT_PREFS = { enabled: false, email: '', name: '', sendHour: 8 }
+export const DEFAULT_PREFS = { enabled: false, email: '', name: '', sendHour: 8, morning: true }
 
 export function getLocalPrefs() {
   try {

@@ -114,8 +114,8 @@ export function saveTriage(triage) { writeJson(TRIAGE_KEY, triage ?? {}) }
  * programme that no longer mentions it. That is the case the Watching view
  * exists to show, so it cannot depend on the production still being there.
  *
- * Local, like triage: "I wanted to see that" is a mood held in the browser
- * where you had it, not a record for someone to tidy in Notion.
+ * This is the browser's copy. Notion has the same list, on the venues' own rows
+ * (watch.js), so that the evening email and your other devices know of it.
  */
 export function loadWatchlist() {
   const raw = readJson(WATCHLIST_KEY, {})
@@ -130,6 +130,8 @@ export function loadWatchlist() {
         // The date that was sold out when you started watching — shown as
         // "you missed 12 Sept" rather than left as a bare title.
         missedDate: entry.missedDate ?? null,
+        // Notion has it too (watch.js).
+        ...(entry.synced ? { synced: true } : {}),
       }
     }
   }

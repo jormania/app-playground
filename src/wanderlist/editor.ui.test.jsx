@@ -154,6 +154,52 @@ describe('photo', () => {
   })
 })
 
+describe('a pasted link', () => {
+  const page = (event) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ title: 'T', event }) })))
+  const event = { name: 'De Profundis', description: 'A play.', venue: 'Teatrul ACT', address: 'Calea Victoriei 126', category: 'play', price: 72.98, date: '2027-01-14', time: '19:30', until: '2027-01-14', dates: 1, over: false }
+  const paste = async (url) => { fireEvent.paste(screen.getByLabelText(/Link/), { clipboardData: { getData: () => url } }); await screen.findByText(/Filled in|Nothing on|couldn’t be read|offline/) }
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('fills what is empty, never what you wrote, and says what it did', async () => {
+    page(event)
+    const { onSave } = renderEditor({ initial: { name: 'My name' }, entries: [{ id: 'x', name: 'Other', place: 'Teatrul Act, București', placeUrl: 'https://maps/act' }] })
+    await paste('https://x.ro/a')
+    expect(screen.getByText('Filled in from the page: description, category, place, date and time, price.')).toBeTruthy()
+    await userEvent.click(saveBtn())
+    expect(onSave.mock.calls[0][0]).toMatchObject({ name: 'My name', link: 'https://x.ro/a', category: 'play', place: 'Teatrul Act, București', placeUrl: 'https://maps/act', cost: 73, plannedDate: '2027-01-14', plannedTime: '19:30', dateExpiring: '2027-01-14', going: false })
+  })
+
+  test('a run gives its last day and leaves the day to you; a free one is tagged', async () => {
+    page({ ...event, price: 0, date: null, time: null, until: '2027-03-26', dates: 8 })
+    const { onSave } = renderEditor()
+    await paste('https://x.ro/a')
+    expect(screen.getByText(/last day, free\. It lists 8 dates up to/)).toBeTruthy()
+    await userEvent.click(saveBtn())
+    expect(onSave.mock.calls[0][0]).toMatchObject({ plannedDate: null, dateExpiring: '2027-03-26', tags: ['free'], cost: null })
+  })
+
+  test('a page that can’t be read, or no connection, keeps the link and changes nothing else', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('x') }))
+    const { onSave } = renderEditor()
+    await paste('https://x.ro/a')
+    await userEvent.click(saveBtn())
+    expect(onSave.mock.calls[0][0]).toMatchObject({ name: 'Expo', link: 'https://x.ro/a', place: '', plannedDate: null })
+    cleanup()
+    renderEditor({ offline: true })
+    fetch.mockClear()
+    await paste('https://x.ro/b')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('an item already on the list is never filled in', async () => {
+    page(event)
+    renderEditor({ initial: { id: 'p1', name: 'Expo' } })
+    fireEvent.change(screen.getByLabelText(/Link/), { target: { value: 'https://x.ro/a' } })
+    fireEvent.blur(screen.getByLabelText(/Link/))
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
 describe('validation', () => {
   test('isWebUrl accepts http(s) addresses only', () => {
     expect(isWebUrl('https://example.com/a?b=1')).toBe(true)

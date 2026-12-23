@@ -35,6 +35,7 @@ describe('fromVenuePage', () => {
       lastChecked: '2026-08-26',
       lastResult: '1 event',
       notes: null,
+      watching: null,
     })
   })
 

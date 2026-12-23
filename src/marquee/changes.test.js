@@ -513,6 +513,11 @@ describe('diff, with a watchlist', () => {
   const soldOut = event({ ticketState: 'sold-out' })
   const watched = [productionId(soldOut)]
 
+  it('a new night already sold out is no return', () => {
+    const { changes } = diff(snap([soldOut]), snap([soldOut, { ...soldOut, key: 'k-later', date: '2099-01-02' }]), { now: NOW, watching: watched })
+    expect(changes.map((c) => c.kind)).toEqual([CHANGE.NEW])
+  })
+
   it('calls a brand new date for a watched production a return, not a new listing', () => {
     const later = event({ key: 'excelsior:2026-11-04T20:00:tomcat', date: '2026-11-04', ticketState: 'open' })
     const { changes } = diff(snap([soldOut]), snap([soldOut, later]), { now: NOW, watching: watched })

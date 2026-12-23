@@ -37,6 +37,7 @@ import { annotateSaved, buildFindingsIndex, EMPTY_INDEX, plansByDay } from './fi
 import { summarize, wasRead, changeSignature, undismissedChanges } from './changes.js'
 import { runScan, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
 import { handCheckNote, localDay } from './venueHealth.js'
+import { mergeWatches } from './watch.js'
 import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist, loadCache, saveCache } from './store.js'
 import { FACET, FACETS, applyFacet, facetById, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
@@ -153,6 +154,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheetOpen])
 
+  // A watch is on this device at once and in Notion a moment later, one write at a time. One that didn't
+  // get there is sent when the app next opens; one that couldn't be called off comes back, and says so.
+  const watchWrites = useRef(Promise.resolve())
+  const tellNotion = useRef((c, list, id, entry, before) => {
+    const venue = list.find((v) => v.name === (entry ?? before)?.venue && v.watching != null)
+    if (c.mode !== 'live' || !venue) return
+    const put = (value) => {
+      const next = { ...loadWatchlist(), [id]: value }
+      saveWatchlist(next)
+      setWatchlistState(next)
+    }
+    watchWrites.current = watchWrites.current.then(() => c.setWatch(venue.id, id, entry)).then(
+      () => { if (entry && loadWatchlist()[id]) put({ ...entry, synced: true }) },
+      () => {
+        if (entry || loadWatchlist()[id]) return
+        put(before)
+        pushToast({ message: `Couldn’t reach Notion, so “${before.title}” is still being watched.` })
+      },
+    )
+  })
+
   const load = useCallback(async (c) => {
     setLoading(true)
     setError(null)
@@ -161,6 +183,12 @@ export default function App() {
       setVenues(list)
       saveCache({ venues: list })
       setVenuesLoaded(true)
+      if (c.mode === 'live') {
+        const { list: watches, push } = mergeWatches(loadWatchlist(), list)
+        saveWatchlist(watches)
+        setWatchlistState(watches)
+        push.forEach((id) => { tellNotion.current(c, list, id, watches[id]) })
+      }
     } catch (err) {
       setError(err?.message || 'Could not load your venues.')
     } finally {
@@ -541,48 +569,42 @@ export default function App() {
   const handleWatch = (production, { forget = false } = {}) => {
     const id = production?.id
     if (!id) return
-    setWatchlistState((current) => {
-      const next = { ...current }
-      if (forget || next[id]) {
-        delete next[id]
-      } else {
-        next[id] = {
-          title: production.title,
-          venue: production.venue,
-          watchedAt: new Date().toISOString(),
-          // The night you couldn't get into — worth keeping so the Watching
-          // list can say what you missed rather than just naming the show.
-          missedDate: production.showings?.[0]?.date ?? null,
-        }
-      }
-      saveWatchlist(next)
-      return next
-    })
     const before = watchlist[id]
+    const entry = forget || before ? null : {
+      title: production.title,
+      venue: production.venue,
+      watchedAt: new Date().toISOString(),
+      // The night you couldn't get into — worth keeping so the Watching
+      // list can say what you missed rather than just naming the show.
+      missedDate: production.showings?.[0]?.date ?? null,
+    }
+    restoreWatch(id, entry, before)
     if (!forget && !before) {
       pushToast({
         message: `Watching “${production.title}” — you’ll see it here if it comes back.`,
         actionLabel: 'Undo',
-        onAction: () => restoreWatch(id, null),
+        onAction: () => restoreWatch(id, null, entry),
       })
     } else if (before) {
       pushToast({
         message: `Stopped watching “${before.title}”.`,
         actionLabel: 'Undo',
-        onAction: () => restoreWatch(id, before),
+        onAction: () => restoreWatch(id, before, null),
       })
     }
   }
 
-  /** Undo for a watch or an unwatch: put that one entry back exactly as it was. */
-  function restoreWatch(id, entry) {
+  /** Put one watch as it should be, here and in Notion: `entry` null calls it off. Also the Undo of either. */
+  function restoreWatch(id, entry, before) {
+    const { synced: _, ...fresh } = entry ?? {}
     setWatchlistState((current) => {
       const next = { ...current }
-      if (entry) next[id] = entry
+      if (entry) next[id] = fresh
       else delete next[id]
       saveWatchlist(next)
       return next
     })
+    tellNotion.current(client, venues, id, entry ? fresh : null, before)
   }
 
   /** Watched productions with nothing currently listed anywhere in this scan

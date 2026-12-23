@@ -55,6 +55,13 @@ function isEvent(node) {
   return types.some((t) => typeof t === 'string' && /event$/i.test(t))
 }
 
+/** Every Event a page publishes, as it wrote them. */
+export function eventNodes(html) {
+  return [...String(html ?? '').matchAll(SCRIPT)].flatMap((m) => {
+    try { return flatten(JSON.parse(unwrap(m[1]))).filter(isEvent) } catch { return [] }
+  })
+}
+
 function firstOffer(node) {
   const offers = Array.isArray(node?.offers) ? node.offers[0] : node?.offers
   return offers && typeof offers === 'object' ? offers : null

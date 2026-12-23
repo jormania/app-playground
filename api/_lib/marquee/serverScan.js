@@ -28,7 +28,7 @@
 // the caller, and starts the next run with whatever it dropped.
 
 import { scanVenue, horizonFor, REQUEST_TIMEOUT_MS } from './scan.js'
-import { diff, toSnapshot, summarize, carryUnanswered, wasRead } from './diff.js'
+import { CHANGE, diff, toSnapshot, summarize, carryUnanswered, wasRead } from './diff.js'
 import { queryActiveVenues, writeScanResult, writeNotChecked } from './serverVenues.js'
 import { kvGet, kvSet } from '../kv.js'
 import { dropCovered } from './touring.js'
@@ -249,7 +249,10 @@ export async function runScheduledCheck(now = new Date(), {
   // twenty brand-new showings. See carryUnanswered.
   const current = carryUnanswered(previous, { ...toSnapshot(events, now.toISOString()), answeredVenues })
 
-  const { changes } = diff(previous, current, { now })
+  const { changes: found } = diff(previous, current, { now, watching: active.flatMap((v) => v.watching ?? []) })
+  // A returned ticket goes fast: the email leads straight to where it is sold.
+  const byKey = new Map(events.map((e) => [e.key, e]))
+  const changes = found.map((c) => (c.kind === CHANGE.RETURNED ? { ...c, link: byKey.get(c.key)?.ticketsUrl || byKey.get(c.key)?.link || null } : c))
   await kvSet(SNAPSHOT_KEY, current)
 
   return { configured: true, changes, venues: results, truncated, writeFailures, backedOff }

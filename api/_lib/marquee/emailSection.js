@@ -20,7 +20,7 @@ function line(change) {
   const bits = [`${change.venue}`]
   if (change.date) bits.push(change.date)
   if (change.time) bits.push(change.time)
-  return `${change.title} — ${kindLabel(change)} (${bits.join(' · ')})`
+  return `${change.title} — ${kindLabel(change)} (${bits.join(' · ')})${change.link ? `\n  ${change.link}` : ''}`
 }
 
 /**
@@ -66,7 +66,7 @@ export function marqueeEmailSection(changes, trouble = {}) {
 
   const items = list.map((c) => {
     const meta = [c.venue, c.date, c.time].filter(Boolean).join(' · ')
-    return `<li style="margin:6px 0">${esc(c.title)} <span style="color:#8a7f6a">— ${esc(kindLabel(c))} (${esc(meta)})</span></li>`
+    return `<li style="margin:6px 0">${c.link ? `<a href="${esc(c.link).replace(/"/g, '&quot;')}">${esc(c.title)}</a>` : esc(c.title)} <span style="color:#8a7f6a">— ${esc(kindLabel(c))} (${esc(meta)})</span></li>`
   }).join('')
   const warnings = troubles
     .map((l) => `<p style="margin:6px 0;color:#a8442a">⚠ ${esc(l)}</p>`)
@@ -74,6 +74,13 @@ export function marqueeEmailSection(changes, trouble = {}) {
   const html = `<p>${esc(heading)}</p>${list.length ? `<ul style="padding-left:18px">${items}</ul>` : ''}${warnings}`
 
   return { text, html }
+}
+
+/** What you asked to hear about leads the subject, whatever else the evening holds. Null when nothing came back. */
+export function returnedSubject(changes) {
+  const back = [...new Map((changes ?? []).filter((c) => c.kind === CHANGE.RETURNED).map((c) => [c.production ?? c.title, c])).values()]
+  if (!back.length) return null
+  return back.length === 1 ? `Tickets are back: “${back[0].title}”, ${back[0].venue}` : `Tickets are back for ${back.length} shows you were watching`
 }
 
 /** The subject line for a night where Marquee has news but Wanderlist has

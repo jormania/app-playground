@@ -9,7 +9,8 @@
 // trash keeps it recoverable, the row's notes survive a mistake, and the app
 // never has to implement an undo of its own.
 
-import { fromVenuePage, toVenueProps, statusProps, scanResultProps } from './notion.js'
+import { fromVenuePage, toVenueProps, statusProps, scanResultProps, watchingProps } from './notion.js'
+import { parseWatches, watchLines } from './watch.js'
 import { toFindingsPage, fromFindingsRow } from './wanderlist.js'
 import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
@@ -80,6 +81,16 @@ export function createNotionClient(token, { venuesDatabaseId = VENUES_DATABASE_I
     async restoreVenue(id) {
       const page = await call(`pages/${id}`, 'PATCH', { archived: false })
       return fromVenuePage(page)
+    },
+
+    /** Add one watch to a venue's row, or call it off (`entry` null). The row is read again first, so a
+     *  watch added on another device since is kept. */
+    async setWatch(id, watchId, entry) {
+      const venue = fromVenuePage(await call(`pages/${id}`, 'GET'))
+      const watches = parseWatches(venue.name, venue.watching)
+      if (entry) watches[watchId] = entry
+      else delete watches[watchId]
+      return fromVenuePage(await call(`pages/${id}`, 'PATCH', { properties: watchingProps(watchLines(venue.name, Object.entries(watches))) }))
     },
 
     async recordScan(id, { checkedAt, result }) {

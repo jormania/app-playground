@@ -48,6 +48,12 @@
 // Going, whose night the check just found nearly sold out (api/_lib/marquee/scarce.js).
 // Said once per plan and date, and remembered only once a real evening email has gone.
 //
+// ── The morning ──────────────────────────────────────────────────────────────
+// Two more entries (05:00 and 06:00 UTC, the same trick) reach MORNING_HOUR. That run
+// checks no venue: it emails what you marked Going for today, with the hour, the place
+// and the ticket files attached (a link to them dies within the hour), and sends nothing
+// on any other day. `?morning=1` picks it for a dry run. Off with prefs.morning.
+//
 // `?test=1` skips the CRON_SECRET (browsers can't hold it) and the local-hour gate (a
 // test press should always send now, not wait for evening) and is instead gated exactly
 // like a prefs write: only a caller whose `x-notion-token` matches
@@ -64,12 +70,12 @@
 //                              isn't set, we fall back to REMINDER_EMAIL / REMINDER_NAME.
 //   MARQUEE_NOTION_TOKEN (optional) — enables the Marquee section; see serverScan.js.
 //   MARQUEE_VENUES_DB_ID (optional) — defaults to the one real Watched Venues database.
-import { selectDueTomorrow, selectStaleIdeas, zonedTomorrowKey, zonedTodayKey, zonedHour, zonedWeekday, splitPlannedStart, buildReminderEmail } from './_lib/reminders.js'
+import { selectDueTomorrow, selectStaleIdeas, zonedTomorrowKey, zonedTodayKey, zonedHour, zonedWeekday, splitPlannedStart, buildReminderEmail, selectGoing, buildMorningEmail, addDays } from './_lib/reminders.js'
 import { kvConfigured, kvGet, kvSet } from './_lib/kv.js'
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { runScheduledCheck } from './_lib/marquee/serverScan.js'
 import { selectScarce, scarceNights, rememberWarned, WARNED_KEY } from './_lib/marquee/scarce.js'
-import { marqueeEmailSection, marqueeOnlySubject } from './_lib/marquee/emailSection.js'
+import { marqueeEmailSection, marqueeOnlySubject, returnedSubject } from './_lib/marquee/emailSection.js'
 
 /**
  * The ceiling this function's own work is budgeted against.
@@ -88,11 +94,13 @@ export const maxDuration = 300
 const NOTION_VERSION = '2022-06-28'
 const TIMEZONE = 'Europe/Bucharest'
 const SEND_HOUR = 19       // local hour this reminder should go out
+const MORNING_HOUR = 8
+const ORIGIN = 'https://coneofcold.vercel.app'
 const IDEA_NUDGE_WEEKDAY = 0 // Sunday — the one day a week stale ideas are nudged (0 = Sun)
 const IDEA_MIN_AGE_DAYS = 30 // an idea must be at least this old to be nudged about
 
 export const PREFS_KEY = 'wanderlist:reminder-prefs'
-const PREFS_DEFAULTS = { enabled: false, email: '', name: '', sendHour: 8 }
+const PREFS_DEFAULTS = { enabled: false, email: '', name: '', sendHour: 8, morning: true }
 
 function safeParse(str) {
   try { return JSON.parse(str) } catch { return {} }
@@ -106,6 +114,7 @@ function sanitizePrefs(body) {
     email: String(b.email || '').trim().slice(0, 200),
     name: String(b.name || '').trim().slice(0, 100),
     sendHour: Number.isFinite(hour) ? Math.min(23, Math.max(0, Math.round(hour))) : 8,
+    morning: b.morning !== false,
   }
 }
 
@@ -164,12 +173,17 @@ async function handlePrefs(req, res) {
 function mapRow(page) {
   const p = page?.properties || {}
   const plain = (rt) => Array.isArray(rt) ? rt.map(x => x?.plain_text ?? x?.text?.content ?? '').join('') : ''
+  const files = p.Tickets?.files || []
   const planned = splitPlannedStart(p['Planned Date']?.date?.start ?? null)
   return {
     id: page?.id,
     name: plain((p.Name || p.Title)?.title) || 'Untitled',
     place: plain(p.Place?.rich_text),
+    placeUrl: p.Map?.url || '',
     link: p.Link?.url || '',
+    // A file Notion holds can be attached; an outside link can only be linked to.
+    ticketFiles: files.filter((f) => f.file?.url).map((f) => ({ filename: f.name || 'ticket', path: f.file.url })),
+    ticketLinks: files.map((f) => f.external?.url).filter(Boolean),
     dateExpiring: p['Date Expiring']?.date?.start?.slice(0, 10) || null,
     dateAdded: p['Date Added']?.date?.start?.slice(0, 10) || null,
     plannedDate: planned.date,
@@ -209,6 +223,54 @@ async function queryNotion(dbId, token, filter) {
     cursor = data.has_more ? data.next_cursor ?? undefined : undefined
   } while (cursor && pagesFetched < MAX_PAGES)
   return results.map(mapRow)
+}
+
+const sendEmail = (resendKey, message) => fetch('https://api.resend.com/emails', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify(message),
+})
+
+/** The morning email (see the file header). */
+async function sendMorning(res, { token, dbId, resendKey, from, prefs, dryRun }) {
+  if (!prefs.morning) { res.status(200).json({ sent: 0, reason: 'morning-off' }); return }
+  const today = zonedTodayKey(new Date(), TIMEZONE)
+  let items
+  try {
+    // A day either side, and the exact one picked here: Notion compares an hour after midnight by UTC's day.
+    items = selectGoing(await queryNotion(dbId, token, {
+      and: [
+        { property: 'Attended', checkbox: { equals: false } },
+        { property: 'Going', checkbox: { equals: true } },
+        { property: 'Planned Date', date: { on_or_after: addDays(today, -1) } },
+        { property: 'Planned Date', date: { on_or_before: addDays(today, 1) } },
+      ],
+    }), today)
+  } catch (err) {
+    res.status(502).json({ message: `Could not reach Notion: ${err.message}`, detail: err.detail })
+    return
+  }
+  if (items.length === 0) { res.status(200).json({ sent: 0, today, reason: 'not-going-today' }); return }
+
+  const attachments = items.flatMap((it) => it.ticketFiles)
+  const compose = (attached) => buildMorningEmail(items, { name: prefs.name, origin: ORIGIN, attached })
+  if (dryRun) { res.status(200).json({ dryRun: true, today, count: items.length, attachments: attachments.length, to: prefs.email, email: compose(true) }); return }
+  try {
+    let withFiles = attachments.length > 0
+    let sent = await sendEmail(resendKey, { from, to: prefs.email, ...compose(true), ...(withFiles ? { attachments } : {}) })
+    // A file that can't be attached must not cost you the email: it goes without, and says where the ticket is.
+    if (!sent.ok && withFiles) {
+      withFiles = false
+      sent = await sendEmail(resendKey, { from, to: prefs.email, ...compose(false) })
+    }
+    if (!sent.ok) {
+      res.status(502).json({ message: `Resend send failed (${sent.status})`, detail: (await sent.text()).slice(0, 300) })
+      return
+    }
+    res.status(200).json({ sent: items.length, today, attachments: withFiles ? attachments.length : 0 })
+  } catch (err) {
+    res.status(502).json({ message: `Could not reach Resend: ${err.message}` })
+  }
 }
 
 export default async function handler(req, res) {
@@ -259,7 +321,9 @@ export default async function handler(req, res) {
   // Two cron entries fire daily (one per DST offset — see the file header); only the one
   // where it's actually evening in Bucharest right now should send. A test press or a
   // manual dry run bypasses this — both are deliberate, on-demand triggers.
-  if (!isTest && !dryRun && zonedHour(new Date(), TIMEZONE) !== SEND_HOUR) {
+  const hour = zonedHour(new Date(), TIMEZONE)
+  const isMorning = !isTest && (dryRun ? Boolean(req.query?.morning) : hour === MORNING_HOUR)
+  if (!isTest && !dryRun && !isMorning && hour !== SEND_HOUR) {
     res.status(200).json({ sent: 0, reason: 'not-the-scheduled-hour-here' })
     return
   }
@@ -267,6 +331,7 @@ export default async function handler(req, res) {
   // Prefs from KV, falling back to env for a KV-less setup.
   const stored = (await kvGet(PREFS_KEY)) || {}
   const prefs = {
+    morning: stored.morning !== false,
     enabled: stored.enabled != null ? Boolean(stored.enabled) : true,
     email: stored.email || process.env.REMINDER_EMAIL || '',
     name: stored.name || process.env.REMINDER_NAME || '',
@@ -274,6 +339,11 @@ export default async function handler(req, res) {
 
   if (!isTest && !prefs.enabled) { res.status(200).json({ sent: 0, reason: 'disabled' }); return }
   if (!prefs.email) { res.status(200).json({ sent: 0, reason: 'no-email' }); return }
+
+  if (isMorning) {
+    await sendMorning(res, { token, dbId, resendKey, from, prefs, dryRun })
+    return
+  }
 
   const now = new Date()
   const tomorrow = zonedTomorrowKey(now, TIMEZONE)
@@ -373,6 +443,7 @@ export default async function handler(req, res) {
     // Wanderlist's own subject only makes sense when Wanderlist has something due;
     // otherwise this email is really a Marquee email that happens to share the pipe.
     if (items.length === 0 && ideas.length === 0 && scarce.length === 0) email.subject = marqueeOnlySubject(marqueeChanges, marqueeTrouble)
+    email.subject = returnedSubject(marqueeChanges) ?? email.subject
   }
   if (isTest) email.subject = `[Test] ${email.subject}`
 
@@ -382,11 +453,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const rres = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: prefs.email, subject: email.subject, html: email.html, text: email.text }),
-    })
+    const rres = await sendEmail(resendKey, { from, to: prefs.email, subject: email.subject, html: email.html, text: email.text })
     if (!rres.ok) {
       const text = await rres.text()
       res.status(502).json({ message: `Resend send failed (${rres.status})`, detail: text.slice(0, 300) })

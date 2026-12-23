@@ -86,7 +86,7 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
       // `returned` REPLACES the kind this would otherwise have had rather than
       // adding a second row: one thing happened, and "the show you wanted is
       // back" is the more useful way to say it than "a new listing appeared".
-      changes.push({ kind: isWatched(event) ? CHANGE.RETURNED : CHANGE.NEW, key, ...event })
+      changes.push({ kind: isWatched(event) && event.ticketState !== 'sold-out' ? CHANGE.RETURNED : CHANGE.NEW, key, ...event })
       continue
     }
     if (was.ticketState !== 'open' && event.ticketState === 'open') {

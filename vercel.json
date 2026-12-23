@@ -9,6 +9,8 @@
   "crons": [
     { "path": "/api/wanderlist-remind", "schedule": "0 16 * * *" },
     { "path": "/api/wanderlist-remind", "schedule": "0 17 * * *" },
+    { "path": "/api/wanderlist-remind", "schedule": "0 5 * * *" },
+    { "path": "/api/wanderlist-remind", "schedule": "0 6 * * *" },
     { "path": "/api/clickdeck-pricing", "schedule": "0 2 * * *" }
   ],
   "redirects": [

@@ -18,6 +18,13 @@ function select(prop) {
   return name ? name.trim().toLowerCase() : null
 }
 
+/** The Watching column, as production ids. src/marquee/watch.js writes it and has the format: one show a line,
+ *  `Title │ missed … │ since … │ key …`, where `key` stands in for a title that isn't the show's identity. */
+export function watchedIds(name, text) {
+  return String(text ?? '').split('\n').map((l) => l.split('│').map((x) => x.trim())).filter(([title]) => title)
+    .map(([title, ...rest]) => `${name}::${rest.find((x) => x.startsWith('key '))?.slice(4) ?? title}`.toLowerCase())
+}
+
 function mapVenueRow(page) {
   const p = page?.properties ?? {}
   return {
@@ -27,6 +34,7 @@ function mapVenueRow(page) {
     adapter: select(p.Adapter),
     config: plain(p['Adapter Config']),
     category: select(p['Category Default']),
+    watching: watchedIds(plain(p.Name), plain(p.Watching)),
   }
 }
 

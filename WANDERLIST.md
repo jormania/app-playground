@@ -186,10 +186,14 @@ with the app closed.
   (an item can be more than one, e.g. expiring and planned the same day).
 - It opens with a **warning when something planned is nearly sold out**: ten seats or fewer, not marked Going, at a
   venue Marquee watches that publishes seat counts. Once per item and date (`api/_lib/marquee/scarce.js`, MARQUEE.md §9.114).
+- **The morning of a day you're Going** (2026-12-23): two more entries, `0 5` and `0 6`, reach 8am the same way. That
+  run checks no venue and sends only what is Going today: hour, place, map, and the ticket files **attached**, since
+  Notion's own links to them die within the hour. If Resend refuses a file, the email goes without it and says where
+  the ticket is. Nothing on other days. `prefs.morning` switches it off; `?dryRun=1&morning=1` shows it.
 - **Pure rule** in `api/_lib/reminders.js` (`selectDueTomorrow`, `statusesFor`, `zonedHour`,
   `zonedTomorrowKey`, `splitPlannedStart`, `formatTime12`, `buildReminderEmail`) —
   unit-tested in `api/_lib/reminders.test.js`.
-- **Prefs** (`{ enabled, email, name }`) live in **Upstash Redis** (`api/_lib/kv.js`, Upstash
+- **Prefs** (`{ enabled, email, name, morning }`) live in **Upstash Redis** (`api/_lib/kv.js`, Upstash
   REST via fetch — no npm dep), written from Settings via
   `/api/wanderlist-remind?mode=prefs`, **gated by the Notion token** (only someone with the token can change where mail goes).
   Falls back to `REMINDER_EMAIL` / `REMINDER_NAME` env if KV is absent.
@@ -260,6 +264,11 @@ then a full-width "next up" card (soonest still-open deadline), then two heat-ch
 Category + Tags merged onto one (same pairing `MetaChips` uses on an entry), and Place
 ("where") on its own. Every chip taps straight into a filtered search, same gesture as a
 chip on an entry itself, and closes the modal.
+
+Under it since 2026-12-23, and counted apart (`computeBeen`): **where you've been**. Times, lei by month and by
+category, and places gone to more than once. The sum is only what items say, so the screen always says how many
+attended items have no price. A visit belongs to the month of its planned day; without one it is in no month.
+Places go by the venue's name, folded, since one venue's address is written several ways.
 
 ## Sharing (shipped)
 
@@ -540,8 +549,19 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
 - **Recurring events** — a monthly market, a weekly class currently must be re-added each
   time. Wants a recurrence rule on an entry (and the reminder/calendar logic to respect it).
   Deferred until the need is real; noted here and in project memory so it isn't forgotten.
-- Richer reminders (configurable lead time, not just the evening-before + weekly nudge);
-  paste-a-link autofill; a week/agenda calendar layout; a same-day "you're going today" nudge.
+- Richer reminders (configurable lead time, not just the evening-before, the morning and the weekly nudge);
+  a week/agenda calendar layout.
+
+## Still on, and pasting a link (2026-12-23)
+
+- **Still on** (`byDay.js`, `isStillOn`): not attended, the planned day has passed, the last day hasn't. These sat under
+  their closing day, weeks down the list. Now one group after the days ahead, the first to close first, each with
+  *Pick a new date* (`PlanSheet`'s one-tap days). The week strip still marks the closing day, and a tap there goes to
+  the row (`data-last`, read by `src/city/useDays.js`).
+- **A new item can start from a link** (`fromLink.js`, `api/_lib/eventPreview.js` behind the photo proxy's
+  `mode=link-preview&event=1`). Only what the page publishes as schema.org data is used, only empty fields are filled,
+  and the form says which. Several dates, or a run, give the last day and leave the day to you. A price of 0 is
+  ignored: sites write it for "not priced yet". An item already saved is never filled in.
 
 ## The buttons on an item (2026-12-23)
 

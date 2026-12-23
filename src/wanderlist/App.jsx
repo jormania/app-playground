@@ -737,7 +737,7 @@ export default function App() {
           )}
         </div>
       )}
-      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value) => filterByChip(what, value, 'all')} />}
+      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value, part = 'all') => filterByChip(what, value, part)} />}
       {showFilter && (
         <FilterSheet kinds={kindRow} value={kinds} onKinds={setKinds} flags={flags} flagCounts={flagCounts}
           onFlags={(on) => { setGoingOnly(on.includes('goingOnly')); setTicketsOnly(on.includes('ticketsOnly')) }}

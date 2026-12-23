@@ -458,6 +458,7 @@ removing a venue archives the page rather than flagging it.
 | `Category Default` | select | Wanderlist's Category for saves from this venue. Keeps a save lossless. |
 | `Area` | select | Neighbourhood. |
 | `Address` | text | So a saved finding drops its map pin first try. |
+| `Watching` | text | The sold-out shows watched here, one a line (§9.116). Written by the watch button only; editing a venue leaves it alone. Optional: without the column, watches stay on the device. |
 | `Last Checked` / `Last Result` | date / text | Written by a scan and by nothing else — editing a venue cannot blank its history. |
 | `Notes` | text | |
 
@@ -5281,3 +5282,19 @@ publish seat counts.
 as cancelled, and so did last night's show after midnight. Both diffs now use Bucharest's clock and the showing's
 hour. "Checked yesterday" after midnight had the same cause (`format.js`). The Venues tab's check history now
 reloads after a check: it waited on `scan.checkedAt`, which does not exist (`scannedAt`).
+
+## 9.116 Watches are kept in Notion (2026-12-23)
+
+A watch lived in the browser that made it, so the evening check, which runs with no browser, could never say a show
+was back. It is now a line in the venue's own row, column **Watching**: `Title │ missed 2026-12-27 │ since 2026-12-23`,
+with `key …` where the identity isn't the title. `src/marquee/watch.js` writes it and `serverVenues.js` reads it;
+change both or neither.
+
+- **localStorage is a copy.** Notion decides about any watch it has been told of, so one called off elsewhere goes here
+  too. One it was never told of (`synced` missing) stays and is sent on the next open, which is how watches from before
+  this moved over.
+- **One watch is written at a time, onto the row as it is now** (`setWatch` reads it first), so two devices don't undo
+  each other.
+- **A return leads the evening email's subject**, with a link to the tickets. A new night that is already sold out is
+  not a return, in either diff. Only active venues are checked, as ever.
+- The server's `productionId` ignored `productionKey`, so it would have missed any show identified by one.

@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
-import { computeStats } from './stats.js'
+import { computeBeen, computeStats } from './stats.js'
 import Modal from './Modal.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 
 // A forward-looking portrait of the backlog — what's coming up, what needs attention,
-// what's still someday. Attended items carry no weight anywhere on this screen; once
-// you've gone, it's dropped from the picture, same as everywhere else in the app.
+// what's still someday — and, under it, where you've been and what that cost. The two
+// are counted apart: nothing attended weighs on the backlog's figures.
 //
 // Layout note: the six count cards below fill two complete 3-column rows before any
 // full-width ("span") card appears — a span card mid-grid forces a line break and leaves
@@ -72,13 +72,57 @@ function HeatCard({ groups, label, onChip }) {
   )
 }
 
+const lei = (n) => `${Math.round(n).toLocaleString('en-GB')} lei`
+const monthName = (key) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) }
+
+/** One line a month or a kind: its name, a bar for what was spent, and both figures in words. */
+function Spent({ label, rows, onPick }) {
+  const max = Math.max(...rows.map(r => r.spent), 1)
+  return (
+    <div className="stat-card span">
+      <div className="stat-label bare">{label}</div>
+      <ul className="spent">
+        {rows.map(r => (
+          <li key={r.key}>
+            {onPick ? <button type="button" onClick={() => onPick(r.name)}>{r.name}</button> : <span>{r.name}</span>}
+            <i aria-hidden="true"><b style={{ width: `${(r.spent / max) * 100}%` }} /></i>
+            <span className="spent__sum">{r.spent ? lei(r.spent) : '–'}</span>
+            <small>{r.count ? `${r.count} ${r.count === 1 ? 'time' : 'times'}` : 'none'}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Been({ b, onChip }) {
+  const rest = [b.free && `${b.free} free`, b.unpriced && `${b.unpriced} with no price noted, so the real sum is likely higher`].filter(Boolean)
+  return (
+    <>
+      <h4 className="ct-section">Where you’ve been</h4>
+      <div className="stats-grid">
+        <Stat value={b.count} label="things attended" />
+        <Stat value={lei(b.spent)} label={`on ${b.priced} with a price`} />
+        {rest.length > 0 && <p className="stat-note">{`The others: ${rest.join('; ')}.`}</p>}
+        {b.months.length > 0 && <Spent label="by month" rows={b.months.map(m => ({ ...m, name: monthName(m.key) }))} />}
+        {b.months.length > 0 && b.undated > 0 && <p className="stat-note">{b.undated === 1 ? '1 has no planned day, so it is in no month.' : `${b.undated} have no planned day, so they are in no month.`}</p>}
+        {b.kinds.length > 0 && <Spent label="by category" rows={b.kinds} onPick={(name) => onChip('category', name)} />}
+        <HeatCard label="more than once" onChip={onChip} groups={[{ items: b.places, kind: 'place', scope: 'place' }]} />
+      </div>
+    </>
+  )
+}
+
 export default function StatsModal({ entries, onClose, onChip }) {
   const s = useMemo(() => computeStats(entries), [entries])
+  const b = useMemo(() => computeBeen(entries), [entries])
 
   function chip(scope, value) { onChip(scope, value); onClose() }
+  function beenChip(scope, value) { onChip(scope, value, 'attended'); onClose() }
 
   return (
     <Modal title="Stats" onClose={onClose}>
+      {b.count > 0 && <h4 className="ct-section">Still to see</h4>}
       {s.total === 0 ? (
         <p>Nothing open on your backlog yet — add a few things and their shape will show up here.</p>
       ) : (
@@ -101,6 +145,7 @@ export default function StatsModal({ entries, onClose, onChip }) {
           <HeatCard label="where" onChip={chip} groups={[{ items: s.topPlaces, kind: 'place', scope: 'place' }]} />
         </div>
       )}
+      {b.count > 0 && <Been b={b} onChip={beenChip} />}
     </Modal>
   )
 }

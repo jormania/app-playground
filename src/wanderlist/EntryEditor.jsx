@@ -5,6 +5,8 @@ import { foldText } from './search.js'
 import { getClient } from './store.js'
 import { isWebUrl } from './links.js'
 export { isWebUrl }
+import { fieldsFrom, readLink } from './fromLink.js'
+import { formatMedium } from './dates.js'
 import ChipInput from './ChipInput.jsx'
 import PlaceInput from './PlaceInput.jsx'
 import PhotoField from './PhotoField.jsx'
@@ -117,6 +119,51 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   // Delete is two taps — the first arms it, the second sends the row to Notion's trash.
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  // A new item can start from a link: the page's own event data fills whatever is still empty.
+  const [linkNote, setLinkNote] = useState('')
+  const readUrl = useRef('')
+  const empty = useRef(null)
+  empty.current = { name: !name.trim(), description: !description.trim(), category: !category.length, place: !place.trim(), cost: cost.trim() === '' && !tags.includes('free'), dates: !plannedDate && !dateExpiring }
+  async function fillFrom(raw) {
+    const url = raw.trim()
+    if (!isNew || !isWebUrl(url) || url === readUrl.current) return
+    readUrl.current = url
+    if (offline) { setLinkNote('You’re offline, so the page can’t be read. The link is kept.'); return }
+    setLinkNote('Reading the page…')
+    const page = await readLink(url)
+    if (readUrl.current !== url) return
+    if (!page) { setLinkNote('That page couldn’t be read. The link is kept; the rest is yours to fill in.'); return }
+    // Asked again now: you may have typed while it was being read.
+    const free = empty.current, f = fieldsFrom(page, entries), done = []
+    const put = (word, open, value, set) => { if (open && value) { set(value); done.push(word) } }
+    put('name', free.name, f.name, setName)
+    put('description', free.description, f.description, setDescription)
+    put('category', free.category, f.category, (v) => setCategory([v]))
+    put('place', free.place, f.place, (v) => { setPlace(v); setPlaceUrl(f.placeUrl) })
+    if (free.dates) {
+      put(f.plannedTime ? 'date and time' : 'date', true, f.plannedDate, (v) => { setPlannedDate(v); setPlannedTime(f.plannedTime) })
+      put(f.plannedDate ? '' : 'last day', true, f.dateExpiring, setDateExpiring)
+    }
+    put('price', free.cost, f.cost, setCost)
+    put('free', free.cost, f.free, () => setTags((t) => [...t, 'free']))
+    const words = done.filter(Boolean), e = page.event
+    setLinkNote([
+      words.length ? `Filled in from the page: ${words.join(', ')}.` : 'Nothing on that page to add.',
+      e?.over ? 'It looks like it is over.' : e?.dates > 1 ? `It lists ${e.dates} dates up to ${formatMedium(e.until)}; pick yours under Planned.` : '',
+    ].filter(Boolean).join(' '))
+  }
+  const linkField = (
+    <div className="field">
+      <label htmlFor="f-link"><LinkIcon /> Link {isNew && <span className="opt">— paste one and the rest fills in where it can</span>}</label>
+      <input id="f-link" type="url" inputMode="url" value={link} placeholder="https://…" onChange={e => setLink(e.target.value)}
+        onPaste={e => { const text = e.clipboardData?.getData('text') ?? ''; if (!link && isWebUrl(text.trim())) { e.preventDefault(); setLink(text.trim()); fillFrom(text) } }}
+        onBlur={e => fillFrom(e.target.value)}
+        aria-invalid={linkError ? true : undefined} aria-describedby={linkError ? 'f-link-err' : undefined} />
+      {linkError && <p className="field-error" id="f-link-err">{linkError}</p>}
+      {linkNote && !linkError && <p className="hint" role="status">{linkNote}</p>}
+    </div>
+  )
+
   // Whether the tickets set actually changed, so a Save that only edited (say) the
   // description doesn't trigger a needless extra Tickets write.
   function ticketsChanged() {
@@ -178,6 +225,8 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
 
       {error && <div className="error-note" aria-live="polite">{error}</div>}
 
+      {isNew && linkField}
+
       <div className="field">
         <label htmlFor="f-name"><NameIcon /> Name</label>
         <input id="f-name" ref={nameRef} type="text" value={name}
@@ -199,12 +248,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
           <label><CategoryIcon /> Category</label>
           <ChipInput values={category} options={categoryOptions} onChange={setCategory} kind="category" single placeholder="one — e.g. Event, Culture, Art" />
         </div>
-        <div className="field">
-          <label htmlFor="f-link"><LinkIcon /> Link</label>
-          <input id="f-link" type="url" inputMode="url" value={link} placeholder="https://…" onChange={e => setLink(e.target.value)}
-            aria-invalid={linkError ? true : undefined} aria-describedby={linkError ? 'f-link-err' : undefined} />
-          {linkError && <p className="field-error" id="f-link-err">{linkError}</p>}
-        </div>
+        {!isNew && linkField}
       </div>
 
       <div className="field">
