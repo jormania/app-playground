@@ -101,5 +101,7 @@
 {"id":"github-51155474154-1797969594292-30","t":1797969594292,"app":"github-checks","job":"Touch Grass","model":"claude-haiku-5-5","input":697,"output":67,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.0001032,"device":"github"},
 {"id":"github-51155474154-1797969595555-31","t":1797969595555,"app":"github-checks","job":"Touch Grass","model":"claude-haiku-5-5","input":479,"output":92,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.0000939,"device":"github"},
 {"id":"github-51236682768-1797996090892-0","t":1797996090892,"app":"github-checks","job":"WhereItWent","model":"claude-haiku-5-5","input":3582,"output":77,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.00039670000000000005,"device":"github"},
-{"id":"github-51236682768-1797996091675-1","t":1797996091675,"app":"github-checks","job":"WhereItWent","model":"claude-haiku-5-5","input":245,"output":49,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.000049,"device":"github"}
+{"id":"github-51236682768-1797996091675-1","t":1797996091675,"app":"github-checks","job":"WhereItWent","model":"claude-haiku-5-5","input":245,"output":49,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.000049,"device":"github"},
+{"id":"github-51308221526-1798021322958-0","t":1798021322958,"app":"github-checks","job":"Lexi5","model":"claude-haiku-5-5","input":119,"output":48,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.0000359,"device":"github"},
+{"id":"github-51308221526-1798021324016-1","t":1798021324016,"app":"github-checks","job":"Lexi5","model":"claude-sonnet-5-5","input":119,"output":38,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.000618,"device":"github"}
 ]
