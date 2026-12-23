@@ -101,6 +101,26 @@ describe('parseTextWithAI', () => {
     expect(body.messages[0].content).toBe('15 for lunch on revolut');
   });
 
+  it('sends the request to Anthropic with the four headers, POST, and an abort signal', async () => {
+    mockFetchByUrl({
+      claude: mockClaudeResponse([{
+        action: 'create', amount: 15, categoryId: 'cat-food', accountId: 'acc-revolut',
+        description: 'Lunch', date: '2026-08-01', type: 'Expense', isSubscription: false,
+      }]),
+    });
+    await parseTextWithAI('15 for lunch on revolut', mockAccounts, mockCategories, [], 'fake-key');
+    const [url, init] = global.fetch.mock.calls[0];
+    expect(url).toBe('https://api.anthropic.com/v1/messages');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({
+      'x-api-key': 'fake-key',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json',
+    });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('strips markdown backticks if returned', async () => {
     mockFetchByUrl({
       claude: {

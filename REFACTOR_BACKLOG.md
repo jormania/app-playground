@@ -2532,7 +2532,7 @@ run, not this one.
 
 ## R-037 — Six apps still hand-write the Anthropic request `src/shared/anthropic.ts` was promoted to replace · `refactor` · `open`
 
-**Done so far:** Fit Check (2026-12-21): `suggestTags` calls `requestAnthropic`; a new test pins its URL, four headers, method and abort signal. **Lexi5 (2026-12-22):** `Settings.jsx` calls `requestAnthropic` with the proxy `endpoint`; a new test pins its URL, four headers, method and abort signal. **Next: WhereItWent,** Sol Odyssey, Daily Stoic, Touch Grass.
+**Done so far:** Fit Check (2026-12-21): `suggestTags` calls `requestAnthropic`; a new test pins its URL, four headers, method and abort signal. **Lexi5 (2026-12-22):** `Settings.jsx` calls `requestAnthropic` with the proxy `endpoint`; a new test pins its URL, four headers, method and abort signal. **WhereItWent (2026-12-23):** `callClaude` in `lib/aiParser.js` calls `requestAnthropic`; a new test pins its URL, four headers, method and abort signal. **Next: Sol Odyssey,** Daily Stoic, Touch Grass.
 
 **Impact:** none visible. Nine copies of the endpoint and four headers become
 one. The next `anthropic-version` change is one line instead of ten.
