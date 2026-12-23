@@ -48,7 +48,7 @@ const room = (which) => async () => {
 
 export const PARTS = [
   { id: 'cabinet', title: 'The Cabinet', what: 'the order of your apps', open: plain(async () => cabinetBackup) },
-  { id: 'daily-stoic', title: 'Daily Stoic', what: 'entries, commitments and notes', open: plain(async () => (await import('../../daily-stoic/lib/backup.ts')).stoicBackup) },
+  { id: 'daily-stoic', title: 'Daily Stoic', what: 'entries, commitments and notes', onlyHere: 'commitments and notes, and its entries too without Notion', open: plain(async () => (await import('../../daily-stoic/lib/backup.ts')).stoicBackup) },
   {
     id: 'inflow', title: 'InFlow', what: 'payments, clients and costs',
     open: async () => {
@@ -92,7 +92,7 @@ export const PARTS = [
     },
   },
   { id: 'tempo', title: 'Tempo', what: 'routines and setups', open: plain(async () => (await import('../../tempo/lib/backup.js')).tempoBackup) },
-  { id: 'long-listen', title: 'The Long Listen', what: 'the main hall’s journey', open: room('journal') },
+  { id: 'long-listen', title: 'The Long Listen', what: 'the main hall’s journey', onlyHere: 'the main hall’s journey; Notion has a copy to read, not to restore from', open: room('journal') },
   { id: 'long-listen-side', title: 'The Long Listen, side room', what: 'the side room’s journey', open: room('side') },
   {
     id: 'touch-grass', title: 'Touch Grass', what: 'finds and saved mixes', adds: true,
