@@ -1,7 +1,6 @@
-import type { Files } from './copy'
-import type { Call, NotionCall } from './mirror'
+import type { Call, Files, NotionCall } from './notionFiles'
 
-/** For tests: a Notion that remembers. Pages, databases, blocks and files, as the mirror and the copies use them. */
+/** For tests: a Notion that remembers. Pages, databases, blocks and files, as The Long Listen's notebook and the copies (notionCopy.ts) use them. */
 export function fakeNotion() {
   let n = 0
   let clock = Date.parse('2026-12-23T10:00:00Z')

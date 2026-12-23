@@ -3,8 +3,7 @@ import { creditLine, displaySurname, sameWork } from '../domain/identity'
 import { latestFeedback, listeningState, reactionLabel } from '../domain/listening'
 import { weekFromKey } from '../domain/week'
 import { NOTION_LOOK, type Repo } from '../store/repo'
-import { notionProxy } from '../../shared/notionClient'
-import { createRequestQueue } from '../../shared/requestQueue'
+import { hash, richText, type NotionCall } from '../../shared/notionFiles'
 import type { ListenerPreferences } from '../domain/types'
 import { observationsByStance } from '../curation/taste'
 import { unplaced, whoPlays } from '../domain/concertSoloists'
@@ -34,20 +33,9 @@ import { setAsideProgrammes } from '../domain/library'
  * Nothing internal crosses: no ids, prompt versions or match confidences.
  * Writes go through the shared /api/notion relay with the listener's own token.
  */
-export type Call = { path: string; method: 'GET' | 'POST' | 'PATCH'; body?: unknown }
+export { hash, relayCaller, richText, type Call, type NotionCall } from '../../shared/notionFiles'
 
 // ── Notion block helpers ──────────────────────────────────────────────────
-
-/** Notion caps a rich-text item at 2000 characters. */
-export function richText(text: string, opts: { italic?: boolean; bold?: boolean; link?: string } = {}) {
-  const chunks: string[] = []
-  for (let i = 0; i < text.length; i += 1900) chunks.push(text.slice(i, i + 1900))
-  return (chunks.length ? chunks : ['']).map((content) => ({
-    type: 'text',
-    text: { content, ...(opts.link ? { link: { url: opts.link } } : {}) },
-    annotations: { italic: Boolean(opts.italic), bold: Boolean(opts.bold) },
-  }))
-}
 
 const para = (text: string, opts?: { italic?: boolean }) => ({ object: 'block', type: 'paragraph', paragraph: { rich_text: richText(text, opts) } })
 const h2 = (text: string) => ({ object: 'block', type: 'heading_2', heading_2: { rich_text: richText(text) } })
@@ -57,46 +45,6 @@ const quote = (text: string) => ({ object: 'block', type: 'quote', quote: { rich
 const divider = () => ({ object: 'block', type: 'divider', divider: {} })
 
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => para(p))
-
-/** Short stable hash, to skip rewriting what hasn't changed. */
-export function hash(value: unknown): string {
-  const s = JSON.stringify(value)
-  let h = 0x811c9dc5
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(36)
-}
-
-// ── who makes the calls ───────────────────────────────────────────────────
-
-/** One Notion API call, made with the listener's own token through the shared /api/notion relay. */
-export type NotionCall = <T = Record<string, unknown>>(call: Call) => Promise<T>
-
-export function relayCaller(token: string): NotionCall {
-  return async <T,>(c: Call) => (await pacedRelay(token, c.path, c.method, c.body)) as T
-}
-
-/**
- * Every call to the relay, from both rooms, waits its turn here: it takes 20 in ten seconds. A restore has every row
- * checked again (205 in the main hall on 23 December 2026), and unpaced it was refused at the 21st, every time.
- * Six tries outlast the relay's ten seconds, should another app or device be using them.
- */
-const relayQueue = createRequestQueue({ maxAttempts: 6 })
-export async function pacedRelay(...args: Parameters<typeof notionProxy>): Promise<Record<string, unknown>> {
-  const [, path, method] = args
-  // Something added may have gone in though the answer was lost: only a refusal (429) is safe to send again.
-  const adds = method === 'POST' ? !path.endsWith('/query') : path.endsWith('/children')
-  const { answer, error } = await relayQueue(async (): Promise<{ answer?: Record<string, unknown>; error?: unknown }> => {
-    try { return { answer: await notionProxy(...args) } } catch (e) {
-      if (adds && (e as { status?: number }).status !== 429) return { error: e }
-      throw e
-    }
-  })
-  if (!answer) throw error
-  return answer
-}
 
 /**
  * Notion's answer for a page or database that is no longer there to edit: the

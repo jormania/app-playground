@@ -11,6 +11,9 @@ import { fetchDefinition } from './lib/definition'
 import { useShareResult } from './lib/useShareResult'
 import { readJson, writeJson } from '../shared/storage'
 import { useWakeLock } from '../shared/useWakeLock'
+import { CopyNotice } from '../shared/NotionCopyPanel'
+import { useNotionCopy } from '../shared/notionCopy'
+import { lexi5Copy } from './lib/copy'
 import { Board } from './components/Board'
 import { Keyboard } from './components/Keyboard'
 import { Settings } from './components/Settings'
@@ -31,6 +34,7 @@ const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function App() {
+  useNotionCopy(lexi5Copy)
   const { config, updateConfig } = useConfig()
   
   // Extract seed from URL if present
@@ -431,6 +435,8 @@ export function App() {
           </div>
         </div>
       )}
+
+      <div className={styles.copy}><CopyNotice copy={lexi5Copy} /></div>
 
       <main className={styles.main}>
         <div className={styles.boardContainer}>

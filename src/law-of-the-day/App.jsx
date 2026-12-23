@@ -1,5 +1,8 @@
 import { BackupReminder } from '../shared/BackupReminder'
 import { lawBackup } from './lib/backup'
+import { lawCopy } from './lib/copy'
+import { CopyNotice } from '../shared/NotionCopyPanel'
+import { useCopyView, useNotionCopy } from '../shared/notionCopy'
 import { useEffect, useRef, useState } from 'react'
 import laws from './data/laws.json'
 import { useClaudeKey } from '../shared/claudeKey'
@@ -25,6 +28,8 @@ import styles from './App.module.css'
 const backupSource = lawBackup.source()
 
 export default function App() {
+  useNotionCopy(lawCopy)
+  const inNotion = useCopyView(lawCopy).connected
   const [status, setStatus] = useState(() => getDailyStatus(laws))
   const [difficulty, setDifficulty] = useState(() => normalizeDifficulty(loadDifficulty()))
   const [options, setOptions] = useState(() =>
@@ -138,6 +143,7 @@ export default function App() {
             </button>
           </div>
         </header>
+        <CopyNotice copy={lawCopy} />
         {status.phase === 'quiz' && !reveal && writing && <WritingView />}
         {status.phase === 'quiz' && !reveal && !writing && (
           <ScenarioView
@@ -162,7 +168,7 @@ export default function App() {
             onOpenRecord={() => setStatsOpen(true)}
           />
         )}
-        {status.phase === 'locked' && <BackupReminder app="law-of-the-day" source={backupSource} worth={Object.keys(history).length > 2} what="your season, record and streak" />}
+        {status.phase === 'locked' && <BackupReminder app="law-of-the-day" source={backupSource} worth={!inNotion && Object.keys(history).length > 2} what="your season, record and streak" />}
         <Disclaimer />
       </div>
       <StatsModal

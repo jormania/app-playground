@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Repo, memoryStore } from '../store/repo'
 import { CopyElsewhere, copyState, journeyKey, keepCopy, readCopy } from './copy'
-import { fakeNotion } from './fakeNotion'
+import { fakeNotion } from '../../shared/fakeNotion'
 import { sideRoomPage, syncToNotion } from './mirror'
 
 let N: ReturnType<typeof fakeNotion>

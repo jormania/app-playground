@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import App from '../App'
 import { Repo, memoryStore } from '../store/repo'
 import { demoCurator } from '../dev/demoCurator'
-import { fakeNotion } from '../notion/fakeNotion'
+import { fakeNotion } from '../../shared/fakeNotion'
 import { keepCopy } from '../notion/copy'
 
 const PAGE = 'a'.repeat(32)

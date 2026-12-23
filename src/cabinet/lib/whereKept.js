@@ -5,11 +5,13 @@ import { loadSettings } from '../../inflow/store/settings'
 import { loadSettings as loadListen } from '../../long-listen/app/settings'
 import { parseNotionId } from '../../shared/notionId'
 import { PARTS } from './allBackups'
+import { CONNECTIONS } from './notionSetup'
 
 // Said to keep data in both. In Notion, InFlow has all of it there, so it counts as Notion's (the owner's call,
-// 2026-12-23). The Long Listen works from this device and keeps each room's whole journey there (its notion/copy.ts).
-// Any other app with both still has something only here, and is listed under this device.
-const ALL_IN_NOTION = ['inflow', 'long-listen']
+// 2026-12-23). The rest work from this device and keep a full copy there: The Long Listen a room at a time (its
+// notion/copy.ts), the others through src/shared/notionCopy.ts. Not connected on this device, they are only here.
+const COPIED = ['daily-stoic', 'law-of-the-day', 'lexi5', 'long-listen', 'mat-days']
+const ALL_IN_NOTION = ['inflow', ...COPIED]
 const ROOMS = ['long-listen', 'long-listen-side']
 
 const inNotion = ({ src, joins }) => joins?.data.includes('notion') && (!joins.data.includes('device') || ALL_IN_NOTION.includes(src))
@@ -24,5 +26,13 @@ export const KEEP_NOTHING = APPS.filter((a) => !a.joins?.data.length).sort(byTit
 export const inflowIsHere = () => loadSettings().mode === 'device'
 /** The Long Listen not connected on this device: its two rooms are only here. */
 export const listenIsHere = () => { const s = loadListen(); return !(s.notionToken.trim() && parseNotionId(s.notionPage)) }
-/** The parts the one backup takes, as things are on this device. The Long Listen's rooms always: a room is copied to Notion only when it is opened. */
-export const inBackup = () => PARTS.filter((p) => ON_DEVICE.includes(p) || ROOMS.includes(p.id) || (p.id === 'inflow' && inflowIsHere()))
+/** Whether an app that copies itself to Notion does so on this device. */
+const copies = (id) => {
+  if (id === 'long-listen') return !listenIsHere()
+  const { token, ids } = CONNECTIONS.find((c) => c.id === id).read()
+  return !!(token.trim() && parseNotionId(ids.page))
+}
+/** The apps that keep a full copy in Notion: those that do here, and those not connected here, which are only on this device. */
+export const copiedNow = () => ({ there: IN_NOTION.filter((a) => COPIED.includes(a.src) && copies(a.src)), here: IN_NOTION.filter((a) => COPIED.includes(a.src) && !copies(a.src)) })
+/** The parts the one backup takes, as things are on this device. Those with a copy in Notion always: it is made only while the app is open. */
+export const inBackup = () => PARTS.filter((p) => p.id !== 'inflow' || inflowIsHere())

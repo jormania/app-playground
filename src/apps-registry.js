@@ -54,7 +54,7 @@ export const TAGS = {
   "video games": "A companion to video games: a catalogue, a backlog, a recipe book.",
   curation: "Chooses something for you, from a larger pool, each day or week, with a reason.",
   ai: "Claude does the app's main work, even with a fallback for when it is unreachable. An optional helper on your own key does not count.",
-  notion: "Reads or writes your own Notion workspace, required or optional.",
+  notion: "Reads or writes your own Notion workspace, required or optional. A backup copy kept there does not count.",
 };
 
 export const APPS = [
@@ -113,7 +113,7 @@ export const APPS = [
     ],
     file: "mat-days-react.html",
     src: "mat-days",
-    joins: { data: ["device"], theme: true, claude: false, guide: null },
+    joins: { data: ["notion", "device"], theme: true, claude: false, guide: null },
   },
   {
     emoji: "🎻",
@@ -281,7 +281,7 @@ export const APPS = [
     ],
     file: "lexi5-react.html",
     src: "lexi5",
-    joins: { data: ["device"], theme: true, claude: true, guide: ["components/HowToPlay.jsx", "/lexi5-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["components/HowToPlay.jsx", "/lexi5-guide.html"] },
   },
   {
     emoji: "👗",
@@ -510,7 +510,7 @@ export const APPS = [
     guide: "law-of-the-day-guide.html",
     file: "law-of-the-day-react.html",
     src: "law-of-the-day",
-    joins: { data: ["device"], theme: true, claude: true, guide: ["App.jsx", "/law-of-the-day-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: true, guide: ["App.jsx", "/law-of-the-day-guide.html"] },
   },
   {
     emoji: "🌿",

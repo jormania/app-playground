@@ -25,13 +25,15 @@ describe('what each app joins', () => {
   })
 
   it('is what the app’s own Settings offer', () => {
-    expect(using('NotionPanel')).toEqual(where((a) => a.joins.data.includes('notion')))
+    // An app that works from the device and keeps a copy in Notion shows NotionCopyPanel, which draws the same panel.
+    expect([...using('NotionPanel'), ...using('NotionCopyPanel')].sort()).toEqual(where((a) => a.joins.data.includes('notion')))
     expect(using('BackupPanel')).toEqual(where((a) => a.joins.data.includes('device')))
     expect(using('ClaudePanel')).toEqual(where((a) => a.joins.claude))
   })
 
   it('agrees with its tags', () => {
-    expect(where((a) => a.tags.includes('notion'))).toEqual(where((a) => a.joins.data.includes('notion')))
+    // A copy kept in Notion (NotionCopyPanel) isn't what an app is for, so it brings no tag.
+    expect(where((a) => a.tags.includes('notion'))).toEqual(using('NotionPanel'))
     for (const a of apps.filter((x) => x.tags.includes('ai'))) expect(a.joins.claude, a.title).toBe(true)
   })
 })

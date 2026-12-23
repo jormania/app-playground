@@ -71,7 +71,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
-`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
 `Medallion`. Several apps deliberately
@@ -155,7 +155,7 @@ enforces the shape.
    Law of the Day's scenario, Touch Grass's finds), even if a fallback runs when
    Claude is unreachable. An optional helper on a key you bring doesn't count.
    **`notion` means the app reads or writes your own Notion workspace**, whether
-   required or optional.
+   required or optional. A backup copy kept there (Lexi5, Mat Days, Law of the Day) doesn't count.
 6. **Variants are tagged on their own content.** Touch Grass · Thrive is
    `mindfulness` and the other Touch Grass apps aren't. Legacy and static apps
    follow the same rules.

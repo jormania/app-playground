@@ -1,4 +1,6 @@
 import { BackupReminder } from '../../shared/BackupReminder'
+import { useCopyView } from '../../shared/notionCopy'
+import { lexi5Copy } from '../lib/copy'
 import { lexi5Backup } from '../lib/backup'
 import React, { useEffect, useState, useRef, useId } from 'react'
 import { Modal, Button } from '../../ds'
@@ -30,6 +32,7 @@ export function Stats({
   definition,
   requestDefinition,
 }) {
+  const inNotion = useCopyView(lexi5Copy).connected
   const isFinished = gameState.status !== 'playing'
 
   // Which dictionary's record is on screen. Every dictionary's stats have always been
@@ -195,7 +198,7 @@ export function Stats({
           </div>
         </div>
       )}
-      {open && <BackupReminder app="lexi5" source={backupSource} worth={dictStats.gamesPlayed >= 5} what="your statistics and streaks" />}
+      {open && <BackupReminder app="lexi5" source={backupSource} worth={!inNotion && dictStats.gamesPlayed >= 5} what="your statistics and streaks" />}
     </Modal>
   )
 }

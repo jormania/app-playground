@@ -13,16 +13,15 @@ it('every app is in one list, and only one', () => {
   const rooms = ON_DEVICE.filter((p) => APPS.some((a) => a.src === p.id)).map((p) => p.title)
   expect([...IN_NOTION, ...KEEP_NOTHING].map((a) => a.title).concat(rooms).sort()).toEqual(APPS.map((a) => a.title).sort())
   // Whatever isn't Notion's is in the backup the page points to.
-  expect(PARTS.filter((p) => !ON_DEVICE.includes(p)).map((p) => p.id)).toEqual(['inflow', 'long-listen', 'long-listen-side'])
+  expect(PARTS.filter((p) => !ON_DEVICE.includes(p)).map((p) => p.id)).toEqual(PARTS.map((p) => p.id).filter((id) => ['inflow', 'long-listen', 'long-listen-side', 'daily-stoic', 'law-of-the-day', 'lexi5', 'mat-days'].includes(id)))
 })
 
-it('InFlow and The Long Listen are Notion’s, and Daily Stoic is not', () => {
-  const notion = IN_NOTION.map((a) => a.src)
-  expect(notion).toEqual(expect.arrayContaining(['inflow', 'long-listen']))
+it('what is kept in Notion as well is Notion’s, and only the rest is only here', () => {
+  expect(IN_NOTION.map((a) => a.src)).toEqual(expect.arrayContaining(['inflow', 'long-listen', 'daily-stoic', 'law-of-the-day', 'lexi5', 'mat-days']))
   render(<OnDevice />)
   const here = within(screen.getByRole('region', { name: 'Only on this device' }))
-  expect(here.getByText('Daily Stoic').nextSibling.textContent).toMatch(/^commitments and notes/)
-  expect(here.queryByText(/The Long Listen/)).toBeNull()
+  expect(here.getByText('Tempo')).toBeTruthy()
+  expect(here.queryByText(/The Long Listen|Lexi5/)).toBeNull()
 })
 
 it('says when InFlow is keeping its data here after all', () => {
@@ -36,12 +35,17 @@ it('says when InFlow is keeping its data here after all', () => {
   expect(screen.queryByText(/InFlow isn’t using Notion/)).toBeNull()
 })
 
-it('says whether The Long Listen’s rooms are only here, and keeps them in the backup either way', () => {
+it('says which apps with a copy in Notion are only here, and keeps them in the backup either way', () => {
   render(<><InNotion /><Scope /></>)
-  expect(screen.getByText(/isn’t connected to Notion on this device, so both its rooms/)).toBeTruthy()
+  expect(screen.getByText(/Not connected on this device.*Daily Stoic, Law of the Day, Lexi5, Mat Days and The Long Listen/)).toBeTruthy()
   cleanup()
-  localStorage.setItem('long-listen:settings', JSON.stringify({ notionToken: 'ntn_x', notionPage: 'a'.repeat(32) }))
+  const page = 'a'.repeat(32)
+  localStorage.setItem('long-listen:settings', JSON.stringify({ notionToken: 'ntn_x', notionPage: page }))
+  localStorage.setItem('notion-copy:lexi5', JSON.stringify({ token: 'ntn_x', page }))
+  localStorage.setItem('notion-copy:mat-days', JSON.stringify({ token: '', page }))
+  localStorage.setItem('daily-stoic:notion-token', 'ntn_x') // its reflections, with no page for the copy
   render(<><InNotion /><Scope /></>)
-  expect(screen.getByText(/keeps a full copy of each room in Notion/)).toBeTruthy()
-  expect(screen.getByText(/The Long Listen \(both rooms\)/)).toBeTruthy()
+  expect(screen.getByText(/^Lexi5 and The Long Listen work from this device and keep a full copy/)).toBeTruthy()
+  expect(screen.getByText(/Not connected on this device.*: Daily Stoic, Law of the Day and Mat Days\./)).toBeTruthy()
+  expect(screen.getByText(/In the backup/).parentElement.textContent).toMatch(/Daily Stoic.*Lexi5.*Mat Days.*The Long Listen \(both rooms\)/)
 })

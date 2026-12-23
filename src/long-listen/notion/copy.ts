@@ -1,7 +1,9 @@
 import type { Repo } from '../store/repo'
 import { PREFIX, checkBackup } from '../store/repo'
 import type { Room } from '../app/room'
-import { hash, pacedRelay, richText, type NotionCall } from './mirror'
+import { children, hash, richText, squeeze, unsqueeze, MAX_FILE_BYTES as MAX_BYTES, type Files, type NotionCall } from '../../shared/notionFiles'
+
+export { relayFiles, type Files } from '../../shared/notionFiles'
 
 /**
  * The whole journey, kept in Notion (the owner's ask, 23 December 2026). The notebook is for reading and can't
@@ -14,10 +16,7 @@ import { hash, pacedRelay, richText, type NotionCall } from './mirror'
  */
 export const COPY_PAGE_TITLE = 'Backup'
 export const COPY_MARK = 'notion:copy'
-const FILES_VERSION = '2025-09-03'
 const KEEP = 3
-/** Vercel takes and gives 4.5 MB a request; Notion's free plan 5 MB a file. A year of the main hall is about 1 MB. */
-const MAX_BYTES = 4 * 1024 * 1024
 
 export interface Copy { id: string; at: string; weeks: number; key: string; url?: string }
 interface CopyMark { page: string; parent: string; block?: string; made?: string; key?: string }
@@ -42,19 +41,6 @@ export function journeyKey(records: Rows): string {
 }
 
 const weeksIn = (records: Rows) => Object.keys(records).filter((k) => k.startsWith(`${PREFIX}week:`)).length
-
-async function children(call: NotionCall, id: string): Promise<Record<string, any>[]> {
-  const out: Record<string, any>[] = []
-  let cursor: string | undefined
-  do {
-    const res = await call<{ results?: Record<string, any>[]; has_more?: boolean; next_cursor?: string }>({
-      path: `blocks/${id}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`, method: 'GET',
-    })
-    out.push(...(res.results ?? []))
-    cursor = res.has_more ? res.next_cursor : undefined
-  } while (cursor)
-  return out
-}
 
 /** The copies on a Backup page, oldest first. Anything else written there is left alone. */
 function copiesIn(blocks: Record<string, any>[]): Copy[] {
@@ -95,48 +81,6 @@ export class CopyElsewhere extends Error {
   constructor(readonly copy: Copy) {
     super('Notion has a copy of this journey saved from another device. Nothing was written.')
     this.name = 'CopyElsewhere'
-  }
-}
-
-async function squeeze(json: string): Promise<{ blob: Blob; type: string; ext: string }> {
-  if (typeof CompressionStream === 'undefined') return { blob: new Blob([json], { type: 'application/json' }), type: 'application/json', ext: '.json' }
-  const bytes = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
-  return { blob: new Blob([bytes], { type: 'application/gzip' }), type: 'application/gzip', ext: '.json.gz' }
-}
-
-async function unsqueeze(buf: ArrayBuffer): Promise<string> {
-  const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength))
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return new TextDecoder().decode(buf)
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-}
-
-/** The two calls that carry a file, which the relay's JSON can't. Passed in, so tests need no network. */
-export interface Files {
-  /** Upload, and answer with the upload's id. */
-  send: (blob: Blob, name: string, type: string) => Promise<string>
-  append: (page: string, children: unknown[]) => Promise<{ id: string; created_time?: string } | undefined>
-  read: (url: string) => Promise<ArrayBuffer>
-}
-
-export function relayFiles(token: string): Files {
-  return {
-    send: async (blob, name, type) => {
-      const made = await pacedRelay(token, 'file_uploads', 'POST', { mode: 'single_part', filename: name, content_type: type }, FILES_VERSION)
-      const res = await fetch(`/api/notion-upload?id=${encodeURIComponent(String(made.id))}`, {
-        method: 'POST', headers: { 'x-notion-token': token, 'content-type': type, 'x-filename': encodeURIComponent(name) }, body: blob,
-      })
-      if (!res.ok) throw new Error(`Notion didn’t take the file (${res.status}).`)
-      return String(made.id)
-    },
-    append: async (page, blocks) => {
-      const res = await pacedRelay(token, `blocks/${page}/children`, 'PATCH', { children: blocks }, FILES_VERSION)
-      return (res.results as { id: string; created_time?: string }[] | undefined)?.at(-1)
-    },
-    read: async (url) => {
-      const res = await fetch(`/api/notion-photo-proxy?url=${encodeURIComponent(url)}`, { cache: 'no-store' })
-      if (!res.ok) throw new Error(`The copy couldn’t be read (${res.status}).`)
-      return res.arrayBuffer()
-    },
   }
 }
 

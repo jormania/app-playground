@@ -18,6 +18,9 @@ import type { MatDaysRepo } from './store/repo'
 import type { Session } from './domain/types'
 import styles from './App.module.css'
 import screenStyles from './screens/screens.module.css'
+import { matDaysCopy } from './app/copy'
+import { CopyNotice } from '../shared/NotionCopyPanel'
+import { useNotionCopy } from '../shared/notionCopy'
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -49,6 +52,7 @@ function Welcome() {
   return (
     <div className={styles.welcome}>
       <div className={styles.welcomeInner}>
+        <CopyNotice copy={matDaysCopy} />
         <div className={styles.breath} aria-hidden="true"><BreathLine def={{ length: 30 }} done={HALFWAY} /></div>
         <Wordmark size="lg" />
         <p className={styles.tagline}>Find your practice.</p>
@@ -68,6 +72,7 @@ function Root() {
   const route = useRoute()
   const { ready, preferences } = useMatDays()
   useTheme(preferences.theme)
+  useNotionCopy(matDaysCopy, ready)
   if (!ready) return <div className={styles.loading} aria-busy="true"><Wordmark /></div>
   if (!preferences.welcomed) return <Welcome />
   return (

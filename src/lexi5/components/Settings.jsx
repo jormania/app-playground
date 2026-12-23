@@ -26,6 +26,9 @@ import { ClaudePanel } from '../../shared/ClaudePanel'
 import { useClaudeKey } from '../../shared/claudeKey'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { lexi5Backup } from '../lib/backup'
+import { lexi5Copy } from '../lib/copy'
+import { NotionCopyPanel } from '../../shared/NotionCopyPanel'
+import { useCopyView } from '../../shared/notionCopy'
 import { usage } from '../lib/usage'
 import styles from './Settings.module.css'
 import { extractAnthropicText, requestAnthropic, MODEL_HAIKU, MODEL_SONNET } from '../../shared/anthropic'
@@ -41,6 +44,7 @@ const MAX_EXCLUSION_SAMPLE = 150
 const backupSource = lexi5Backup.source()
 
 export function Settings({ open, onClose, config, updateConfig, onDictionaryChange, resetStats, gameState, onToast, onUndo, initialShowCurate = false }) {
+  const inNotion = useCopyView(lexi5Copy).connected
   const [showCurate, setShowCurate] = useState(initialShowCurate)
   const apiKey = useClaudeKey('lexi5')
   const [curating, setCurating] = useState(false)
@@ -293,6 +297,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
 
       <div className={styles.advanced}>
         <SettingsLayout
+          notion={<div className={styles.panelBox}><NotionCopyPanel copy={lexi5Copy} /></div>}
           claude={<>
             <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
               <Button variant="ghost" onClick={() => setShowCurate(!showCurate)}>
@@ -389,7 +394,7 @@ export function Settings({ open, onClose, config, updateConfig, onDictionaryChan
           </>}
           backup={(
             <div className={styles.panelBox}>
-              <BackupPanel source={backupSource} what="your statistics, streaks and custom word list" />
+              <BackupPanel source={backupSource} what="your statistics, streaks and custom word list" intro={inNotion ? 'Your statistics, streaks and custom word list, in one file to put somewhere safe. The copy in Notion is separate.' : undefined} />
             </div>
           )}
           erase={(
