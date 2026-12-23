@@ -151,6 +151,7 @@ export function fromFindingsRow(page) {
     plannedTime: planned.time,
     dateExpiring: p['Date Expiring']?.date?.start?.slice(0, 10) ?? null,
     attended: p.Attended?.checkbox === true,
+    skipped: p.Skipped?.checkbox === true,
     going: p.Going?.checkbox === true,
   }
 }

@@ -2,6 +2,7 @@
 // yes/no flags, and sort order. The query is tokenised on whitespace and every token
 // must match somewhere in scope (AND), case-insensitively. Empty query returns
 // everything. Kept pure and separate from React so it's cheap to test.
+import { isClosed } from '../shared/findings.js'
 import { daysUntil, todayKey } from './dates.js'
 import { foldText } from '../shared/text'
 import { byDay } from './byDay.js'
@@ -16,15 +17,15 @@ export const SCOPES = [
 ]
 
 // Status segment for the backlog — mutually exclusive, exactly one active at a time.
-// "Backlog" is everything not yet attended — the whole active pile, including ideas.
+// "Backlog" is everything neither attended nor skipped — the whole active pile, including ideas.
 // "Ideas" is a SUBSET of it: the loose someday things with neither a Planned Date nor a
 // Date Expiring, so they never surface on the calendar and are easy to forget; that filter
 // keeps a closer eye on them. (`value: 'todo'` is kept for the Backlog option so a
-// previously-persisted view pref still resolves — only the label changed.)
+// previously-persisted view pref still resolves — only the label changed; so is `attended` for Done, which since 2026-12-24 also holds what you skipped.)
 export const STATUSES = [
   { value: 'todo', label: 'Backlog' },
   { value: 'ideas', label: 'Ideas' },
-  { value: 'attended', label: 'Attended' },
+  { value: 'attended', label: 'Done' },
   { value: 'all', label: 'All' },
 ]
 
@@ -44,7 +45,7 @@ export const FLAGS = [
 // here and the server-side stale-idea email nudge (kept in step by intent, not by import —
 // the cron can't reach into the Vite tree).
 export function isIdea(entry) {
-  return Boolean(entry) && !entry.attended && !entry.plannedDate && !entry.dateExpiring
+  return Boolean(entry) && !isClosed(entry) && !entry.plannedDate && !entry.dateExpiring
 }
 
 // Sort order — exactly one active at a time, since a list only has one arrangement.
@@ -89,8 +90,8 @@ export function filterBySearch(entries, query, scope = 'all') {
 export function filterByStatus(entries, status = 'todo') {
   if (status === 'all') return entries || []
   if (status === 'ideas') return (entries || []).filter(isIdea)
-  const attended = status === 'attended'
-  return (entries || []).filter(e => Boolean(e?.attended) === attended)
+  const closed = status === 'attended'
+  return (entries || []).filter(e => isClosed(e) === closed)
 }
 
 /** Everything that shares one thing with an item you had open: a place (by the venue's name, since its
@@ -141,19 +142,19 @@ export function sortEntries(entries, sort = 'expiring', today = todayKey()) {
   const list = [...(entries || [])]
   const addedRank = (e) => e?.dateAdded || ''
   const expRank = (e) => {
-    if (!e?.dateExpiring || e.attended) return NO_EXPIRY_RANK
+    if (!e?.dateExpiring || isClosed(e)) return NO_EXPIRY_RANK
     const n = daysUntil(e.dateExpiring, today)
     if (n == null) return NO_EXPIRY_RANK
     return n < 0 ? PAST_RANK_BASE - n : n
   }
   const plannedRank = (e) => {
-    if (!e?.plannedDate || e.attended) return NO_PLANNED_RANK
+    if (!e?.plannedDate || isClosed(e)) return NO_PLANNED_RANK
     const n = daysUntil(e.plannedDate, today)
     if (n == null) return NO_PLANNED_RANK
     return n < 0 ? PAST_PLANNED_RANK_BASE - n : n
   }
   const goingRank = (e) => {
-    if (!e?.plannedDate || e.attended) return NO_GOING_RANK
+    if (!e?.plannedDate || isClosed(e)) return NO_GOING_RANK
     const n = daysUntil(e.plannedDate, today)
     if (n == null) return NO_GOING_RANK
     if (n < 0) return PAST_GOING_RANK_BASE - n

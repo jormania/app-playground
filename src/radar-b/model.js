@@ -8,6 +8,8 @@
 // as optional, and `signals.js`/`dates.js` are written to degrade rather than
 // throw on a half-empty event.
 
+import { isClosed } from '../shared/findings.js'
+
 /** Confidence ranks, high to low. Drives which source wins a field on merge, and
  *  how precisely the UI is willing to speak about an event. */
 export const CONFIDENCE_RANK = { confirmed: 3, reported: 2, uncertain: 1 }
@@ -55,6 +57,7 @@ export function emptyEvent() {
     // ── Wanderlist state, carried through so Radar-B can answer "what did I
     // already decide about this?" without a trip to Wanderlist ──────────────
     attended: false,
+    skipped: false,
     going: false,
     plannedDate: null,
     plannedTime: null,
@@ -74,6 +77,7 @@ export function normalizeEvent(raw) {
   e.sources = (e.sources ?? []).filter((s) => s && s.name).map(normalizeSource)
   e.confidence = CONFIDENCE_RANK[e.confidence] ? e.confidence : 'reported'
   e.attended = Boolean(e.attended)
+  e.skipped = Boolean(e.skipped)
   e.going = Boolean(e.going)
   e.dismissed = Boolean(e.dismissed)
   e.hasTickets = Boolean(e.hasTickets)
@@ -108,13 +112,13 @@ export function trustScore(event) {
   return rank * 1e13 + (Number.isFinite(checked) ? checked : 0)
 }
 
-/** A Wanderlist "Idea" — the loose someday thing: not attended, no planned date
+/** A Wanderlist "Idea" — the loose someday thing: neither attended nor skipped, no planned date
  *  and no deadline. Deliberately NOT an event, so Radar-B excludes it by default
  *  (Settings → Ce intră în Radar). Mirrors Wanderlist's own `isIdea` rule, which
  *  is the definition of record; keep the two in step. */
 export function isIdea(event) {
   return event.origin === 'wanderlist'
-    && !event.attended
+    && !isClosed(event)
     && !event.plannedDate
     && !event.dateExpiring
 }

@@ -57,18 +57,19 @@ test('chips and the place still filter the list', async () => {
 describe('the buttons at the foot of the page', () => {
   const foot = (over, props = {}) => {
     cleanup()
-    view({ entry: { ...entry, attended: false, going: false, plannedDate: '2026-12-24', ...over }, onPlan: () => {}, onToggleGoing: () => {}, ...props })
+    view({ entry: { ...entry, attended: false, going: false, plannedDate: '2026-12-24', ...over }, onPlan: () => {}, onToggleGoing: () => {}, onToggleSkipped: () => {}, ...props })
     return [...document.querySelectorAll('.ct-pager .ct-btn')].map((b) => `${b.getAttribute('aria-label') ?? b.textContent.trim()}${b.hasAttribute('aria-pressed') ? `: ${b.getAttribute('aria-pressed') === 'true' ? 'on' : 'off'}` : ''}${b.classList.contains('ct-btn--on') ? ' (solid)' : ''}`)
   }
   it('are solid only when on, and never to suggest the next step', () => {
-    expect(foot()).toEqual(['Change the date', 'Going: off', 'Attended: off'])
-    expect(foot({ going: true })).toEqual(['Change the date', 'Going: on (solid)', 'Attended: off'])
-    expect(foot({ going: true, attended: true })).toEqual(['Attended: on (solid)'])
+    expect(foot()).toEqual(['Change the date', 'Going: off', 'Skip: off'])
+    expect(foot({ going: true })).toEqual(['Change the date', 'Going: on (solid)', 'Skip: off'])
+    expect(foot({ going: true, attended: true })).toEqual(['Attended: on (solid)', 'Skipped: off'])
+    expect(foot({ skipped: true })).toEqual(['Attended: off', 'Skipped: on (solid)'])
     expect(document.querySelector('.ct-pager .ct-btn--main')).toBeNull()
   })
   it('offer Going only with a day still to come', () => {
-    expect(foot({ plannedDate: null })).toEqual(['Plan a date', 'Attended: off'])
-    expect(foot({ plannedDate: '2026-12-01', going: true })).toEqual(['Change the date', 'Attended: off'])
+    expect(foot({ plannedDate: null })).toEqual(['Plan a date', 'Attended: off', 'Skip: off'])
+    expect(foot({ plannedDate: '2026-12-01', going: true })).toEqual(['Change the date', 'Attended: off', 'Skip: off'])
   })
   it('hand the item over when tapped, and say "attended" above, not "going", once you have been', async () => {
     const onToggleGoing = vi.fn()

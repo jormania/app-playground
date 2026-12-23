@@ -191,6 +191,7 @@ export function mergeCluster(cluster) {
   // has no opinion about whether you're going, and a merge must not invent one.
   const wl = ordered.find((m) => m.origin === 'wanderlist')
   merged.attended = wl?.attended ?? false
+  merged.skipped = wl?.skipped ?? false
   merged.going = wl?.going ?? false
   merged.plannedDate = wl?.plannedDate ?? null
   merged.plannedTime = wl?.plannedTime ?? null

@@ -1,6 +1,7 @@
 // Filtering, searching and grouping the event pool into the stream the home
 // screen renders. Pure — App.jsx passes state in and renders what comes back.
 
+import { isClosed } from '../shared/findings.js'
 import { fold } from './dedupe.js'
 import { addDays, formatTime, lensesFor, isRunningNow, isPast, hasStarted, dayKey, spanOf, startOfDay } from './dates.js'
 import { signalsFor, sortForStream } from './signals.js'
@@ -33,7 +34,7 @@ export function emptyFilters() {
  * holds places, loose tips, and everything already done.
  */
 export const DEFAULT_INTAKE = {
-  hideAttended: true,   // already been — never a thing to go to
+  hideAttended: true,   // already been, or decided against — never a thing to go to
   hideIdeas: true,      // someday/maybe with no date at either end
   hideNonEvents: true,  // venue / idea / discovery: places and notions, not events
   hideDismissed: true,  // your own "not this one", synced via the Radar row
@@ -42,7 +43,7 @@ export const DEFAULT_INTAKE = {
 /** Does this event survive the intake rules? Returns the FIRST reason it didn't,
  *  so Settings can honestly report what a toggle is currently hiding. */
 export function intakeRejection(event, intake = DEFAULT_INTAKE) {
-  if (intake.hideAttended && event.attended) return 'attended'
+  if (intake.hideAttended && isClosed(event)) return 'attended'
   if (intake.hideDismissed && event.dismissed) return 'dismissed'
   if (intake.hideIdeas && isIdea(event)) return 'idea'
   if (intake.hideNonEvents && isNonEvent(event)) return 'nonEvent'

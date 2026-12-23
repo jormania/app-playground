@@ -1,3 +1,4 @@
+import { isClosed } from '../shared/findings.js'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
 import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
@@ -47,7 +48,8 @@ export default function CalendarView({ entries, today, startOn = null, onOpen, o
       if (!m) byDay.set(key, m = { planned: 0, going: 0, expiring: 0, tickets: 0 })
       return m
     }
-    const suppress = (entry, key) => Boolean(entry?.attended) && key >= today
+    // What you skipped didn't happen, so it marks no day at all.
+    const suppress = (entry, key) => Boolean(entry?.skipped) || (Boolean(entry?.attended) && key >= today)
     for (const e of entries || []) {
       const pd = e?.plannedDate, ed = e?.dateExpiring
       if (pd && !suppress(e, pd)) {
@@ -189,9 +191,10 @@ export default function CalendarView({ entries, today, startOn = null, onOpen, o
               // Same structure as a list row (ListView.jsx): the name is the card's one
               // open-button, stretched over the card; the link, tickets and chips are
               // their own controls above it.
-              <div key={entry.id} className={`agenda-card${entry.attended ? ' attended' : ''}`}>
+              <div key={entry.id} className={`agenda-card${isClosed(entry) ? ' attended' : ''}`}>
                 <div className="row-badges ct-when">
                   {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
+                  {entry.skipped && <span className="attended-pill">skipped</span>}
                   {planned && (
                     <span className={`planned-pill${entry.going ? ' going' : ''}`}>
                       <CalendarIcon /> {entry.going ? 'going' : 'planned'}{entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}

@@ -570,7 +570,7 @@ A batch of fixes and additions from real use of the deployed app.
 ### Radar-B ⇄ Wanderlist is now genuinely two-way
 
 **Wanderlist → Radar-B.** `fromFindingsPage` now reads `Going`, `Planned Date`
-(split into date + time), `Date Expiring`, `Attended` and whether `Tickets` files
+(split into date + time), `Date Expiring`, `Attended`, `Skipped` and whether `Tickets` files
 exist. The event page shows them as one compact **În Wanderlist** chip row plus a
 link into the entry — the decisions you already made, answerable without opening
 the other app. `mergeCluster` takes these *only* from the Findings row: the Radar
@@ -605,7 +605,7 @@ week". Four rules now gate the pool — `hideAttended`, `hideIdeas`, `hideNonEve
 (`venue`/`idea`/`discovery`), `hideDismissed` — **all on by default, none a hard
 exclusion**. Each toggle reports how many events it is currently hiding, so a thin
 week is explainable rather than mysterious. `isIdea` mirrors Wanderlist's own rule
-(unattended, no planned date, no expiry) — keep the two in step.
+(neither attended nor skipped, no planned date, no expiry) — keep the two in step.
 
 Settings itself is now four named sections (Ce intră în Radar · Conexiune Notion ·
 Aspect · Ajutor) rather than one flat column of fields.

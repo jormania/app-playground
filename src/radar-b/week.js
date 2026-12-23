@@ -1,3 +1,4 @@
+import { isClosed } from '../shared/findings.js'
 import { buildStream } from './search.js'
 import { addDays, dayKey, daysBetween, formatTime, isPast, isRunningNow, spanOf, startOfDay } from './dates.js'
 import { cardBadges, signalsFor } from './signals.js'
@@ -34,7 +35,7 @@ export function weekAhead(pool, { filters, now, intake, dismissed, t, plans, pla
 export function plansByDay(saved) {
   const out = new Map()
   for (const e of saved ?? []) {
-    if (!e.plannedDate || e.attended) continue
+    if (!e.plannedDate || isClosed(e)) continue
     if (!out.has(e.plannedDate)) out.set(e.plannedDate, [])
     out.get(e.plannedDate).push({ id: e.findingsId ?? e.id, name: e.name, time: e.plannedTime ?? null, going: Boolean(e.going) })
   }

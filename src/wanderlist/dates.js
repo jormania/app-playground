@@ -3,6 +3,8 @@
 // local YYYY-MM-DD key so we never hit the UTC-midnight shift that `new Date('...')`
 // and toISOString() cause west of Greenwich.
 
+import { isClosed } from '../shared/findings.js'
+
 // Local YYYY-MM-DD for a Date.
 export function todayKey(date = new Date()) {
   const y = date.getFullYear()
@@ -90,7 +92,7 @@ export function expiryLabel(key, today = todayKey()) {
 // "Expiring soon" = an unattended item whose deadline is within `days` from today
 // (inclusive) and not already past. Drives the top-of-list float and the quick filter.
 export function isExpiringSoon(entry, { today = todayKey(), days = 14 } = {}) {
-  if (!entry || entry.attended || !entry.dateExpiring) return false
+  if (!entry || isClosed(entry) || !entry.dateExpiring) return false
   const n = daysUntil(entry.dateExpiring, today)
   return n != null && n >= 0 && n <= days
 }
@@ -98,7 +100,7 @@ export function isExpiringSoon(entry, { today = todayKey(), days = 14 } = {}) {
 // True once an unattended item's Date Expiring has already passed — the "sink below the
 // past divider" case in the default Expiring-first sort.
 export function isPastExpired(entry, today = todayKey()) {
-  if (!entry || entry.attended || !entry.dateExpiring) return false
+  if (!entry || isClosed(entry) || !entry.dateExpiring) return false
   const n = daysUntil(entry.dateExpiring, today)
   return n != null && n < 0
 }
@@ -106,9 +108,17 @@ export function isPastExpired(entry, today = todayKey()) {
 // True when an item's Planned Date has slipped by (passed, still unattended) — a gentle
 // nudge that it was meant to happen and didn't.
 export function isPlannedPast(entry, today = todayKey()) {
-  if (!entry || entry.attended || !entry.plannedDate) return false
+  if (!entry || isClosed(entry) || !entry.plannedDate) return false
   const n = daysUntil(entry.plannedDate, today)
   return n != null && n < 0
+}
+
+// From the planned hour on, "did you go?" is the question and "are you going?" no longer is. A plan without an
+// hour counts from the morning of its day.
+export function hasStarted(entry, today = todayKey(), now = new Date()) {
+  if (!entry?.plannedDate || entry.plannedDate > today) return false
+  if (entry.plannedDate < today || !entry.plannedTime) return true
+  return entry.plannedTime <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
 // The item on a given date, or null (used sparingly; Wanderlist has no one-per-date rule).

@@ -43,7 +43,9 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
   const [going, setGoing] = useState(Boolean(initial.going))
   // Attended is toggled from the list (round ✓) and the detail view, never here — but we
   // carry the existing value through so editing an already-attended item doesn't clear it.
+  // Skipped and Paid go the same way, where the database has them.
   const attended = Boolean(initial.attended)
+  const kept = Object.fromEntries(['skipped', 'paid'].filter(k => initial[k] !== undefined).map(k => [k, initial[k]]))
   const nameRef = useRef(null)
   const client = useMemo(() => getClient(), [])
 
@@ -204,6 +206,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
       plannedTime: plannedDate ? (plannedTime || null) : null,
       going: plannedDate ? going : false,
       attended,
+      ...kept,
       dateAdded: initial.dateAdded || todayKey(),
       photoAction,
       ticketsAction,
@@ -233,7 +236,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
           placeholder="What is it?" onChange={e => setName(e.target.value)} />
         {duplicate && (
           <p className="dup-hint" role="status">
-            Already on your list{duplicate.attended ? ' (attended)' : ''} — this would add a second one.
+            Already on your list{duplicate.attended ? ' (attended)' : duplicate.skipped ? ' (skipped)' : ''} — this would add a second one.
           </p>
         )}
       </div>
@@ -260,7 +263,7 @@ export default function EntryEditor({ initial, entries, onSave, onCancel, onDele
           is tagged (and any value is dropped on save, below), rather than shown with a note. */}
       {!tags.includes('free') && (
         <div className="field">
-          <label htmlFor="f-cost"><CoinIcon /> Cost <span className="opt">— in lei, optional</span></label>
+          <label htmlFor="f-cost"><CoinIcon /> Cost <span className="opt">— one ticket, in lei, optional</span></label>
           <input id="f-cost" type="number" inputMode="decimal" min="0" step="1" value={cost}
             placeholder="e.g. 80" onChange={e => setCost(e.target.value)}
             aria-invalid={costError ? true : undefined} aria-describedby={costError ? 'f-cost-err' : undefined} />

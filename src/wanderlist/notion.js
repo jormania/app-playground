@@ -19,9 +19,10 @@ export { RICH_TEXT_LIMIT, richTextToPlain, plainToRichText }
 //
 // App model for one item:
 //   { id, name, description, link, category, place, placeUrl, tags[], attended, going,
-//     cost, dateAdded, dateExpiring, plannedDate, plannedTime, photo, tickets[], pending? }
+//     skipped, cost, paid, dateAdded, dateExpiring, plannedDate, plannedTime, photo, tickets[], pending? }
 // where `cost` is an optional number in Romanian lei (null when unpriced; hidden in the UI
-// for anything tagged `free`),
+// for anything tagged `free`), the listed price of ONE ticket; `paid` is what you spent in all, whoever it
+// was for (0 is nothing, null is not noted); `skipped` closes an item you didn't go to, never with `attended`,
 // where `plannedDate` is the day you plan to go (drives the calendar's Planned marker),
 // `plannedTime` is an optional 'HH:MM' 24h start time for it (no end time — a fixed start
 // is all the app tracks; Expires never carries a time, only a deadline day), `going` is a
@@ -68,6 +69,9 @@ export function toEntry(page) {
     tags: (props.Tags?.multi_select ?? []).map(o => normalizeTag(o.name)),
     attended: Boolean(props.Attended?.checkbox),
     going: Boolean(props.Going?.checkbox),
+    // Left out where the database has no such column, so the editor doesn't write one (shared/findings.js).
+    ...(props.Skipped ? { skipped: Boolean(props.Skipped.checkbox) } : {}),
+    ...(props.Paid ? { paid: props.Paid.number ?? null } : {}),
     cost: props.Cost?.number ?? null,
     dateAdded: props['Date Added']?.date?.start?.slice(0, 10) ?? null,
     dateExpiring: props['Date Expiring']?.date?.start?.slice(0, 10) ?? null,

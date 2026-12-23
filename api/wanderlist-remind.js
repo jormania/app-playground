@@ -190,6 +190,9 @@ function mapRow(page) {
     plannedTime: planned.time,
     going: Boolean(p.Going?.checkbox),
     attended: Boolean(p.Attended?.checkbox),
+    // Left out in code, not in the queries: Notion refuses a query that names a column a copy doesn't have.
+    skipped: Boolean(p.Skipped?.checkbox),
+    paid: p.Paid?.number ?? null,
   }
 }
 

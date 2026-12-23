@@ -134,11 +134,11 @@ describe('the send path', () => {
 })
 
 describe('the morning of a day you are going', () => {
-  const row = (name, start, { going = true, attended = false, files = [] } = {}) => ({
+  const row = (name, start, { going = true, attended = false, skipped, files = [] } = {}) => ({
     id: 'a41f7c02-b8d4-471e-9c63-f5ad20e18b77',
     properties: {
       Name: { title: [{ plain_text: name }] }, Place: { rich_text: [{ plain_text: 'Expirat, Str. C. Istrati 1' }] },
-      'Planned Date': { date: { start } }, Going: { checkbox: going }, Attended: { checkbox: attended }, Tickets: { files },
+      'Planned Date': { date: { start } }, Going: { checkbox: going }, Attended: { checkbox: attended }, ...(skipped ? { Skipped: { checkbox: true } } : {}), Tickets: { files },
     },
   })
   const file = { name: 'bilet.pdf', type: 'file', file: { url: 'https://files.example/bilet.pdf' } }
@@ -163,7 +163,7 @@ describe('the morning of a day you are going', () => {
   it('sends the hour, the place and the tickets, and checks no venue', async () => {
     morning([
       row('Late', '2026-12-29T21:30:00+02:00', { files: [file, { name: 'x', type: 'external', external: { url: 'https://tix.example/1' } }] }),
-      row('Tomorrow', '2026-12-30T10:00:00+02:00'), row('Undecided', '2026-12-29', { going: false }), row('Been', '2026-12-29', { attended: true }),
+      row('Tomorrow', '2026-12-30T10:00:00+02:00'), row('Undecided', '2026-12-29', { going: false }), row('Been', '2026-12-29', { attended: true }), row('Not going after all', '2026-12-29', { skipped: true }),
     ])
     const res = await call()
     expect(res.body).toMatchObject({ sent: 1, today: '2026-12-29', attachments: 1 })

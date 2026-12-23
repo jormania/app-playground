@@ -37,20 +37,24 @@ import { setShared, useSharedSettings } from '../city/settings.js'
 import { words } from '../city/words.js'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { useConfirm } from '../shared/useConfirm'
+import { isClosed } from '../shared/findings.js'
 import { useNotice } from '../shared/notice'
+import { PaidSheet, ReviewSheet } from './Paid.jsx'
+import { hasStarted } from './dates.js'
+import { toReview } from './stats.js'
 import { useBackToClose } from '../shared/useBackToClose'
 import { neighbours } from '../shared/useSwipePager'
 
 // The list's empty state, tailored to *why* it's empty — a search or flag with no hits, a
-// Backlog filter with nothing left to do, or an Attended filter with nothing checked off
+// Backlog filter with nothing left to do, or a Done filter with nothing checked off
 // yet. When there are no entries at all, undefined falls through to ListView's own
 // first-run copy.
 function emptyMessage(filtering, status, totalCount) {
   if (filtering) return 'Nothing matches these filters.'
   if (totalCount === 0) return undefined
-  if (status === 'todo') return 'Your backlog is clear — everything’s marked attended.'
+  if (status === 'todo') return 'Your backlog is clear — everything on it is done.'
   if (status === 'ideas') return 'No loose ideas right now — everything has a date or is done.'
-  if (status === 'attended') return 'Nothing marked attended yet.'
+  if (status === 'attended') return 'Nothing attended or skipped yet.'
   return undefined
 }
 
@@ -97,6 +101,8 @@ export default function App() {
   const [compact, setCompact] = useState(Boolean(initialViewPrefs.compact))
   const [fullscreen, setFullscreen] = useState(initialViewPrefs.fullscreen === true)
   useFullscreenOnTap(fullscreen)
+  const [paidFor, setPaidFor] = useState(null)   // the entry the Paid sheet is open on
+  const [reviewing, setReviewing] = useState(false)
   const [planFor, setPlanFor] = useState(null)   // the entry the Plan sheet is open on
   // The order an open item was reached from (ids), for its Previous/Next: the list as
   // filtered and sorted, or the calendar by date. Frozen at open — see useSwipePager.
@@ -106,7 +112,8 @@ export default function App() {
   const [mode, setMode] = useState(() => themeMode())
 
   const today = todayKey()
-  const open = useMemo(() => entries.filter((e) => !e.attended).length, [entries])
+  const open = useMemo(() => entries.filter((e) => !isClosed(e)).length, [entries])
+  const unnoted = useMemo(() => toReview(entries).length, [entries])
   // Apply <html data-theme> + mobile bar colour and persist whenever the preset changes.
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
 
@@ -478,11 +485,27 @@ export default function App() {
     showToast(mine)
     updateFields(entry, patch).then(ok => { if (!ok) dropToast(mine) })
   }
-  const toggleAttended = (entry) => quickToggle(entry, { attended: !entry.attended }, entry.attended ? 'Back on your list' : 'Marked attended')
+  // Attended or skipped, never both. The other is written only when it was on: a copy of the database from
+  // before Skipped existed must still take a plain Attended.
+  const closeAs = (entry, field) => {
+    const other = field === 'attended' ? 'skipped' : 'attended'
+    return { [field]: !entry[field], ...(!entry[field] && entry[other] ? { [other]: false } : {}) }
+  }
+  const toggleAttended = (entry) => quickToggle(entry, closeAs(entry, 'attended'), entry.attended ? 'Back on your list' : 'Marked attended')
+  const toggleSkipped = (entry) => quickToggle(entry, closeAs(entry, 'skipped'), entry.skipped ? 'Back on your list' : 'Skipped')
   const toggleGoing = (entry) => quickToggle(entry, { going: !entry.going }, entry.going ? 'Back to planned' : 'Going')
   // On the item's own page the button and the line under the title are the answer, and the same button takes
   // it back, so nothing pops up; an Undo still up from something earlier goes, or it would undo the wrong thing.
-  const toggleHere = (field) => (entry) => { dropToast(n => !n.alarm); updateFields(entry, { [field]: !entry[field] }) }
+  const changeHere = (entry, patch) => { dropToast(n => !n.alarm); updateFields(entry, patch) }
+  // Paying for something still ahead says you are going; only the first time, so for tickets that are for
+  // someone else you turn Going off and it stays off.
+  function savePaid(paid) {
+    const entry = paidFor
+    setPaidFor(null)
+    if ((entry.paid ?? null) === paid) return
+    const commits = paid > 0 && !entry.paid && !entry.going && !isClosed(entry) && entry.plannedDate && !hasStarted(entry, today)
+    changeHere(entry, { paid, ...(commits ? { going: true } : {}) })
+  }
 
   toastRef.current = showToast
 
@@ -550,11 +573,13 @@ export default function App() {
     const entry = planFor
     setPlanFor(null)
     if (Object.keys(patch).every(k => (patch[k] || null) === (entry[k] || null))) return
+    // A new day for something you had skipped puts it back on the list.
+    if (entry.skipped && patch.plannedDate >= today) patch = { ...patch, skipped: false }
     quickToggle(entry, patch, !patch.plannedDate ? 'Plan cleared' : `${patch.going ? 'Going' : 'Planned for'} ${formatMedium(patch.plannedDate, today)}`)
   }
 
   // How many more on the backlog are at the same place: what "2 more on your list here" says and leads to.
-  const othersAt = (entry) => (entry.place ? filterByShared(entries.filter(e => !e.attended && e.id !== entry.id), { scope: 'place', value: entry.place }).length : 0)
+  const othersAt = (entry) => (entry.place ? filterByShared(entries.filter(e => !isClosed(e) && e.id !== entry.id), { scope: 'place', value: entry.place }).length : 0)
   const notices = useNotices('wanderlist', reads)
 
   function onSettingsChanged() {
@@ -574,8 +599,10 @@ export default function App() {
               others={othersAt(focus.entry)}
               radar={radar}
               marquee={marquee}
-              onToggleAttended={toggleHere('attended')}
-              onToggleGoing={toggleHere('going')}
+              onToggleAttended={(e) => changeHere(e, closeAs(e, 'attended'))}
+              onToggleGoing={(e) => changeHere(e, { going: !e.going })}
+              onToggleSkipped={(e) => changeHere(e, closeAs(e, 'skipped'))}
+              onPaid={setPaidFor}
               saving={saving}
               today={today}
               prev={pager?.prev}
@@ -583,7 +610,7 @@ export default function App() {
               position={pager?.position}
               count={pager?.count}
               onGo={(e) => setFocus({ kind: 'view', entry: e })}
-              paging={!planFor && !showMap && !showStats && !showSettings}
+              paging={!planFor && !paidFor && !reviewing && !showMap && !showStats && !showSettings}
             />
   )
 
@@ -646,6 +673,10 @@ export default function App() {
               </div>
             </div>
           )}
+          {/* Only among what is done, where the question belongs. */}
+          {!covered && status === 'attended' && unnoted > 0 && !filtering && (
+            <p className="review-line">{unnoted === 1 ? '1 attended thing has' : `${unnoted} attended things have`} no amount noted. <button type="button" className="linklike" onClick={() => setReviewing(true)}>Go through {unnoted === 1 ? 'it' : 'them'}</button></p>
+          )}
           {!covered && !loading && <FirstRunHint swipe={swipe} />}
           {live && !covered && (
             <SyncBanner sync={sync} offline={offline} onRetry={retrySync} onDiscard={discardChange} />
@@ -697,6 +728,7 @@ export default function App() {
               context={{ kind: context.kind }}
               onToggleAttended={toggleAttended}
               onToggleGoing={toggleGoing}
+              onToggleSkipped={toggleSkipped}
               onPlan={setPlanFor}
               swipeEnabled={swipe}
               compact={compact}
@@ -729,6 +761,8 @@ export default function App() {
       {planFor && (
         <PlanSheet entry={planFor} saving={saving} onSave={savePlan} onCancel={() => setPlanFor(null)} />
       )}
+      {paidFor && <PaidSheet entry={paidFor} onSave={savePaid} onCancel={() => setPaidFor(null)} />}
+      {reviewing && <ReviewSheet entries={entries} onSave={updateFields} onClose={() => setReviewing(false)} />}
       {toast && (
         <div className="toast ct-toast" role="status">
           <span>{toast.text}</span>
@@ -737,7 +771,7 @@ export default function App() {
           )}
         </div>
       )}
-      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value, part = 'all') => filterByChip(what, value, part)} />}
+      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value, part = 'all') => filterByChip(what, value, part)} onReview={() => setReviewing(true)} />}
       {showFilter && (
         <FilterSheet kinds={kindRow} value={kinds} onKinds={setKinds} flags={flags} flagCounts={flagCounts}
           onFlags={(on) => { setGoingOnly(on.includes('goingOnly')); setTicketsOnly(on.includes('ticketsOnly')) }}

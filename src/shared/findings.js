@@ -96,6 +96,9 @@ export function splitPlannedStart(start) {
   return { date: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`, time: `${two(at.getHours())}:${two(at.getMinutes())}` }
 }
 
+/** Over and done with, either way: you went, or you decided not to. */
+export const isClosed = (e) => Boolean(e?.attended || e?.skipped)
+
 /**
  * Build the `properties` payload for a Findings create/update call.
  *
@@ -104,7 +107,9 @@ export function splitPlannedStart(start) {
  *
  * The entry shape is Wanderlist's app model:
  *   { name, description, link, category, place, placeUrl, tags[], attended, going,
- *     cost, dateAdded, dateExpiring, plannedDate, plannedTime }
+ *     cost, skipped?, paid?, dateAdded, dateExpiring, plannedDate, plannedTime }
+ * `skipped` and `paid` are written only when the entry has them: a new row has neither, and a copy of the
+ * database made before those columns existed would refuse the whole write.
  * Photo and Tickets are deliberately absent — they're file properties, written out
  * of band through the upload endpoints rather than through this payload.
  */
@@ -124,6 +129,8 @@ export function toFindingsProps(entry) {
     // property; never write NaN (a non-numeric string slipping through) — treat
     // that as "no cost".
     Cost: { number: e.cost === '' || e.cost == null || Number.isNaN(Number(e.cost)) ? null : Number(e.cost) },
+    ...(e.skipped === undefined ? {} : { Skipped: { checkbox: Boolean(e.skipped) } }),
+    ...(e.paid === undefined ? {} : { Paid: { number: e.paid === '' || e.paid == null || Number.isNaN(Number(e.paid)) ? null : Number(e.paid) } }),
     'Date Added': { date: e.dateAdded ? { start: e.dateAdded } : null },
     'Date Expiring': { date: e.dateExpiring ? { start: e.dateExpiring } : null },
     'Planned Date': { date: e.plannedDate ? { start: combinePlannedStart(e.plannedDate, e.plannedTime) } : null },

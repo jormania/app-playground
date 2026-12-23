@@ -39,6 +39,7 @@ describe('intake rules', () => {
   test('an attended event never reaches the stream', () => {
     expect(passesIntake(ev({ attended: true }))).toBe(false)
     expect(intakeRejection(ev({ attended: true }))).toBe('attended')
+    expect(intakeRejection(ev({ skipped: true }))).toBe('attended')
   })
 
   test('a dismissed event never reaches the stream', () => {

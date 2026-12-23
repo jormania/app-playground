@@ -593,3 +593,13 @@ describe('runScheduledCheck: health history, backoff and retry (§9.98)', () => 
     expect(w.writes[0]['Last Result'].rich_text[0].text.content).toMatch(/2 events · far fewer than the usual ~20/)
   })
 })
+
+describe('a plan that needs no warning about seats', () => {
+  it('is one you skipped or have paid for', async () => {
+    const { selectScarce } = await import('../_lib/marquee/scarce.js')
+    const plan = { name: 'Hamlet', place: 'Teatrul ACT', plannedDate: '2026-12-30' }
+    const results = [{ events: [{ title: 'Hamlet', venue: 'Teatrul ACT', date: '2026-12-30', ticketState: 'open', seatsLeft: 3 }] }]
+    const warned = (over) => selectScarce([{ ...plan, ...over }], results, { today: '2026-12-24' }).length
+    expect([warned({}), warned({ paid: 0 }), warned({ paid: 80 }), warned({ skipped: true })]).toEqual([1, 1, 0, 0])
+  })
+})

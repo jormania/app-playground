@@ -253,3 +253,14 @@ describe('what Notion may hold differently', () => {
     expect(toEntry({ properties: { 'Date Expiring': { date: { start: '2027-01-15T19:00:00.000+02:00' } } } }).dateExpiring).toBe('2027-01-15')
   })
 })
+
+test('Skipped and Paid are read and written where the database has them, and never named where it does not', () => {
+  const old = toEntry({ id: 'x', properties: { Name: { title: [] } } })
+  expect(['skipped' in old, 'paid' in old]).toEqual([false, false])
+  expect(Object.keys(toNotionProps(old))).not.toEqual(expect.arrayContaining(['Skipped']))
+  expect(Object.keys(toNotionProps(old))).not.toEqual(expect.arrayContaining(['Paid']))
+  const now = toEntry({ id: 'x', properties: { Skipped: { checkbox: true }, Paid: { number: 0 } } })
+  expect(now).toMatchObject({ skipped: true, paid: 0 })
+  expect(toNotionProps(now)).toMatchObject({ Skipped: { checkbox: true }, Paid: { number: 0 } })
+  expect(toNotionProps({ ...now, paid: null }).Paid).toEqual({ number: null })
+})

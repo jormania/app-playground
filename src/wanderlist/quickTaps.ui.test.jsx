@@ -9,7 +9,7 @@ import { __resetBackToClose } from '../shared/useBackToClose'
 
 const row = (o) => ({ id: 'a', properties: {
   Name: { title: [{ plain_text: 'Expo', text: { content: 'Expo' } }] },
-  Going: { checkbox: o.going }, Attended: { checkbox: o.attended }, 'Planned Date': { date: { start: '2099-12-24' } },
+  Going: { checkbox: o.going }, Attended: { checkbox: o.attended }, ...(o.skipped === undefined ? {} : { Skipped: { checkbox: o.skipped } }), 'Planned Date': { date: { start: '2099-12-24' } },
 } })
 
 let server, patches, held, refuse, stale, unread
@@ -64,16 +64,21 @@ test('a list read right after a write that still has the old row does not undo i
   expect(on('Going')).toBe(true)
 })
 
-test('nothing pops up for a toggle on the page, and the line above says it', async () => {
+test('nothing pops up for a toggle on the page, the line above says it', async () => {
   await openItem()
   await userEvent.click(button('Going'))
   expect(screen.queryByRole('status')).toBeNull()
   expect(document.querySelector('.ev-badges').textContent).toContain('going · ')
   await release()
-  await userEvent.click(button('Attended'))
-  expect(screen.queryByRole('status')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Going' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Attended' })).toBeNull() // the day hasn't come
+  await userEvent.click(button('Skip'))
+  expect(document.querySelector('.ev-badges').textContent).toContain('skipped · ')
   await release()
+  await userEvent.click(button('Skipped'))
+  await release()
+  await waitFor(() => button('Going'))
+  expect(patches).toEqual(['Going', 'Skipped', 'Skipped'])
+  expect(screen.queryByRole('status')).toBeNull()
 })
 
 test.each([['and the list can be read', false], ['and the list can’t be read either', true]])('changes Notion refuses go back to what is saved, however many were tapped, and say so: %s', async (_, down) => {

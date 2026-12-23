@@ -1,3 +1,4 @@
+import { isClosed } from '../shared/findings.js'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shareNative } from '../shared/share.js'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
@@ -253,7 +254,7 @@ function RadarB({ prefs, setPrefs }) {
   const hiddenCounts = useMemo(() => {
     const count = (fn) => pool.filter(fn).length
     return {
-      hideAttended: count((e) => e.attended),
+      hideAttended: count(isClosed),
       hideDismissed: count((e) => e.dismissed),
       hideIdeas: count((e) => isIdea(e)),
       hideNonEvents: count((e) => isNonEvent(e)),
@@ -579,7 +580,7 @@ function RadarB({ prefs, setPrefs }) {
   const dark = document.documentElement.dataset.theme === 'dark' || (prefs.theme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches))
   const runMin = run ? Math.max(1, Math.round((now.getTime() - run.at) / 60_000)) : 0
   // What a search finds elsewhere, while it is being typed here.
-  const found = searchOn ? { marquee: findIn(marquee, filters.query).length, wanderlist: findIn((data.saved ?? []).filter((e) => !e.attended).map((e) => ({ title: e.name, venue: e.venue, dates: [] })), filters.query).length } : {}
+  const found = searchOn ? { marquee: findIn(marquee, filters.query).length, wanderlist: findIn((data.saved ?? []).filter((e) => !isClosed(e)).map((e) => ({ title: e.name, venue: e.venue, dates: [] })), filters.query).length } : {}
   const datedSoon = marquee.filter((i) => i.dates.length).length
 
   // Started earlier today: not among what is coming, and not declared over either, since nobody

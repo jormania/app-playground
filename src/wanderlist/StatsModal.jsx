@@ -4,7 +4,7 @@ import Modal from './Modal.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 
 // A forward-looking portrait of the backlog — what's coming up, what needs attention,
-// what's still someday — and, under it, where you've been and what that cost. The two
+// what's still someday — and, under it, where you've been and what you paid. The two
 // are counted apart: nothing attended weighs on the backlog's figures.
 //
 // Layout note: the six count cards below fill two complete 3-column rows before any
@@ -95,15 +95,24 @@ function Spent({ label, rows, onPick }) {
   )
 }
 
-function Been({ b, onChip }) {
-  const rest = [b.free && `${b.free} free`, b.unpriced && `${b.unpriced} with no price noted, so the real sum is likely higher`].filter(Boolean)
+function Been({ b, onChip, onReview }) {
+  const apart = [
+    b.missed.count > 0 && `${lei(b.missed.lei)} of it went on ${b.missed.count === 1 ? 'something' : `${b.missed.count} things`} you skipped.`,
+    b.ahead.count > 0 && `Not in it: ${lei(b.ahead.lei)} already paid for ${b.ahead.count === 1 ? 'something' : `${b.ahead.count} things`} still open.`,
+  ].filter(Boolean)
   return (
     <>
       <h4 className="ct-section">Where you’ve been</h4>
       <div className="stats-grid">
         <Stat value={b.count} label="things attended" />
-        <Stat value={lei(b.spent)} label={`on ${b.priced} with a price`} />
-        {rest.length > 0 && <p className="stat-note">{`The others: ${rest.join('; ')}.`}</p>}
+        <Stat value={lei(b.spent)} label="paid in all" />
+        {apart.length > 0 && <p className="stat-note">{apart.join(' ')}</p>}
+        {b.unnoted > 0 && (
+          <p className="stat-note">
+            {b.unnoted === 1 ? '1 has no amount noted, so it isn’t in the sum.' : `${b.unnoted} have no amount noted, so they aren’t in the sum.`}{' '}
+            <button type="button" className="linklike" onClick={onReview}>Go through {b.unnoted === 1 ? 'it' : 'them'}</button>
+          </p>
+        )}
         {b.months.length > 0 && <Spent label="by month" rows={b.months.map(m => ({ ...m, name: monthName(m.key) }))} />}
         {b.months.length > 0 && b.undated > 0 && <p className="stat-note">{b.undated === 1 ? '1 has no planned day, so it is in no month.' : `${b.undated} have no planned day, so they are in no month.`}</p>}
         {b.kinds.length > 0 && <Spent label="by category" rows={b.kinds} onPick={(name) => onChip('category', name)} />}
@@ -113,16 +122,18 @@ function Been({ b, onChip }) {
   )
 }
 
-export default function StatsModal({ entries, onClose, onChip }) {
+export default function StatsModal({ entries, onClose, onChip, onReview }) {
   const s = useMemo(() => computeStats(entries), [entries])
   const b = useMemo(() => computeBeen(entries), [entries])
+
+  const been = b.count > 0 || b.spent > 0 || b.ahead.count > 0
 
   function chip(scope, value) { onChip(scope, value); onClose() }
   function beenChip(scope, value) { onChip(scope, value, 'attended'); onClose() }
 
   return (
     <Modal title="Stats" onClose={onClose}>
-      {b.count > 0 && <h4 className="ct-section">Still to see</h4>}
+      {been && <h4 className="ct-section">Still to see</h4>}
       {s.total === 0 ? (
         <p>Nothing open on your backlog yet — add a few things and their shape will show up here.</p>
       ) : (
@@ -145,7 +156,7 @@ export default function StatsModal({ entries, onClose, onChip }) {
           <HeatCard label="where" onChip={chip} groups={[{ items: s.topPlaces, kind: 'place', scope: 'place' }]} />
         </div>
       )}
-      {b.count > 0 && <Been b={b} onChip={beenChip} />}
+      {been && <Been b={b} onChip={beenChip} onReview={() => { onClose(); onReview() }} />}
     </Modal>
   )
 }

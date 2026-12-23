@@ -12,6 +12,8 @@
 /** Fold to a comparison key: diacritics stripped, case dropped, punctuation and
  *  spacing collapsed. `Marile speranțe` and `MARILE SPERANTE` are one title, and
  *  a venue's stray accent fix never breaks a match. */
+
+import { isClosed } from '../shared/findings.js'
 export function fold(text) {
   return String(text ?? '')
     .normalize('NFD')
@@ -59,6 +61,7 @@ export function buildFindingsIndex(findings) {
       place: row.place ?? null,
       date,
       attended: Boolean(row.attended),
+      skipped: Boolean(row.skipped),
       going: Boolean(row.going),
       url: row.url ?? null,
     }
@@ -81,7 +84,7 @@ export function buildFindingsIndex(findings) {
 export function plansByDay(rows) {
   const out = new Map()
   for (const r of rows ?? []) {
-    if (!r.plannedDate || r.attended) continue
+    if (!r.plannedDate || isClosed(r)) continue
     if (!out.has(r.plannedDate)) out.set(r.plannedDate, [])
     out.get(r.plannedDate).push({ id: r.id, name: r.name, time: r.plannedTime ?? null, going: Boolean(r.going) })
   }
@@ -148,6 +151,7 @@ export function annotateSaved(productions, index) {
     const rows = savedForProduction(index, production)
     const savedDates = new Set()
     let markedAttended = false
+    let skipped = 0
     for (const showing of production.showings) {
       const row = savedShowing(index, showing)
       if (!row) continue
@@ -155,6 +159,7 @@ export function annotateSaved(productions, index) {
       // A listed night is today or ahead, so Attended on it is ticked early —
       // usually by mistake. Said on the card rather than silently trusted.
       if (row.attended) markedAttended = true
+      if (row.skipped) skipped++
     }
     // Counted in DATES, not showings, because that is the unit a keep works in:
     // a Findings row carries a Planned Date, so two sittings of one production
@@ -185,14 +190,16 @@ export function annotateSaved(productions, index) {
       saved: savedDates.size > 0 || rows.some((row) => !row.date),
       savedAll: dates.size > 0 && savedDates.size === dates.size,
       markedAttended,
-      elsewhere: elsewhereOf(rows.filter((row) => row.date && !dates.has(row.date))),
+      // Every night of it that is there is one you decided against.
+      skipped: skipped > 0 && skipped === savedDates.size,
+      elsewhere: elsewhereOf(rows.filter((row) => !row.skipped && row.date && !dates.has(row.date))),
     }
   })
 }
 
 /** The other showing a production's Findings rows point to, when none of them is
  *  one of its listed dates: the latest night you went to (`seen`), else the
- *  latest you kept (`kept`). Null when there is none. */
+ *  latest you kept (`kept`). Null when there is none. One you skipped is neither. */
 function elsewhereOf(rows) {
   const latest = (list) => list.reduce((best, row) => (!best || row.date > best.date ? row : best), null)
   const seen = latest(rows.filter((row) => row.attended))
@@ -215,6 +222,7 @@ const shortDate = (key) => {
  *   { text: 'in Wanderlist', tone: 'saved' }
  *   { text: '2 of 3 dates kept', tone: 'saved' }
  *   { text: 'in Wanderlist · marked attended', tone: 'saved' }  — ticked before the night
+ *   { text: 'in Wanderlist · skipped', tone: 'saved' }  — you decided against it
  *   { text: 'seen 9 Sep', tone: 'quiet' }
  *   { text: 'kept for 12 Dec', tone: 'quiet' }
  *   null — nothing in Wanderlist about it
@@ -227,7 +235,7 @@ export function wanderlistLabel(production) {
     const base = production.savedAll || total <= 1 || savedDates.size === 0
       ? 'in Wanderlist'
       : `${savedDates.size} of ${total} dates kept`
-    return { text: production.markedAttended ? `${base} · marked attended` : base, tone: 'saved' }
+    return { text: production.markedAttended ? `${base} · marked attended` : production.skipped ? `${base} · skipped` : base, tone: 'saved' }
   }
   const other = production.elsewhere
   if (!other) return null

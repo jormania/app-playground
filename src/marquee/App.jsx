@@ -1,3 +1,4 @@
+import { isClosed } from '../shared/findings.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ConfirmModal, ToastStack, useToastStack } from '../ds'
 import { RefreshCw as RefreshIcon } from 'lucide-react'
@@ -940,7 +941,7 @@ export default function App() {
   const clearNarrowed = () => { if (!placesShown) setVenueFilter(null); setHallFilter(null); setWhenFilter([]); setStatusFilter(null) }
   const words = onProgramme ? search : venueSearch
   const found = onProgramme && search.trim()
-    ? { radar: findIn(radar, search).length, wanderlist: findIn(findingRows.filter((r) => !r.attended).map((r) => ({ title: r.name, venue: r.place, dates: [] })), search).length }
+    ? { radar: findIn(radar, search).length, wanderlist: findIn(findingRows.filter((r) => !isClosed(r)).map((r) => ({ title: r.name, venue: r.place, dates: [] })), search).length }
     : {}
 
   return (

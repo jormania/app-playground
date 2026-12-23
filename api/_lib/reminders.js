@@ -80,7 +80,7 @@ export function daysSince(dateKey, todayKey) {
 // `isIdea` (search.js), plus the age gate. Pure — the cron supplies mapped rows + today.
 export function selectStaleIdeas(entries, todayKey, minAgeDays = 30) {
   return (entries || []).filter(e => {
-    if (!e || e.attended || e.plannedDate || e.dateExpiring) return false
+    if (!e || e.attended || e.skipped || e.plannedDate || e.dateExpiring) return false
     const age = daysSince(e.dateAdded, todayKey)
     return age != null && age >= minAgeDays
   })
@@ -116,7 +116,7 @@ export function statusesFor(entry, dayKey) {
 export function selectDueTomorrow(entries, dayKey) {
   if (!dayKey) return []
   return (entries || [])
-    .filter(e => e && !e.attended)
+    .filter(e => e && !e.attended && !e.skipped)
     .map(e => ({ ...e, statuses: statusesFor(e, dayKey) }))
     .filter(e => e.statuses.length > 0)
 }
@@ -150,7 +150,7 @@ const shortDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB
 
 /** What you are going to on `dayKey`, by the hour, those without one last. */
 export function selectGoing(entries, dayKey) {
-  return (entries ?? []).filter((e) => e && !e.attended && e.going && e.plannedDate === dayKey)
+  return (entries ?? []).filter((e) => e && !e.attended && !e.skipped && e.going && e.plannedDate === dayKey)
     .sort((a, b) => String(a.plannedTime || '99').localeCompare(String(b.plannedTime || '99')))
 }
 
@@ -230,7 +230,7 @@ export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] }
     textParts.push(
       n === 1 ? 'One thing on your Wanderlist, for tomorrow:' : `${n} things on your Wanderlist, for tomorrow:`,
       '', ...dueLines, '',
-      'Catch the ones expiring while you can, and firm up the ones you\'re still deciding on — or mark anything attended if you already went.',
+      'Catch the ones expiring while you can, and firm up the ones you\'re still deciding on — or mark anything attended if you already went, or skipped if you won’t.',
     )
   }
   if (ideaN > 0) {
@@ -266,7 +266,7 @@ export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] }
   if (n > 0) {
     html += `<p>${n === 1 ? 'One thing on your Wanderlist, for tomorrow:' : `${n} things on your Wanderlist, for tomorrow:`}</p>` +
       `<ul style="padding-left:18px">${dueHtmlItems}</ul>` +
-      `<p style="color:#8a7f6a">Catch the ones expiring while you can, and firm up the ones you're still deciding on — or mark anything attended if you already went.</p>`
+      `<p style="color:#8a7f6a">Catch the ones expiring while you can, and firm up the ones you're still deciding on — or mark anything attended if you already went, or skipped if you won’t.</p>`
   }
   if (ideaN > 0) {
     html += `<p>${ideaN === 1 ? 'And one idea that’s been on your someday list a while, with no date yet:' : `And ${ideaN} ideas that have been on your someday list a while, with no date yet:`}</p>` +

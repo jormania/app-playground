@@ -121,8 +121,8 @@ this app's import paths changed and `notion.test.js` still covers it. The table 
 stays the human-readable schema; change it here, in `src/shared/findings.js`, and in the
 `wanderlist` skill together.
 
-App model: `{ id, name, description, link, category, place, placeUrl, tags[], attended, going,
-cost, dateAdded, dateExpiring, plannedDate, plannedTime, photo, tickets[] }`. Notion properties:
+App model: `{ id, name, description, link, category, place, placeUrl, tags[], attended, skipped, going,
+cost, paid, dateAdded, dateExpiring, plannedDate, plannedTime, photo, tickets[] }`. Notion properties:
 
 | Property | Type | Notes |
 |---|---|---|
@@ -132,9 +132,11 @@ cost, dateAdded, dateExpiring, plannedDate, plannedTime, photo, tickets[] }`. No
 | `Category` | **select** | single, extendable inline, **always lowercase** (normalized on read + write) |
 | `Place` | **rich_text** | resolved place name (see below) |
 | `Map` | **url** | Maps pin link for the place |
-| `Cost` | **number** | optional price in lei; hidden in-app for anything tagged `free` |
+| `Cost` | **number** | optional listed price of **one** ticket, in lei; hidden in-app for anything tagged `free`. Never read as money spent |
+| `Paid` | **number** | what was spent in all, in lei, whoever it was for. 0 is nothing, empty is not noted. Only the app writes it |
 | `Tags` | multi_select | freeform, **always lowercase** (normalized + deduped on read + write) |
-| `Attended` | checkbox | |
+| `Attended` | checkbox | you went |
+| `Skipped` | checkbox | closed without going. Never on together with `Attended` |
 | `Going` | checkbox | added M2.1 — "have I decided to go", separate from `Attended`'s "did it happen". Only meaningful once a `Planned Date` exists; the editor only shows the toggle then, and clearing the date clears `Going` too. Lets you track a concert's date/time while still undecided about attending. |
 | `Date Added` | date | app stamps on create |
 | `Date Expiring` | date | the deadline to act — drives the reminder, expiry pills, and the calendar's Expiring marker |
@@ -266,8 +268,8 @@ Category + Tags merged onto one (same pairing `MetaChips` uses on an entry), and
 chip on an entry itself, and closes the modal.
 
 Under it since 2026-12-23, and counted apart (`computeBeen`): **where you've been**. Times, lei by month and by
-category, and places gone to more than once. The sum is only what items say, so the screen always says how many
-attended items have no price. A visit belongs to the month of its planned day; without one it is in no month.
+category, and places gone to more than once. The sum is what is in `Paid`, never `Cost`, so the screen always says
+how many attended items have nothing noted and leads to them. A visit belongs to the month of its planned day; without one it is in no month.
 Places go by the venue's name, folded, since one venue's address is written several ways.
 
 ## Sharing (shipped)
@@ -317,7 +319,7 @@ serverless function was needed) plus one new piece for the multi-file case:
   left-aligned, beside the pin. The list's planned pill drops the year when it's the current
   one (`formatMedium(key, today)`), and card padding/gaps are a notch tighter.
 - **Ideas filter** (`search.js`'s `isIdea`) — unattended, dateless items, a **subset of
-  Backlog**, in the status segment as **Backlog · Ideas · Attended · All** (the first option's
+  Backlog**, in the status segment as **Backlog · Ideas · Done · All** (Done was *Attended* until 2026-12-24) (the first option's
   value is still `'todo'` internally — only its label changed from "To-do" to "Backlog"); plus a
   **weekly stale-idea email nudge** (Sundays, ≥30 days old — `selectStaleIdeas` in
   `api/_lib/reminders.js`).
@@ -359,8 +361,7 @@ The list rows use `src/shared/useSwipeAction.ts`, with the same directions as Ma
 and Radar-B: **right marks attended** (the row drops off the Backlog; a toast offers
 Undo, as the ✓ rail now does too), **left opens Plan** (`PlanSheet.jsx`: Planned Date,
 optional time, Going, with the editor's own "no date clears time and Going" rule).
-Attended doubles as "clear it, I'm not going": a skipped item is deliberately not told
-apart from one that was attended. A drag starting on a rail button, link or chip is a tap on that
+(Attended doubled as "clear it, I'm not going" until 2026-12-24; see "Attended, Skipped, Paid".) A drag starting on a rail button, link or chip is a tap on that
 control, and the click that follows a swipe is swallowed, so a swipe never also opens
 the entry. Settings → Gestures turns it off; the choice is stored with the view prefs.
 The calendar agenda has no swipes.
@@ -562,6 +563,34 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
   `mode=link-preview&event=1`). Only what the page publishes as schema.org data is used, only empty fields are filled,
   and the form says which. Several dates, or a run, give the last day and leave the day to you. A price of 0 is
   ignored: sites write it for "not priced yet". An item already saved is never filled in.
+
+## Attended, Skipped, Paid (2026-12-24)
+
+There was one way to close an item and one figure for money. Attended also meant "I never went", so Stats, Radar-B's
+and Marquee's "seen" and the places you go back to all counted evenings that didn't happen; and Cost, usually filled
+in by an app with the cheapest ticket, was added up as if spent. Two questions now, asked apart:
+
+- **What happened?** Open until it is Attended or Skipped, never both. `isClosed` in `src/shared/findings.js` is the
+  one test for "done with" in the three apps; the email has its own copy of the rule (`api/_lib/reminders.js`).
+- **What did you pay?** `Paid` is the total, whoever it was for. `Cost` stays one ticket's listed price and only
+  offers the sums for 1, 2 and 3 tickets. Bought and not used is Skipped with a Paid; Stats counts it and says so.
+  Paid for something still open is not in the sum, and is told apart.
+
+At the foot of an item: the date, then Going until the planned hour and Attended from it (`hasStarted`; a day with no
+hour counts from its morning), then Skip. Once closed: Attended and Skipped, a tap on the other moves it over, on the
+same one reopens it. **Past** rows in the list have both answers and no round ✓.
+
+- **Paying says Going**, the first time and only while it is ahead. Turned off after that (tickets for someone else),
+  it stays off.
+- **Paid is offered** where money can have changed hands: a price, a planned day, or it is closed. Not on a bare idea
+  or a free thing.
+- **Going through the old ones** (`ReviewSheet`, from Done and from Stats): what was attended before this can't be told
+  apart by the app, so it asks and never guesses, the ones with a price first.
+- **`skipped` and `paid` are left out of the model when the database has no such column**, and `toFindingsProps`
+  writes only what is there. A copy made earlier keeps working, and the email leaves skipped rows out in code, since
+  Notion refuses a query that names a missing column.
+- In **Marquee** a skipped night reads *in Wanderlist · skipped*, and one skipped on another date says nothing. In
+  **Radar-B** it goes with Attended (`hideAttended`). Seats are not warned about for what is skipped or paid for.
 
 ## The buttons on an item (2026-12-23)
 

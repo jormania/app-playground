@@ -3,7 +3,9 @@ import { daysUntil, expiryLabel, formatMedium, formatTime, isPlannedPast } from 
 import { TicketIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitPlace, splitSource } from './sections.js'
-import { byDay, isStillOn } from './byDay.js'
+import { isClosed } from '../shared/findings.js'
+import { paidWords } from './Paid.jsx'
+import { byDay, isOver, isStillOn } from './byDay.js'
 import Lightbox from './Lightbox.jsx'
 import TicketsModal from './TicketsModal.jsx'
 import { openTickets } from './links.js'
@@ -18,6 +20,7 @@ const CITY = { 'Radar-B': 'radar', Marquee: 'marquee' }
 /** When, in words: under a day's own heading the hour is enough, elsewhere the date goes with it. */
 function When({ e, day, today }) {
   if (e.attended) return <span className="attended-pill">attended{e.plannedDate ? ` ${formatMedium(e.plannedDate, today)}` : ''}</span>
+  if (e.skipped) return <span className="attended-pill">skipped{e.plannedDate ? ` ${formatMedium(e.plannedDate, today)}` : ''}</span>
   const late = isPlannedPast(e, today)
   const here = day && e.plannedDate === day
   const time = e.plannedTime ? formatTime(e.plannedTime) : null
@@ -50,13 +53,15 @@ function lead(e, day, today) {
  * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Only something planned has
  * a stop, at the left: open while you are deciding, filled once you are going, and a tap on it changes that.
  */
-function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId, still }) {
+function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onToggleSkipped, onPlan, swipeEnabled, compact, onPhoto, onTickets, line, others, openId, still }) {
   const canGo = isAhead(e, today)
   const stop = ['stop', canGo && 'planned', canGo && e.going && 'going', line].filter(Boolean).join(' ')
   const { body, source } = splitSource(e.description)
   const place = splitPlace(e.place)
   const free = (e.tags || []).includes('free')
-  const price = free ? 'free' : e.cost != null && e.cost !== '' ? `${e.cost} lei` : null
+  const price = e.paid > 0 ? `paid ${paidWords(e.paid)}` : free ? 'free' : e.cost != null && e.cost !== '' ? `${e.cost} lei` : null
+  // It is over and nobody has said: both answers are on the row, so the round one isn't needed as well.
+  const ask = !compact && isOver(e, today)
   const attend = () => { haptic(); onToggleAttended(e) }
   const from = CITY[source?.via]
   // Your own photo, or the picture Radar-B or Marquee has for the same event.
@@ -73,10 +78,15 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
           aria-label={`${e.going ? 'Mark as still deciding' : 'Mark as going'}: ${e.name || 'Untitled'}`} title={e.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'} />
       )}
       <Card
-        className={`entry-row${e.attended ? ' attended' : ''}`} title={e.name || 'Untitled'} current={openId === e.id} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
-        when={(e.attended || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
+        className={`entry-row${isClosed(e) ? ' attended' : ''}`} title={e.name || 'Untitled'} current={openId === e.id} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
+        when={(isClosed(e) || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
         about={body || null} where={place ? place.name || place.address : null} facts={facts.length > 0 && facts}
-        extra={isStillOn(e, today) && <button type="button" className="still-plan" onClick={() => onPlan?.(e)}>Pick a new date</button>}
+        extra={ask ? (
+          <span className="did" role="group" aria-label={`Did you go? ${e.name || 'Untitled'}`}>
+            <button type="button" className="still-plan" onClick={attend}>Attended</button>
+            <button type="button" className="still-plan" onClick={() => { haptic(); onToggleSkipped(e) }}>Skipped</button>
+          </span>
+        ) : isStillOn(e, today) && <button type="button" className="still-plan" onClick={() => onPlan?.(e)}>Pick a new date</button>}
         lead={lead(e, day, today)} brief={[place?.name || place?.address, e.category].filter(Boolean).join(' · ')}
         // Tickets on file are what you look for at the door, so they open from here.
         more={e.tickets?.length > 0 && (
@@ -85,7 +95,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
             onClick={() => { haptic(); if (e.tickets.length > 1) onTickets(e); else openTickets(e, onOpen) }}><TicketIcon /></button>
         )}
         cover={<Cover src={picture} kind={e.category} label="Open photo" onOpen={e.photo ? () => { haptic(); onPhoto(e.photo.url) } : undefined} />}
-        yes={<Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
+        yes={!ask && <Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
         right={{ label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
         left={{ label: 'Plan', run: () => { haptic(); onPlan?.(e) } }}
       />
@@ -95,7 +105,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
 
 const NONE = []
 /** Still to come, and you have said when. */
-const isAhead = (e, today) => Boolean(e.plannedDate) && !e.attended && !isPlannedPast(e, today)
+const isAhead = (e, today) => Boolean(e.plannedDate) && !isClosed(e) && !isPlannedPast(e, today)
 
 /** The dashed line between the stops of one day: where in it a row is. None outside the first and last stop. */
 function lineAt(i, first, last) {
@@ -104,7 +114,7 @@ function lineAt(i, first, last) {
 }
 
 /** The backlog, day by day (byDay.js) or in another order you chose; what is planned is a stop on the way. */
-export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context, others = NONE, openId = null }) {
+export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onToggleSkipped, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context, others = NONE, openId = null }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
 
@@ -125,7 +135,7 @@ export default function ListView({ entries, sort, onOpen, onToggleAttended, onTo
             : g.title && groups.length > 1 && <h2 className="ct-day">{g.title}<small>{g.entries.length}</small></h2>}
           {g.entries.map((e, i) => (
             <EntryRow key={e.id} e={e} day={g.day} today={today} line={g.day ? lineAt(i, first, last) : null}
-              onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onPlan={onPlan}
+              onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onToggleSkipped={onToggleSkipped} onPlan={onPlan}
               swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} others={others} openId={openId} still={g.still} />
           ))}
         </section>

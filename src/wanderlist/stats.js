@@ -1,10 +1,11 @@
-// Pure stats over the active backlog. Deliberately forward-looking: attended items carry
+// Pure stats over the active backlog. Deliberately forward-looking: attended and skipped items carry
 // no weight here at all — once you've gone, it drops out of the picture entirely, same as
 // it does everywhere else in the app. Ordered by nature: backlog shape & near-term
 // forecast first, then the motifs (Category / Tags / Place), each a frequency heatmap you
 // can tap straight into a filtered search — same gesture as a chip on an entry itself.
 //
 // What you have been to is counted apart, in `computeBeen`.
+import { isClosed } from '../shared/findings.js'
 import { daysUntil, todayKey, isPastExpired } from './dates.js'
 import { splitPlace } from './sections.js'
 import { foldText } from './search.js'
@@ -28,29 +29,45 @@ const inNextDays = (dateKey, today, days) => {
   return n != null && n >= 0 && n <= days
 }
 
+/** Nothing to pay: tagged so, or listed at 0. */
+export const isFree = (e) => (e.tags || []).includes('free') || (e.cost != null && e.cost !== '' && Number(e.cost) === 0)
+
+/** Attended, with nothing said about money: the ones with a listed price first, then the latest. */
+export function toReview(entries) {
+  const priced = (e) => (Number(e.cost) > 0 ? 1 : 0)
+  const day = (e) => e.plannedDate || e.dateExpiring || e.dateAdded || ''
+  return (entries || []).filter(e => e?.attended && e.paid == null && !isFree(e)).sort((a, b) => priced(b) - priced(a) || day(b).localeCompare(day(a)))
+}
+
 /**
- * Where you have been: how often, where, and what it cost, from the items marked attended.
+ * Where you have been: how often, where, and what you paid.
  *
- * `spent` is only what the items say, so it is a minimum: `unpriced` counts those with neither a price nor
- * "free". A visit is dated by its planned day; the ones without are in every figure but the months.
+ * Only `paid` is money spent. `cost` is what one ticket was listed at, which says neither that you bought it nor
+ * how many. `spent` is everything closed: what you attended, and what you paid for and skipped (`missed`, in it
+ * and also told apart). `ahead` is what is paid for something still open, and is not in it. `unnoted` counts what
+ * nobody has said anything about. A visit is dated by its planned day; the ones without are in no month.
  */
 export function computeBeen(entries, today = todayKey()) {
-  const been = (entries || []).filter(e => e?.attended)
-  const isFree = (e) => (e.tags || []).includes('free') || (e.cost != null && e.cost !== '' && Number(e.cost) === 0)
-  const lei = (e) => (isFree(e) ? 0 : Number(e.cost) || 0)
+  const all = (entries || []).filter(Boolean)
+  const lei = (e) => Number(e.paid) || 0
+  const sum = (list) => ({ count: list.length, lei: list.reduce((n, e) => n + lei(e), 0) })
+  const been = all.filter(e => e.attended)
+  const missed = all.filter(e => e.skipped && lei(e) > 0)
+  const counted = [...been, ...missed]
   const dayOf = (e) => (e.plannedDate && e.plannedDate <= today ? e.plannedDate : null)
+  // Times are the ones you went; the money of one you skipped still counts.
   const group = (list, keyOf, nameOf) => {
     const out = new Map()
     for (const e of list) {
       const key = keyOf(e)
       if (!key) continue
       const g = out.get(key) ?? { key, name: nameOf(e), count: 0, spent: 0 }
-      out.set(key, { ...g, count: g.count + 1, spent: g.spent + lei(e) })
+      out.set(key, { ...g, count: g.count + (e.attended ? 1 : 0), spent: g.spent + lei(e) })
     }
     return [...out.values()]
   }
   const placeName = (e) => { const p = splitPlace(e.place); return p?.name || p?.address || e.place || '' }
-  const byMonth = new Map(group(been.filter(dayOf), e => dayOf(e).slice(0, 7), () => '').map(g => [g.key, g]))
+  const byMonth = new Map(group(counted.filter(dayOf), e => dayOf(e).slice(0, 7), () => '').map(g => [g.key, g]))
   // Every month from the first, the empty ones too, up to a year back.
   const months = []
   const first = [...byMonth.keys()].sort()[0]
@@ -63,19 +80,19 @@ export function computeBeen(entries, today = todayKey()) {
   const often = (a, b) => b.count - a.count || b.spent - a.spent || a.name.localeCompare(b.name)
   return {
     count: been.length,
-    spent: been.reduce((sum, e) => sum + lei(e), 0),
-    priced: been.filter(e => lei(e) > 0).length,
-    free: been.filter(isFree).length,
-    unpriced: been.filter(e => !isFree(e) && !lei(e)).length,
-    undated: been.filter(e => !dayOf(e)).length,
+    spent: sum(counted).lei,
+    missed: sum(missed),
+    ahead: sum(all.filter(e => !isClosed(e) && lei(e) > 0)),
+    unnoted: toReview(all).length,
+    undated: counted.filter(e => !dayOf(e)).length,
     months,
-    kinds: group(been, e => e.category, e => e.category).sort(often),
+    kinds: group(counted, e => e.category, e => e.category).sort(often),
     places: group(been, e => foldText(placeName(e)), placeName).filter(p => p.count > 1).sort(often).slice(0, 8),
   }
 }
 
 export function computeStats(entries, today = todayKey()) {
-  const active = (entries || []).filter(e => e && !e.attended)
+  const active = (entries || []).filter(e => e && !isClosed(e))
   const total = active.length
   if (total === 0) {
     return {

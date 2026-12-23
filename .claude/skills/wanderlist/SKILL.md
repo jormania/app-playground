@@ -31,9 +31,11 @@ Two jobs, repeated across sessions:
 | `Category` | select, single | **Existing values only, reuse them:** `event`, `discovery`, `venue`, `idea`, `culture`, `movie`, `art`, `play`, `concert`. Guide to the less obvious ones: `venue` = the place itself is the point, independent of any scheduled happening there (a café, bookstore, rooftop bar worth visiting on its own merits); `discovery` = a looser, serendipitous find not yet resolved into a venue/event/idea (a tip, a reel, a walk-by); `play` = theatre specifically; `concert` = live music performances; `movie`, `art`, `culture` keep their literal meaning (cinema; visual art/exhibitions; museums, heritage, other cultural happenings); `event` = catch-all for anything scheduled that isn't movie/art/culture/play/concert — markets, festivals, food pop-ups, meetups, fireworks, etc. Only propose a genuinely new value if nothing above fits, and call it out explicitly before writing. |
 | `Place` | rich text | Venue name **plus its street and city** whenever findable, e.g. "Cinema Pro, Str. Ion Ghica 3, București" — not a bare venue name. The app geocodes this text to drop a map pin; a full address pins reliably, a bare name often doesn't. If only a name is available, at least append ", București". |
 | `Map` | url | A Google Maps link for that place — a maps search URL (`https://www.google.com/maps/search/?api=1&query=...`) is fine without a precise place ID. |
-| `Cost` | number | Optional price in **lei**, plain number, no currency symbol. Only set if the source clearly states a price. Never set alongside the `free` tag. Never guess. |
+| `Cost` | number | Optional listed price of **one ticket** in **lei**, plain number, no currency symbol. Only set if the source clearly states a price. Never set alongside the `free` tag. Never guess. |
+| `Paid` | number | What Gabriel actually spent in all, in lei, whoever the tickets were for. Leave it out of a create. Only set it if he says what he paid; `0` means nothing was paid, empty means not noted. Never copy `Cost` into it. |
 | `Tags` | multi-select | **Existing values, reuse freely:** `free`, `ticketed`, `outdoor`, `indoor`, `with-friends`, `solo`, `music`, `walk`, `food`, `nightlife`, `history`, `expo`, `beach`. Apply as many as genuinely fit, always lowercase. `ticketed` = the event needs a ticket/booking (the *type*) — whether Gabriel actually holds a ticket is tracked by the `Tickets` file field, not a tag. New tags should be rare — flag any new one before writing. |
 | `Attended` | checkbox | Default `false` for anything new. Only `true` if Gabriel explicitly says he already went. |
+| `Skipped` | checkbox | He didn't go, or decided against it, and it's off the list. Leave it out of a create. Only `true` if he says so, and then `Attended` must be `false`: never both. |
 | `Going` | checkbox | Separate from `Attended` — "decided to go" vs. "did it happen." Default `false` for anything new, **even if `Planned Date` is set** — a known date doesn't mean commitment. Only `true` if Gabriel explicitly says he's going/committed. Only meaningful when `Planned Date` is set. |
 | `Date Added` | date | Always **today's date** on creation. Never ask. |
 | `Date Expiring` | date | The **deadline to act** — ticket window, registration, or run closing. Leave **blank** unless there's a real deadline; never invent one. **For one-off, date-fixed events (concerts, single-date screenings, etc.), set this to the event date itself** — missing it means missing it permanently. **For an event on several stated dates (a market on three weekends, a play on listed evenings), set it to the last stated date**; leave it blank only when no end is known at all (a weekly club night). |
@@ -57,8 +59,8 @@ Parent is always `{"type": "data_source_id", "data_source_id": "b78c25e5-e152-40
 | `Link`, `Map` | same name | plain URL string |
 | `Category` | `Category` | one select value as a string |
 | `Tags` | `Tags` | array of strings, e.g. `["expo","indoor"]` |
-| `Cost` | `Cost` | number, not a string |
-| `Attended`, `Going` | same name | `"__YES__"` or `"__NO__"` — never `true`/`false` |
+| `Cost`, `Paid` | same name | number, not a string |
+| `Attended`, `Skipped`, `Going` | same name | `"__YES__"` or `"__NO__"` — never `true`/`false` |
 | `Date Added`, `Date Expiring`, `Planned Date` | `date:<Name>:start` plus `date:<Name>:is_datetime` | start = ISO date `"2026-07-23"` or ISO datetime with offset; `is_datetime` = `0` for bare dates, `1` when a time is included. Add `date:<Name>:end` only for a true range. |
 | `Photo` | `Photo` | bare external URL string |
 
@@ -116,12 +118,14 @@ Never fill the gap with invented detail or a generic line that could describe an
 Use `notion-query-data-sources` (SQL against the collection) for anything beyond a trivial lookup — it's more reliable than paging through views.
 
 - Always resolve dates relative to **today's actual date** — don't assume, check.
-- "What's planned this week/weekend/month" → filter `Planned Date` in range, `Attended = false`.
-- "What's expiring soon / in next N days" → filter `Date Expiring` in window, `Attended = false`.
+- **Open** below means neither attended nor skipped: `"Attended" IS NOT '__YES__' AND "Skipped" IS NOT '__YES__'`. Use `IS NOT`: older rows have no value in `Skipped`, and `= '__NO__'` misses them.
+- "What's planned this week/weekend/month" → filter `Planned Date` in range, open.
+- "What's expiring soon / in next N days" → filter `Date Expiring` in window, open.
 - "What have I done / went to" → `Attended = true`, sorted by `Planned Date` or `Date Added` descending.
+- "What did I spend" → sum `Paid`, never `Cost`, over attended and skipped; say how many attended have no `Paid`.
 - "Anything free/outdoor/solo-friendly/etc." → filter `Tags`.
-- "What am I actually going to / what's confirmed" → `Going = true`. "Planned but undecided" → `Planned Date` set, `Going = false`.
-- "What's in my backlog" → everything `Attended = false`. "Loose ideas / someday things" → `Attended = false` AND no `Planned Date` AND no `Date Expiring` (the app's **Ideas** filter, a subset of backlog).
+- "What am I actually going to / what's confirmed" → `Going = true`, open. "Planned but undecided" → `Planned Date` set, `Going = false`, open.
+- "What's in my backlog" → everything open. "Loose ideas / someday things" → open AND no `Planned Date` AND no `Date Expiring` (the app's **Ideas** filter, a subset of backlog).
 - Date range filter syntax: `substr("date:Planned Date:start",1,10) BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'`
 - Times are 24-hour (e.g. 19:30) — matches how the app shows them, don't render am/pm.
 - Present results as a short, scannable list (name, date if relevant, one line of context) — not a raw property dump.

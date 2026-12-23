@@ -262,6 +262,13 @@ describe('another showing is not "in Wanderlist"', () => {
     expect(wanderlistLabel(p)).toEqual({ text: 'in Wanderlist · marked attended', tone: 'saved' })
   })
 
+  it('a night you skipped is said so, and one skipped on another date is not "seen" or "kept"', () => {
+    const [here] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: '2026-12-07', skipped: true })]))
+    expect(wanderlistLabel(here)).toEqual({ text: 'in Wanderlist · skipped', tone: 'saved' })
+    const [other] = annotateSaved(tomorrow, buildFindingsIndex([finding({ plannedDate: '2026-09-09', skipped: true })]))
+    expect(wanderlistLabel(other)).toBeNull()
+  })
+
   it('this night kept beats another seen night', () => {
     const index = buildFindingsIndex([
       finding({ id: 'a', plannedDate: '2026-09-09', attended: true }),

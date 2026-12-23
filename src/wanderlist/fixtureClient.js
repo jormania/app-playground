@@ -41,7 +41,7 @@ export function createFixtureClient() {
 
     async updateEntry(id, entry) {
       const entries = load()
-      const saved = { ...entry, id }
+      const saved = { ...entries.find(e => e.id === id), ...entry, id }
       save(entries.map(e => (e.id === id ? saved : e)))
       return saved
     },

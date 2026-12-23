@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatHuman, formatTime, expiryLabel, daysUntil, isPlannedPast } from './dates.js'
+import { isClosed } from '../shared/findings.js'
+import { formatHuman, formatTime, expiryLabel, daysUntil, hasStarted, isPlannedPast } from './dates.js'
 import { BackIcon, CheckIcon, ExternalIcon, MapIcon, CheckCircleIcon, HourglassIcon, CalendarIcon, CalendarPlusIcon, TicketIcon, ShareIcon } from './icons.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 import { splitSource, paragraphs, splitPlace } from './sections.js'
 import Lightbox from './Lightbox.jsx'
 import { haptic } from './haptics.js'
+import { paidWords } from './Paid.jsx'
 import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
@@ -15,9 +17,10 @@ import { sameEvent } from '../city/ledger.js'
 import { hrefTo } from '../city/handoff.js'
 
 // Single-item detail view, in the order all three city apps use: Back and Edit at the top; the
-// picture, kind, name and dates; where, cost, tickets, the same show in the other two; the body; then
-// what only this app has (source, tags, the links row). Plan, Going and Attended are at the foot of the
-// screen, under the thumb. Share opens the OS sheet (WhatsApp, Email, and everything else the device
+// picture, kind, name and dates; where, cost and paid, tickets, the same show in the other two; the body; then
+// what only this app has (source, tags, the links row). At the foot of the screen, under the
+// thumb, three things that fit the moment: the date, whether you are going (from the hour it starts: whether you
+// went), and Skip. Once closed, which of the two it was. Share opens the OS sheet (WhatsApp, Email, and everything else the device
 // offers), text-only.
 //
 // Previous/Next walk the order the item was opened from (App.jsx's viewOrder): a swipe
@@ -33,11 +36,12 @@ function Toggle({ on, onClick, disabled, children }) {
   )
 }
 
-export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, onToggleGoing, saving, today, prev, next, position, count, onGo, paging = true, others = 0, radar = [], marquee = [] }) {
+export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, onToggleGoing, onToggleSkipped, onPaid, saving, today, prev, next, position, count, onGo, paging = true, others = 0, radar = [], marquee = [] }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
   const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
+  const closed = isClosed(entry)
   // Going needs a day still to come (PlanSheet's rule), so without one Plan is the way to it.
-  const canGo = Boolean(onToggleGoing) && !entry.attended && Boolean(entry.plannedDate) && !isPlannedPast(entry, today)
+  const canGo = Boolean(onToggleGoing) && !closed && Boolean(entry.plannedDate) && !hasStarted(entry, today)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [shareStatus, setShareStatus] = useState(null) // null | 'copied' | 'error'
   const { body, source } = splitSource(entry.description)
@@ -46,13 +50,15 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const from = /radar-b/i.test(source?.via ?? '') ? 'radar' : /marquee/i.test(source?.via ?? '') ? 'marquee' : null
   const place = splitPlace(entry.place)
   const same = { title: entry.name, venue: place?.name || entry.place, dates: [entry.plannedDate, entry.dateExpiring].filter(Boolean) }
-  const inMarquee = entry.attended ? null : sameEvent(marquee, same)
-  const onRadar = entry.attended ? null : sameEvent(radar, same)
+  const inMarquee = closed ? null : sameEvent(marquee, same)
+  const onRadar = closed ? null : sameEvent(radar, same)
   const picture = entry.photo?.url ?? inMarquee?.image ?? onRadar?.image
   // The category is the kicker above the title (and filters from there); Tags holds the tags.
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as Facts (MetaChips.jsx): no price on a thing tagged free.
   const showCost = entry.cost != null && entry.cost !== '' && !(entry.tags || []).includes('free')
+  // Asked where money can have changed hands: there is a price, a day, or it is over. Never of a bare idea.
+  const askPaid = Boolean(onPaid) && (entry.paid != null || (!(entry.tags || []).includes('free') && (showCost || closed || Boolean(entry.plannedDate))))
   // Moving to another item lands on its title, so a keyboard or screen-reader user
   // starts reading the new one at the top (not on a pager button at the far end).
   const titleRef = useRef(null)
@@ -102,12 +108,13 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
         {/* When, right under the title: the deadline and the plan are what you act on. */}
         <div className="ev-badges ct-when">
           {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended{entry.plannedDate ? ` · ${formatHuman(entry.plannedDate)}` : ''}</span>}
+          {entry.skipped && <span className="attended-pill">skipped{entry.plannedDate ? ` · ${formatHuman(entry.plannedDate)}` : ''}</span>}
           {/* Once attended, the deadline no longer matters (same rule as the list and the
               sort) — so no urgency-coloured "expired N days ago" on a thing already done. */}
-          {!entry.attended && entry.dateExpiring && (
+          {!closed && entry.dateExpiring && (
             <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)} · {formatHuman(entry.dateExpiring)}</span>
           )}
-          {!entry.attended && entry.plannedDate && (
+          {!closed && entry.plannedDate && (
             <span className={`when-pill${isPlannedPast(entry, today) ? ' slipped' : ''}${entry.going ? ' going' : ''}`}>
               <CalendarIcon /> {isPlannedPast(entry, today) ? 'was planned' : entry.going ? 'going' : 'planned'} · {formatHuman(entry.plannedDate)}
               {entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
@@ -135,11 +142,24 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
           </div>
         </section>
       )}
-      {showCost && (
-        <section className="ev-section" aria-labelledby="ev-h-cost">
-          <h2 className="ct-label" id="ev-h-cost">Cost</h2>
-          <p className="ct-body">{entry.cost} lei</p>
-        </section>
+      {/* Two different things: what one ticket is listed at, and what you spent in all, whoever it was for. */}
+      {(showCost || askPaid) && (
+        <div className="ev-money">
+          {showCost && (
+            <section className="ev-section" aria-labelledby="ev-h-cost">
+              <h2 className="ct-label" id="ev-h-cost">Cost</h2>
+              <p className="ct-body">{entry.cost} lei</p>
+            </section>
+          )}
+          {askPaid && (
+            <section className="ev-section" aria-labelledby="ev-h-paid">
+              <h2 className="ct-label" id="ev-h-paid">Paid</h2>
+              <button type="button" className="ev-paid" onClick={() => onPaid(entry)} disabled={saving} aria-label={entry.paid != null ? `Paid ${paidWords(entry.paid)}. Change it` : undefined}>
+                {entry.paid != null ? paidWords(entry.paid) : 'Add what you paid'}
+              </button>
+            </section>
+          )}
+        </div>
       )}
       {entry.tickets?.length > 0 && (
         <section className="ev-section" aria-labelledby="ev-h-tickets">
@@ -206,13 +226,14 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {/* Outside the article: that moves with a swipe, and would carry this along. Plan is the
           swipe-left sheet, since setting a date was the most common reason to open the full editor. */}
       <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} go={go}>
-        {onPlan && !entry.attended && (
+        {onPlan && !closed && (
           <button type="button" className="ct-btn" onClick={() => onPlan(entry)} aria-label={entry.plannedDate ? 'Change the date' : 'Plan a date'}>
             <CalendarIcon /> {entry.plannedDate ? <Label full="Change date" short="Date" /> : 'Plan'}
           </button>
         )}
         {canGo && <Toggle on={entry.going} onClick={() => onToggleGoing(entry)} disabled={saving}>Going</Toggle>}
-        <Toggle on={entry.attended} onClick={() => onToggleAttended(entry)} disabled={saving}>Attended</Toggle>
+        {!canGo && <Toggle on={entry.attended} onClick={() => onToggleAttended(entry)} disabled={saving}>Attended</Toggle>}
+        {onToggleSkipped && <Toggle key="skip" on={entry.skipped} onClick={() => onToggleSkipped(entry)} disabled={saving}>{closed ? 'Skipped' : 'Skip'}</Toggle>}
       </Pager>
     </>
   )

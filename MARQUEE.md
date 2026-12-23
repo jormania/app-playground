@@ -5298,3 +5298,10 @@ change both or neither.
 - **A return leads the evening email's subject**, with a link to the tickets. A new night that is already sold out is
   not a return, in either diff. Only active venues are checked, as ever.
 - The server's `productionId` ignored `productionKey`, so it would have missed any show identified by one.
+
+## 9.117 Skipped is not seen (2026-12-24)
+
+Wanderlist can now close a row as **Skipped** (WANDERLIST.md, "Attended, Skipped, Paid"). A night of this run that you
+skipped reads **in Wanderlist · skipped**; one skipped on another date is neither *seen* nor *kept for*, so a new run
+of the show is offered like any other. It leaves the week's plans, and the email's seat warning (§9.114) leaves out
+what is skipped and what is paid for.

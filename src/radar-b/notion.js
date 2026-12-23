@@ -205,6 +205,7 @@ export function fromFindingsPage(page) {
     // The decisions already made in Wanderlist, carried so Radar-B can show them
     // instead of sending you to another app for your own answer.
     attended: checkbox(p.Attended),
+    skipped: checkbox(p.Skipped),
     going: checkbox(p.Going),
     plannedDate: planned.date,
     plannedTime: planned.time,

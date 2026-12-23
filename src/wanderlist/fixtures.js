@@ -151,6 +151,8 @@ export function seedEntries() {
       placeUrl: 'https://www.google.com/maps/search/?api=1&query=Ateneul%20Roman%20Bucuresti',
       tags: ['ticketed', 'music', 'with-friends'],
       attended: true,
+      cost: 90,
+      paid: 180,
       dateAdded: daysFromToday(-49),
       dateExpiring: daysFromToday(-41),
       plannedDate: daysFromToday(-39),

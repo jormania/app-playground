@@ -1,18 +1,22 @@
 import { formatHuman, keyToDate, todayKey } from './dates.js'
+import { isClosed } from '../shared/findings.js'
 import { planMark } from '../city/plans.js'
 import { weeksFrom } from '../city/useDays.js'
 
 /** The day an open item belongs to: when it is planned, or else its last day. Null once both are behind
  *  you, or if it has neither. An item planned for Saturday doesn't come up again on the Sunday it ends. */
 export function dayOf(entry, today) {
-  if (entry.attended) return null
+  if (isClosed(entry)) return null
   if (entry.plannedDate && entry.plannedDate >= today) return entry.plannedDate
   if (entry.dateExpiring && entry.dateExpiring >= today) return entry.dateExpiring
   return null
 }
 
 /** The day you meant to go has passed, and it is still open: an exhibition you haven't caught yet. */
-export const isStillOn = (e, today) => Boolean(!e.attended && e.plannedDate && e.plannedDate < today && e.dateExpiring && e.dateExpiring >= today)
+export const isStillOn = (e, today) => Boolean(!isClosed(e) && e.plannedDate && e.plannedDate < today && e.dateExpiring && e.dateExpiring >= today)
+
+/** Its day has gone by and nobody has said what happened: attended, or skipped. */
+export const isOver = (e, today) => !isClosed(e) && Boolean(e.plannedDate || e.dateExpiring) && !dayOf(e, today)
 
 /** "Tomorrow", "Saturday", "Sat 4 January": a day as Marquee and Radar-B head theirs. */
 export function dayTitle(key, today) {
@@ -29,17 +33,19 @@ const latest = (e) => e.plannedDate || e.dateExpiring || e.dateAdded || ''
 
 /**
  * The list by day, as the other two city apps have theirs: each day ahead with what is on it, then what
- * you missed your day for and can still catch, the first to close first, then what has no date yet, what slipped by, and what you have been to. `[{ day, title, entries }]`; only the days
+ * you missed your day for and can still catch, the first to close first, then what has no date yet, what slipped by,
+ * what you have been to and what you skipped. `[{ day, title, entries }]`; only the days
  * ahead have a `day`.
  */
 export function byDay(entries, today = todayKey()) {
-  const days = new Map(), still = [], none = [], past = [], done = []
+  const days = new Map(), still = [], none = [], past = [], done = [], skipped = []
   for (const e of entries ?? []) {
     const day = dayOf(e, today)
     if (isStillOn(e, today)) still.push(e)
     else if (day) { if (!days.has(day)) days.set(day, []); days.get(day).push(e) }
     else if (e.attended) done.push(e)
-    else if (e.plannedDate || e.dateExpiring) past.push(e)
+    else if (e.skipped) skipped.push(e)
+    else if (isOver(e, today)) past.push(e)
     else none.push(e)
   }
   const back = (a, b) => latest(b).localeCompare(latest(a))
@@ -49,6 +55,7 @@ export function byDay(entries, today = todayKey()) {
     { title: 'No date yet', entries: none.sort((a, b) => String(b.dateAdded ?? '').localeCompare(String(a.dateAdded ?? ''))) },
     { title: 'Past', entries: past.sort(back) },
     { title: 'Attended', entries: done.sort(back) },
+    { title: 'Skipped', entries: skipped.sort(back) },
   ].filter((g) => g.entries.length)
 }
 

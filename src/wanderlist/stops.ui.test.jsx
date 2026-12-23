@@ -48,3 +48,19 @@ it('what you missed your day for but can still catch has its own group, the firs
   await userEvent.click(again[0])
   expect(onPlan.mock.calls[0][0].name).toBe('Totul')
 })
+
+it('what is over asks what happened, on the row; what is done has neither question nor circle', async () => {
+  const onToggleSkipped = vi.fn(), onToggleAttended = vi.fn()
+  show([{ name: 'Slipped', plannedDate: '2026-12-01', cost: 40 }, { name: 'Ahead', plannedDate: '2026-12-26' },
+    { name: 'Not that one', plannedDate: '2026-12-27', going: true, skipped: true }, { name: 'Been', plannedDate: '2026-12-02', attended: true, cost: 80, paid: 160 }], { onToggleSkipped, onToggleAttended })
+  await userEvent.click(screen.getByRole('button', { name: 'Skipped' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Attended' }))
+  expect([onToggleSkipped.mock.calls[0][0].name, onToggleAttended.mock.calls[0][0].name]).toEqual(['Slipped', 'Slipped'])
+  // The round ✓ would be a second Attended there.
+  expect(row('Slipped').querySelector('.ct-yes')).toBeNull()
+  expect(row('Ahead').querySelector('.ct-yes')).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent).slice(-3)).toEqual(['Past1', 'Attended1', 'Skipped1'])
+  expect(circle('Not that one')).toBeNull()
+  expect(row('Not that one').textContent).toContain('skipped')
+  expect(row('Been').textContent).toContain('paid 160 lei')
+})

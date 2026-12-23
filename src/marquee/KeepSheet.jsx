@@ -31,7 +31,7 @@ function Draft({ showing, production, venue, demo, findings, findingsUnavailable
           {duplicate && (
             <p className="ct-note ct-note--care" role="alert">
               <strong>This night is already in Wanderlist</strong>
-              {duplicate.going ? ', marked as going' : ''}{duplicate.attended ? ', already attended' : ''}. Keeping it again writes a second row.
+              {duplicate.going ? ', marked as going' : ''}{duplicate.attended ? ', already attended' : ''}{duplicate.skipped ? ', skipped' : ''}. Keeping it again writes a second row.
             </p>
           )}
           {siblings.length > 0 && <p className="ct-note">Another date of {showing.title} is already in Wanderlist. This is a different night, so it will be a separate row.</p>}

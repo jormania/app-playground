@@ -48,7 +48,7 @@ async function sendFileBytes(token, uploadId, blob, filename) {
 const FIELD_PROPS = {
   name: 'Name', description: 'Description', link: 'Link', category: 'Category',
   place: 'Place', placeUrl: 'Map', tags: 'Tags', attended: 'Attended', going: 'Going',
-  cost: 'Cost', dateAdded: 'Date Added', dateExpiring: 'Date Expiring',
+  skipped: 'Skipped', cost: 'Cost', paid: 'Paid', dateAdded: 'Date Added', dateExpiring: 'Date Expiring',
   plannedDate: 'Planned Date', plannedTime: 'Planned Date',
 }
 
