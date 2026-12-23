@@ -1791,3 +1791,6 @@ the "Depth" section at the end of `index.css`.
 - **`RowHint`** says once what tap, swipe and hold do on a ledger row.
 - The headings are in Outfit like the rest (they asked for an Inter that was never loaded), and
   the guide follows the app's light and dark in the app's colours.
+- **Split modal's quick percentages** (10–90%) are the DS `ChoiceChips`, one-choice: a radio group
+  named "Quick percentage", the chip equal to the Custom % field chosen. They are `radio`s, not
+  `aria-pressed` buttons.
