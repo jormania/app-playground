@@ -153,6 +153,13 @@ export const ADAPTERS = [
     hosts: ['salaradio.ro'],
     note: 'Reads the hall’s own /evenimente/ page, then one hop per concert for its start time and programme. Deliberately not read from bilete.ro, which sells its tickets and is perfectly readable but lists the season only once it opens — the venue announces weeks earlier. Publishes no price and no ticket state; the row’s “Cumpără bilete” button is one static category link repeated on every concert.',
   },
+  {
+    id: 'grivita',
+    label: 'Teatrul Grivița 53',
+    rung: 'embedded-json',
+    hosts: ['grivita53.ro'],
+    note: 'Reads the calendar on the theatre’s homepage. Tickets are sold on bilet.ro, which can’t be read, so there is no price or seat count.',
+  },
 ]
 
 export const ADAPTER_IDS = ADAPTERS.map((a) => a.id)

@@ -38,6 +38,7 @@ import arcub from './arcub.js'
 import metropolis from './metropolis.js'
 import cndb from './cndb.js'
 import salaradio from './salaradio.js'
+import grivita from './grivita.js'
 import quantic from './quantic.js'
 import expirat from './expirat.js'
 
@@ -57,6 +58,7 @@ export const ADAPTERS = {
   metropolis,
   cndb,
   salaradio,
+  grivita,
 }
 
 export function getAdapter(id) {

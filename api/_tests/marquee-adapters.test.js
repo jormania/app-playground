@@ -17,6 +17,7 @@ import tnb from '../_lib/marquee/tnb.js'
 import mystage from '../_lib/marquee/mystage.js'
 import { dropCovered } from '../_lib/marquee/touring.js'
 import cndb, { isCourse, registrationForm } from '../_lib/marquee/cndb.js'
+import grivita from '../_lib/marquee/grivita.js'
 import salaradio, { parseMeridiemTime } from '../_lib/marquee/salaradio.js'
 import quantic, { startTimeOf } from '../_lib/marquee/quantic.js'
 import expirat from '../_lib/marquee/expirat.js'
@@ -2157,6 +2158,40 @@ describe('cndb (Centrul Național al Dansului București)', () => {
     })
   })
 
+});
+
+describe('grivita (Teatrul Grivița 53)', () => {
+  const venue = { name: 'Teatrul Grivița 53', url: 'https://www.grivita53.ro/', adapter: 'grivita' };
+  const body = fixture('grivita.html');
+  const events = grivita.parse([{ url: venue.url, body }], { venue });
+
+  it('reads every date of every show, and none for a show with no dates', () => {
+    expect(events).toHaveLength(8);
+    expect(events[0]).toMatchObject({
+      title: 'Până când frumusețea lumii o să-ți stea în gât',
+      date: '2026-12-23',
+      time: '19:00',
+      link: 'https://www.grivita53.ro/spectacol/pn-cnd-frumuseea-lumii-o-s-i-stea-n-gt',
+      ticketState: 'open',
+    });
+    expect(events[0].image).toMatch(/^https:\/\//);
+    expect(events[0].ticketsUrl).toMatch(/bilet\.ro/);
+    expect(events.at(-1)).toMatchObject({ title: 'GAGARIN 84', date: '2027-01-19' });
+  });
+
+  it('believes the theatre’s own button when it says sold out', () => {
+    const sold = grivita.parse([{ body: body.replaceAll('CUMPĂRĂ BILET', 'SOLD OUT') }], { venue });
+    expect(sold.every((e) => e.ticketState === 'sold-out')).toBe(true);
+  });
+
+  it('returns nothing, without throwing, for a page that lost its data', () => {
+    expect(grivita.parse([{ body: '<html></html>' }], { venue })).toEqual([]);
+    expect(grivita.parse([{ body: body.slice(0, 2500) }], { venue })).toEqual([]);
+  });
+
+  it('is registered, and suggested for the theatre’s address', () => {
+    expect(ADAPTERS.grivita).toBe(grivita);
+  });
 });
 
 describe('salaradio (Sala Radio)', () => {

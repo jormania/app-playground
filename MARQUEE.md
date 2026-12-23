@@ -5222,3 +5222,9 @@ wrong, because 24 is a healthy count.
 Read off its Eventbook hall page; its own site was unreachable when this was written. Two fixes came with it:
 a range ("în intervalul 11:00-14:00") starts at its start, where the last-time rule had been taking its end,
 and `/theater/` links are read. Its page mixes workshops with performances, and both are listed.
+
+## 9.109 Teatrul Grivița 53 (2026-12-23)
+
+`grivita` reads the `"shows"` array the theatre's Next.js homepage carries for its calendar: every date with
+its year and hour, poster and ticket link. Tickets are on bilet.ro, behind the same waiting room as CNDB's, so
+there is no price or seat count, and "sold out" is known only if the theatre changes its own button to say so.
