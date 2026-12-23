@@ -179,26 +179,31 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, isNew
         </div>
       )}
 
-      {/* Quick Status Update */}
+      {/* Status is one choice of four, so it is one joined strip. Play Next is
+          a separate on/off, so it sits apart. Both use the main accent when on. */}
       <div className="cd-quick-update">
-        {['Backlog', 'Playing', 'Completed', 'Abandoned'].map(s => (
-          <button 
-            key={s} 
-            className={`cd-quick-btn ${game.status === s ? 'active' : ''}`}
-            onClick={() => onUpdateStatus(game.id, s, game.rating)}
-          >
-            {s}
-          </button>
-        ))}
+        <div className="cd-status-strip" role="group" aria-label="Status">
+          {['Backlog', 'Playing', 'Completed', 'Abandoned'].map(s => (
+            <button
+              key={s}
+              type="button"
+              className={`cd-quick-btn ${game.status === s ? 'active' : ''}`}
+              aria-pressed={game.status === s}
+              onClick={() => onUpdateStatus(game.id, s, game.rating)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
         {/* Absent, not disabled, on a game that can't be listed (Playing, Abandoned). */}
         {onTogglePlayNext && !playNextBlock(game) && (
           <button
             type="button"
-            className={`cd-quick-btn cd-playnext-btn ${isPlayNext(game) ? 'is-on' : ''}`}
+            className={`cd-playnext-btn ${isPlayNext(game) ? 'active' : ''}`}
             aria-pressed={isPlayNext(game)}
             onClick={() => onTogglePlayNext(game.id)}
           >
-            {isPlayNext(game) ? '[✓]' : '[+]'} PLAY NEXT
+            {isPlayNext(game) ? 'ON PLAY NEXT' : 'ADD TO PLAY NEXT'}
           </button>
         )}
       </div>
@@ -329,22 +334,44 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, isNew
         }
         .cd-quick-update {
           display: flex;
-          flex-wrap: wrap;
+          flex-direction: column;
           gap: 0.5rem;
           border-top: 1px solid var(--cd-border-color);
           padding-top: 0.8rem;
         }
-        .cd-quick-btn {
+        .cd-status-strip { display: flex; }
+        .cd-quick-btn, .cd-playnext-btn {
+          min-height: 40px;
           font-size: 0.8rem;
-          padding: 0.2rem 0.5rem;
           background: transparent;
           color: var(--cd-text-muted);
         }
-        .cd-playnext-btn { margin-left: auto; }
-        .cd-playnext-btn.is-on { color: var(--cd-accent-amber); border-color: var(--cd-accent-amber); }
+        .cd-quick-btn { flex: 1 1 auto; padding: 0.2rem 0; }
+        .cd-quick-btn + .cd-quick-btn { margin-left: -1px; }
+        .cd-quick-btn:hover, .cd-quick-btn:focus-visible { position: relative; z-index: 1; }
+        .cd-playnext-btn { padding: 0.2rem 0.5rem; }
         .cd-quick-btn.active {
-          color: var(--cd-accent-cyan);
+          background: var(--cd-accent-cyan);
           border-color: var(--cd-accent-cyan);
+          color: var(--cd-bg-dark);
+          font-weight: bold;
+        }
+        /* Same colour, but tinted: a solid bar this wide outshouts the title. */
+        .cd-playnext-btn.active {
+          background: var(--cd-accent-cyan-dim);
+          border-color: var(--cd-accent-cyan);
+          color: var(--cd-accent-cyan);
+          font-weight: bold;
+        }
+        @media (max-width: 420px) {
+          .cd-quick-btn { font-size: 0.68rem; letter-spacing: 0; }
+        }
+        /* Too narrow for four in a row: two by two, still joined. */
+        @media (max-width: 345px) {
+          .cd-status-strip { display: grid; grid-template-columns: 1fr 1fr; }
+          .cd-quick-btn { font-size: 0.8rem; }
+          .cd-quick-btn:nth-child(3) { margin-left: 0; }
+          .cd-quick-btn:nth-child(n+3) { margin-top: -1px; }
         }
       `}</style>
     </div>

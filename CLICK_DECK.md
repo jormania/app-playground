@@ -79,7 +79,7 @@ A hand-picked shortlist to choose the next game from (2026-12-23). It is a pool,
 
 - **Schema**: one checkbox, `Play Next`, in the live Games DB and the Starter Template, presence-gated like the later properties (without it the chip and buttons are hidden, and `[P]` says what to add).
 - **The rule** lives in `src/click-deck/lib/playNext.js`: a `Playing`, `Abandoned`, `Coming Soon` or `Ignored` game can't be listed. `Completed` can (a replay), but any status change to `Playing`, `Abandoned` or `Completed` takes the tick off. It holds in three places: `updateGameStatus` clears the tick in the same Notion write as the status, `handleSaveGame` corrects whatever the Editor sends, and `isPlayNext` reads through the rule, so a contradiction ticked straight into Notion never shows. Always read with `isPlayNext`, never `game.playNext`.
-- **Where it appears**: `[+] PLAY NEXT` on each Timeline card, a button in the Editor, the `[PLAY NEXT]` chip beside the status chips (carried into Analytics like them), a `PLAY NEXT` row in Analytics, and the JSON export. `[PICK FOR ME]` on `[P]` opens the `[R]` modal over the shortlist.
+- **Where it appears**: `ADD TO PLAY NEXT` under the status strip on each Timeline card (both use the theme's main accent when on; no tick mark, no second colour), a button in the Editor, the `[PLAY NEXT]` chip beside the status chips (carried into Analytics like them), a `PLAY NEXT` row in Analytics, and the JSON export. `[PICK FOR ME]` on `[P]` opens the `[R]` modal over the shortlist.
 - **Removing keeps the row** on `[P]`, dimmed and with UNDO, until the view is left, for the same reason as `pinnedRef`: closing the gap would put the next game under a repeated tap. Starting a replay has no UNDO, because that write already cleared the old rating and date.
 - **Header**: with `[P]` the menu is eight buttons, which share one row equally below 600px and fit down to 320px.
 
@@ -165,6 +165,10 @@ Click Deck includes a dedicated **Game Editor Modal** for manual collection mana
 - Includes fields for Title, Cover URL, Developer, Year, Status, Rating, Tags, and a custom Journal entry.
 - Supports pasting external image URLs, or clicking **FETCH STEAM** to search Steam's store by the current title and auto-fill *both* the cover URL and the `Steam App ID` from the best-matching result (via `steamMatch.js`'s `findBestSteamMatch`, not Steam's literal first search result — see the Scripts section above for why that distinction matters). Earlier this button only ever saved the cover URL, silently dropping the App ID — meaning a game covered this way would never get pricing or a working Steam link; that's now fixed. If the best available match doesn't clear the confidence bar (a short/generic title coincidentally overlapping an unrelated listing), it's still applied as a best-effort guess but a `⚠ Uncertain Steam match` toast asks for a manual check instead of silently trusting it.
 - Star ratings on the Timeline cards are real, keyboard-reachable `<button>` elements with `aria-label`/`aria-pressed`, not unlabeled clickable `<span>`s.
+
+## Settings
+
+Every choice is kept as it is made (2026-12-23): there is no Save or Cancel, and the header with `[X]` stays pinned. Only the Notion connection reloads the collection (`onSaveToken`); the rest calls `onChange`. The connection and the followed studios keep their own buttons, because half-typed text must not be saved.
 
 ## Notion Backend & Database Initialization
 

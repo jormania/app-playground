@@ -18,19 +18,13 @@ function normaliseDbIdInput(raw) {
   return parseNotionId(trimmed) || trimmed
 }
 
-export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNow, onShowReleaseBannerNow }) {
-  // Theme and CRT preview live on <html> while you choose. Closing without
-  // SAVE_SETTINGS used to leave the preview on screen while localStorage
-  // still held the old choice — so the theme "changed" until the next reload.
-  // Every non-save exit goes through here and puts the saved look back.
-  const onClose = () => {
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('cd_theme') || 'union')
-    document.documentElement.setAttribute('data-crt', localStorage.getItem('cd_crt_effect') === 'true' ? 'true' : 'false')
-    closeModal()
-  }
+// Every choice here is kept the moment it is made; there is no Save button.
+// `onSaveToken` is for the Notion connection, which reloads the collection;
+// `onChange` is for the rest, which must not.
+export function SettingsModal({ onClose, onSaveToken, onChange, onShowBannerNow, onShowReleaseBannerNow }) {
   const savedToken = localStorage.getItem('cd_notion_token') || ''
   const savedDb = localStorage.getItem('cd_notion_db') || ''
-  // Its own save, apart from SAVE_SETTINGS below: a connection takes effect once it has been tested.
+  // The one thing not kept as you type: a connection takes effect once it has been tested.
   const connect = (token, db) => {
     localStorage.setItem('cd_notion_token', token)
     localStorage.setItem('cd_notion_db', normaliseDbIdInput(db))
@@ -81,8 +75,8 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
 
   // Pasting an existing Followed Studios database ID (e.g. on a second
   // device, or a fresh duplicate of the Notion Starter Template) is an
-  // immediate, independent action — same as add/remove studio below — rather
-  // than waiting on the main Save button, so the list loads right away.
+  // immediate action, same as add/remove studio below, so the list loads
+  // right away.
   const handleConnectStudiosDb = async () => {
     if (!studiosDbId.trim()) {
       setStudiosStatus('Paste a Followed Studios database ID first.')
@@ -157,19 +151,8 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
     }
   }
 
-  const handleSave = () => {
-    localStorage.setItem('cd_theme', theme)
-    localStorage.setItem('cd_crt_effect', crtEffect ? 'true' : 'false')
-    localStorage.setItem('cd_random_weight', randomWeight)
-    setDiscountBannerPersistent(bannerPersistent)
-    setReleaseBannerPersistent(releaseBannerPersistentState)
-    document.documentElement.setAttribute('data-theme', theme)
-    if (onSaveToken) onSaveToken()
-    closeModal()
-  }
-
   // The safety net for "I dismissed the sale banner by accident and want it
-  // back now" — acts immediately, independent of Save, rather than making the
+  // back now" — acts immediately, rather than making the
   // user wait out the 24h snooze.
   const handleShowBannerNow = () => {
     clearDiscountBannerSnooze()
@@ -216,7 +199,7 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
 
   return (
     <div className="cd-modal-overlay">
-      <div className="cd-modal cd-panel" style={{ maxWidth: '500px' }} role="dialog" aria-modal="true" aria-labelledby="cd-settings-title">
+      <div className="cd-modal cd-panel cd-settings" style={{ maxWidth: '500px' }} role="dialog" aria-modal="true" aria-labelledby="cd-settings-title">
         <div className="cd-modal-header">
           <h2 id="cd-settings-title">SYSTEM_SETTINGS</h2>
           <button className="cd-btn-icon" onClick={onClose} aria-label="Close">[X]</button>
@@ -232,6 +215,7 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
               value={theme}
               onChange={e => {
                 setTheme(e.target.value)
+                localStorage.setItem('cd_theme', e.target.value)
                 document.documentElement.setAttribute('data-theme', e.target.value)
               }}
               style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
@@ -252,7 +236,9 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
                 checked={crtEffect}
                 onChange={e => {
                   setCrtEffect(e.target.checked)
+                  localStorage.setItem('cd_crt_effect', e.target.checked ? 'true' : 'false')
                   document.documentElement.setAttribute('data-crt', e.target.checked ? 'true' : 'false')
+                  onChange?.()
                 }}
                 style={{ width: 'auto' }}
               />
@@ -267,7 +253,10 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
             <label>RANDOM PICK WEIGHTING</label>
             <select
               value={randomWeight}
-              onChange={e => setRandomWeight(e.target.value)}
+              onChange={e => {
+                setRandomWeight(e.target.value)
+                localStorage.setItem('cd_random_weight', e.target.value)
+              }}
               style={{ width: '100%', padding: '0.8rem', background: 'var(--cd-bg-dark)', color: 'var(--cd-accent-cyan)', border: '1px solid var(--cd-border-color)', fontFamily: 'var(--cd-font-terminal)', fontSize: '1rem', outline: 'none' }}
             >
               <option value="taste">Favor your taste (tags + studio affinity)</option>
@@ -290,7 +279,11 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
               <input
                 type="checkbox"
                 checked={bannerPersistent}
-                onChange={e => setBannerPersistent(e.target.checked)}
+                onChange={e => {
+                  setBannerPersistent(e.target.checked)
+                  setDiscountBannerPersistent(e.target.checked)
+                  onChange?.()
+                }}
                 style={{ width: 'auto' }}
               />
               SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
@@ -312,7 +305,11 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
               <input
                 type="checkbox"
                 checked={releaseBannerPersistentState}
-                onChange={e => setReleaseBannerPersistentState(e.target.checked)}
+                onChange={e => {
+                  setReleaseBannerPersistentState(e.target.checked)
+                  setReleaseBannerPersistent(e.target.checked)
+                  onChange?.()
+                }}
                 style={{ width: 'auto' }}
               />
               RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)
@@ -460,11 +457,6 @@ export function SettingsModal({ onClose: closeModal, onSaveToken, onShowBannerNo
           </div>
         </SettingsLayout>
 
-
-        <div className="cd-modal-actions">
-          <button onClick={onClose}>CANCEL</button>
-          <button className="primary" onClick={handleSave}>SAVE_SETTINGS</button>
-        </div>
       </div>
     </div>
   )

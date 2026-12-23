@@ -90,12 +90,12 @@ describe('Play Next', () => {
 
   it('the editor drops the tick when the status becomes Playing, and blocks adding it back', async () => {
     fireEvent.click(within(card('Listed Game')).getByText('[E]DIT'))
-    const toggle = await screen.findByRole('button', { name: /ON THE SHORTLIST/ })
+    const toggle = within(await screen.findByRole('dialog')).getByRole('button', { name: /ON PLAY NEXT/ })
     const select = document.querySelector('select[name="status"]')
     fireEvent.change(select, { target: { value: 'Playing' } })
-    expect(toggle.textContent).toContain('ADD TO SHORTLIST')
+    expect(toggle.textContent).toContain('ADD TO PLAY NEXT')
     expect(toggle.disabled).toBe(true)
     fireEvent.change(select, { target: { value: 'Backlog' } })
-    expect(toggle.textContent).toContain('ADD TO SHORTLIST')
+    expect(toggle.textContent).toContain('ADD TO PLAY NEXT')
   })
 })

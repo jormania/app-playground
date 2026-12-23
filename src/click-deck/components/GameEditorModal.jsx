@@ -365,11 +365,12 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
             <label>PLAY NEXT</label>
             <button
               type="button"
+              className={isPlayNext(formData) ? 'cd-playnext-on' : ''}
               aria-pressed={isPlayNext(formData)}
               disabled={Boolean(playNextBlock(formData))}
               onClick={() => setFormData(prev => ({ ...prev, playNext: !isPlayNext(prev) }))}
             >
-              {isPlayNext(formData) ? '[✓] ON THE SHORTLIST' : '[+] ADD TO SHORTLIST'}
+              {isPlayNext(formData) ? 'ON PLAY NEXT' : 'ADD TO PLAY NEXT'}
             </button>
             {playNextBlock(formData) && (
               <p className="cd-tag-warning cd-field-note is-muted">Can't be on Play Next: {playNextBlock(formData)}.</p>
@@ -532,6 +533,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
 
       <Ask question={question} />
       <style>{`
+        .cd-playnext-on, .cd-playnext-on:hover { background: var(--cd-accent-cyan-dim); border-color: var(--cd-accent-cyan); color: var(--cd-accent-cyan); font-weight: bold; }
         .cd-tag-picker {
           display: flex;
           flex-wrap: wrap;

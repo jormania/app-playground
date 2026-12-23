@@ -33,21 +33,36 @@ describe('SettingsModal', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('calls onClose and onSaveToken when saving settings', () => {
-    const onClose = vi.fn()
-    const onSave = vi.fn()
-    render(<SettingsModal onClose={onClose} onSaveToken={onSave} />)
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-    expect(onClose).toHaveBeenCalled()
-    expect(onSave).toHaveBeenCalled()
+  it('has no save or cancel step: each choice is kept as it is made, without reloading the collection', () => {
+    const onSaveToken = vi.fn(), onChange = vi.fn(), onClose = vi.fn()
+    render(<SettingsModal onClose={onClose} onSaveToken={onSaveToken} onChange={onChange} />)
+    expect(screen.queryByText('SAVE_SETTINGS')).toBeNull()
+    expect(screen.queryByText('CANCEL')).toBeNull()
+    const kept = window.localStorage.setItem
+
+    fireEvent.change(screen.getByDisplayValue('Union City (Cyan/Amber)'), { target: { value: 'cga' } })
+    expect(kept).toHaveBeenCalledWith('cd_theme', 'cga')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('cga')
+    // 'taste' is the R2 default when nothing has been chosen yet.
+    fireEvent.change(screen.getByDisplayValue('Favor your taste (tags + studio affinity)'), { target: { value: 'cheapest' } })
+    expect(kept).toHaveBeenCalledWith('cd_random_weight', 'cheapest')
+    fireEvent.click(screen.getByLabelText('RETRO CRT MODE'))
+    expect(kept).toHaveBeenCalledWith('cd_crt_effect', 'true')
+    fireEvent.click(screen.getByLabelText("SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)"))
+    expect(kept).toHaveBeenCalledWith('cd_discount_banner_persistent', 'true')
+    fireEvent.click(screen.getByLabelText("RELEASE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)"))
+    expect(kept).toHaveBeenCalledWith('cd_release_banner_persistent', 'true')
+
+    expect(onChange).toHaveBeenCalledTimes(3)
+    expect(onSaveToken).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('persists the theme and the pick on save', () => {
+  it('keeps the chosen theme on screen after closing', () => {
     render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_theme', 'union')
-    // 'taste' is the R2 default when nothing has been saved to Settings yet.
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_random_weight', 'taste')
+    fireEvent.change(screen.getByDisplayValue('Union City (Cyan/Amber)'), { target: { value: 'noir' } })
+    fireEvent.click(screen.getByText('[X]'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('noir')
   })
 
   it('tests the connection, then stores the token trimmed and just the id of a pasted link', async () => {
@@ -63,36 +78,7 @@ describe('SettingsModal', () => {
     vi.unstubAllGlobals()
   })
 
-  it('puts the saved theme back when closed without saving a previewed one', () => {
-    window.localStorage.getItem.mockImplementation((k) => (k === 'cd_theme' ? 'noir' : null))
-    const onClose = vi.fn()
-    render(<SettingsModal onClose={onClose} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByDisplayValue('Noir (Grayscale/Gold)'), { target: { value: 'cga' } })
-    expect(document.documentElement.getAttribute('data-theme')).toBe('cga')
-    fireEvent.click(screen.getByText('CANCEL'))
-    expect(document.documentElement.getAttribute('data-theme')).toBe('noir')
-    expect(onClose).toHaveBeenCalled()
-    window.localStorage.getItem.mockReset()
-  })
-
-  it('persists a changed random-pick weighting mode', () => {
-    render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.change(screen.getByDisplayValue('Favor your taste (tags + studio affinity)'), { target: { value: 'cheapest' } })
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_random_weight', 'cheapest')
-  })
-
-  it('persists the CRT effect and banner-persistent toggles on save', () => {
-    render(<SettingsModal onClose={() => {}} onSaveToken={() => {}} />)
-    fireEvent.click(screen.getByLabelText('RETRO CRT MODE'))
-    fireEvent.click(screen.getByLabelText("SALE BANNER: ALWAYS SHOW (DON'T AUTO-DISMISS)"))
-    fireEvent.click(screen.getByText('SAVE_SETTINGS'))
-
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_crt_effect', 'true')
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('cd_discount_banner_persistent', 'true')
-  })
-
-  it('"Show Sale Banner Now" clears the snooze immediately and calls onShowBannerNow, independent of Save', () => {
+  it('"Show Sale Banner Now" clears the snooze immediately and calls onShowBannerNow', () => {
     const onShowBannerNow = vi.fn()
     const onClose = vi.fn()
     render(<SettingsModal onClose={onClose} onSaveToken={() => {}} onShowBannerNow={onShowBannerNow} />)
@@ -101,7 +87,7 @@ describe('SettingsModal', () => {
 
     expect(window.localStorage.removeItem).toHaveBeenCalledWith('cd_discount_snooze_until')
     expect(onShowBannerNow).toHaveBeenCalled()
-    // Doesn't require Save/Close — the point is it takes effect right away.
+    // Doesn't require closing — the point is it takes effect right away.
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByText(/Banner will show again now/)).toBeTruthy()
   })
