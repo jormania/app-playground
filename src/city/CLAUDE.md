@@ -11,10 +11,21 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
 - The bar and the week are glass while the list scrolls under them (`.ct-stick::before`, Mat Days' values).
   Keep the blur on that layer: on the bar itself it would trap the menu's fixed scrim.
   The three names at the foot of a phone have the fainter one.
+- `Cover` is every picture: three tries, then a tile in the app's colour with the sign of the event's kind.
+  A ticket seller's logo counts as no picture (`isStock`). In a list the slot is always there; `EventHead`
+  on the page has none when there is no picture, a poster beside the words, a wide one above them.
+- An event's page has one order: Back, place in the list and Hide or Edit; picture, kind, name, state;
+  when; where; cost and tickets; the other two apps; the words; then what only that app has. What you can
+  do is in `Pager`, fixed at the foot, the main button last, with the previous and next at either side.
+- From 1080 px the app's box takes `ct-two` (`Wide.jsx`) and `.ct-over` is the right half beside the
+  list, not a layer over it: no focus trap, nothing inert, and the list marks its `current` card. The
+  narrow page and the wide one are the same component.
+- Only what changes a decision is marked in a list. The ordinary state goes without a word.
 - `Card` is every event, in both sizes. Each kind of information has its own line and colour: when and
   price, name, about, where, facts. A tap opens it; right is the yes, left the other; the round
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
+  A day's bar is measured against the fullest day of its week; a ring in Wanderlist's blue is a day with a plan.
 - `Notice` + `useNotices(app, stamp)`: a warning swipes away until the data is read again.
 - `Sheet` (filters, in the order kind, where, when, state, price), `KeepSheet`, `Pager`, `Menu`.
 - Names and headings in Alegreya; everything else in Inter. No capitals, no typewriter labels. Hairlines,
@@ -33,8 +44,8 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
 | | Radar-B | Marquee | Wanderlist |
 |---|---|---|---|
 | Family of colour | honey | lobby violet | map blue |
-| Mark | a cell of honeycomb | a ticket; inside the app a bulb, lit in brass: tickets left | a ring, a stop on a route |
-| Its own screen furniture | Check, which runs the skill | posters, nights as bulbs, venues | the dashed route, the month, the map |
+| Mark | a cell of honeycomb | a ticket | a ring, a stop on a route |
+| Its own screen furniture | Check, which runs the skill | posters, nights, venues | the dashed route, the month, the map |
 | The warm second colour | rust: be careful | brass: you can still get in | rose: time is running out |
 
 A sister's colour appears in another app only on what leads to it: "in Wanderlist" is map blue in

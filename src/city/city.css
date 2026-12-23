@@ -156,7 +156,7 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .week-strip__here { position: absolute; left: 0; top: 1px; bottom: 6px; width: calc(100% / 7); padding: 0 3px; pointer-events: none; }
 .week-strip__here::before { content: ''; display: block; height: 100%; box-sizing: border-box; border: 1.5px solid var(--color-accent); border-radius: 12px; }
 .week-strip__day {
-  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; height: 50px;
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; height: 60px;
   padding: 4px 0 0; border: 0; border-radius: 12px; background: none; color: var(--color-ink); font: inherit; cursor: pointer;
 }
 .week-strip__day:disabled { cursor: default; }
@@ -164,14 +164,15 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .week-strip__day:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
 @media (hover: hover) { .week-strip__day:hover:not(:disabled) .week-strip__num { color: var(--color-accent); } }
 .week-strip__dow { font-size: 0.75rem; line-height: 1.25; color: var(--color-faint); }
-.week-strip__num { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.1; font-variant-numeric: lining-nums; }
+.week-strip__num { min-width: 24px; height: 24px; margin-top: 3px; border-radius: 12px; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 24px; text-align: center; font-variant-numeric: lining-nums; }
 .week-strip__day--today .week-strip__dow { color: var(--color-accent); font-weight: 600; }
 .week-strip__day[aria-current] :is(.week-strip__num, .week-strip__dow) { color: var(--color-accent); }
-/* A day you have something planned on, in Wanderlist. */
-.week-strip__day--plan::after { content: ''; position: absolute; top: 18px; left: calc(50% + 10px); width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; border: 1.75px solid var(--city-wanderlist); }
-.week-strip__dots { display: flex; gap: 3px; height: 9px; align-items: center; }
-.week-strip__dots i { width: 6px; height: 6px; box-sizing: border-box; border-radius: 50%; background: var(--ct-mark, var(--color-accent)); }
-.week-strip--cell i { width: 7px; height: 7px; border-radius: 0; clip-path: var(--ct-cell); }
+/* A day you have something planned on: a ring round it, Wanderlist's stop on the route. */
+.week-strip__day--plan .week-strip__num { box-shadow: 0 0 0 2px var(--city-wanderlist); }
+/* How full the day is. */
+.week-strip__bar { display: flex; justify-content: center; width: 34px; height: 6px; margin-top: 5px; }
+.week-strip__bar > span { display: flex; height: 100%; border-radius: 3px; overflow: hidden; }
+.week-strip__bar i { flex: 1 1 0; background: var(--color-accent); }
 
 /* ── What kind ─────────────────────────────────────────────────────────── */
 .ct-kinds { display: flex; gap: 6px; margin: 0 -16px; padding: 12px 16px 2px; overflow-x: auto; scrollbar-width: none; }
@@ -190,6 +191,7 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .ct-day small { margin-left: 8px; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 400; color: var(--color-faint); }
 .ct-when { margin: 0; font-size: 0.8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--color-accent); }
 .ct-name { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.18; color: var(--color-ink); overflow-wrap: anywhere; text-wrap: pretty; }
+.ct-second { margin: 0; font-size: 0.875rem; line-height: 1.35; color: var(--color-muted); overflow-wrap: anywhere; }
 .ct-where { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
 .ct-about {
   margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-muted);
@@ -217,6 +219,7 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .ct-card .ct-when > span { display: inline-flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
 /* One line for each kind of information: what doesn't fit fades, and the page has it. */
 .ct-card :is(.ct-where, .ct-facts) { white-space: nowrap; overflow: hidden; }
+.ct-card .ct-second { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-card .ct-where { text-overflow: ellipsis; }
 .ct-card .ct-facts { flex-wrap: nowrap; -webkit-mask-image: linear-gradient(to right, black calc(100% - 18px), transparent); mask-image: linear-gradient(to right, black calc(100% - 18px), transparent); }
 .ct-card .ct-facts > * { flex: none; }
@@ -226,13 +229,22 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 .ct-price { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-ink); white-space: nowrap; }
 .ct-row__foot { display: flex; align-items: center; gap: 10px; }
 .ct-row__foot > :first-child { flex: 1; min-width: 0; }
-.ct-row__side { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
 /* The name is the button; its ::after makes the whole card one. Whatever else can be pressed sits above it. */
 .ct-open { display: block; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ct-open::after { content: ''; position: absolute; inset: 0; }
 .ct-open:focus-visible { outline: none; }
 .ct-open:focus-visible::after { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
 @media (hover: hover) { .ct-card:hover :is(.ct-name, .ct-line__name) { color: var(--color-accent); } }
+
+/* The picture (Cover.jsx), the same size in every app. Without one, a tile in the app's colour. */
+.ct-cover { position: relative; flex: none; align-self: flex-start; width: 60px; height: 84px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--color-surface-2); }
+.ct-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ct-cover--button { z-index: 1; cursor: zoom-in; }
+.ct-cover--button:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
+.ct-tile { display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--color-accent) 11%, var(--color-surface-2)); color: var(--color-accent); font-size: 26px; }
+.ct-tile svg { opacity: 0.75; stroke-width: 1.3; }
+/* The one open beside the list, on a wide screen. */
+.ct-card--current .ct-card__body { background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg)); }
 
 /* The one "yes" of a card, at the right edge in every app. */
 .ct-yes { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; box-sizing: border-box; border: 1.5px solid var(--color-border-2); border-radius: 50%; background: none; color: var(--color-muted); font-size: 17px; text-decoration: none; cursor: pointer; }
@@ -326,37 +338,60 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 /* Over the list, so Back returns to where you were in it. */
 .ct-over { position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: var(--color-bg); color: var(--color-ink); }
 .ct-over__in { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y; }
-.ct-over__in :is(h1, h2, p, ul) { margin: 0; }
+.ct-over__in :is(h1, h2, p, ul, dl, dd) { margin: 0; }
 .ct-over__in--moving { user-select: none; }
-.ct-over__bar { display: flex; justify-content: space-between; margin: 0 -8px; }
+.ct-over__bar { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px; }
+.ct-over__pos { font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--color-faint); }
 .ct-over__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--color-muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
 .ct-over__btn svg { font-size: 19px; }
 .ct-over__btn:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
 @media (hover: hover) { .ct-over__btn:hover { color: var(--color-ink); background: var(--color-surface-2); } }
-.ct-over__head { display: flex; align-items: center; gap: 16px; }
-.ct-over__head > :last-child { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.ct-over__head .ct-title { font-size: clamp(1.375rem, 6vw, 2rem); }
+.ct-over__head { display: flex; flex-direction: column; gap: 14px; }
+.ct-over__head--tall { flex-direction: row; align-items: center; gap: 16px; }
+.ct-over__words { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ct-over__words .ct-kicker { margin: 0; display: flex; align-items: center; gap: 6px; }
+.ct-over__head--tall .ct-title { font-size: clamp(1.375rem, 6vw, 2rem); }
+.ct-over__words .ct-second { font-size: 1.0625rem; }
+.ct-picture { flex: none; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--color-surface-2); }
+.ct-picture img { display: block; width: 100%; object-fit: cover; }
+.ct-over__head--tall .ct-picture { width: 116px; }
+.ct-over__head--tall .ct-picture img { height: auto; max-height: 190px; }
+.ct-over__head--wide .ct-picture img { aspect-ratio: 16 / 9; }
+button.ct-picture { cursor: zoom-in; }
+button.ct-picture:focus-visible { outline: var(--ct-ring); outline-offset: 2px; }
 .ct-over__part .ct-label { margin-bottom: 2px; }
-.ct-over__acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
-.ct-over__acts .ct-btn { padding: 0 10px; }
 .ct-link { display: inline-block; padding: 8px 0; font-size: 0.875rem; color: var(--color-accent); text-decoration: none; }
 @media (hover: hover) { .ct-link:hover { text-decoration: underline; } }
 @media (prefers-reduced-motion: no-preference) { .ct-over { animation: ct-in 160ms ease; } }
 
-/* Previous and next, at the foot. */
+/* What you can do, at the foot, between the previous event and the next. */
 .ct-pager {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
-  padding: 8px max(16px, calc((100vw - 640px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; align-items: center; gap: 8px;
+  padding: 8px max(10px, calc((100vw - 640px) / 2)) calc(8px + env(safe-area-inset-bottom));
   background: var(--color-bg); border-top: 1px solid var(--color-border);
 }
-.ct-pager button { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; min-height: 44px; padding: 2px 0; border: 0; background: none; color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
-.ct-pager button.next { align-items: flex-end; text-align: right; }
-.ct-pager button:focus-visible { outline: var(--ct-ring); outline-offset: 2px; border-radius: 6px; }
-.ct-pager__dir { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-faint); }
-.ct-pager__dir svg { width: 13px; height: 13px; }
-.ct-pager__name { max-width: 100%; font-size: 0.875rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-pager__pos { font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--color-faint); white-space: nowrap; }
+/* One landmark for both arrows, though the actions stand between them. */
+.ct-pager__nav { display: contents; }
+.ct-pager__nav > .next, .ct-pager__nav > :last-child { order: 3; }
+.ct-pager__nav > span { flex: none; width: 44px; }
+.ct-pager__step { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-muted); font-size: 22px; cursor: pointer; }
+.ct-pager__step:focus-visible { outline: var(--ct-ring); outline-offset: -2px; }
+@media (hover: hover) { .ct-pager__step:hover { color: var(--color-ink); background: var(--color-surface-2); } }
+.ct-pager__acts { order: 2; flex: 1; min-width: 0; display: flex; gap: 8px; }
+.ct-pager__acts .ct-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+.ct-pager__acts .ct-btn--main { flex-grow: 1.7; }
+.ct-short { display: none; }
+@media (max-width: 480px) { .ct-full { display: none; } .ct-short { display: inline; } }
+
+/* ── Room for two (Wide.jsx) ───────────────────────────────────────────────
+   The list keeps the left; what `.ct-over` holds is the right half, not a layer over it. */
+.ct-two { --ct-edge: max(24px, calc((100vw - 1240px) / 2)); --ct-list: clamp(440px, 43vw, 560px); --ct-side: calc(var(--ct-edge) + var(--ct-list) + 40px); }
+.ct-page.ct-two { box-sizing: border-box; width: calc(var(--ct-list) + 32px); max-width: none; margin-left: calc(var(--ct-edge) - 16px); margin-right: 0; }
+.ct-two .ct-over { left: var(--ct-side); right: var(--ct-edge); z-index: 25; border-left: 1px solid var(--color-border); animation: none; }
+.ct-two .ct-over__in { padding-left: 32px; padding-right: 8px; }
+.ct-two .ct-pager { left: calc(var(--ct-side) + 1px); right: var(--ct-edge); z-index: 26; padding-left: 24px; padding-right: 8px; }
+.ct-over--none { display: flex; align-items: center; justify-content: center; }
+.ct-over--none p { margin: 0; padding: 0 32px; font-size: 0.9375rem; color: var(--color-faint); }
 
 /* ── Settings, and the panel that rises from the foot ──────────────────── */
 .ct-section { margin: 0; padding: 0; border: 0; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; line-height: 1.3; color: var(--color-ink); }

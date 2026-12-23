@@ -58,16 +58,16 @@ describe('Programme — the poster slot renders for every card, cover or not', (
   it('shows the real cover when a reader returned one', () => {
     const days = byDate(toProductions([event({ image: 'https://example.com/poster.jpg' })]))
     const { container } = render(<Programme {...baseProps} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />)
-    const poster = container.querySelector('.prod__poster')
-    expect(poster.classList.contains('prod__poster--placeholder')).toBe(false)
+    const poster = container.querySelector('.ct-cover')
+    expect(poster.classList.contains('ct-tile')).toBe(false)
     expect(poster.querySelector('img')?.src).toBe('https://example.com/poster.jpg')
   })
 
-  it('falls back to the placeholder outline when there is no cover — never a blank gap', () => {
+  it('falls back to the tile of its kind when there is no cover — never a blank gap', () => {
     const days = byDate(toProductions([event({ image: null })]))
     const { container } = render(<Programme {...baseProps} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />)
-    const poster = container.querySelector('.prod__poster')
-    expect(poster.classList.contains('prod__poster--placeholder')).toBe(true)
+    const poster = container.querySelector('.ct-cover')
+    expect(poster.classList.contains('ct-tile')).toBe(true)
     expect(poster.querySelector('img')).toBeNull()
     expect(poster.querySelector('svg')).toBeTruthy()
   })
@@ -75,17 +75,17 @@ describe('Programme — the poster slot renders for every card, cover or not', (
   it('falls back to the placeholder once a real cover URL has failed three times', () => {
     // One failure no longer settles it (§9.92): cndb.ro answers roughly half of
     // its image requests with a bot-check page instead of the file, so the slot
-    // asks three times before believing it. Poster.test.jsx covers the retry
+    // asks three times before believing it. ../city/Cover.test.jsx covers the retry
     // itself; this pins that the fallback still arrives at the end of it.
     const days = byDate(toProductions([event({ image: 'https://example.com/broken.jpg' })]))
     const { container } = render(<Programme {...baseProps} days={days} venues={[{ name: 'Teatrul Excelsior', category: 'play' }]} />)
     for (let i = 0; i < 3; i++) {
-      const img = container.querySelector('.prod__poster img')
+      const img = container.querySelector('.ct-cover img')
       expect(img).not.toBeNull()
       fireEvent.error(img)
     }
-    const poster = container.querySelector('.prod__poster')
-    expect(poster.classList.contains('prod__poster--placeholder')).toBe(true)
+    const poster = container.querySelector('.ct-cover')
+    expect(poster.classList.contains('ct-tile')).toBe(true)
     expect(poster.querySelector('img')).toBeNull()
   })
 })
@@ -238,7 +238,8 @@ describe('Programme — the "no tickets listed" chip', () => {
     ]))
     render(<Programme {...baseProps} days={days} venues={venues} />)
     expect(screen.queryByText('no tickets listed')).toBeNull()
-    expect(screen.getByText('tickets')).toBeTruthy()
+    // Nor that there are tickets: the ordinary state goes unmarked (§9.111).
+    expect(screen.queryByText('tickets')).toBeNull()
   })
 
   it('never shows alongside sold out — those are different claims', () => {
@@ -271,15 +272,10 @@ describe('Programme — the seat count', () => {
     expect(screen.getByText('1 seat left')).toBeTruthy()
   })
 
-  it('prints a roomy count too, without the warning colour (§9.72)', () => {
-    // The app knew the Ateneu was 140-of-736 full and showed "tickets", which
-    // is what the buy button already said. The number is the point; the colour
-    // is what says how urgent it is.
+  it('leaves a roomy count to the show’s own page (§9.111)', () => {
     const days = byDate(toProductions([event({ ticketState: 'open', seatsLeft: 140, seatsTotal: 736 })]))
     const { container } = render(<Programme {...baseProps} days={days} venues={venues} />)
-    expect(screen.getByText('140 seats left')).toBeTruthy()
-    expect(screen.queryByText('tickets')).toBeNull()
-    expect(container.querySelector('.chip--seats')).toBeTruthy()
+    expect(screen.queryByText('140 seats left')).toBeNull()
     expect(container.querySelector('.chip--scarce')).toBeNull()
   })
 
@@ -291,23 +287,23 @@ describe('Programme — the seat count', () => {
     expect(container.querySelector('.chip--scarce').textContent).toBe('40 seats left')
   })
 
-  it('keeps the plain chip when nobody counted', () => {
+  it('says nothing when nobody counted', () => {
     const days = byDate(toProductions([event({ ticketState: 'open', seatsLeft: null })]))
     render(<Programme {...baseProps} days={days} venues={venues} />)
-    expect(screen.getByText('tickets')).toBeTruthy()
+    expect(screen.queryByText('tickets')).toBeNull()
   })
 
   it('a run of several nights says nothing at card level unless one is tight (§9.74)', () => {
     // The reported repeat: "119 seats left" on the card was 9 + 110 from the two
     // buttons right below it. Every night's number is already there, so the chip
-    // stops adding them up — and a roomy run falls back to the plain "tickets".
+    // stops adding them up, and a roomy run says nothing.
     const days = byDate(toProductions([
       event({ key: 'a', date: '2026-09-27', time: '19:00', ticketState: 'open', seatsLeft: 110, seatsTotal: 220 }),
       event({ key: 'b', date: '2026-10-30', time: '19:00', ticketState: 'open', seatsLeft: 119, seatsTotal: 220 }),
     ]))
     render(<Programme {...baseProps} days={days} venues={venues} />)
     expect(screen.queryByText('229 seats left')).toBeNull()
-    expect(screen.getByText('tickets')).toBeTruthy()
+    expect(document.querySelector('.chip--scarce')).toBeNull()
   })
 
   it('names the tight night when there is one, instead of summing the run', () => {
@@ -323,14 +319,14 @@ describe('Programme — the seat count', () => {
     expect(screen.queryByText('119 seats left')).toBeNull()
   })
 
-  it('names the nights of a run on one line, lit or struck through, and how many more there are', () => {
+  it('names the nights of a run on one line, struck through when sold out, and how many more there are', () => {
     const days = byDate(toProductions([
       event({ key: 'a', date: '2026-09-23', ticketState: 'open' }), event({ key: 'b', date: '2026-09-24', ticketState: 'sold-out' }),
       event({ key: 'c', date: '2026-09-25' }), event({ key: 'd', date: '2026-10-02', ticketState: 'open' }),
     ]))
     const { container } = render(<Programme {...baseProps} days={days} venues={venues} />)
     const nights = [...container.querySelectorAll('.prod')[0].querySelectorAll('.night')]
-    expect(nights.map((n) => n.className)).toEqual(['night night--open', 'night night--out', 'night', 'night'])
+    expect(nights.map((n) => n.className)).toEqual(['night', 'night night--out', 'night', 'night'])
     expect(nights.at(-1).textContent).toBe('+1')
   })
 
@@ -401,16 +397,33 @@ describe('Programme — an empty list', () => {
 })
 
 describe('Programme — a partial read is warned about, and its shows stay', () => {
-  it('lists the venue in amber with the note, and still shows its show', () => {
+  it('says so on one line that leads to the venue, and still shows its show', () => {
     const note = 'Only 3 events could be read, fewer than the 4 this venue normally lists — shown anyway.'
+    const onVenues = vi.fn()
     const partialScan = { ...scan, venues: [{ venue: 'Teatrul Metropolis', status: 'ok', kind: 'below-floor', detail: note, health: { verdict: 'partial', partial: true, note } }] }
     const days = byDate(toProductions([event({ venue: 'Teatrul Metropolis', title: 'Club 27' })]))
-    const { container } = render(<Programme {...baseProps} scan={partialScan} days={days} venues={[{ name: 'Teatrul Metropolis', category: 'play' }]} />)
-    const row = container.querySelector('.trouble__row--partial')
-    expect(row).toBeTruthy()
-    expect(row.textContent).toContain('Teatrul Metropolis')
-    expect(row.textContent).toContain('shown anyway')
-    expect(container.querySelector('.trouble__row--parser-broken')).toBeNull()
+    const { container } = render(<Programme {...baseProps} onVenues={onVenues} scan={partialScan} days={days} venues={[{ name: 'Teatrul Metropolis', category: 'play' }]} />)
+    expect(container.querySelector('.trouble').textContent).toContain('Teatrul Metropolis needs a look')
+    fireEvent.click(screen.getByRole('button', { name: /Teatrul Metropolis needs a look/ }))
+    expect(onVenues).toHaveBeenCalled()
     expect(screen.getByText('Club 27')).toBeTruthy()
+  })
+
+  it('stays one line however many venues there are', () => {
+    const bad = ['A', 'B', 'C'].map((venue) => ({ venue, status: 'unreachable', detail: 'It timed out.' }))
+    const { container } = render(<Programme {...baseProps} scan={{ ...scan, venues: bad }} days={byDate(toProductions([event()]))} venues={[]} />)
+    expect(container.querySelector('.trouble').children).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /3 venues need a look/ }).title).toBe('A, B, C')
+  })
+})
+
+describe('Programme — a title as people write it (title.js)', () => {
+  it('shows the calmer name and the other language, and still hands over the show as the venue wrote it', () => {
+    const onOpen = vi.fn()
+    const days = byDate(toProductions([event({ title: 'IT WAS JUST AN ACCIDENT / UN SIMPLU ACCIDENT 15+' })]))
+    const { container } = render(<Programme {...baseProps} onOpen={onOpen} kindOf={() => 'movie'} days={days} venues={[]} />)
+    expect(container.querySelector('.ct-second').textContent).toBe('Un Simplu Accident')
+    fireEvent.click(screen.getByRole('button', { name: 'It Was Just an Accident' }))
+    expect(onOpen.mock.calls[0][0].title).toBe('IT WAS JUST AN ACCIDENT / UN SIMPLU ACCIDENT 15+')
   })
 })

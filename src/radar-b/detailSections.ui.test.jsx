@@ -15,10 +15,10 @@ const show = (event, lang = 'ro') => render(
 
 test('the category is a kicker above the name, in the reader’s language', () => {
   show({ ...base, category: 'art' })
-  expect(document.querySelector('.detailKicker').textContent).toBe('artă')
+  expect(document.querySelector('.detailKicker').textContent.trim()).toBe('artă')
   cleanup()
   show({ ...base, category: 'art' }, 'en')
-  expect(document.querySelector('.detailKicker').textContent).toBe('art')
+  expect(document.querySelector('.detailKicker').textContent.trim()).toBe('art')
 })
 
 test('no kicker for a missing or unknown category', () => {

@@ -7,7 +7,7 @@ import { foldText } from '../shared/text'
  * nothing depends on it: without it the apps simply say less about each other. Wanderlist writes
  * none, since the other two read its Notion database themselves.
  *
- * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, soldOut, by }`. `demo` keeps sample
+ * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, soldOut, by, image }`. `demo` keeps sample
  * data from being counted beside real data.
  */
 const KEY = (app) => `city:${app}`
@@ -38,7 +38,16 @@ export function countByDay(items) {
   return out
 }
 
-const plain = (s) => foldText(s).replace(/[^a-z0-9]+/g, ' ').trim()
+const folded = new Map()
+/** Remembered, since a list asks about the same few hundred names for every one of its rows. */
+const plain = (s) => {
+  const key = s ?? ''
+  if (!folded.has(key)) {
+    if (folded.size > 5000) folded.clear()
+    folded.set(key, foldText(key).replace(/[^a-z0-9]+/g, ' ').trim())
+  }
+  return folded.get(key)
+}
 /** Events whose title or venue holds every word searched for. */
 export function findIn(items, query) {
   const words = plain(query).split(' ').filter(Boolean)

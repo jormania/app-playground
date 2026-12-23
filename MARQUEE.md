@@ -5236,3 +5236,17 @@ pages with HTTP 200, so the venue is active again. Its Radar-B exclusion follows
 
 The same test from production: **Sala Radio** 403 with a bot check, **TNB** no answer at all. Odeon's programme
 is still drawn by the widget (§9.95).
+
+## 9.111 A calmer list (2026-12-23)
+
+- **Warnings are one line**, "6 venues need a look", leading to the Venues tab, which has each reason. A
+  partial read counts. Six warnings with their reasons had filled a phone's first screen.
+- **Titles are cleaned for showing only** (`title.js`): capitals, a film's second language on its own line,
+  the age and a repeated day or venue out of the name. Identity, diffs, Wanderlist matching and what goes
+  into Notion keep the venue's own title. A second name is split off only for films with exactly two parts,
+  since at a concert "A / B" is two bands.
+- **Tickets on sale goes unmarked** in the list, as does a roomy seat count; both are on the show's page.
+  Marked: new, back, nearly gone, sold out, no tickets listed. This supersedes the "tickets" chip and the
+  list half of §9.72, and the lit bulbs.
+- The week's dots, and their scale against the week's median, are now a bar (`src/city/WeekStrip.jsx`).
+- Eventbook's `postergeneral.jpg` is its own logo and counts as no poster.

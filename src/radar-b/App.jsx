@@ -28,6 +28,7 @@ import { FilterLine } from '../city/Sheet.jsx'
 import { DayHead, Elsewhere } from '../city/DayHead.jsx'
 import { Notice, useNotices } from '../city/Notice.jsx'
 import { CardsIcon, RowsIcon } from '../city/icons.jsx'
+import { NothingOpen, useWide } from '../city/Wide.jsx'
 import { useDays } from '../city/useDays.js'
 import { kindsIn } from '../city/kinds.js'
 import { clearHandoff, takeHandoff } from '../city/handoff.js'
@@ -401,7 +402,7 @@ function RadarB({ prefs, setPrefs }) {
   }
 
   async function dismiss(event) {
-    setOpen(null)
+    setOpen((o) => (o?.id === event.id ? null : o))
     const res = await setDismissedState(event, true)
     const name = event.name
     setToast({
@@ -420,7 +421,8 @@ function RadarB({ prefs, setPrefs }) {
 
   // Swipe right opens the same draft the detail's Save button does — Radar-B never
   // writes to Wanderlist without one (SaveSheet.jsx).
-  const rowProps = { compact: prefs.compact === true, swipeEnabled: prefs.swipe !== false, onSwipeHide: dismiss, onSwipeSave: setSaving }
+  const wide = useWide()
+  const rowProps = { openId: wide ? open?.id : null, compact: prefs.compact === true, swipeEnabled: prefs.swipe !== false, onSwipeHide: dismiss, onSwipeSave: setSaving }
 
   // Throws when it can't: the sheet stays open and says so.
   async function confirmSave(draft) {
@@ -570,7 +572,7 @@ function RadarB({ prefs, setPrefs }) {
 
   // The filter and settings sheets are modal too (DS Modal traps focus); the
   // page behind them goes inert for the same reason as behind the detail.
-  const behindModal = Boolean(open || showFilters || showSettings || saving || showCheck)
+  const behindModal = Boolean((open && !wide) || showFilters || showSettings || saving || showCheck)
   const notices = useNotices('radar', Math.max(0, ...Object.values(data.fetchedAt ?? {}).map(Number).filter(Number.isFinite)))
   const dark = document.documentElement.dataset.theme === 'dark' || (prefs.theme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches))
   const runMin = run ? Math.max(1, Math.round((now.getTime() - run.at) / 60_000)) : 0
@@ -592,7 +594,7 @@ function RadarB({ prefs, setPrefs }) {
   )
 
   return (
-    <div className="app ct-page">
+    <div className={`app ct-page${wide ? ' ct-two' : ''}`}>
       {/* While the detail is open it is a modal dialog: the stream behind it is
           `inert`, so Tab can't wander into cards you can't see and a screen
           reader doesn't read them. */}
@@ -617,7 +619,7 @@ function RadarB({ prefs, setPrefs }) {
           tab={prefs.view} onTab={(view) => { setPrefs((p) => ({ ...p, view })); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
           views={[{ id: 'cards', label: words(prefs.lang)('cards'), Icon: CardsIcon }, { id: 'compact', label: words(prefs.lang)('compact'), Icon: RowsIcon }]}
           view={prefs.compact ? 'compact' : 'cards'} onView={(v) => { const compact = v === 'compact'; setShared('compact', compact); setPrefs((p) => ({ ...p, compact })) }}>
-          <WeekStrip days={week} mark="cell" label={t('app.week')} locale={prefs.lang === 'ro' ? 'ro-RO' : 'en-GB'} active={days.active} onPick={pickDay} />
+          <WeekStrip days={week} label={t('app.week')} locale={prefs.lang === 'ro' ? 'ro-RO' : 'en-GB'} active={days.active} onPick={pickDay} />
         </Bar>
       </header>
 
@@ -750,8 +752,10 @@ function RadarB({ prefs, setPrefs }) {
         )}
       </div>
 
+      {wide && !open && <NothingOpen lang={prefs.lang} />}
       {open && (
         <EventDetail
+          wide={wide}
           event={open}
           prev={pager?.prev}
           next={pager?.next}

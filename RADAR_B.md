@@ -1558,3 +1558,5 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
 - Cards, keep sheet, notices, settings and hand-offs are `src/city/`'s; read its `CLAUDE.md`.
 - When nothing is dated ahead the page says so and points to Marquee: on this date the database had been
   filled last on 19 December and held nothing dated after the 22nd.
+- **Pictures in the list** (2026-12-23): `event.image`, or a tile with the sign of its kind. The page's ways
+  to go moved from the middle to the foot of the screen, and from 1080 px it opens beside the stream.

@@ -67,40 +67,11 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 
 /* ── Detail ────────────────────────────────────────────────────────────── */
 
-.detail {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: var(--color-bg);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  animation: rise var(--duration) var(--ease);
-}
-
 @keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-.detailInner {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--space-md) calc(var(--space-2xl) + env(safe-area-inset-bottom));
-}
-
-.detailBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md); }
-
-.detailHero {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-  margin-bottom: var(--space-md);
-}
 
 /* Each fact under a small label of its own, separated by space (the grammar is ../city). */
 
-.detailRow {
-  margin-top: var(--space-md);
-}
+.detailInner dl { display: grid; gap: 14px; }
 
 .detailRow dd { margin: 0; min-width: 0; font-size: var(--text-base); line-height: var(--leading-body); }
 
@@ -108,7 +79,6 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
   font-size: var(--text-base);
   line-height: var(--leading-body);
   color: var(--color-ink);
-  margin: var(--space-md) 0;
 }
 
 .sectionTitle {
@@ -195,54 +165,6 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
   color: var(--color-faint);
   line-height: var(--leading-body);
   margin-top: var(--space-xs);
-}
-
-/* Previous / Next at the foot of the detail. The page swipes the same way (src/shared/useSwipePager); pan-y leaves vertical scrolling to the browser. */
-.detailInner { touch-action: pan-y; }
-.detailInner.isPaging { user-select: none; }
-/* Room under the detail for the bar, so its last line never hides beneath it. */
-.detailInner.hasPager { padding-bottom: calc(var(--space-2xl) + 64px + env(safe-area-inset-bottom)); }
-.actions { display: flex; gap: var(--space-xs); margin-top: var(--space-lg); flex-wrap: wrap; }
-.actions > * { flex: 1 1 auto; }
-/* Short labels are the narrow-screen variant of the actions row. */
-.lblShort { display: none; }
-@media (max-width: 480px) {
-  /* Both actions on one row, halves of it: full Romanian labels needed ~400px. */
-  .actions { flex-wrap: nowrap; }
-  .actions > * { flex: 1 1 0; min-width: 0; padding-left: var(--space-sm); padding-right: var(--space-sm); white-space: nowrap; }
-  .actions .lblFull { display: none; }
-  .actions .lblShort { display: inline; }
-}
-
-/* A link that has to look and size exactly like a ds/Button, because in the
-   actions row it sits beside one. It is an anchor rather than a `<button
-   onClick={window.open}>` on purpose: Radar-B is opened from The Cabinet inside
-   an Android Custom Tab, which silently swallows a scripted `window.open` — the
-   reason both actions here were dead on a phone. Mirrors Button.module.css's
-   `.button` + `.md`; `.actions a` beats the bare `a` colour rule on specificity,
-   so the accent-blue link colour doesn't leak onto the filled variant. */
-.actionBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  height: 44px;
-  padding: 0 var(--space-lg);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  white-space: nowrap;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
-}
-.actions .actionBtn.primary { background: var(--color-accent); color: var(--color-on-accent); }
-.actions .actionBtn.outline { background: transparent; color: var(--color-ink); border-color: var(--color-border-2); }
-@media (hover: hover) {
-  .actions .actionBtn.primary:hover { background: var(--color-accent-hover); }
-  .actions .actionBtn.outline:hover { background: var(--color-surface-2); border-color: var(--color-border-2); }
 }
 
 /* ── Notices, empties, sheets ──────────────────────────────────────────── */
@@ -338,32 +260,6 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
-/* ── Detail bar: back vs hide ──────────────────────────────────────────────
-   Two unlabelled glyphs (a chevron and a minus) gave no clue which navigated
-   and which removed the event. Both now carry a word, and the destructive one
-   is tinted only on interaction — a permanently red control in a calm app
-   reads as an alarm. */
-.barBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--color-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: var(--space-2xs) var(--space-xs);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-}
-.barBtn svg { flex: 0 0 auto; }
-.barBtn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
-@media (hover: hover) {
-  .barBtn:hover { color: var(--color-ink); background: var(--color-surface-2); }
-  .barBtn.danger:hover { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
-}
-.barBtn:active { transform: scale(0.97); }
-
 /* ── Wanderlist state ─────────────────────────────────────────────────────
    What you already decided, compressed to one chip row so the event page
    doesn't turn into a second Wanderlist entry. */
@@ -371,7 +267,6 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; bor
   display: flex;
   flex-wrap: wrap;
   gap: 3px 14px;
-  margin-top: var(--space-xs);
   font-size: var(--text-sm);
   color: var(--city-wanderlist);
 }

@@ -3,11 +3,13 @@ import { DayHead } from '../city/DayHead.jsx'
 import { entryHref, hrefTo } from '../city/handoff.js'
 import { Notice } from '../city/Notice.jsx'
 import PosterGrid from './PosterGrid.jsx'
-import { Poster } from './Poster.jsx'
+import { Cover } from '../city/Cover.jsx'
 import { Facts } from './Facts.jsx'
 import { TRIAGE, domIdFor, primaryChangeKind, domIdForDay } from './programme.js'
 import { facetById } from './facets.js'
-import { formatDay, formatPrice, formatRun, formatNight } from './format.js'
+import { formatDay, formatPrice, formatRun, formatNight, formatSeatsLeft, seatsAreScarce } from './format.js'
+import { titleOf } from './title.js'
+import { CHANGE_CHIP_LABEL } from './changes.js'
 
 /** When a run is on, under a day's heading: the heading has said the day, so only the hours. Which nights they are has a line of its own (Nights). */
 function whenUnder(production, day) {
@@ -17,8 +19,8 @@ function whenUnder(production, day) {
   return times.join(', ') || null
 }
 
-/** The nights of a run on one line, each a bulb: lit while there are tickets, struck through when there are
- *  none, in Wanderlist's colour once kept. To choose one, open it: its page has them as buttons. */
+/** The nights of a run on one line: struck through when there are no tickets left, in Wanderlist's colour
+ *  once kept. To choose one, open it: its page has them as buttons. */
 const MOST_NIGHTS = 3
 function Nights({ production }) {
   const dates = [...new Set(production.showings.map((s) => s.date))]
@@ -28,8 +30,7 @@ function Nights({ production }) {
       {dates.slice(0, MOST_NIGHTS).map((d) => {
         const that = production.showings.filter((s) => s.date === d)
         const out = that.every((s) => s.ticketState === 'sold-out')
-        const lit = that.some((s) => s.ticketState === 'open')
-        return <span key={d} className={`night${out ? ' night--out' : lit ? ' night--open' : ''}${production.savedDates?.has(d) ? ' night--kept' : ''}`}><i aria-hidden="true" />{formatNight(d)}</span>
+        return <span key={d} className={`night${out ? ' night--out' : ''}${production.savedDates?.has(d) ? ' night--kept' : ''}`}>{formatNight(d)}</span>
       })}
       {dates.length > MOST_NIGHTS && <span className="night">+{dates.length - MOST_NIGHTS}</span>}
     </p>
@@ -40,33 +41,41 @@ function Nights({ production }) {
  *
  *  The card is the production and not the showing because that is the unit you decide about — "do I want
  *  to see this" comes long before "which night". A film listed six times is one card with six dates. */
-function ProductionRow({ production, day = null, triage, changedKeys = new Map(), onOpen, onKeep, onIgnore, onWatch, watching = false, swipeEnabled = true, compact = false }) {
+function ProductionRow({ production, day = null, triage, changedKeys = new Map(), onOpen, onKeep, onIgnore, onWatch, watching = false, swipeEnabled = true, compact = false, kindOf, openId }) {
   const ignored = triage[production.id] === TRIAGE.IGNORED
   const soldOut = production.allSoldOut
   const changeKind = primaryChangeKind(production, changedKeys)
   const here = production.showings.find((s) => s.date === day && s.ticketState !== 'sold-out')
     ?? production.showings.find((s) => s.ticketState !== 'sold-out') ?? production.showings[0]
   const keep = () => onKeep(here, production)
+  const kind = kindOf?.(production) ?? null
+  const { name, second } = titleOf(production, kind)
+  const scarce = !soldOut && seatsAreScarce(production.seatsLeft, production.seatsTotal)
   return (
     <Card
       id={domIdFor(production.id)}
       className={`prod ${production.saved ? 'prod--saved' : ''} ${ignored ? 'prod--ignored' : ''} ${changeKind ? `prod--changed-${changeKind}` : ''}`}
-      title={production.title} onOpen={() => onOpen?.(production)} compact={compact} swipe={swipeEnabled}
-      cover={<Poster src={production.image} />}
+      title={name} second={second} current={openId === production.id} onOpen={() => onOpen?.(production)} compact={compact} swipe={swipeEnabled}
+      cover={<Cover src={production.image} kind={kind} />}
       when={whenUnder(production, day)}
       price={formatPrice(production.price)}
       where={<>{production.venue}{production.hall && <span className="hall"> · {production.hall}</span>}</>}
       facts={<Facts production={production} changedKeys={changedKeys} price={false} />}
       extra={<Nights production={production} />}
       lead={compactWhen(production, day)}
-      brief={<><i className={`bulb${soldOut ? '' : production.anyOpen ? ' bulb--lit' : ''}`} title={soldOut ? 'Sold out' : production.anyOpen ? 'Tickets' : 'No tickets listed'} />{production.venue}{soldOut ? ' · sold out' : ''}</>}
+      brief={<>
+        {changeKind && <span className={`chip--changed-${changeKind}`}>{CHANGE_CHIP_LABEL[changeKind]} · </span>}
+        {soldOut && changeKind !== 'sold-out' && 'sold out · '}
+        {scarce && <span className="chip--scarce">{formatSeatsLeft(production.seatsLeft, { short: true })} · </span>}
+        {production.venue}
+      </>}
       // Nothing left to buy leaves nothing to keep, but it is where you most want to act: Watch says "tell
       // me if this comes back" (§9.63), and stays on the production past the night that sold out.
       yes={soldOut
-        ? <Yes kind="watch" on={watching} onClick={() => onWatch?.(production)} label={watching ? `Watching ${production.title}` : `Watch ${production.title}`} />
+        ? <Yes kind="watch" on={watching} onClick={() => onWatch?.(production)} label={watching ? `Watching ${name}` : `Watch ${name}`} />
         : production.saved
-          ? <Yes kind="kept" href={entryHref(production.savedId) ?? hrefTo('wanderlist', { day: here.date })} label={`${production.title} is in Wanderlist`} />
-          : <Yes kind="keep" onClick={keep} label={`Keep ${production.title}`} />}
+          ? <Yes kind="kept" href={entryHref(production.savedId) ?? hrefTo('wanderlist', { day: here.date })} label={`${name} is in Wanderlist`} />
+          : <Yes kind="keep" onClick={keep} label={`Keep ${name}`} />}
       right={{ label: '✓ Keep', run: keep }}
       left={{ label: `${ignored ? 'Bring back' : 'Hide'} ✕`, run: () => onIgnore(production) }}
     />
@@ -91,24 +100,21 @@ function AlsoOn({ day, productions, ...row }) {
   )
 }
 
-/** Venues that could not be read. Never silent, never mixed in with the
- *  programme — a venue whose parser broke must not look like a venue with
- *  nothing on (MARQUEE.md §6). */
-function Trouble({ venues, checkedAt, notices }) {
-  // A suspect partial read (health.js `judge`) is listed too: its shows ARE in the programme below, and
-  // the row says why they may be fewer than they should be (Teatrul Metropolis, 2026-12-16).
-  const partial = (v) => (v.status === 'ok' || v.status === 'empty') && v.health?.partial
-  const trouble = venues.filter((v) => ((v.status !== 'ok' && v.status !== 'empty') || partial(v)) && (notices?.shows(`venue:${v.venue}`) ?? true))
-  if (trouble.length === 0) return null
+/** Venues that could not be read, or only in part (health.js `judge`: Teatrul Metropolis, 2026-12-16).
+ *  Never silent, never mixed in with the programme: a venue whose parser broke must not look like a venue
+ *  with nothing on (MARQUEE.md §6). One line however many there are (§9.111): six of them, with their
+ *  reasons, filled the first screen of a phone. The Venues tab has each with its reason. */
+const needsALook = (v) => (v.status !== 'ok' && v.status !== 'empty') || Boolean(v.health?.partial)
+function Trouble({ venues, notices, onVenues }) {
+  const names = venues.filter(needsALook).map((v) => v.venue)
+  if (names.length === 0 || !(notices?.shows('venues') ?? true)) return null
   return (
     <section className="trouble ct-notices" aria-label="Venues that could not be read">
-      {trouble.map((v) => (
-        <Notice key={v.venue} tone="care" className={`trouble__row trouble__row--${partial(v) ? 'partial' : v.status}`} onAway={notices && (() => notices.putAway(`venue:${v.venue}`))}>
-          <strong>{v.venue}</strong> — {partial(v) ? (v.health?.note ?? v.detail) : v.detail}
-          {/* Dated: a record of the last check, not a live status. */}
-          {checkedAt && <span className="trouble__when"> (as of the check {checkedAt})</span>}
-        </Notice>
-      ))}
+      <Notice tone="care" onAway={notices && (() => notices.putAway('venues'))}>
+        <button type="button" className="trouble__go" onClick={onVenues} title={names.join(', ')}>
+          <strong>{names.length === 1 ? names[0] : `${names.length} venues`}</strong> {names.length === 1 ? 'needs' : 'need'} a look <span aria-hidden="true">›</span>
+        </button>
+      </Notice>
     </section>
   )
 }
@@ -178,7 +184,7 @@ export default function Programme({
   scan, days, triage, changedKeys = new Map(), onOpen, onKeep, onIgnore,
   search = '', stale = false, scanning = false, venueFilter = null,
   view = 'cards', swipeEnabled = true, watchlist = {}, onWatch, awaited = [], statusFilter = null,
-  plans = new Map(), radarByDay = new Map(), context, notices,
+  kindOf, openId, onVenues, plans = new Map(), radarByDay = new Map(), context, notices,
 }) {
   if (!scan) {
     return (
@@ -192,7 +198,7 @@ export default function Programme({
   // One venue's list is short and one after another, not a calendar to browse (§9.58): no headings, and
   // each row says its own day. The days are still there for the week row to follow.
   const flat = Boolean(venueFilter)
-  const row = { triage, changedKeys, onOpen, onKeep, onIgnore, onWatch, swipeEnabled, watchlist }
+  const row = { triage, changedKeys, onOpen, onKeep, onIgnore, onWatch, swipeEnabled, watchlist, kindOf, openId }
   const rows = (list, day) => list.map((p) => <ProductionRow key={p.id} production={p} day={day} compact={view === 'compact'} {...row} watching={Boolean(watchlist[p.id])} />)
 
   return (
@@ -202,19 +208,19 @@ export default function Programme({
           You’ve changed your venues since this check ran, so what’s below, problems included, is out of date. Press <strong>Check</strong> to refresh it.
         </Notice>
       )}
-      <Trouble venues={scan.venues ?? []} checkedAt={scan.scannedAt ? formatDay(scan.scannedAt.slice(0, 10), { relative: true }) : null} notices={notices} />
+      <Trouble venues={scan.venues ?? []} notices={notices} onVenues={onVenues} />
       <Awaited entries={awaited} onForget={(id) => onWatch?.({ id }, { forget: true })} />
 
       {days.length === 0 ? (
         // Not an empty programme when you are simply waiting on something: the list above is the answer.
         awaited.length > 0 ? null : <p className="empty">{emptyMessage(venueFilter, scan.venues ?? [], search, statusFilter)}</p>
       ) : flat && view === 'posters' ? (
-        <PosterGrid productions={days.flatMap((d) => d.productions)} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} />
+        <PosterGrid productions={days.flatMap((d) => d.productions)} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
       ) : days.filter((d) => !flat || d.productions.length).map(({ date, productions, also = [] }) => (
         <section key={date} id={domIdForDay(date)} data-day={date} className={flat ? 'day day--flat' : 'day'}>
           {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} counts={{ radar: radarByDay.get(date) }} context={context} />}
           {view === 'posters'
-            ? <PosterGrid productions={productions} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} />
+            ? <PosterGrid productions={productions} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
             : rows(productions, flat ? null : date)}
           {!flat && <AlsoOn day={date} productions={also} {...row} />}
         </section>

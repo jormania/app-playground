@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { KIND_ICON } from './icons.jsx'
+import { showInRow } from './inRow.js'
 import { words } from './words.js'
 
 /** What kind of evening: one row of pills under the week, the same kinds in the same order in every
@@ -9,7 +10,7 @@ export function KindRow({ kinds, value = [], onChange, lang }) {
   const t = words(lang)
   const ref = useRef(null)
   const chosen = value.join()
-  useEffect(() => { ref.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }) }, [chosen])
+  useEffect(() => { showInRow(ref.current, '[aria-pressed="true"]') }, [chosen])
   const there = kinds.filter((k) => k.count > 0)
   const shown = [...there, ...value.filter((v) => !there.some((k) => k.kind === v)).map((kind) => ({ kind, count: 0 }))]
   if (shown.length < 2 && !value.length) return null

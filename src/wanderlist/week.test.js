@@ -12,7 +12,8 @@ describe('the week strip', () => {
     const on = { plannedDate: '2026-12-29' }
     const d = day([{ ...on, going: true }, { ...on, going: true }, on, { dateExpiring: '2026-12-29' }, { ...on, attended: true }])
     expect(d.count).toBe(4)
-    expect(d.marks).toEqual(['going', 'planned', 'expires'])
+    expect(d.parts).toEqual([{ kind: 'going', n: 2 }, { kind: 'planned', n: 1 }, { kind: 'expires', n: 1 }])
+    expect(d.plan).toBe(true)
     expect(d.title).toBe('2 going, 1 planned, 1 expiring')
   })
   it('counts an item once when it is both planned and expiring that day', () => {

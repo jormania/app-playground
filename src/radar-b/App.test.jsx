@@ -421,7 +421,7 @@ describe('Previous / Next in the detail', () => {
     await userEvent.click(screen.getByRole('heading', { name: names[0] }).querySelector('button'))
     const nav = screen.getByRole('navigation', { name: 'Alte evenimente' })
     expect(within(nav).queryByRole('button', { name: /Anterior/ })).toBeNull()
-    expect(within(nav).getByText(`1 din ${names.length}`)).toBeTruthy()
+    expect(screen.getByText(`1 din ${names.length}`)).toBeTruthy()
     await userEvent.click(within(nav).getByRole('button', { name: /Următorul/ }))
     expect(document.querySelector('.detailName').textContent).toBe(names[1])
     expect(document.activeElement).toBe(document.querySelector('.detailName'))

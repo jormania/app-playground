@@ -27,16 +27,20 @@ export interface DialogOptions {
   keysOn?: 'element' | 'window'
   /** The control to focus on open; default the first focusable one. */
   initialFocus?: React.RefObject<HTMLElement | null>
+  /** Keep Tab inside. Default true; false for a page open beside its list, not over it. */
+  trap?: boolean
 }
 
 export function useDialog(
   ref: React.RefObject<HTMLElement | null>,
   onClose: () => void,
-  { keysOn = 'element', initialFocus }: DialogOptions = {},
+  { keysOn = 'element', initialFocus, trap = true }: DialogOptions = {},
 ): void {
   useBackToClose(true, onClose)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const trapRef = useRef(trap)
+  trapRef.current = trap
 
   useEffect(() => {
     const el = ref.current
@@ -52,7 +56,7 @@ export function useDialog(
       if (e.key === 'Escape') {
         e.stopPropagation()
         onCloseRef.current()
-      } else if (e.key === 'Tab') {
+      } else if (e.key === 'Tab' && trapRef.current) {
         const f = focusables()
         if (!f.length) return
         const i = f.indexOf(document.activeElement as HTMLElement)

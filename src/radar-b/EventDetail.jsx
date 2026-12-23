@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '../ds'
 import { formatWhen, stalenessDays, relativeDays, spanOf, parseDay, dayMonth, formatTime, daysLeft, CLOSING_SOON_DAYS, hasStarted } from './dates.js'
 import { signalsFor, signalLabel, freshness } from './signals.js'
 import { mapUrlFor, appUrlFor } from './wanderlist.js'
@@ -7,9 +6,10 @@ import { fold } from './dedupe.js'
 import { BackIcon, ExternalIcon, HideIcon, CalendarIcon, CheckIcon } from './icons.jsx'
 import { useT } from './i18n.js'
 import { splitPlace } from '../shared/findings.js'
-import { Hero } from './Hero.jsx'
 import { useSwipePager } from '../shared/useSwipePager'
-import { Pager } from '../city/Pager.jsx'
+import { Label, Pager, Place } from '../city/Pager.jsx'
+import { EventHead } from '../city/Cover.jsx'
+import { KIND_ICON } from '../city/icons.jsx'
 import { sameEvent } from '../city/ledger.js'
 import { hrefTo } from '../city/handoff.js'
 import { areaName } from './areas.js'
@@ -131,28 +131,29 @@ function Differs({ onShow }) {
 }
 
 /**
- * The detail view, ordered by the questions it answers:
- *   1. what is this            — name (+ an uncertainty warning in words)
+ * The detail view, in the order all three city apps use:
+ *   1. what is this            — picture, kind, name (+ an uncertainty warning in words), signals, and
+ *                                what you already decided in Wanderlist
  *   2. when and where          — When (with closing date / started note / add to
- *                                calendar), Where (with Maps)
- *   3. why might I go          — summary and signals
- *   4. what does it cost       — Cost, only when known
- *   5. how do I go             — tickets / event page / save, BEFORE provenance:
- *                                the action shouldn't sit below the footnotes
- *   6. where did this come from — editorial sources, then (when the event was
+ *                                calendar), Where (with Maps), Cost only when known
+ *   3. where else              — the same show in Marquee
+ *   4. why might I go          — the summary
+ *   5. where did this come from — editorial sources, then (when the event was
  *                                assembled from several records) which record
  *                                each detail came from and where they disagree
+ * How do I go (tickets / event page / save) is at the foot of the screen all along, under the thumb.
  *
- * Official and editorial links stay apart: the actions row holds only the
+ * Official and editorial links stay apart: the foot holds only the
  * event's own page or tickets; every article and recommendation is in the
  * source list, labelled as what it is.
  *
  * It is a modal dialog laid over the stream: it takes focus on open (its
  * heading, so a screen reader starts with the event's name), App marks the
  * stream behind it `inert`, Escape and Back close it (App), and focus returns
- * to the card that opened it.
+ * to the card that opened it. Where there is room (`wide`) it stands beside the stream instead, and
+ * neither shuts the other out.
  */
-export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next, position, count, onGo, paging = true, onCalendar, marquee = [], lang }) {
+export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next, position, count, onGo, paging = true, onCalendar, marquee = [], lang, wide = false }) {
   const t = useT()
   const headingRef = useRef(null)
   const provRef = useRef(null)
@@ -207,6 +208,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next
   const nConflicts = conflictCount(event)
   // The same show on Marquee's list, with its nights and tickets, when it plays at a venue watched there.
   const there = sameEvent(marquee, { title: event.name, venue: event.venue, dates: span ? [isoDay(span.from)] : [] })
+  const Kind = KIND_ICON[event.category]
   const headingId = `detail-name-${String(event.id ?? 'x').replace(/[^\w-]/g, '')}`
 
   function showProvenance() {
@@ -220,34 +222,61 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next
   }
 
   return (
-    <div className="detail" role="dialog" aria-modal="true" aria-labelledby={headingId} ref={scrollRef}>
-      <div className={`detailInner${dx ? ' isPaging' : ''}${prev || next ? ' hasPager' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
+    <div className="ct-over detail" role="dialog" aria-modal={!wide} aria-labelledby={headingId} ref={scrollRef}>
+      <div className={`ct-over__in detailInner${dx ? ' ct-over__in--moving' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
         {/* Two destructive-looking glyphs side by side told you nothing about
             which was which. Both now carry a word: one navigates, one hides. */}
-        <div className="detailBar">
-          <button type="button" className="barBtn" onClick={onClose}>
+        <div className="ct-over__bar">
+          <button type="button" className="ct-over__btn" onClick={onClose}>
             <BackIcon /> <span>{t('detail.back')}</span>
           </button>
+          <Place position={position} count={count} lang={lang} />
           {/* Dismissal writes to the Radar row (`event.radarId`), not to Wanderlist —
               being saved doesn't mean "handled forever": a long-running exhibition
               you're not planning to revisit is exactly the case for hiding it from
               the browse view while it stays in Wanderlist untouched. The pool is
               already filtered to `radarId`-bearing events (App.jsx), so this is
               always actionable here. */}
-          <button type="button" className="barBtn danger" onClick={() => onDismiss(event)}>
+          <button type="button" className="ct-over__btn" onClick={() => onDismiss(event)}>
             <HideIcon /> <span>{t('detail.hide')}</span>
           </button>
         </div>
 
-        <Hero src={event.image} />
+        {/* ── 1. What ── The kind is said only for the closed Findings vocabulary; anything else stays
+            unsaid rather than raw. Most of Radar-B's pictures are press photographs, so wide until told. */}
+        <EventHead src={event.image} guess="wide">
+          {event.category && hasCategoryWord(t, event.category) && (
+            <p className="detailKicker ct-kicker">{Kind && <Kind />} {t(`cat.${event.category}`)}</p>
+          )}
+          <h1 className="detailName ct-title" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
+          {sigs.length > 0 && (
+            <div className="ct-facts">
+              {sigs.map((s) => <span key={s} className={`badge ${s}`}>{signalLabel(s, t)}</span>)}
+            </div>
+          )}
 
-        {/* ── 1. What ── The kind of thing, above its name: the same kicker as
-            Wanderlist's item view and The Long Listen. Said only for the closed
-            Findings vocabulary; anything else stays unsaid rather than raw. */}
-        {event.category && hasCategoryWord(t, event.category) && (
-          <p className="detailKicker ct-kicker">{t(`cat.${event.category}`)}</p>
-        )}
-        <h1 className="detailName ct-title" id={headingId} ref={headingRef} tabIndex={-1}>{event.name}</h1>
+          {/* What you already decided, so the basics don't require opening
+              Wanderlist. Only the decisions actually MADE: "Încă nedecis" beside
+              "fără dată planificată" was two chips agreeing that nothing had
+              happened yet, which the absence of chips says by itself. */}
+          {event.saved && anyChip && (
+            <div className="wlState">
+              {chips.going && <span className="wlChip on"><CheckIcon /> {t('wl.going')}</span>}
+              {chips.plannedDate && (
+                <span className="wlChip">
+                  <CalendarIcon /> {formatWhen({ start: event.plannedTime ? `${chips.plannedDate}T${event.plannedTime}` : chips.plannedDate, hasTime: Boolean(event.plannedTime) }, now, t)}
+                </span>
+              )}
+              {chips.hasTickets && <span className="wlChip gold">{t('wl.hasTickets')}</span>}
+              {/* Said the way every other date on this screen is said. A chip
+                  reading `expiră 2026-08-26` next to one reading `azi, 21:00` was
+                  the database's spelling sitting beside the human one. */}
+              {chips.dateExpiring && (
+                <span className="wlChip">{t('wl.expires', { date: dayMonth(parseDay(chips.dateExpiring), t('__lang__')) })}</span>
+              )}
+            </div>
+          )}
+        </EventHead>
 
         {/* Uncertainty is stated in words rather than implied by a dimmed pixel. */}
         {event.confidence === 'uncertain' && (
@@ -293,7 +322,7 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next
               </dd>
             </div>
           )}
-          {/* ── 4. Cost — no row at all when the price is unknown: a row reading
+          {/* ── Cost — no row at all when the price is unknown: a row reading
               "Preț necunoscut" is a line of screen spent saying nothing. ── */}
           {showCost && (
             <div className="detailRow">
@@ -316,70 +345,10 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next
           </div>
         )}
 
-        {/* ── 3. Why ── */}
+        {/* ── 4. Why ── */}
         {event.summary && <p className="detailSummary">{event.summary}</p>}
 
-        {sigs.length > 0 && (
-          <div className="ct-facts">
-            {sigs.map((s) => <span key={s} className={`badge ${s}`}>{signalLabel(s, t)}</span>)}
-          </div>
-        )}
-
-        {/* What you already decided, so the basics don't require opening
-            Wanderlist. Only the decisions actually MADE: "Încă nedecis" beside
-            "fără dată planificată" was two chips agreeing that nothing had
-            happened yet, which the absence of chips says by itself. */}
-        {event.saved && anyChip && (
-          <div className="wlState">
-            {chips.going && <span className="wlChip on"><CheckIcon /> {t('wl.going')}</span>}
-            {chips.plannedDate && (
-              <span className="wlChip">
-                <CalendarIcon /> {formatWhen({ start: event.plannedTime ? `${chips.plannedDate}T${event.plannedTime}` : chips.plannedDate, hasTime: Boolean(event.plannedTime) }, now, t)}
-              </span>
-            )}
-            {chips.hasTickets && <span className="wlChip gold">{t('wl.hasTickets')}</span>}
-            {/* Said the way every other date on this screen is said. A chip
-                reading `expiră 2026-08-26` next to one reading `azi, 21:00` was
-                the database's spelling sitting beside the human one. */}
-            {chips.dateExpiring && (
-              <span className="wlChip">{t('wl.expires', { date: dayMonth(parseDay(chips.dateExpiring), t('__lang__')) })}</span>
-            )}
-          </div>
-        )}
-
-        {/* ── 5. How to go. One row, every entry in it something you can actually
-            press. ANCHORS, not `window.open`: Radar-B is launched from The Cabinet
-            into an Android Custom Tab, where a scripted `window.open` is silently
-            swallowed — which is exactly why both of these buttons did nothing on
-            a phone while "Deschide în Maps", a plain link, always worked. A
-            navigation the user initiated by tapping a link is never blocked. ── */}
-        <div className="actions">
-          {goUrl && (
-            <a className="actionBtn outline" href={goUrl} target="_blank" rel="noopener noreferrer"
-              aria-label={event.tickets ? t('detail.tickets') : t('detail.eventPage')}>
-              {/* One row on a phone: a one-word label under 480px (radar-b.css,
-                  .lblShort), the full one in aria-label and on wider screens. */}
-              <span className="lblFull">{event.tickets ? t('detail.tickets') : t('detail.eventPage')}</span>
-              <span className="lblShort">{event.tickets ? t('detail.tickets') : t('detail.eventPageShort')}</span>
-            </a>
-          )}
-          {event.saved
-            ? (wanderlistUrl && (
-              // Same-origin and deliberately IN-TAB: Wanderlist is the next step
-              // of one errand, and the back button returns here. A new tab would
-              // strand the reader in a second copy of the site.
-              <a className="actionBtn primary" href={wanderlistUrl} aria-label={t('wl.open')}>
-                <span className="lblFull">{t('wl.open')}</span><span className="lblShort">{t('wl.openShort')}</span>
-              </a>
-            ))
-            : (
-              <Button onClick={() => onSave(event)} aria-label={t('detail.save')}>
-                <span className="lblFull">{t('detail.save')}</span><span className="lblShort">{t('detail.saveShort')}</span>
-              </Button>
-            )}
-        </div>
-
-        {/* ── 6. Provenance. The part no other app in the ecosystem can show. ──
+        {/* ── 5. Provenance. The part no other app in the ecosystem can show. ──
             The named-recommenders sentence that used to sit above this said the
             same thing the list says, with each recommender already labelled
             `recomandare` on its own row. */}
@@ -448,9 +417,22 @@ export function EventDetail({ event, now, onClose, onSave, onDismiss, prev, next
         )}
       </div>
 
-      {/* Fixed to the bottom of the screen, outside .detailInner: that moves with a
-          swipe, and a transformed parent would carry a fixed child with it. */}
-      <Pager prev={prev?.name} next={next?.name} position={position} count={count} go={go} lang={lang} />
+      {/* Outside the part that moves with a swipe, or it would be carried along. ANCHORS, not
+          `window.open`: Radar-B is launched from The Cabinet into an Android Custom Tab, where a
+          scripted `window.open` is silently swallowed; a link you tapped never is. */}
+      <Pager prev={prev?.name} next={next?.name} go={go} lang={lang}>
+        {goUrl && (
+          <a className="ct-btn" href={goUrl} target="_blank" rel="noopener noreferrer"
+            aria-label={event.tickets ? t('detail.tickets') : t('detail.eventPage')}>
+            <Label full={event.tickets ? t('detail.tickets') : t('detail.eventPage')} short={event.tickets ? t('detail.tickets') : t('detail.eventPageShort')} />
+          </a>
+        )}
+        {event.saved
+          // Same-origin and deliberately IN-TAB: Wanderlist is the next step of one errand, and the back
+          // button returns here.
+          ? wanderlistUrl && <a className="ct-btn ct-btn--main" href={wanderlistUrl} aria-label={t('wl.open')}><Label full={t('wl.open')} short={t('wl.openShort')} /></a>
+          : <button type="button" className="ct-btn ct-btn--main" onClick={() => onSave(event)} aria-label={t('detail.save')}><Label full={t('detail.save')} short={t('detail.saveShort')} /></button>}
+      </Pager>
     </div>
   )
 }

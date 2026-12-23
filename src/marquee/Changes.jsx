@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { X as ClearIcon } from 'lucide-react'
 import { CHANGE, CHANGE_LABEL } from './changes.js'
+import { titleOf } from './title.js'
 import { formatDay, formatSeatsLeft } from './format.js'
 
 /** How many are shown before "All": the programme is what you came for. */
@@ -42,7 +43,7 @@ export default function Changes({ scan, dismissed = false, onDismiss, onOpen }) 
           {(all ? scan.changes : scan.changes.slice(0, FIRST)).map((change) => (
             <li key={`${change.kind}:${change.key}`}>
               <button type="button" className={`change ct-news change--${change.kind}`} onClick={() => onOpen?.(change)}>
-                <span className="ct-news__title">{change.title}</span>
+                <span className="ct-news__title">{titleOf(change).name}</span>
                 <span className="ct-news__meta">
                   <span className="change__kind ct-news__kind">
                     {CHANGE_LABEL[change.kind]}

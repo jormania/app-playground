@@ -21,6 +21,7 @@ export function Yes({ kind, on = false, href, label, onClick, disabled }) {
  *
  *   when               price   the app's accent · the figure at the right edge, in ink
  *   name                       Alegreya, up to two lines; the page has all of it
+ *   second                     the same name in another language, quiet, one line
  *   about                      quiet, up to two lines, where the app has something to say
  *   where                      muted
  *   facts                      its state, each in the colour of what it says
@@ -29,17 +30,17 @@ export function Yes({ kind, on = false, href, label, onClick, disabled }) {
  * `compact` is the same on two short lines: `lead` (one or two short strings) in a column, name, then
  * `brief` with the price at the right edge again.
  * A tap anywhere opens it. `right` and `left` are what a swipe does, `{ label, run }`; right is always
- * the yes. `cover` is a picture on the left, `aside` something small over the yes on the right.
+ * the yes. `cover` is the picture on the left (Cover.jsx). `current` is the one open beside the list.
  */
-export function Card({ id, title, when, about, where, facts, extra, price, yes, more, cover, aside, lead, brief, compact = false, onOpen, swipe = true, right, left, className = '' }) {
+export function Card({ id, title, second, when, about, where, facts, extra, price, yes, more, cover, current = false, lead, brief, compact = false, onOpen, swipe = true, right, left, className = '' }) {
   const { dx, revealing, bind } = useSwipeAction({ disabled: !swipe, onSwipeRight: right?.run, onSwipeLeft: left?.run })
   // The click a browser fires after a swipe's pointerup isn't a tap.
   const dragged = useRef(false)
   const open = () => { if (dragged.current) { dragged.current = false; return } onOpen?.() }
-  const [first, second] = [].concat(lead ?? [])
+  const [first, under] = [].concat(lead ?? [])
   const name = (cls) => <button type="button" className="ct-open" onClick={open}><span className={cls}>{title}</span></button>
   return (
-    <article id={id} className={`ct-card ${className}`}>
+    <article id={id} className={`ct-card${current ? ' ct-card--current' : ''} ${className}`} aria-current={current ? 'true' : undefined}>
       {swipe && (
         <div className={`ct-behind${revealing ? ` ct-behind--${revealing}` : ''}`} aria-hidden="true">
           <span className="ct-behind__right">{right?.label}</span>
@@ -61,7 +62,7 @@ export function Card({ id, title, when, about, where, facts, extra, price, yes, 
       >
         {compact ? (
           <>
-            <span className="ct-line__when">{first}{second && <small>{second}</small>}</span>
+            <span className="ct-line__when">{first}{under && <small>{under}</small>}</span>
             <div className="ct-line__main">
               <h3>{name('ct-line__name')}</h3>
               <p className="ct-line__facts"><span>{brief}</span>{price && <b className="ct-price">{price}</b>}</p>
@@ -74,6 +75,7 @@ export function Card({ id, title, when, about, where, facts, extra, price, yes, 
             <div className="ct-row__text">
               {(when || price) && <p className="ct-when"><span>{when}</span>{price && <b className="ct-price">{price}</b>}</p>}
               <h3>{name('ct-name')}</h3>
+              {second && <p className="ct-second">{second}</p>}
               {about && <p className="ct-about">{about}</p>}
               <div className="ct-row__foot">
                 <div>
@@ -82,10 +84,9 @@ export function Card({ id, title, when, about, where, facts, extra, price, yes, 
                   {extra}
                 </div>
                 {more}
-                {!aside && yes}
+                {yes}
               </div>
             </div>
-            {aside && <div className="ct-row__side">{aside}{yes}</div>}
           </>
         )}
       </div>

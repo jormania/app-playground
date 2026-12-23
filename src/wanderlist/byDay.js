@@ -62,8 +62,9 @@ export function weekAhead(entries, today) {
     return {
       date,
       count: list.length,
-      // One of each kind before a second of any, so three marks never hide a last day.
-      marks: [going && 'going', planned && 'planned', expiring && 'expires', going > 1 && 'going', planned > 1 && 'planned'].filter(Boolean).slice(0, 3),
+      parts: [{ kind: 'going', n: going }, { kind: 'planned', n: planned }, { kind: 'expires', n: expiring }],
+      // Ringed once you have said you are going: the evening is taken.
+      plan: going > 0,
       title: words.join(', ') || 'Nothing planned',
     }
   })

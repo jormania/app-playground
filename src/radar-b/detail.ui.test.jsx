@@ -57,11 +57,12 @@ describe('the detail is a real modal dialog', () => {
 })
 
 describe('how to go comes before where it came from', () => {
-  test('the actions row precedes the source list', async () => {
+  test('the ways to go are at the foot of the screen, outside the page that scrolls', async () => {
     const { dialog } = await openCard(/Trio Nocturn/)
-    const actions = dialog.querySelector('.actions')
-    const sources = dialog.querySelector('.sources')
-    expect(actions.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const foot = dialog.querySelector('.ct-pager')
+    expect(foot.querySelectorAll('.ct-btn').length).toBeGreaterThan(0)
+    expect(dialog.querySelector('.ct-over__in').contains(foot)).toBe(false)
+    expect(dialog.querySelector('.ct-over__in .sources')).not.toBeNull()
   })
 })
 

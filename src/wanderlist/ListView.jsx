@@ -9,6 +9,8 @@ import TicketsModal from './TicketsModal.jsx'
 import { openTickets } from './links.js'
 import { haptic } from './haptics.js'
 import { Card, Yes } from '../city/Card.jsx'
+import { Cover } from '../city/Cover.jsx'
+import { sameEvent } from '../city/ledger.js'
 import { DayHead } from '../city/DayHead.jsx'
 
 const CITY = { 'Radar-B': 'radar', Marquee: 'marquee' }
@@ -48,7 +50,7 @@ function lead(e, day, today) {
  * drops it off the Backlog, and so does the round ✓; left opens the Plan sheet. Its stop on the route,
  * at the left, says whether you are going, and a tap on it changes that.
  */
-function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, first, last }) {
+function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled, compact, onPhoto, onTickets, first, last, others, openId }) {
   const n = e.attended ? null : daysUntil(e.dateExpiring, today)
   const stop = ['stop', first && 'first', last && 'last', e.attended && 'done', e.going && !e.attended && 'going', compact && 'stop--compact',
     !e.attended && !day && (e.plannedDate || e.dateExpiring) && 'past', n != null && n >= 0 && n <= 3 && !(e.plannedDate >= today && e.plannedDate <= e.dateExpiring) && 'soon'].filter(Boolean).join(' ')
@@ -59,6 +61,8 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
   const attend = () => { haptic(); onToggleAttended(e) }
   const canGo = e.plannedDate && !e.attended && !isPlannedPast(e, today)
   const from = CITY[source?.via]
+  // Your own photo, or the picture Radar-B or Marquee has for the same event.
+  const picture = e.photo?.url ?? sameEvent(others, { title: e.name, venue: place?.name || e.place, dates: [e.plannedDate, e.dateExpiring].filter(Boolean) })?.image
   const facts = [
     e.category && <span key="c" className="word kind">{categoryGlyph(e.category)}{e.category}</span>,
     ...(e.tags || []).filter((t) => t !== 'free').map((t) => <span key={t} className="ct-quiet">{t}</span>),
@@ -71,7 +75,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
           aria-label={`${e.going ? 'Mark as still deciding' : 'Mark as going'}: ${e.name || 'Untitled'}`} title={e.going ? 'Going — tap for still deciding' : 'Still deciding — tap for going'} />
       )}
       <Card
-        className={`entry-row${e.attended ? ' attended' : ''}`} title={e.name || 'Untitled'} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
+        className={`entry-row${e.attended ? ' attended' : ''}`} title={e.name || 'Untitled'} current={openId === e.id} onOpen={() => onOpen(e)} compact={compact} swipe={swipeEnabled}
         when={(e.attended || e.plannedDate || e.dateExpiring || e.pending) && <When e={e} day={day} today={today} />} price={price}
         about={body || null} where={place ? place.name || place.address : null} facts={facts.length > 0 && facts}
         lead={lead(e, day, today)} brief={[place?.name || place?.address, e.category].filter(Boolean).join(' · ')}
@@ -81,11 +85,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
             // One ticket has an obvious target; more than one is a list to choose from.
             onClick={() => { haptic(); if (e.tickets.length > 1) onTickets(e); else openTickets(e, onOpen) }}><TicketIcon /></button>
         )}
-        aside={e.photo && (
-          <button type="button" className="photo-thumb photo-thumb-sm" title="View the photo" aria-label="Open photo" onClick={() => { haptic(); onPhoto(e.photo.url) }}>
-            <img src={e.photo.url} alt="" loading="lazy" />
-          </button>
-        )}
+        cover={<Cover src={picture} kind={e.category} label="Open photo" onOpen={e.photo ? () => { haptic(); onPhoto(e.photo.url) } : undefined} />}
         yes={<Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
         right={{ label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
         left={{ label: 'Plan', run: () => { haptic(); onPlan?.(e) } }}
@@ -94,8 +94,9 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onPl
   )
 }
 
+const NONE = []
 /** The backlog as a route: a stop for each item, day by day (byDay.js) or in another order you chose. */
-export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context }) {
+export default function ListView({ entries, sort, onOpen, onToggleAttended, onToggleGoing, onPlan, swipeEnabled = false, compact = false, emptyMessage, today, counts = {}, context, others = NONE, openId = null }) {
   const [lightboxSrc, setLightboxSrc] = useState(null)
   const [ticketsFor, setTicketsFor] = useState(null)
 
@@ -114,7 +115,7 @@ export default function ListView({ entries, sort, onOpen, onToggleAttended, onTo
           {g.entries.map((e, i) => (
             <EntryRow key={e.id} e={e} day={g.day} today={today} first={i === 0} last={i === g.entries.length - 1}
               onOpen={onOpen} onToggleAttended={onToggleAttended} onToggleGoing={onToggleGoing} onPlan={onPlan}
-              swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} />
+              swipeEnabled={swipeEnabled} compact={compact} onPhoto={setLightboxSrc} onTickets={setTicketsFor} others={others} openId={openId} />
           ))}
         </section>
       ))}

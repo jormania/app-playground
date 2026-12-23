@@ -51,9 +51,11 @@ button { color: inherit; font: inherit; }
 .change--tickets-opened .change__kind, .change--returned .change__kind { color: var(--lit); }
 .change--sold-out .change__kind, .change--cancelled .change__kind { color: var(--color-muted); }
 
-/* Venues that could not be read: said once, with the reason, never mixed with the programme. */
-.trouble__row--parser-broken, .trouble__row--unreachable { border-color: var(--color-danger); }
-.trouble__when { color: var(--color-faint); }
+/* Venues that could not be read: said on one line, the reasons in the Venues tab, never mixed with the programme. */
+.trouble__go { position: relative; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.trouble__go::after { content: ''; position: absolute; inset: -9px -8px; }
+.trouble__go:focus-visible { outline: var(--ct-ring); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .trouble__go:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Watched, with nothing listed: the night you missed is over and no scan holds the show. */
 .awaited__head { display: flex; align-items: baseline; gap: 8px; }
@@ -71,11 +73,6 @@ button { color: inherit; font: inherit; }
 .prod--flash { animation: prod-flash 1.6s ease-out; }
 @keyframes prod-flash { 0%, 35% { box-shadow: inset 0 0 0 2px var(--color-accent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 
-/* Every card has the slot, poster or not, so titles start from one edge; the words sit centred beside it. */
-.prod__poster { flex: none; align-self: flex-start; width: 58px; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; background: var(--color-surface-2); }
-.prod__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.prod__poster--placeholder { color: var(--color-border-2); }
-.prod__poster--placeholder svg { width: 24px; height: 24px; }
 /* Runs that began earlier and are on that day too. */
 .also { border-top: 1px solid var(--color-border); }
 .also > summary { padding: 10px 0; font-size: 0.8125rem; color: var(--color-muted); cursor: pointer; }
@@ -84,6 +81,9 @@ button { color: inherit; font: inherit; }
 /* One venue's list has no day headings, so the line between two rows crosses from day to day. */
 .day--flat + .day--flat { border-top: 1px solid var(--color-border); }
 
+/* Said loudly, since tickets on sale is not said at all. */
+.ct-card :is(.chip--soldout, .chip--changed-sold-out) { color: var(--color-ink); }
+.ct-card :is(.chip--soldout, [class*="chip--changed-"]) { font-weight: 600; }
 /* Small facts, in words. A bulb in front when it is about getting in. */
 .chip { display: inline-flex; align-items: center; gap: 6px; }
 .chip--tickets, .chip--seats, .chip--scarce { color: var(--lit); }
@@ -95,16 +95,12 @@ button { color: inherit; font: inherit; }
 .chip--changed-tickets-opened, .chip--changed-returned { color: var(--lit); }
 .chip--changed-sold-out { color: var(--color-muted); }
 
-/* The nights of a run, each a bulb: lit while there are tickets, unlit when there are none. */
+/* The nights of a run. */
 .hall { color: var(--color-faint); }
 .nights { display: flex; gap: 0 10px; overflow: hidden; font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .night { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.night > i { flex: none; box-sizing: border-box; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
-.night--open > i { border: 0; background: var(--bulb); }
 .night--out { color: var(--color-faint); text-decoration: line-through; }
 .night--kept { color: var(--city-wanderlist); }
-.bulb { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 6px; vertical-align: 0.5px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
-.bulb--lit { border: 0; background: var(--bulb); }
 .prod__dates { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; padding: 0; }
 .date { gap: 7px; min-height: 32px; padding: 0 11px 0 9px; font-variant-numeric: tabular-nums; }
 .date > i { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
@@ -117,9 +113,6 @@ button { color: inherit; font: inherit; }
 .date--changed-returned { border-width: 1.5px; font-weight: 600; }
 
 /* ── A show's own page (EventPage.jsx) ─────────────────────────────────── */
-.event__poster { flex: none; width: 116px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--color-surface-2); }
-.event__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.event__poster--placeholder { display: none; }
 .event__about { overflow-wrap: anywhere; }
 .event__about p { margin: 0; white-space: pre-line; }
 .event__about p + p { margin-top: 0.85em; }
@@ -132,18 +125,18 @@ button { color: inherit; font: inherit; }
 .poster-tile--ignored { opacity: 0.6; }
 .poster-tile__frame { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: none; cursor: pointer; position: relative; }
 .poster-tile__frame:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.poster-tile__poster { width: 100%; aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; background: var(--color-surface-2); }
+.poster-tile__poster { width: 100%; aspect-ratio: 2 / 3; }
+.poster-tile__poster:not(.ct-tile) { background: var(--color-surface-2); }
+.poster-tile__poster.ct-tile { font-size: 34px; }
+.poster-tile__frame[aria-current] { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .poster-tile__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.poster-tile__poster--placeholder { color: var(--color-border-2); }
-.poster-tile__poster--placeholder svg { width: 28px; height: 28px; }
 /* On the cover, a slip of the page: the poster's own colours can be anything. */
 .poster-tile__tickets, .poster-tile__soldout, .poster-tile__badge, .poster-tile__kept {
   position: absolute; left: 5px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 10px);
   padding: 2px 7px; border-radius: 6px; background: var(--color-bg); font-size: 0.75rem; font-weight: 500; line-height: 1.45; text-align: left;
 }
-.poster-tile__tickets { bottom: 5px; color: var(--lit); }
+.poster-tile__tickets { bottom: 5px; color: var(--lit); font-weight: 700; }
 .poster-tile__tickets::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bulb); }
-.poster-tile__tickets--scarce { font-weight: 700; }
 .poster-tile__soldout { bottom: 5px; color: var(--color-muted); }
 .poster-tile__soldout::before { content: ''; flex: none; box-sizing: border-box; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--color-border-2); }
 .poster-tile__badge { bottom: 33px; }

@@ -8,20 +8,19 @@ import { shareNative } from './share.js'
 import { googleCalendarUrl } from './calendar.js'
 import { safeHref, mapsLink } from './links.js'
 import { useSwipePager } from '../shared/useSwipePager'
-import { Pager } from '../city/Pager.jsx'
+import { Pager, Place } from '../city/Pager.jsx'
+import { EventHead } from '../city/Cover.jsx'
 import { sameEvent } from '../city/ledger.js'
 import { hrefTo } from '../city/handoff.js'
 
-// Single-item detail view. Header grammar: Back + Edit sit together on the left as one
-// secondary-button pair; the one decision that changes the item's state — Mark attended —
-// hugs the right. Below, in reading order: the title, its dates, the photo, the body as
-// paragraphs, then a labelled panel — Source (Radar-B's footer, lifted out of the body),
-// Tags (cost, category, tags), Where (venue over address, opens Maps) and Tickets — and
-// one links row (Open link / Add to Calendar / Open in Maps / Share…). Share opens the OS
-// sheet (WhatsApp, Email, and everything else the device offers), text-only.
+// Single-item detail view, in the order all three city apps use: Back and Edit at the top; the
+// picture, kind, name and dates; where, cost, tickets, the same show in the other two; the body; then
+// what only this app has (source, tags, the links row). Plan and Mark attended are at the foot of the
+// screen, under the thumb. Share opens the OS sheet (WhatsApp, Email, and everything else the device
+// offers), text-only.
 //
 // Previous/Next walk the order the item was opened from (App.jsx's viewOrder): a swipe
-// on the page, the arrow keys, or the pager at the foot. Shared gesture:
+// on the page, the arrow keys, or the arrows at the foot. Shared gesture:
 // src/shared/useSwipePager.
 export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onToggleAttended, saving, today, prev, next, position, count, onGo, paging = true, others = 0, radar = [], marquee = [] }) {
   const n = entry.dateExpiring ? daysUntil(entry.dateExpiring, today) : null
@@ -36,6 +35,7 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
   const same = { title: entry.name, venue: place?.name || entry.place, dates: [entry.plannedDate, entry.dateExpiring].filter(Boolean) }
   const inMarquee = entry.attended ? null : sameEvent(marquee, same)
   const onRadar = entry.attended ? null : sameEvent(radar, same)
+  const picture = entry.photo?.url ?? inMarquee?.image ?? onRadar?.image
   // The category is the kicker above the title (and filters from there); Tags holds the tags.
   const tagChips = (entry.tags || []).map(t => ({ scope: 'tags', value: t }))
   // Same rule as Facts (MetaChips.jsx): no price on a thing tagged free.
@@ -48,6 +48,8 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
     if (shownId.current === entry.id) return
     shownId.current = entry.id
     setLightboxOpen(false)
+    const page = titleRef.current?.closest('.ct-over')
+    if (page) page.scrollTop = 0
     titleRef.current?.focus({ preventScroll: true })
   }, [entry.id])
   const { ref: pageRef, dx, style: pageStyle, bind, go } = useSwipePager({
@@ -66,79 +68,45 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
 
   return (
     <>
-    <article className={`entry-view${prev || next ? ' has-pager' : ''}${dx ? ' is-paging' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
-      <div className="detail-head">
-        <div className="detail-nav">
-          {/* One row with Mark attended on a phone: Back drops to its arrow there (the
-              label stays for screen readers), see .detail-head in wanderlist.css. */}
-          <button className="btn btn-back" onClick={onBack} aria-label="Back"><BackIcon /> <span className="lbl-full">Back</span></button>
-          <button className="btn" onClick={() => onEdit(entry)} title="Edit this item">Edit</button>
-          {/* The swipe-left Plan sheet, reachable from here too: setting a date was the
-              most common reason to open the full editor. Not once it's attended. */}
-          {onPlan && !entry.attended && (
-            <button className="btn" onClick={() => onPlan(entry)} title="Set when you'll go"><CalendarIcon /> Plan</button>
+    <article className={`entry-view ct-over__in${dx ? ' ct-over__in--moving' : ''}`} ref={pageRef} {...bind} style={pageStyle}>
+      <div className="ct-over__bar">
+        <button className="ct-over__btn" onClick={onBack}><BackIcon /> Back</button>
+        <Place position={position} count={count} />
+        <button className="ct-over__btn" onClick={() => onEdit(entry)} title="Edit this item">Edit</button>
+      </div>
+
+      <EventHead src={picture} label="View full size" onOpen={entry.photo ? () => setLightboxOpen(true) : undefined}>
+        {/* The kicker, Long Listen's grammar: what kind of thing this is, above its name. */}
+        {entry.category && (
+          <p className="ev-kicker ct-kicker">
+            {onChip
+              ? <button type="button" onClick={() => onChip('category', entry.category)} title={`Filter by ${entry.category}`}>{categoryGlyph(entry.category)} {entry.category}</button>
+              : <>{categoryGlyph(entry.category)} {entry.category}</>}
+          </p>
+        )}
+        <h1 className="ct-title" ref={titleRef} tabIndex={-1}>{entry.name || 'Untitled'}</h1>
+
+        {/* When, right under the title: the deadline and the plan are what you act on. */}
+        <div className="ev-badges ct-when">
+          {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
+          {/* Once attended, the deadline no longer matters (same rule as the list and the
+              sort) — so no urgency-coloured "expired N days ago" on a thing already done. */}
+          {!entry.attended && entry.dateExpiring && (
+            <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)} · {formatHuman(entry.dateExpiring)}</span>
           )}
+          {entry.plannedDate && (
+            <span className={`when-pill${isPlannedPast(entry, today) ? ' slipped' : ''}${entry.going ? ' going' : ''}`}>
+              <CalendarIcon /> {isPlannedPast(entry, today) ? 'was planned' : entry.going ? 'going' : 'planned'} · {formatHuman(entry.plannedDate)}
+              {entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
+            </span>
+          )}
+          {entry.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
         </div>
-        {entry.attended
-          ? <button className="btn done" onClick={() => onToggleAttended(entry)} disabled={saving} title="Tap to mark as not attended"><CheckCircleIcon /> Attended</button>
-          : <button className="btn primary" onClick={() => onToggleAttended(entry)} disabled={saving}><CheckCircleIcon /> Mark attended</button>}
-      </div>
-
-      {/* The kicker, Long Listen's grammar: what kind of thing this is, above its name. */}
-      {entry.category && (
-        <p className="ev-kicker ct-kicker">
-          {onChip
-            ? <button type="button" onClick={() => onChip('category', entry.category)} title={`Filter by ${entry.category}`}>{categoryGlyph(entry.category)} {entry.category}</button>
-            : <>{categoryGlyph(entry.category)} {entry.category}</>}
-        </p>
-      )}
-      <h1 className="ct-title" ref={titleRef} tabIndex={-1}>{entry.name || 'Untitled'}</h1>
-
-      {/* When, right under the title: the deadline and the plan are what you act on. */}
-      <div className="ev-badges ct-when">
-        {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
-        {/* Once attended, the deadline no longer matters (same rule as the list and the
-            sort) — so no urgency-coloured "expired N days ago" on a thing already done. */}
-        {!entry.attended && entry.dateExpiring && (
-          <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)} · {formatHuman(entry.dateExpiring)}</span>
-        )}
-        {entry.plannedDate && (
-          <span className={`when-pill${isPlannedPast(entry, today) ? ' slipped' : ''}${entry.going ? ' going' : ''}`}>
-            <CalendarIcon /> {isPlannedPast(entry, today) ? 'was planned' : entry.going ? 'going' : 'planned'} · {formatHuman(entry.plannedDate)}
-            {entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
-          </span>
-        )}
-        {entry.pending && <span className="pending-pill" title="Saved on this device — will sync to Notion when you’re online">unsynced</span>}
-      </div>
-
-      {entry.photo && (
-        <div className="entry-photo" data-no-swipe>
-          <button type="button" className="photo-thumb" onClick={() => setLightboxOpen(true)} title="View full size">
-            <img src={entry.photo.url} alt="" />
-          </button>
-        </div>
-      )}
+      </EventHead>
       {lightboxOpen && entry.photo && <Lightbox src={entry.photo.url} alt={entry.name} onClose={() => setLightboxOpen(false)} />}
 
-      {paras.length > 0 && (
-        <div className="ev-body ct-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
-      )}
-
-      {/* The rest as sections, each under its own small label (the same grammar as The
-          Long Listen and Radar-B's detail), each only when it has something to say.
-          Source is lifted out of the Description (sections.js). */}
-      {source && (
-        <section className="ev-section" aria-labelledby="ev-h-source">
-          <h2 className="ct-label" id="ev-h-source">Source</h2>
-          <p className="ev-source">{from && <span className={`from from--${from}`} aria-hidden="true" />}<b>{source.via}</b> — {source.detail}</p>
-        </section>
-      )}
-      {showCost && (
-        <section className="ev-section" aria-labelledby="ev-h-cost">
-          <h2 className="ct-label" id="ev-h-cost">Cost</h2>
-          <p className="ct-body">{entry.cost} lei</p>
-        </section>
-      )}
+      {/* Each fact under its own small label, and only when there is something to say. Source is lifted out
+          of the Description (sections.js). */}
       {place && (
         <section className="ev-section" aria-labelledby="ev-h-where">
           <h2 className="ct-label" id="ev-h-where">Where</h2>
@@ -154,14 +122,10 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
           </div>
         </section>
       )}
-      {/* The same show in the other two, when they have it: its nights, and who recommended it. */}
-      {(onRadar || inMarquee) && (
-        <section className="ev-section" aria-labelledby="ev-h-also">
-          <h2 className="ct-label" id="ev-h-also">Also in</h2>
-          <p className="ev-also">
-            {inMarquee && <a className="ct-to ct-to--marquee" href={hrefTo('marquee', { event: inMarquee.id })}><i aria-hidden="true" /><span>Marquee: {inMarquee.dates.length} date{inMarquee.dates.length === 1 ? '' : 's'}{inMarquee.soldOut ? ', sold out' : ''}</span></a>}
-            {onRadar && <a className="ct-to ct-to--radar" href={hrefTo('radar', { event: onRadar.id })}><i aria-hidden="true" /><span>Radar-B{onRadar.good ? ': recommended' : ''}</span></a>}
-          </p>
+      {showCost && (
+        <section className="ev-section" aria-labelledby="ev-h-cost">
+          <h2 className="ct-label" id="ev-h-cost">Cost</h2>
+          <p className="ct-body">{entry.cost} lei</p>
         </section>
       )}
       {entry.tickets?.length > 0 && (
@@ -178,6 +142,26 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
         </section>
       )}
 
+      {/* The same show in the other two, when they have it: its nights, and who recommended it. */}
+      {(onRadar || inMarquee) && (
+        <section className="ev-section" aria-labelledby="ev-h-also">
+          <h2 className="ct-label" id="ev-h-also">Also in</h2>
+          <p className="ev-also">
+            {inMarquee && <a className="ct-to ct-to--marquee" href={hrefTo('marquee', { event: inMarquee.id })}><i aria-hidden="true" /><span>Marquee: {inMarquee.dates.length} date{inMarquee.dates.length === 1 ? '' : 's'}{inMarquee.soldOut ? ', sold out' : ''}</span></a>}
+            {onRadar && <a className="ct-to ct-to--radar" href={hrefTo('radar', { event: onRadar.id })}><i aria-hidden="true" /><span>Radar-B{onRadar.good ? ': recommended' : ''}</span></a>}
+          </p>
+        </section>
+      )}
+      {paras.length > 0 && (
+        <div className="ev-body ct-body">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
+      )}
+
+      {source && (
+        <section className="ev-section" aria-labelledby="ev-h-source">
+          <h2 className="ct-label" id="ev-h-source">Source</h2>
+          <p className="ev-source">{from && <span className={`from from--${from}`} aria-hidden="true" />}<b>{source.via}</b> — {source.detail}</p>
+        </section>
+      )}
       {tagChips.length > 0 && (
         <section className="ev-section" aria-labelledby="ev-h-tags">
           <h2 className="ct-label" id="ev-h-tags">Tags</h2>
@@ -206,9 +190,16 @@ export default function EntryView({ entry, onBack, onEdit, onPlan, onChip, onTog
       {shareStatus === 'error' && <span className="share-status err">Couldn’t share</span>}
     </article>
 
-      {/* Fixed to the bottom of the screen, outside the article: the article moves
-          with a swipe (a transformed parent would carry a fixed child with it). */}
-      <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} position={position} count={count} go={go} />
+      {/* Outside the article: that moves with a swipe, and would carry this along. Plan is the
+          swipe-left sheet, since setting a date was the most common reason to open the full editor. */}
+      <Pager prev={prev && (prev.name || 'Untitled')} next={next && (next.name || 'Untitled')} go={go}>
+        {onPlan && !entry.attended && (
+          <button type="button" className="ct-btn" onClick={() => onPlan(entry)} title="Set when you'll go"><CalendarIcon /> Plan</button>
+        )}
+        {entry.attended
+          ? <button type="button" className="ct-btn done" onClick={() => onToggleAttended(entry)} disabled={saving} title="Tap to mark as not attended"><CheckCircleIcon /> Attended</button>
+          : <button type="button" className="ct-btn ct-btn--main" onClick={() => onToggleAttended(entry)} disabled={saving}><CheckCircleIcon /> Mark attended</button>}
+      </Pager>
     </>
   )
 }

@@ -34,7 +34,7 @@ test('the first item offers Next only, named, with its place in the list', async
   const nav = pager()
   expect(within(nav).queryByRole('button', { name: /Previous/ })).toBeNull()
   expect(within(nav).getByRole('button', { name: new RegExp(`Next.*${names[1].slice(0, 10)}`) })).toBeTruthy()
-  expect(within(nav).getByText(`1 of ${names.length}`)).toBeTruthy()
+  expect(screen.getByText(`1 of ${names.length}`)).toBeTruthy()
 })
 
 test('Next and Previous walk the list; the title takes focus; Back returns to the list', async () => {
@@ -61,4 +61,21 @@ test('arrow keys and a touch swipe page as well', async () => {
   expect(title()).toBe(names[2])
   fireEvent.keyDown(window, { key: 'ArrowLeft' })
   expect(title()).toBe(names[1])
+})
+
+test('with room for both, the item opens beside the list, and another card takes its place', async () => {
+  vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('min-width: 1080px'), addEventListener() {}, removeEventListener() {} }))
+  try {
+    render(<App />)
+    await screen.findAllByText(/./, { selector: '.ct-open *' })
+    const cards = () => [...document.querySelectorAll('.ct-open')]
+    const count = cards().length
+    for (const n of [0, 2]) {
+      const name = cards()[n].textContent
+      fireEvent.click(cards()[n])
+      expect(document.querySelector('.ct-over h1').textContent).toBe(name)
+      expect(cards()).toHaveLength(count)
+      expect(document.querySelectorAll('.ct-card--current')).toHaveLength(1)
+    }
+  } finally { vi.unstubAllGlobals() }
 })

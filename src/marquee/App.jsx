@@ -8,6 +8,7 @@ import { FilterLine } from '../city/Sheet.jsx'
 import { Elsewhere } from '../city/DayHead.jsx'
 import { Notice, useNotices } from '../city/Notice.jsx'
 import { CardsIcon, KIND_ICON, PostersIcon, RowsIcon } from '../city/icons.jsx'
+import { NothingOpen, useWide } from '../city/Wide.jsx'
 import { useDays, weeksFrom } from '../city/useDays.js'
 import { clearHandoff, takeHandoff } from '../city/handoff.js'
 import { countByDay, dayKeyOf, findIn, publish, readLedger, sameEvent } from '../city/ledger.js'
@@ -405,7 +406,7 @@ export default function App() {
     if (!scan) return
     publish('marquee', productions.filter((p) => triage[p.id] !== TRIAGE.IGNORED).map((p) => ({
       id: p.id, title: p.title, venue: p.venue, dates: p.showings.map((s) => s.date), time: p.showings[0]?.time ?? null,
-      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut,
+      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut, image: p.image ?? null,
     })), { demo })
   }, [scan, productions, triage, venueCategory, demo])
 
@@ -424,6 +425,8 @@ export default function App() {
 
   // ── A show's own page ───────────────────────────────────────────────────
   const opened = useMemo(() => productions.find((p) => p.id === openId) ?? null, [productions, openId])
+  const wide = useWide()
+  const kindOf = useCallback((p) => categoryFor(p, venueCategory), [venueCategory])
   const openShow = (production) => {
     setOpenOrder([...new Set(days.flatMap((d) => [...d.productions, ...(d.also ?? [])]).map((p) => p.id))])
     setOpenId(production.id)
@@ -893,6 +896,7 @@ export default function App() {
     if (v !== 'posters') setShared('compact', v === 'compact')
     setPrefs((p) => ({ ...p, viewMode: v === 'posters' ? 'posters' : 'list', compactList: v === 'posters' ? p.compactList : v === 'compact' }))
   }
+  const beside = wide && onProgramme && Boolean(scan)
   const notices = useNotices('marquee', scan?.scannedAt ?? 'none')
   // The kind is on its own row, in sight, so the funnel counts only what is behind it.
   const narrowedBy = [activeVenueFilter, activeHallFilter, ...whenFilter.map((w) => WHEN[w]), statusFilter ? facetById(statusFilter)?.label : null].filter(Boolean)
@@ -903,7 +907,7 @@ export default function App() {
     : {}
 
   return (
-    <div className="app ct-page">
+    <div className={`app ct-page${beside ? ' ct-two' : ''}`}>
       <header>
         <Masthead here="marquee" name="Marquee" onTop={shownDays.top} context={context}
           status={demo
@@ -931,7 +935,7 @@ export default function App() {
       </header>
       <Bar label="Views" onTop={shownDays.top}
         tabs={[{ id: 'programme', label: 'Programme' }, { id: 'venues', label: 'Venues' }]} tab={tab}
-        onTab={(id) => { setTab(id); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
+        onTab={(id) => { setTab(id); setOpenId(null); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
         views={onProgramme && scan ? VIEWS : null} view={view} onView={setView}>
         {onProgramme && scan && <WeekStrip density={weekDensity} active={shownDays.active} plans={plans} onPick={pickDay} />}
       </Bar>
@@ -973,6 +977,9 @@ export default function App() {
               context={{ kind: categoryFilter }}
               notices={notices}
               onOpen={openShow}
+              openId={wide ? openId : null}
+              kindOf={kindOf}
+              onVenues={() => { setTab('venues'); setOpenId(null); window.scrollTo?.({ top: 0, behavior: 'instant' }) }}
               swipeEnabled={prefs.swipeEnabled}
               onKeep={(showing, production) => setKeeping({ showing, production })}
               onIgnore={handleIgnore}
@@ -1029,8 +1036,10 @@ export default function App() {
         onClose={() => { setFormOpen(false); setEditing(null) }}
       />
 
+      {beside && !opened && <NothingOpen />}
       {opened && (
         <EventPage
+          wide={beside} kindOf={kindOf}
           production={opened} venue={venues.find((v) => v.name === opened.venue) ?? null} category={categoryFor(opened, venueCategory)} changedKeys={changedKeys}
           hidden={triage[opened.id] === TRIAGE.IGNORED} watching={Boolean(watchlist[opened.id])} savedId={opened.savedId}
           radar={sameEvent(radar, { title: opened.title, venue: opened.venue, dates: opened.showings.map((s) => s.date) })}

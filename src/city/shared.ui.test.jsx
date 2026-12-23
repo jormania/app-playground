@@ -10,7 +10,7 @@ import { KindRow } from './KindRow.jsx'
 import { Masthead } from './Masthead.jsx'
 import { Notice, useNotices } from './Notice.jsx'
 import { CardsIcon, RowsIcon } from './icons.jsx'
-import { WeekStrip } from './WeekStrip.jsx'
+import { fullness, WeekStrip } from './WeekStrip.jsx'
 import { useDays } from './useDays.js'
 
 beforeEach(() => { localStorage.clear(); __resetBackToClose(); window.history.replaceState(null, '') })
@@ -190,5 +190,12 @@ describe('keeping', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Notion said no')
     expect(screen.getByLabelText('Name').value).toBe('Hamlet again')
     expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('the bar under a day', () => {
+  test('is measured against the fullest day, never reads one event as a full day, and can always be seen', () => {
+    expect([0, 1, 20, 40].map((n) => fullness(n, 40))).toEqual([0, 18, 50, 100])
+    expect(fullness(1, 1)).toBe(25)
   })
 })

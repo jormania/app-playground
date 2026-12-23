@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Menu } from './Menu.jsx'
+import { showInRow } from './inRow.js'
 import { words } from './words.js'
 
 /**
@@ -10,7 +11,7 @@ import { words } from './words.js'
 export function Bar({ tabs, tab, onTab, label, views, view, onView, onTop, lang, children }) {
   const t = words(lang)
   const row = useRef(null)
-  useEffect(() => { row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }) }, [tab])
+  useEffect(() => { showInRow(row.current, '[aria-selected="true"]') }, [tab])
   const now = views?.find((v) => v.id === view) ?? views?.[0]
   return (
     <div className="ct-stick">

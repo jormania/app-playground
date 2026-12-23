@@ -524,6 +524,8 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
 - **Tags filter from the item's page**, not from the row, where the whole card is one target. Going is a
   tap on the stop.
 - **Theme** is light, dark or as the phone, shared with the other two; the palette is this app's own.
+- **Pictures in the list** (2026-12-23): your photo, or the one Radar-B or Marquee has for the same event
+  (`ledger.js`, never written to Notion), or a tile. Plan and Mark attended are at the foot of the page.
 - An item says when it is also in Marquee or on Radar-B. The rest is in `src/city/CLAUDE.md`.
 
 ## M5+ (parked)

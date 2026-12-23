@@ -7,8 +7,8 @@ import { dayKeyOf } from '../city/ledger.js'
 /**
  * The days ahead for the week strip, in whole weeks up to the last one with something on it, and what
  * is on each. Built from the stream itself, so a tap always lands on what was counted: long runs and
- * what has already started are on no day here either. One mark per event, up to three, recommendations
- * first. `plans` is a Map of day → what Wanderlist has planned.
+ * what has already started are on no day here either. The honey part of a
+ * day's bar is what is recommended. `plans` is a Map of day → what Wanderlist has planned.
  */
 export function weekAhead(pool, { filters, now, intake, dismissed, t, plans }) {
   const byDay = new Map(buildStream(pool, { view: 'ahead', filters, now, intake, dismissed }).days.map((d) => [d.key, d.events]))
@@ -21,7 +21,7 @@ export function weekAhead(pool, { filters, now, intake, dismissed, t, plans }) {
       date,
       count: events.length,
       plan: planned > 0,
-      marks: events.slice(0, 3).map((_, n) => (n < good ? 'recommended' : 'plain')),
+      parts: [{ kind: 'recommended', n: good }, { kind: 'plain', n: events.length - good }],
       title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null, planned ? t('week.planned', { n: planned }) : null].filter(Boolean).join(', '),
     }
   })
@@ -49,7 +49,7 @@ export function toLedger(events, now) {
     if (!running) for (let d = span.from; d <= span.to; d = addDays(d, 1)) dates.push(dayKeyOf(d))
     return {
       id: e.id, title: e.name, venue: e.venue ?? null, dates, running, kind: e.category ?? null,
-      time: e.hasTime && e.start ? formatTime(e.start) : null, good: signalsFor(e).includes('recommended'),
+      time: e.hasTime && e.start ? formatTime(e.start) : null, good: signalsFor(e).includes('recommended'), image: e.image ?? null,
     }
   })
 }

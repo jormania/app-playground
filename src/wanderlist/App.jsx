@@ -28,6 +28,7 @@ import { KindRow } from '../city/KindRow.jsx'
 import { FilterLine } from '../city/Sheet.jsx'
 import { Elsewhere } from '../city/DayHead.jsx'
 import { Notice, useNotices } from '../city/Notice.jsx'
+import { NothingOpen, useWide } from '../city/Wide.jsx'
 import { useDays } from '../city/useDays.js'
 import { kindsIn } from '../city/kinds.js'
 import { clearHandoff, takeHandoff } from '../city/handoff.js'
@@ -136,19 +137,23 @@ export default function App() {
   // list where you left it: returning to the top of a long backlog after every item made
   // working down it a chore.
   const listScrollRef = useRef(0)
+  // With room for both, an open item stands beside the list; otherwise it, and always the editor, covers it.
+  const wide = useWide()
+  const beside = wide && focus?.kind === 'view'
+  const covered = Boolean(focus) && !beside
   const hadFocusRef = useRef(false)
   // Read at the tap that opens something, before React renders the short detail — after
   // that the browser has already clamped scrollY to the new page.
   function openFocus(next) {
-    if (!focus) listScrollRef.current = window.scrollY
+    if (!covered) listScrollRef.current = window.scrollY
     setFocus(next)
   }
   useEffect(() => {
-    const has = Boolean(focus)
+    const has = Boolean(covered)
     if (has) window.scrollTo({ top: 0, behavior: 'instant' })
     else if (hadFocusRef.current) window.scrollTo({ top: listScrollRef.current, behavior: 'instant' })
     hadFocusRef.current = has
-  }, [focus])
+  }, [focus, covered])
 
   // Re-read the outbox's state into the banner. `phase` carries over unless given.
   const refreshSync = useCallback((client, phase) => {
@@ -269,7 +274,8 @@ export default function App() {
     const of = list => countByDay(kinds.length ? list.filter(i => kinds.includes(i.kind)) : list)
     return { radar: of(radar), marquee: of(marquee) }
   }, [radar, marquee, kinds])
-  const listed = !focus && view === 'list'
+  const pictured = useMemo(() => [...marquee, ...radar].filter(i => i.image), [marquee, radar])
+  const listed = !covered && view === 'list'
   const days = useDays({ on: listed && sort === 'day', changed: filtered })
   // A day to go to: from another app, or from the week while the list is in another order.
   function pickDay(date) {
@@ -327,6 +333,7 @@ export default function App() {
     setTicketsOnly(false)
     setView('list')
     setFocus(null)
+    if (beside) window.scrollTo?.({ top: 0, behavior: 'instant' })
     listScrollRef.current = 0
   }
 
@@ -527,11 +534,33 @@ export default function App() {
     showToast({ text: now ? 'Notion settings saved — loading your list' : 'Disconnected — showing the demo list' })
   }
 
+  const itemPage = focus?.kind === 'view' && (
+    <EntryView
+              entry={focus.entry}
+              onBack={() => setFocus(null)}
+              onEdit={(e) => { setSaveError(''); openFocus({ kind: 'edit', initial: e }) }}
+              onPlan={setPlanFor}
+              onChip={filterByChip}
+              others={othersAt(focus.entry)}
+              radar={radar}
+              marquee={marquee}
+              onToggleAttended={toggleAttended}
+              saving={saving}
+              today={today}
+              prev={pager?.prev}
+              next={pager?.next}
+              position={pager?.position}
+              count={pager?.count}
+              onGo={(e) => setFocus({ kind: 'view', entry: e })}
+              paging={!planFor && !showMap && !showStats && !showSettings}
+            />
+  )
+
   return (
-    <div className="container ct-page">
+    <div className={`container ct-page${wide && !covered ? ' ct-two' : ''}`}>
       {/* The masthead and its bar belong to the list. Over an open item or the editor, which bring
           their own way back, they only pushed the content down a phone screen. */}
-      {!focus && <MenuBar
+      {!covered && <MenuBar
         statusLine={live ? `${open} to go and see` : 'demo mode'}
         loading={loading} onRefresh={() => load({ force: true })}
         status={status}
@@ -560,12 +589,12 @@ export default function App() {
         context={context}
         onTop={days.top}
       >
-        {view === 'list' && entries.length > 0 && <WeekStrip days={week} mark="stop" label="Day by day" active={days.active} onPick={pickDay} />}
+        {view === 'list' && entries.length > 0 && <WeekStrip days={week} label="Day by day" active={days.active} onPick={pickDay} />}
       </MenuBar>}
 
       <main>
         <div>
-          {!focus && (
+          {!covered && (
             <div className="over-list">
               <KindRow kinds={kindRow} value={kinds} onChange={setKinds} />
               <FilterLine
@@ -586,13 +615,13 @@ export default function App() {
               </div>
             </div>
           )}
-          {!focus && !loading && <FirstRunHint swipe={swipe} />}
-          {live && !focus && (
+          {!covered && !loading && <FirstRunHint swipe={swipe} />}
+          {live && !covered && (
             <SyncBanner sync={sync} offline={offline} onRetry={retrySync} onDiscard={discardChange} />
           )}
           {/* A real id that isn't in this list: filtered out, not yet synced, or
               this browser is in demo mode. Notion is where it definitely is. */}
-          {deepLinkMiss && !focus && (
+          {deepLinkMiss && !covered && (
             <div className="error-note" aria-live="polite">
               Couldn’t find that item in your list.{' '}
               <a href={notionUrlForId(deepLinkMiss)} target="_blank" rel="noreferrer">Open it in Notion</a>
@@ -617,27 +646,7 @@ export default function App() {
               dirtyRef={editorDirtyRef}
               offline={live && (offline || navigator.onLine === false)}
             />
-          ) : focus?.kind === 'view' ? (
-            <EntryView
-              entry={focus.entry}
-              onBack={() => setFocus(null)}
-              onEdit={(e) => { setSaveError(''); setFocus({ kind: 'edit', initial: e }) }}
-              onPlan={setPlanFor}
-              onChip={filterByChip}
-              others={othersAt(focus.entry)}
-              radar={radar}
-              marquee={marquee}
-              onToggleAttended={toggleAttended}
-              saving={saving}
-              today={today}
-              prev={pager?.prev}
-              next={pager?.next}
-              position={pager?.position}
-              count={pager?.count}
-              onGo={(e) => setFocus({ kind: 'view', entry: e })}
-              paging={!planFor && !showMap && !showStats && !showSettings}
-            />
-          ) : loading && entries.length === 0 ? (
+          ) : covered ? itemPage : loading && entries.length === 0 ? (
             // Only the first load shows a placeholder. A refresh (tab regained focus, back
             // online, after a toggle failed) happens behind the list already on screen —
             // swapping it out reset the scroll and flashed the whole page.
@@ -660,6 +669,8 @@ export default function App() {
               onPlan={setPlanFor}
               swipeEnabled={swipe}
               compact={compact}
+              others={pictured}
+              openId={beside ? focus.entry.id : null}
               today={today}
               sort={sort}
               emptyMessage={emptyMessage(filtering, status, entries.length)}
@@ -667,6 +678,8 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {wide && !covered && (beside ? <div className="ct-over">{itemPage}</div> : <NothingOpen />)}
 
       <footer className="foot">
         Wanderlist · a backlog of city things to do, kept in your own Notion

@@ -1,4 +1,5 @@
-import { Poster } from './Poster.jsx'
+import { Cover } from '../city/Cover.jsx'
+import { titleOf } from './title.js'
 import { TRIAGE, domIdFor, primaryChangeKind } from './programme.js'
 import { CHANGE_LABEL } from './changes.js'
 import { formatRun, formatSeatsLeft, formatSeatsOf, seatsAreScarce } from './format.js'
@@ -11,7 +12,9 @@ import { formatRun, formatSeatsLeft, formatSeatsOf, seatsAreScarce } from './for
  *  for every reader that has one (§9.12) spent on a 56×80 thumbnail. Same data,
  *  and a tap opens the same page a row does — a second layout over the same
  *  productions, not a second feature. */
-function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgnore }) {
+function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgnore, kindOf, openId }) {
+  const kind = kindOf?.(production) ?? null
+  const { name, second } = titleOf(production, kind)
   const ignored = triage[production.id] === TRIAGE.IGNORED
   const soldOut = production.allSoldOut
   const changeKind = primaryChangeKind(production, changedKeys)
@@ -42,7 +45,7 @@ function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgn
       <button
         type="button"
         className="poster-tile__ignore"
-        aria-label={ignored ? `Bring back ${production.title}` : `Hide ${production.title}`}
+        aria-label={ignored ? `Bring back ${name}` : `Hide ${name}`}
         onClick={() => onIgnore(production)}
       >
         ×
@@ -52,32 +55,19 @@ function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgn
         type="button"
         className="poster-tile__frame"
         onClick={() => onOpen?.(production)}
-        aria-label={production.title}
+        aria-label={name}
+        aria-current={openId === production.id ? 'true' : undefined}
       >
-        <Poster src={production.image} className="poster-tile__poster" />
+        <Cover src={production.image} kind={kind} className="poster-tile__poster" />
         {/* A box-office sold-out treatment — a diagonal band across the
             corner, not another chip lost among the others. */}
         {soldOut && <span className="poster-tile__soldout">Sold out</span>}
-        {/* The tile's band says the same thing the list card's chip does, in
-            the space it has: the count where the reader has one (§9.68, §9.72),
-            the plain "Tickets" otherwise — and the warning colour only when
-            that count is scarce against its own hall. */}
-        {/* A tile has no date list to fall back on, so a multi-night run shows
-            its tightest night's number only when that night is scarce (§9.74)
-            — the same rule the card follows, for the same reason: a number
-            that belongs to one night must not read as the run's. */}
-        {!soldOut && production.anyOpen && (
-          formatSeatsLeft(production.seatsLeft, { short: true })
-            && (production.showings.length === 1 || seatsAreScarce(production.seatsLeft, production.seatsTotal))
-            ? (
-              <span
-                className={`poster-tile__tickets ${seatsAreScarce(production.seatsLeft, production.seatsTotal) ? 'poster-tile__tickets--scarce' : ''}`}
-                title={formatSeatsOf(production.seatsLeft, production.seatsTotal)}
-              >
-                {formatSeatsLeft(production.seatsLeft, { short: true })}
-              </span>
-            )
-            : <span className="poster-tile__tickets" title="Tickets on sale">Tickets</span>
+        {/* Only what is nearly gone is marked: tickets on sale is the ordinary state (§9.111). On a run the
+            number is its tightest night's (§9.74). */}
+        {!soldOut && production.anyOpen && seatsAreScarce(production.seatsLeft, production.seatsTotal) && (
+          <span className="poster-tile__tickets" title={formatSeatsOf(production.seatsLeft, production.seatsTotal)}>
+            {formatSeatsLeft(production.seatsLeft, { short: true })}
+          </span>
         )}
         {kept && <span className="poster-tile__kept" title={keptLabel} aria-label={keptLabel}>✓</span>}
         {changeKind && (
@@ -86,7 +76,8 @@ function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgn
       </button>
 
       <div className="poster-tile__info">
-        <p className="poster-tile__title">{production.title}</p>
+        <p className="poster-tile__title">{name}</p>
+        {second && <p className="poster-tile__meta">{second}</p>}
         <p className="poster-tile__meta">{production.venue}</p>
         <p className="poster-tile__run">{formatRun(production)}</p>
       </div>
@@ -96,11 +87,11 @@ function PosterTile({ production, triage, changedKeys = new Map(), onOpen, onIgn
 
 /** One day's productions as a wall of covers. The day's heading is Programme.jsx's, the same over
  *  every way of showing it. */
-export default function PosterGrid({ productions, triage, changedKeys = new Map(), onOpen, onIgnore }) {
+export default function PosterGrid({ productions, triage, changedKeys = new Map(), onOpen, onIgnore, kindOf, openId }) {
   return (
     <ul className="poster-grid">
       {productions.map((production) => (
-        <PosterTile key={production.id} production={production} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} />
+        <PosterTile key={production.id} production={production} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
       ))}
     </ul>
   )

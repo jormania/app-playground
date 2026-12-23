@@ -5,6 +5,7 @@ import { areaName } from './areas.js'
 import { appUrlFor } from './wanderlist.js'
 import { useT } from './i18n.js'
 import { Card, Yes } from '../city/Card.jsx'
+import { Cover } from '../city/Cover.jsx'
 
 /** The timing facts that change a decision — a run in its last week, an event already started, a date
  *  that is only approximate — as words on the line you read anyway, not as more badges. */
@@ -39,7 +40,7 @@ function shortWhen(day, event, now, t) {
 }
 
 /** One event in the stream, on the card the three city apps share (src/city/Card.jsx). */
-export function EventCard({ event, now, day = null, onOpen, onSwipeHide, onSwipeSave, swipeEnabled = false, compact = false }) {
+export function EventCard({ event, now, day = null, onOpen, onSwipeHide, onSwipeSave, swipeEnabled = false, compact = false, openId = null }) {
   const t = useT()
   const signals = signalsFor(event)
   const recommended = signals.includes('recommended')
@@ -69,7 +70,7 @@ export function EventCard({ event, now, day = null, onOpen, onSwipeHide, onSwipe
   return (
     <Card
       className={`card${recommended ? ' recommended' : ''}${event.confidence === 'uncertain' ? ' uncertain' : ''}`}
-      title={event.name} onOpen={() => onOpen(event)} compact={compact} swipe={swipeEnabled}
+      title={event.name} current={openId === event.id} cover={<Cover src={event.image} kind={event.category} />} onOpen={() => onOpen(event)} compact={compact} swipe={swipeEnabled}
       when={when || null} price={price} about={event.summary}
       where={(event.venue || area) && <>{event.venue}{area && <span className="area">{event.venue && ' · '}{areaName(area, t)}</span>}</>}
       facts={facts.length > 0 && facts}
