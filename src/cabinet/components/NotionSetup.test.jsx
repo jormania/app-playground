@@ -56,3 +56,20 @@ it('checks first, says what each app gets, and changes only what is ticked', asy
   await screen.findByText(/Removed from this device/)
   expect(localStorage.getItem('jod_token')).toBe('')
 })
+
+it('says when a link saved here is an older one, rather than asking for the database to be shared', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 400 })
+  localStorage.setItem('loom_database', SUGGESTED)
+  vi.stubGlobal('fetch', vi.fn(async (_url, { body }) => {
+    const { path } = JSON.parse(body)
+    if (path.endsWith(SUGGESTED)) return new Response('{"message":"no"}', { status: 404 })
+    const page = { id: 'a'.repeat(32), properties: { title: { type: 'title', title: [{ plain_text: 'Cabinet setup' }] } } }
+    const code = { id: 'c', type: 'code', code: { rich_text: [{ plain_text: JSON.stringify({ apps: { loom: { threads: 'b'.repeat(32) } } }) }] } }
+    return new Response(JSON.stringify(path === 'search' ? { results: [page] } : path.includes('/children') ? { results: [code] } : { id: 'x' }))
+  }))
+  render(<NotionSetup />)
+  fireEvent.change(screen.getByLabelText('Notion token'), { target: { value: 'ntn_all' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check it' }))
+  const loom = await screen.findByRole('checkbox', { name: /Loom.*an older link saved for Threads.*Tick it to use that one here/ }, { timeout: 5000 })
+  expect([loom.checked, loom.disabled]).toEqual([false, false])
+})

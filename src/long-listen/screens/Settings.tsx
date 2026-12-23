@@ -16,7 +16,7 @@ import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
 import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { checkBackup } from '../store/repo'
-import { COPY_MARK } from '../notion/copy'
+import { copySavedAt } from '../notion/copy'
 import { LostListening } from '../components/LostListening'
 import { replaceJourney } from '../app/restore'
 import { go } from '../app/router'
@@ -298,7 +298,7 @@ function NotionSection() {
   const [bringing, setBringing] = useState<'ask' | 'busy' | null>(null)
   const [problem, setProblem] = useState<string>()
   // A stored fact read when a sync ends, and shown as a line: no reason to hold the card back.
-  const { data: here } = useLoad(async () => ({ journey: await holdsJourney(repo), copied: (await repo.marks.get(COPY_MARK))?.at }), [repo, notionState])
+  const { data: here } = useLoad(async () => ({ journey: await holdsJourney(repo), copied: await copySavedAt(repo) }), [repo, notionState])
   const copy = held === 'copy' ? notionState.copy : undefined
   async function bring() {
     setBringing('busy')
@@ -312,6 +312,7 @@ function NotionSection() {
     <Card title="Notion" status={{ on: Boolean(notion) && !failing, text: notion ? (held ? 'Waiting for you' : failing ? 'Not updated' : 'Connected') : 'Not connected' }}>
       <p className={s.settingText}>Your journal and taste, mirrored to Notion as readable pages, with a full copy of this room’s journey to restore on another device.</p>
       {notion && !held && here?.copied && <p className={s.settingText}>Last copy saved {dateWords(here.copied, settings.timeZone, true)}.</p>}
+      {notion && notionState.syncing && <p className={s.settingText}>Updating the notebook. After a restore this takes a few minutes; if you leave, it carries on at your next visit.</p>}
       {notion && notionState.copyError && <p className={s.settingWarn}>{notionState.copyError}</p>}
       {failing && <p className={s.settingWarn}>{notionState.error}</p>}
       {held && (

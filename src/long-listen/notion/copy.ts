@@ -1,8 +1,7 @@
 import type { Repo } from '../store/repo'
 import { PREFIX, checkBackup } from '../store/repo'
 import type { Room } from '../app/room'
-import { notionProxy } from '../../shared/notionClient'
-import { hash, richText, type NotionCall } from './mirror'
+import { hash, pacedRelay, richText, type NotionCall } from './mirror'
 
 /**
  * The whole journey, kept in Notion (the owner's ask, 23 December 2026). The notebook is for reading and can't
@@ -85,6 +84,12 @@ export async function copyState(call: NotionCall, repo: Repo, notebook: string):
   return { kind: ours ? 'ours' : 'elsewhere', copies, page, key }
 }
 
+/** When the copy this device wrote, or restored from, was saved: not when it was restored. */
+export async function copySavedAt(repo: Repo): Promise<string | undefined> {
+  const mark = await repo.marks.get(COPY_MARK)
+  return (mark?.value as CopyMark | undefined)?.made ?? mark?.at
+}
+
 /** Another device saved a newer copy: nothing was written. */
 export class CopyElsewhere extends Error {
   constructor(readonly copy: Copy) {
@@ -116,7 +121,7 @@ export interface Files {
 export function relayFiles(token: string): Files {
   return {
     send: async (blob, name, type) => {
-      const made = await notionProxy(token, 'file_uploads', 'POST', { mode: 'single_part', filename: name, content_type: type }, FILES_VERSION)
+      const made = await pacedRelay(token, 'file_uploads', 'POST', { mode: 'single_part', filename: name, content_type: type }, FILES_VERSION)
       const res = await fetch(`/api/notion-upload?id=${encodeURIComponent(String(made.id))}`, {
         method: 'POST', headers: { 'x-notion-token': token, 'content-type': type, 'x-filename': encodeURIComponent(name) }, body: blob,
       })
@@ -124,7 +129,7 @@ export function relayFiles(token: string): Files {
       return String(made.id)
     },
     append: async (page, blocks) => {
-      const res = await notionProxy(token, `blocks/${page}/children`, 'PATCH', { children: blocks }, FILES_VERSION)
+      const res = await pacedRelay(token, `blocks/${page}/children`, 'PATCH', { children: blocks }, FILES_VERSION)
       return (res.results as { id: string; created_time?: string }[] | undefined)?.at(-1)
     },
     read: async (url) => {
