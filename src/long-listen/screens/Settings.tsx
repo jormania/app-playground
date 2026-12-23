@@ -17,6 +17,7 @@ import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { checkBackup } from '../store/repo'
 import { COPY_MARK } from '../notion/copy'
+import { LostListening } from '../components/LostListening'
 import { replaceJourney } from '../app/restore'
 import { go } from '../app/router'
 import { usage } from '../app/usage'
@@ -551,7 +552,8 @@ function BackupSection({ busy, setBusy }: Busy) {
   return (
     <Card title="Backup">
       {/* Held while Notion is being written: the sync would carry on writing the journey being replaced. */}
-      <BackupPanel untitled source={source} what="your journey and your music settings" without="your keys" disabled={busy !== null || notionState.syncing} />
+      <BackupPanel untitled source={source} what="your journey and your music settings" intro={notion ? 'Your journey and your music settings, in one file to put somewhere safe. The copy in Notion is separate.' : undefined} without="your keys" disabled={busy !== null || notionState.syncing} />
+      <LostListening />
     </Card>
   )
 }
