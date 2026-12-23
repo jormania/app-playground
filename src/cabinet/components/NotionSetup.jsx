@@ -11,7 +11,7 @@ const main = `${styles.button} ${styles.main}`
 /** One line on each app: what this token can't open, or what ticking it changes. */
 function say({ app, state, closed, unset, ok }) {
   if (unset.length) return `Needs its links: ${list(unset)}. Connect it once in its own Settings, with this token.`
-  if (!ok) return `Can’t open ${list(closed)}. In Notion, connect the integration to ${closed.length === 1 ? 'it' : 'them'}, or to the page above.`
+  if (!ok) return `Your integration can’t open ${list(closed)}. In Notion, open ${closed.length === 1 ? 'it' : 'each one'}, tap •••, then Connections, and add the integration. Then check again here.`
   const now = state === 'shared' ? 'Uses this already' : state === 'own' ? 'Has its own token now; keeps its databases' : app.data ? `Not connected. ${app.data}` : 'Not connected yet'
   return closed.length ? `${now}. Works without ${list(closed)}, which can’t be opened` : now
 }

@@ -301,8 +301,8 @@ Everything in §8's "In" list. `src/radar-b/`, entry `radar-b-react.html`, DS-ba
 
 The **📡 Radar** database now exists. It was created as a child of the 🗓️ Suggested events
 page and moved to **Dev → App Databases** on 2026-12-23, with the same IDs, so one integration
-can be given every app's database. Suggested events is a page, not a database, and stayed where
-it was: **the integration has to be connected to it separately**, or "articles this week" is missing.
+can be given every app's database. Suggested events followed later that day, with the same ID, so
+connecting an integration to App Databases covers both.
 
 | Resource | ID |
 |---|---|
@@ -1131,7 +1131,7 @@ nothing anywhere says so.
 
 That 404 is the normal case, not an exotic one: **sharing the 📡 Radar database
 with a Notion integration does not share the page**, neither when Radar was its
-child nor since it moved to App Databases (2026-12-23). A BYO token set up by pointing at the database alone can
+child nor now that they sit side by side under App Databases (share that page instead). A BYO token set up by pointing at the database alone can
 read every row and still not read that page.
 
 And §21 had made "no refresh date" render as a bare glyph, so the broken state
