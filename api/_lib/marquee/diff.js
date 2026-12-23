@@ -86,7 +86,8 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   if (!before) return { hadSnapshot: false, changes: [] }
 
   const changes = []
-  const todayKey = now.toISOString().slice(0, 10)
+  // On Bucharest's clock, to the minute: a matinee that has left the page by the evening simply happened.
+  const clock = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short' }).format(now)
 
   // Kept identical to the client's rule (§9.63), including the branch this
   // side can never take: a watchlist lives in the browser that formed it, so
@@ -115,7 +116,7 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   const nights = new Set(Object.values(after).map(night))
   for (const [key, event] of Object.entries(before)) {
     if (after[key]) continue
-    if (event.date && event.date < todayKey) continue
+    if (event.date && `${event.date} ${event.time ?? '24:00'}` <= clock) continue
     if (!answered.has(event.venue)) continue
     if (event.touring && nights.has(night(event))) continue // now under the theatre's own row
     changes.push({ kind: CHANGE.CANCELLED, key, ...event })

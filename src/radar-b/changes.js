@@ -57,11 +57,14 @@ export function diff(previous, current, { now = new Date() } = {}) {
   // Bucharest's date, not UTC's: between 00:00 and 03:00 in the city UTC is still
   // on yesterday, which made yesterday's events read as "gone" instead of past.
   const todayKey = bucharestDayKey(now)
+  // The same event under another id is no news either way.
+  const same = (e) => `${e.name}|${e.start}`
+  const [had, has] = [before, after].map((m) => new Set(Object.values(m).map(same)))
 
   for (const [id, event] of Object.entries(after)) {
     const was = before[id]
     if (!was) {
-      if (event.dismissed) continue // arrived already hidden — not news
+      if (event.dismissed || had.has(same(event))) continue // arrived already hidden — not news
       changes.push({ kind: CHANGE.NEW, key: id, ...event })
       continue
     }
@@ -78,7 +81,7 @@ export function diff(previous, current, { now = new Date() } = {}) {
 
   for (const [id, event] of Object.entries(before)) {
     if (after[id]) continue
-    if (event.dismissed) continue // hidden on purpose, not gone
+    if (event.dismissed || has.has(same(event))) continue // hidden on purpose, not gone
     // It simply happened. Judged on the LAST day, not the first: an exhibition
     // that opened last month and leaves the pool while still running is news.
     const last = dayOf(event.end) ?? dayOf(event.start)

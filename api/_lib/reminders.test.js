@@ -177,3 +177,10 @@ describe('buildReminderEmail', () => {
     expect(many.subject).toBe('Wanderlist: 3 ideas you haven’t scheduled')
   })
 })
+
+describe('splitPlannedStart on Bucharest’s clock', () => {
+  test('converts UTC and keeps a Bucharest hour', () => {
+    expect(splitPlannedStart('2026-12-29T22:30:00.000Z')).toEqual({ date: '2026-12-30', time: '00:30' })
+    expect(splitPlannedStart('2026-11-10T19:00:00.000+03:00')).toEqual({ date: '2026-11-10', time: '19:00' })
+  })
+})

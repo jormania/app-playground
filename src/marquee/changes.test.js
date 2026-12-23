@@ -576,3 +576,18 @@ describe('primaryChangeKind, with a return in the mix', () => {
     }
   })
 })
+
+describe('what left the page today', () => {
+  const left = (time, now) => diff(snap([event({ key: 'x', date: '2026-09-05', time })]), snap([]), { now: new Date(now) }).changes.map((c) => c.kind)
+  it('simply happened once its hour has passed, and is gone before it', () => {
+    expect(left('11:00', '2026-09-05T16:00:00Z')).toEqual([])
+    expect(left('21:00', '2026-09-05T16:00:00Z')).toEqual([CHANGE.CANCELLED])
+    expect(left(null, '2026-09-05T16:00:00Z')).toEqual([CHANGE.CANCELLED])
+  })
+  it('and yesterday is yesterday after midnight in Bucharest', () => {
+    expect(left('21:00', '2026-09-05T21:30:00Z')).toEqual([])
+  })
+})
+it('a check made just after midnight was today', () => {
+  expect(formatDay('2026-12-22T22:30:00.000Z', { now: new Date('2026-12-23T08:00:00+02:00'), relative: true })).toBe('earlier today')
+})

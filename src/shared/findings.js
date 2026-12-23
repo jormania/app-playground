@@ -76,15 +76,24 @@ export function localOffsetString(date = new Date()) {
 export function combinePlannedStart(date, time) {
   if (!date) return null
   if (!time) return date
-  return `${date}T${time}:00${localOffsetString()}`
+  // The offset of THAT day, not today's: a July plan made in winter was stored an hour late.
+  return `${date}T${time}:00${localOffsetString(new Date(`${date}T${time}:00`))}`
 }
 
-/** Split a Notion date property's `start` back into a day key + optional 'HH:MM'. */
+/** Split a Notion date property's `start` back into a day key + optional 'HH:MM', on this device's clock.
+ *
+ *  Written with one of this device's own offsets, the hour is what it says, even the summer offset on a winter
+ *  day, which is how rows were stored until 2026-12-23. With any other (Claude may write UTC), it is converted. */
 export function splitPlannedStart(start) {
   if (!start) return { date: null, time: null }
   const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(start)
   if (!m) return { date: null, time: null }
-  return { date: m[1], time: m[2] || null }
+  const zone = m[2] ? /(?:Z|[+-]\d{2}:\d{2})$/.exec(start)?.[0].replace('Z', '+00:00') : null
+  const year = Number(m[1].slice(0, 4))
+  const at = new Date(start)
+  if (!zone || Number.isNaN(at.getTime()) || [0, 6].some((month) => localOffsetString(new Date(year, month, 1)) === zone)) return { date: m[1], time: m[2] || null }
+  const two = (n) => String(n).padStart(2, '0')
+  return { date: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`, time: `${two(at.getHours())}:${two(at.getMinutes())}` }
 }
 
 /**

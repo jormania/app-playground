@@ -5274,3 +5274,10 @@ now sets the night's check against the plans that aren't marked Going, and one w
 fewer leads the email and its subject. Once per plan and date, remembered in KV after a real email has gone. The
 match is `findings.js`'s `savedShowing`, so it covers what a card calls "in Wanderlist", and only venues that
 publish seat counts.
+
+## 9.115 Audit (2026-12-23)
+
+"Gone from the programme" was judged by UTC's day, so a matinee that had left the page by the evening check read
+as cancelled, and so did last night's show after midnight. Both diffs now use Bucharest's clock and the showing's
+hour. "Checked yesterday" after midnight had the same cause (`format.js`). The Venues tab's check history now
+reloads after a check: it waited on `scan.checkedAt`, which does not exist (`scannedAt`).

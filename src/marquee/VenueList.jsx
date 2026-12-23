@@ -48,7 +48,7 @@ function HistoryDetails({ record }) {
       <ol>
         {entries.map((e) => (
           <li key={e.at}>
-            <span className="venue__history-when">{formatDay(String(e.at).slice(0, 10))}</span>
+            <span className="venue__history-when">{formatDay(String(e.at))}</span>
             {' — '}
             {HISTORY_WORDS[e.status] ?? e.status}
             {e.status === 'ok' ? ` (${e.events} event${e.events === 1 ? '' : 's'})` : ''}

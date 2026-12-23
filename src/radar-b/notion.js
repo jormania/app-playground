@@ -13,7 +13,7 @@
 
 import { normalizeEvent } from './model.js'
 import { splitSourceLine } from '../shared/findings.js'
-import { formatTime, bucharestDayKey } from './dates.js'
+import { formatTime, bucharestDayKey, bucharestIso } from './dates.js'
 
 export const NOTION_VERSION = '2022-06-28'
 
@@ -81,6 +81,10 @@ export function splitStart(start) {
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(start))
   if (!m) return { date: null, time: null }
   if (!hasTimeOf(start)) return { date: m[1], time: null }
+  // Written with a Bucharest offset, the hour is what it says: until 2026-12-23 a plan was stored with the
+  // offset of the day it was made, so a winter plan made in summer carries +03:00.
+  const said = /T(\d{2}:\d{2}).*\+0[23]:00$/.exec(String(start))
+  if (said) return { date: m[1], time: said[1] }
   // The day key has to come from the same instant as the time, on the same
   // (Bucharest) clock, or a 00:30 event lands on the wrong date.
   const localDay = bucharestDayKey(start)
@@ -175,7 +179,7 @@ export function fromFindingsPage(page) {
   const p = page.properties ?? {}
   const planned = splitStart(dateStart(p['Planned Date']))
   const expiring = dateStart(p['Date Expiring'])
-  const start = dateStart(p['Planned Date']) ?? expiring
+  const start = planned.time ? bucharestIso(planned.date, planned.time) : planned.date ?? expiring
   return normalizeEvent({
     id: page.id,
     name: plain(p.Name) ?? '(fără titlu)',

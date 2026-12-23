@@ -69,8 +69,8 @@ export function toEntry(page) {
     attended: Boolean(props.Attended?.checkbox),
     going: Boolean(props.Going?.checkbox),
     cost: props.Cost?.number ?? null,
-    dateAdded: props['Date Added']?.date?.start ?? null,
-    dateExpiring: props['Date Expiring']?.date?.start ?? null,
+    dateAdded: props['Date Added']?.date?.start?.slice(0, 10) ?? null,
+    dateExpiring: props['Date Expiring']?.date?.start?.slice(0, 10) ?? null,
     plannedDate: planned.date,
     plannedTime: planned.time,
     photo: toPhoto(props.Photo?.files),
@@ -101,19 +101,20 @@ function toTickets(files) {
     url: f.file?.url ?? f.external?.url ?? null,
     name: f.name ?? 'ticket',
     fileUploadId: f.file_upload?.id ?? null,
+    ...(f.file?.url ? { hosted: true } : {}),
   })).filter(t => t.url)
 }
 
 // Build one Tickets-array write entry for a ticket already known to the app (existing,
 // possibly re-included, or freshly uploaded). Prefers the durable file_upload id; falls
-// back to the ticket's current signed url as an `external` reference when no id is known
-// (rare — e.g. a file attached outside Wanderlist). That fallback is only safe within the
-// same short window the url was fetched in, which is exactly how setTickets() uses it:
-// always reconstructed from data just read, never carried across sessions. Pure + exported
+// back, for a file Notion holds, to the `file` object it was read as, which keeps it: Notion reads every
+// upload back that way, without its id. Sent as `external` instead, it would be a link to a signed url that
+// stops working within the hour. Only a real outside link is `external`. Pure + exported
 // so the write shape is unit-testable without a network call.
 export function ticketWriteEntry(ticket) {
   const name = ticket?.name || 'ticket'
   if (ticket?.fileUploadId) return { type: 'file_upload', file_upload: { id: ticket.fileUploadId }, name }
+  if (ticket?.hosted) return { type: 'file', name, file: { url: ticket.url } }
   return { type: 'external', name, external: { url: ticket.url } }
 }
 

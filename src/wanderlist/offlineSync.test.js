@@ -330,3 +330,70 @@ describe('deletes and the cache', () => {
     expect((await c.listEntries()).every(e => !e.pending)).toBe(true)
   })
 })
+
+describe('an item changed again while it is being sent', () => {
+  // Holds a call open until the test lets it go.
+  const held = () => { let go; const gate = new Promise((r) => { go = r }); return { gate, go: () => go() } }
+
+  test('an update made meanwhile goes out too', async () => {
+    online = false
+    const { gate, go } = held()
+    const inner = makeInner({ updateEntry: vi.fn(async (id, e) => { await gate; return { ...e, id } }) })
+    const c = client(inner)
+    await c.updateEntry('a', { id: 'a', name: 'A', going: true }, ['going'])
+    online = true
+    const run = c.sync()
+    await Promise.resolve()
+    await c.updateEntry('a', { id: 'a', name: 'A', going: true, attended: true }, ['attended'])
+    go()
+    expect(await run).toMatchObject({ remaining: 0 })
+    expect(inner.updateEntry).toHaveBeenCalledTimes(2)
+    expect(inner.updateEntry.mock.calls[1]).toEqual(['a', { id: 'a', name: 'A', going: true, attended: true }, ['going', 'attended']])
+  })
+
+  test('a new item edited meanwhile is updated once it exists', async () => {
+    online = false
+    const { gate, go } = held()
+    const inner = makeInner({ createEntry: vi.fn(async (e) => { await gate; return { ...e, id: 'srv' } }) })
+    const c = client(inner)
+    const p = await c.createEntry({ name: 'New' })
+    online = true
+    const run = c.sync()
+    await Promise.resolve()
+    await c.updateEntry(p.id, { id: p.id, name: 'Newer' })
+    go()
+    await run
+    expect(inner.createEntry).toHaveBeenCalledTimes(1)
+    expect(inner.updateEntry).toHaveBeenCalledWith('srv', { name: 'Newer' })
+    expect(outbox()).toEqual([])
+  })
+
+  test('a create whose answer was lost keeps the edit made after it, renamed or not', async () => {
+    const inner = makeInner({ createEntry: vi.fn().mockRejectedValueOnce(netErr()), findCreated: vi.fn(async () => ({ id: 'srv', name: 'Old' })) })
+    const c = client(inner)
+    const p = await c.createEntry({ name: 'Old' })
+    online = false
+    await c.updateEntry(p.id, { id: p.id, name: 'Renamed' })
+    online = true
+    await c.sync({ force: true })
+    expect(inner.findCreated.mock.calls[0][0].name).toBe('Old')
+    expect(inner.createEntry).toHaveBeenCalledTimes(1)
+    expect(inner.updateEntry).toHaveBeenCalledWith('srv', { name: 'Renamed' })
+  })
+
+  test('a new item deleted meanwhile does not come back', async () => {
+    online = false
+    const { gate, go } = held()
+    const inner = makeInner({ createEntry: vi.fn(async (e) => { await gate; return { ...e, id: 'srv' } }) })
+    const c = client(inner)
+    const p = await c.createEntry({ name: 'Gone' })
+    online = true
+    const run = c.sync()
+    await Promise.resolve()
+    await c.archiveEntry(p.id)
+    go()
+    await run
+    expect(inner.archiveEntry).toHaveBeenCalledWith('srv')
+    expect(cache()).toEqual([])
+  })
+})

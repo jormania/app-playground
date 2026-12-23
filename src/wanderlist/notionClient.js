@@ -177,7 +177,7 @@ export function createNotionClient(token, { databaseId = DEFAULT_DATABASE_ID, fe
     // Replaces the WHOLE Tickets array in one PATCH — never an append (Notion's Files &
     // media property write always replaces, it has no "add one" verb). `tickets` is the
     // complete desired list; each entry converts via ticketWriteEntry (file_upload id when
-    // known, else its just-fetched url as an external reference — see that function's
+    // known, else the file or link it was read as — see that function's
     // comment). Called once per Save from the editor, so every write is built from data
     // read moments earlier in the same session.
     async setTickets(pageId, tickets) {

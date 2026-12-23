@@ -665,7 +665,7 @@ export default function App() {
     let live = true
     loadVenueHealth(venueUrlsKey.split('\n')).then((h) => { if (live) setVenueHistory(h) })
     return () => { live = false }
-  }, [client.mode, venueUrlsKey, scan?.checkedAt])
+  }, [client.mode, venueUrlsKey, scan?.scannedAt])
 
   // See changes.js's undismissedChanges for what this filters and why.
   const visibleChanges = useMemo(() => undismissedChanges(scan?.changes, dismissedKeys), [scan, dismissedKeys])
@@ -928,7 +928,7 @@ export default function App() {
           status={demo
             ? 'demo mode'
             : scan?.scannedAt
-              ? `checked ${formatDay(scan.scannedAt.slice(0, 10), { relative: true })}`
+              ? `checked ${formatDay(scan.scannedAt, { relative: true })}`
               : `${active.length} venue${active.length === 1 ? '' : 's'} watched`}
           // The one action the app exists for says what it does (feedback pass, 2026-12-21).
           action={{

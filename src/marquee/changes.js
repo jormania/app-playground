@@ -71,7 +71,8 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   if (!before) return { hadSnapshot: false, changes: [] }
 
   const changes = []
-  const todayKey = now.toISOString().slice(0, 10)
+  // On Bucharest's clock, to the minute: a matinee that has left the page by the evening simply happened.
+  const clock = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short' }).format(now)
   // A watch is held on the PRODUCTION, so a return is recognised however it
   // comes back: the same night going on sale again, or — the case a
   // showing-keyed watch could never catch — a brand new date months later,
@@ -100,7 +101,7 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   const nights = new Set(Object.values(after).map(night))
   for (const [key, event] of Object.entries(before)) {
     if (after[key]) continue
-    if (event.date && event.date < todayKey) continue // it simply happened
+    if (event.date && `${event.date} ${event.time ?? '24:00'}` <= clock) continue // it simply happened
     if (!answered.has(event.venue)) continue          // see rule 2
     if (event.touring && nights.has(night(event))) continue // now under the theatre's own row
     changes.push({ kind: CHANGE.CANCELLED, key, ...event })

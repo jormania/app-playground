@@ -334,3 +334,9 @@ describe('markSeen', () => {
     expect(pool.find((e) => e.radarId === 'r1').seenOn).toBe('2026-09-09')
   })
 })
+
+test('an event keeps its Radar id once it is in Wanderlist', () => {
+  const radar = { id: 'r', origin: 'radar', name: 'Trio Nocturn', venue: 'Control', start: '2026-12-29', confidence: 'reported', checked: '2026-12-20' }
+  const kept = { id: 'w', origin: 'wanderlist', name: 'Trio Nocturn', venue: 'Control', start: '2026-12-29', confidence: 'reported', checked: '2026-12-23', saved: true }
+  expect(mergeCluster([radar, kept])).toMatchObject({ id: 'r', radarId: 'r', findingsId: 'w', saved: true })
+})

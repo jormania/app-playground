@@ -94,7 +94,11 @@ export function splitPlannedStart(start) {
   if (!start) return { date: null, time: null }
   const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(start)
   if (!m) return { date: null, time: null }
-  return { date: m[1], time: m[2] || null }
+  // A Bucharest offset, summer or winter, says the hour as it stands; any other (Claude may write UTC) is converted.
+  const at = new Date(start)
+  if (!m[2] || !/(Z|[+-]\d{2}:\d{2})$/.test(start) || /\+0[23]:00$/.test(start) || Number.isNaN(at.getTime())) return { date: m[1], time: m[2] || null }
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+  return { date: zonedTodayKey(at), time }
 }
 
 // Which of the three roles an item is due under, for the given day key. An item can carry

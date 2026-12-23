@@ -152,6 +152,8 @@ function mergeFields(a, b) {
 // fresh wrapper on each call): reconnecting, a focus refresh and a Retry tap arriving
 // together share one run instead of replaying the same ops in parallel.
 const inFlight = new Map()
+// Creates deleted here while their request was out: the row Notion makes of one is taken back out.
+const deletedInFlight = new Set()
 
 export function createOfflineClient(inner, { databaseId = 'default', now = () => Date.now() } = {}) {
   const cacheKey = CACHE_PREFIX + databaseId
@@ -208,7 +210,8 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
   async function alreadyCreated(op) {
     if (!op.ambiguous || typeof inner.findCreated !== 'function') return null
     try {
-      return await inner.findCreated(op.entry, op.firstAttemptAt ?? op.queuedAt)
+      // By the name it was sent with: it may have been renamed here since.
+      return await inner.findCreated({ ...op.entry, name: op.sentName ?? op.entry.name }, op.firstAttemptAt ?? op.queuedAt)
     } catch {
       return null
     }
@@ -216,7 +219,8 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
 
   async function runSync({ force, includeBlocked }) {
     const result = { synced: 0, failed: 0, blocked: 0, remaining: 0, error: null, created: {} }
-    for (const snapshot of getOutbox()) {
+    const queue = getOutbox()
+    for (const snapshot of queue) {
       // Re-read each op: an edit made while this run was in flight amends it in place.
       const op = getOutbox().find(o => o.tempId === snapshot.tempId)
       if (!op) continue
@@ -228,7 +232,7 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
           saved = await alreadyCreated(op)
           if (!saved) {
             // From here a network failure is ambiguous: Notion may have the row.
-            replaceOp(op.tempId, { ...op, ambiguous: true, firstAttemptAt: op.firstAttemptAt ?? now() })
+            replaceOp(op.tempId, { ...op, ambiguous: true, amended: false, sentName: op.entry.name, firstAttemptAt: op.firstAttemptAt ?? now() })
             saved = await inner.createEntry(op.entry)
           }
           result.created[op.tempId] = saved?.id
@@ -238,7 +242,21 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
           // An op queued before field lists existed has none: a full write, as it was.
           saved = await inner.updateEntry(op.id, op.entry)
         }
-        removeOp(op.tempId)
+        // Edited again while it was out (or, for a create whose answer was lost, since it was sent): what went is
+        // not all there is, so the rest goes next, as an update once the row exists.
+        const left = getOutbox().find(o => o.tempId === op.tempId)
+        const more = left && (op.kind === 'create'
+          ? left.amended
+          : JSON.stringify([left.entry, left.fields]) !== JSON.stringify([op.entry, op.fields]))
+        if (more && saved?.id) {
+          const rest = { ...left, kind: 'update', id: saved.id, fields: op.kind === 'create' ? null : left.fields, ambiguous: false, amended: false }
+          replaceOp(op.tempId, rest)
+          queue.push(rest)
+        } else removeOp(op.tempId)
+        if (deletedInFlight.delete(op.tempId) && saved?.id) {
+          await inner.archiveEntry(saved.id)
+          continue
+        }
         result.synced++
         if (saved?.id) {
           setCache(op.kind === 'create'
@@ -304,7 +322,7 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
       }
       const id = tempId()
       const at = now()
-      pushOp({ tempId: id, kind: 'create', entry, queuedAt: at, ...(ambiguous ? { ambiguous: true, firstAttemptAt: at } : {}) })
+      pushOp({ tempId: id, kind: 'create', entry, queuedAt: at, ...(ambiguous ? { ambiguous: true, sentName: entry.name, firstAttemptAt: at } : {}) })
       return { ...entry, id, pending: true }
     },
 
@@ -326,7 +344,7 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
         const { id: _tempId, ...createEntry } = entry
         void _tempId
         const amended = queued.kind === 'create'
-          ? { ...base, entry: createEntry }
+          ? { ...base, entry: createEntry, amended: Boolean(queued.ambiguous) }
           : { ...base, entry, fields: mergeFields(queued.fields, fields) }
         setOutbox(outbox.map(o => (o.tempId === queued.tempId ? amended : o)))
         return { ...entry, id, pending: true }
@@ -361,6 +379,7 @@ export function createOfflineClient(inner, { databaseId = 'default', now = () =>
             setCache(getCache().filter(e => e.id !== landed.id))
           }
         }
+        if (create.ambiguous && inFlight.has(outboxKey)) deletedInFlight.add(create.tempId)
         removeOp(create.tempId)
         return
       }

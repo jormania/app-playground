@@ -112,6 +112,7 @@ function RadarB({ prefs, setPrefs }) {
     setLoading(true)
     setError(null)
     const client = getClient()
+    const savedBefore = dataRef.current.saved
     // What the refresh achieved, for the manual refresh's own toast: how many
     // sources failed (0–3) and how many events the Radar now holds.
     let outcome = { failed: 3, events: 0 }
@@ -133,7 +134,8 @@ function RadarB({ prefs, setPrefs }) {
       const ok = { events: events.status === 'fulfilled', saved: saved.status === 'fulfilled', suggested: suggested.status === 'fulfilled' }
       const next = {
         events: ok.events ? events.value : prev.events,
-        saved: ok.saved ? saved.value : prev.saved,
+        // Kept in Wanderlist while this was read, it is not in what was read yet.
+        saved: ok.saved ? [...saved.value, ...prev.saved.filter((e) => !savedBefore.includes(e) && !saved.value.some((v) => v.id === e.id))] : prev.saved,
         suggested: ok.suggested ? suggested.value : prev.suggested,
         // When each source was last actually READ (freshness.js). A failed source
         // keeps its old time, so the cache never claims to be newer than it is.

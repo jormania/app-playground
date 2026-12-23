@@ -208,3 +208,8 @@ describe('fromFindingsPage — the source line', () => {
   })
 })
 
+
+test('a plan made in summer for a winter evening keeps its hour', () => {
+  const e = fromFindingsPage({ id: 'x', properties: { 'Planned Date': { date: { start: '2026-11-10T19:00:00.000+03:00' } } } })
+  expect(e).toMatchObject({ plannedDate: '2026-11-10', plannedTime: '19:00', start: '2026-11-10T19:00:00+02:00' })
+})

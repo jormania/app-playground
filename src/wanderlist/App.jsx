@@ -389,7 +389,11 @@ export default function App() {
       // save: fall back to what Notion just returned.
       let fresh = saved
       try {
-        const list = await client.listEntries()
+        const read = await client.listEntries()
+        // Read right after the write, the row can still be the old one, or not there yet: what Notion just
+        // confirmed goes on top. A change still waiting on this device is in the list already.
+        const list = saved.pending ? read
+          : read.some(e => e.id === saved.id) ? read.map(e => (e.id === saved.id ? saved : e)) : [saved, ...read]
         setEntries(list)
         setOffline(Boolean(client.offline))
         fresh = list.find(e => e.id === saved.id) || saved

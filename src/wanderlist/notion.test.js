@@ -182,7 +182,7 @@ describe('toEntry — Photo / Tickets', () => {
       },
     })
     expect(e.tickets).toEqual([
-      { url: 'https://notion.so/t1.pdf', name: 'ticket1.pdf', fileUploadId: 'up_1' },
+      { url: 'https://notion.so/t1.pdf', name: 'ticket1.pdf', fileUploadId: 'up_1', hosted: true },
       { url: 'https://elsewhere/t2.png', name: 'ticket2.png', fileUploadId: null },
     ])
   })
@@ -224,5 +224,32 @@ describe('parseNotionId', () => {
     expect(parseNotionId('https://notion.so/me/Findings-41c42bc4dfb543f49051810b3c5880fe?v=1')).toBe('41c42bc4dfb543f49051810b3c5880fe')
     expect(parseNotionId('41c42bc4-dfb5-43f4-9051-810b3c5880fe')).toBe('41c42bc4dfb543f49051810b3c5880fe')
     expect(parseNotionId('nope')).toBe('')
+  })
+})
+
+describe('what Notion may hold differently', () => {
+  test('a ticket Notion holds is sent back as the file it is, an outside link as a link', () => {
+    const [mine, link] = toEntry({ properties: { Tickets: { files: [
+      { name: 'a.pdf', type: 'file', file: { url: 'https://signed/a.pdf' } },
+      { name: 'b.pdf', type: 'external', external: { url: 'https://elsewhere/b.pdf' } },
+    ] } } }).tickets
+    expect(ticketWriteEntry(mine)).toEqual({ type: 'file', name: 'a.pdf', file: { url: 'https://signed/a.pdf' } })
+    expect(ticketWriteEntry(link)).toEqual({ type: 'external', name: 'b.pdf', external: { url: 'https://elsewhere/b.pdf' } })
+  })
+
+  const planned = (start) => { const e = toEntry({ properties: { 'Planned Date': { date: { start } } } }); return [e.plannedDate, e.plannedTime] }
+  test('an hour written in UTC is read on this clock, one with a local offset as it stands', () => {
+    expect(planned('2026-12-29T19:30:00.000Z')).toEqual(['2026-12-29', '21:30'])
+    expect(planned('2026-12-29T22:30:00.000+00:00')).toEqual(['2026-12-30', '00:30'])
+    expect(planned('2026-12-29T21:30:00.000+02:00')).toEqual(['2026-12-29', '21:30'])
+    expect(planned('2026-11-10T19:00:00.000+03:00')).toEqual(['2026-11-10', '19:00'])
+  })
+  test('a plan is stored with the offset of its own day', () => {
+    const start = (date) => toNotionProps({ plannedDate: date, plannedTime: '19:00' })['Planned Date'].date.start
+    expect(start('2027-01-15')).toBe('2027-01-15T19:00:00+02:00')
+    expect(start('2027-07-15')).toBe('2027-07-15T19:00:00+03:00')
+  })
+  test('a deadline with an hour is still its day', () => {
+    expect(toEntry({ properties: { 'Date Expiring': { date: { start: '2027-01-15T19:00:00.000+02:00' } } } }).dateExpiring).toBe('2027-01-15')
   })
 })

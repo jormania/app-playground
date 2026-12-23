@@ -183,6 +183,10 @@ export function mergeCluster(cluster) {
   merged.radarId = ordered.find((m) => m.origin === 'radar')?.id ?? null
   merged.findingsId = ordered.find((m) => m.origin === 'wanderlist')?.id ?? null
 
+  // One id for as long as the event is in Radar: keeping it in Wanderlist can make that the more trusted
+  // record, and the event then read as gone and another as new.
+  merged.id = merged.radarId ?? base.id
+
   // Wanderlist's own decisions always come from the Findings row — the Radar row
   // has no opinion about whether you're going, and a merge must not invent one.
   const wl = ordered.find((m) => m.origin === 'wanderlist')

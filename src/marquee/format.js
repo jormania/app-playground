@@ -9,6 +9,8 @@ function startOfDay(d) {
 }
 
 function parseDay(key) {
+  // A moment (a check's own time, in UTC) falls on this phone's day, which after midnight is not UTC's.
+  if (/T.*Z$/.test(String(key ?? ''))) return new Date(key)
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key ?? ''))
   if (!m) return null
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))

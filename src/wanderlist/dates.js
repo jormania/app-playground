@@ -157,10 +157,11 @@ export function rolesOn(entry, key) {
 }
 
 // Entries touching a given day (by Planned Date or Date Expiring), each tagged with which
-// role(s) matched — the source for the day's agenda panel. Planned matches first.
+// role(s) matched — the source for the day's agenda panel. Planned matches first, by their hour, those without one last.
 export function entriesOnDay(entries, key) {
   return (entries || [])
     .map(e => ({ entry: e, ...rolesOn(e, key) }))
     .filter(r => r.planned || r.expiring)
-    .sort((a, b) => (a.planned === b.planned ? 0 : a.planned ? -1 : 1))
+    .sort((a, b) => (a.planned !== b.planned ? (a.planned ? -1 : 1)
+      : a.planned ? String(a.entry.plannedTime || '99').localeCompare(String(b.entry.plannedTime || '99')) : 0))
 }

@@ -556,3 +556,15 @@ The first version filled in the *next step*, so tapping Going lit up Attended, w
   just above the buttons, and the button goes back.
 - **Writes queue** (`updateFields`, `settle`): in the order tapped, and the list is read once after the last,
   with what Notion confirmed on top. It used to be read after each, so an older answer could undo a newer tap.
+
+## Audit (2026-12-23)
+
+- **Offline sync**: an item edited again while its change was being sent keeps the later edit (it goes next, as an
+  update), a create whose answer was lost is looked up by the name it was sent with, and one deleted meanwhile is
+  taken back out of Notion.
+- **Planned times**: written with the offset of the planned day, not of the day you plan on. Read, one of this
+  device's own offsets means the hour as it stands (older rows carry the wrong one), any other is converted, so an
+  hour Claude wrote in UTC is right. `splitPlannedStart` in `src/shared/findings.js`; Radar-B and the email follow it.
+- **Tickets**: a file Notion holds is sent back as the `file` it was read as. As `external` it was a link to a
+  signed url that stopped within the hour.
+- A calendar day lists plans by the hour, and a save no longer shows the old row when Notion is slow to catch up.

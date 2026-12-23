@@ -1560,3 +1560,5 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
   filled last on 19 December and held nothing dated after the 22nd.
 - **Pictures in the list** (2026-12-23): `event.image`, or a tile with the sign of its kind. The page's ways
   to go moved from the middle to the foot of the screen, and from 1080 px it opens beside the stream.
+- **One id per event** (2026-12-23): an event kept in Wanderlist could take the Findings row's id, and "What's new"
+  then listed it as gone and new. It keeps its Radar id. One kept while a refresh was running stays marked as kept.

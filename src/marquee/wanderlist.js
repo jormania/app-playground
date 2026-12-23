@@ -9,7 +9,7 @@
 // row saved from Marquee and one typed into Wanderlist are identical by
 // construction rather than by careful copying.
 
-import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine } from '../shared/findings.js'
+import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine, splitPlannedStart } from '../shared/findings.js'
 
 export { FINDINGS_CATEGORIES, FINDINGS_TAGS }
 
@@ -128,16 +128,6 @@ export function toDraft(showing, { venue, production } = {}) {
   }
 }
 
-/** Planned day and hour as this phone reads them: Notion may answer the same moment in UTC. */
-function plannedOf(start) {
-  if (!start) return { plannedDate: null, plannedTime: null }
-  const text = String(start)
-  if (!/T\d/.test(text)) return { plannedDate: text.slice(0, 10), plannedTime: null }
-  const d = new Date(text)
-  if (Number.isNaN(d.getTime()) || !/(Z|[+-]\d{2}:?\d{2})$/.test(text)) return { plannedDate: text.slice(0, 10), plannedTime: text.slice(11, 16) }
-  return { plannedDate: isoDay(d), plannedTime: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
-}
-
 /** A Findings row, reduced to what the dedupe matcher needs.
  *
  *  `Place` is deliberately kept whole rather than split into venue and address:
@@ -150,15 +140,16 @@ export function fromFindingsRow(page) {
     const text = parts.map((x) => x.plain_text ?? x.text?.content ?? '').join('').trim()
     return text || null
   }
-  const start = p['Planned Date']?.date?.start ?? null
+  const planned = splitPlannedStart(p['Planned Date']?.date?.start ?? null)
   return {
     id: page?.id ?? null,
     url: page?.url ?? null,
     name: plain(p.Name) ?? '',
     place: plain(p.Place),
     // A Planned Date can carry a time; the matcher compares days.
-    ...plannedOf(start),
-    dateExpiring: p['Date Expiring']?.date?.start ?? null,
+    plannedDate: planned.date,
+    plannedTime: planned.time,
+    dateExpiring: p['Date Expiring']?.date?.start?.slice(0, 10) ?? null,
     attended: p.Attended?.checkbox === true,
     going: p.Going?.checkbox === true,
   }

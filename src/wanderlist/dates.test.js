@@ -147,3 +147,10 @@ describe('daylight-saving months', () => {
     expect(stepMonth({ year: 2027, month: 0 }, -1)).toEqual({ year: 2026, month: 11 })
   })
 })
+
+test('a day with several plans reads by the hour', async () => {
+  const { entriesOnDay } = await import('./dates.js')
+  const at = (name, plannedTime) => ({ name, plannedDate: '2026-12-29', plannedTime })
+  expect(entriesOnDay([{ name: 'ends', dateExpiring: '2026-12-29' }, at('late', '21:30'), at('any', null), at('early', '11:00')], '2026-12-29').map(r => r.entry.name))
+    .toEqual(['early', 'late', 'any', 'ends'])
+})

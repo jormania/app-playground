@@ -105,3 +105,8 @@ describe('changeSignature / undismissedChanges', () => {
     expect(undismissedChanges(changes)).toEqual(changes)
   })
 })
+
+it('the same event under another id is neither gone nor new', () => {
+  const e = { name: 'Trio', venue: 'Control', start: '2099-01-01', signals: [] }
+  expect(diff(toSnapshot([{ ...e, id: 'a' }]), toSnapshot([{ ...e, id: 'b' }])).changes).toEqual([])
+})
