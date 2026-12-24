@@ -9,7 +9,9 @@ import { TAG_GROUPS } from './tags'
 import { localToday } from './completionTracking'
 import { isActiveCollectionGame } from './releaseStatus'
 
+// Worldbuilding is left out: a story can lose you in a world you liked.
 const STORY_TAGS = ['Genre', 'Setting', 'Themes', 'Tone'].flatMap(group => Object.keys(TAG_GROUPS[group]))
+  .filter(tag => tag !== 'Worldbuilding')
 
 // Each reason, with the tags it speaks against. The rest of the game's tags are
 // left out of it: a game that was too hard says nothing about hand-drawn ones.

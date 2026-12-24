@@ -58,6 +58,12 @@ describe('warnings before you start', () => {
     expect(warningsFor(g('x', ['Politics', 'RPG', 'Text-Heavy']), [lost])).toEqual([])
   })
 
+  it('never hold a rich world against a game: Loom is not Syberia', () => {
+    const syberia = g('Syberia', ['Worldbuilding', 'Melancholy', 'Steampunk'], { status: 'Abandoned', abandonReason: 'Story lost me' })
+    expect(judgedTags(syberia)).toEqual(['Melancholy', 'Steampunk'])
+    expect(warningsFor(g('Loom', ['Worldbuilding', 'Melancholy', 'Music']), [syberia])).toEqual([])
+  })
+
   it('stay quiet without the shared tag, on a game already started, or when the reason says nothing about it', () => {
     expect(warningsFor(g('a', ['RPG', 'Sci-Fi', 'Text Parser']), games)).toEqual([])
     expect(warningsFor(g('a', ['Text-Heavy'], { status: 'Playing' }), games)).toEqual([])

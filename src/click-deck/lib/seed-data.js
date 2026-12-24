@@ -66,7 +66,7 @@ export const PIVOT_TITLES = [
   {
     title: 'Pentiment', year: 2022, developer: 'Obsidian Entertainment', status: 'Completed', rating: 5,
     appId: 1205520, coverUrl: cover(1205520),
-    tags: ['Narrative Adventure', 'Choices Matter', 'Text-Heavy', 'Mystery', 'Detective', 'Worldbuilding', 'Historical', 'Medieval'],
+    tags: ['Narrative Adventure', 'RPG', 'Choices Matter', 'Text-Heavy', 'Mystery', 'Worldbuilding', 'Historical', 'Medieval'],
     journal: "A murder mystery drawn like an illuminated **manuscript**, spanning decades of a Bavarian town. Every dialect and dropped letter is *deliberate*. A masterclass."
   }
 ]
