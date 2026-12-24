@@ -15,6 +15,7 @@ import { roomKey } from './room'
  *   #/threads           themes as threads
  *   #/notebook          taste, questions, notes to the curator
  *   #/concerts          concerts heard live; #/concerts/new to add one, #/concerts/<id> one concert
+ *   #/stats             the room's listening, looked back over: hours, what landed, what to keep
  *   #/season/<n>        a season in review (twelve weeks)
  *   #/before/<key>      before a concert marked as going: its preparation
  *   #/composer/<name>   a composer's page
@@ -29,6 +30,7 @@ export type Route =
   | { name: 'threads' }
   | { name: 'notebook' }
   | { name: 'words' }
+  | { name: 'stats' }
   | { name: 'concerts' }
   | { name: 'concert'; id: string }
   | { name: 'season'; n: number }
@@ -53,6 +55,7 @@ export function parseRoute(hash: string): Route {
     case 'threads': return { name: 'threads' }
     case 'notebook': return { name: 'notebook' }
     case 'words': return { name: 'words' }
+    case 'stats': return { name: 'stats' }
     case 'concerts': return arg ? { name: 'concert', id: arg } : { name: 'concerts' }
     // A whole number from one up: "1.5" or "1e1" is no season, and was read as one.
     case 'season': return arg && /^\d+$/.test(arg) && Number(arg) >= 1 ? { name: 'season', n: Number(arg) } : { name: 'journal' }

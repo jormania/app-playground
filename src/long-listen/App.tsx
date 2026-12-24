@@ -25,6 +25,7 @@ import { ComposerScreen } from './screens/Composer'
 import { PerformerScreen } from './screens/Performer'
 import { SeasonScreen } from './screens/Season'
 import { WordsScreen } from './screens/Words'
+import { StatsScreen } from './screens/Stats'
 import type { Repo } from './store/repo'
 import type { CuratorClient } from './curation/api'
 import { SyncBanner } from '../shared/SyncBanner'
@@ -33,7 +34,7 @@ import s from './styles/editorial.module.css'
 import { setTitle } from './app/title'
 
 const STATIC_TITLES: Partial<Record<Route['name'], string>> = {
-  week: 'This week', journal: 'Journal', library: 'Library', threads: 'Threads', notebook: 'Notebook', concerts: 'Concerts', settings: 'Settings', words: 'Words',
+  week: 'This week', journal: 'Journal', library: 'Library', threads: 'Threads', notebook: 'Notebook', concerts: 'Concerts', settings: 'Settings', words: 'Words', stats: 'Stats',
 }
 
 const NAV: { route: Route; label: string }[] = [
@@ -98,7 +99,7 @@ function Shell() {
   // Weeks count from the journey's first, not the calendar's (2026-11-10): "Week 3", never "Week 46".
   const { data: first } = useLoad(async () => firstWeekKey((await repo.weeks.all()).map((w) => w.weekKey), week.key), [week.key])
   const weekNumber = journeyWeekNumber(first ?? week.key, week.key)
-  const active = route.name === 'programme' || route.name === 'listen' ? 'week' : route.name === 'concerts' || route.name === 'concert' || route.name === 'season' ? 'journal' : route.name === 'before' ? 'week' : route.name === 'composer' || route.name === 'performer' ? 'library' : route.name
+  const active = route.name === 'programme' || route.name === 'listen' ? 'week' : route.name === 'concerts' || route.name === 'concert' || route.name === 'season' || route.name === 'stats' ? 'journal' : route.name === 'before' ? 'week' : route.name === 'composer' || route.name === 'performer' ? 'library' : route.name
   const navRef = useRef<HTMLElement>(null)
   // The screens that are always the same thing are named here; one showing a work, a programme or a
   // concert names itself (app/title.ts) once it knows what it shows.
@@ -171,6 +172,7 @@ function Shell() {
         {route.name === 'composer' && <ComposerScreen composer={route.composer} />}
         {route.name === 'performer' && <PerformerScreen performer={route.performer} />}
         {route.name === 'words' && <WordsScreen />}
+        {route.name === 'stats' && <StatsScreen />}
       </main>
     </div>
   )

@@ -51,7 +51,7 @@ import s from '../styles/editorial.module.css'
  * the listener writes is read by the curator into their taste.
  */
 export function FeedbackPanel({
-  targets, programmeId, feedback, prompt = 'How did this land?', startOpen = false, onClose, place = 'work',
+  targets, programmeId, feedback, prompt = 'How did this land?', startOpen = false, onClose, place = 'work', offer, ask = 'What stayed with you?',
 }: {
   /** The first is the default; a second lets the listener say it's about the work, not the recording. */
   targets: { type: FeedbackTargetType; id: string; label: string }[]
@@ -61,6 +61,10 @@ export function FeedbackPanel({
   /** Where the panel stands, when the same work can be asked about in two places at once (`'landed'`: the prompt above the page). */
   place?: string
   startOpen?: boolean
+  /** Only these reactions: a work skipped isn't asked whether it was loved (screens/Stats.tsx). */
+  offer?: readonly Reaction[]
+  /** What the note is asked with. */
+  ask?: string
   /** Told when the panel closes, saved or not ("Not now" is an answer too). */
   onClose?: (saved: boolean) => void
 }) {
@@ -126,9 +130,9 @@ export function FeedbackPanel({
           )}
           <p className={s.feedbackQ}>{prompt}</p>
           {/* Tapping the lit one again takes it back: a radio group that can be left empty. */}
-          <ChoiceChips className={s.chipsGap} mode="one" label={prompt} options={reactionsIn(room).map((r) => ({ value: r.value, label: r.label }))} value={reaction ?? ''} onChange={(v) => setReaction(v === reaction ? undefined : (v as Reaction))} />
-          <label className={s.feedbackQ} htmlFor={`note-${targets[0].id}`}>What stayed with you?</label>
-          <Dictated value={note} onChange={setNote} max={MAX_ASK} disabled={saving} label="Speak what stayed with you">
+          <ChoiceChips className={s.chipsGap} mode="one" label={prompt} options={reactionsIn(room).filter((r) => !offer || offer.includes(r.value)).map((r) => ({ value: r.value, label: r.label }))} value={reaction ?? ''} onChange={(v) => setReaction(v === reaction ? undefined : (v as Reaction))} />
+          <label className={s.feedbackQ} htmlFor={`note-${targets[0].id}`}>{ask}</label>
+          <Dictated value={note} onChange={setNote} max={MAX_ASK} disabled={saving} label={ask === 'What stayed with you?' ? 'Speak what stayed with you' : 'Speak your answer'}>
             <textarea id={`note-${targets[0].id}`} className={s.textarea} maxLength={MAX_ASK} value={note} onChange={(e) => setNote(e.target.value)} disabled={saving} placeholder="Optional — a sentence is plenty." />
           </Dictated>
           <CharCount value={note} />

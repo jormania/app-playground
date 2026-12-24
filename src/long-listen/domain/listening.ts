@@ -3,7 +3,7 @@ import type { Feedback, ListeningEvent, ListeningState, Reaction, WantMore } fro
 /**
  * Where a recording stands for the listener: not started, listening, heard,
  * skipped. This is memory for the curator and for the listener's notebook —
- * it is never added up, charted, or shown as progress.
+ * it is never shown as progress. It is added up on one page only, Stats (domain/stats.ts), at the owner's ask.
  *
  * Manual marks are the listener's word and always win when they are the most
  * recent. Spotify's recently-played history can only move a recording forward

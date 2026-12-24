@@ -6,7 +6,7 @@ import { heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } f
 import { displaySurname } from '../domain/identity'
 import { firstWeekKey, isoDateIn, journeyWeekNumber, weekFromKey, weekOfDate } from '../domain/week'
 import { useLoad, useServices } from '../app/services'
-import { Landmark } from 'lucide-react'
+import { ChartNoAxesColumn, Landmark } from 'lucide-react'
 import { seasonName } from '../domain/season'
 import { journalWeek } from '../domain/journalWeek'
 import { href } from '../app/router'
@@ -42,7 +42,7 @@ interface Listened {
 /**
  * The journal: every week so far, newest first — the three directions offered,
  * the one followed, and what was heard and said. Deliberately no totals, no time
- * listened, no streak. This page is memory, not measurement.
+ * listened, no streak: this page is memory, and the figures are on Stats (screens/Stats.tsx).
  */
 export function JournalScreen() {
   const { repo, journey, settings, week, room } = useServices()
@@ -133,6 +133,10 @@ export function JournalScreen() {
       <p className={s.eyebrow}>Journal</p>
       <h1 className={s.title}>The weeks so far</h1>
       <p className={s.dek}>What was offered, which way you went, and what stayed with you.</p>
+      <p className={s.faint}>
+        <ChartNoAxesColumn size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} />{' '}
+        <a href={href({ name: 'stats' })}>Stats</a> — your hours, what landed, and the works worth keeping
+      </p>
       {/* Concerts and the season in review stay with the journal (app/room.ts). */}
       {room === 'journal' && <p className={s.faint}>
         <Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} />{' '}

@@ -37,7 +37,7 @@ const DAY_TURNS = 5
  * the small hours counted to the evening before — Friday 22:00 to 00:30 is one Friday, not a Friday
  * and a Saturday. `hour` runs past 24 then (00:30 is 24), so the evening reads as one stretch.
  */
-function localParts(at: string, timeZone: string): { hour: number; weekday: number; day: string } | undefined {
+export function localParts(at: string, timeZone: string): { hour: number; weekday: number; day: string } | undefined {
   const t = new Date(at)
   if (Number.isNaN(t.getTime())) return undefined
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23', weekday: 'long' }).formatToParts(t)
