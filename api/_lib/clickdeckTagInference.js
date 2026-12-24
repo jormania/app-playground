@@ -14,6 +14,7 @@
 //   - Mature: Steam's `required_age` is far more reliable than marketing copy,
 //     see inferMatureTag below.
 //   - LGBTQ+: identity isn't something to guess at from promotional text.
+//   - Worldbuilding: every store page claims a rich world.
 //   - SCUMM, SCUMM-like, Puzzle-Heavy, Psychological, Music: store copy names
 //     them too loosely, or for too few games, to be worth a guess.
 

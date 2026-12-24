@@ -209,7 +209,7 @@ When adding a new game to the database (whether manually or via automation), ens
 
 ### Tag policy
 
-Set by the 2026-12-23 audit, which took the list from 118 tags (35 of the 106 in use sat on fewer than three games) to 65. The list, with one rule per tag, is `TAG_RULES` in `src/click-deck/lib/tags.js`; read the rules there, not from memory.
+Set by the 2026-12-23 audit, which took the list from 118 tags (35 of the 106 in use sat on fewer than three games) to 65; `Worldbuilding` made it 66 on 2026-12-24. The list, with one rule per tag, is `TAG_RULES` in `src/click-deck/lib/tags.js`; read the rules there, not from memory.
 
 **Tagging a game**
 
@@ -219,12 +219,13 @@ Set by the 2026-12-23 audit, which took the list from 118 tags (35 of the 106 in
 4. **A narrow tag brings its broad one** (`PARENT_TAGS`): Psychological Horror → Horror; Cyberpunk, Space → Sci-Fi; Detective, Deduction → Mystery; Satire → Comedy.
 5. **One of a pair, never both:** SCUMM or SCUMM-like; Psychological or Psychological Horror.
 6. **A series is tagged alike.** What is true of one Indiana Jones is true of the other. Differences must come from the games.
-7. **Look tags are for choices.** Pixel Art goes to a modern game that chose it, not to a 1990 game that had nothing else.
+7. **When a game is full, a look tag makes room first**, then the tag the others already imply (Citizen Sleeper gave up Dystopian, which Cyberpunk covers).
+8. **Look tags are for choices.** Pixel Art goes to a modern game that chose it, not to a 1990 game that had nothing else.
 
 **Changing the list**
 
 - **A tag needs at least three games** in the active collection, or it isn't a tag. Only the type tags are exempt (Text Parser has two). Put the detail in the notes, which search covers.
-- **Adding a tag means checking every game against it**, not just the one that prompted it. Skipping that is how Medieval missed Pentiment.
+- **Adding a tag means checking every game against it**, not just the one that prompted it. Skipping that is how Medieval missed Pentiment. `Worldbuilding` was checked against all 142 and went to 27: it is for worlds you play to learn (*The Dig*, *Disco Elysium*, *Heaven's Vault*), and it must stay strict, or every fantasy game has it.
 - **One name per idea.** The merges: Pixel Graphics → Pixel Art; Puzzle, Moon Logic Puzzles → Puzzle-Heavy; History → Historical; Movie Tie-in → Adaptation; Parody → Satire; Existential → Philosophy; Multiple Endings, Branching, Non-Linear → Choices Matter; Dialogue Heavy → Text-Heavy; Visual Novel → Interactive Fiction; Automata, Artificial Intelligence → Robots & AI; Alien → Space; Tragedy → Melancholy; Cute, Wholesome → Cozy; Magic, Urban Fantasy → Fantasy; Whodunit → Detective or Deduction.
 - **Never a tag:** what nearly every game here could claim (2D, Narrative, Story Rich, Atmospheric, Indie, Adventure, Linear, Dark, Cinematic, Exploration); what the app already filters (Classic and Retro are ERA, Short is LENGTH); places, props and minor mechanics (Submarine, Biker, Voodoo, Transylvania, Tank Controls). Americana and Southern Gothic stay because they name traditions, not places.
 - Change `tags.js`, both inference twins (their test compares them) and the Notion `Tags` options, in the live Games DB and the Starter Template, together. `ALTER COLUMN "Tags" SET MULTI_SELECT(...)` **deletes every option it doesn't list**, from the games too, so retag first and list everything you keep.

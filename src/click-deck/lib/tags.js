@@ -50,6 +50,7 @@ export const TAG_GROUPS = {
     'Supernatural': 'Ghosts, spirits, curses or powers in an otherwise real world.'
   },
   'Setting': {
+    'Worldbuilding': 'The world itself is a main reason to play: a place with its own history, rules and people to learn. A striking look or a famous setting isn\'t enough.',
     'Cyberpunk': 'High tech, low life, corporate rule.',
     'Dystopian': 'An oppressive society is what the story is up against.',
     'Post-Apocalyptic': 'After the collapse.',
