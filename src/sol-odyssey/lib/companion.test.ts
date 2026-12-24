@@ -115,8 +115,13 @@ describe('requestCompanionReflection', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://api.anthropic.com/v1/messages')
     const headers = init.headers as Record<string, string>
-    expect(headers['x-api-key']).toBe('sk-ant-xyz')
-    expect(headers['anthropic-dangerous-direct-browser-access']).toBe('true')
+    expect(init.method).toBe('POST')
+    expect(headers).toEqual({
+      'x-api-key': 'sk-ant-xyz',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json',
+    })
     const body = JSON.parse(init.body as string)
     expect(body.model).toBe('claude-haiku-5-5')
     expect(body.system).toBe('sys')
