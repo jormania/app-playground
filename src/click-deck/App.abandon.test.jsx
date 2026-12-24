@@ -68,6 +68,19 @@ describe('Why a game was abandoned', () => {
     expect(screen.queryByText('SECOND CHANCE?')).toBeNull()
   })
 
+  it('warns on Play Next and on the page of a game that shares what stopped you', async () => {
+    cleanup()
+    M.getGames.mockResolvedValue([
+      game('1', 'Long Read', 'Backlog', { tags: ['Text-Heavy'], playNext: true }),
+      game('2', 'Dropped Game', 'Abandoned', { tags: ['Text-Heavy'], abandonReason: 'Too much text', abandonedAt: '2026-12-24' })
+    ])
+    render(<App />)
+    const warning = /Text-Heavy, like Dropped Game, which was too much text for you/
+    const row = (await screen.findByText(warning)).closest('.cd-pn-row')
+    fireEvent.click(within(row).getByText('Long Read'))
+    expect(within(document.querySelector('.cd-game-page')).getByText(warning)).toBeTruthy()
+  })
+
   it('can be set in the Editor too', async () => {
     press('Dropped Game', '[E]DIT')
     fireEvent.change(screen.getByLabelText('WHY YOU STOPPED (OPTIONAL)'), { target: { value: 'Too slow' } })

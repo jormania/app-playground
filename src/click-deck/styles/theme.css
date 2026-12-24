@@ -967,6 +967,10 @@ a.cd-game-cover {
   color: var(--cd-accent-cyan);
   font-weight: bold;
 }
+/* It shares what stopped you in another game (lib/abandonReason.js). */
+.cd-heads-up { border-color: var(--cd-accent-amber); color: var(--cd-accent-amber); }
+.cd-heads-up p { margin: 0; }
+.cd-heads-up p + p { margin-top: 0.4rem; }
 /* Why a game was abandoned: quieter than the status above it, it is optional. */
 .cd-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; animation: cd-reason-in 0.25s ease-out; }
 .cd-reason-label { flex-basis: 100%; font-size: 0.85rem; color: var(--cd-text-muted); font-family: var(--cd-font-terminal); }
