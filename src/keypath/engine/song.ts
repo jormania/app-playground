@@ -5,6 +5,9 @@ export type Hand = 'right' | 'left'
 /** Pianists' finger numbers: 1 is the thumb on both hands, 5 the little finger. */
 export type Finger = 1 | 2 | 3 | 4 | 5
 
+/** Counts up when the readers read a file differently from before. 2: octave lines, both hands of a MIDI file, repeats after a D.C. (2026-12-24). */
+export const READER = 2
+
 export interface SongNote {
   /** Stable within the song; the judge reports against it. */
   id: number
@@ -43,6 +46,13 @@ export interface Song {
    * choice can be changed later without adding the song again.
    */
   source?: SongNote[]
+  /** The file an added song came from (`fileIdOf`), so the same file picked again is known. */
+  fileId?: string
+  /**
+   * The version of the readers (READER) an added song was read by; unset is 1.
+   * An older one may have got it wrong, so its file picked again corrects it.
+   */
+  reader?: number
   fit?: 'moveSong' | 'moveHands' | 'moveNotes' | 'dropNotes'
   /**
    * An added song played as its easy version (engine/easy.ts): the tune

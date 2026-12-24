@@ -93,6 +93,15 @@ class Reader {
   u32(): number {
     return ((this.u8() << 24) >>> 0) + (this.u8() << 16) + (this.u8() << 8) + this.u8()
   }
+  /** A name: UTF-8 as programs write it now, or one byte a letter as older ones do. */
+  text(n: number): string {
+    const raw = this.ascii(n)
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)))
+    } catch {
+      return raw
+    }
+  }
   ascii(n: number): string {
     let s = ''
     for (let i = 0; i < n; i++) s += String.fromCharCode(this.u8())
@@ -177,7 +186,7 @@ export function parseSmf(data: ArrayBuffer | Uint8Array): SmfFile {
           const type = tr.u8()
           const len = tr.vlq()
           const start = tr.pos
-          if (type === 0x03 && !track.name) track.name = tr.ascii(len).trim()
+          if (type === 0x03 && !track.name) track.name = tr.text(len).trim()
           else if (type === 0x51 && len === 3) tempos.push({ tick, usPerQuarter: (tr.u8() << 16) | (tr.u8() << 8) | tr.u8() })
           else if (type === 0x58 && len >= 2) timeSignatures.push({ tick, numerator: tr.u8(), denominator: 2 ** tr.u8() })
           tr.pos = start + len

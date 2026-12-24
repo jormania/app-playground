@@ -1,4 +1,5 @@
 import { isZip, looksLikeXml, MscxError, parseMscx, MusicXmlError, MxlError, parseMusicXml, unzipScore, suggestScoreParts, parseSmf, partsOf, songFromParts, suggestParts, suggestSplit, splitHands, fitOptions, fitSong, notesToFit, withSuggestedFingers, SmfError, type FitMode, type FitOption, type Part, type Song, type SmfFile } from '../../engine'
+import { READER } from '../../engine/song'
 import { STARTER_PACK, starterSong } from '../../engine/starterPack'
 import { decodeText } from '../../engine/xml'
 import type { Language } from '../profiles'
@@ -34,14 +35,22 @@ export class SongLibrary {
     return [...starters, ...imported]
   }
 
+  /** The added songs as they are stored. */
+  async added(): Promise<Song[]> {
+    return (await this.store.get<Song[]>(SONGS_KEY)) ?? []
+  }
+
   async get(id: string, lang: Language): Promise<Song | null> {
     return (await this.list(lang)).find((e) => e.song.id === id)?.song ?? null
   }
 
-  /** Add songs, in one write: all of them or none. */
+  /** Add songs, in one write: all of them or none. One with the id of a song already here takes its place in the list. */
   async add(...songs: Song[]): Promise<void> {
-    const ids = new Set(songs.map((s) => s.id))
-    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => [...imported.filter((s) => !ids.has(s.id)), ...songs])
+    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => {
+      const byId = new Map(imported.map((s) => [s.id, s]))
+      for (const s of songs) byId.set(s.id, s)
+      return [...byId.values()]
+    })
   }
 
   /** Retitle an added song. A blank title leaves it as it was; starter songs can't be renamed. */
@@ -120,6 +129,24 @@ export const MAX_TRANSPOSE = 6
 /** Song titles are kept short enough for the list and the play screen's title bar. */
 export const MAX_TITLE = 80
 
+/** A short fingerprint of a file's bytes (FNV-1a, with its length). */
+export function fileIdOf(bytes: ArrayBuffer): string {
+  let hash = 0x811c9dc5
+  for (const b of new Uint8Array(bytes)) hash = Math.imul(hash ^ b, 0x01000193) >>> 0
+  return `${bytes.byteLength}-${hash.toString(36)}`
+}
+
+/**
+ * What a song is known by: the file it came from, as this version reads it, and
+ * its notes as written, bar by bar (the only way to know one added before files
+ * were remembered). Never its title,
+ * which can be changed, and which two arrangements can share.
+ */
+export function marksOf(song: Song): string[] {
+  const notes = (song.source ?? song.notes).map((n) => `${n.bar}:${n.pitch}@${Math.round(n.startMs)}`).sort()
+  return [...(song.fileId && song.reader === READER ? [`file:${song.fileId}`] : []), `notes:${notes.join(' ')}`]
+}
+
 export interface ImportDraft {
   file: SmfFile
   title: string
@@ -172,6 +199,12 @@ export function choosePart(d: ImportDraft, hand: 'right' | 'left', key: string):
 /** A file name as a title: no extension, underscores and dashes as spaces. */
 const titleFrom = (fileName: string) => fileName.replace(/\.(mid|midi|kar|musicxml|xml|mxl|mscz|mscx)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Untitled'
 
+/** The title a score gives itself, on one line; none if it was left as its program's "Untitled score". */
+function scoreTitle(file: SmfFile): string {
+  const title = (file.score?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE)
+  return /^untitled( score)?$/i.test(title) ? '' : title
+}
+
 /** A read file, MIDI or score, as a draft: its parts, the hands guessed, a title. */
 function draftOf(file: SmfFile, fileName: string): ImportDraft | ImportProblem {
   const parts = partsOf(file).filter((p) => !p.isDrums)
@@ -186,7 +219,7 @@ function draftOf(file: SmfFile, fileName: string): ImportDraft | ImportProblem {
   }
   // A score prints its hands on two staves; a MIDI file has to be guessed from.
   const { right, left } = file.score ? suggestScoreParts(parts) : suggestParts(parts)
-  return withSplit({ file, title: file.score?.title.trim() || titleFrom(fileName), parts, right, left })
+  return withSplit({ file, title: scoreTitle(file) || titleFrom(fileName).slice(0, MAX_TITLE), parts, right, left })
 }
 
 /** A score as text: MuseScore's own (.mscx, as inside an .mscz), or MusicXML. */

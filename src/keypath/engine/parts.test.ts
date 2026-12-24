@@ -41,6 +41,31 @@ describe('parts', () => {
     expect(left?.name).toBe('Piano LH')
   })
 
+  it('takes two tracks both called Piano as the two hands, the higher the right, however many notes each has', () => {
+    const run = (name: string, from: number, count: number) => track([meta.name(0, name), ...Array.from({ length: count }, () => [on(0, 1, from), off(480, 1, from)]).flat()])
+    const hands = (...tracks: number[][]) => {
+      const { right, left } = suggestParts(partsOf(parseSmf(smf(1, 480, tracks))))
+      return [right?.track, left?.track]
+    }
+    expect(hands(run('Piano', 72, 4), run('Piano', 48, 12))).toEqual([0, 1])
+    expect(hands(run('Piano', 48, 12), run('Piano', 72, 4))).toEqual([1, 0])
+    expect(hands(run('Piano', 72, 4), run('Piano', 48, 12), run('Strings', 60, 50))).toEqual([0, 1])
+    // Two parts alone are the two hands, whatever they're called; among more, only names say.
+    expect(hands(run('Violin', 74, 4), run('Cello', 50, 5))).toEqual([0, 1])
+    expect(hands(run('', 74, 4), run('', 50, 5), run('', 60, 3))).toEqual([1, undefined])
+  })
+
+  it('counts bars from every time signature: a pickup written as a bar of 1/4, and a change of metre', () => {
+    const beats = track([meta.timeSig(0, 1, 4), meta.timeSig(480, 3, 4), meta.timeSig(480 * 6, 4, 4)])
+    const tune = track(Array.from({ length: 12 }, () => [on(0, 1, 60), off(480, 1, 60)]).flat())
+    const file = parseSmf(smf(1, 480, [beats, tune]))
+    const { right, left } = suggestParts(partsOf(file))
+    const song = songFromParts(file, { id: 's', title: 'Pickup', right, left })
+    expect(song.notes.map((n) => n.bar)).toEqual([0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4])
+    expect(song.beatsPerBar).toBe(3)
+    expect(song.barTimes!.map((b) => b.quarters)).toEqual([1, 3, 3, 4, 4])
+  })
+
   it('falls back to the busiest non-drum part when nothing is named', () => {
     const f = parseSmf(smf(0, 480, [track([on(0, 10, 36), off(10, 10, 36), on(0, 10, 38), off(10, 10, 38), on(0, 4, 60), off(10, 4, 60)])]))
     expect(suggestParts(partsOf(f))).toEqual({ right: expect.objectContaining({ channel: 4 }), left: null })

@@ -1327,3 +1327,9 @@
 .songParts[data-all] .songPartsBar > span {
   background: var(--kp-star);
 }
+
+/* A file that puts right a song already here. */
+.queueFix {
+  color: var(--color-success);
+  font-size: var(--text-sm);
+}

@@ -7,7 +7,7 @@ import { Shell } from '../Shell'
 import { EngagementLog } from '../log'
 import { ProfileRepo } from '../profiles'
 import { memoryStore } from '../store'
-import { SongLibrary } from './library'
+import { buildImport, openSongFile, SongLibrary } from './library'
 import { PartsRepo, partSteps } from './parts'
 import { STARTER_PACK, starterSong } from '../../engine/starterPack'
 
@@ -230,12 +230,15 @@ describe('Songs, for everyday use', () => {
       const { store, log, profileId, go } = await setUp('#/songs/import')
       go()
       await screen.findByRole('button', { name: 'Choose files' })
-      pick(midi('first.mid'), new File(['hello'], 'notes.txt'), midi('second.mid', 64), midi('third.mid', 67))
-      expect(screen.getByRole('heading', { name: 'Reading file 1 of 4' })).toBeTruthy()
+      pick(midi('first.mid'), new File(['hello'], 'notes.txt'), midi('second.mid', 64), midi('third.mid', 67), midi('first (2).mid'))
+      expect(screen.getByRole('heading', { name: 'Reading file 1 of 5' })).toBeTruthy()
       expect((screen.getByRole('button', { name: 'Add to my songs' }) as HTMLButtonElement).disabled).toBe(true)
-      await screen.findByRole('heading', { name: '3 songs ready to add' })
+      await screen.findByRole('heading', { name: '3 songs ready' })
       const bad = screen.getByText('notes.txt').closest('li')!
       expect(within(bad).getByText(/isn’t a MuseScore, MusicXML or MIDI file/)).toBeTruthy()
+
+      // The same music under another name is passed over.
+      expect(within(screen.getByText('first (2)').closest('li')!).getByText(/Already in your songs/)).toBeTruthy()
 
       // One opened and changed, the others as suggested.
       fireEvent.click(screen.getByRole('button', { name: /^second/ }))
@@ -250,14 +253,68 @@ describe('Songs, for everyday use', () => {
       expect(await screen.findByText('3 songs are in your songs.')).toBeTruthy()
     })
 
+    it('the whole folder picked again adds only what is new, even after a song was renamed', async () => {
+      const { store, go } = await setUp('#/songs/import')
+      go()
+      await screen.findByRole('button', { name: 'Choose files' })
+      pick(midi('first.mid'), midi('second.mid', 64))
+      fireEvent.click(await screen.findByRole('button', { name: 'Add 2 songs' }))
+      await waitFor(async () => expect(await saved(store)).toHaveLength(2))
+      await new SongLibrary(store).rename((await saved(store))[0].id, 'Our tune')
+
+      cleanup()
+      history.replaceState(null, '', '#/songs/import')
+      go()
+      await screen.findByRole('button', { name: 'Choose files' })
+      pick(midi('first.mid'), midi('second.mid', 64))
+      await screen.findByRole('heading', { name: 'Nothing new to add' })
+      pick(midi('third.mid', 67))
+      fireEvent.click(await screen.findByRole('button', { name: 'Add 1 song' }))
+      await waitFor(async () => expect((await saved(store)).map((s) => s.title)).toEqual(['Our tune', 'second', 'third']))
+    })
+
+    it('a song read wrongly before is put right in its place, and keeps its name, stars and parts', async () => {
+      const { store, log, profileId, go } = await setUp('#/songs/import')
+      const library = new SongLibrary(store)
+      const tune = () => new File([melodyFile([60, 62, 64, 65, 67, 69, 67, 64, 62, 60].map((p): [number, number] => [p, 1])).slice().buffer as ArrayBuffer], 'tune.mid')
+      // As an older reader left it: the same notes, an octave out, with no reader on record.
+      const draft = await openSongFile(await tune().arrayBuffer(), 'tune.mid')
+      if (typeof draft === 'string') throw new Error(draft)
+      const right = buildImport(draft, 'Our tune').song
+      const down = right.notes.map((n) => ({ ...n, pitch: n.pitch - 12 }))
+      await library.add({ ...right, id: 'old', notes: down, source: down, level: 3 }, { ...SHORT, id: 'after' })
+      const parts = new PartsRepo(store)
+      await parts.pass(profileId, 'old', 'right', 'p1')
+      go()
+      await screen.findByRole('button', { name: 'Choose files' })
+      pick(midi('first.mid'), tune())
+      const fix = await screen.findByRole('button', { name: 'Add 1, correct 1' })
+      expect(within(screen.getByText('Our tune').closest('li')!).getByText(/its stars and plays stay/)).toBeTruthy()
+
+      // It can be kept as a song of its own instead.
+      fireEvent.click(screen.getByRole('button', { name: /^Our tune/ }))
+      fireEvent.click(screen.getByLabelText(/add this as another song/))
+      expect(screen.getByRole('button', { name: 'Add 2 songs' })).toBeTruthy()
+      fireEvent.click(screen.getByLabelText(/add this as another song/))
+
+      fireEvent.click(fix)
+      await waitFor(async () => expect(await saved(store)).toHaveLength(3))
+      const songs = await saved(store)
+      expect(songs.map((s) => s.title)).toEqual(['Our tune', 'Three notes', 'first'])
+      expect(songs[0]).toMatchObject({ id: 'old', level: 3 })
+      expect((await library.get('old', 'en'))!.notes.map((n) => n.pitch)).toEqual(right.notes.map((n) => n.pitch))
+      expect((await parts.get(profileId, 'old', 'right')).size).toBe(1)
+      expect((await log.read(profileId)).filter((r) => r.type === 'song_added')).toHaveLength(1)
+    })
+
     it('files picked later join the queue, and one can be left out', async () => {
       const { store, go } = await setUp('#/songs/import')
       go()
       await screen.findByRole('button', { name: 'Choose files' })
       pick(midi('first.mid'))
       await screen.findByRole('button', { name: 'Add to my songs' })
-      pick(midi('second.mid'), midi('third.mid'))
-      await screen.findByRole('heading', { name: '3 songs ready to add' })
+      pick(midi('second.mid', 64), midi('third.mid', 67))
+      await screen.findByRole('heading', { name: '3 songs ready' })
       fireEvent.click(screen.getByRole('button', { name: 'Leave out second' }))
       fireEvent.click(screen.getByRole('button', { name: 'Add 2 songs' }))
       await waitFor(async () => expect((await saved(store)).map((s) => s.title)).toEqual(['first', 'third']))

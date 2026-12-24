@@ -956,6 +956,55 @@ goes to the song list. Files picked later join the queue, and picking again
 clears the ones that couldn't be read. Nothing is saved before that button, so
 leaving the screen drops the queue.
 
+A file already among the songs is passed over, so the whole folder can be picked
+again for its new files. It is known by its bytes (`Song.fileId`) or, for songs
+from before that was kept, by its notes and bars. A file picked by itself can
+still be added a second time, with a line saying so.
+
+### Songs read by an older reader
+
+`READER` (`engine/song.ts`) counts up when the readers read a file differently,
+and each added song keeps the version that read it (`Song.reader`, unset is 1).
+Picking the original files again puts older songs right **in place**: the row says
+*Corrects this song; its stars and plays stay*, and the song keeps its id, so
+stars, plays, parts learnt and its setup stay, with its title, level, fit, easy
+version, transposition, chosen hand and place in the list. Opened, the row offers
+to add it as another song instead. The phone keeps notes, not files, so this
+can't be done without the file.
+
+The old song is found by `sameMusic.ts`: the runs of five notes that survive a
+wrong octave, a missing hand or bars in another order. Another arrangement of the
+same piece shares most runs too, so the number of notes has to be close, or
+nearly every run present. Each old song is corrected by one file only, and MIDI
+never replaces a score. Parts are kept by bar number: where the bars themselves
+moved (repeats after a D.C.), a part learnt may cover other bars than before.
+
+**Raise `READER` whenever a reader fix changes notes or bars of real files.**
+
+### What reader 2 put right (2026-12-24)
+
+An audit against MuseScore's own engine, on 33 real files:
+- **Octave lines** (8va, 8vb, 15ma) in `.mscz` were ignored: those notes were an
+  octave out.
+- **A MIDI file with two tracks of the same name** ("Piano", "Piano"), or just two
+  tracks, came in with one hand, sometimes the left as the right. They are now the
+  two hands, the higher one right.
+- **MIDI bars** follow every time signature. A pickup written as a 1/4 bar used
+  to make the whole song count in ones.
+- **Repeats after a D.C. or D.S.** point are played again.
+- **Also**: wide multi-bar rests counted twice, notes marked not to play included,
+  ties carried on by another voice struck again, repeats and tempo lost when the
+  first staff is drums or tablature, tempo printed only as a metronome mark.
+- **MuseScore 1** files are read (1.1 on). They keep metre, tempo, endings and
+  octave lines in lists beside the staves, by tick, and a second voice goes back
+  by a `<tick>` inside its first rest or note.
+
+What still differs from MuseScore's playback is on purpose: grace notes and
+ornaments, chord symbols it plays as chords, and a written pause between sections.
+The oracle (webmscore 1.2, MuseScore 4.0) opens a 4.2 file as an empty score until
+its `<eid>` tags are taken out and its version is set to 4.00; then the four 4.2 files
+matched too. MIDI hands were checked against the score of the same piece, for four pairs.
+
 ### Songs from MuseScore (.mscz)
 
 MuseScore's MusicXML download needs its paid plan; its own `.mscz` files
@@ -964,7 +1013,7 @@ uncompressed). An `.mscz` is a zip like `.mxl`: `META-INF/container.xml`
 names the `.mscx` inside, and without a container the score beside
 `Excerpts/` is taken (`engine/mxl.ts`).
 
-`engine/mscx.ts` reads MuseScore 2, 3 and 4 into the same bars as a MusicXML
+`engine/mscx.ts` reads MuseScore 1 to 4 into the same bars as a MusicXML
 score, and `fileFromParts` (in `engine/musicxml.ts`) lays both out in time,
 so both formats get the same repeats, endings, ties, tempo map, printed bars
 and fingers. What differs by version:

@@ -35,6 +35,8 @@ const DEFAULT_BPM = 120 // what MuseScore plays when a score has no tempo mark
 const SOUNDING = 0.9
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const EPS = 1e-6
+/** The notes a tempo mark counts, in quarter notes. */
+const BEAT: Record<string, number> = { breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25 }
 
 /** A note as written in its bar, before the repeats are laid out. */
 export interface Written {
@@ -112,6 +114,17 @@ function fingerOf(note: XmlElement): Finger | undefined {
   return undefined
 }
 
+/** The tempo a printed mark gives (♩. = 60), in quarter notes a minute: for a score that prints one without saying how it plays. */
+function printedTempo(direction: XmlElement): number {
+  for (const type of childrenOf(direction, 'direction-type')) {
+    const mark = child(type, 'metronome')
+    const value = BEAT[textOf(mark, 'beat-unit')]
+    const perMinute = num(textOf(mark, 'per-minute').match(/\d+(\.\d+)?/)?.[0] ?? '')
+    if (value && perMinute > 0) return perMinute * value * (2 - 1 / 2 ** childrenOf(mark, 'beat-unit-dot').length)
+  }
+  return 0
+}
+
 function readPart(part: XmlElement, name: string): ReadPart {
   let divisions = 1
   let staves = 1
@@ -183,7 +196,7 @@ function readPart(part: XmlElement, name: string): ReadPart {
         case 'direction':
         case 'sound': {
           const sound = el.name === 'sound' ? el : child(el, 'sound')
-          const bpm = num(sound?.attrs.tempo ?? '')
+          const bpm = num(sound?.attrs.tempo ?? '') || (el.name === 'direction' ? printedTempo(el) : 0)
           if (bpm > 0) bar.tempos.push({ at: cursor, bpm })
           if (sound) {
             const a = sound.attrs
@@ -204,7 +217,7 @@ function readPart(part: XmlElement, name: string): ReadPart {
           if (repeat?.attrs.direction === 'backward') bar.backward = { times: repeat.attrs.times ? num(repeat.attrs.times) || null : null }
           const e = child(el, 'ending')
           if (e) {
-            const numbers = (e.attrs.number ?? '').split(/[\s,]+/).map(Number).filter((x) => x > 0)
+            const numbers = (e.attrs.number ?? '').match(/\d+/g)?.map(Number).filter((x) => x > 0) ?? []
             if (e.attrs.type === 'start') {
               ending = numbers.length ? numbers : [1]
               bar.ending = ending
@@ -224,14 +237,21 @@ function readPart(part: XmlElement, name: string): ReadPart {
  * The bars in playing order: repeats taken, each ending on its own pass. A
  * backward repeat plays its section `times` times (twice, or once more than
  * its highest ending when it's inside one). A D.C. or D.S. goes back once;
- * after it there are no repeats, only the last ending is played, "Fine" ends
- * the piece and "To Coda" skips on to the coda. A jump whose target isn't in
- * the score is ignored.
+ * through the bars already played there are no repeats, only the last ending is
+ * played, "Fine" ends the piece and "To Coda" skips on to the coda. Past the
+ * jump the music is new again, and its repeats are taken. A jump whose target
+ * isn't in the score is ignored.
  */
 export function playingOrder(bars: readonly Pick<Bar, 'forward' | 'backward' | 'ending' | 'marks'>[]): number[] {
   const order: number[] = []
   const played = new Map<number, number>()
-  const lastEnding = Math.max(0, ...bars.flatMap((b) => b.ending ?? []))
+  /** The last ending of the run of endings this bar is in. */
+  const lastEnding = (at: number) => {
+    let [from, to] = [at, at]
+    while (bars[from - 1]?.ending) from--
+    while (bars[to + 1]?.ending) to++
+    return Math.max(...bars.slice(from, to + 1).flatMap((b) => b.ending ?? []))
+  }
   const codaFor = (label: string) => {
     const named = bars.findIndex((b) => b.marks?.coda === label)
     return named >= 0 ? named : bars.map((b) => !!b.marks?.coda).lastIndexOf(true)
@@ -240,10 +260,17 @@ export function playingOrder(bars: readonly Pick<Bar, 'forward' | 'backward' | '
   let pass = 1
   let wasEnding = false
   let jumped: NonNullable<BarMarks['jump']> | null = null
+  let jumpedFrom = -1
   for (let i = 0; i < bars.length && order.length < bars.length * 16; ) {
     const b = bars[i]
+    if (jumped && i > jumpedFrom) {
+      jumped = null
+      start = i
+      pass = 1
+      wasEnding = false
+    }
     if (jumped) {
-      if (b.ending && !b.ending.includes(lastEnding)) {
+      if (b.ending && !b.ending.includes(lastEnding(i))) {
         i++
         continue
       }
@@ -285,11 +312,12 @@ export function playingOrder(bars: readonly Pick<Bar, 'forward' | 'backward' | '
       wasEnding = false
     }
     const jump = b.marks?.jump
-    if (jump) {
+    if (jump && i > jumpedFrom) {
       const to = jump.to
       const target = to === 'start' ? 0 : bars.findIndex((x) => x.marks?.segno === to.segno)
       if (target >= 0) {
         jumped = jump
+        jumpedFrom = i
         i = target
         continue
       }
@@ -366,6 +394,15 @@ export function fileFromParts(parts: readonly ReadPart[], title: string): SmfFil
   parts.forEach((p, track) => {
     const made: { note: SmfNote; startQ: number; endQ: number }[] = []
     const open = new Map<string, (typeof made)[number]>()
+    /** A tie carried on by another voice: its note, unless its own voice has one to carry it on. */
+    const tiedElsewhere = (bar: Bar, w: Written, startQ: number): string | undefined => {
+      for (const [key, { endQ }] of open) {
+        const [staff, voice, pitch] = key.split(':')
+        if (Number(staff) !== w.staff || Number(pitch) !== w.pitch || Math.abs(endQ - startQ) >= EPS) continue
+        if (!bar.notes.some((x) => x.voice === voice && x.staff === w.staff && x.pitch === w.pitch && Math.abs(x.at - w.at) < EPS)) return key
+      }
+      return undefined
+    }
     order.forEach((i, k) => {
       const bar = p.bars[i]
       if (!bar) return
@@ -373,10 +410,13 @@ export function fileFromParts(parts: readonly ReadPart[], title: string): SmfFil
         const startQ = barStart[k] + w.at
         const endQ = startQ + w.length
         const tieKey = `${w.staff}:${w.voice}:${w.pitch}`
-        const tied = w.tieStop ? open.get(tieKey) : undefined
-        if (tied && Math.abs(tied.endQ - startQ) < EPS) {
+        const own = open.get(tieKey)
+        const from = own && Math.abs(own.endQ - startQ) < EPS ? tieKey : tiedElsewhere(bar, w, startQ)
+        const tied = w.tieStop && from ? open.get(from) : undefined
+        if (tied && from) {
           tied.endQ = endQ
-          if (!w.tieStart) open.delete(tieKey)
+          open.delete(from)
+          if (w.tieStart) open.set(tieKey, tied)
           continue
         }
         const note: SmfNote = {

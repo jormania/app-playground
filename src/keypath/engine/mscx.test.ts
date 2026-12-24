@@ -111,6 +111,60 @@ describe('parseMscx: MuseScore 3 and 4', () => {
     expect(dc('end')).toEqual([60, 62, 64, 60, 62, 64])
   })
 
+  it('takes the repeats of music that comes after a D.C.', () => {
+    // |: 1 :| 2 D.C. |: 3 :|  ->  1 1 2 1 2 3 3
+    const file = parseMscx(mscx({ version: '4.20', parts: [{ name: 'Piano', staves: [[measure4([timeSig(4, 4) + whole(60)], { end: 2 }), measure4([whole(62)], { marks: jump('start', 'end') }), measure4([whole(64)], { start: true, end: 2 })]] }] }))
+    expect(file.notes.map((n) => n.pitch)).toEqual([60, 60, 62, 60, 62, 64, 64])
+  })
+
+  // Each of these checked against MuseScore's own MIDI export of the same score.
+  const upper = (...bars: string[]) => at(parseMscx(mscx({ version: '4.20', parts: [{ name: 'Piano', staves: [bars] }] })), 1)
+
+  it('sounds the notes under an octave line where they are heard', () => {
+    const line = (name: string, length: string) => `<Spanner type="Ottava"><Ottava><subtype>${name}</subtype></Ottava><next><location>${length}</location></next></Spanner>`
+    expect(
+      upper(
+        measure4([timeSig(4, 4) + chord(q(60)) + line('8va', '<fractions>2/4</fractions>') + chord(q(62)) + chord(q(64)) + chord(q(65))]),
+        // Over the bar line, to a point inside the next bar.
+        measure4([chord(q(72)) + line('15mb', '<measures>1</measures><fractions>-1/4</fractions>') + chord(q(72)) + chord({ type: 'half', notes: [{ pitch: 72 }] })]),
+        measure4([whole(72)]),
+      ).map(([p]) => p),
+    ).toEqual([60, 74, 76, 65, 72, 48, 48, 72])
+  })
+
+  it('leaves out a note marked not to play, and joins a tie another voice carries on', () => {
+    const silent = chord(q(62)).replace('<Note>', '<Note><play>0</play>')
+    expect(upper(measure4([timeSig(4, 4) + chord(q(60)) + silent + chord({ type: 'half', notes: [{ pitch: 65, tie: true }] })]), measure4([chord({ type: 'whole' }), whole(65)]))).toEqual([
+      [60, 0],
+      [65, 1000],
+    ])
+  })
+
+  it('doesn’t count a wide rest as well as the bars it stands for', () => {
+    const rest = measure4([chord({ type: 'whole' })])
+    const wide = '<Measure len="8/4"><multiMeasureRest>2</multiMeasureRest><voice><Rest><durationType>measure</durationType><duration>8/4</duration></Rest></voice></Measure>'
+    expect(upper(measure4([timeSig(4, 4) + whole(60)]), rest, wide, rest, measure4([whole(62)]))).toEqual([
+      [60, 0],
+      [62, 6000],
+    ])
+  })
+
+  it('takes repeats and tempo from the first staff even when that is the drums', () => {
+    const file = parseMscx(
+      mscx({
+        version: '4.20',
+        parts: [
+          { name: 'Drums', staves: [[measure4([timeSig(4, 4) + tempo(60) + whole(38)], { start: true, end: 2 })]], groups: ['percussion'] },
+          { name: 'Piano', staves: [[measure4([timeSig(4, 4) + whole(60)])]] },
+        ],
+      }),
+    )
+    expect(file.notes.map((n) => [n.pitch, n.startMs])).toEqual([
+      [60, 0],
+      [60, 4000],
+    ])
+  })
+
   it('leaves out tablature and percussion staves, and names each instrument', () => {
     const file = parseMscx(
       mscx({
@@ -183,10 +237,41 @@ describe('parseMscx: MuseScore 2', () => {
   })
 })
 
+describe('parseMscx: MuseScore 1', () => {
+  // Everything at the root; metre, tempo, endings and octave lines in lists by tick; a second voice after a note's own <tick>.
+  const note = (pitch: number, o: { tick?: number; track?: number; type?: string } = {}) =>
+    `<Chord>${o.track ? `<track>${o.track}</track>` : ''}${o.tick !== undefined ? `<tick>${o.tick}</tick>` : ''}<durationType>${o.type ?? 'quarter'}</durationType><Note><pitch>${pitch}</pitch></Note></Chord>`
+  const score = `<museScore version="1.14"><Division>480</Division>
+    <siglist><sig tick="0"><nom>2</nom><denom>4</denom></sig></siglist>
+    <tempolist fix="2"><tempo tick="0">1</tempo><tempo tick="1920">2</tempo></tempolist>
+    <Part><Staff/><Staff/><trackName>Piano</trackName><Instrument><trackName>Piano</trackName></Instrument></Part>
+    <Volta><tick>960</tick><tick2>1920</tick2><endings>1</endings></Volta>
+    <Volta><tick>1920</tick><tick2>2880</tick2><endings>2</endings></Volta>
+    <Ottava><track>4</track><tick>1920</tick><tick2>2880</tick2><subtype>2</subtype></Ottava>
+    <Staff id="1">
+      <Measure number="1"><startRepeat/>${note(72, { tick: 0, type: 'half' })}${note(64, { tick: 0, track: 1 })}${note(65, { track: 1 })}</Measure>
+      <Measure number="2"><endRepeat>2</endRepeat>${note(74, { type: 'half' })}</Measure>
+      <Measure number="3">${note(76, { type: 'half' })}</Measure>
+    </Staff>
+    <Staff id="2">${[1, 2, 3].map((n) => `<Measure number="${n}">${note(48, { type: 'half' })}</Measure>`).join('')}</Staff>
+  </museScore>`
+
+  it('reads its voices, metre, tempo, endings and octave lines', () => {
+    const file = parseMscx(score)
+    expect(file.score!.barLabels).toEqual(['1', '2', '1', '3'])
+    expect(file.timeSignatures[0]).toMatchObject({ numerator: 2, denominator: 4 })
+    const { right, left } = suggestScoreParts(partsOf(file))
+    expect(right && left).toBeTruthy()
+    const upper = at(file, 1).sort((a, b) => a[1] - b[1] || a[0] - b[0])
+    expect(upper).toEqual([[64, 0], [72, 0], [65, 1000], [74, 2000], [64, 4000], [72, 4000], [65, 5000], [76, 6000]])
+    expect(at(file, 2).map((n) => n[0])).toEqual([48, 48, 48, 36])
+  })
+})
+
 describe('parseMscx: what it refuses', () => {
   it('says so for a file that isn’t MuseScore’s, or one too old to read', () => {
     expect(() => parseMscx('<score-partwise/>')).toThrow(MscxError)
-    expect(() => parseMscx('<museScore version="1.14"><Score/></museScore>')).toThrow(expect.objectContaining({ kind: 'unsupported' }))
+    expect(() => parseMscx('<museScore version="1.0"/>')).toThrow(expect.objectContaining({ kind: 'unsupported' }))
     expect(() => parseMscx('<museScore version="4.20"/>')).toThrow(expect.objectContaining({ kind: 'unsupported' }))
     expect(() => parseMscx('<museScore version="4.20"><Score><Part><Staff id="1"><StaffType group="percussion"/></Staff></Part></Score></museScore>')).toThrow(MscxError)
   })
