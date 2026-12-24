@@ -57,8 +57,16 @@
   .apps { font-size: 0.875rem; }
   .apps thead th { font-size: 0.71875rem; }
   .apps th button { gap: 8px; padding-inline-end: 2px; }
+  /* The four filters on one row. They may still wrap, for a phone set to larger text. */
+  .glance [role='radiogroup'] { gap: 5px; }
+  .glance [role='radiogroup'] button { padding-inline: 7px; white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  .glance [role='radiogroup'] button { font-size: 0.8125rem; }
 }
 @media (max-width: 359px) {
+  .glance [role='radiogroup'] { gap: 3px; }
+  .glance [role='radiogroup'] button { padding-inline: 4px; }
   .apps th:first-child { width: 31%; }
   .apps th button { font-size: 0.8125rem; }
   .apps th button > :first-child { display: none; }
