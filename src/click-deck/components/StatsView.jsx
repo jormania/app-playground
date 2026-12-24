@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { computeTagAffinity, computeStudioAffinity, judgedGames } from '../lib/randomWeighting'
+import { Leaning } from './Leaning'
 import { eraOf } from '../lib/collectionFilters'
 import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from '../lib/completionTracking'
 import { lengthBucketOf, LENGTH_BUCKETS } from '../lib/lengthBuckets'
@@ -220,6 +221,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
               </p>
             </>
           )}
+          <Leaning />
         </div>
 
         {/* Completion Velocity */}

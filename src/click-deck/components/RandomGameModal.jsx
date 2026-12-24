@@ -3,6 +3,7 @@ import { DeveloperLink } from './DeveloperLink'
 import { DecadeBand } from './DecadeCard'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { pickWeightedGame, judgedGames, COLD_START_MIN_RATED } from '../lib/randomWeighting'
+import { readLeaning } from '../lib/leaning'
 import { hasReviewData } from '../lib/steamReviews'
 
 export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus, onPickDeveloper, onOpen }) {
@@ -25,7 +26,7 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
     const maxRolls = 15
     clearInterval(rolling.current)
     rolling.current = setInterval(() => {
-      setSelectedGame(pickWeightedGame(backlogGames, weightMode, Math.random, { judgedGames: judged }))
+      setSelectedGame(pickWeightedGame(backlogGames, weightMode, Math.random, { judgedGames: judged, leaning: readLeaning() }))
       rolls++
       if (rolls >= maxRolls) {
         clearInterval(rolling.current)

@@ -1193,6 +1193,9 @@ a.cd-game-cover {
 .cd-filter-label { font-size: 0.85rem; color: var(--cd-accent-cyan); }
 .cd-filter-btn, .cd-picker-tag { min-height: 40px; padding: 0.2rem 0.6rem; font-size: 0.85rem; text-transform: none; background: transparent; color: var(--cd-text-muted); }
 .cd-filter-btn.active, .cd-picker-tag.active { background: var(--cd-accent-cyan-dim); border-color: var(--cd-accent-cyan); color: var(--cd-accent-cyan); }
+.cd-picker-tag.is-less { background: transparent; border-style: dashed; border-color: var(--cd-status-abandoned); color: var(--cd-status-abandoned); }
+.cd-lean-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.6rem; }
+.cd-lean-label { min-width: 4.2rem; font-size: 0.85rem; color: var(--cd-text-muted); font-family: var(--cd-font-terminal); }
 .cd-picker-tag:disabled { opacity: 0.4; cursor: not-allowed; }
 .cd-tag-group { border-top: 1px solid var(--cd-border-color); }
 .cd-tag-group summary { cursor: pointer; padding: 0.7rem 0; color: var(--cd-text-primary); }

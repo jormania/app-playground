@@ -1,4 +1,5 @@
 import { steamReviewScore } from './steamReviews'
+import { leaningOdds } from './leaning'
 import { abandonReasonOf, judgedTags, WRONG_MOMENT } from './abandonReason'
 
 // Below this many judged games, any affinity computed from them is really just
@@ -101,13 +102,15 @@ export function computeWeights(games, mode, context = {}) {
   }
   if (mode === 'taste') {
     const judged = judgedGames(context.judgedGames)
-    if (judged.length < COLD_START_MIN_RATED) return games.map(() => 1)
+    // What you said you want now scales a game's odds; see leaning.js.
+    const leant = (weights) => weights.map((weight, i) => weight * leaningOdds(games[i], context.leaning))
+    if (judged.length < COLD_START_MIN_RATED) return leant(games.map(() => 1))
     const tags = computeTagAffinity(judged)
     const studios = computeStudioAffinity(judged)
     const scores = games.map(g => tasteScore(g, tags, studios))
     // One, plus one for each candidate it beats, so equal scores weigh the same
     // instead of whichever came first in the list winning.
-    return scores.map(score => 1 + scores.filter(other => other < score - 1e-9).length)
+    return leant(scores.map(score => 1 + scores.filter(other => other < score - 1e-9).length))
   }
   return games.map(() => 1)
 }

@@ -145,4 +145,17 @@ describe('StatsView', () => {
       expect(screen.getByText(/OVER 1 GAMES YOU'VE RATED, YOUR SCORE \(★ ×20\) AVERAGES 40 PTS HIGHER THAN STEAM'S %/)).toBeTruthy()
     })
   })
+
+  it('takes what you want now, one tap for more and a second for less, and keeps it', async () => {
+    localStorage.clear()
+    render(<StatsView games={mockGames} />)
+    const panel = within(screen.getByText('WHAT YOU WANT NOW').closest('.cd-lean'))
+    fireEvent.click(panel.getByText('CHOOSE TAGS'))
+    fireEvent.click(await panel.findByRole('button', { name: 'Surreal', hidden: true }))
+    fireEvent.click(panel.getByRole('button', { name: 'Puzzle-Heavy', hidden: true }))
+    fireEvent.click(panel.getByRole('button', { name: 'Puzzle-Heavy: more', hidden: true }))
+    expect(JSON.parse(localStorage.getItem('cd_leaning'))).toEqual({ Surreal: 'more', 'Puzzle-Heavy': 'less' })
+    fireEvent.click(panel.getByRole('button', { name: 'Remove Surreal' }))
+    expect(JSON.parse(localStorage.getItem('cd_leaning'))).toEqual({ 'Puzzle-Heavy': 'less' })
+  })
 })
