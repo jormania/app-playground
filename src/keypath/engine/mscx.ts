@@ -177,6 +177,10 @@ function readStaff(staff: XmlElement, staffNumber: number, division: number, lis
       let cursor = 0
       const tuplets: number[] = []
       for (const el of elements) {
+        // MuseScore 1 writes a jump inside whatever it leads to (a note, a dynamic, a chord symbol), and what
+        // follows goes on from there: so a second voice starts back at its own place.
+        const jump = lists && child(el, 'tick')
+        if (jump) cursor = num(jump.text) / division - startQ
         switch (el.name) {
           case 'Tempo': {
             const qps = num(textOf(el, 'tempo'))
@@ -245,9 +249,6 @@ function readStaff(staff: XmlElement, staffNumber: number, division: number, lis
           case 'Rest': {
             sawContent = true
             if (el.children.some((c) => GRACE.test(c.name))) break
-            // MuseScore 1 writes the jump inside the note it leads to: a second voice starts back at its own place.
-            const own = lists && child(el, 'tick')
-            if (own) cursor = num(own.text) / division - startQ
             const type = textOf(el, 'durationType')
             let value: number
             if (type === 'measure') value = fraction(textOf(el, 'duration')) ?? fraction(`${child(el, 'duration')?.attrs.z}/${child(el, 'duration')?.attrs.n}`) ?? length

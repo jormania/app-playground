@@ -97,9 +97,9 @@ class Reader {
   text(n: number): string {
     const raw = this.ascii(n)
     try {
-      return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)))
+      return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, (c) => c.charCodeAt(0))).replaceAll('\0', '')
     } catch {
-      return raw
+      return raw.replaceAll('\0', '')
     }
   }
   ascii(n: number): string {

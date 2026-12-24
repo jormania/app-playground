@@ -997,7 +997,7 @@ An audit against MuseScore's own engine, on 33 real files:
   first staff is drums or tablature, tempo printed only as a metronome mark.
 - **MuseScore 1** files are read (1.1 on). They keep metre, tempo, endings and
   octave lines in lists beside the staves, by tick, and a second voice goes back
-  by a `<tick>` inside its first rest or note.
+  by a `<tick>` inside whatever comes first: a note, a dynamic, a chord symbol.
 
 What still differs from MuseScore's playback is on purpose: grace notes and
 ornaments, chord symbols it plays as chords, and a written pause between sections.

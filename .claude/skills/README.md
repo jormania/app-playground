@@ -87,6 +87,7 @@ distinguishable.
 |---|---|---|
 | `recommend-in-bucharest` | `skill_01QWuvTkq2cz2JsR3NkCNa5i` | **Radar-B** — its only ingest path. Radar-B reads the 📡 Radar Notion database that this skill's Step 4 writes. See [`RADAR_B.md`](../../RADAR_B.md). |
 | `wanderlist` | `skill_01UXfuZdMQvkBhGG1TnxsdcA` | **Wanderlist** intake and recall from chat, and `recommend-in-bucharest`'s Step 6 handoff, which defers to its schema and its Description rules. Mirrored here 2026-12-04, when the Description rules were tightened (no price-only descriptions). Its account copy becomes [`wanderlist/claude-ai-stub.md`](wanderlist/claude-ai-stub.md) after a one-time paste. |
+| `keypath-songs` | none: Claude Code only | Checks new Drive music files against **KeyPath**'s own readers (`scripts/keypath-check-songs.mjs`). It runs the repo's code, so it has no Chat copy and no stub. |
 
 ## Running the flow from Claude Code needs one more thing: network access
 

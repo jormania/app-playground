@@ -15,3 +15,6 @@ is [`KEYPATH_ROADMAP.md`](../../KEYPATH_ROADMAP.md).
   still `noindex`.
 - **`midi/` and `engine/` must stay free of React.**
 - **No music files in the repo, ever** — `content-boundary.test.js` enforces it.
+- **New music on Drive?** The `keypath-songs` skill checks files with the app's own readers
+  (`scripts/keypath-check-songs.mjs`). A reader fix that changes real files' notes or bars
+  raises `READER` (`engine/song.ts`).

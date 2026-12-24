@@ -238,7 +238,7 @@ describe('parseMscx: MuseScore 2', () => {
 })
 
 describe('parseMscx: MuseScore 1', () => {
-  // Everything at the root; metre, tempo, endings and octave lines in lists by tick; a second voice after a note's own <tick>.
+  // Everything at the root; metre, tempo, endings and octave lines in lists by tick; a <tick> inside whatever it leads to.
   const note = (pitch: number, o: { tick?: number; track?: number; type?: string } = {}) =>
     `<Chord>${o.track ? `<track>${o.track}</track>` : ''}${o.tick !== undefined ? `<tick>${o.tick}</tick>` : ''}<durationType>${o.type ?? 'quarter'}</durationType><Note><pitch>${pitch}</pitch></Note></Chord>`
   const score = `<museScore version="1.14"><Division>480</Division>
@@ -249,7 +249,7 @@ describe('parseMscx: MuseScore 1', () => {
     <Volta><tick>1920</tick><tick2>2880</tick2><endings>2</endings></Volta>
     <Ottava><track>4</track><tick>1920</tick><tick2>2880</tick2><subtype>2</subtype></Ottava>
     <Staff id="1">
-      <Measure number="1"><startRepeat/>${note(72, { tick: 0, type: 'half' })}${note(64, { tick: 0, track: 1 })}${note(65, { track: 1 })}</Measure>
+      <Measure number="1"><startRepeat/>${note(72, { tick: 0, type: 'half' })}<Dynamic><subtype>f</subtype><tick>480</tick></Dynamic><Harmony><tick>0</tick></Harmony>${note(64, { track: 1 })}${note(65, { track: 1 })}</Measure>
       <Measure number="2"><endRepeat>2</endRepeat>${note(74, { type: 'half' })}</Measure>
       <Measure number="3">${note(76, { type: 'half' })}</Measure>
     </Staff>
