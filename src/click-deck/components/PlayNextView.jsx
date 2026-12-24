@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { isPlayNext } from '../lib/playNext'
-import { warningsFor } from '../lib/abandonReason'
+import { expectationsFor } from '../lib/expectations'
 import { hasReviewData } from '../lib/steamReviews'
 
 // The shortlist on Now, one compact row per candidate so they can be weighed
@@ -80,8 +80,8 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
                     ].filter(Boolean).join(' · ')}
                   </span>
                   <span className="cd-pn-meta">{(game.tags || []).join(', ')}</span>
-                  {on && warningsFor(game, games).map(text => <span key={text} className="cd-pn-meta cd-pn-warn">⚠ {text}</span>)}
                 </div>
+                {on && expectationsFor(game, games).map(({ isWarning, text }) => <p key={text} className="cd-pn-meta cd-pn-expect">{isWarning ? '⚠' : '✦'} {text}</p>)}
                 <div className="cd-pn-actions">
                   {on ? (
                     <>
@@ -126,11 +126,12 @@ export function PlayNextView({ games, isReady = true, onSet, onStart, onUndoStar
         .cd-pn-title { color: var(--cd-accent-cyan); font-weight: bold; background: none; border: none; box-shadow: none; padding: 0.3rem 0; font-size: 1rem; text-align: left; text-transform: none; }
         .cd-pn-title:hover { text-decoration: underline; box-shadow: none; }
         .cd-pn-meta { font-size: 0.85rem; color: var(--cd-text-muted); }
-        .cd-pn-warn { color: var(--cd-accent-amber); }
+        .cd-pn-expect { color: var(--cd-accent-amber); order: 1; flex: 1 0 100%; margin: 0; padding-left: calc(120px + 0.8rem); box-sizing: border-box; }
         .cd-pn-actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
         .cd-pn-actions .cd-btn-icon { min-width: 2.5rem; min-height: 2.5rem; padding: 0.3rem 0.7rem; font-size: 0.95rem; }
         @media (max-width: 600px) {
           .cd-pn-actions { width: 100%; justify-content: flex-end; }
+          .cd-pn-expect { order: 0; padding-left: 0; }
         }
       `}</style>
     </div>

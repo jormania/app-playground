@@ -16,7 +16,7 @@ const STORY_TAGS = ['Genre', 'Setting', 'Themes', 'Tone'].flatMap(group => Objec
 // Each reason, with the tags it speaks against. The rest of the game's tags are
 // left out of it: a game that was too hard says nothing about hand-drawn ones.
 // No tag says a game is slow, so that one lands mostly on the developer.
-const BLAMES = {
+export const BLAMES = {
   'Too slow': ['Walking Simulator'],
   'Too hard': ['Puzzle-Heavy', 'Deduction', 'Text Parser'],
   'Too much text': ['Text-Heavy', 'Interactive Fiction'],
@@ -35,39 +35,6 @@ export const abandonReasonOf = (game) =>
 export function judgedTags(game) {
   const reason = abandonReasonOf(game)
   return (game.tags || []).filter(tag => !reason || BLAMES[reason].includes(tag))
-}
-
-// Said before you start a game that is more like one you dropped than like any you
-// loved. The comparison is the point: a long read can be Pentiment or a debate
-// club, and the tag alone can't tell. `shared` is how many of the reason's tags
-// both games must carry; one common theme says little about a story. There is no
-// line for `Too slow`, as no tag describes pace.
-const WARNS = {
-  'Too much text': { shared: 1, verdict: 'which was too much text for you' },
-  'Too hard': { shared: 1, verdict: 'which was too hard for you' },
-  'Story lost me': { shared: 2, verdict: 'whose story lost you' }
-}
-const LOVED = 4
-
-export function warningsFor(game, games) {
-  if (game?.status !== 'Backlog' || !isActiveCollectionGame(game)) return []
-  const own = new Set(game.tags || [])
-  const inCommon = (other) => (other.tags || []).filter(tag => own.has(tag))
-  const closest = (list) => list
-    .map(g => ({ title: g.title, alike: inCommon(g).length, tags: inCommon(g) }))
-    .sort((a, b) => b.alike - a.alike || a.title.localeCompare(b.title))[0]
-  const others = games.filter(g => g.id !== game.id && isActiveCollectionGame(g))
-
-  return Object.entries(WARNS).flatMap(([reason, { shared, verdict }]) => {
-    const about = (tags) => tags.filter(tag => BLAMES[reason].includes(tag))
-    const dropped = closest(others.filter(g => abandonReasonOf(g) === reason && about(inCommon(g)).length >= shared))
-    if (!dropped) return []
-    const why = about(dropped.tags)
-    const loved = closest(others.filter(g => g.status === 'Completed' && g.rating >= LOVED && inCommon(g).some(tag => why.includes(tag))))
-    // Level counts in its favour.
-    if (loved && loved.alike >= dropped.alike) return []
-    return [`${why.slice(0, 2).join(' and ')}, like ${dropped.title}, ${verdict}.${loved ? ` Closer to that than to ${loved.title}, which you loved.` : ''}`]
-  })
 }
 
 // What a change of status does to the two fields: giving up is dated, and going

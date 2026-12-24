@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import { GameCard } from './GameCard'
 import { GameRow } from './GameRow'
-import { warningsFor } from '../lib/abandonReason'
+import { expectationsFor } from '../lib/expectations'
 import { similarGames, moreByDeveloper } from '../lib/similarGames'
 
 // A game's own page: its card with the whole cover, the facts the card has no
@@ -14,7 +14,7 @@ export function GamePage({ game, games, onBack, onOpen, onEdit, onUpdateStatus, 
   const similar = useMemo(() => similarGames(game, games), [game, games])
   const more = useMemo(() => moreByDeveloper(game, games), [game, games])
 
-  const warnings = useMemo(() => warningsFor(game, games), [game, games])
+  const expectations = useMemo(() => expectationsFor(game, games), [game, games])
 
   const day = (date) => new Date(`${date.slice(0, 10)}T00:00`).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
   const facts = [
@@ -29,9 +29,9 @@ export function GamePage({ game, games, onBack, onOpen, onEdit, onUpdateStatus, 
       <button ref={backRef} type="button" className="cd-btn-icon cd-page-back" onClick={onBack}>← BACK</button>
       <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onSetReason={onSetReason}
         onPickDeveloper={onPickDeveloper} onPickTag={onPickTag} />
-      {warnings.length > 0 && (
+      {expectations.length > 0 && (
         <div className="cd-panel cd-heads-up" role="note">
-          {warnings.map(text => <p key={text}>⚠ {text}</p>)}
+          {expectations.map(({ isWarning, text }) => <p key={text}>{isWarning ? '⚠' : '✦'} {text}</p>)}
         </div>
       )}
       {(facts.length > 0 || game.appId) && (

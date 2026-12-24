@@ -78,7 +78,10 @@ describe('Why a game was abandoned', () => {
     const warning = /Text-Heavy, like Dropped Game, which was too much text for you/
     const row = (await screen.findByText(warning)).closest('.cd-pn-row')
     fireEvent.click(within(row).getByText('Long Read'))
-    expect(within(document.querySelector('.cd-game-page')).getByText(warning)).toBeTruthy()
+    const page = () => within(document.querySelector('.cd-game-page'))
+    expect(page().getByText(warning)).toBeTruthy()
+    fireEvent.click(page().getByRole('button', { name: /^completed$/i }))
+    await waitFor(() => expect(page().queryByText(warning)).toBeNull())
   })
 
   it('can be set in the Editor too', async () => {
