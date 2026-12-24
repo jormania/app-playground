@@ -36,10 +36,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
   min-width: 0;
-  min-height: 112px;
-  padding: 16px 6px 10px;
+  min-height: 114px;
+  overflow: clip;
   border-radius: 12px;
   text-align: center;
   -webkit-tap-highlight-color: transparent;
@@ -83,6 +82,7 @@
    that took them would swallow the launch, so keep it that way. */
 .mark {
   flex-shrink: 0;
+  margin-block: auto;
   width: 36px;
   height: 36px;
   overflow: visible;
@@ -98,13 +98,26 @@
   line-height: 36px;
 }
 
-.title {
+/* The name never sits on the cut: it has a frosted strip of its own, the same
+   height for one line or two, so a row of names reads straight across. */
+.name {
   pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: calc(100% - 3px);
+  min-height: 42px;
+  margin-bottom: 1.5px;
+  padding: 4px 5px;
+  border-radius: 0 0 10.5px 10.5px;
+  background: color-mix(in oklab, var(--ice-lit) 24%, #fff);
+}
+
+.title {
   width: 100%;
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   text-wrap: balance;
   /* Names are single words as often as not ("WhereItWent", "Kettlebell"), and
@@ -159,7 +172,7 @@
 
 @media (hover: hover) {
   .moreButton {
-    opacity: 0.6;
+    opacity: 0.75;
   }
   .tile:hover .moreButton,
   .tile:focus-within .moreButton {
@@ -170,8 +183,7 @@
 /* ── Reordering ─────────────────────────────────────────────────────────── */
 .editing {
   gap: 7px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   outline: 2px dashed var(--color-accent);
   outline-offset: 2px;
 }
@@ -179,6 +191,11 @@
 .editing .mark {
   width: 28px;
   height: 28px;
+  margin-block: 9px 0;
+}
+
+.editing .name {
+  border-radius: 0;
 }
 
 .editing .mark[data-monogram] {
@@ -231,16 +248,20 @@
 /* ── Sizes ──────────────────────────────────────────────────────────────── */
 /* The narrowest phones: "WhereItWent" still on one line. */
 @media (max-width: 349px) {
-  .tile { padding-inline: 3px; }
-  .title { font-size: 0.75rem; letter-spacing: -0.02em; }
+  .name { padding-inline: 2px; }
+  .title { font-size: 0.8125rem; letter-spacing: -0.03em; }
 }
 
 @media (min-width: 768px) {
   .tile {
-    gap: 13px;
-    min-height: 148px;
-    padding: 22px 10px 16px;
+    min-height: 152px;
     border-radius: 14px;
+  }
+
+  .name {
+    min-height: 52px;
+    padding: 5px 8px;
+    border-radius: 0 0 12.5px 12.5px;
   }
 
   .mark {
@@ -254,7 +275,7 @@
   }
 
   .title {
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 
   .editing .mark {
@@ -437,6 +458,7 @@
 .detailSubtitle {
   margin: 5px 0 0;
   font-size: var(--text-sm);
+  font-weight: 500;
   line-height: 1.4;
 }
 

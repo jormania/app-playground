@@ -196,8 +196,10 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
       {/* Decoration: the link's aria-label already names the app, so AppMark
           hides itself from assistive tech. */}
       <AppMark app={app} className={styles.mark} />
-      <div className={styles.title} title={app.title}>
-        {tileTitle(app.title)}
+      <div className={styles.name}>
+        <div className={styles.title} title={app.title}>
+          {tileTitle(app.title)}
+        </div>
       </div>
 
       {editing ? (

@@ -41,7 +41,8 @@ Its palette, display face and ice are the front page's, in one file:
 - **A tile is a block of ice** in the app's own hue: three facets from one conic gradient, cut at
   a point taken from the app's file name ([`lib/cut.js`](src/cabinet/lib/cut.js)), so each app keeps
   its cut wherever it is moved. Under a pointer the light turns round the cut. The ice is light in
-  both themes, so its text is `--ice-ink` in both. Set `--cut-from` inline, never `--cut`: an inline
+  both themes, so its text is `--ice-ink` in both. The name has a pale strip of its own: set straight on
+  the facets it met every contrast figure and was still hard to read. Set `--cut-from` inline, never `--cut`: an inline
   value would win over the hover.
 - **Marks, not emoji.** Keyed by `app.file` in [`src/shared/appMarks.js`](src/shared/appMarks.js),
   with the hue from the registry's `iconBg` (`appHue`).
