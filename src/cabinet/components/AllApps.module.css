@@ -11,13 +11,10 @@
 .strong { font-weight: 600; }
 .setup { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.125rem; color: var(--color-muted); padding-top: var(--space-md); }
 
-/* Where to on this page, and which apps to show. */
-.places, .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.places button, .filters button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); background: none; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; }
-.places button:hover, .filters button:hover, .filters button[aria-pressed='true'] { color: var(--color-ink); background: var(--color-surface); }
-.filters button[aria-pressed='true'] { border-color: var(--color-ink); }
-.filters { gap: 6px; }
-.filters button { padding: 0 9px; }
+/* Where to on this page. */
+.places { display: flex; flex-wrap: wrap; gap: 8px; }
+.places button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); background: none; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; }
+.places button:hover { color: var(--color-ink); background: var(--color-surface); }
 
 .glance { display: grid; gap: 10px; min-width: 0; padding-top: 8px; }
 .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
