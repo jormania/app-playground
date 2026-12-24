@@ -791,12 +791,12 @@ export function App() {
     setActiveDevelopers([])
     setFilterValues(NO_FILTERS)
   }
-  const showInCollection = ({ developer, tag, status, era }) => {
+  const showInCollection = ({ developer, tag, status, era, filters }) => {
     clearFilters()
     if (developer) setActiveDevelopers([developer])
     if (tag) setActiveTags([tag])
     if (status) setStatusFilter(status)
-    if (era) setFilterValues({ ...NO_FILTERS, era })
+    if (era || filters) setFilterValues({ ...NO_FILTERS, ...(era && { era }), ...filters })
     goTo('collection')
   }
   const showDeveloper = (developer) => showInCollection({ developer })
@@ -1133,7 +1133,7 @@ export function App() {
                 {/* Coming Soon games have no real price and can't be played, and
                     Ignored games were explicitly declined — both excluded from
                     every stat here, same as Random Game below. */}
-                <StatsView games={activeGames} onShow={showInCollection} onPickTag={showTag} onPickDeveloper={showDeveloper} />
+                <StatsView games={activeGames} onShow={showInCollection} onPickTag={showTag} onPickDeveloper={showDeveloper} onOpenGame={openGame} />
               </div>
             )}
           </div>

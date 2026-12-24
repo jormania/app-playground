@@ -1,6 +1,6 @@
 // Shared Steam review-rating logic — the confidence-adjusted rank score,
 // the display buckets, and the "never checked" vs "checked, nothing there"
-// distinction. Used by the Collection's sort, the Collection's filter row, Stats' consensus panel,
+// distinction. Used by the Collection's sort, the Collection's filter row, Stats' YOU_VS_STEAM,
 // the random pick's weighting mode, and the Timeline card badge, so none of them can
 // disagree about what a game's Steam rating actually is.
 

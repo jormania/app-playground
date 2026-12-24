@@ -84,7 +84,7 @@ describe('Places and Back', () => {
     fireEvent.click(screen.getByText('Current'))
     go('Stats')
     expect(page()).toBeNull()
-    expect(screen.getByText('STATUS_MATRIX')).toBeTruthy()
+    expect(screen.getByText('BACKLOG_AHEAD')).toBeTruthy()
   })
 
   it('a tag on a page leads to every game with it', () => {

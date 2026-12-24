@@ -1,5 +1,5 @@
-// Shared "how recently was this completed" windowing, used by both Stats'
-// COMPLETION_VELOCITY panel and the Collection's COMPLETED: filter row — a single
+// Shared "how recently was this completed" windowing, used by the
+// Collection's COMPLETED: filter row (Stats' FINISHED_LATELY counts calendar months) — a single
 // source of truth so the two surfaces can't disagree about which games fall
 // inside a given window. Completed At is only ever stamped on an observed
 // Backlog/Playing/Abandoned -> Completed transition (see App.jsx's

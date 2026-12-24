@@ -53,14 +53,12 @@ describe('StatsView', () => {
     expect(screen.getByText('INSUFFICIENT DATA TO COMPILE STATISTICS.')).toBeTruthy()
   })
 
-  it('renders global stats correctly', () => {
+  it('counts each status, and how much of what you settled you saw through', () => {
     render(<StatsView games={mockGames} />)
-    // 4 total games
-    expect(screen.getByText('4')).toBeTruthy()
-    // 2 completed, 1 playing, 0 backlog, 1 abandoned
-    expect(screen.getByText('COMPLETED')).toBeTruthy()
-    // Find the value associated with completed
-    expect(screen.getAllByText('2')[0]).toBeTruthy()
+    expect(screen.getByText('4 GAMES')).toBeTruthy()
+    expect(screen.getByText('COMPLETED').parentElement.textContent).toContain('2')
+    // Two finished, one given up.
+    expect(screen.getByText(/you saw 67% through/)).toBeTruthy()
   })
 
   it('shows "never synced" when no game has a priceUpdatedAt', () => {
@@ -110,40 +108,18 @@ describe('StatsView', () => {
     expect([onPickTag.mock.calls[0][0], onPickDeveloper.mock.calls[0][0]]).toEqual(['Noir', 'Joe'])
   })
 
-  describe('STEAM_CONSENSUS panel', () => {
-    it('shows "N/A" and no MOST ACCLAIMED/comparison lines when nothing has been checked yet', () => {
-      render(<StatsView games={mockGames} />)
-      const panel = screen.getByText('STEAM_CONSENSUS').closest('.cd-panel')
-      expect(within(panel).getByText('CHECKED').closest('li').textContent).toContain('0')
-      expect(within(panel).getByText('AVG STEAM RATING').closest('li').textContent).toContain('N/A')
-      expect(screen.queryByText(/MOST ACCLAIMED/)).toBeNull()
-      expect(screen.getByText('NO OVERLAP YET BETWEEN YOUR RATINGS AND CHECKED STEAM REVIEWS.')).toBeTruthy()
-    })
-
-    it('computes the collection average and names the most acclaimed game by Wilson-adjusted score, not raw percentage', () => {
-      const withReviews = [
-        // Higher raw % but far fewer reviews — should NOT win MOST ACCLAIMED
-        // over the large, slightly-lower-% sample (the whole point of using
-        // the confidence-adjusted score instead of raw percent).
-        { id: 'r1', title: 'Tiny Sample Darling', year: 2020, status: 'Backlog', tags: [], reviewCheckedAt: '2026-07-24', steamReviewPercent: 100, steamReviewCount: 4, steamReviewDesc: 'Positive' },
-        { id: 'r2', title: 'True Classic', year: 2021, status: 'Backlog', tags: [], reviewCheckedAt: '2026-07-24', steamReviewPercent: 94, steamReviewCount: 50000, steamReviewDesc: 'Overwhelmingly Positive' }
-      ]
-      render(<StatsView games={withReviews} />)
-      const panel = screen.getByText('STEAM_CONSENSUS').closest('.cd-panel')
-      expect(within(panel).getByText('CHECKED').closest('li').textContent).toContain('2')
-      expect(screen.getByText(/MOST ACCLAIMED: True Classic/)).toBeTruthy()
-    })
-
-    it('reports an honest average gap between your ratings and Steam\'s, only over games with both', () => {
-      const games = [
-        { id: 'r1', title: 'You Loved It', year: 2020, status: 'Completed', rating: 5, tags: [], reviewCheckedAt: '2026-07-24', steamReviewPercent: 60, steamReviewCount: 100 },
-        { id: 'r2', title: 'No Rating Yet', year: 2021, status: 'Backlog', rating: null, tags: [], reviewCheckedAt: '2026-07-24', steamReviewPercent: 90, steamReviewCount: 100 }
-      ]
-      render(<StatsView games={games} />)
-      // Only "You Loved It" has both a rating and review data: yours = 5/5 =
-      // 100%, Steam = 60% -> you rate 40 points higher on average.
-      expect(screen.getByText(/OVER 1 GAMES YOU'VE RATED, YOUR SCORE \(★ ×20\) AVERAGES 40 PTS HIGHER THAN STEAM'S %/)).toBeTruthy()
-    })
+  it('leads from a length, a rating and a title to the games behind them', () => {
+    const onShow = vi.fn(), onOpenGame = vi.fn()
+    const short = { id: 's', title: 'Tiny', status: 'Backlog', tags: [], lengthHours: 2, reviewCheckedAt: '2026-07-24', steamReviewPercent: 97, steamReviewCount: 900 }
+    render(<StatsView games={[...mockGames, short]} onShow={onShow} onOpenGame={onOpenGame} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Short (<4h)' }))
+    expect(onShow).toHaveBeenLastCalledWith({ status: 'Backlog', filters: { length: 'Short' } })
+    fireEvent.click(screen.getByRole('button', { name: '5★' }))
+    expect(onShow).toHaveBeenLastCalledWith({ filters: { rating: '5★' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tiny' }))
+    expect(onOpenGame).toHaveBeenCalledWith(short)
+    // Nothing that long, so nowhere to lead.
+    expect(screen.queryByRole('button', { name: 'Epic (25h+)' })).toBeNull()
   })
 
   it('takes what you want now, one tap for more and a second for less, and keeps it', async () => {

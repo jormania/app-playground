@@ -1,18 +1,18 @@
 import React, { useMemo } from 'react'
 import { computeTagAffinity, computeStudioAffinity, judgedGames } from '../lib/randomWeighting'
+import {
+  STATUSES, statusStats, backlogStats, steamStats, verdictStats, decadeStats, typeStats, moneyStats, finishedStats
+} from '../lib/collectionStats'
 import { Leaning } from './Leaning'
 import { eraOf } from '../lib/collectionFilters'
-import { isCompletedWithinDays, countUndatedCompleted, COMPLETION_WINDOWS } from '../lib/completionTracking'
-import { lengthBucketOf, LENGTH_BUCKETS } from '../lib/lengthBuckets'
-import { hasReviewData, steamReviewScore } from '../lib/steamReviews'
 
 // Fewer games than this say more about luck than about you.
 const MIN_TAG_GAMES = 3
 const MIN_DEVELOPER_GAMES = 2
 
-// `games` is already without Coming Soon and Ignored ones (App.jsx). Counts here
-// lead to the games behind them: `onShow` opens the Collection on a status or a
-// decade, `onPickTag` / `onPickDeveloper` on a tag or a developer.
+const dollars = (n) => `$${Math.round(n)}`
+const stars = (n) => (n == null ? '–' : `${n.toFixed(1)}★`)
+
 // A label that leads to the games behind its number.
 function StatLink({ onClick, className = 'label', children }) {
   return onClick
@@ -20,16 +20,40 @@ function StatLink({ onClick, className = 'label', children }) {
     : <span className={className}>{children}</span>
 }
 
-function TasteList({ title, items, onPick }) {
+function Panel({ title, children }) {
+  return <section className="cd-panel"><h3>{title}</h3>{children}</section>
+}
+
+const Note = ({ children }) => <p className="cd-price-sync-note">{children}</p>
+
+// One bar per row: a label, how full it is, and what it says at the end.
+function Bars({ rows }) {
+  return (
+    <div className="cd-bar-chart">
+      {rows.map(({ label, share, value, extra, onClick }) => (
+        <div key={label} className="cd-bar-row">
+          <span><StatLink className="cd-bar-label" onClick={onClick}>{label}</StatLink></span>
+          <div className="cd-bar-track"><div className="cd-bar-fill" style={{ width: `${share * 100}%` }}></div></div>
+          <span className="cd-bar-val cd-bar-main">{value}</span>
+          {extra !== undefined && <span className="cd-bar-val cd-bar-extra">{extra}</span>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const shareOf = (list, of) => { const top = Math.max(...list.map(of), 1); return (item) => of(item) / top }
+
+function ScoreList({ title, items }) {
   if (items.length === 0) return null
   return (
     <div className="cd-sub-panel">
       <h4>{title}</h4>
       <ul className="cd-stat-list slim">
-        {items.map(t => (
-          <li key={t.name}>
-            <StatLink onClick={onPick && (() => onPick(t.name))}>{t.name}</StatLink>
-            <span className="val">{t.score.toFixed(1)}★ <span className="cd-taste-count">{t.count} games</span></span>
+        {items.map(({ name, value, count, onClick }) => (
+          <li key={name}>
+            <StatLink onClick={onClick}>{name}</StatLink>
+            <span className="val">{value}{count && <span className="cd-taste-count"> {count}</span>}</span>
           </li>
         ))}
       </ul>
@@ -37,461 +61,230 @@ function TasteList({ title, items, onPick }) {
   )
 }
 
-export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
+// `games` is already without Coming Soon and Ignored ones (App.jsx). Most labels
+// lead to what they count: `onShow` opens the Collection filtered, `onPickTag` /
+// `onPickDeveloper` on a tag or a developer, `onOpenGame` a game's own page.
+export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGame }) {
   const stats = useMemo(() => {
-    if (!games || games.length === 0) return null;
-
-    // 1. Global Overview
-    const totalGames = games.length;
-    const completed = games.filter(g => g.status === 'Completed').length;
-    const backlog = games.filter(g => g.status === 'Backlog').length;
-    const playing = games.filter(g => g.status === 'Playing').length;
-    const abandoned = games.filter(g => g.status === 'Abandoned').length;
-    
-    const ratedGames = games.filter(g => g.rating !== null && g.rating !== undefined);
-    const avgRating = ratedGames.length > 0 
-      ? (ratedGames.reduce((acc, g) => acc + g.rating, 0) / ratedGames.length).toFixed(2)
-      : 'N/A';
-
-    // 2. Era Breakdown
-    const validYears = games.filter(g => g.year).map(g => g.year);
-    const oldest = validYears.length > 0 ? Math.min(...validYears) : 'N/A';
-    const newest = validYears.length > 0 ? Math.max(...validYears) : 'N/A';
-    
-    const decades = games.reduce((acc, g) => {
-      if (!g.year) return acc;
-      const decade = Math.floor(g.year / 10) * 10;
-      acc[`${decade}s`] = (acc[`${decade}s`] || 0) + 1;
-      return acc;
-    }, {});
-    const sortedDecades = Object.entries(decades).sort((a, b) => a[0].localeCompare(b[0]));
-
-    // 3. Taste, by the same scores the random pick uses: a few ratings only
-    // nudge a tag, and a game you abandoned without rating counts against it.
+    if (!games || games.length === 0) return null
+    // By the same scores the random pick uses: a few ratings only nudge a tag,
+    // and a game you abandoned without rating counts against it.
     const rank = ({ affinity }, min) => Object.entries(affinity)
       .filter(([, v]) => v.count >= min).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.score - a.score)
     const tagTaste = computeTagAffinity(games)
     const studioTaste = computeStudioAffinity(games)
-    const rankedTags = rank(tagTaste, MIN_TAG_GAMES)
-    const taste = {
-      judged: judgedGames(games).length,
-      usual: tagTaste.usual,
-      likes: rankedTags.filter(t => t.score > tagTaste.usual).slice(0, 5),
-      dislikes: rankedTags.filter(t => t.score < tagTaste.usual).slice(-5).reverse(),
-      developers: rank(studioTaste, MIN_DEVELOPER_GAMES).filter(d => d.score > studioTaste.usual).slice(0, 5)
-    }
-
-    // 5. Financials — whole dollars only, no cents, so the stat boxes don't
-    // overflow their fixed width at higher totals.
-    const gamesWithPrice = games.filter(g => g.price !== null && g.price !== undefined);
-    const backlogValue = Math.round(gamesWithPrice.filter(g => g.status === 'Backlog').reduce((sum, g) => sum + g.price, 0));
-    const completedValue = Math.round(gamesWithPrice.filter(g => g.status === 'Completed').reduce((sum, g) => sum + g.price, 0));
-    const avgPrice = gamesWithPrice.length > 0 ? Math.round(gamesWithPrice.reduce((sum, g) => sum + g.price, 0) / gamesWithPrice.length) : 'N/A';
-
-    // The most recent nightly-cron sync across the whole collection — with no
-    // indicator of this anywhere, there's no way to tell whether prices are
-    // current or the cron silently stopped running.
-    const syncTimestamps = games.map(g => g.priceUpdatedAt).filter(Boolean).map(d => new Date(d).getTime());
-    const lastPriceSync = syncTimestamps.length > 0 ? new Date(Math.max(...syncTimestamps)) : null;
-
-    // 6. Completion Velocity — how many Completed games fall inside each
-    // trailing window. Undated Completed entries (pre-R2, or a game marked
-    // Completed before the schema patch) still count toward ALL-TIME but can
-    // never match a window — surfaced separately rather than silently
-    // under-counting the windows.
-    const velocity = {
-      m1: games.filter(g => isCompletedWithinDays(g, COMPLETION_WINDOWS['1mo'])).length,
-      m3: games.filter(g => isCompletedWithinDays(g, COMPLETION_WINDOWS['3mo'])).length,
-      m6: games.filter(g => isCompletedWithinDays(g, COMPLETION_WINDOWS['6mo'])).length,
-      m12: games.filter(g => isCompletedWithinDays(g, COMPLETION_WINDOWS['12mo'])).length,
-      allTime: completed,
-      undatedCount: countUndatedCompleted(games)
-    };
-
-    // 7. Playtime Analysis — "Main + Sides" length, backlog/completed
-    // hours as an honest "hours ahead of you" / "hours behind you" pair,
-    // rather than folding them into one meaningless total.
-    const gamesWithLength = games.filter(g => g.lengthHours !== null && g.lengthHours !== undefined);
-    const backlogHours = Math.round(games.filter(g => g.status === 'Backlog').reduce((sum, g) => sum + (g.lengthHours || 0), 0));
-    const completedHours = Math.round(games.filter(g => g.status === 'Completed').reduce((sum, g) => sum + (g.lengthHours || 0), 0));
-    const avgLength = gamesWithLength.length > 0
-      ? (gamesWithLength.reduce((sum, g) => sum + g.lengthHours, 0) / gamesWithLength.length).toFixed(1)
-      : 'N/A';
-    const longestGame = gamesWithLength.length > 0 ? gamesWithLength.reduce((a, b) => b.lengthHours > a.lengthHours ? b : a) : null;
-    const shortestGame = gamesWithLength.length > 0 ? gamesWithLength.reduce((a, b) => b.lengthHours < a.lengthHours ? b : a) : null;
-    const lengthBucketCounts = Object.keys(LENGTH_BUCKETS).map(bucket => [
-      bucket, gamesWithLength.filter(g => lengthBucketOf(g.lengthHours) === bucket).length
-    ]);
-    const playtime = {
-      backlogHours, completedHours, avgLength, longestGame, shortestGame,
-      lengthBucketCounts, trackedCount: gamesWithLength.length
-    };
-
-    // 8. Steam Review Consensus — a separate signal from your own 1-5★
-    // rating above, never conflated with it. "Most acclaimed" ranks by the
-    // same Wilson-adjusted score the random pick's weighting and the Collection's sort use (not
-    // raw %), so a 3-review fluke can't take the top spot. The agreement
-    // line compares your rating against Steam's on the same games (both
-    // normalized to a 0-100 scale) rather than claiming a real statistical
-    // correlation — an honest average gap, not an overclaimed metric.
-    const gamesWithReviewData = games.filter(hasReviewData);
-    const avgSteamPercent = gamesWithReviewData.length > 0
-      ? (gamesWithReviewData.reduce((sum, g) => sum + g.steamReviewPercent, 0) / gamesWithReviewData.length).toFixed(1)
-      : 'N/A';
-    const mostAcclaimed = gamesWithReviewData.length > 0
-      ? gamesWithReviewData.reduce((best, g) => steamReviewScore(g) > steamReviewScore(best) ? g : best)
-      : null;
-    const comparableGames = gamesWithReviewData.filter(g => g.rating !== null && g.rating !== undefined);
-    let agreementGap = null;
-    if (comparableGames.length > 0) {
-      const avgYours = comparableGames.reduce((sum, g) => sum + (g.rating / 5) * 100, 0) / comparableGames.length;
-      const avgSteam = comparableGames.reduce((sum, g) => sum + g.steamReviewPercent, 0) / comparableGames.length;
-      agreementGap = { diff: avgYours - avgSteam, count: comparableGames.length };
-    }
-    const steamConsensus = { checkedCount: gamesWithReviewData.length, avgPercent: avgSteamPercent, mostAcclaimed, agreementGap };
-
+    const tags = rank(tagTaste, MIN_TAG_GAMES)
     return {
-      totalGames, completed, backlog, playing, abandoned, avgRating,
-      oldest, newest, sortedDecades,
-      taste,
-      backlogValue, completedValue, avgPrice, gamesWithPriceCount: gamesWithPrice.length,
-      lastPriceSync, velocity, playtime, steamConsensus
-    };
-  }, [games]);
+      status: statusStats(games), backlog: backlogStats(games), steam: steamStats(games), verdict: verdictStats(games),
+      decades: decadeStats(games), types: typeStats(games), money: moneyStats(games), finished: finishedStats(games),
+      taste: {
+        judged: judgedGames(games).length,
+        usual: tagTaste.usual,
+        likes: tags.filter(t => t.score > tagTaste.usual).slice(0, 5),
+        dislikes: tags.filter(t => t.score < tagTaste.usual).slice(-5).reverse(),
+        developers: rank(studioTaste, MIN_DEVELOPER_GAMES).filter(d => d.score > studioTaste.usual).slice(0, 5)
+      }
+    }
+  }, [games])
 
   if (!stats) {
     return (
       <div className="cd-panel">
         <p className="cd-text-muted">INSUFFICIENT DATA TO COMPILE STATISTICS.</p>
       </div>
-    );
+    )
   }
 
-  const toPercent = (num, total) => ((num / total) * 100).toFixed(1) + '%';
+  const { status, backlog, steam, verdict, decades, types, money, finished, taste } = stats
+  const show = (what) => onShow && (() => onShow(what))
+  const open = (game) => onOpenGame && (() => onOpenGame(game))
+  const scored = (list, onPick) => list.map(t => ({
+    name: t.name, value: stars(t.score), count: `${t.count} games`, onClick: onPick && (() => onPick(t.name))
+  }))
+  const against = (list) => list.map(g => ({
+    name: g.title, value: `${g.rating}★`, count: `Steam ${Math.round(g.steamReviewPercent)}%`, onClick: open(g)
+  }))
+  const lengthShare = shareOf(backlog.buckets, b => b.count)
+  const starShare = shareOf(verdict.stars, s => s.count)
+  const decadeShare = shareOf(decades, d => d.count)
 
   return (
     <div className="cd-stats-container">
-      <div className="cd-stats-header">
-        <h2>STATS</h2>
-        <div className="cd-stats-summary">
-          <div className="cd-stat-box primary">
-            <span className="cd-stat-val">{stats.totalGames}</span>
-            <span className="cd-stat-label">TOTAL ENTRIES</span>
-          </div>
-          <div className="cd-stat-box">
-            <span className="cd-stat-val">{stats.avgRating}</span>
-            <span className="cd-stat-label">AVG RATING</span>
-          </div>
-          <div className="cd-stat-box">
-            <span className="cd-stat-val">{toPercent(stats.completed, stats.totalGames)}</span>
-            <span className="cd-stat-label">COMPLETION RATE</span>
-          </div>
-          <div className="cd-stat-box">
-            <span className="cd-stat-val" style={{ color: 'var(--cd-accent-amber)' }}>{stats.playtime.backlogHours}h</span>
-            <span className="cd-stat-label">STILL TO PLAY</span>
-          </div>
-        </div>
-      </div>
+      <h2>STATS</h2>
 
-      <div className="cd-stats-grid">
-        {/* Status Breakdown */}
-        <div className="cd-panel">
-          <h3>STATUS_MATRIX</h3>
-          <ul className="cd-stat-list">
-            {['Completed', 'Playing', 'Backlog', 'Abandoned'].map(status => (
-              <li key={status}>
-                <StatLink onClick={onShow && (() => onShow({ status }))}>{status.toUpperCase()}</StatLink>
-                <span className="val">{stats[status.toLowerCase()]}</span>
-              </li>
-            ))}
-          </ul>
+      <section className="cd-panel cd-stats-status">
+        <h3>{status.total} GAMES</h3>
+        <div className="cd-status-bar" aria-hidden="true">
+          {STATUSES.map(s => status.counts[s] > 0 && <span key={s} className={`is-${s.toLowerCase()}`} style={{ flexGrow: status.counts[s] }}></span>)}
         </div>
+        <div className="cd-status-key">
+          {STATUSES.map(s => (
+            <span key={s} className={`is-${s.toLowerCase()}`}>
+              <StatLink onClick={show({ status: s })}>{s.toUpperCase()}</StatLink> <b>{status.counts[s]}</b>
+            </span>
+          ))}
+        </div>
+        {status.seenThrough !== null && <Note>Of the games you finished or gave up on, you saw {status.seenThrough}% through.</Note>}
+      </section>
 
-        <div className="cd-panel">
-          <h3>YOUR_TASTE</h3>
-          {stats.taste.likes.length + stats.taste.dislikes.length + stats.taste.developers.length === 0 ? (
-            <p className="cd-text-muted">Rate or abandon a few more games and this fills in.</p>
-          ) : (
+      <Panel title="YOUR_TASTE">
+        {taste.likes.length + taste.dislikes.length + taste.developers.length === 0 ? (
+          <p className="cd-text-muted">Rate or abandon a few more games and this fills in.</p>
+        ) : (
+          <>
+            <div className="cd-taste-lists">
+              <ScoreList title="TAGS YOU LIKE MOST" items={scored(taste.likes, onPickTag)} />
+              <ScoreList title="TAGS YOU LIKE LEAST" items={scored(taste.dislikes, onPickTag)} />
+              <ScoreList title="DEVELOPERS YOU LIKE MOST" items={scored(taste.developers, onPickDeveloper)} />
+            </div>
+            <Note>
+              From {taste.judged} games you rated or abandoned; your usual is {taste.usual.toFixed(1)}★. A few games move a score less than many. The random pick uses the same scores.
+            </Note>
+          </>
+        )}
+        <Leaning />
+      </Panel>
+
+      <div className="cd-stats-columns">
+        <Panel title="BACKLOG_AHEAD">
+          <p className="cd-stat-lead"><b>{backlog.hours}h</b> still to play{backlog.hours > 0 && <>, or {backlog.years < 1 ? `${Math.max(1, Math.round(backlog.years * 12))} months` : `${backlog.years.toFixed(1)} years`} at an hour a day</>}</p>
+          <Bars rows={backlog.buckets.map(b => ({
+            label: b.label, share: lengthShare(b), value: b.count, extra: `${b.hours}h`,
+            onClick: b.count > 0 ? show({ status: 'Backlog', filters: { length: b.name } }) : undefined
+          }))} />
+          {backlog.unknown > 0 && <Note>{backlog.unknown} more without a length.</Note>}
+          <ScoreList title="BEST FOR ONE EVENING" items={backlog.evening.map(g => ({
+            name: g.title, value: `${g.lengthHours}h`, count: `Steam ${Math.round(g.steamReviewPercent)}%`, onClick: open(g)
+          }))} />
+        </Panel>
+
+        <Panel title="YOU_VS_STEAM">
+          {steam.count === 0 ? <Note>Nothing yet that both you and Steam have rated.</Note> : (
             <>
-              <TasteList title="TAGS YOU LIKE MOST" items={stats.taste.likes} onPick={onPickTag} />
-              <TasteList title="TAGS YOU LIKE LEAST" items={stats.taste.dislikes} onPick={onPickTag} />
-              <TasteList title="DEVELOPERS YOU LIKE MOST" items={stats.taste.developers} onPick={onPickDeveloper} />
-              <p className="cd-price-sync-note">
-                From {stats.taste.judged} games you rated or abandoned; your usual is {stats.taste.usual.toFixed(1)}★. A game abandoned without a rating counts as 2★, a reason for abandoning counts only against the tags it is about, and a few games move a score less than many. The random pick uses the same scores.
-              </p>
+              <p className="cd-text-muted cd-panel-note">What you gave games, by Steam's score.</p>
+              <Bars rows={steam.bands.map(b => ({ label: b.label, share: (b.rating || 0) / 5, value: stars(b.rating), extra: b.count }))} />
+              <ScoreList title="YOU LIKED MORE" items={against(steam.higher)} />
+              <ScoreList title="YOU LIKED LESS" items={against(steam.lower)} />
             </>
           )}
-          <Leaning />
-        </div>
+        </Panel>
 
-        {/* Completion Velocity */}
-        <div className="cd-panel">
-          <h3>COMPLETION_VELOCITY</h3>
-          <ul className="cd-stat-list">
-            <li><span className="label">LAST 30D</span> <span className="val">{stats.velocity.m1}</span></li>
-            <li><span className="label">LAST 3MO</span> <span className="val">{stats.velocity.m3}</span></li>
-            <li><span className="label">LAST 6MO</span> <span className="val">{stats.velocity.m6}</span></li>
-            <li><span className="label">LAST 12MO</span> <span className="val">{stats.velocity.m12}</span></li>
-            <li><span className="label">ALL-TIME</span> <span className="val">{stats.velocity.allTime}</span></li>
-          </ul>
-          {stats.velocity.undatedCount > 0 && (
-            <p className="cd-price-sync-note">
-              * {stats.velocity.undatedCount} completed {stats.velocity.undatedCount === 1 ? 'entry has' : 'entries have'} no Completed At date — counted in ALL-TIME only.
-            </p>
+        <Panel title="HOW_IT_PLAYS">
+          <table className="cd-stat-table">
+            <thead><tr><th>TYPE</th><th aria-label="Your rating">★</th><th>RATED</th><th>WAITING</th></tr></thead>
+            <tbody>
+              {types.map(t => (
+                <tr key={t.tag}>
+                  <td><StatLink onClick={onPickTag && (() => onPickTag(t.tag))}>{t.tag}</StatLink></td>
+                  <td className="val">{stars(t.rating)}</td><td>{t.rated}</td><td>{t.waiting}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+
+        <Panel title="YOUR_VERDICTS">
+          <p className="cd-stat-lead"><b>{stars(verdict.average)}</b> on average</p>
+          <Bars rows={verdict.stars.map(s => ({
+            label: `${s.star}★`, share: starShare(s), value: s.count,
+            onClick: s.count > 0 ? show({ filters: { rating: `${s.star}★` } }) : undefined
+          }))} />
+          <ScoreList title="WHY YOU STOPPED" items={verdict.reasons.map(r => ({ name: r.reason, value: r.count }))} />
+        </Panel>
+
+        <Panel title="BY_DECADE">
+          <p className="cd-text-muted cd-panel-note">Games you have, and your average.</p>
+          <Bars rows={decades.map(d => ({
+            label: `${d.decade}s`, share: decadeShare(d), value: d.count, extra: stars(d.rating), onClick: show({ era: eraOf(d.decade) })
+          }))} />
+        </Panel>
+
+        <Panel title="FINISHED_LATELY">
+          {finished.latest.length > 0 && (
+            <>
+              <p className="cd-stat-lead"><b>{finished.month}</b> this month, <b>{finished.year}</b> this year</p>
+              <ul className="cd-stat-list slim">
+                {finished.latest.map(g => (
+                  <li key={g.id}>
+                    <StatLink onClick={open(g)}>{g.title}</StatLink>
+                    <span className="val">{g.rating ? `${g.rating}★` : ''} <span className="cd-taste-count">{g.completedAt.slice(0, 10)}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-        </div>
+          {finished.undated > 0
+            ? <Note>{finished.undated} finished {finished.undated === 1 ? 'game has' : 'games have'} no date.</Note>
+            : finished.latest.length === 0 && <Note>Nothing finished yet.</Note>}
+        </Panel>
 
-        {/* Financials Breakdown */}
-        <div className="cd-panel">
-          <h3>FINANCIAL_OVERVIEW</h3>
-          <p className="cd-text-muted cd-panel-note">At today's Steam prices, not what you paid.</p>
+        <Panel title="BACKLOG_PRICE">
+          <p className="cd-stat-lead"><b>{dollars(money.now)}</b> today{money.off > 0 && <>, {money.off}% under the full {dollars(money.full)}</>}</p>
           <ul className="cd-stat-list">
-            <li><span className="label">BACKLOG VALUE</span> <span className="val">${stats.backlogValue}</span></li>
-            <li><span className="label">COMPLETED VALUE</span> <span className="val">${stats.completedValue}</span></li>
-            <li><span className="label">AVG PRICE</span> <span className="val">${stats.avgPrice}</span></li>
-            <li><span className="label">PRICED GAMES</span> <span className="val">{stats.gamesWithPriceCount}</span></li>
+            <li><span className="label">PLAY NEXT</span> <span className="val">{dollars(money.playNext)}</span></li>
+            <li><span className="label">ON SALE NOW</span> <span className="val">{money.onSale}</span></li>
+            <li><StatLink onClick={money.free > 0 ? show({ status: 'Backlog', filters: { price: 'Free' } }) : undefined}>FREE</StatLink> <span className="val">{money.free}</span></li>
           </ul>
-          <p className="cd-price-sync-note">
-            {stats.lastPriceSync
-              ? `PRICES LAST SYNCED: ${stats.lastPriceSync.toLocaleDateString()}`
-              : 'PRICES LAST SYNCED: NEVER'}
-          </p>
-        </div>
-
-        {/* Steam Review Consensus — a separate signal from your own 1-5★
-            rating panel above; never merged into it. */}
-        <div className="cd-panel">
-          <h3>STEAM_CONSENSUS</h3>
-          <ul className="cd-stat-list">
-            <li><span className="label">CHECKED</span> <span className="val">{stats.steamConsensus.checkedCount}</span></li>
-            <li><span className="label">AVG STEAM RATING</span> <span className="val">{stats.steamConsensus.avgPercent}{stats.steamConsensus.avgPercent !== 'N/A' ? '%' : ''}</span></li>
-          </ul>
-          {stats.steamConsensus.mostAcclaimed && (
-            <p className="cd-price-sync-note">
-              MOST ACCLAIMED: {stats.steamConsensus.mostAcclaimed.title} ({stats.steamConsensus.mostAcclaimed.steamReviewDesc}, {Math.round(stats.steamConsensus.mostAcclaimed.steamReviewPercent)}%)
-            </p>
-          )}
-          {stats.steamConsensus.agreementGap ? (
-            <p className="cd-price-sync-note">
-              {Math.abs(stats.steamConsensus.agreementGap.diff) < 1
-                ? `OVER ${stats.steamConsensus.agreementGap.count} GAMES YOU'VE RATED, YOUR SCORE (★ ×20) TRACKS STEAM'S % CLOSELY`
-                : `OVER ${stats.steamConsensus.agreementGap.count} GAMES YOU'VE RATED, YOUR SCORE (★ ×20) AVERAGES ${Math.abs(stats.steamConsensus.agreementGap.diff).toFixed(0)} PTS ${stats.steamConsensus.agreementGap.diff > 0 ? 'HIGHER' : 'LOWER'} THAN STEAM'S %`}
-            </p>
-          ) : (
-            <p className="cd-price-sync-note">NO OVERLAP YET BETWEEN YOUR RATINGS AND CHECKED STEAM REVIEWS.</p>
-          )}
-        </div>
-
-        {/* Playtime Analysis — "Main + Sides" length */}
-        <div className="cd-panel">
-          <h3>PLAYTIME_ANALYSIS</h3>
-          <ul className="cd-stat-list">
-            <li><span className="label">BACKLOG HOURS</span> <span className="val">{stats.playtime.backlogHours}h</span></li>
-            <li><span className="label">COMPLETED HOURS</span> <span className="val">{stats.playtime.completedHours}h</span></li>
-            <li><span className="label">AVG LENGTH</span> <span className="val">{stats.playtime.avgLength}{stats.playtime.avgLength !== 'N/A' ? 'h' : ''}</span></li>
-            {stats.playtime.longestGame && (
-              <li><span className="label">LONGEST</span> <span className="val">{stats.playtime.longestGame.title} ({stats.playtime.longestGame.lengthHours}h)</span></li>
-            )}
-            {stats.playtime.shortestGame && (
-              <li><span className="label">SHORTEST</span> <span className="val">{stats.playtime.shortestGame.title} ({stats.playtime.shortestGame.lengthHours}h)</span></li>
-            )}
-          </ul>
-          {stats.playtime.trackedCount > 0 ? (
-            <div className="cd-bar-chart">
-              {stats.playtime.lengthBucketCounts.map(([bucket, count]) => {
-                const maxCount = Math.max(...stats.playtime.lengthBucketCounts.map(b => b[1]), 1);
-                const width = (count / maxCount) * 100;
-                return (
-                  <div key={bucket} className="cd-bar-row">
-                    <span className="cd-bar-label" style={{ width: '60px' }}>{bucket.toUpperCase()}</span>
-                    <div className="cd-bar-track">
-                      <div className="cd-bar-fill" style={{ width: `${width}%` }}></div>
-                    </div>
-                    <span className="cd-bar-val">{count}</span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="cd-price-sync-note">NO LENGTH DATA YET — FETCH LENGTH FROM THE EDITOR.</p>
-          )}
-        </div>
-
-        {/* Timeline Breakdown */}
-        <div className="cd-panel">
-          <h3>TEMPORAL_DISTRIBUTION</h3>
-          <ul className="cd-stat-list">
-            <li><span className="label">OLDEST FILE</span> <span className="val">{stats.oldest}</span></li>
-            <li><span className="label">NEWEST FILE</span> <span className="val">{stats.newest}</span></li>
-          </ul>
-          <div className="cd-bar-chart">
-            {stats.sortedDecades.map(([decade, count]) => {
-              const maxCount = Math.max(...stats.sortedDecades.map(d => d[1]));
-              const width = (count / maxCount) * 100;
-              return (
-                <div key={decade} className="cd-bar-row">
-                  <StatLink className="cd-bar-label" onClick={onShow && (() => onShow({ era: eraOf(parseInt(decade)) }))}>{decade}</StatLink>
-                  <div className="cd-bar-track">
-                    <div className="cd-bar-fill" style={{ width: `${width}%` }}></div>
-                  </div>
-                  <span className="cd-bar-val">{count}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        </div>
+          <Note>The whole backlog on Steam, including any you already own.</Note>
+          <Note>{money.lastSync ? `PRICES LAST SYNCED: ${money.lastSync.toLocaleDateString()}` : 'PRICES LAST SYNCED: NEVER'}</Note>
+        </Panel>
+      </div>
       <style>{`
-        .cd-stats-container {
-          display: flex;
-          flex-direction: column;
-          gap: 1.5rem;
+        .cd-stats-container { display: flex; flex-direction: column; gap: 1rem; }
+        .cd-stats-container h2 {
+          margin: 0; padding-bottom: 0.5rem; width: fit-content;
+          color: var(--cd-accent-cyan); letter-spacing: 2px; border-bottom: 2px solid var(--cd-accent-cyan);
         }
-        .cd-stats-header {
-          display: flex;
-          flex-direction: column;
-          gap: 1rem;
+        /* Panels keep their own height and pack under each other, so a tall one
+           leaves no hole beside it. */
+        .cd-stats-columns { columns: 300px; column-gap: 1rem; margin-bottom: -1rem; }
+        .cd-stats-columns > .cd-panel { break-inside: avoid; margin-bottom: 1rem; }
+        .cd-stats-container h3 {
+          margin: 0 0 0.8rem; padding-bottom: 0.5rem; font-size: 1.1rem;
+          color: var(--cd-text-muted); border-bottom: 1px dashed var(--cd-border-color);
         }
-        .cd-stats-header h2 {
-          margin: 0;
-          color: var(--cd-accent-cyan);
-          letter-spacing: 2px;
-          border-bottom: 2px solid var(--cd-accent-cyan);
-          display: inline-block;
-          padding-bottom: 0.5rem;
-          width: fit-content;
-        }
-        .cd-stats-summary {
-          display: flex;
-          gap: 1rem;
-          flex-wrap: wrap;
-        }
-        .cd-stat-box {
-          background: var(--cd-bg-dark);
-          border: 1px solid var(--cd-border-color);
-          padding: 1rem 1.5rem;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          min-width: 150px;
-          flex: 1;
-        }
-        .cd-stat-box.primary {
-          border-color: var(--cd-accent-cyan);
-          box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.1);
-        }
-        .cd-stat-box.primary .cd-stat-val {
-          color: var(--cd-accent-cyan);
-          text-shadow: 0 0 8px var(--cd-accent-cyan-glow);
-        }
-        .cd-stat-val {
-          font-size: 2.5rem;
-          font-weight: bold;
-          font-family: var(--cd-font-sans);
-          color: var(--cd-text-primary);
-        }
-        .cd-stat-label {
-          font-size: 0.8rem;
-          color: var(--cd-text-muted);
-          letter-spacing: 1px;
-          margin-top: 0.5rem;
-        }
-        .cd-stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-          gap: 1.5rem;
-        }
-        .cd-panel h3 {
-          margin-top: 0;
-          margin-bottom: 1rem;
-          color: var(--cd-text-muted);
-          font-size: 1.1rem;
-          border-bottom: 1px dashed var(--cd-border-color);
-          padding-bottom: 0.5rem;
-        }
-        .cd-sub-panel {
-          margin-top: 1rem;
-        }
-        .cd-sub-panel h4 {
-          margin: 0 0 0.5rem 0;
-          font-size: 0.85rem;
-          color: var(--cd-accent-cyan);
-          opacity: 0.8;
-        }
-        .cd-price-sync-note {
-          margin: 1rem 0 0;
-          font-size: 0.85rem;
-          color: var(--cd-text-muted);
-          letter-spacing: 0.5px;
-        }
-        .cd-stat-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 0.5rem;
-        }
+        .cd-status-bar { display: flex; gap: 2px; height: 18px; }
+        .cd-status-bar span { flex-basis: 0; min-width: 3px; background: currentColor; transform-origin: left; animation: cd-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .cd-stats-status .is-completed { color: var(--cd-status-completed); }
+        .cd-stats-status .is-playing { color: var(--cd-status-playing); }
+        .cd-stats-status .is-backlog { color: var(--cd-status-backlog); }
+        .cd-stats-status .is-abandoned { color: var(--cd-status-abandoned); }
+        .cd-status-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.8rem; }
+        .cd-status-key > span::before { content: '■ '; }
+        .cd-status-key .label, .cd-status-key b { color: var(--cd-text-primary); }
+        .cd-taste-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 2rem; }
+        .cd-taste-lists .cd-sub-panel { margin-top: 0; margin-bottom: 0.8rem; }
+        .cd-sub-panel { margin-top: 1rem; }
+        .cd-sub-panel h4 { margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--cd-accent-cyan); }
+        .cd-price-sync-note { margin: 0.8rem 0 0; font-size: 0.85rem; color: var(--cd-text-muted); }
+        .cd-panel-note { color: var(--cd-text-muted); margin: 0 0 0.6rem; font-size: 0.85rem; }
+        .cd-stat-lead { margin: 0 0 0.8rem; color: var(--cd-text-primary); }
+        .cd-stat-lead b { font-size: 1.6rem; color: var(--cd-accent-amber); }
+        .cd-stat-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
         .cd-stat-list li {
-          display: flex;
-          justify-content: space-between;
-          gap: 1rem;
-          border-bottom: 1px solid rgba(255,255,255,0.05);
-          padding-bottom: 0.2rem;
+          display: flex; justify-content: space-between; gap: 1rem;
+          border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.2rem;
         }
-        .cd-stat-list.slim li {
-          font-size: 0.9rem;
-        }
-        .cd-stat-list li .label {
-          color: var(--cd-text-primary);
-        }
-        .cd-stat-list:not(.slim) li .label { flex-shrink: 0; }
-        .cd-stat-list li .val {
-          color: var(--cd-accent-amber);
-          font-weight: bold;
-          text-align: right;
-          min-width: 0;
-          overflow-wrap: anywhere;
-        }
+        .cd-stat-list.slim li { font-size: 0.9rem; }
+        .cd-stat-list li .label { color: var(--cd-text-primary); min-width: 0; text-align: left; }
+        .cd-stat-list li .val { color: var(--cd-accent-amber); font-weight: bold; text-align: right; }
         .cd-taste-count { color: var(--cd-text-muted); font-weight: normal; }
-        .cd-panel-note { margin: 0 0 0.8rem; font-size: 0.85rem; }
-
-        /* Bar Chart */
-        .cd-bar-chart {
-          margin-top: 1rem;
-          display: flex;
-          flex-direction: column;
-          gap: 0.4rem;
-        }
-        .cd-bar-row {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-        }
-        .cd-bar-label {
-          width: 48px;
-          flex-shrink: 0;
-          font-size: 0.85rem;
-          color: var(--cd-text-muted);
-        }
-        .cd-bar-track {
-          flex: 1;
-          height: 8px;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid var(--cd-border-color);
-        }
-        .cd-bar-fill {
-          height: 100%;
-          background: var(--cd-accent-cyan);
-          box-shadow: 0 0 5px var(--cd-accent-cyan-glow);
-        }
-        .cd-bar-val {
-          min-width: 3ch;
-          font-size: 0.8rem;
-          text-align: right;
-          color: var(--cd-text-primary);
-        }
+        .cd-stat-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .cd-stat-table th { font-size: 0.75rem; font-weight: normal; color: var(--cd-text-muted); }
+        .cd-stat-table :is(th, td) { padding: 0.25rem 0 0.25rem 0.5rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .cd-stat-table :is(th, td):first-child { padding-left: 0; text-align: left; }
+        .cd-stat-table .label { color: var(--cd-text-primary); text-align: left; }
+        .cd-stat-table .val { color: var(--cd-accent-amber); font-weight: bold; }
+        /* One grid for the whole chart, so every bar starts at the same place and can be compared. */
+        .cd-bar-chart { display: grid; grid-template-columns: max-content 1fr max-content max-content; align-items: center; gap: 0.4rem 0; }
+        .cd-bar-row { display: contents; }
+        .cd-bar-row > :first-child { grid-column: 1; }
+        .cd-bar-label { justify-self: start; font-size: 0.85rem; color: var(--cd-text-muted); text-align: left; }
+        .cd-bar-track { grid-column: 2; margin: 0 0.5rem; height: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--cd-border-color); }
+        .cd-bar-fill { height: 100%; background: var(--cd-accent-cyan); box-shadow: 0 0 5px var(--cd-accent-cyan-glow); }
+        .cd-bar-val { min-width: 3ch; font-size: 0.85rem; text-align: right; color: var(--cd-text-primary); }
+        .cd-bar-main { grid-column: 3; }
+        .cd-bar-extra { min-width: 4ch; margin-left: 0.5rem; color: var(--cd-text-muted); }
       `}</style>
     </div>
   )

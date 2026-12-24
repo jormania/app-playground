@@ -524,15 +524,14 @@ describe('App', () => {
       }
     })
 
-    it('is not counted in Stats\' TOTAL ENTRIES', async () => {
+    it('is not counted in Stats', async () => {
       const { McpConnector } = await import('./lib/mcp-connector')
       McpConnector.getGames.mockResolvedValueOnce([...games, ignoredGame])
       renderCollection()
       await waitFor(() => expect(screen.getByText('Monkey Island')).toBeTruthy())
       fireEvent.click(screen.getByLabelText('Stats view'))
-      await waitFor(() => expect(screen.getByText('TOTAL ENTRIES')).toBeTruthy())
       // Only the 2 active-collection games count, not the 3rd (Ignored) one.
-      expect(screen.getByText('TOTAL ENTRIES').closest('.cd-stat-box').textContent).toContain('2')
+      await waitFor(() => expect(screen.getByText('2 GAMES')).toBeTruthy())
     })
 
     it('never appears in a search, the sale banner or the release banner', async () => {

@@ -98,9 +98,9 @@
       <tr><td>Release Status</td><td>Select</td><td><code>Coming Soon</code> or <code>Released</code>. Blank/missing is always treated as <code>Released</code>. Drives <a href="#watchlist">§5, the Watchlist</a>.</td></tr>
       <tr><td>Released At</td><td>Date</td><td>Stamped exactly once, the moment a Coming Soon game is observed to have launched. Never set on a game added directly as already-released.</td></tr>
       <tr><td>Release Date</td><td>Rich text</td><td>Steam's own human-readable release date string (e.g. "15 Jul, 2026", or just "Q3 2026" when that's all Steam has). Display only.</td></tr>
-      <tr><td>Completed At</td><td>Date</td><td>Auto-stamped the moment a game is observed transitioning to <code>Completed</code> (never on a direct add); cleared if it moves back out. Editable in the Editor. Feeds the Stats <code>COMPLETION_VELOCITY</code> panel and the Collection's <code>COMPLETED</code> filter.</td></tr>
-      <tr><td>Length (hrs)</td><td>Number</td><td>"Main + Sides" completion time: the story with some extras. Fetched via the Editor's <b>FETCH LENGTH</b> button. Feeds the Stats <code>PLAYTIME_ANALYSIS</code> panel and the Collection's <code>LENGTH</code> filter.</td></tr>
-      <tr><td>Steam Review %</td><td>Number</td><td>Percent-positive from Steam's own review data (not your rating — a separate signal). Powers the badge on each card, the <code>Steam Rating</code> sort, the Collection's <code>STEAM</code> filter, and the Stats <code>STEAM_CONSENSUS</code> panel.</td></tr>
+      <tr><td>Completed At</td><td>Date</td><td>Auto-stamped the moment a game is observed transitioning to <code>Completed</code> (never on a direct add); cleared if it moves back out. Editable in the Editor. Feeds the Stats <code>FINISHED_LATELY</code> panel and the Collection's <code>COMPLETED</code> filter.</td></tr>
+      <tr><td>Length (hrs)</td><td>Number</td><td>"Main + Sides" completion time: the story with some extras. Fetched via the Editor's <b>FETCH LENGTH</b> button. Feeds the Stats <code>BACKLOG_AHEAD</code> panel and the Collection's <code>LENGTH</code> filter.</td></tr>
+      <tr><td>Steam Review %</td><td>Number</td><td>Percent-positive from Steam's own review data (not your rating — a separate signal). Powers the badge on each card, the <code>Steam Rating</code> sort, the Collection's <code>STEAM</code> filter, and the Stats <code>YOU_VS_STEAM</code> panel.</td></tr>
       <tr><td>Steam Review Desc</td><td>Rich text</td><td>Steam's own review bucket label (e.g. "Very Positive"). Deliberately rich text, not a select, so an unexpected value can never 400 an entire write.</td></tr>
       <tr><td>Steam Review Count</td><td>Number</td><td>Sample size behind the percentage — feeds the confidence-adjusted (Wilson score) ranking the random pick's "Favor critically acclaimed" mode and the <code>Steam Rating</code> sort both use, so a handful of reviews can't outrank an established classic.</td></tr>
       <tr><td>Review Checked At</td><td>Date</td><td>Stamped on every successful review check, even a genuine zero-review result — distinguishes "never checked" (blank) from "checked, Steam had nothing" (0). Refreshed nightly (throttled to once every 7 days per game — review consensus moves far slower than price), at add-time, and on a Coming Soon → Released flip.</td></tr>
@@ -138,7 +138,15 @@
   <p>Tap a title to open it: the whole cover, your note, when it came out and when you finished it, the developer's other games, and the ones most like it. Likeness comes from shared tags, and a rare tag counts for more than a common one.</p>
 
   <h3>Stats</h3>
-  <p>The whole collection in numbers, whatever you have filtered, without unreleased or ignored games: how much is finished, hours still to play, how fast you complete games, money, Steam's opinion against yours, and games by decade. <code>YOUR_TASTE</code> shows the tags and developers you like most and least; a game you abandoned without rating counts as two stars there. The names lead to the games behind them.</p>
+  <p>The whole collection in numbers, whatever you have filtered, without unreleased or ignored games. Most names lead to the games behind them.</p>
+  <ul>
+    <li><b>YOUR_TASTE</b>: the tags and developers you like most and least. A game you abandoned without rating counts as two stars.</li>
+    <li><b>BACKLOG_AHEAD</b>: how long your backlog would take, by length, and the best-reviewed games that fit one evening.</li>
+    <li><b>YOU_VS_STEAM</b>: what you gave games at each level of Steam score, and where you disagreed most.</li>
+    <li><b>HOW_IT_PLAYS</b>: how you rate each type of game, and how many are waiting.</li>
+    <li><b>YOUR_VERDICTS</b> and <b>BY_DECADE</b>: your stars, why you stopped, and how each decade fares with you.</li>
+    <li><b>FINISHED_LATELY</b> and <b>BACKLOG_PRICE</b>: the last five you finished, and what the backlog costs on Steam today.</li>
+  </ul>
 
   <h2 id="watchlist">5. The Watchlist</h2>
   <p>For anything not yet a fully active part of your collection: unreleased titles you're anticipating, games that just launched, and fresh candidates you haven't decided on yet. The Collection leaves <code>Coming Soon</code> games out unless you ask for them in its filters.</p>
