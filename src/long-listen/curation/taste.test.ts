@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyTasteUpdate, pendingFeedback, observationsByStance } from './taste'
+import { applyTasteUpdate, pendingFeedback, observationsByStance, temperSkips } from './taste'
 import type { TasteProfile } from '../domain/types'
 
 const empty: TasteProfile = { observations: [], questions: [], notesToCurator: '', updatedAt: '' }
@@ -72,5 +72,47 @@ describe('the taste profile', () => {
       { id: 'c', at: '1', target: t },
       { id: 'd', at: '1', target: t, more: 'no' },
     ]).map((f) => f.id)).toEqual(['a', 'd'])
+  })
+})
+
+describe('what a skip may teach (24 December 2026)', () => {
+  const update = (...observations: TasteResponseObs[]) => ({ observations, questions: [], promptVersion: 'v' })
+  const long = (evidence: string[], o: Partial<TasteResponseObs> = {}) => obs({ facet: 'form', subject: 'long works', statement: 'Wary of long works.', stance: 'wary-of', confidence: 'settled', evidence, ...o })
+  const skips = new Map([
+    ['s1', { workId: 'mahler', why: 'too-long' }], ['s1b', { workId: 'mahler', why: 'too-long' }],
+    ['s2', { workId: 'bruckner', why: 'too-long' }], ['s3', { workId: 'ligeti', why: 'not-my-kind' }],
+  ])
+  const holding = (...o: TasteResponseObs[]) => applyTasteUpdate(empty, update(...o), 't1')
+
+  it('never makes a dislike of one skip: a first impression at most, with mixed feelings', () => {
+    expect(temperSkips(empty, update(long(['s1'])), skips).observations).toEqual([expect.objectContaining({ stance: 'mixed', confidence: 'tentative' })])
+    // One work skipped twice, or two works for two reasons, is still no pattern.
+    expect(temperSkips(empty, update(long(['s1', 's1b'])), skips).observations[0].stance).toBe('mixed')
+    expect(temperSkips(empty, update(long(['s1', 's3'])), skips).observations[0].stance).toBe('mixed')
+  })
+
+  it('lets a second work passed over for the same reason say more, read together or later', () => {
+    expect(temperSkips(empty, update(long(['s1', 's2'])), skips).observations[0].stance).toBe('wary-of')
+    const profile = holding(long(['s1'], { stance: 'mixed', confidence: 'tentative' }))
+    expect(temperSkips(profile, update(long(['s2'], { replaces: profile.observations[0].id })), skips).observations[0].stance).toBe('wary-of')
+  })
+
+  it('lets no single skip touch what is already held, or repeat itself into certainty', () => {
+    const loves = holding(obs({ subject: 'Mahler', statement: 'Drawn to Mahler.', confidence: 'settled', evidence: ['f1', 'f2'] }))
+    expect(temperSkips(loves, update(long(['s1'], { replaces: loves.observations[0].id })), skips).observations).toEqual([])
+    expect(temperSkips(loves, update(long(['s1'], { absorbs: [loves.observations[0].id] })), skips).observations[0].absorbs).toEqual([])
+    const once = holding(long(['s1'], { stance: 'mixed' }))
+    expect(temperSkips(once, update(long(['s1b'], { stance: 'mixed' })), skips).observations).toEqual([])
+    expect(temperSkips(empty, update(obs({ evidence: ['s1'] })), skips).observations).toEqual([])
+  })
+
+  it('leaves alone whatever rests on something heard or said', () => {
+    const u = update(long(['s1', 'f1']), long(['f2']))
+    expect(temperSkips(empty, u, skips)).toEqual(u)
+  })
+
+  it('reads the reasons that are about the music, and not the one about the evening', () => {
+    const f = (id: string, skip: 'not-tonight' | 'too-long' | 'not-my-kind' | 'none') => ({ id, at: 't', target: { type: 'work' as const, id: 'w' }, skip })
+    expect(pendingFeedback([f('a', 'not-tonight'), f('b', 'too-long'), f('c', 'not-my-kind'), f('d', 'none')]).map((x) => x.id)).toEqual(['b', 'c'])
   })
 })

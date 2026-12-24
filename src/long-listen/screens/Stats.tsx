@@ -18,6 +18,7 @@ import { reactionLabel } from '../domain/listening'
 import { curly } from '../domain/programmeStyle'
 import type { Waiting as Left } from '../domain/backlog'
 import type { Skip } from '../domain/passedOver'
+import { skipWords } from '../domain/skips'
 import { PERIODS, hoursWords, periodStart, stats, type Bucket, type ConcertStats, type Landing, type Period, type ProgrammeKind, type Side, type Stats, type WorkStat } from '../domain/stats'
 import type { Feedback, ISODate } from '../domain/types'
 import { isoDateIn, weekFromKey } from '../domain/week'
@@ -493,12 +494,14 @@ function PassedOverPart({ x, feedback }: { x: Stats; feedback: Feedback[] }) {
   const skips = p.skips.filter((k) => !k.marathon)
   const marathons = p.skips.filter((k) => k.marathon)
   const known = skips.filter((k) => k.known).length
+  const tonight = skips.filter((k) => !k.known && k.why === 'not-tonight').length
   return (
     <Part title="What you passed over" guide="Skipped, set aside, or heard and not for you. A reason, where you have one, tells the curator more than the skip does.">
-      {(p.patterns.length > 0 || known > 0) && (
+      {(p.patterns.length > 0 || known > 0 || tonight > 0) && (
         <ul className={s.bullets}>
           {p.patterns.map((l) => <li key={l}>{l}</li>)}
           {known > 0 && <li>{known === skips.length ? (known === 1 ? 'The one you skipped, you knew already.' : 'You knew all of the works you skipped already.') : `${known} of the ${skips.length} skipped you knew already, so ${known === 1 ? 'it isn’t' : 'they aren’t'} counted against anything here.`}</li>}
+          {tonight > 0 && <li>{tonight} of the {skips.length} skipped {tonight === 1 ? 'wasn’t' : 'weren’t'} for that evening, you said, so {tonight === 1 ? 'it isn’t' : 'they aren’t'} counted against the music.</li>}
         </ul>
       )}
       {p.tendencies.length > 0 && (
@@ -557,12 +560,22 @@ function SkipRow({ k, feedback }: { k: Skip; feedback: Feedback[] }) {
       say(messageOf(e), 'danger')
     }
   }
+  async function notThen() {
+    try {
+      await journey.saySkipped(k.workId, 'not-tonight', k.programmeId)
+      say('Noted: it wasn’t the evening for it.', 'success')
+      bump()
+    } catch (e) {
+      say(messageOf(e), 'danger')
+    }
+  }
   return (
-    <WorkRow w={{ ...k, played: k.proposed }} why={<>Skipped {day(k.day)}, {metIn(k)}{k.known ? ' · you knew it already' : k.begun ? ' · after a start' : ''}</>}>
+    <WorkRow w={{ ...k, played: k.proposed }} why={<>Skipped {day(k.day)}, {metIn(k)}{k.known ? ' · you knew it already' : `${k.begun ? ' · after a start' : ''}${k.why ? ` · ${skipWords(k.why)}` : ''}`}</>}>
       {/* About the work, never the recording: a word on a recording reads as having heard it (curation/ownListening.ts). */}
       {!k.known && (
         <div className={t.asks}>
           <FeedbackPanel place="skipped" prompt="What put you off?" ask="What was it?" offer={['interesting', 'not-for-me', 'too-difficult']} onClose={(saved) => { if (saved) say('Kept with your notes.', 'success') }} targets={[{ type: 'work', id: k.workId, label: 'The work itself' }]} programmeId={k.programmeId} feedback={feedback} />
+          {!k.reaction && !k.why && <button className={s.textButton} onClick={() => void notThen()}>Not tonight</button>}
           {!k.reaction && <button className={s.textButton} onClick={() => void knewIt()}>I knew it already</button>}
         </div>
       )}

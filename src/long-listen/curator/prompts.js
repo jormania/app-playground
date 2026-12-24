@@ -114,11 +114,26 @@ const performers = {
 }
 const performerKeys = ['conductor', 'orchestra', 'ensemble', 'soloists', 'year']
 
+/**
+ * How to read what the listener said of a work, or by skipping it (24 December 2026): for the jobs that choose music.
+ * Written so that neither a "loved" nor a skip steers further than it says. A loved work is a place to set out from,
+ * not an order for more; a skip settles one work and nothing around it.
+ */
+const READING = `Reading what the listener said (recentListening, the thread's recordings, and lovedBefore when present):
+- These are words about one hearing, not scores. What reaches beyond one work is in "taste", which gathers what recurs; where a single reaction and the taste profile seem to disagree, follow the profile.
+- "loved" and "liked" say where music reached them. Ask what in the work might have done it (their note says best) and carry that somewhere they haven't been: another composer, period or form. Don't answer a loved work with its nearest neighbours or more by the same composer as a matter of course, and don't offer the work itself again because it was loved.
+- "interesting" is curiosity, neither praise nor dislike. "not-for-me" and "too-difficult" are about that work, or that recording of it, on that day: no reason to avoid its composer, period or kind.
+- "more" says what they would like next: "yes", more in this direction; "no", less of it for a while; "maybe" leaves it to you.
+- A work with no reaction is one they said nothing about. Never read silence as coolness.
+- state "skipped" means they passed the work over, often unheard. It is settled: don't offer that work again, in any recording, unless they ask for it or its skipReason is "not tonight". "not tonight" is about the evening, not the music: such a work may come back once, where it truly fits, and its revisitReason then says simply that it was kept for another evening. "too long" is about length alone. "not my kind of music" is a guess made from outside, about that work. With knewIt true, a skip says nothing at all.
+- One skip never closes off a composer, a period or a kind of music, and several skips are no reason to play safe: keep the reach that breadth and familiarity ask for.
+- Never mention a skip, or the reason for it, to the listener.`
+
 // ── 1. Three directions for the week ─────────────────────────────────────
 
 export const THEMES = {
   id: 'themes',
-  version: 'themes@2026-12-21.1',
+  version: 'themes@2026-12-24.1',
   // Low since 2026-10-26 (LONG_LISTEN.md §37): thinking is billed as output, at
   // Sonnet's dearest rate. Raise it again if the directions thin out.
   effort: 'low',
@@ -172,6 +187,9 @@ Not every week needs an unusual shape, but across the three, aim for at least tw
 
 Balance across the three: familiarity, discovery, continuity, contrast, depth. Use what you know of the listener. At least one option should open new ground. Where an earlier thread has a natural next step, one option may return to it — never more than two — and a return must name its new route (angle) and say in continuityNote, in one or two sentences, how it continues from before ("We first explored … six weeks ago. This time …"). Paths not taken in earlier weeks (context.openPaths) stay open on their own: the listener can take any of them at any time, so don't offer one again as one of this week's three, under its own title or reworded. Not taking a path is not rejecting it; it is simply still there. One may come back only along a clearly different route (another angle, another form, other works at its heart), and then under a new title.
 
+${READING}
+lovedBefore lists works they loved longer ago than recentListening reaches. It is there so that old loves aren't forgotten, not to be served from: at most ONE of the three directions may set out from something they loved, there or in recentListening, and the other two owe it nothing. The adventurous one never does. Only context.requestedNext, their own words, asks for more than that.
+
 Field guide:
 - title: an evocative but clear title, at most ten words.
 - pitch: two or three sentences saying what the listening would be — a week's listening, heard over several sittings (preferences.timePerWeek), never one evening or one night: don't pitch it as "an evening of…", "tonight" or a single sitting, however quiet or slow the week is asked to be. One evening is what a sitting for tonight is for. (A "city-year" week may be about one night in history; it is still listened to across the week.)
@@ -222,7 +240,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-21.1',
+  version: 'programme@2026-12-24.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -298,7 +316,8 @@ For each item:
 
 Second hearings: secondHearings (when present) lists works the listener found interesting or too difficult some weeks ago. If one of them fits this programme, you may offer it again — ONE at most — a different way in: another recording, or the angle this programme gives it. Offer it openly, as a question the listener can decline: its revisitReason begins with the offer ("Try the Lutosławski again? Three weeks ago it felt too difficult; here it comes after …"). "Too difficult" is the listener's word — don't argue with it; give it a new door. Never slip a second hearing in unannounced.
 
-How they listen: habits (when present) says how this listener actually listens, read from their own history — when, and how often a work begun is finished, short and long. Let it shape the programme quietly: where long works are seldom finished, hold to one at most and give it a place where it can be heard whole (its "why" may say it wants a sitting of its own); where most listening falls on a few days, a week's music should still fit them. Never tell the listener about their habits.
+${READING}
+The programme answers the direction chosen and its theme (a sitting, the words it was asked for in). What they loved or skipped may settle a choice between two works that serve the theme equally; it never replaces the theme.
 
 Still waiting: stillWaiting (when present) lists works offered in earlier weeks that the listener never began — the week ran out, not their interest. If one belongs in this programme, you may bring it back — ONE at most, and only where it truly fits — with its revisitReason saying so plainly ("It waited from three weeks ago; here it answers …"). Never more than one, never forced in, and never instead of a second hearing that fits better.
 
@@ -324,7 +343,7 @@ Comparisons: only when preferences.pairs is true. Then, where two interpretation
 
 export const TASTE = {
   id: 'taste',
-  version: 'taste@2026-12-11.1',
+  version: 'taste@2026-12-24.1',
   effort: 'low',
   // Room to gather a long profile: twenty merged lines, each naming what it absorbs, after the model's thinking.
   // 6000 ran out on a real 54-line profile (2026-10-23). Billed as used, not as allowed.
@@ -375,7 +394,8 @@ Return only NEW or CHANGED observations:
 - replaces: the id of an existing observation this one refines or contradicts, else "".
 - absorbs: ids of other current observations this one makes redundant — the same thing said twice, or several one-recording lines that together say one thing — else []. Absorbed observations are retired and their evidence carries over to this one by itself: cite only NEW feedback ids in evidence, never the absorbed lines' evidence, so an observation that only merges others cites none.
 When "tidy" is true the profile has grown long: besides reading the feedback, merge what overlaps (with absorbs) until about twenty observations remain. Keep every distinct view — a wariness, a mixed feeling, a curiosity — and never merge two that disagree.
-Do not over-read. One "not for me" is not a dislike of a whole period. A dislike of a recording is not a dislike of the work.
+Do not over-read. One "not for me" is not a dislike of a whole period. A dislike of a recording is not a dislike of the work. In the same way, one "loved it" with no words is a tentative sign about that work, not a love of its composer or its period: say what they are drawn to only as widely as several works, or their own words, bear out.
+"skipped": true means the listener passed the work over, perhaps without hearing any of it: it tells you nothing about how the music struck them, so never write that they heard it or responded to it. "skipReason", or a reaction, is then why they passed it over. "too long" is about length, not about the music or its composer. "not my kind of music" is a guess from outside. The skip of one work alone is at most one tentative observation with stance "mixed", worded as narrowly as the reason ("Passed over one long symphony for its length"); never "wary-of", never a reason to replace or soften an existing observation. Only when a second, different work is skipped for the same reason may that line become "wary-of" (replaces = its id). When their own words come with it, read the words as you would any note. If a skip adds nothing, return nothing for it.
 Feedback "about" one of your own observations is the listener telling you it isn't quite right: return an observation that replaces it (replaces = its id, evidence includes that feedback) and says what their words and the rest of the evidence support — narrower, softer, or the other way round. Never return it unchanged, and never argue with them.
 questions: up to three questions the listener seems to be asking of the music, or [] — "What happens to the symphony after Mahler?"`,
 }
@@ -384,7 +404,7 @@ questions: up to three questions the listener seems to be asking of the music, o
 
 export const CONTINUITY = {
   id: 'continuity',
-  version: 'continuity@2026-12-11.1',
+  version: 'continuity@2026-12-24.1',
   effort: 'low',
   maxTokens: 6000,
   schema: {
@@ -408,7 +428,7 @@ Your job now: a week of a thread has ended. Read what was programmed, what the l
 - adjacentTopics: up to four neighbouring topics the listening pointed towards.
 - nextDirections: two to four concrete routes for a future return — each one sentence naming composers or works not yet explored ("What happens to the symphony when composers write under political pressure — Shostakovich 10, Prokofiev 6").
 - closingNote: one or two sentences for the listener's notebook, in the second person, warm and plain.
-Each work's "state" says where the listener got to. "not-started" or "listening": not reached, or not finished — unheard music is not disliked music, and it may be left for a return. "skipped": the listener chose to pass it over — it is settled, not waiting; never say it is still waiting, will keep, or invite them back to it, and don't build a next direction on it. "knewIt": true means they already knew the work before this week — a skip of it says nothing against it, and it is familiar ground, not a discovery left undone. If "exploration.setAside" is true, the listener changed direction away from this week part-way: read what they heard of it, and don't treat the rest as left for a return — they chose to go elsewhere.`,
+Each work's "state" says where the listener got to. "not-started" or "listening": not reached, or not finished — unheard music is not disliked music, and it may be left for a return. "skipped": the listener chose to pass it over — it is settled, not waiting; never say it is still waiting, will keep, or invite them back to it, and don't build a next direction on it. The one exception is a skipReason of "not tonight": the evening was wrong, not the music, so it may be left for a return like a work not reached. "too long" and "not my kind of music" are about that work alone; don't draw a conclusion about the thread from one. "knewIt": true means they already knew the work before this week — a skip of it says nothing against it, and it is familiar ground, not a discovery left undone. If "exploration.setAside" is true, the listener changed direction away from this week part-way: read what they heard of it, and don't treat the rest as left for a return — they chose to go elsewhere.`,
 }
 
 // ── 5. A little more context, on request ─────────────────────────────────
@@ -741,7 +761,7 @@ const sketchSchema = {
 
 export const SKETCH = {
   id: 'sketch',
-  version: 'sketch@2026-12-11.1',
+  version: 'sketch@2026-12-24.1',
   effort: 'low',
   maxTokens: 3000,
   schema: {
@@ -754,7 +774,7 @@ export const SKETCH = {
 
 Your job now: sketch next week's directions before the week begins, so the listener can shape them lightly. Not the directions themselves — those are written when the week starts — only a title and one line for each slot asked for ("slots"), in the slot's mood: IMMERSIVE (music to sink into), CURIOUS (an idea, a relationship, a question about how music works), ADVENTUROUS (somewhere the listener has not been). Sketch only the slots listed.
 
-Draw on what you know of the listener (the context, as for the week's directions): the thread they are on, its open questions, paths left open in earlier weeks, their wish for next week (context.requestedNext), what they heard and said. "where" is their answer to where next week should go: "stay" with the thread they were on, "new" ground, or "either". "mood" is how they want the week to feel (shorter, quieter, wider, more familiar). Keep the sketches clearly different from each other, and from every title in "avoid" (sketched before and passed over, or kept in another slot).
+Draw on what you know of the listener (the context, as for the week's directions): the thread they are on, its open questions, paths left open in earlier weeks, their wish for next week (context.requestedNext), what they heard and said. "where" is their answer to where next week should go: "stay" with the thread they were on, "new" ground, or "either". "mood" is how they want the week to feel (shorter, quieter, wider, more familiar). Keep the sketches clearly different from each other, and from every title in "avoid" (sketched before and passed over, or kept in another slot). Unless their wish asks for it, at most one sketch grows from something they loved, and never the adventurous one. A work a thread lists as skipped is settled: don't build a sketch on it, don't mention it, and don't steer away from its composer, period or kind because of it.
 
 If "nudge" is present, the listener is moving one sketch: nudge.sketch is the sketch as it stood, nudge.words what they want changed. Return that slot only, redrafted the way the words say, keeping what they did not ask to change.
 
@@ -768,7 +788,7 @@ Field guide:
 
 export const EVENINGS = {
   id: 'evenings',
-  version: 'evenings@2026-12-11.1',
+  version: 'evenings@2026-12-24.1',
   effort: 'low',
   maxTokens: 2000,
   schema: {
@@ -798,6 +818,8 @@ The three must be clearly different from each other: in mood, in period, in how 
 If "own" is false and "thread" is present, the evening sits beside that week's theme: keep to it and offer nothing it covered. Otherwise the week's theme does not apply.
 
 What the taste profile marks them as wary of still holds, unless their words ask for it. "nothing I know" means none of alreadyKnown.
+
+The threads say what drew them and what they skipped. Unless their words ask for it, what they loved may be the way into one of the three, never all. A work listed as skipped is settled, so don't offer that work, unless it says "not tonight"; it is no reason to avoid its composer, period or kind, and you never mention it.
 
 Field guide:
 - title: at most eight words, an evening's title, evocative but clear.

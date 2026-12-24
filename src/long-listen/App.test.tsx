@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, it, expect } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { Repo, memoryStore } from './store/repo'
@@ -84,6 +84,31 @@ describe('The Long Listen', () => {
     await userEvent.type(screen.getByLabelText('Search the library'), 'monteux')
     expect(screen.queryByRole('heading', { name: 'Claude Debussy' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Maurice Ravel' })).toBeTruthy()
+  }, 20000)
+
+  it('asks why a work was skipped where it stood, though the work itself steps out of the page', async () => {
+    const repo = new Repo(memoryStore())
+    render(<App repo={repo} curator={curator()} />)
+    await screen.findByText('Three directions for the week', {}, { timeout: 4000 })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Take this direction →' })[0])
+    await screen.findByRole('heading', { name: 'La mer' }, { timeout: 4000 })
+    await userEvent.click(screen.getAllByRole('radio', { name: 'Skipped' })[0])
+
+    const asked = await screen.findByRole('complementary', { name: 'Skipped: La mer' })
+    expect(screen.queryByRole('heading', { name: 'La mer' })).toBeNull()
+    await userEvent.click(within(asked).getByText('Not tonight'))
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Skipped: La mer' })).toBeNull())
+    expect((await repo.feedback.all()).map((f) => [f.target.type, f.skip])).toEqual([['work', 'not-tonight']])
+
+    // Shown again, the work keeps the reason, and a second tap takes it back.
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    await screen.findByRole('heading', { name: 'La mer' })
+    // Never owed: a skip can be left without a word.
+    await userEvent.click(screen.getByRole('button', { name: 'Hide again' }))
+    await userEvent.click(screen.getAllByRole('radio', { name: 'Skipped' })[0])
+    await userEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+    await waitFor(() => expect(screen.queryByText('Why did you skip it?')).toBeNull())
+    expect(await repo.feedback.all()).toHaveLength(1)
   }, 20000)
 
   it('settings offers each connection with a test, and preferences', async () => {

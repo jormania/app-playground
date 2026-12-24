@@ -1,14 +1,14 @@
 import type { OtherRoomContext } from './otherRoom'
 import { stillWaiting } from '../domain/leftovers'
-import { listeningHabits } from '../domain/habits'
-import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
+import { skipReason, skipWords } from '../domain/skips'
+import { everyListeningOf, feedbackOnRecordOf, ownListeningOf } from './ownListening'
 import { offRecordOf } from '../domain/offRecord'
 import { setAsideProgrammes } from '../domain/library'
 import { openPathsOf } from '../domain/openPaths'
 import type { Repo } from '../store/repo'
 import type { ListeningWeek } from '../domain/week'
 import { creditLine, fold, sameWork, type WorkLike } from '../domain/identity'
-import { knownWorkIds, listeningState, timesHeard } from '../domain/listening'
+import { knownWorkIds, latestFeedback, listeningState, timesHeard } from '../domain/listening'
 import type { ListenerPreferences, ProgrammeItem, WeekMood } from '../domain/types'
 import { DEFAULT_TIME_ZONE, weekOf, weekOfDate, weeksBetween, type CivilDate } from '../domain/week'
 import { whoPlays } from '../domain/concertSoloists'
@@ -38,7 +38,12 @@ export interface CuratorContext {
    * so a reason can point to a moment in the listener's own listening, never
    * to a label about them.
    */
-  recentListening: { composer: string; work: string; recording: string; state: string; reaction?: string; notes: string[]; heardTimes: number; weeksAgo: number }[]
+  recentListening: { composer: string; work: string; recording: string; state: string; reaction?: string; more?: string; skipReason?: string; knewIt?: true; notes: string[]; heardTimes: number; weeksAgo: number }[]
+  /**
+   * Works the listener loved longer ago than `recentListening` reaches, newest first (24 December 2026). Without it
+   * a work loved in the spring was, by autumn, only a line in the taste profile. For the week's directions alone.
+   */
+  lovedBefore: { composer: string; work: string; note?: string; knewIt?: true; weeksAgo: number }[]
   /**
    * Works the listener called interesting or too difficult, three weeks or more
    * ago, not offered again since: candidates for a second hearing, which the
@@ -67,8 +72,6 @@ export interface CuratorContext {
    * may bring one back where it belongs, rather than let it be lost when its week turned.
    */
   stillWaiting: { composer: string; work: string; weeksAgo: number }[]
-  /** How the listener actually listens, read from the history on this device (domain/habits.ts): when, and what they finish. */
-  habits?: string[]
   /** The other room of the app, as this room's curator may know it (curation/otherRoom.ts): its works, and to the side room the journal's taste. */
   otherRoom?: OtherRoomContext
 }
@@ -160,12 +163,17 @@ export async function buildContext(
     // What was said about the work counts too, merged as every reader merges it:
     // a note left on the work ("the sea as an orchestra") was dropped here.
     const fb = itemFeedback(feedback, [rid], item.workId)
+    const why = skipReason(events, feedback, [rid], item.workId)
     return [{
       composer: proposed.composer,
       work: proposed.work,
       recording: creditLine(proposed),
       state: listeningState(events, rid),
       reaction: fb.reaction,
+      // What they want next, which the curator was told of a thread's works and not of the week's (24 December 2026).
+      ...(fb.more ? { more: fb.more } : {}),
+      ...(why ? { skipReason: skipWords(why) } : {}),
+      ...(latestFeedback(feedback, item.workId).known ? { knewIt: true as const } : {}),
       notes: fb.notes.slice(-3),
       heardTimes: timesHeard(events, rid),
       weeksAgo: weeksSince(lastAt.get(rid)),
@@ -184,6 +192,8 @@ export async function buildContext(
     const ids = heardAs(item, programmeId, standIns)
     const { reaction, notes } = itemFeedback(feedback, ids, item.workId)
     if (reaction !== 'interesting' && reaction !== 'too-difficult') continue
+    // Skipped, and that was the reason: there was no first hearing to follow with a second.
+    if (listeningState(events, ids) === 'skipped') continue
     const said = feedback.filter((f) => ids.includes(f.target.id) || f.target.id === item.workId).map((f) => f.at).sort().pop()
     const weeksAgo = weeksSince(said)
     if (weeksAgo < 3) continue
@@ -197,6 +207,19 @@ export async function buildContext(
     })
   }
   secondHearings.sort((a, b) => a.weeksAgo - b.weeksAgo)
+
+  const lovedBefore: CuratorContext['lovedBefore'] = []
+  for (const item of itemByRecording.values()) {
+    const work = { composer: item.proposed.composer, title: item.proposed.work, catalogue: item.proposed.catalogue }
+    if ([...recentListening, ...lovedBefore].some(sameAs(work))) continue
+    const ids = heardAs(item, programmeOf.get(item) ?? '', standIns)
+    const { reaction, notes } = itemFeedback(feedback, ids, item.workId)
+    if (reaction !== 'loved' || listeningState(events, ids) === 'skipped') continue
+    const said = feedback.filter((f) => f.reaction && (ids.includes(f.target.id) || f.target.id === item.workId)).map((f) => f.at).sort().pop()
+    const note = notes.pop()
+    lovedBefore.push({ composer: work.composer, work: work.title, ...(note ? { note } : {}), ...(latestFeedback(feedback, item.workId).known ? { knewIt: true as const } : {}), weeksAgo: weeksSince(said) })
+  }
+  lovedBefore.sort((a, b) => a.weeksAgo - b.weeksAgo)
 
   const alreadyProgrammed: CuratorContext['alreadyProgrammed'] = []
   for (const p of [...programmes.values()].sort((a, b) => b.weekKey.localeCompare(a.weekKey))) {
@@ -249,17 +272,15 @@ export async function buildContext(
     openPaths,
     recentWeeks,
     recentListening,
+    lovedBefore: lovedBefore.slice(0, 10),
     alreadyProgrammed,
     alreadyKnown,
     secondHearings: secondHearings.slice(0, 3),
     concerts,
     requestedNext: (requestedNext ?? nextRequest).trim() || undefined,
     thisWeek: weeks.find((w) => w.weekKey === week.key)?.mood?.length ? weeks.find((w) => w.weekKey === week.key)!.mood : undefined,
-    // From the listener's own marks, with no lengths: Spotify's are Spotify Content (curation/ownListening.ts). How
-    // much of a long work is finished, the curator reads from the works marked heard or skipped.
-    habits: listeningHabits(events, [], timeZone)?.lines,
-    // A work Spotify has no recording of isn't passed on as waiting; nothing about Spotify is said (III.14).
-    stillWaiting: stillWaiting([...programmes.values()], events, comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key, new Map((await repo.recordings.all()).map((r) => [r.id, r])))
+    // A work Spotify has no recording of isn't passed on as waiting, nor one it saw played; nothing about Spotify is said (III.14).
+    stillWaiting: stillWaiting([...programmes.values()], await everyListeningOf(repo), comparisons, setAsideProgrammes(weeks, explorations, [...programmes.values()]), week.key, new Map((await repo.recordings.all()).map((r) => [r.id, r])))
       .slice(0, 6)
       .map((x) => ({ composer: x.composer, work: x.work, weeksAgo: weeksBetween(x.weekKey, week.key) })),
   }

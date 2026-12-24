@@ -30,6 +30,7 @@ import { playbackOf } from '../spotify/client'
 import { useOnline } from '../../shared/useOnline'
 import { RecordingBlock } from '../components/RecordingBlock'
 import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
+import { SkipWhy } from '../components/SkipWhy'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf, madeWords, webUrl } from '../components/common'
 import { SittingCard } from '../components/SittingCard'
 import { OpenPaths } from '../components/OpenPaths'
@@ -180,6 +181,10 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   const skippedIds = new Set(p.sections.flatMap((x) => x.items).filter((i) => listeningState(b.events, itemRecordingIds(b, i)) === 'skipped').map((i) => i.id))
   const hiding = settings.hideSkipped && !showSkipped
   const shown = (item: ProgrammeItem) => !hiding || !skippedIds.has(item.id)
+  // Skipped on this visit: asked why, once, where the work stood (it may just have stepped out of the page).
+  const [askingWhy, setAskingWhy] = useState<ReadonlySet<string>>(new Set())
+  const askWhy = (id: string, on: boolean) => setAskingWhy((was) => { const next = new Set(was); if (on) next.add(id); else next.delete(id); return next })
+  const asked = (item: ProgrammeItem) => skippedIds.has(item.id) && askingWhy.has(item.id)
   const clock = useEveningClock(b, shown)
   // This week's programme — or "more of this theme" made for it.
   const isCurrent = p.weekKey === week.key && (b.week?.programmeId === p.id || (Boolean(p.extends) && b.week?.programmeId === p.extends))
@@ -281,8 +286,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       )}
 
       <PinnedWork items={shownItems} parts={partOf} />
-      {p.sections.filter((section) => section.items.some(shown)).map((section, i) => {
-        const items = section.items.filter(shown)
+      {p.sections.filter((section) => section.items.some((x) => shown(x) || asked(x))).map((section, i) => {
+        const items = section.items.filter((x) => shown(x) || asked(x))
         // A pulled line only where a part runs to two works or more: taken from the first work's
         // notes and set after that work, so it echoes from a distance, never beside its own sentence.
         return (
@@ -296,7 +301,13 @@ export function ProgrammeView({ b }: { b: Bundle }) {
           {/* What the part is for; its place ("the second of three") is the numeral's job, and the running order's. */}
           {ROLE_GUIDE[section.role] && <p className={s.sectionGuide}>{ROLE_GUIDE[section.role](p.sitting ? 'evening' : 'week')}</p>}
           {section.note && <p className={s.sectionNote}>{section.note}</p>}
-          {items.map((item) => (
+          {items.map((item) => !shown(item) ? (
+            <aside key={item.id} ref={broughtIntoView} tabIndex={-1} className={s.landed} aria-label={`Skipped: ${item.proposed.work}`}>
+              <p className={s.landedLead}>Skipped: {item.proposed.composer}’s {curly(item.proposed.work)}.</p>
+              <SkipWhy workId={item.workId} programmeId={p.id} ids={itemRecordingIds(b, item)} events={b.events} feedback={b.feedback} onSaid={() => { askWhy(item.id, false); say('Noted.', 'success') }} />
+              <button className={s.textButton} onClick={() => askWhy(item.id, false)}>Not now</button>
+            </aside>
+          ) : (
             <Fragment key={item.id}>
               <ItemView
                 item={item}
@@ -304,6 +315,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
                 at={clock?.starts.get(item.id) ?? null}
                 b={b}
                 comparison={b.comparisons.find((c) => c.id === `cmp:${p.id}:${item.id}`)}
+                askingWhy={askingWhy.has(item.id)}
+                onSkipped={() => askWhy(item.id, true)}
               />
               {/* One line of the part set large, as a booklet pulls a quotation: a landing place on a
                   long page. It repeats the notes above, so a screen reader skips it. */}
@@ -631,7 +644,18 @@ function addDays(iso: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeItem; number: number; at?: number | null; b: Bundle; comparison?: Comparison }) {
+/** The work above it has just folded away, a screen or two tall: the question it left is brought to where the listener was looking. */
+function broughtIntoView(el: HTMLElement | null) {
+  el?.focus({ preventScroll: true })
+  el?.scrollIntoView({ block: 'center' })
+}
+
+function ItemView({ item, number, at = null, b, comparison, askingWhy = false, onSkipped }: {
+  item: ProgrammeItem; number: number; at?: number | null; b: Bundle; comparison?: Comparison
+  /** Skipped a moment ago: its row stays open on the reason. */
+  askingWhy?: boolean
+  onSkipped?: () => void
+}) {
   const { journey, bump, say, spotify, curatorReady } = useServices()
   const pid = b.programme.id
   const state = listeningState(b.events, itemRecordingIds(b, item))
@@ -686,6 +710,7 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
     if (to.value === state) return
     return once(async () => {
       await journey.markListening({ ...item, recordingId: playedId }, to.kind, pid)
+      if (to.value === 'skipped') onSkipped?.()
       // Skipped while it sounds: it stops (app/playback.ts).
       if (to.value === 'skipped') await pauseIfSounding(spotify, b.recordings.get(playedId)?.spotify?.trackIds)
     })
@@ -816,14 +841,20 @@ function ItemView({ item, number, at = null, b, comparison }: { item: ProgrammeI
           on how it landed, the fold stays open, as the box it replaced did. */}
       <div className={`${s.workPart} ${s.workClose}`}>
         <p className={s.workPartHead}>Yours</p>
-        <ListeningRow work={item.proposed.work} state={state} open={feedbackPending} onPick={(to) => { void mark(to) }}>
-          <div className={s.switchRow}>
+        <ListeningRow work={item.proposed.work} state={state} open={feedbackPending || (askingWhy && state === 'skipped')} onPick={(to) => { void mark(to) }}>
+          {state === 'skipped' && (
+            <div className={s.workFeedback}>
+              <SkipWhy workId={item.workId} programmeId={pid} ids={itemRecordingIds(b, item)} events={b.events} feedback={b.feedback} />
+            </div>
+          )}
+          {/* Skipped, the same is one of the reasons above. */}
+          {state !== 'skipped' && <div className={s.switchRow}>
             <div>
               <label htmlFor={`knew-${item.id}`} className={s.settingLabel}>I knew this one already</label>
               {knewIt && <p className={s.settingHint}>The curator won’t count it as a discovery.</p>}
             </div>
             <input id={`knew-${item.id}`} type="checkbox" role="switch" className={s.switch} checked={knewIt} onChange={() => void toggleKnown()} />
-          </div>
+          </div>}
           {(state === 'heard' || state === 'listening' || b.feedback.some((f) => (f.reaction || f.note) && (f.target.id === playedId || f.target.id === item.workId))) && (
             <div className={s.workFeedback}>
               <FeedbackPanel

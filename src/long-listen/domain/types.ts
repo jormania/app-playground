@@ -472,6 +472,9 @@ export type WantMore = 'yes' | 'maybe' | 'no'
 /** `observation`: the listener saying one of the curator's notes on their taste isn't quite right (the Notebook's "Not quite"). */
 export type FeedbackTargetType = 'theme' | 'programme' | 'work' | 'recording' | 'album' | 'interpretation' | 'concert' | 'observation'
 
+/** Why a work was skipped, in one tap (domain/skips.ts). */
+export type SkipReason = 'not-tonight' | 'too-long' | 'not-my-kind'
+
 export interface Feedback {
   id: string
   at: Instant
@@ -487,6 +490,8 @@ export interface Feedback {
    * `false` takes it back.
    */
   known?: boolean
+  /** On a work: why it was skipped. `none` takes a reason back. */
+  skip?: SkipReason | 'none'
   /** When the taste interpreter last read this note. */
   interpretedAt?: Instant
 }

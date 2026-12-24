@@ -1,9 +1,10 @@
-import type { ISODate, OptionMood, Programme, ProgrammeItem, ProposedRecording, Reaction, WeekKey, Work } from './types'
+import type { ISODate, OptionMood, Programme, ProgrammeItem, ProposedRecording, Reaction, SkipReason, WeekKey, Work } from './types'
 import type { Room } from '../app/room'
 import { LONG_MS } from './habits'
 import type { Hearing, placesOf } from './hearings'
 import { displaySurname, fold } from './identity'
 import { isMarathon } from './marathon'
+import { skipReason } from './skips'
 import { knownWorkIds, listeningState } from './listening'
 import { heardAs, itemFeedback, standInsOf } from './standIns'
 import type { StatsInput, WorkStat } from './stats'
@@ -13,7 +14,8 @@ import { eraOf, formFamily, yearOf } from './workKinds'
 /**
  * What the listener passed over (24 December 2026, the owner's ask): the works skipped, when and out of which
  * programme, the ones heard and not liked, and what they have in common. A work skipped because it was known
- * already says nothing against it (LONG_LISTEN.md §34), so it is listed as that and counted in no pattern.
+ * already, or because it wasn't the evening for it, says nothing against it (LONG_LISTEN.md §34, §45), so it is
+ * listed as that and counted in no pattern.
  */
 export interface Skip {
   workId: string
@@ -31,6 +33,8 @@ export interface Skip {
   known: boolean
   /** Too long for any sitting (domain/marathon.ts): named, and counted in nothing. */
   marathon: boolean
+  /** The reason given in one tap, when there is one (domain/skips.ts). */
+  why?: SkipReason
   reaction?: Reaction
   note?: string
 }
@@ -92,6 +96,7 @@ export function passedOver(input: StatsInput, opts: Options, { all, heard, setAs
         begun: events.some((e) => ids.has(e.recordingId) && e.at <= last.at && (e.kind === 'play-started' || e.kind === 'listening' || e.kind === 'partial')),
         known: known.has(item.workId) || all.some((h) => h.workId === item.workId && h.whole),
         marathon: isMarathon(item, ids, recById),
+        why: skipReason(events, feedback, [...ids], item.workId),
         reaction: said.reaction, note: said.notes[said.notes.length - 1],
       }
       const held = found.get(item.workId)
@@ -100,8 +105,8 @@ export function passedOver(input: StatsInput, opts: Options, { all, heard, setAs
   }
   for (const x of found.values()) if (!x.marathon) skippedIn.set(x.programmeId, (skippedIn.get(x.programmeId) ?? new Set()).add(x.workId))
   const skips = [...found.values()].sort((a, b) => b.day.localeCompare(a.day))
-  // Passed over for itself, not because it was familiar.
-  const real = skips.filter((x) => !x.known && !x.marathon)
+  // Passed over for itself, not because it was familiar or the evening wrong.
+  const real = skips.filter((x) => !x.known && !x.marathon && x.why !== 'not-tonight')
   const disliked = heard.filter((w) => isCold(w) && !found.has(w.workId)).sort((a, b) => b.last.localeCompare(a.last))
 
   // ── what they have in common ─────────────────────────────────────────────
@@ -158,6 +163,10 @@ function patternsOf(real: (Skip & { item: ProgrammeItem })[], heard: WorkStat[],
   })
   const late = placed.filter((at) => at > 2 / 3).length
   if (placed.length >= 4 && late / placed.length >= 0.6) out.push(`${late} of ${placed.length} came near the end of a programme: it may be the length of the week, not the music.`)
+
+  const said = (why: SkipReason) => real.filter((x) => x.why === why).length
+  if (said('too-long') >= 2) out.push(`You called ${said('too-long')} of them too long.`)
+  if (said('not-my-kind') >= 2) out.push(`${said('not-my-kind')} weren’t your kind of music, you said.`)
 
   const minutes = (id: string, usual?: number) => recById.get(id)?.spotify?.durationMs ?? (usual ? usual * 60_000 : undefined)
   const lengths = real.map((x) => minutes(x.item.recordingId, x.item.usualMinutes)).filter((m): m is number => m !== undefined)

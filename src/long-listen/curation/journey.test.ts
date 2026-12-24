@@ -1150,3 +1150,108 @@ describe('threads, audited (26 October 2026)', () => {
     expect(c.calls.filter((x) => x.op === 'continuity')).toHaveLength(1)
   })
 })
+
+describe('what was loved and what was skipped, as the curator is told (24 December 2026)', () => {
+  const minute = (n: number) => at(`2026-10-08T09:${String(n).padStart(2, '0')}:00Z`)
+  const curatorWith = (taste: (p: any) => unknown = () => ({ observations: [], questions: [], promptVersion: 't' })) =>
+    fakeCurator({ themes: () => themes(['Colour', 'B', 'C']), programme: () => programme('Colour', FRENCH), taste })
+
+  async function week(c: ReturnType<typeof fakeCurator>) {
+    const j = journey(c.client)
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    return { j, p, items: p.sections.flatMap((s) => s.items) }
+  }
+
+  it('gives a skip’s reason with the work, in the listening and in the thread', async () => {
+    const { j, p, items: [debussy, ravel, boulanger] } = await week(curatorWith())
+    minute(1)
+    for (const i of [debussy, ravel, boulanger]) await j.markListening(i, 'skipped', p.id)
+    minute(2)
+    await j.saySkipped(debussy.workId, 'not-tonight', p.id)
+    await j.saySkipped(ravel.workId, 'too-long', p.id)
+    await j.markKnown(boulanger.workId, true, p.id)
+    const { recentListening, threads } = await buildContext(repo, weekOf(clock))
+    const of = (composer: string) => recentListening.find((r) => r.composer === composer)
+    expect(of('Claude Debussy')).toMatchObject({ state: 'skipped', skipReason: 'not tonight' })
+    expect(of('Maurice Ravel')).toMatchObject({ state: 'skipped', skipReason: 'too long' })
+    expect(of('Lili Boulanger')).toMatchObject({ state: 'skipped', knewIt: true })
+    expect(threads[0].response.skipped.map((l) => l.split(' — ').pop())).toEqual(['not tonight', 'too long', 'knew it already'])
+  })
+
+  it('never counts a word on a skipped work as music heard and not liked', async () => {
+    const { j, p, items: [debussy] } = await week(curatorWith())
+    await j.markListening(debussy, 'skipped', p.id)
+    minute(1)
+    await j.giveFeedback({ target: { type: 'work', id: debussy.workId }, programmeId: p.id, reaction: 'not-for-me' })
+    const { recentListening, threads } = await buildContext(repo, weekOf(clock))
+    expect(threads[0].response.cooler).toEqual([])
+    expect(recentListening.find((r) => r.composer === 'Claude Debussy')).toMatchObject({ state: 'skipped', heardTimes: 0 })
+  })
+
+  it('reads a skip’s reason into taste as a skip, once, and never “not tonight”', async () => {
+    const c = curatorWith((p) => ({ observations: [{ facet: 'form', subject: 'long works', statement: 'Wary of long works.', stance: 'wary-of', confidence: 'emerging', evidence: [p.feedback[0].id] }], questions: [], promptVersion: 't' }))
+    const { j, p, items: [debussy, ravel, boulanger] } = await week(c)
+    for (const i of [debussy, ravel, boulanger]) await j.markListening(i, 'skipped', p.id)
+    minute(1)
+    await j.saySkipped(debussy.workId, 'not-tonight', p.id)
+    await j.saySkipped(ravel.workId, 'too-long', p.id)
+    await j.saySkipped(boulanger.workId, 'not-my-kind', p.id)
+    minute(2)
+    // Taken back before it was read: never read.
+    await j.saySkipped(boulanger.workId, undefined, p.id)
+    expect(await j.interpretPendingFeedback()).toBe(1)
+    const { feedback } = c.calls.find((x) => x.op === 'taste')!.payload
+    expect(feedback).toEqual([expect.objectContaining({ skipped: true, skipReason: 'too long' })])
+    // One skip: a first impression, whatever the curator made of it.
+    expect((await repo.taste()).observations).toEqual([expect.objectContaining({ stance: 'mixed', confidence: 'tentative' })])
+    expect(await j.interpretPendingFeedback()).toBe(0)
+  })
+
+  it('keeps a work loved long ago in sight of the directions, and only of them', async () => {
+    const c = curatorWith()
+    const { j, p, items: [debussy, ravel] } = await week(c)
+    await j.giveFeedback({ target: { type: 'work', id: debussy.workId }, programmeId: p.id, reaction: 'loved', more: 'yes', note: 'The sea at the end.' })
+    await j.giveFeedback({ target: { type: 'work', id: ravel.workId }, programmeId: p.id, reaction: 'liked' })
+    const now = await buildContext(repo, weekOf(clock))
+    expect(now.recentListening.find((r) => r.composer === 'Claude Debussy')).toMatchObject({ state: 'heard', reaction: 'loved', more: 'yes' })
+    expect(now.lovedBefore).toEqual([])
+
+    // Thirty other works since: past what the recent listening holds.
+    for (let n = 0; n < 30; n++) await repo.events.put({ id: `e${n}`, at: `2026-11-${String(1 + (n % 28)).padStart(2, '0')}T10:00:00Z`, kind: 'heard', recordingId: `other-${n}`, workId: `o-${n}`, source: 'manual' })
+    at('2026-12-10T09:00:00Z')
+    const later = await buildContext(repo, weekOf(clock))
+    expect(later.recentListening).toEqual([])
+    expect(later.lovedBefore).toEqual([{ composer: 'Claude Debussy', work: 'La mer', note: 'The sea at the end.', weeksAgo: 9 }])
+
+    const j2 = journey(c.client)
+    await j2.choose((await j2.ensureWeek()).optionIds[0])
+    const last = (op: string) => c.calls.filter((x) => x.op === op).pop()!.payload
+    expect(last('themes').context.lovedBefore).toHaveLength(1)
+    expect(last('programme')).not.toHaveProperty('lovedBefore')
+  })
+
+  it('doesn’t call a work waiting, never begun, once the listener has rated it', async () => {
+    const { j, p, items: [debussy] } = await week(curatorWith())
+    await repo.events.put({ id: 'seen', at: '2026-10-08T10:00:00Z', kind: 'heard', recordingId: debussy.recordingId, workId: debussy.workId, programmeId: p.id, source: 'spotify-recent' })
+    await j.giveFeedback({ target: { type: 'work', id: debussy.workId }, programmeId: p.id, reaction: 'loved' })
+    at('2026-10-22T09:00:00Z')
+    const { stillWaiting, recentListening } = await buildContext(repo, weekOf(clock))
+    expect(stillWaiting.map((w) => w.composer)).toEqual(['Maurice Ravel', 'Lili Boulanger'])
+    expect(recentListening.map((r) => [r.composer, r.reaction])).toEqual([['Claude Debussy', 'loved']])
+  })
+
+  it('leaves out of the waiting, saying nothing, a work Spotify saw played and the listener never marked', async () => {
+    const { p, items: [debussy, ravel] } = await week(curatorWith())
+    await repo.events.put({ id: 'seen', at: '2026-10-08T10:00:00Z', kind: 'heard', recordingId: ravel.recordingId, workId: ravel.workId, programmeId: p.id, source: 'spotify-recent' })
+    at('2026-10-22T09:00:00Z')
+    const context = await buildContext(repo, weekOf(clock))
+    expect(context.stillWaiting.map((w) => w.composer)).toEqual([debussy.proposed.composer, 'Lili Boulanger'])
+    expect(context.recentListening).toEqual([])
+  })
+
+  it('tells the curator nothing of the listening habits read from Spotify’s history', async () => {
+    const c = curatorWith()
+    await week(c)
+    for (const { payload } of c.calls) expect(JSON.stringify(payload)).not.toContain('"habits"')
+  })
+})

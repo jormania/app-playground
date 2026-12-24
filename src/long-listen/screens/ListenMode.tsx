@@ -31,6 +31,7 @@ import { earlierHearing, onDay, reactionAsSaid, shortNote, type EarlierHearing }
 import { isoDateIn } from '../domain/week'
 import { Twisty } from '../components/Twisty'
 import { useKept } from '../app/kept'
+import { SkipWhy } from '../components/SkipWhy'
 import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
 import { Gloss } from '../components/Gloss'
 import { Dictated } from '../components/Dictated'
@@ -92,7 +93,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     })
     const earlierCredit = earlier?.kind === 'recording' && !earlier.sameRecording ? await recordingCredit(repo, earlier.recordingId) : undefined
     return {
-      programme, item, recording: here?.recording, credit: by.credit, instead: by.instead, subject, standIn: here?.standIn ?? false, state, heardBefore,
+      programme, item, recording: here?.recording, credit: by.credit, instead: by.instead, subject, standIn: here?.standIn ?? false, state, heardBefore, ids: idsOf(item), events,
       feedback, notes: notesStale ? [] : notes?.movements ?? [], notesStale,
       // In another language than the curator writes in now: not shown, so the row offers it written afresh.
       explanation: inLanguage(explanation, (await repo.preferences()).language) ? explanation : undefined, answers, work, earlier, earlierCredit,
@@ -128,6 +129,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const [explaining, setExplaining] = useState(false)
 
   const [heardOpen, setHeardOpen] = useState(false)
+  // Skipped a moment ago: the row stays open on the reason.
+  const [skipOpen, setSkipOpen] = useState(false)
   // The work ended by itself while the listener read near the top: "How did it land?" opens at the foot,
   // out of sight — so one line by the player says so, and takes them there.
   const [landedLine, setLandedLine] = useState(false)
@@ -323,6 +326,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       // Heard: how it landed is asked in place.
       if (to.value === 'heard') setHeardOpen(true)
       else setHeardOpen(false)
+      setSkipOpen(to.value === 'skipped')
     } catch (e) {
       say(messageOf(e), 'danger')
     } finally {
@@ -557,7 +561,12 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* The work closes on the programme's own two rows, alike in shape and weight: where you stand
           with it (how it landed, once heard) and the curator's note. */}
       <div ref={closeRef} className={`${s.workClose} ${s.mtXl}`}>
-        <ListeningRow work={item.proposed.work} state={data.state} open={heardOpen} onPick={(to) => { void mark(to) }}>
+        <ListeningRow work={item.proposed.work} state={data.state} open={heardOpen || (skipOpen && data.state === 'skipped')} onPick={(to) => { void mark(to) }}>
+          {data.state === 'skipped' && (
+            <div className={s.workFeedback}>
+              <SkipWhy workId={item.workId} programmeId={programme.id} ids={data.ids} events={data.events} feedback={data.feedback} />
+            </div>
+          )}
           {/* Heard: say how it landed here. Coming back to it, what was said stays folded; open only if nothing was said yet. */}
           {(heardOpen || data.heardBefore) && (
             <div className={s.workFeedback}>

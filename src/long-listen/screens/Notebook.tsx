@@ -252,11 +252,11 @@ export function NotebookScreen() {
         </section>
       )}
 
-      {/* How the listening actually goes, read from this device's history (domain/habits.ts): the curator reads it too. */}
+      {/* How the listening actually goes, read from this device's history (domain/habits.ts): for the listener alone, since it is Spotify's. */}
       {data.habits && (
         <section className={s.block}>
           <h2 className={s.sectionHead}>How you listen</h2>
-          <p className={s.sectionGuide}>Read from the listening on this device. The curator uses it to size and place the week’s music; it isn’t written to Notion.</p>
+          <p className={s.sectionGuide}>Read from the listening on this device, and kept here: it isn’t given to the curator or written to Notion.</p>
           <ul className={s.bullets}>{data.habits.lines.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       )}

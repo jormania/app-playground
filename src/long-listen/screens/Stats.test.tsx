@@ -96,6 +96,15 @@ describe('the stats page', () => {
     expect(await screen.findByText(/^2 of the 5 skipped you knew already/)).toBeTruthy()
   }, 20000)
 
+  it('sets a skip aside as the wrong evening, and says so', async () => {
+    const repo = await filled('journal')
+    render(<App repo={repo} />)
+    await open('Missed')
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Not tonight' }))[0])
+    expect(await screen.findByText(/^1 of the 5 skipped wasn’t for that evening/)).toBeTruthy()
+    expect((await repo.feedback.all()).filter((f) => f.skip)).toEqual([expect.objectContaining({ skip: 'not-tonight', target: expect.objectContaining({ type: 'work' }) })])
+  }, 20000)
+
   it('opens the Library on what is still to hear', async () => {
     render(<App repo={await filled('journal')} />)
     await open('Missed')

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PROFILES, curationReport, runCurationCheck, speaksToListener } from './curationCheck'
+import { PROFILES, curationReport, runCurationCheck, skipVerdicts, speaksToListener } from './curationCheck'
 
 // A stand-in for the API: answers each job with a small valid reply, and the
 // programme once with a broken one first, so a retry shows in the report.
@@ -28,6 +28,12 @@ function fakeSend() {
 }
 
 describe('the curation check', () => {
+  it('notices a skipped work offered again, or a skip spoken of', () => {
+    const skipped = [{ composer: 'Gustav Mahler', work: 'Symphony No. 3' }]
+    expect(skipVerdicts(skipped, [{ composer: 'Gustav Mahler', workTitle: 'Symphony No. 3 in D minor' }, { composer: 'Gustav Mahler', workTitle: 'Symphony No. 4' }], 'You skipped the Third.')).toEqual({ back: ['Gustav Mahler, Symphony No. 3 in D minor'], mentions: 1 })
+    expect(skipVerdicts(skipped, [], 'A long line that never hurries.')).toEqual({ back: [], mentions: 0 })
+  })
+
   it('runs a profile through directions and a programme, and reports verdicts and writing', async () => {
     const results = await runCurationCheck(fakeSend(), [PROFILES[0]], '2026-11-23')
     expect(results[0].error).toBeUndefined()
@@ -42,7 +48,7 @@ describe('the curation check', () => {
   })
 
   it('has the four profiles the roadmap names, and the side room’s (item 32)', () => {
-    expect(PROFILES.map((p) => p.name)).toEqual(['Narrow and familiar', 'Broad and obscure', 'A returning theme', 'Romanian', 'The side room'])
+    expect(PROFILES.map((p) => p.name)).toEqual(['Narrow and familiar', 'Broad and obscure', 'A returning theme', 'Loves and skips', 'Romanian', 'The side room'])
   })
 })
 

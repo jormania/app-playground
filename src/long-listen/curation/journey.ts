@@ -1,6 +1,6 @@
 import type {
   Comparison, Concert, Explanation, Feedback, FeedbackTargetType, ListeningEvent, ListeningKind, Programme, ProgrammeItem,
-  EveningIdea, ProgrammeOption, Reaction, Resource, Sitting, SittingMinutes, SittingShape, Theme, ThemeExploration, WantMore, WeekKey, WeekMood, WeekRecord,
+  EveningIdea, ProgrammeOption, Reaction, SkipReason, Resource, Sitting, SittingMinutes, SittingShape, Theme, ThemeExploration, WantMore, WeekKey, WeekMood, WeekRecord,
 } from '../domain/types'
 import { inLanguage } from '../domain/types'
 import { creditLine, fold, newId, sameWork } from '../domain/identity'
@@ -27,10 +27,11 @@ import { bundleOf, removeEvening, writeEvening, type EveningBundle } from './mov
 import { directionChanges, type DirectionChange } from '../domain/directionChanges'
 import { feedbackOnAny, heardAs, playedProposed, standInPlayersOf, standInsOf, threadDigest } from './continuity'
 import { Ingest, comparisonOf, ingestProgramme } from './ingest'
-import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback } from './taste'
+import { TASTE_TIDY_ABOVE, applyTasteUpdate, pendingFeedback, temperSkips } from './taste'
+import { skipReason, skipWords } from '../domain/skips'
 import { isConfirmed } from '../spotify/verify'
 import { alignNotes, noteSubject, type WrittenMovement } from './companionNotes'
-import { feedbackOnRecordOf, ownListeningOf } from './ownListening'
+import { everyListeningOf, feedbackOnRecordOf, ownListeningOf } from './ownListening'
 import { offRecordOf } from '../domain/offRecord'
 import { hoursOf } from '../domain/sittings'
 
@@ -433,7 +434,7 @@ export class Journey {
     // A sketch is a line, not a programme: the curator gets what decides a direction (taste, threads,
     // open paths and questions, recent weeks, concerts, the wish), not the work-by-work history — a
     // fraction of the tokens. The full context is still sent when the week's three are written.
-    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await this.contextFor(next, undefined)
+    const { recentListening: _l, alreadyProgrammed: _p, alreadyKnown: _k, secondHearings: _s, stillWaiting: _w, lovedBefore: _b, ...context } = await this.contextFor(next, undefined)
     const basis = shapeBasis(shape.where, shape.mood, context.requestedNext)
     // Every title passed over, and the sketches standing in the other slots: a new one is something else.
     const others = shape.sketches.filter((s) => s.mood !== (ask.nudge?.sketch.mood ?? '') && !(ask.slots ?? []).includes(s.mood)).map((s) => s.title)
@@ -616,7 +617,7 @@ export class Journey {
       const root = !own && week?.programmeId ? await this.repo.programmes.get(week.programmeId) : undefined
       const digest = root ? await threadDigest(this.repo, root.themeId, root.weekKey) : undefined
       // A pitch is a line, not a programme: what decides an evening (taste, what they know, their notes), not the work-by-work history.
-      const { recentListening: _l, alreadyProgrammed: _p, secondHearings: _s, stillWaiting: _w, habits: _h, ...context } = await this.contextFor(lw, undefined)
+      const { recentListening: _l, alreadyProgrammed: _p, secondHearings: _s, stillWaiting: _w, lovedBefore: _b, ...context } = await this.contextFor(lw, undefined)
       const res = await this.curator.call<EveningsResponse>('evenings', {
         today: this.today(),
         request: words,
@@ -646,7 +647,7 @@ export class Journey {
     // An evening off the record starts nothing: not a work still waiting, not a composer loved.
     const off = offRecordOf(every).programmes
     const programmes = every.filter((p) => !off.has(p.id))
-    const events = await ownListeningOf(this.repo)
+    const events = await everyListeningOf(this.repo)
     const out: { label: string; words: string }[] = []
     const recordings = new Map((await this.repo.recordings.all()).map((r) => [r.id, r]))
     const waiting = stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), lw.key, recordings)[0]
@@ -695,8 +696,6 @@ export class Journey {
       questions: context.questions,
       listenerNotes: context.listenerNotes,
       recentListening: context.recentListening,
-      // An evening asked for is sized by its hours, not by how long works usually go: habits are the week's.
-      ...(ask.sitting ? {} : { habits: context.habits }),
       thisWeek: context.thisWeek,
     })
     this.stillCurrent(generation)
@@ -902,7 +901,6 @@ export class Journey {
       secondHearings: context.secondHearings.length ? context.secondHearings.map(({ workId: _w, ...h }) => h) : undefined,
       // A sitting is one evening asked for on its own terms: works left from earlier weeks are the week's business.
       stillWaiting: !sitting && context.stillWaiting.length ? context.stillWaiting : undefined,
-      habits: sitting ? undefined : context.habits,
       thisWeek: context.thisWeek,
       ...(sitting ? { sitting } : {}),
     })
@@ -1040,6 +1038,7 @@ export class Journey {
     const standIns = standInsOf(comparisons)
     const players = standInPlayersOf(comparisons)
     const { language } = await this.repo.preferences()
+    const whyOf = (ids: string[], workId: string) => { const why = skipReason(events, feedback, ids, workId); return why ? { skipReason: skipWords(why) } : {} }
     const res = await this.curator.call<ContinuityResponse>('continuity', {
       language,
       thread: digest,
@@ -1056,6 +1055,7 @@ export class Journey {
           // "I knew it already" is said of the work, not the recording: without it a work passed over for that reason
           // read as one not yet reached, and the closing note said it was "still waiting for you" (26 October 2026).
           ...(latestFeedback(feedback, i.workId).known ? { knewIt: true } : {}),
+          ...whyOf(ids, i.workId),
         })),
         programmeFeedback: latestFeedback(feedback, programme.id),
       },
@@ -1105,7 +1105,17 @@ export class Journey {
     return this.once('taste', async () => {
       const generation = this.repo.generation
       // Nothing said of an evening off the record is read: left unread, it is read once that evening is put back on it.
-      const pending = pendingFeedback(await feedbackOnRecordOf(this.repo))
+      const feedback = await feedbackOnRecordOf(this.repo)
+      const events = await ownListeningOf(this.repo)
+      const recordings = await this.repo.recordings.all()
+      const idsOf = (workId: string) => recordings.filter((r) => r.workId === workId).map((r) => r.id)
+      const skipped = (f: Feedback) => f.target.type === 'work' && listeningState(events.filter((e) => e.at <= f.at), idsOf(f.target.id)) === 'skipped'
+      // A reason since changed or taken back, or whose skip was undone, was never the listener's last word: read as nothing.
+      const stale = (f: Feedback) => Boolean(f.skip) && skipReason(events, feedback, idsOf(f.target.id), f.target.id) !== f.skip
+      const unread = pendingFeedback(feedback)
+      const withdrawn = unread.filter(stale)
+      if (withdrawn.length) await this.repo.feedback.putMany(withdrawn.map((f) => ({ ...f, interpretedAt: this.stamp() })))
+      const pending = unread.filter((f) => !stale(f))
       const profile = await this.repo.taste()
       const long = profile.observations.filter((o) => !o.supersededBy).length > TASTE_TIDY_ABOVE
       if (pending.length === 0 && !(tidy && long)) return 0
@@ -1119,12 +1129,14 @@ export class Journey {
         },
         listenerNotes: profile.notesToCurator,
         tidy: long,
-        feedback: pending.map((f) => ({ id: f.id, at: f.at, about: describe(f.target.type, f.target.id), reaction: f.reaction, more: f.more, note: f.note })),
+        feedback: pending.map((f) => ({ id: f.id, at: f.at, about: describe(f.target.type, f.target.id), reaction: f.reaction, more: f.more, note: f.note, ...(skipped(f) ? { skipped: true, ...(f.skip && f.skip !== 'none' ? { skipReason: skipWords(f.skip) } : {}) } : {}) })),
       })
       this.stillCurrent(generation)
       const now = this.stamp()
+      // Every skip that came with no words, read before or now: the work it was of, and why.
+      const skips = new Map(feedback.filter((f) => !f.note && skipped(f)).map((f) => [f.id, { workId: f.target.id, why: f.skip ?? f.reaction ?? f.more ?? '' }]))
       // The profile as it is now: a note to the curator saved in the Notebook while it answered stays.
-      await this.repo.saveTaste(applyTasteUpdate(await this.repo.taste(), res, now))
+      await this.repo.saveTaste(applyTasteUpdate(await this.repo.taste(), temperSkips(profile, res, skips), now))
       // Each record as it is now, marked read and nothing else: the copies read
       // before the call are stale (the stand-in repair may have moved one
       // meanwhile), and writing them back would undo that.
@@ -1306,6 +1318,16 @@ export class Journey {
    */
   async markKnown(workId: string, known: boolean, programmeId?: string): Promise<Feedback> {
     const f: Feedback = { id: newId('fb'), at: this.stamp(), target: { type: 'work', id: workId }, programmeId, known }
+    await this.repo.feedback.put(f)
+    return f
+  }
+
+  /**
+   * Why a skipped work was skipped, in one tap — or taking it back. Kept on the work: a word on a recording reads as
+   * having heard it. "Not tonight" is no matter of taste; the other two are read into it with whatever else is said.
+   */
+  async saySkipped(workId: string, reason: SkipReason | undefined, programmeId?: string): Promise<Feedback> {
+    const f: Feedback = { id: newId('fb'), at: this.stamp(), target: { type: 'work', id: workId }, programmeId, skip: reason ?? 'none' }
     await this.repo.feedback.put(f)
     return f
   }

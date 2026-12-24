@@ -2030,8 +2030,8 @@ mirror (above), built, audited, and fixed after the audit.
 - **How you listen** (`domain/habits.ts`). Read from this device's listening history once there are eight
   listening days: the usual days, when listening begins, and how often a work begun is finished, under forty
   minutes and over. All in words, never figures. An evening that runs past midnight is one day, the evening's.
-  Shown in the Notebook. Given to the weekly programme's curator, which, where long works are seldom finished,
-  holds to one at most. Not given to a sitting. Never written to Notion.
+  Shown in the Notebook. Never written to Notion, nor given to the curator (since 10 December 2026; the prompt's
+  paragraph on it went on 24 December, §45).
 - The audit (`/code-review`, high) found ten issues: an open microphone after saving, one failing stand-in
   blocking the rest, two passes racing, a lost waiting line, set-aside weeks lowering the pace, midnight splitting
   a day, a work brought back counted as waiting, habits reaching a sitting, stand-ins paid for when browsing old
@@ -2174,8 +2174,7 @@ mirror (above), built, audited, and fixed after the audit.
   listener's own marks (heard, skipped) and reactions, a reaction to a recording counting as its hearing
   (`curation/ownListening.ts`): in the week's context, thread digests, closing notes, the season review and a
   concert's preparation. What Spotify's history or player saw stays on screen, in the app, and in the Notebook's
-  habits, which are shown only to the listener. The habits sent to the curator come from those marks and carry no
-  lengths; how much of a long work is finished, the curator reads from the works marked heard or skipped. Spotify's
+  habits, which are shown only to the listener (none reach the curator, §45). How much of a long work is finished, the curator reads from the works marked heard or skipped. Spotify's
   icon, its own white or black file, unaltered, at 21px (`components/SpotifyMark.tsx`, `--spotify-mark`), stands by
   the album on the programme and the listening view, linking to the album, and heads a concert's list of Spotify
   recordings, as Policy II.4 and the Design Guidelines ask; covers round at 4px. The Notion mirror no longer writes a
@@ -2371,3 +2370,33 @@ once it would leave something out.
 - **Nothing goes to the curator.** Worked out on the device from everything, Spotify's history included, so it may never
   be put into a prompt ("Nothing from Spotify goes to the curator").
 - `dev/statsSeed.ts` is an invented journey for the tests and for looking at the page by hand. Not shipped.
+
+## 45. What a skip says, and what a love says (24 December 2026)
+
+After Stats, the owner asked whether the curator would do better for knowing what they skip and what they love, and to
+take care not to cue it wrongly. The figures stay out (§44): they are partly Spotify's, and "skips modern music" would
+only make it stop offering any. What goes in is the listener's own word, and what the curator may make of it is held
+down twice, in the prompts and in code.
+
+- **Why was it skipped?** (`components/SkipWhy.tsx`, `domain/skips.ts`). One optional tap where the skip is made, on the
+  programme and in Listen along: *Not tonight*, *Too long*, *Not my kind of music*, *I knew it already*. A skipped work
+  steps out of the programme at once (`hideSkipped`), so the question stands in its place until answered or put off. Kept
+  on the work (`Feedback.skip`; `none` takes it back) and read only while that skip stands: a reason from an earlier skip
+  isn't carried to a later one. Stats shows the reason, takes *Not tonight* for older skips, and counts those in no pattern.
+- **What a skip may teach.** *Not tonight* never reaches the taste profile. The other two reach it marked `skipped`, so
+  they aren't read as a hearing. `temperSkips` (`curation/taste.ts`) makes sure of the rest whatever the model answers: one
+  wordless skip gives a tentative, mixed first impression at most, never *wary of* (which an evening leaves out), and
+  touches nothing already held. A second work skipped for the same reason may say more. The listener's own words are read
+  as any note.
+- **What the choosing prompts are told** (`READING` in `curator/prompts.js`, for the directions and the programme; a line
+  each for sketches and evenings). A skipped work is settled unless it was *not tonight*; it closes off no composer, period
+  or kind; no reaction is no coolness; a skip is never mentioned. A loved work is a place to set out from: at most one of
+  the three directions, never the adventurous one, unless the listener's own words ask for more.
+- **Loves that were getting lost.** `lovedBefore`: up to ten works loved before the last thirty met, for the week's
+  directions only. *More* and *less like this* now go with recent listening as well as with threads. A work rated as *The
+  work itself*, without a tap on *Heard*, was passed on as never begun; the rating now counts as its hearing.
+- **Never "still waiting" once heard.** A work Spotify saw played and the listener never marked is left out of what the
+  curator is told is waiting. Nothing is said of it (`everyListeningOf`), as with a work Spotify lacks (*Nowhere to play it*, 21 December).
+- The programme prompt still told the curator to use listening *habits*, which had stopped arriving on 10 December. Gone.
+- `npm run check:curation` has a profile for this, *Loves and skips*: skipped works that came back, skips mentioned, and
+  how many directions name something loved. Not yet run against the real model.

@@ -12,7 +12,7 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
   returning theme expands, never restarts.
 - **Release two** added concerts (a POST share target in its manifest and worker),
   "Live in Bucharest" through Marquee's one endpoint (no function of its own), and
-  `npm run check:curation` — four listener profiles through the real prompts on the
+  `npm run check:curation` — six listener profiles through the real prompts on the
   owner's key, **never in CI**.
 - **Release three** (stamped 14 October 2026) added a sitting for tonight, the season
   in review (`#/season/<n>`, written only on request) and soloists placed per concert
@@ -34,3 +34,6 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
 - **The stabilisation pass** (§31) sets the vocabulary (a *direction*, *left open*,
   *how it landed*) and caps the curator at two references to the listener a
   programme. Read it before changing a prompt or the taste profile's shape.
+- **What a skip or a love may teach** (§45, 24 December 2026): the listener's words go to the curator, no rates or figures.
+  One skip is never a dislike (`temperSkips`), *not tonight* is never taste, and a love leads at most one direction in
+  three. Read it before changing `READING` in the prompts, or what the context sends.

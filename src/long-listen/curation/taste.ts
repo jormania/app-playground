@@ -78,9 +78,44 @@ function rank(c: TasteObservation['confidence']): number {
   return { tentative: 0, emerging: 1, settled: 2 }[c]
 }
 
-/** Feedback worth reading: anything with words, a reaction, or a wish for more or less, not yet read. */
+/** A skip said in no words of the listener's own: the work it was of, and the reason tapped (or the reaction left on it). */
+export interface SkipSaid { workId: string; why: string }
+
+/**
+ * What one skip may teach (24 December 2026): a little, and never a dislike. A line resting only on wordless skips
+ * (`skips`, by feedback id) says no more than one work passed over, until a second work is passed over for the same
+ * reason. Until then it can't call the listener wary of anything (an evening leaves out what they are wary of), can't
+ * be surer than a first impression, and can't touch an observation already held. The prompt asks for this; here it is
+ * made sure of.
+ */
+export function temperSkips(profile: TasteProfile, update: TasteResponse, skips: ReadonlyMap<string, SkipSaid>): TasteResponse {
+  const active = profile.observations.filter((o) => !o.supersededBy)
+  // Two works, one reason: a pattern. One work twice, or two works for two reasons, isn't.
+  const recurs = (ids: string[]) => {
+    const works = new Map<string, Set<string>>()
+    for (const { workId, why } of ids.flatMap((id) => skips.get(id) ?? [])) works.set(why, (works.get(why) ?? new Set()).add(workId))
+    return [...works.values()].some((w) => w.size > 1)
+  }
+  return {
+    ...update,
+    observations: update.observations.flatMap((u) => {
+      if (!u.evidence.length || !u.evidence.every((id) => skips.has(id))) return [u]
+      // Passing music over is never a sign of being drawn to it.
+      if (u.stance === 'drawn-to') return []
+      const held = active.find((o) => o.id === u.replaces)
+      const same = active.find((o) => o.facet === u.facet && o.subject.toLowerCase() === u.subject.toLowerCase() && o.stance === u.stance)
+      if (recurs([...u.evidence, ...(held?.evidence ?? []), ...(same?.evidence ?? [])])) return [u]
+      if (held) return []
+      // Said already, on what they heard or wrote: one more sign of it. On this same skip alone: nothing new.
+      if (same) return same.evidence.some((id) => !skips.has(id)) ? [u] : []
+      return [{ ...u, stance: u.stance === 'wary-of' ? 'mixed' as const : u.stance, confidence: 'tentative' as const, absorbs: [] }]
+    }),
+  }
+}
+
+/** Feedback worth reading and not yet read: words, a reaction, a wish for more or less, or a reason for a skip that is about the music. "Not tonight" isn't. */
 export function pendingFeedback(all: Feedback[]): Feedback[] {
-  return all.filter((f) => !f.interpretedAt && (f.note || f.reaction || f.more))
+  return all.filter((f) => !f.interpretedAt && (f.note || f.reaction || f.more || f.skip === 'too-long' || f.skip === 'not-my-kind'))
 }
 
 /** Active observations, grouped for the Notebook. */

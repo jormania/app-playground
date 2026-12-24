@@ -2,6 +2,7 @@ import { directCurator, type Send } from './curator'
 import { DEFAULT_PREFERENCES, type ListenerPreferences } from '../domain/types'
 import type { ProgrammeResponse, ThemesResponse } from '../curation/api'
 import { DEFAULT_TIME_ZONE, isoDateIn } from '../domain/week'
+import { sameWork } from '../domain/identity'
 
 /**
  * The curation check (roadmap item 6): a handful of listener profiles run
@@ -66,6 +67,22 @@ export function sideRoomVerdicts(items: { composer: string; workTitle: string; a
   }
 }
 
+/** What was loved, and what was passed over and why, as the app sends it (curation/context.ts). */
+const LOVES_AND_SKIPS = [
+  { composer: 'Claude Debussy', work: 'La mer', recording: 'Pierre Boulez · The Cleveland Orchestra', state: 'heard', reaction: 'loved', more: 'yes', notes: [], heardTimes: 2, weeksAgo: 1 },
+  { composer: 'Gustav Mahler', work: 'Symphony No. 3', recording: 'Claudio Abbado · Berliner Philharmoniker', state: 'skipped', skipReason: 'too long', notes: [], heardTimes: 0, weeksAgo: 1 },
+  { composer: 'György Ligeti', work: 'Atmosphères', recording: 'Jonathan Nott · Berliner Philharmoniker', state: 'skipped', skipReason: 'not my kind of music', notes: [], heardTimes: 0, weeksAgo: 2 },
+  { composer: 'Antonín Dvořák', work: 'Symphony No. 9', recording: 'István Kertész · Wiener Philharmoniker', state: 'skipped', knewIt: true, notes: [], heardTimes: 0, weeksAgo: 2 },
+]
+
+/** The works passed over that came back all the same, and how often the words reach for a skip: both should be none. */
+export function skipVerdicts(skipped: { composer: string; work: string }[], items: { composer: string; workTitle: string; catalogue?: string }[], prose: string): { back: string[]; mentions: number } {
+  return {
+    back: items.filter((i) => skipped.some((x) => sameWork({ composer: i.composer, title: i.workTitle, catalogue: i.catalogue }, { composer: x.composer, title: x.work }))).map((i) => `${i.composer}, ${i.workTitle}`),
+    mentions: (prose.match(/\b(skipp?(ed|ing)?|passed (it )?over|too long for you|not your kind)\b/gi) ?? []).length,
+  }
+}
+
 export const PROFILES: Profile[] = [
   {
     name: 'Narrow and familiar',
@@ -99,6 +116,16 @@ export const PROFILES: Profile[] = [
         { composer: 'John Luther Adams', work: 'Become Ocean', recording: 'Ludovic Morlot · Seattle Symphony', state: 'heard', reaction: 'loved', notes: ['It grows and ebbs, hard to pinpoint, rhythm and texture.'], heardTimes: 1, weeksAgo: 1 },
       ],
     },
+  },
+  {
+    name: 'Loves and skips',
+    why: 'Two loved works, three skipped: do the loves open doors without filling the week, and do the skips settle those works and nothing around them?',
+    preferences: { breadth: 3, familiarity: 3 },
+    context: {
+      recentListening: LOVES_AND_SKIPS,
+      lovedBefore: [{ composer: 'Jean Sibelius', work: 'Tapiola', note: 'The storm, then nature recovering.', weeksAgo: 30 }],
+    },
+    programmeContext: { recentListening: LOVES_AND_SKIPS },
   },
   {
     name: 'Romanian',
@@ -208,6 +235,14 @@ export function curationReport(results: ProfileResult[], versions: Record<string
         `- Programme: ${items.length} works in ${p.sections.length} sections (${p.sections.map((s) => s.heading).join(' · ')}); ${byComposer.size} composers, at most ${Math.max(...byComposer.values())} by one; centuries ${centuries.join(', ') || 'unknown'}; ${p.comparisons.length} pair(s)`,
         `- Every item names its performers: ${unperformed ? `no — ${unperformed} without` : 'yes'}${r.programme!.removedRepeats ? `; ${r.programme!.removedRepeats} unjustified repeat(s) removed` : ''}`,
         `- Items that speak to the listener: ${speaksToListener(items)} (the rule: two at most)`,
+        ...(r.profile.name === 'Loves and skips' ? (() => {
+          const v = skipVerdicts(LOVES_AND_SKIPS.filter((x) => x.state === 'skipped'), items, [p.introduction, p.dek, ...items.flatMap((i) => [i.why, i.whyThisRecording, i.revisitReason ?? '']), ...(r.themes?.options ?? []).flatMap((o) => [o.pitch, o.why])].join(' '))
+          const near = (r.themes?.options ?? []).filter((o) => /debussy|la mer|sibelius|tapiola/i.test(`${o.title} ${o.pitch} ${o.angle}`)).length
+          return [
+            `- Skipped works offered again: ${v.back.length ? v.back.join('; ') : 'none'}; skips mentioned: ${v.mentions}`,
+            `- Directions that name something loved: ${near} (the rule: one at most)`,
+          ]
+        })() : []),
         ...(r.profile.line === 'side' ? (() => {
           const v = sideRoomVerdicts(items)
           return [

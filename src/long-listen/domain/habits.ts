@@ -18,7 +18,7 @@ export interface Habits {
   /** Works begun and finished, under forty minutes and over. */
   shorter: { begun: number; finished: number }
   longer: { begun: number; finished: number }
-  /** The same, said in words: for the Notebook, and for the curator. */
+  /** The same, said in words: for the Notebook and Stats. */
   lines: string[]
 }
 
@@ -54,8 +54,8 @@ export function localParts(at: string, timeZone: string): { hour: number; weekda
 /**
  * How the listener actually listens, read from the history kept on this
  * device (December 2026): which days, what time of day, and how often a work
- * begun is finished, short and long. Kept here and given to the curator;
- * never written to Notion. Undefined until there are eight listening days to
+ * begun is finished, short and long. Shown to the listener and kept here:
+ * never given to the curator (it is Spotify's history) or written to Notion. Undefined until there are eight listening days to
  * read; each part is said only when it is clear.
  */
 export function listeningHabits(events: ListeningEvent[], recordings: Recording[], timeZone: string): Habits | undefined {
