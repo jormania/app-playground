@@ -1250,8 +1250,8 @@ button.cd-tag { min-height: 32px; cursor: pointer; }
   100% { transform: translateX(-50%) rotate(-9deg) scale(1); opacity: 0; }
 }
 
-/* A score keeps to its line beside a long tag. */
-.cd-stat-list .val { white-space: nowrap; }
+/* A score keeps to its line and the long tag beside it wraps; so does a value that is a title. */
+.cd-stat-list.slim .val { white-space: nowrap; flex-shrink: 0; }
 
 /* Arriving: rows and covers come up one after another, the first dozen only. */
 .cd-section .cd-row, .cd-cover-item { animation: cd-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }

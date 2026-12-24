@@ -446,10 +446,13 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
         .cd-stat-list li .label {
           color: var(--cd-text-primary);
         }
+        .cd-stat-list:not(.slim) li .label { flex-shrink: 0; }
         .cd-stat-list li .val {
           color: var(--cd-accent-amber);
           font-weight: bold;
           text-align: right;
+          min-width: 0;
+          overflow-wrap: anywhere;
         }
         .cd-taste-count { color: var(--cd-text-muted); font-weight: normal; }
         .cd-panel-note { margin: 0 0 0.8rem; font-size: 0.85rem; }
@@ -484,7 +487,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
           box-shadow: 0 0 5px var(--cd-accent-cyan-glow);
         }
         .cd-bar-val {
-          width: 20px;
+          min-width: 3ch;
           font-size: 0.8rem;
           text-align: right;
           color: var(--cd-text-primary);
