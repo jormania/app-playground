@@ -1,5 +1,5 @@
 // Shared "fetch this App ID's Steam review summary" helper — one lightweight
-// GET, no reverse-engineered handshake (unlike HLTB's real scrape). Used by
+// GET. Used by
 // all four server-side fetch sites: the nightly pricing cron, steam-search.js's
 // ?appId= mode, clickdeck-studio-search.js, and the flip-time enrichment in
 // clickdeckWatchlist.js.

@@ -1,5 +1,5 @@
 // api/steam-search.js is Click Deck's Steam proxy, four modes on one function (the
-// Vercel cap). `mode=hltb` has its own file, steam-search-hltb.test.js; this one pins
+// Vercel cap). `mode=length` has its own file, steam-search-length.test.js; this one pins
 // the other three and the gates in front of all four: the method, origin and rate
 // checks; `?term=` relaying Steam's storesearch verbatim; `?appId=` returning a cover
 // URL and a review summary, skipping reviews only for a game Steam confirms is Coming
@@ -300,8 +300,8 @@ describe('which mode answers', () => {
     expect(urlsOf(fetchMock, '/api/storesearch/')).toHaveLength(0)
   })
 
-  it('leaves mode=hltb to its own branch, never touching Steam', async () => {
-    const res = await call({ mode: 'hltb' })
+  it('leaves mode=length to its own branch, never touching Steam', async () => {
+    const res = await call({ mode: 'length' })
     expect(res.statusCode).toBe(400)
     expect(res.body.message).toBe('Missing search term.')
     expect(fetchMock).not.toHaveBeenCalled()

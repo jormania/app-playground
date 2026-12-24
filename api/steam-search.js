@@ -1,16 +1,17 @@
 import { originAllowed, rateLimited, clientIp } from './_shared.js'
 import { fetchReviewSummary } from './_lib/clickdeckReviews.js'
-import { searchHltbItems } from './_lib/clickdeckHltb.js'
+import { searchLengths, LengthNotConfigured } from './_lib/clickdeckLength.js'
 
 // Four modes on one endpoint, kept together deliberately — Vercel's Hobby
 // plan caps a deployment at 12 serverless functions, and this repo sits
 // right at that limit, so a near-identical Steam-appdetails proxy
 // (api/clickdeck-appdetails.js) was merged in here, and later Click Deck's
-// HowLongToBeat proxy (api/clickdeck-hltb.js) too, to give The Long Listen a
+// game-length lookup (once api/clickdeck-hltb.js) too, to give The Long Listen a
 // slot. Distinguished by which query param is present:
-//   ?mode=hltb&term=  HowLongToBeat search (Editor's FETCH HLTB) — see
-//               api/_lib/clickdeckHltb.js. vercel.json rewrites the old
-//               /api/clickdeck-hltb?term= URL onto this mode.
+//   ?mode=length&term=&appId=  how long a game takes, from IGDB (Editor's
+//               FETCH LENGTH) — see api/_lib/clickdeckLength.js. `mode=hltb`
+//               is its old name: vercel.json rewrites /api/clickdeck-hltb
+//               onto it, and a cached bundle still calls it.
 //   ?term=      Steam storesearch by title (Editor's FETCH STEAM)
 //   ?appId=     single App ID -> cover URL + review summary (Editor's
 //               FETCH STEAM cover leg, and the standalone FETCH RATING
@@ -38,15 +39,16 @@ export default async function handler(req, res) {
 
   const { term, appId, appids, mode } = req.query || {}
 
-  if (mode === 'hltb') {
+  if (mode === 'length' || mode === 'hltb') {
     if (!term || typeof term !== 'string') {
       res.status(400).json({ message: 'Missing search term.' })
       return
     }
     try {
-      res.status(200).json({ items: await searchHltbItems(term) })
+      res.status(200).json({ items: await searchLengths({ term, appId }) })
     } catch (err) {
-      res.status(502).json({ message: `Could not reach HowLongToBeat: ${err.message}` })
+      if (err instanceof LengthNotConfigured) res.status(503).json({ message: err.message })
+      else res.status(502).json({ message: `Could not look up the length: ${err.message}.` })
     }
     return
   }

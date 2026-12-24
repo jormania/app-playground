@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { TAG_MIN, TAG_MAX } from '../lib/tags'
 import { TagGroups } from './TagGroups'
 import { findBestSteamMatch } from '../lib/steamMatch'
-import { findBestHltbMatch } from '../lib/hltbMatch'
+import { findBestLengthMatch } from '../lib/lengthMatch'
 import { readReleaseStatus, isActiveCollectionGame } from '../lib/releaseStatus'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
 import { ABANDON_REASONS } from '../lib/abandonReason'
@@ -60,7 +60,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
 
   // Fields the Editor can change. The fetched ones (App ID, length, Steam
   // review data, Completed At, Release Status) used to be missing here, so
-  // FETCH HLTB / FETCH RATING followed by Escape discarded the result with
+  // FETCH LENGTH / FETCH RATING followed by Escape discarded the result with
   // no prompt.
   const EDITABLE_KEYS = ['title', 'year', 'developer', 'tags', 'status', 'rating', 'journal', 'coverUrl',
     'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount', 'playNext', 'abandonReason']
@@ -228,34 +228,35 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
     }
   };
 
-  // HowLongToBeat has no official API (see api/_lib/clickdeckHltb.js's header
-  // comment for the reverse-engineered scrape and why it's the single most
-  // fragile piece of R2) — every failure here degrades to "enter Length
-  // (hrs) manually," never blocks the rest of the Editor.
+  // From IGDB (see api/_lib/clickdeckLength.js), by Steam App ID when the game
+  // has one, else by title. Every failure here degrades to "enter Length (hrs)
+  // manually," never blocks the rest of the Editor.
   const fetchLength = async () => {
     if (!formData.title) return
     setIsFetchingLength(true)
     try {
-      const res = await fetch(`/api/steam-search?mode=hltb&term=${encodeURIComponent(formData.title)}`)
+      const params = new URLSearchParams({ mode: 'length', term: formData.title })
+      if (formData.steamAppId) params.set('appId', String(formData.steamAppId))
+      const res = await fetch(`/api/steam-search?${params}`)
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        if (onToast) onToast(`⚠ ${json.message || 'Could not reach HowLongToBeat.'} Enter the length by hand if you know it.`)
+        if (onToast) onToast(`⚠ ${json.message || 'Could not look up the length.'} Enter the length by hand if you know it.`)
         return
       }
-      const { match, confident } = findBestHltbMatch(json.items, formData.title)
+      const { match, confident } = findBestLengthMatch(json.items, formData.title)
       if (match) {
         setFormData(prev => ({ ...prev, lengthHours: match.hours }))
         if (!confident && onToast) {
-          onToast(`⚠ Uncertain HLTB match for "${match.name}" — please verify the length.`)
+          onToast(`⚠ Uncertain length match for "${match.name}" — please verify the length.`)
         } else if (onToast) {
-          onToast(`Length set from HowLongToBeat: "${match.name}", ${match.hours}h (saved when you SAVE_DATA).`)
+          onToast(`Length set from IGDB: "${match.name}", ${match.hours}h (saved when you SAVE_DATA).`)
         }
       } else if (onToast) {
-        onToast('No HowLongToBeat entry found for that title — nothing was changed.')
+        onToast('IGDB has no length for that game yet — nothing was changed.')
       }
     } catch (err) {
       console.error(err)
-      if (onToast) onToast('Error fetching length from HowLongToBeat.')
+      if (onToast) onToast('Error fetching the length.')
     } finally {
       // Was after the try/catch: the early `return` on a non-OK response
       // skipped it, leaving the button stuck on FETCHING... until the
@@ -265,7 +266,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
   }
 
   // Manual re-fetch for a game that already has a Steam App ID — same shape
-  // as FETCH HLTB, but simpler: this keys off the game's own already-known
+  // as FETCH LENGTH, but simpler: this keys off the game's own already-known
   // App ID (set via FETCH STEAM), not a fuzzy title search, so there's no
   // confidence/matching ambiguity to warn about, just success or failure.
   const fetchRating = async () => {
@@ -295,7 +296,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
       console.error(err)
       if (onToast) onToast('Error fetching Steam rating.')
     } finally {
-      // Same stuck-button fix as FETCH HLTB above.
+      // Same stuck-button fix as FETCH LENGTH above.
       setIsFetchingRating(false)
     }
   }
@@ -475,7 +476,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
                 onChange={(e) => setFormData(prev => ({ ...prev, lengthHours: e.target.value === '' ? null : parseFloat(e.target.value) }))}
               />
               <button type="button" onClick={fetchLength} disabled={isFetchingLength} style={{ whiteSpace: 'nowrap', fontSize: '0.9rem', padding: '0 1rem' }}>
-                {isFetchingLength ? 'FETCHING...' : 'FETCH HLTB'}
+                {isFetchingLength ? 'FETCHING...' : 'FETCH LENGTH'}
               </button>
             </div>
           </div>

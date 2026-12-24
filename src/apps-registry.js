@@ -360,7 +360,7 @@ export const APPS = [
       "A page for every game, with similar games and others by its developer",
       "Filters by era, length, price, rating, grouped tags and developer, with HTML and JSON export",
       "Stats: your taste by tag and developer, completion pace, playtime and money",
-      "Completed At auto-tracking and HowLongToBeat-sourced length, both feeding the filters and Stats",
+      "Completed At auto-tracking and game length looked up on IGDB, both feeding the filters and Stats",
       "Play Next: a hand-picked shortlist to choose your next game from",
       "Random Game picker, weighted toward your taste (tag + studio affinity) by default, or oldest/cheapest/uniform",
       "Live Notion backend syncs via MCP proxy",

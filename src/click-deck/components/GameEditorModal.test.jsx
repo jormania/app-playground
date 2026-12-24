@@ -51,7 +51,7 @@ describe('GameEditorModal', () => {
     const onClose = vi.fn()
     const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={onClose} onToast={() => {}} lengthHoursSchemaReady={true} />)
-    fireEvent.click(screen.getByText('FETCH HLTB'))
+    fireEvent.click(screen.getByText('FETCH LENGTH'))
     await waitFor(() => expect(document.querySelector('input[name="lengthHours"]').value).toBe('3.5'))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(await screen.findByRole('alertdialog', { name: 'DISCARD_CHANGES?' })).toBeTruthy()
@@ -59,12 +59,12 @@ describe('GameEditorModal', () => {
     vi.unstubAllGlobals()
   })
 
-  it('re-enables FETCH HLTB after a failed lookup instead of sticking on FETCHING...', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'HLTB down' }) }))
+  it('re-enables FETCH LENGTH after a failed lookup instead of sticking on FETCHING...', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'IGDB down' }) }))
     const game = { id: 'g', title: 'Loom', year: 1990, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
     render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} onToast={() => {}} lengthHoursSchemaReady={true} />)
-    fireEvent.click(screen.getByText('FETCH HLTB'))
-    await waitFor(() => expect(screen.getByText('FETCH HLTB').disabled).toBe(false))
+    fireEvent.click(screen.getByText('FETCH LENGTH'))
+    await waitFor(() => expect(screen.getByText('FETCH LENGTH').disabled).toBe(false))
     vi.unstubAllGlobals()
   })
 
@@ -279,10 +279,10 @@ describe('GameEditorModal', () => {
       expect(onSave.mock.calls[0][0].lengthHours).toBeNull()
     })
 
-    describe('FETCH HLTB', () => {
+    describe('FETCH LENGTH', () => {
       afterEach(() => vi.unstubAllGlobals())
 
-      it('fetches and applies the best HLTB match', async () => {
+      it('fetches and applies the best length match', async () => {
         const fetchMock = vi.fn().mockResolvedValue({
           ok: true,
           json: async () => ({ items: [{ id: 4123, name: 'Grim Fandango', hours: 11.5 }] })
@@ -290,12 +290,12 @@ describe('GameEditorModal', () => {
         vi.stubGlobal('fetch', fetchMock)
         const onSave = vi.fn()
 
-        const game = { title: 'Grim Fandango', year: 1998, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
+        const game = { title: 'Grim Fandango', year: 1998, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null, steamAppId: 316790 }
         render(<GameEditorModal game={game} onSave={onSave} onClose={() => {}} lengthHoursSchemaReady={true} />)
-        fireEvent.click(screen.getByText('FETCH HLTB'))
+        fireEvent.click(screen.getByText('FETCH LENGTH'))
         await screen.findByDisplayValue('11.5')
 
-        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/steam-search?mode=hltb&term='))
+        expect(fetchMock).toHaveBeenCalledWith('/api/steam-search?mode=length&term=Grim+Fandango&appId=316790')
 
         fireEvent.click(screen.getByText('SAVE_DATA'))
         expect(onSave.mock.calls[0][0].lengthHours).toBe(11.5)
@@ -304,23 +304,23 @@ describe('GameEditorModal', () => {
       it('toasts a clear error and leaves the field alone when the proxy fails', async () => {
         const fetchMock = vi.fn().mockResolvedValue({
           ok: false,
-          json: async () => ({ message: 'Could not reach HowLongToBeat: HLTB init returned 403' })
+          json: async () => ({ message: 'Could not look up the length: IGDB returned 500.' })
         })
         vi.stubGlobal('fetch', fetchMock)
         const onToast = vi.fn()
 
         const game = { title: 'Grim Fandango', year: 1998, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
         render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} onToast={onToast} lengthHoursSchemaReady={true} />)
-        fireEvent.click(screen.getByText('FETCH HLTB'))
+        fireEvent.click(screen.getByText('FETCH LENGTH'))
 
         await waitFor(() => {
-          expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Could not reach HowLongToBeat'))
+          expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Could not look up the length'))
         })
         const input = document.querySelector('input[name="lengthHours"]')
         expect(input.value).toBe('')
       })
 
-      it('warns when the best HLTB match is only an unconfident guess', async () => {
+      it('warns when the best length match is only an unconfident guess', async () => {
         const fetchMock = vi.fn().mockResolvedValue({
           ok: true,
           json: async () => ({ items: [{ id: 1, name: 'Norcopolis Chronicles: Deluxe Edition', hours: 8 }] })
@@ -330,10 +330,10 @@ describe('GameEditorModal', () => {
 
         const game = { title: 'Norco', year: 2022, developer: '', status: 'Backlog', tags: [], journal: '', lengthHours: null }
         render(<GameEditorModal game={game} onSave={() => {}} onClose={() => {}} onToast={onToast} lengthHoursSchemaReady={true} />)
-        fireEvent.click(screen.getByText('FETCH HLTB'))
+        fireEvent.click(screen.getByText('FETCH LENGTH'))
 
         await waitFor(() => {
-          expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Uncertain HLTB match'))
+          expect(onToast).toHaveBeenCalledWith(expect.stringContaining('Uncertain length match'))
         })
       })
     })

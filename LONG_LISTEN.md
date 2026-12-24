@@ -50,7 +50,7 @@ What comes next, ranked, is [`LONG_LISTEN_ROADMAP.md`](LONG_LISTEN_ROADMAP.md).
 History worth knowing: the first build had a server endpoint
 (`api/long-listen.js`), and to make room for it Click Deck's HLTB proxy was
 folded into `api/steam-search.js` (`mode=hltb`, old URL rewritten in
-`vercel.json`, behaviour pinned by `api/_tests/steam-search-hltb.test.js`).
+`vercel.json`, behaviour pinned by `api/_tests/steam-search-length.test.js`).
 The endpoint is gone; the fold stays, so the repo now sits at **11/12**.
 
 ## 3. Knowledge model (`domain/types.ts`)

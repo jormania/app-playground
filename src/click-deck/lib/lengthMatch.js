@@ -1,13 +1,13 @@
-// Matches a game title against HowLongToBeat search results the same way
+// Matches a game title against IGDB's length results the same way
 // steamMatch.js matches against Steam's storesearch results — a twin, not a
-// shared import, so the two scrapes can drift independently if one site's
-// naming quirks ever need different normalization rules. HLTB candidates
-// carry a bare `name` (see api/_lib/clickdeckHltb.js's response shape) rather
+// shared import, so the two can drift independently if one site's
+// naming quirks ever need different normalization rules. Candidates
+// carry a bare `name` (see api/_lib/clickdeckLength.js's response shape) rather
 // than Steam's `.name` on a differently-shaped item, but the scoring logic
 // is otherwise identical.
 // Space/punctuation-bounded Roman numerals I-XX converted to Arabic digits —
-// HLTB and this collection inconsistently use one or the other for the same
-// sequel (e.g. "Gabriel Knight 2" here vs. HLTB's own "Gabriel Knight II"),
+// IGDB and this collection inconsistently use one or the other for the same
+// sequel (e.g. "Gabriel Knight 2" here vs. IGDB's own "Gabriel Knight II"),
 // and without this the two never overlap enough to clear the confidence
 // threshold. Bounded by \b so it can't misfire inside an unrelated word —
 // there's no real English word made purely of the letters i/v/x.
@@ -19,7 +19,7 @@ function convertRomanNumerals(str) {
   })
 }
 
-export function normalizeHltbTitle(name) {
+export function normalizeLengthTitle(name) {
   if (!name) return ''
   let n = name.toLowerCase()
   n = n.replace(/&/g, 'and')
@@ -43,19 +43,19 @@ function containmentScore(a, b) {
 // Same threshold and rationale as steamMatch.js's CONFIDENCE_THRESHOLD.
 const CONFIDENCE_THRESHOLD = 0.5
 
-// Scores every HLTB candidate by normalized-title overlap and returns the
+// Scores every candidate by normalized-title overlap and returns the
 // best one plus whether it clears the confidence bar, so the Editor can warn
 // on an unconfident guess instead of silently writing a possibly-wrong
 // completion time.
-export function findBestHltbMatch(items, title) {
+export function findBestLengthMatch(items, title) {
   if (!Array.isArray(items) || items.length === 0) return { match: null, confident: false }
-  const target = normalizeHltbTitle(title)
+  const target = normalizeLengthTitle(title)
   if (!target) return { match: items[0], confident: false }
 
   let best = null
   let bestScore = 0
   for (const item of items) {
-    const score = containmentScore(target, normalizeHltbTitle(item.name))
+    const score = containmentScore(target, normalizeLengthTitle(item.name))
     if (score > bestScore) {
       bestScore = score
       best = item

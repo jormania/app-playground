@@ -58,7 +58,7 @@ describe('GameCard', () => {
     expect(onUpdateStatus).toHaveBeenCalledWith('123', 'Completed', 4)
   })
 
-  it('shows the HLTB length in the meta row after the price, only when set', () => {
+  it('shows the length in the meta row after the price, only when set', () => {
     render(<GameCard game={mockGame} onEdit={() => {}} onUpdateStatus={() => {}} />)
     expect(screen.queryByText(/⏱/)).toBeNull()
 

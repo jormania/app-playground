@@ -76,11 +76,9 @@ function buildInferredTags(data) {
 //     hand-tagged/wrote notes on it pre-release), derivation is skipped —
 //     this never overwrites a human's own work. Length (hrs) is
 //     deliberately NEVER auto-derived here, at
-//     flip or otherwise — HowLongToBeat almost never has real submission
-//     data for a game on its actual release day, and its scrape is already
-//     the most fragile integration in the app (see clickdeckHltb.js); it
-//     stays a manual/scripted backfill (Editor's FETCH HLTB, backfill-
-//     hltb.py) once real data has had time to accumulate. Price is likewise
+//     flip or otherwise — nobody has finished and reported a game on its
+//     release day. It stays a manual lookup (Editor's FETCH LENGTH, see
+//     clickdeckLength.js) once real data has had time to accumulate. Price is likewise
 //     NOT derived here even though the appdetails call already has
 //     price_overview in hand — the nightly cron already recomputes it
 //     separately (resolvePriceUpdate) in the very same run for the very

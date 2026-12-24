@@ -108,7 +108,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
       undatedCount: countUndatedCompleted(games)
     };
 
-    // 7. Playtime Analysis — HLTB "Main + Sides" length, backlog/completed
+    // 7. Playtime Analysis — "Main + Sides" length, backlog/completed
     // hours as an honest "hours ahead of you" / "hours behind you" pair,
     // rather than folding them into one meaningless total.
     const gamesWithLength = games.filter(g => g.lengthHours !== null && g.lengthHours !== undefined);
@@ -282,7 +282,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
           )}
         </div>
 
-        {/* Playtime Analysis — HLTB "Main + Sides" length */}
+        {/* Playtime Analysis — "Main + Sides" length */}
         <div className="cd-panel">
           <h3>PLAYTIME_ANALYSIS</h3>
           <ul className="cd-stat-list">
@@ -313,7 +313,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
               })}
             </div>
           ) : (
-            <p className="cd-price-sync-note">NO LENGTH DATA YET — FETCH HLTB FROM THE EDITOR.</p>
+            <p className="cd-price-sync-note">NO LENGTH DATA YET — FETCH LENGTH FROM THE EDITOR.</p>
           )}
         </div>
 
