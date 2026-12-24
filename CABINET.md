@@ -53,8 +53,9 @@ Its palette, display face and ice are the front page's, in one file:
   ([`src/shared/appFlake.js`](src/shared/appFlake.js)).
 - **Spending and All my apps** are on the same ice: an app is always its chip
   ([`IcePlate`](src/cabinet/components/IcePlate.jsx)), a page name always opens letter by letter
-  ([`Widening`](src/cabinet/components/Widening.jsx)), and Spending's bar of shards is "Top apps" as a
-  picture, so it is hidden from screen readers. Charts and progress bars stay in the one blue.
+  ([`Widening`](src/cabinet/components/Widening.jsx)), and Spending's bar of shards is each app's
+  share of the sum (`pieces` in `lib/spending.js`), one flat colour a piece: two tones of one app read as
+  two apps. Charts and progress bars stay in the one blue.
 - **Changing the light** spreads from the button pressed, as a view transition
   (`wipe` in `lib/theme.js`, used by the front page too); without support, or under reduced motion, it just changes.
 - **The sheet** hides the Modal's own `<h2>` visually (it stays the accessible

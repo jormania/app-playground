@@ -6,7 +6,7 @@ import { MODEL_HAIKU, PRICES } from '../../shared/models.js'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { saveFile, dayStamp } from '../../shared/backup'
 import {
-  CHECKS_APP, anatomy, before, byApp, byHour, byJob, byWeekday, dearest, forecast, groupBy, nextMonth, price, rowsIn, timeline, toCsv, total, unusualDays,
+  CHECKS_APP, anatomy, before, byApp, byHour, byJob, byWeekday, dearest, forecast, groupBy, nextMonth, pieces, price, rowsIn, timeline, toCsv, total, unusualDays,
 } from '../lib/spending'
 import { GITHUB, fetchChecks, loadBudget, loadSpending, saveBudget, spendingSource } from '../lib/spendingData'
 import { iceStyle } from '../lib/cut'
@@ -64,17 +64,31 @@ function Row({ name, sub, value, part, children }) {
   )
 }
 
-/** The sum as one bar of ice, broken up by app. A picture of "Top apps", which says it in words. */
-function Shards({ apps, all }) {
-  const paid = apps.filter((a) => a.dollars > 0)
-  if (paid.length === 0) return null
+/** The sum as one bar of ice: a piece an app, as wide as its share, and what each piece is in words below. */
+function Shards({ apps }) {
+  const parts = pieces(apps)
+  if (parts.length === 0) return null
+  const whole = parts.reduce((d, p) => d + p.dollars, 0)
+  const look = (p) => (p.keys.length === 1 ? { className: 'ice', style: iceStyle(appOf(p.keys[0])) } : { className: styles.others })
   return (
-    <div className={styles.shards} aria-hidden="true">
-      {paid.map((a) => (
-        <span key={a.key} className={`ice ${styles.shard}`} style={{ ...iceStyle(appOf(a.key)), flexGrow: a.dollars / all }} title={`${nameOf(a.key)}, ${price(a.dollars)}`}>
-          {a.dollars / all >= 0.1 && <AppMark app={appOf(a.key)} className={styles.shardMark} />}
-        </span>
-      ))}
+    <div className={styles.split}>
+      <div className={styles.shards} aria-hidden="true">
+        {parts.map((p) => (
+          <span key={p.keys[0]} className={`${look(p).className} ${styles.shard}`} style={{ ...look(p).style, flexGrow: p.part }}>
+            {p.keys.length === 1 && p.part >= 0.1 && <AppMark app={appOf(p.keys[0])} className={styles.shardMark} />}
+          </span>
+        ))}
+      </div>
+      {parts.length > 1 && (
+        <ul className={styles.key} aria-label="Share of the cost">
+          {parts.map((p) => (
+            <li key={p.keys[0]}>
+              <i aria-hidden="true" className={`${look(p).className} ${styles.swatch}`} style={look(p).style} />
+              {p.keys.length === 1 ? nameOf(p.keys[0]) : `${p.keys.length} others`} <b>{share(p.dollars, whole)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -188,7 +202,7 @@ export default function Spending({ onClose }) {
       <div className={styles.hero}>
         <p className={styles.heroLabel}>{title}</p>
         <p className={styles.heroValue}>{price(sum.dollars)}</p>
-        <Shards apps={apps} all={sum.dollars} />
+        <Shards apps={apps} />
         <p className={styles.heroSub}>
           {sum.requests === 0 ? 'No requests.' : `${requests(sum.requests)}, ${price(sum.dollars / sum.requests)} each on average.`}
           {was && was.dollars > 0 && ` ${sum.dollars === was.dollars ? 'The same as' : `${price(Math.abs(sum.dollars - was.dollars))} ${sum.dollars > was.dollars ? 'more' : 'less'} than`} the ${kind === 'week' ? '7' : '30'} days before.`}

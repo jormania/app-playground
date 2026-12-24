@@ -38,11 +38,19 @@
 .hero { display: grid; gap: 4px; padding: 6px 0 4px; }
 .heroLabel { font-size: var(--text-sm); color: var(--color-muted); }
 .heroValue { font-family: var(--font-display); font-weight: 820; font-stretch: 100%; font-size: 4rem; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.shards { display: flex; gap: 3px; height: 48px; margin: 10px 0 8px; overflow: hidden; border-radius: 12px; }
-/* Each break slants, as ice does; the two ends run past the rounded edge. */
-.shard { flex: 0 1 0; min-width: 5px; display: grid; place-items: center; overflow: hidden; color: var(--ice-ink); transform: skewX(-14deg); background: linear-gradient(100deg, var(--ice-lit) 58%, var(--ice-shade) 0); }
-.shard:first-child { margin-inline-start: -8px; }
-.shard:last-child { margin-inline-end: -8px; }
+.split { display: grid; gap: 10px; margin: 10px 0 8px; }
+.shards { display: flex; gap: 3px; height: 48px; overflow: hidden; border-radius: 12px; }
+/* One flat colour a piece: any edge inside the bar is read as another app. The breaks slant, as ice
+   does; the two ends run 8px past the rounded edge, on top of their share, so what shows stays true. */
+.shard { flex: 0 1 0; box-sizing: border-box; min-width: 4px; display: grid; place-items: center; color: var(--ice-ink); transform: skewX(-14deg); background: var(--ice-lit); }
+.shard:first-child { flex-basis: 8px; margin-inline-start: -8px; padding-inline-start: 8px; }
+.shard:last-child { flex-basis: 8px; margin-inline-end: -8px; padding-inline-end: 8px; }
+.shard:only-child { flex-basis: 16px; }
+.others { --ice-lit: color-mix(in srgb, var(--color-muted) 65%, var(--color-bg)); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-muted); }
+.key li { display: flex; align-items: center; gap: 6px; }
+.key b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.swatch { width: 12px; height: 12px; border-radius: 4px; background: var(--ice-lit); }
 .shardMark { width: 24px; height: 24px; overflow: visible; transform: skewX(14deg); }
 .shardMark[data-monogram] { width: auto; height: auto; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1; }
 .heroSub { max-width: 46ch; font-size: 0.9375rem; line-height: 1.5; color: var(--color-muted); }
@@ -83,7 +91,7 @@
 .readout strong { font-weight: 600; color: var(--color-ink); }
 .bars { display: flex; height: 120px; border-bottom: 1px solid var(--color-border-2); touch-action: pan-y; cursor: crosshair; }
 .slot { flex: 1 1 0; min-width: 0; display: flex; align-items: end; justify-content: center; padding: 0 1px; }
-.bar { width: 100%; max-width: 24px; background: linear-gradient(100deg, var(--color-accent) 58%, color-mix(in oklab, var(--color-accent) 78%, var(--color-ink)) 0); border-radius: 3px 3px 0 0; }
+.bar { width: 100%; max-width: 24px; background: var(--color-accent); border-radius: 3px 3px 0 0; }
 .slot[data-on] { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .ticks { display: flex; height: 1.2em; font-size: 0.75rem; color: var(--color-muted); }
 /* Zero-width slots with the label centred over them, so a two-digit date never pushes the axis out of step. */

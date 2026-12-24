@@ -80,6 +80,19 @@ export function groupBy(rows, keyOf) {
 
 /** Apps, dearest first, each with its jobs. */
 export const byApp = (rows) => groupBy(rows, (r) => r.app).map((a) => ({ ...a, jobs: groupBy(a.rows, (r) => r.job ?? UNSORTED) }))
+
+/**
+ * What each app took of the sum, for the bar under it: `{ keys, dollars, part }`, parts adding up to 1.
+ * Apps too small to make out (under 4%) are one piece at the end, unless there is only one of them.
+ */
+export function pieces(apps, least = 0.04) {
+  const paid = apps.filter((a) => a.dollars > 0)
+  const all = paid.reduce((d, a) => d + a.dollars, 0)
+  const piece = (group) => { const dollars = group.reduce((d, a) => d + a.dollars, 0); return { keys: group.map((a) => a.key), dollars, part: dollars / all } }
+  const small = paid.filter((a) => a.dollars / all < least)
+  if (small.length < 2) return paid.map((a) => piece([a]))
+  return [...paid.filter((a) => !small.includes(a)).map((a) => piece([a])), piece(small)]
+}
 /** Jobs across every app, dearest first. */
 export const byJob = (rows) => groupBy(rows, (r) => `${r.app}|${r.job ?? UNSORTED}`).map((j) => ({ ...j, app: j.rows[0].app, job: j.rows[0].job ?? UNSORTED }))
 

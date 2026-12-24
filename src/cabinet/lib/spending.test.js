@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { MODEL_HAIKU, MODEL_SONNET } from '../../shared/models.js'
 import { createUsageLedger } from '../../shared/apiUsage'
-import { anatomy, before, byApp, byHour, forecast, price, rowsIn, timeline, toCsv, total, undatedRows, unusualDays } from './spending'
+import { anatomy, before, byApp, byHour, forecast, pieces, price, rowsIn, timeline, toCsv, total, undatedRows, unusualDays } from './spending'
 import { cleanRecord, spendingSource } from './spendingData'
 import { LEDGERS } from './ledgers'
 import { merge } from '../../../scripts/append-check-spend.mjs'
@@ -120,5 +120,18 @@ describe('the ledgers', () => {
     const { APPS } = await import('../../apps-registry')
     const files = APPS.map((a) => a.file.replace(/\.html$/, ''))
     for (const l of LEDGERS) expect(files).toContain(l.app)
+  })
+})
+
+describe('the bar under the sum', () => {
+  const app = (key, dollars) => ({ key, dollars })
+  it('gives each app its share, and puts the slivers together', () => {
+    const parts = pieces([app('a', 8), app('b', 1.5), app('c', 0.3), app('d', 0.2), app('e', 0)])
+    expect(parts.map((p) => p.keys)).toEqual([['a'], ['b'], ['c', 'd']])
+    expect(parts.map((p) => p.part)).toEqual([0.8, 0.15, 0.05].map((x) => expect.closeTo(x)))
+  })
+  it('names a lone sliver, and is empty when nothing was paid for', () => {
+    expect(pieces([app('a', 9.9), app('b', 0.1)]).map((p) => p.keys)).toEqual([['a'], ['b']])
+    expect(pieces([app('a', 0)])).toEqual([])
   })
 })
