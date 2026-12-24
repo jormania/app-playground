@@ -18,7 +18,7 @@ function download(content, type, filename) {
 // Every field the app reads from Notion. journalRich keeps Notion's formatting;
 // `journal` is the plain reading of it.
 const FIELDS = ['id', 'title', 'year', 'developer', 'status', 'rating', 'tags', 'journal', 'coverUrl', 'price', 'initialPrice',
-  'discountPercent', 'appId', 'createdTime', 'completedAt', 'lengthHours', 'playNext', 'journalRich', 'releaseStatus', 'releasedAt',
+  'discountPercent', 'appId', 'createdTime', 'completedAt', 'lengthHours', 'playNext', 'abandonReason', 'abandonedAt', 'journalRich', 'releaseStatus', 'releasedAt',
   'releaseDate', 'priceUpdatedAt', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount', 'reviewCheckedAt']
 
 export const gamesToJson = (games) => JSON.stringify(games.map(g => Object.fromEntries(FIELDS.map(f => [f, g[f]]))), null, 2)

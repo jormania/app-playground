@@ -1,4 +1,5 @@
 import { steamReviewScore } from './steamReviews'
+import { abandonReasonOf, judgedTags, WRONG_MOMENT } from './abandonReason'
 
 // Below this many judged games, any affinity computed from them is really just
 // noise — fall back to a uniform roll entirely rather than let two or three
@@ -21,8 +22,11 @@ export const ABANDONED_VERDICT = 2
 // it most of the way. Without it a single rating counted as much as ten.
 const PRIOR_GAMES = 3
 
-// What you thought of a game, or null when you haven't judged it.
-export const verdictOf = (game) => game?.rating || (game?.status === 'Abandoned' ? ABANDONED_VERDICT : null)
+// What you thought of a game, or null when you haven't judged it. One dropped at
+// the wrong moment hasn't been judged, whatever rating it was left with.
+export const verdictOf = (game) => (abandonReasonOf(game) === WRONG_MOMENT
+  ? null
+  : game?.rating || (game?.status === 'Abandoned' ? ABANDONED_VERDICT : null))
 export const judgedGames = (games) => (games || []).filter(g => verdictOf(g) !== null)
 
 function affinityBy(games, keysOf) {
@@ -43,7 +47,7 @@ function affinityBy(games, keysOf) {
 
 // How you tend to like each tag / developer: { usual, affinity: { name: { score, count } } }.
 // The Stats screen shows the same numbers the roll uses.
-export const computeTagAffinity = (games) => affinityBy(games, g => g.tags || [])
+export const computeTagAffinity = (games) => affinityBy(games, judgedTags)
 export const computeStudioAffinity = (games) => affinityBy(games, g => (g.developer ? [g.developer] : []))
 
 // A candidate's blended taste score: the average affinity across its own tags,

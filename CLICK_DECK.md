@@ -83,6 +83,16 @@ A hand-picked shortlist to choose the next game from (2026-12-23), on Now. It is
 - **Where it appears**: `ADD TO PLAY NEXT` under the status strip on each card (both use the theme's main accent when on; no tick mark, no second colour), a button in the Editor, the `[PLAY NEXT]` chip beside the status chips, and the JSON export. `[PICK FOR ME]` rolls the random pick over the shortlist.
 - **Removing keeps the row**, dimmed and with UNDO, until the view is left, for the same reason as `pinnedRef`: closing the gap would put the next game under a repeated tap. Starting a replay has no UNDO, because that write already cleared the old rating and date.
 
+## Why you abandoned a game
+
+One optional tap (2026-12-24), so a game you dropped teaches the random pick the right thing. All of it is in `src/click-deck/lib/abandonReason.js`.
+
+- **Schema**: `Abandon Reason` (select: `Too slow`, `Too hard`, `Too much text`, `Story lost me`, `Wrong moment`) and `Abandoned At` (date), in the live Games DB and the Starter Template. Presence-gated; the choice is offered only when both exist.
+- **Where**: five buttons under the status strip of an `Abandoned` card, folding to the one you picked (tap it to choose again), and a list in the Editor.
+- **What it does to your taste** (`judgedTags`): the verdict counts only against the tags the reason is about. `Too hard`: `Puzzle-Heavy`, `Deduction`, `Text Parser`. `Too much text`: `Text-Heavy`, `Interactive Fiction`. `Story lost me`: every Genre, Setting, Themes and Tone tag. `Too slow`: `Walking Simulator`, the only tag that says anything about pace. The developer is counted for all of these. `Wrong moment` counts against nothing: the game is treated as not judged, whatever its rating. Without a reason, every tag counts, as before.
+- **The date** is stamped when a game becomes `Abandoned`, or with its first reason if it was dropped before dates were kept. Any other status clears both fields, in the same write as the status.
+- **Second chances**: a `Wrong moment` game comes back on Now, under `SECOND CHANCE?`, six months after its date (`SECOND_CHANCE_MONTHS`). Picking another reason takes it off.
+
 ## Watchlist
 
 For anything not yet a fully active part of the collection — unreleased titles being tracked pre-release, games that recently launched, and fresh discovery candidates not yet decided on. Fully designed and hardened before any code was written (see project memory `click-deck-watchlist-plan` for the full design history); summarized here as-built.

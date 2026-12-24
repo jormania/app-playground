@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { DeveloperLink } from './DeveloperLink'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
+import { ABANDON_REASONS, abandonReasonOf } from '../lib/abandonReason'
 import { hasReviewData, wasReviewChecked, reviewAccentColor } from '../lib/steamReviews'
 
-export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, onPickTag, onOpen, isNew = false }) {
+export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onSetReason, onPickDeveloper, onPickTag, onOpen, isNew = false }) {
   // Finishing a game here earns a stamp, once. Not on a card that opens finished.
   const [stamped, setStamped] = useState(false)
   const lastStatus = useRef(game.status)
@@ -13,6 +14,7 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
     lastStatus.current = game.status
   }, [game.status])
 
+  const reason = abandonReasonOf(game)
   const CoverTag = game.appId ? 'a' : 'div'
   const statusColors = {
     'Backlog': 'var(--cd-status-backlog)',
@@ -209,6 +211,19 @@ export function GameCard({ game, onEdit, onUpdateStatus, onTogglePlayNext, onPic
             </button>
           ))}
         </div>
+        {/* Optional. Once picked, only the reason stays; tapping it opens the choice again. */}
+        {onSetReason && game.status === 'Abandoned' && (
+          <div className="cd-reason" role="group" aria-label="Why you abandoned it">
+            <span className="cd-reason-label">{reason ? 'ABANDONED:' : 'WHY? (OPTIONAL)'}</span>
+            {(reason ? [reason] : ABANDON_REASONS).map(r => (
+              <button key={r} type="button" className={`cd-reason-btn ${r === reason ? 'active' : ''}`} aria-pressed={r === reason}
+                aria-label={r === reason ? `${r}. Remove this reason` : r}
+                onClick={() => onSetReason(game.id, r === reason ? null : r)}>
+                {r}{r === reason && ' ×'}
+              </button>
+            ))}
+          </div>
+        )}
         {/* Absent, not disabled, on a game that can't be listed (Playing, Abandoned). */}
         {onTogglePlayNext && !playNextBlock(game) && (
           <button

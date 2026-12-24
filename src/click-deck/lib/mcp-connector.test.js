@@ -484,4 +484,28 @@ describe('McpConnector (Notion-backed, token + db configured)', () => {
       expect(props).toHaveProperty('Current Price')
     })
   })
+
+  it('writes and reads why and when a game was abandoned, and nothing when the database lacks them', async () => {
+    const reply = (properties) => ({ ok: true, json: async () => ({ id: 'p1', properties }) })
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(reply({ 'Abandon Reason': { select: { name: 'Too slow' } }, 'Abandoned At': { date: { start: '2026-01-10' } } }))
+      .mockResolvedValue(reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    const sent = (n) => JSON.parse(fetchMock.mock.calls[n][1].body).body.properties
+
+    const read = await McpConnector.updateGameStatus('p1', 'Abandoned', 2, undefined, undefined, { abandonedAt: '2026-01-10' })
+    expect([read.abandonReason, read.abandonedAt]).toEqual(['Too slow', '2026-01-10'])
+    expect(sent(0)['Abandoned At']).toEqual({ date: { start: '2026-01-10' } })
+    expect(sent(0)).not.toHaveProperty('Abandon Reason')
+
+    await McpConnector.updateGameStatus('p1', 'Playing', null, undefined, undefined, { abandonReason: null, abandonedAt: null })
+    expect(sent(1)).toMatchObject({ 'Abandon Reason': { select: null }, 'Abandoned At': { date: null } })
+
+    await McpConnector.updateGame('p1', { ...read, abandonReason: 'Too hard' }, read)
+    expect(sent(2)).toEqual({ 'Abandon Reason': { select: { name: 'Too hard' } } })
+
+    const old = await McpConnector.updateGameStatus('p1', 'Playing', null)
+    expect([old.abandonReason, old.abandonedAt]).toEqual([undefined, undefined])
+    expect(Object.keys(sent(3))).toEqual(['Status', 'Rating'])
+  })
 })

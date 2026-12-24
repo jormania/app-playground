@@ -5,6 +5,7 @@ import { describeNotionError, classifyNotionError, isTransientNotionError } from
 import { steamReviewScore } from './lib/steamReviews'
 import { localToday } from './lib/completionTracking'
 import { readReleaseStatus, isIgnored as isIgnoredStatus, isActiveCollectionGame } from './lib/releaseStatus'
+import { abandonChange, withReason } from './lib/abandonReason'
 import { isPlayNext, playNextBlock, losesPlayNext, PLAY_NEXT_COMFORTABLE } from './lib/playNext'
 import { TimelineView } from './components/TimelineView'
 import { FilterPanel } from './components/FilterPanel'
@@ -436,6 +437,9 @@ export function App() {
     setGames(prev => prev.map(g => g.id === original.id ? original : g))
   }
 
+  // Both properties exist in Notion (or this is the demo, which has no schema).
+  const abandonReady = useMemo(() => !isLiveNotion || games.some(g => g.abandonReason !== undefined && g.abandonedAt !== undefined), [games, isLiveNotion])
+
   // Resolves true when the write landed, false when it failed (and has been
   // rolled back and reported). the Watchlist's add/ignore rely on this: before, a
   // failure was swallowed here and the Watchlist went on to report success and drop
@@ -452,6 +456,12 @@ export function App() {
     gameData = { ...gameData, rating: resolveRatingOnStatusChange(oldGame?.status, gameData.status, gameData.rating) }
     // The Play Next rule holds on every path into Notion, whatever the form said.
     if (gameData.playNext && playNextBlock(gameData)) gameData.playNext = false
+    // So does the date a game was given up, and both go when you return to it.
+    if (abandonReady) {
+      gameData = { ...gameData, ...abandonChange(oldGame?.status, gameData.status) }
+      if (gameData.status === 'Abandoned' && gameData.abandonReason) gameData = withReason(gameData, gameData.abandonReason)
+      else if (gameData.status !== 'Abandoned' && gameData.abandonReason) gameData.abandonReason = null
+    }
     // What this save is a change *to*: the record the editor opened with, or
     // the current one for saves that don't come from the editor. Only fields
     // that differ from it are applied locally and written to Notion, so a
@@ -535,13 +545,16 @@ export function App() {
 
     const offShortlist = losesPlayNext(prevGame, status)
 
+    const abandon = abandonReady && prevGame ? abandonChange(prevGame.status, status) : null
+
     // Keep the card where it is for this view (see pinnedRef).
     if (prevGame) pinnedRef.current.ids.add(id)
 
     const seq = beginWrite(id)
-    setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}), ...(offShortlist ? { playNext: false } : {}) } : g))
+    setGames(prev => prev.map(g => g.id === id ? { ...g, status, rating: nextRating, ...(completedAt !== undefined ? { completedAt } : {}), ...(offShortlist ? { playNext: false } : {}), ...abandon } : g))
     try {
-      await tracked(id, () => McpConnector.updateGameStatus(id, status, nextRating, completedAt, ...(offShortlist ? [false] : [])))
+      await tracked(id, () => McpConnector.updateGameStatus(id, status, nextRating, completedAt,
+        ...(offShortlist || abandon ? [offShortlist ? false : undefined] : []), ...(abandon ? [abandon] : [])))
       if (offShortlist && isPlayNext(prevGame)) showToast(`OFF PLAY NEXT: ${prevGame.title} is now ${status}.`)
       return true
     } catch (err) {
@@ -569,6 +582,22 @@ export function App() {
       setGames(prev => prev.map(g => g.id === id && g.playNext === on ? { ...g, playNext: !on } : g))
       showToast(`UPDATE FAILED: ${game.title} — Play Next change undone. ${describeNotionError(err)}`)
       return false
+    }
+  }
+
+  // Why a game was given up. Its own field, like the tick above, with its own rollback.
+  const setAbandonReason = async (id, reason) => {
+    const game = games.find(g => g.id === id)
+    if (!game) return
+    const { abandonReason, abandonedAt } = withReason(game, reason)
+    const next = { abandonReason, abandonedAt }
+    setGames(prev => prev.map(g => g.id === id ? { ...g, ...next } : g))
+    try {
+      await tracked(id, () => McpConnector.updateGame(id, { ...game, ...next }, game))
+    } catch (err) {
+      setGames(prev => prev.map(g => g.id === id && g.abandonReason === abandonReason
+        ? { ...g, abandonReason: game.abandonReason, abandonedAt: game.abandonedAt } : g))
+      showToast(`UPDATE FAILED: ${game.title} — reason change undone. ${describeNotionError(err)}`)
     }
   }
 
@@ -798,6 +827,7 @@ export function App() {
     onOpen: openGame,
     onEdit: openEditor,
     onUpdateStatus: handleUpdateStatus,
+    onSetReason: abandonReady ? setAbandonReason : undefined,
     onPickDeveloper: showDeveloper,
     onPickTag: showTag
   }
@@ -1124,6 +1154,7 @@ export function App() {
           lengthHoursSchemaReady={lengthHoursSchemaReady}
           reviewSchemaReady={reviewSchemaReady}
           playNextReady={playNextReady}
+          abandonReady={abandonReady}
         />
       )}
 

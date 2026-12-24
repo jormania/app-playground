@@ -5,11 +5,12 @@ import { findBestSteamMatch } from '../lib/steamMatch'
 import { findBestHltbMatch } from '../lib/hltbMatch'
 import { readReleaseStatus, isActiveCollectionGame } from '../lib/releaseStatus'
 import { isPlayNext, playNextBlock } from '../lib/playNext'
+import { ABANDON_REASONS } from '../lib/abandonReason'
 import { useConfirm } from '../../shared/useConfirm'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { Ask } from './Ask'
 
-export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false, playNextReady = false }) {
+export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLiveNotion = true, watchlistSchemaReady = false, completedAtSchemaReady = false, lengthHoursSchemaReady = false, reviewSchemaReady = false, playNextReady = false, abandonReady = false }) {
   // Only offer the Release Status control once we know Notion actually has
   // the property — either the collection already has at least one game
   // carrying it (watchlistSchemaReady, computed in App.jsx), or this
@@ -62,7 +63,7 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
   // FETCH HLTB / FETCH RATING followed by Escape discarded the result with
   // no prompt.
   const EDITABLE_KEYS = ['title', 'year', 'developer', 'tags', 'status', 'rating', 'journal', 'coverUrl',
-    'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount', 'playNext']
+    'appId', 'releaseStatus', 'completedAt', 'lengthHours', 'steamReviewPercent', 'steamReviewDesc', 'steamReviewCount', 'playNext', 'abandonReason']
   const norm = (v) => (v == null || v === '' ? null : (typeof v === 'number' || /^\d+$/.test(String(v)) ? String(v) : JSON.stringify(v)))
   const isDirty = () => {
     if (!game) {
@@ -379,6 +380,17 @@ export function GameEditorModal({ game, onSave, onDelete, onClose, onToast, isLi
             </div>
           )}
         </div>
+
+        {abandonReady && formData.status === 'Abandoned' && (
+          <div className="cd-form-group">
+            <label htmlFor="cd-abandon-reason">WHY YOU STOPPED (OPTIONAL)</label>
+            <select id="cd-abandon-reason" name="abandonReason" value={formData.abandonReason || ''}
+              onChange={e => setFormData(prev => ({ ...prev, abandonReason: e.target.value || null }))}>
+              <option value="">--</option>
+              {ABANDON_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+        )}
 
         {playNextReady && (
           <div className="cd-form-group">

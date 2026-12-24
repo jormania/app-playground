@@ -967,10 +967,16 @@ a.cd-game-cover {
   color: var(--cd-accent-cyan);
   font-weight: bold;
 }
+/* Why a game was abandoned: quieter than the status above it, it is optional. */
+.cd-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; animation: cd-reason-in 0.25s ease-out; }
+.cd-reason-label { flex-basis: 100%; font-size: 0.85rem; color: var(--cd-text-muted); font-family: var(--cd-font-terminal); }
+.cd-reason-btn { min-height: 40px; padding: 0.2rem 0.6rem; font-size: 0.8rem; background: transparent; color: var(--cd-text-muted); }
+.cd-reason-btn.active { border-color: var(--cd-status-abandoned); color: var(--cd-status-abandoned); }
+@keyframes cd-reason-in { from { opacity: 0; transform: translateY(-4px); } }
 /* Four in a row left no room for a readable word on a phone: two by two, still joined. */
 @media (max-width: 480px) {
   .cd-status-strip { display: grid; grid-template-columns: 1fr 1fr; }
-  .cd-quick-btn, .cd-playnext-btn { min-height: 44px; font-size: 0.9rem; }
+  .cd-quick-btn, .cd-playnext-btn, .cd-reason-btn { min-height: 44px; font-size: 0.9rem; }
   .cd-quick-btn:nth-child(3) { margin-left: 0; }
   .cd-quick-btn:nth-child(n+3) { margin-top: -1px; }
 }

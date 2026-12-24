@@ -59,7 +59,7 @@ export function TimelineEmptyState({ context }) {
 
 // `byYear` when the list is in release order: only then do year badges in the
 // compact list, and the decade buttons, make sense.
-export function TimelineView({ games, onOpen, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, onPickTag, emptyContext, compact = false, byYear = false }) {
+export function TimelineView({ games, onOpen, onEdit, onUpdateStatus, onTogglePlayNext, onSetReason, onPickDeveloper, onPickTag, emptyContext, compact = false, byYear = false }) {
   const timelineRef = useRef(null)
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export function TimelineView({ games, onOpen, onEdit, onUpdateStatus, onTogglePl
             {(!compact || (byYear && games[i - 1]?.year !== game.year)) && <div className="cd-timeline-year-badge">YEAR: {game.year}</div>}
             {compact
               ? <GameRow game={game} onOpen={onOpen} onPickDeveloper={onPickDeveloper} />
-              : <GameCard game={game} onOpen={onOpen} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onPickDeveloper={onPickDeveloper} onPickTag={onPickTag} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />}
+              : <GameCard game={game} onOpen={onOpen} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onSetReason={onSetReason} onPickDeveloper={onPickDeveloper} onPickTag={onPickTag} isNew={isRecentlyReleasedWithinDays(game, NEW_RIBBON_DAYS)} />}
           </div>
         </div>
         </React.Fragment>

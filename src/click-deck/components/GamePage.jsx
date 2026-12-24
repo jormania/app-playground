@@ -6,23 +6,25 @@ import { similarGames, moreByDeveloper } from '../lib/similarGames'
 // A game's own page: its card with the whole cover, the facts the card has no
 // room for, and where to go from here. App keeps the list underneath, so going
 // back lands where you left it.
-export function GamePage({ game, games, onBack, onOpen, onEdit, onUpdateStatus, onTogglePlayNext, onPickDeveloper, onPickTag }) {
+export function GamePage({ game, games, onBack, onOpen, onEdit, onUpdateStatus, onTogglePlayNext, onSetReason, onPickDeveloper, onPickTag }) {
   const backRef = useRef(null)
   useEffect(() => { backRef.current?.focus({ preventScroll: true }) }, [game.id])
 
   const similar = useMemo(() => similarGames(game, games), [game, games])
   const more = useMemo(() => moreByDeveloper(game, games), [game, games])
 
+  const day = (date) => new Date(`${date.slice(0, 10)}T00:00`).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
   const facts = [
     game.year ? ['RELEASED', game.releaseDate || String(game.year)] : null,
-    game.completedAt ? ['COMPLETED', new Date(`${game.completedAt.slice(0, 10)}T00:00`).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })] : null,
+    game.completedAt ? ['COMPLETED', day(game.completedAt)] : null,
+    game.status === 'Abandoned' && game.abandonedAt ? ['ABANDONED', day(game.abandonedAt)] : null,
     game.discountPercent > 0 && game.initialPrice ? ['ON SALE', `−${Math.round(game.discountPercent * 100)}%, was $${game.initialPrice.toFixed(2)}`] : null
   ].filter(Boolean)
 
   return (
     <article className="cd-game-page cd-view-transition" aria-label={game.title}>
       <button ref={backRef} type="button" className="cd-btn-icon cd-page-back" onClick={onBack}>← BACK</button>
-      <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext}
+      <GameCard game={game} onEdit={onEdit} onUpdateStatus={onUpdateStatus} onTogglePlayNext={onTogglePlayNext} onSetReason={onSetReason}
         onPickDeveloper={onPickDeveloper} onPickTag={onPickTag} />
       {(facts.length > 0 || game.appId) && (
         <div className="cd-panel cd-page-facts">

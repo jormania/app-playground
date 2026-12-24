@@ -66,6 +66,9 @@ const mapPageToGame = (page) => {
     // applied, so we key off key-presence and leave these `undefined` (never
     // defaulted) until then, keeping ordinary saves safe for unpatched schemas.
     completedAt: page.properties['Completed At'] !== undefined ? (page.properties['Completed At']?.date?.start || null) : undefined,
+    // Why and when a game was given up; see lib/abandonReason.js.
+    abandonReason: page.properties['Abandon Reason'] !== undefined ? (page.properties['Abandon Reason']?.select?.name || null) : undefined,
+    abandonedAt: page.properties['Abandoned At'] !== undefined ? (page.properties['Abandoned At']?.date?.start || null) : undefined,
     // The Play Next shortlist; see lib/playNext.js.
     playNext: page.properties['Play Next'] !== undefined ? Boolean(page.properties['Play Next']?.checkbox) : undefined,
     lengthHours: page.properties['Length (hrs)'] !== undefined ? (page.properties['Length (hrs)']?.number ?? null) : undefined,
@@ -144,6 +147,8 @@ const mapGameToProperties = (game) => {
   // has actually set the field (never `undefined`), so a pre-patch schema
   // never gets a PATCH referencing a property it doesn't recognize yet.
   if (game.completedAt !== undefined) props['Completed At'] = game.completedAt ? { date: { start: game.completedAt } } : { date: null }
+  if (game.abandonReason !== undefined) props['Abandon Reason'] = { select: game.abandonReason ? { name: game.abandonReason } : null }
+  if (game.abandonedAt !== undefined) props['Abandoned At'] = { date: game.abandonedAt ? { start: game.abandonedAt } : null }
   if (game.playNext !== undefined) props['Play Next'] = { checkbox: Boolean(game.playNext) }
   if (game.lengthHours !== undefined) props['Length (hrs)'] = { number: game.lengthHours !== null ? parseFloat(game.lengthHours) : null }
 
@@ -301,7 +306,8 @@ export const McpConnector = {
   // pattern used everywhere else in this file.
   // playNext follows the same rule: `false` takes the game off the shortlist in
   // the same write as the status, so the two can't end up contradicting.
-  updateGameStatus: async (id, newStatus, newRating = null, completedAt = undefined, playNext = undefined) => {
+  // abandon: { abandonReason?, abandonedAt? }, likewise only the ones to change.
+  updateGameStatus: async (id, newStatus, newRating = null, completedAt = undefined, playNext = undefined, abandon = {}) => {
     const token = getToken()
     const dbId = getDbId()
     if (token && dbId) {
@@ -313,6 +319,8 @@ export const McpConnector = {
       }
       if (completedAt !== undefined) props['Completed At'] = completedAt ? { date: { start: completedAt } } : { date: null }
       if (playNext !== undefined) props['Play Next'] = { checkbox: playNext }
+      if (abandon.abandonReason !== undefined) props['Abandon Reason'] = { select: abandon.abandonReason ? { name: abandon.abandonReason } : null }
+      if (abandon.abandonedAt !== undefined) props['Abandoned At'] = { date: abandon.abandonedAt ? { start: abandon.abandonedAt } : null }
       const data = await fetchNotion(`pages/${id}`, 'PATCH', { properties: props })
       return mapPageToGame(data)
     } else {
@@ -324,6 +332,7 @@ export const McpConnector = {
         db[index].rating = newRating // null clears it, as in Notion
         if (completedAt !== undefined) db[index].completedAt = completedAt
         if (playNext !== undefined) db[index].playNext = playNext
+        Object.assign(db[index], abandon)
         saveLocalDb(db)
       }
       return db[index]

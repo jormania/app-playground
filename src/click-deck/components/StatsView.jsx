@@ -216,7 +216,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper }) {
               <TasteList title="TAGS YOU LIKE LEAST" items={stats.taste.dislikes} onPick={onPickTag} />
               <TasteList title="DEVELOPERS YOU LIKE MOST" items={stats.taste.developers} onPick={onPickDeveloper} />
               <p className="cd-price-sync-note">
-                From {stats.taste.judged} games you rated or abandoned; your usual is {stats.taste.usual.toFixed(1)}★. A game abandoned without a rating counts as 2★, and a few games move a score less than many. The random pick uses the same scores.
+                From {stats.taste.judged} games you rated or abandoned; your usual is {stats.taste.usual.toFixed(1)}★. A game abandoned without a rating counts as 2★, a reason for abandoning counts only against the tags it is about, and a few games move a score less than many. The random pick uses the same scores.
               </p>
             </>
           )}
