@@ -1,5 +1,5 @@
-// Shared "how recently was this completed" windowing, used by the
-// Collection's COMPLETED: filter row (Stats' FINISHED_LATELY counts calendar months) — a single
+// Shared "how recently was this completed" windowing, used by both
+// Stats' FINISHED_LATELY panel and the Collection's COMPLETED: filter row — a single
 // source of truth so the two surfaces can't disagree about which games fall
 // inside a given window. Completed At is only ever stamped on an observed
 // Backlog/Playing/Abandoned -> Completed transition (see App.jsx's
@@ -18,11 +18,13 @@ export const COMPLETION_WINDOWS = { '1mo': 30, '3mo': 90, '6mo': 182, '12mo': 36
 
 export function isCompletedWithinDays(game, days, now = Date.now()) {
   if (!game || game.status !== 'Completed' || !game.completedAt) return false
-  const completedAtMs = new Date(game.completedAt).getTime()
-  if (Number.isNaN(completedAtMs)) return false
-  const age = now - completedAtMs
+  // Whole days, by your calendar: a date alone reads as midnight UTC, which left a
+  // game finished just after midnight in the future until two or three hours later.
+  const day = Date.parse(game.completedAt.slice(0, 10))
+  if (Number.isNaN(day)) return false
+  const age = (Date.parse(localToday(new Date(now))) - day) / (24 * 60 * 60 * 1000)
   // Guards against a corrupted/future-dated timestamp counting as "recent".
-  return age >= 0 && age <= days * 24 * 60 * 60 * 1000
+  return age >= 0 && age <= days
 }
 
 // Completed games without a Completed At date (pre-R2 entries, per the

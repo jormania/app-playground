@@ -1133,7 +1133,7 @@ export function App() {
                 {/* Coming Soon games have no real price and can't be played, and
                     Ignored games were explicitly declined — both excluded from
                     every stat here, same as Random Game below. */}
-                <StatsView games={activeGames} onShow={showInCollection} onPickTag={showTag} onPickDeveloper={showDeveloper} onOpenGame={openGame} />
+                <StatsView games={activeGames} onShow={showInCollection} onPickTag={showTag} onPickDeveloper={showDeveloper} onOpenGame={openGame} onOpenSales={() => setIsDiscountOpen(true)} />
               </div>
             )}
           </div>

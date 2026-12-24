@@ -68,7 +68,7 @@ describe('affinity', () => {
     const rated = (n, rating, tag) => Array.from({ length: n }, () => ({ rating, tags: [tag] }))
     const { usual, affinity } = computeTagAffinity([...rated(1, 5, 'Once'), ...rated(10, 5, 'Often'), ...rated(11, 1, 'Never')])
     expect(usual).toBe(3)
-    expect(affinity.Once).toEqual({ score: 3.5, count: 1 }) // (5 + 3×3) / 4
+    expect(affinity.Once).toEqual({ score: 3.5, mean: 5, count: 1 }) // (5 + 3×3) / 4
     expect(affinity.Often.score).toBeCloseTo(4.54, 2)
     expect(affinity.Never.score).toBeLessThan(1.5)
   })
@@ -78,7 +78,7 @@ describe('affinity', () => {
       { status: 'Abandoned', rating: null, tags: ['Slow'] }, { status: 'Abandoned', rating: 4, tags: ['Slow'] },
       { status: 'Backlog', rating: null, tags: ['Slow'] }
     ])
-    expect(affinity.Slow).toEqual({ score: 3, count: 2 })
+    expect(affinity.Slow).toEqual({ score: 3, mean: 3, count: 2 })
     expect(judgedGames([{ status: 'Backlog' }, { status: 'Abandoned' }])).toHaveLength(1)
   })
 

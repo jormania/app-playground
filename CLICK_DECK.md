@@ -68,15 +68,17 @@ The browser's or phone's Back closes what opened last: a dialog, then each page,
 ### Stats
 Always the whole active collection, whatever is filtered (rebuilt 2026-12-24). The numbers come from `lib/collectionStats.js`, the screen is `StatsView.jsx`. Most labels lead somewhere: `showInCollection` takes any of the Collection's filters through `filters`, and a title opens the game's page. **A new panel must say something you could act on or didn't know**; the old ones that only counted records (priced games, checked games, longest and shortest, four time windows with the same number) were dropped.
 - The strip at the top: a bar of the four statuses, and how much of what you settled (finished or gave up on) you saw through.
-- **`YOUR_TASTE`** lists the tags you like most and least and your best-scoring developers, from the same scores as the random pick ([below](#random-game)), with *What you want now*.
-- **`BACKLOG_AHEAD`**: hours to play, what that is at an hour a day, the Backlog by length ("Main + Sides"), and the three best-reviewed games under four hours. No forecast from your own pace: most finished games have no date.
-- **`YOU_VS_STEAM`**: your average rating by Steam score, and the games you and Steam disagree on (★ ×20 against Steam's %, 10 points or more, 50 reviews or more).
-- **`HOW_IT_PLAYS`**: for each "how it plays" tag, your average, how many you rated and how many are waiting. A reason for abandoning counts only against the type it is about.
+- **`YOUR_TASTE`** lists the tags you like most and least and your best developers, with *What you want now*. The order is the random pick's cautious score ([below](#random-game)); the number shown is the plain average, so it matches `HOW_IT_PLAYS`.
+- **`BEST_MATCHES`**: the five Backlog games the taste-based random pick favours most, *What you want now* included, without any whose page carries a ⚠ or that Steam scores under 80%.
+- **`BACKLOG_AHEAD`**: hours to play, what that is at an hour a day, the Backlog by length ("Main + Sides"), what Play Next adds up to, and the three best-reviewed games of three hours or less. No forecast from your own pace: most finished games have no date.
+- **`YOU_VS_STEAM`**: your average rating by Steam score, and the games you rated a star or more away from **what you usually give at that score** (50 reviews or more). Don't compare ★ ×20 with Steam's %: almost everything then looks underrated.
+- **`HOW_IT_PLAYS`**: for each "how it plays" tag, your average, how many you rated and how many are waiting. Judged as the taste scores are.
+- **`HOW_LONG_YOU_LAST`**: your average, finished and dropped, by length.
 - **`YOUR_VERDICTS`**: how your stars fall, and why you stopped. **`BY_DECADE`**: games and your average.
-- **`FINISHED_LATELY`**: the last five with a `Completed At`; the rest are counted as undated.
+- **`FINISHED_LATELY`**: the last five with a `Completed At`, and the counts for 30 days and 12 months, by the same windows as the Collection's filter; the rest are counted as undated.
 - **`BACKLOG_PRICE`**: the Backlog and Play Next at today's Steam prices, and `PRICES LAST SYNCED`. The app doesn't know what you own.
 
-An average needs two ratings, or it shows a dash. The panels sit in CSS columns, each at its own height, so a tall one leaves no hole beside it; don't go back to a grid.
+An average needs two ratings, or it shows a dash. The panels sit in CSS columns, each at its own height, so a tall one leaves no hole beside it; don't go back to a grid. Their order is what keeps the columns level at two and three across: measure both after adding or lengthening a panel.
 
 ### Effects
 The app's flair, kept to moments that mean something: a sweep down the screen on changing channel (`.cd-channel-sweep`), a cover that tunes in on a game's page, a pulsing light while something is being played, `CASE CLOSED` stamped on a game when you finish it (`.cd-stamp`), and the decade headings, each switched on in its own way as it comes into view (neon strikes, slime lands, chrome glints, the flat number slides in, the wide one stretches) and then keeping something going (a flicker, wobbling slime over drifting shapes, a returning glint, a tap ripple, drifting foil). Quieter ones: rows and covers rise in turn, filters unfold, the bars in Stats grow. All stop under `prefers-reduced-motion`.

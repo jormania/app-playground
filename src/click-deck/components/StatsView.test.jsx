@@ -46,6 +46,15 @@ const mockGames = [
 ]
 
 describe('StatsView', () => {
+  it('shows one number for a tag in YOUR_TASTE and HOW_IT_PLAYS', () => {
+    const walk = (id, over) => ({ id, title: id, year: 2015, status: 'Completed', rating: 5, tags: ['Walking Simulator'], ...over })
+    render(<StatsView games={[walk('a'), walk('b'), walk('c', { rating: 4 }), walk('d', { status: 'Abandoned', rating: null }),
+      ...[1, 2, 3].map(i => walk(`x${i}`, { rating: 1, tags: ['Space'] }))]} />)
+    const shown = (panel) => within(screen.getByText(panel).closest('.cd-panel')).getByText('Walking Simulator').closest('li, tr').querySelector('.val').textContent
+    expect(shown('YOUR_TASTE')).toMatch(/^4\.0★/)
+    expect(shown('HOW_IT_PLAYS')).toBe('4.0★')
+  })
+
   afterEach(() => cleanup());
 
   it('renders empty state correctly when no games provided', () => {
@@ -116,7 +125,7 @@ describe('StatsView', () => {
     expect(onShow).toHaveBeenLastCalledWith({ status: 'Backlog', filters: { length: 'Short' } })
     fireEvent.click(screen.getByRole('button', { name: '5★' }))
     expect(onShow).toHaveBeenLastCalledWith({ filters: { rating: '5★' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Tiny' }))
+    fireEvent.click(within(screen.getByText('BACKLOG_AHEAD').closest('.cd-panel')).getByRole('button', { name: 'Tiny' }))
     expect(onOpenGame).toHaveBeenCalledWith(short)
     // Nothing that long, so nowhere to lead.
     expect(screen.queryByRole('button', { name: 'Epic (25h+)' })).toBeNull()

@@ -3,10 +3,10 @@ import { TagGroups } from './TagGroups'
 import { readLeaning, saveLeaning, nextLeaning } from '../lib/leaning'
 
 // What you want more or less of now (lib/leaning.js), in Stats under your taste.
-export function Leaning() {
+export function Leaning({ onChange }) {
   const [leaning, setLeaning] = useState(readLeaning)
   const [isOpen, setIsOpen] = useState(false)
-  const change = (next) => { setLeaning(next); saveLeaning(next) }
+  const change = (next) => { setLeaning(next); saveLeaning(next); onChange?.(next) }
   const tags = Object.keys(leaning).sort((a, b) => a.localeCompare(b))
   const line = (way, title) => {
     const list = tags.filter(t => leaning[t] === way)

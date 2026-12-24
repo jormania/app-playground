@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { computeTagAffinity, computeStudioAffinity, judgedGames } from '../lib/randomWeighting'
 import {
-  STATUSES, statusStats, backlogStats, steamStats, verdictStats, decadeStats, typeStats, moneyStats, finishedStats
+  STATUSES, statusStats, backlogStats, steamStats, verdictStats, decadeStats, typeStats, moneyStats, finishedStats, bestMatches, lengthStats
 } from '../lib/collectionStats'
 import { Leaning } from './Leaning'
+import { readLeaning } from '../lib/leaning'
 import { eraOf } from '../lib/collectionFilters'
 
 // Fewer games than this say more about luck than about you.
@@ -11,6 +12,7 @@ const MIN_TAG_GAMES = 3
 const MIN_DEVELOPER_GAMES = 2
 
 const dollars = (n) => `$${Math.round(n)}`
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const stars = (n) => (n == null ? '–' : `${n.toFixed(1)}★`)
 
 // A label that leads to the games behind its number.
@@ -47,8 +49,8 @@ const shareOf = (list, of) => { const top = Math.max(...list.map(of), 1); return
 function ScoreList({ title, items }) {
   if (items.length === 0) return null
   return (
-    <div className="cd-sub-panel">
-      <h4>{title}</h4>
+    <div className={title ? 'cd-sub-panel' : undefined}>
+      {title && <h4>{title}</h4>}
       <ul className="cd-stat-list slim">
         {items.map(({ name, value, count, onClick }) => (
           <li key={name}>
@@ -64,7 +66,8 @@ function ScoreList({ title, items }) {
 // `games` is already without Coming Soon and Ignored ones (App.jsx). Most labels
 // lead to what they count: `onShow` opens the Collection filtered, `onPickTag` /
 // `onPickDeveloper` on a tag or a developer, `onOpenGame` a game's own page.
-export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGame }) {
+export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGame, onOpenSales }) {
+  const [leaning, setLeaning] = useState(readLeaning)
   const stats = useMemo(() => {
     if (!games || games.length === 0) return null
     // By the same scores the random pick uses: a few ratings only nudge a tag,
@@ -76,7 +79,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
     const tags = rank(tagTaste, MIN_TAG_GAMES)
     return {
       status: statusStats(games), backlog: backlogStats(games), steam: steamStats(games), verdict: verdictStats(games),
-      decades: decadeStats(games), types: typeStats(games), money: moneyStats(games), finished: finishedStats(games),
+      decades: decadeStats(games), types: typeStats(games), lengths: lengthStats(games), money: moneyStats(games), finished: finishedStats(games),
       taste: {
         judged: judgedGames(games).length,
         usual: tagTaste.usual,
@@ -86,6 +89,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
       }
     }
   }, [games])
+  const matches = useMemo(() => bestMatches(games || [], leaning), [games, leaning])
 
   if (!stats) {
     return (
@@ -95,11 +99,11 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
     )
   }
 
-  const { status, backlog, steam, verdict, decades, types, money, finished, taste } = stats
+  const { status, backlog, steam, verdict, decades, types, lengths, money, finished, taste } = stats
   const show = (what) => onShow && (() => onShow(what))
   const open = (game) => onOpenGame && (() => onOpenGame(game))
   const scored = (list, onPick) => list.map(t => ({
-    name: t.name, value: stars(t.score), count: `${t.count} games`, onClick: onPick && (() => onPick(t.name))
+    name: t.name, value: stars(t.mean), count: plural(t.count, 'game'), onClick: onPick && (() => onPick(t.name))
   }))
   const against = (list) => list.map(g => ({
     name: g.title, value: `${g.rating}★`, count: `Steam ${Math.round(g.steamReviewPercent)}%`, onClick: open(g)
@@ -113,7 +117,7 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
       <h2>STATS</h2>
 
       <section className="cd-panel cd-stats-status">
-        <h3>{status.total} GAMES</h3>
+        <h3>{plural(status.total, 'GAME').toUpperCase()}</h3>
         <div className="cd-status-bar" aria-hidden="true">
           {STATUSES.map(s => status.counts[s] > 0 && <span key={s} className={`is-${s.toLowerCase()}`} style={{ flexGrow: status.counts[s] }}></span>)}
         </div>
@@ -138,71 +142,75 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
               <ScoreList title="DEVELOPERS YOU LIKE MOST" items={scored(taste.developers, onPickDeveloper)} />
             </div>
             <Note>
-              From {taste.judged} games you rated or abandoned; your usual is {taste.usual.toFixed(1)}★. A few games move a score less than many. The random pick uses the same scores.
+              From {taste.judged} games you rated or abandoned; your usual is {taste.usual.toFixed(1)}★. Averages over a few games are trusted less than over many, which sets the order here and in the random pick.
             </Note>
           </>
         )}
-        <Leaning />
+        <Leaning onChange={setLeaning} />
       </Panel>
 
       <div className="cd-stats-columns">
+        {/* In this order the columns come out level, two or three across. */}
+        {matches.length > 0 && (
+          <Panel title="BEST_MATCHES">
+            <p className="cd-panel-note">The backlog games most like what you rate highly.</p>
+            <ScoreList items={matches.map(g => ({
+              name: g.title, value: g.lengthHours ? `${g.lengthHours}h` : '–',
+              count: g.steamReviewPercent != null ? `Steam ${Math.round(g.steamReviewPercent)}%` : '', onClick: open(g)
+            }))} />
+          </Panel>
+        )}
+
         <Panel title="BACKLOG_AHEAD">
-          <p className="cd-stat-lead"><b>{backlog.hours}h</b> still to play{backlog.hours > 0 && <>, or {backlog.years < 1 ? `${Math.max(1, Math.round(backlog.years * 12))} months` : `${backlog.years.toFixed(1)} years`} at an hour a day</>}</p>
+          <p className="cd-stat-lead"><b>{backlog.hours}h</b> still to play{backlog.hours > 0 && <>, or {backlog.years < 1 ? plural(Math.max(1, Math.round(backlog.years * 12)), 'month') : `${backlog.years.toFixed(1)} years`} at an hour a day</>}</p>
           <Bars rows={backlog.buckets.map(b => ({
             label: b.label, share: lengthShare(b), value: b.count, extra: `${b.hours}h`,
             onClick: b.count > 0 ? show({ status: 'Backlog', filters: { length: b.name } }) : undefined
           }))} />
+          {backlog.next.count > 0 && <Note>Play Next alone is {plural(backlog.next.count, 'game')}, {backlog.next.hours}h.</Note>}
           {backlog.unknown > 0 && <Note>{backlog.unknown} more without a length.</Note>}
           <ScoreList title="BEST FOR ONE EVENING" items={backlog.evening.map(g => ({
             name: g.title, value: `${g.lengthHours}h`, count: `Steam ${Math.round(g.steamReviewPercent)}%`, onClick: open(g)
           }))} />
         </Panel>
 
+        <Panel title="BACKLOG_PRICE">
+          <p className="cd-stat-lead"><b>{dollars(money.now)}</b> today{money.off > 0 && <>, {money.off}% under the full {dollars(money.full)}</>}</p>
+          <ul className="cd-stat-list">
+            <li><span className="label">PLAY NEXT</span> <span className="val">{dollars(money.playNext)}</span></li>
+            <li><StatLink onClick={money.onSale > 0 ? onOpenSales : undefined}>ON SALE NOW</StatLink> <span className="val">{money.onSale}</span></li>
+            <li><StatLink onClick={money.free > 0 ? show({ status: 'Backlog', filters: { price: 'Free' } }) : undefined}>FREE</StatLink> <span className="val">{money.free}</span></li>
+          </ul>
+          <Note>The whole backlog on Steam, including any you already own.{money.unpriced > 0 && ` ${plural(money.unpriced, 'game')} not counted, for want of a price.`}</Note>
+          <Note>{money.lastSync ? `PRICES LAST SYNCED: ${money.lastSync.toLocaleDateString()}` : 'PRICES LAST SYNCED: NEVER'}</Note>
+        </Panel>
+
         <Panel title="YOU_VS_STEAM">
           {steam.count === 0 ? <Note>Nothing yet that both you and Steam have rated.</Note> : (
             <>
-              <p className="cd-text-muted cd-panel-note">What you gave games, by Steam's score.</p>
+              <p className="cd-panel-note">Your average, and how many games, by Steam's score.</p>
               <Bars rows={steam.bands.map(b => ({ label: b.label, share: (b.rating || 0) / 5, value: stars(b.rating), extra: b.count }))} />
-              <ScoreList title="YOU LIKED MORE" items={against(steam.higher)} />
-              <ScoreList title="YOU LIKED LESS" items={against(steam.lower)} />
+              <ScoreList title="YOU LIKED MORE THAN USUAL" items={against(steam.higher)} />
+              <ScoreList title="YOU LIKED LESS THAN USUAL" items={against(steam.lower)} />
             </>
           )}
         </Panel>
 
-        <Panel title="HOW_IT_PLAYS">
+        {lengths.length > 0 && <Panel title="HOW_LONG_YOU_LAST">
           <table className="cd-stat-table">
-            <thead><tr><th>TYPE</th><th aria-label="Your rating">★</th><th>RATED</th><th>WAITING</th></tr></thead>
+            <thead><tr><th>LENGTH</th><th aria-label="Your rating">★</th><th>DONE</th><th>DROPPED</th></tr></thead>
             <tbody>
-              {types.map(t => (
-                <tr key={t.tag}>
-                  <td><StatLink onClick={onPickTag && (() => onPickTag(t.tag))}>{t.tag}</StatLink></td>
-                  <td className="val">{stars(t.rating)}</td><td>{t.rated}</td><td>{t.waiting}</td>
-                </tr>
+              {lengths.map(l => (
+                <tr key={l.name}><td>{l.label}</td><td className="val">{stars(l.rating)}</td><td>{l.finished}</td><td>{l.dropped}</td></tr>
               ))}
             </tbody>
           </table>
-        </Panel>
-
-        <Panel title="YOUR_VERDICTS">
-          <p className="cd-stat-lead"><b>{stars(verdict.average)}</b> on average</p>
-          <Bars rows={verdict.stars.map(s => ({
-            label: `${s.star}★`, share: starShare(s), value: s.count,
-            onClick: s.count > 0 ? show({ filters: { rating: `${s.star}★` } }) : undefined
-          }))} />
-          <ScoreList title="WHY YOU STOPPED" items={verdict.reasons.map(r => ({ name: r.reason, value: r.count }))} />
-        </Panel>
-
-        <Panel title="BY_DECADE">
-          <p className="cd-text-muted cd-panel-note">Games you have, and your average.</p>
-          <Bars rows={decades.map(d => ({
-            label: `${d.decade}s`, share: decadeShare(d), value: d.count, extra: stars(d.rating), onClick: show({ era: eraOf(d.decade) })
-          }))} />
-        </Panel>
+        </Panel>}
 
         <Panel title="FINISHED_LATELY">
           {finished.latest.length > 0 && (
             <>
-              <p className="cd-stat-lead"><b>{finished.month}</b> this month, <b>{finished.year}</b> this year</p>
+              <p className="cd-stat-lead"><b>{finished.month}</b> in 30 days, <b>{finished.year}</b> in 12 months</p>
               <ul className="cd-stat-list slim">
                 {finished.latest.map(g => (
                   <li key={g.id}>
@@ -218,15 +226,34 @@ export function StatsView({ games, onShow, onPickTag, onPickDeveloper, onOpenGam
             : finished.latest.length === 0 && <Note>Nothing finished yet.</Note>}
         </Panel>
 
-        <Panel title="BACKLOG_PRICE">
-          <p className="cd-stat-lead"><b>{dollars(money.now)}</b> today{money.off > 0 && <>, {money.off}% under the full {dollars(money.full)}</>}</p>
-          <ul className="cd-stat-list">
-            <li><span className="label">PLAY NEXT</span> <span className="val">{dollars(money.playNext)}</span></li>
-            <li><span className="label">ON SALE NOW</span> <span className="val">{money.onSale}</span></li>
-            <li><StatLink onClick={money.free > 0 ? show({ status: 'Backlog', filters: { price: 'Free' } }) : undefined}>FREE</StatLink> <span className="val">{money.free}</span></li>
-          </ul>
-          <Note>The whole backlog on Steam, including any you already own.</Note>
-          <Note>{money.lastSync ? `PRICES LAST SYNCED: ${money.lastSync.toLocaleDateString()}` : 'PRICES LAST SYNCED: NEVER'}</Note>
+        {types.length > 0 && <Panel title="HOW_IT_PLAYS">
+          <table className="cd-stat-table">
+            <thead><tr><th>TYPE</th><th aria-label="Your rating">★</th><th>RATED</th><th>WAITING</th></tr></thead>
+            <tbody>
+              {types.map(t => (
+                <tr key={t.tag}>
+                  <td><StatLink onClick={onPickTag && (() => onPickTag(t.tag))}>{t.tag}</StatLink></td>
+                  <td className="val">{stars(t.rating)}</td><td>{t.rated}</td><td>{t.waiting}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>}
+
+        <Panel title="YOUR_VERDICTS">
+          <p className="cd-stat-lead"><b>{stars(verdict.average)}</b> on average</p>
+          <Bars rows={verdict.stars.map(s => ({
+            label: `${s.star}★`, share: starShare(s), value: s.count,
+            onClick: s.count > 0 ? show({ filters: { rating: `${s.star}★` } }) : undefined
+          }))} />
+          <ScoreList title="WHY YOU STOPPED" items={verdict.reasons.map(r => ({ name: r.reason, value: r.count }))} />
+        </Panel>
+
+        <Panel title="BY_DECADE">
+          <p className="cd-panel-note">Games you have, then your average and over how many.</p>
+          <Bars rows={decades.map(d => ({
+            label: `${d.decade}s`, share: decadeShare(d), value: d.count, extra: d.rating == null ? '–' : `${stars(d.rating)} (${d.rated})`, onClick: show({ era: eraOf(d.decade) })
+          }))} />
         </Panel>
       </div>
       <style>{`

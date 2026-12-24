@@ -26,6 +26,11 @@ describe('isCompletedWithinDays', () => {
     expect(isCompletedWithinDays({ status: 'Completed', completedAt: '2026-08-01' }, 30, now)).toBe(false)
   })
 
+  it('counts a game finished just after midnight where you are', () => {
+    const justNow = new Date(2026, 0, 5, 0, 30).getTime()
+    expect(isCompletedWithinDays({ status: 'Completed', completedAt: '2026-01-05' }, 30, justNow)).toBe(true)
+  })
+
   it('is inclusive at the exact boundary', () => {
     const exactly30DaysAgo = new Date(now - 30 * DAY).toISOString().slice(0, 10)
     expect(isCompletedWithinDays({ status: 'Completed', completedAt: exactly30DaysAgo }, 30, now)).toBe(true)

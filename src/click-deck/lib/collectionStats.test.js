@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { backlogStats, steamStats, verdictStats, decadeStats, typeStats, moneyStats, finishedStats, statusStats } from './collectionStats'
+import { backlogStats, steamStats, verdictStats, decadeStats, typeStats, moneyStats, finishedStats, statusStats, bestMatches, lengthStats } from './collectionStats'
 
 let n = 0
 const g = (over) => ({ id: String(++n), title: `G${n}`, status: 'Backlog', rating: null, tags: [], year: 2000, ...over })
@@ -22,11 +22,34 @@ describe('collectionStats', () => {
     expect(bands.map(b => [b.count, b.rating])).toEqual([[2, 4.5], [0, null], [0, null], [1, null]])
   })
 
-  it('lists real disagreements only, and leaves out a game dropped at the wrong moment', () => {
-    const up = g({ rating: 5, ...steam(70) }), down = g({ rating: 1, ...steam(90) })
-    const s = steamStats([up, down, g({ rating: 4, ...steam(82) }), g({ rating: 5, ...steam(40, 10) }),
+  it('measures a disagreement from what you give games Steam scores alike', () => {
+    const same = [1, 2, 3, 4, 5, 6, 7, 8].map(() => g({ rating: 4, ...steam(92) }))
+    const up = g({ rating: 5, ...steam(82) }), down = g({ rating: 1, ...steam(92) })
+    const s = steamStats([...same, down, up, g({ rating: 3, ...steam(85) }), g({ rating: 3, ...steam(85) }), g({ rating: 1, ...steam(91, 10) }),
       g({ rating: 1, status: 'Abandoned', abandonReason: 'Wrong moment', ...steam(95) })])
+    // Four stars at 92% is ×20 below Steam, and exactly your usual.
     expect([s.higher, s.lower]).toEqual([[up], [down]])
+  })
+
+  it('suggests what is most like the games you rate highly, following what you want now', () => {
+    const judged = [5, 5, 5].map(rating => g({ status: 'Completed', rating, tags: ['Noir'] })).concat([1, 1, 1].map(rating => g({ status: 'Completed', rating, tags: ['Space'] })))
+    const noir = g({ tags: ['Noir'] }), space = g({ tags: ['Space'] })
+    expect(bestMatches([...judged, space, noir])).toEqual([noir, space])
+    expect(bestMatches([...judged, space, noir], { Space: 'more', Noir: 'less' })).toEqual([space, noir])
+    expect(bestMatches([noir, space])).toEqual([])
+  })
+
+  it('leaves out a match that its own page warns about, or that Steam thinks little of', () => {
+    const judged = [5, 5, 5].map(rating => g({ status: 'Completed', rating, tags: ['Noir'] }))
+    const dropped = g({ status: 'Abandoned', abandonReason: 'Too hard', tags: ['Puzzle-Heavy', 'Comedy'] })
+    const poor = g({ tags: ['Noir'], ...steam(64) })
+    const hard = g({ tags: ['Puzzle-Heavy', 'Comedy'] }), fine = g({ tags: ['Noir'] })
+    expect(bestMatches([...judged, dropped, poor, hard, fine])).toEqual([fine])
+  })
+
+  it('sets what you finish against what you drop, by length', () => {
+    expect(lengthStats([g({ status: 'Completed', rating: 4, lengthHours: 15 }), g({ status: 'Abandoned', rating: 2, lengthHours: 20 }), g({ lengthHours: 2 })]))
+      .toEqual([{ name: 'Long', label: 'Long (12-25h)', finished: 1, dropped: 1, rating: 3 }])
   })
 
   it('counts stars as the Collection filter does, and why games were dropped', () => {
@@ -38,7 +61,7 @@ describe('collectionStats', () => {
 
   it('groups decades in order, skipping games without a year', () => {
     expect(decadeStats([g({ year: 2011, rating: 4 }), g({ year: 1999, rating: 3 }), g({ year: 2019, rating: 5 }), g({ year: 0 })]))
-      .toEqual([{ decade: 1990, count: 1, rating: null }, { decade: 2010, count: 2, rating: 4.5 }])
+      .toEqual([{ decade: 1990, count: 1, rated: 1, rating: null }, { decade: 2010, count: 2, rated: 2, rating: 4.5 }])
   })
 
   it('does not hold a reason against a type it is not about', () => {
@@ -51,14 +74,14 @@ describe('collectionStats', () => {
   it('prices the backlog now and in full, taking a price without a full one as it is', () => {
     const m = moneyStats([g({ price: 5, initialPrice: 20, discountPercent: 75, playNext: true }), g({ price: 5, initialPrice: null }),
       g({ price: 0 }), g({ price: null }), g({ price: 50, status: 'Completed' })])
-    expect(m).toMatchObject({ now: 10, full: 25, off: 60, onSale: 1, free: 1, playNext: 5, lastSync: null })
+    expect(m).toMatchObject({ now: 10, full: 25, off: 60, onSale: 1, free: 1, unpriced: 1, playNext: 5, lastSync: null })
   })
 
-  it('lists the latest finished first, with this month and this year', () => {
+  it('lists the latest finished first, with the last 30 days and 12 months', () => {
     const f = finishedStats([g({ status: 'Completed', completedAt: '2026-12-02' }), g({ status: 'Completed', completedAt: '2026-12-20' }),
-      g({ status: 'Completed', completedAt: '2026-01-05' }), g({ status: 'Completed' })], new Date(2026, 11, 24))
-    expect(f.latest.map(x => x.completedAt)).toEqual(['2026-12-20', '2026-12-02', '2026-01-05'])
-    expect([f.month, f.year, f.undated]).toEqual([2, 3, 1])
+      g({ status: 'Completed', completedAt: '2025-11-05' }), g({ status: 'Completed' })], new Date(2026, 11, 24))
+    expect(f.latest.map(x => x.completedAt)).toEqual(['2026-12-20', '2026-12-02', '2025-11-05'])
+    expect([f.month, f.year, f.undated]).toEqual([2, 2, 1])
   })
 
   it('has no share seen through before anything is settled', () => {

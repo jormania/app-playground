@@ -41,12 +41,13 @@ function affinityBy(games, keysOf) {
   }))
   const affinity = {}
   Object.entries(sums).forEach(([key, { sum, count }]) => {
-    affinity[key] = { score: (sum + usual * PRIOR_GAMES) / (count + PRIOR_GAMES), count }
+    affinity[key] = { score: (sum + usual * PRIOR_GAMES) / (count + PRIOR_GAMES), mean: sum / count, count }
   })
   return { usual, affinity }
 }
 
-// How you tend to like each tag / developer: { usual, affinity: { name: { score, count } } }.
+// How you tend to like each tag / developer: { usual, affinity: { name: { score, mean, count } } }.
+// `mean` is the plain average, for showing; `score` is the cautious one, for ranking.
 // The Stats screen shows the same numbers the roll uses.
 export const computeTagAffinity = (games) => affinityBy(games, judgedTags)
 export const computeStudioAffinity = (games) => affinityBy(games, g => (g.developer ? [g.developer] : []))
