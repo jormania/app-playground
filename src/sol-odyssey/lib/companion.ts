@@ -10,7 +10,7 @@ import type { OdysseyDetail } from './notion'
 import type { CheckinRecord } from './checkins'
 import type { ReflectionDraft } from './reflections'
 import { CYCLE_DAYS, dayReached, identitySentence } from './charter'
-import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../../shared/anthropic'
+import { extractAnthropicText, MODEL_HAIKU, noThinking, requestAnthropic } from '../../shared/anthropic'
 import { usage } from './usage'
 
 export interface CompanionPrompt {
@@ -18,7 +18,6 @@ export interface CompanionPrompt {
   user: string
 }
 
-const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages'
 const COMPANION_MODEL = MODEL_HAIKU
 
 // The role contract. Deliberately generic: it describes the practice in plain words and never
@@ -145,22 +144,17 @@ export async function requestCompanionReflection(
   fetchImpl: typeof fetch = fetch,
 ): Promise<string> {
   if (!apiKey.trim()) throw new Error('Add your Anthropic key in Settings to use the companion.')
-  const res = await fetchImpl(ANTHROPIC_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
+  const res = await requestAnthropic(
+    apiKey,
+    {
       model: COMPANION_MODEL,
       max_tokens: 200,
       ...noThinking(COMPANION_MODEL),
       system: prompt.system,
       messages: [{ role: 'user', content: prompt.user }],
-    }),
-  })
+    },
+    { fetchImpl },
+  )
   if (!res.ok) throw new Error(friendlyCompanionError(res.status))
   // By block type, not position, so a model that opens with a thinking block still parses.
   const reply = await res.json()
