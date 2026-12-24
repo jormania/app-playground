@@ -352,7 +352,7 @@ export const APPS = [
     ds: false,
     kind: "react-vite",
     manifest: "/click-deck.webmanifest",
-    description: "Catalogue your journey through graphic narrative and point-and-click adventure games from the 90s to the present. Uses an industrial Beneath a Steel Sky aesthetic, six retro-adventure theme palettes, and a live Notion database backend.",
+    description: "Catalogue your journey through point-and-click adventures, walking sims and other story-led games from the 90s to the present. Uses an industrial Beneath a Steel Sky aesthetic, six retro-adventure theme palettes, and a live Notion database backend.",
     features: [
       "Onboarding Wizard to rapidly seed the timeline with genre classics",
       "Opens on now: what you are playing, your Play Next list, sales and the next release",

@@ -1,7 +1,7 @@
 {
   "name": "Click Deck",
   "short_name": "Click Deck",
-  "description": "Catalogue your journey through graphic narrative and point-and-click adventure games.",
+  "description": "Catalogue your journey through point-and-click adventures, walking sims and other story-led games.",
   "id": "/click-deck-react.html",
   "scope": "/click-deck-react.html",
   "start_url": "/click-deck-react.html",

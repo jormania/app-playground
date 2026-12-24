@@ -9,7 +9,7 @@ export function OnboardingWizard({ onComplete }) {
       <div className="cd-onboarding-content">
         {step === 0 && (
           <>
-            <p>Welcome to Click Deck. Your personal catalogue of graphic narrative and point-and-click history.</p>
+            <p>Welcome to Click Deck. Your personal catalogue of point-and-click adventures, walking sims and other story-led games.</p>
             <p>To begin, we will establish your foundational dataset.</p>
             <div className="cd-onboarding-actions">
               <button className="primary" onClick={() => setStep(1)}>PROCEED_WITH_SETUP</button>

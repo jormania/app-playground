@@ -2,7 +2,7 @@
 
 **[coneofcold.vercel.app/click-deck-react.html](https://coneofcold.vercel.app/click-deck-react.html)**
 
-Click Deck is a standalone web application designed for cataloguing and tracking graphic narrative and point-and-click adventure games from the 90s to the present. It was originally vibe-coded with Gemini Pro in AntiGravity IDE, then taken over, audited and substantially extended under Claude Code — this file tracks the app as it actually is today, not just its original brief.
+Click Deck is a standalone web application designed for cataloguing and tracking point-and-click adventures, walking sims and other story-led games from the 90s to the present ([what belongs](#what-belongs)). It was originally vibe-coded with Gemini Pro in AntiGravity IDE, then taken over, audited and substantially extended under Claude Code — this file tracks the app as it actually is today, not just its original brief.
 
 For the step-by-step, end-user-facing walkthrough (Notion setup, the full database schema, every view and control explained), see [`public/click-deck-guide.html`](public/click-deck-guide.html) — linked from the app itself and from the Cone of Cold catalog. This file is the technical/architectural companion for anyone (human or Claude) working on the code.
 
@@ -197,6 +197,17 @@ Click Deck diverges from simpler `localStorage` apps by requiring a real Notion 
 - Without a Notion connection the app falls back to a **local-storage demo**: the Onboarding Wizard seeds a curated set of ten genre classics (`PIVOT_TITLES` in `src/click-deck/lib/seed-data.js` — *Loom*, *The Curse of Monkey Island*, *Sanitarium*, *Blade Runner*, *Machinarium*, *Broken Age*, *Firewatch*, *Oxenfree*, *The Wolf Among Us*, *Pentiment*, each with a real Steam App ID and a written-in-voice journal entry) so the timeline, analytics and stats views are explorable offline. This demo data is never written to Notion.
 - **Cover Art System**: The Notion integration includes full support for high-resolution external image URLs mapped to the `cover` property of each Notion page. This populates the UI with rich game box art.
 - **Interactive Ratings**: Users can click the star buttons directly on the Game Cards on the main timeline to immediately update their rating in the Notion database, minimizing friction. This is an optimistic update (see Architecture above) — it reflects in the UI instantly and only reverts if the Notion write actually fails. Stars render for `Completed` **and** `Abandoned` games — a rating is a final verdict on a game you're actually done with, and "not my cup of tea" is itself a rating-worthy verdict for an Abandoned title, not just a finished one. Moving a game OUT of both final-verdict statuses (back to `Backlog`/`Playing`, e.g. to replay it) clears a stale rating automatically — the same rule the app already applied to `Completed At`, now shared via `App.jsx`'s `resolveRatingOnStatusChange()` so both the quick-status pills and the Editor's save path stay in sync. Moving directly between `Completed` and `Abandoned` keeps the rating. (Found live 2026-07-23: several games — including the demo-seeded *Pentiment* below — had a stale rating from before this rule existed, sorting them into Highest Rated despite sitting in Backlog; corrected via direct Notion writes.)
+
+### What belongs
+
+Set by the owner on 2026-12-24, when the app stopped being only about point and click.
+
+- **The test:** you'd play it for its story, world or characters, and most of your time goes on following, talking, choosing or exploring. The camera and the controls don't matter.
+- **In:** point and click, text parsers, walking sims (*Firewatch*, *What Remains of Edith Finch*, *Mouthwashing*), walk-and-talk narrative adventures (*Oxenfree*), interactive drama, interactive fiction and visual novels, deduction, and RPGs that are mostly reading and choosing (*Disco Elysium*, *Roadwarden*). These are the type tags, so a game that fits none of them probably doesn't belong.
+- **Out:** games where winning fights, building, managing or optimising is how you get on: action and combat RPGs, strategy, card battlers, roguelites. A game that lets you skip that part can still be added at the owner's ask.
+- **On Steam**, because covers, prices and release tracking all come from there.
+
+**Suggesting games to the owner** is narrower than what belongs. Leave out FMV, murder cases, zany cartoon comedies in the Ace Ventura line, card games and roguelites, even though the collection holds a few, along with anything on the Ignored list. Lean towards world, story, psychology and strangeness, away from inventory puzzles and pixel hunting, and check the game can run on integrated graphics. Suggest first, and add only what the owner picks.
 
 ### Adding a New Game Requirements
 
