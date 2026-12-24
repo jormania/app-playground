@@ -194,8 +194,9 @@ export function monogram(title) {
   return (title || '?').replace(/^the\s+/i, '').trim().charAt(0).toUpperCase() || '?'
 }
 
-const escapeHtml = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+/** Escapes text for HTML content and double- or single-quoted attributes. */
+export const escapeHtml = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 /** For non-React pages: the whole mark (an <svg>, or a monogram <b>) as HTML.
  *  Same element and attributes AppMark renders in the Cabinet. */

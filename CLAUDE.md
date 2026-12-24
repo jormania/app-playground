@@ -73,7 +73,7 @@ rather than copying an app's local copy.** Today it has: `notify/`, `installFlag
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
 `findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
-`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `CrashScreen`,
+`useDialog`, `text`, `useFullscreenOnTap`, `appMarks`, `appFlake`, `ice.css`, `CrashScreen`,
 `Medallion`. Several apps deliberately
 keep their own version of one of these, so read
 [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) before promoting, re-exporting or
@@ -200,7 +200,7 @@ by design.
 | Tempo | `src/tempo/` | JSX, DS — [`TEMPO_AUDIT.md`](TEMPO_AUDIT.md) records the 2026-12-08 audit, what changed, and the look (one blue-green family, a rhythm line per practice; its last section); the engine's clock is sleep-corrected (`lib/sessionClock.js`), keep it. Any "check Tempo" includes the audit's *Pending device checks* (music interruption first) |
 | Law of the Day | `src/law-of-the-day/` | JSX, DS — today's scenario is written in the browser by Sonnet on a BYO key (`lib/generate.js`), and Settings shows what that has cost (`lib/usage.js`); no server function, no cron. The look (one wine family, sealed letter) is ruled by the header of `palette.css`; each law's drawing is in `data/emblems.js`, mirrored to `public/law-of-the-day-emblems.svg` by its test |
 | Yoru | `src/yoru/` | JSX, DS — [`YORU.md`](YORU.md) |
-| The Cabinet | `src/cabinet/` | JSX, DS — [`CABINET.md`](CABINET.md); holds **Spending**, what every app's Claude calls cost (a page, not an app) |
+| The Cabinet | `src/cabinet/` | JSX, DS — [`CABINET.md`](CABINET.md); holds **Spending**, what every app's Claude calls cost (a page, not an app). Look: `src/shared/ice.css`, shared with the front page and only with it |
 | Loom | `src/loom/` | JSX, DS — [`LOOM.md`](LOOM.md) |
 | Marquee | `src/marquee/` | JSX, DS — reads venues through `api/marquee-scan.js` (adapters in `api/_lib/marquee/`). Read [`MARQUEE.md`](MARQUEE.md)'s health gate, §9.75 and §9.89 before touching an adapter. Look: `src/city/` |
 | Click Deck | `src/click-deck/` | JSX, self-styled (not DS) — [`CLICK_DECK.md`](CLICK_DECK.md) |
@@ -217,4 +217,4 @@ by design.
 | Kettlebell Training | `src/kettlebell/` | JSX, legacy, no typecheck |
 | Touch Grass | `src/touch-grass/` | JSX, legacy, no typecheck |
 | Static HTML apps | `public/*.html` | design-locked, hand-authored — edit in place |
-| Front page | `index.html`, `src/front-page/` | its own look since 2026-12-23, ruled by the header of `front-page.css` (cold palette, held by `palette.test.js`): a cone of ice with one facet per app (`cone.js`, laid out from the registry), a snowflake per card grown from the app's mark (`flake.js`), frost that stops drawing once it settles (`frost.js`). Shares only the marks, hues and light/dark choice (`cabinet:theme`) with the Cabinet. Cards and filter logic in `directory.js`; the footer's status line — see [`DAILY_REFACTOR.md`](DAILY_REFACTOR.md) |
+| Front page | `index.html`, `src/front-page/` | the palette and ice it shares with the Cabinet are in `src/shared/ice.css` (held by `ice.test.js`), the rest is ruled by the header of `front-page.css`: a cone of ice with one facet per app (`cone.js`, laid out from the registry), a snowflake per card grown from the app's mark (`src/shared/appFlake.js`), frost that stops drawing once it settles (`frost.js`). The light/dark choice (`cabinet:theme`) is one with the Cabinet's. Cards and filter logic in `directory.js`; the footer's status line — see [`DAILY_REFACTOR.md`](DAILY_REFACTOR.md) |

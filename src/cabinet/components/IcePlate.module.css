@@ -1,0 +1,13 @@
+/* The tile's cut (AppTile.module.css) at chip size: two facets are enough to read as ice. */
+.plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 28%;
+  color: var(--ice-ink);
+  background: conic-gradient(from var(--cut-from) at var(--cut-x) var(--cut-y), var(--ice-lit) 200deg, var(--ice-shade) 0);
+}
+.mark { width: 58%; height: 58%; overflow: visible; }
+.mark[data-monogram] { width: auto; height: auto; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--size) * 0.5); line-height: 1; }

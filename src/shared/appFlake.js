@@ -2,8 +2,7 @@
 // mirror image repeated around six arms, with the mark itself at the centre. No
 // artwork to draw or keep, and no two alike, because no two marks are.
 
-import { markMarkup, monogram } from '../shared/appMarks.js'
-import { escapeHtml } from './escape.js'
+import { escapeHtml, markMarkup, monogram } from './appMarks.js'
 
 const TURNS = [0, 60, 120, 180, 240, 300]
 

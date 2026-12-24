@@ -1,6 +1,15 @@
-/* The rest is Spending's page (Spending.module.css): the same account-book look. */
+/* The rest is Spending's page (Spending.module.css). */
 .modes { padding: 6px 0; }
-.modes [role='radio'] { white-space: nowrap; }
+.modes [role='radiogroup'] [role='radio'] { flex: 1 1 0; height: auto; min-width: 0; padding: 8px; }
+.mode { display: grid; justify-items: center; gap: 8px; width: 100%; }
+/* Pictures of the two themes, so their colours don't change with the theme: --color-bg twice (ice.css). */
+.look { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; max-width: 150px; height: 56px; border: 1px solid var(--color-border-2); border-radius: 9px; }
+.look[data-look='light'] { background: #e6f0f8; }
+.look[data-look='dark'] { background: #06111e; }
+.look[data-look='system'] { background: linear-gradient(115deg, #e6f0f8 50%, #06111e 0); }
+.look i { width: 18px; height: 22px; border-radius: 5px; background: linear-gradient(115deg, #8fd3ea 55%, #64aecb 0); }
+.look i:nth-child(2) { background: linear-gradient(115deg, #ffab97 55%, #ea8674 0); }
+.look i:nth-child(3) { background: linear-gradient(115deg, #b3bfff 55%, #8f9cf0 0); }
 
 .choose { display: grid; }
 .choose label { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--color-border); cursor: pointer; }
@@ -9,7 +18,7 @@
 .choose small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
 
 .strong { font-weight: 600; }
-.setup { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.125rem; color: var(--color-muted); padding-top: var(--space-md); }
+.setup { font-family: var(--font-display); font-weight: 780; font-stretch: 86%; font-size: 1.75rem; line-height: 1.1; padding-top: var(--space-md); }
 
 /* Where to on this page. */
 .places { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -21,8 +30,9 @@
 .apps { position: relative; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9375rem; }
 .apps th, .apps td { padding: 0; font-weight: 400; text-align: center; border-top: 1px solid var(--color-border); }
 .apps thead th { position: relative; padding-bottom: 6px; border-top: 0; font-size: 0.75rem; color: var(--color-muted); }
-.apps th:first-child { width: 34%; text-align: start; }
-.apps th button { width: 100%; min-height: 48px; padding: 6px 6px 6px 0; font: inherit; line-height: 1.25; text-align: start; color: var(--color-ink); background: none; border: 0; cursor: pointer; }
+.apps th:first-child { width: 40%; text-align: start; }
+.apps th button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 6px 6px 0; font: inherit; line-height: 1.25; text-align: start; font-weight: 500; color: var(--color-ink); background: none; border: 0; cursor: pointer; }
+.apps tbody tr:not(.more):hover { background: color-mix(in srgb, var(--color-accent) 6%, transparent); }
 .apps [data-open] th button { font-weight: 600; }
 .apps .more td { padding: 0 0 6px; text-align: start; border-top: 0; font-size: var(--text-sm); line-height: 1.5; }
 .dot { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--color-accent); border-radius: 50%; vertical-align: -1px; }
@@ -41,3 +51,15 @@
 .shared dt { font-weight: 600; }
 .more dd, .shared dd { margin: 0; }
 .shared dd { color: var(--color-muted); }
+
+/* A phone has no room for a chip, a name and five columns at full size. */
+@media (max-width: 479px) {
+  .apps { font-size: 0.875rem; }
+  .apps thead th { font-size: 0.71875rem; }
+  .apps th button { gap: 8px; padding-inline-end: 2px; }
+}
+@media (max-width: 359px) {
+  .apps th:first-child { width: 31%; }
+  .apps th button { font-size: 0.8125rem; }
+  .apps th button > :first-child { display: none; }
+}

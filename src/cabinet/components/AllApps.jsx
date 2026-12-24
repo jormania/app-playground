@@ -8,6 +8,7 @@ import { lastAll, readAll, restoreAll, saveAll } from '../lib/allBackups'
 import { setThemes, themesNow } from '../lib/appThemes'
 import { useTheme } from '../lib/themeContext'
 import { IconArrowLeft } from './icons'
+import { Widening } from './Widening'
 import { NotionSetup } from './NotionSetup'
 import { Glance, Scope, Shared } from './Glance'
 import styles from './Spending.module.css'
@@ -18,6 +19,11 @@ const MODES = [
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'As the phone' },
 ]
+// Each choice over a small picture of it: the page, with three blocks of ice.
+const PICTURED = MODES.map(({ value, label }) => ({
+  value,
+  label: <span className={own.mode}><span className={own.look} data-look={value} aria-hidden="true"><i /><i /><i /></span>{label}</span>,
+}))
 const list = (names) => new Intl.ListFormat('en-GB').format(names)
 
 function Look({ onDone }) {
@@ -44,7 +50,7 @@ function Look({ onDone }) {
       <h3 className={styles.partTitle}>Light and dark</h3>
       <p className={styles.note}>For all the apps at once. Any of them can still be set differently in its own Settings.</p>
       <div className={`${styles.quiet} ${own.modes}`}>
-        <SegmentedControl size="sm" label="Light or dark, in every app" options={MODES} value={differ.length ? '' : mode} onChange={(m) => void choose(m)} />
+        <SegmentedControl size="sm" label="Light or dark, in every app" options={PICTURED} value={differ.length ? '' : mode} onChange={(m) => void choose(m)} />
       </div>
       <p className={styles.note} role="status">{said ?? (differ.length ? `Now most follow “${MODES.find((m) => m.value === mode).label}”, and ${list(differ)} ${differ.length === 1 ? 'differs' : 'differ'}.` : '')}</p>
       <p className={styles.note}>KeyPath always follows the phone. Click Deck, Touch Grass, Yoru and Kettlebell have one look.</p>
@@ -109,7 +115,7 @@ export default function AllApps({ onClose }) {
     <main className={styles.page}>
       <header className={styles.head}>
         <button type="button" className={styles.back} aria-label="Back to the Cabinet" onClick={onClose}><IconArrowLeft /></button>
-        <h2 className={styles.title}>All my apps</h2>
+        <h2 className={styles.title}><Widening>All my apps</Widening></h2>
         <p className={styles.dek}>what they keep, what they share, and one place to set it</p>
       </header>
       <nav className={own.places} aria-label="On this page">

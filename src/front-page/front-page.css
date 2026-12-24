@@ -1,85 +1,23 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Cone of Cold — the front page (index.html).
 
-   The page is its name: a spell that throws a cone of ice. Until December 2026
-   it borrowed The Cabinet's cream and gold; it now has a look of its own, and
-   The Cabinet keeps its. They still share the marks, each app's hue
-   (src/shared/appMarks.js) and the light/dark choice (cabinet:theme).
+   The page is its name: a spell that throws a cone of ice. It shares its
+   palette, display face and the ice itself with The Cabinet
+   (src/shared/ice.css), and the light/dark choice (cabinet:theme).
 
    What holds it together:
    - Cold paper, cold ink, one blue for whatever you can press. Every other
      colour on the page is an app's own.
    - The cone (cone.js) is an index, and the one loud thing. Each card carries a
-     quiet snowflake grown from that app's mark (flake.js).
+     quiet snowflake grown from that app's mark (src/shared/appFlake.js).
    - Anybody for names, in many widths; Inter for everything you read.
    - Nothing moves by itself once the page has settled. Things move when you
      scroll, point or press, and not at all under reduced motion.
-
-   --color-bg is also the browser-chrome colour: the pre-paint script and the
-   theme-color meta in index.html repeat it. palette.test.js holds the contrast.
    ───────────────────────────────────────────────────────────────────────── */
 
 @import '../shared/fonts/inter.css';
 @import '../shared/fonts/anybody.css';
-
-/* ── Tokens ─────────────────────────────────────────────────────────────── */
-:root {
-  color-scheme: light;
-  --color-bg: #e6f0f8;
-  --color-surface: #f8fbfe;
-  --color-surface-2: #d9e7f3;
-  --color-border: #c3d5e4;
-  --color-border-2: #9ab4c9;
-  --color-ink: #081b30;
-  --color-muted: #38506a;
-  --color-faint: #4a627b;
-  --color-accent: #0a56b8;
-  --color-accent-hover: #084593;
-  --color-on-accent: #ffffff;
-  --color-bad: #a62a35;
-  --color-ring: color-mix(in srgb, var(--color-accent) 30%, transparent);
-  --color-scrim: rgba(8, 27, 48, 0.5);
-  --shadow-md: 0 14px 30px -16px rgba(8, 40, 80, 0.4);
-  --shadow-lg: 0 24px 60px -16px rgba(8, 40, 80, 0.45);
-  /* App colour, from --app-h / --app-s: ice facets, card tint, card drawing. */
-  --facet-lit: 0.83;
-  --facet-shade: 0.73;
-  --tint-l: 88%;
-  --draw-l: 30%;
-  --frost: #4f8fcb;
-  --facet-ink: #081b30;
-
-  --font-display: 'Anybody Variable', 'Arial Black', system-ui, sans-serif;
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --duration: 180ms;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --color-bg: #06111e;
-  --color-surface: #0c1b2b;
-  --color-surface-2: #14283c;
-  --color-border: #1e3650;
-  --color-border-2: #3a5a7a;
-  --color-ink: #e9f4fd;
-  --color-muted: #a5bdd2;
-  --color-faint: #88a2b9;
-  --color-accent: #8fcbff;
-  --color-accent-hover: #b5ddff;
-  --color-on-accent: #04101d;
-  --color-bad: #ff9a94;
-  --color-scrim: rgba(1, 6, 12, 0.72);
-  --shadow-md: 0 16px 34px -16px rgba(0, 0, 0, 0.8);
-  --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.8);
-  --facet-lit: 0.85;
-  --facet-shade: 0.72;
-  --tint-l: 17%;
-  --draw-l: 78%;
-  --frost: #d8eeff;
-}
+@import '../shared/ice.css';
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -314,12 +252,9 @@ button { font: inherit; }
 .beam { pointer-events: none; }
 :root[data-theme='dark'] .beam { opacity: 0.5; }
 
-/* A facet of ice: one half lit, one in shade, in the app's own hue. OKLCH keeps
-   every hue equally bright, so the ochres stay gold instead of turning brown;
-   the hsl() lines are for browsers without relative colour. */
+/* A facet of ice: one half lit, one in shade, in the app's own hue (.ice). */
 .facet {
-  --hue: hsl(var(--app-h) calc(var(--app-s) * 1.6%) 50%);
-  color: var(--facet-ink);
+  color: var(--ice-ink);
   pointer-events: auto;
   cursor: pointer;
   outline: none;
@@ -335,18 +270,8 @@ button { font: inherit; }
   }
 }
 
-.facet-lit {
-  fill: hsl(var(--app-h) calc(var(--app-s) * 1.3%) 74%);
-}
-.facet-shade {
-  fill: hsl(var(--app-h) calc(var(--app-s) * 1.1%) 62%);
-}
-/* Behind @supports, not as a second declaration: with var() inside, a browser
-   that can't read it would drop to black instead of to the line above. */
-@supports (fill: oklch(from red 0.8 c h)) {
-  .facet-lit { fill: oklch(from var(--hue) var(--facet-lit) calc(c * 0.72) h); }
-  .facet-shade { fill: oklch(from var(--hue) var(--facet-shade) calc(c * 0.8) h); }
-}
+.facet-lit { fill: var(--ice-lit); }
+.facet-shade { fill: var(--ice-shade); }
 /* White light at the point, colour as it travels. */
 .facet-frost { fill: url(#frosting); pointer-events: none; }
 

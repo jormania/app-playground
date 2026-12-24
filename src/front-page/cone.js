@@ -10,8 +10,7 @@
 // On a narrow screen CSS turns the whole stage 90° so it points down, and turns
 // each mark back upright.
 
-import { appHue, markMarkup, monogram } from '../shared/appMarks.js'
-import { escapeHtml } from './escape.js'
+import { appHue, escapeHtml, markMarkup, monogram } from '../shared/appMarks.js'
 
 export const APEX = { x: 0, y: 500 }
 const HALF_ANGLE = Math.atan(0.5)
@@ -111,7 +110,7 @@ export function renderCone(apps) {
     .sort((a, b) => a.cell.ring - b.cell.ring || a.cell.angle - b.cell.angle)
     .map(({ app, hue, cell }) => {
       const push = `--dx:${Math.cos(cell.angle).toFixed(3)};--dy:${Math.sin(cell.angle).toFixed(3)}`
-      return `<a class="facet" href="/${escapeHtml(app.file)}" target="_blank" rel="noopener" data-file="${escapeHtml(app.file)}" data-ring="${cell.ring}" aria-label="${escapeHtml(app.title)} (opens in a new tab)" style="--app-h:${hue.h};--app-s:${hue.s};--ring:${cell.ring};${push}"><polygon class="facet-lit" points="${cell.left}"/><polygon class="facet-shade" points="${cell.right}"/><polygon class="facet-frost" points="${cell.outline}"/><polygon class="facet-edge" points="${cell.outline}"/>${mark(app, cell)}</a>`
+      return `<a class="facet ice" href="/${escapeHtml(app.file)}" target="_blank" rel="noopener" data-file="${escapeHtml(app.file)}" data-ring="${cell.ring}" aria-label="${escapeHtml(app.title)} (opens in a new tab)" style="--app-h:${hue.h};--app-s:${hue.s};--ring:${cell.ring};${push}"><polygon class="facet-lit" points="${cell.left}"/><polygon class="facet-shade" points="${cell.right}"/><polygon class="facet-frost" points="${cell.outline}"/><polygon class="facet-edge" points="${cell.outline}"/>${mark(app, cell)}</a>`
     })
     .join('')
 }

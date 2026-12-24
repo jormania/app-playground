@@ -1,64 +1,8 @@
-/* ── Palette ───────────────────────────────────────────────────────────────
-   The Cabinet's warm dark/gold identity, lifted from index.html (the site this
-   launcher extends) and refined: a deep brown-black and a parchment, one muted
-   antique gold, ivory/umber ink. Every text role is checked for WCAG AA on
-   both the page and the surface colour (ink ≥ 13:1, muted ≥ 6.6:1, faint and
-   accent ≥ 4.5:1; on-accent ≥ 5.4:1).
-
-   Set on :root, not on .shell. It used to be scoped to .shell, but the details
-   sheet is a DS Modal, which portals to <body> — outside .shell — so it fell
-   back to the design system's stock Solarized/Tokyo Night palette and opened a
-   blue dialog over a gold page. This stylesheet only ever loads on
-   cabinet.html, so :root is the Cabinet's own. It is deliberately unlayered:
-   ds/tokens.css sits in `@layer ds`, and unlayered rules beat layered ones
-   whatever order the chunks load in.
-
-   The two page colours (#f4eeda, #100d0a) are also the browser-chrome colours
-   in lib/theme.js and cabinet.html's pre-paint script; keep all three in step. */
-:global(:root) {
-  --color-bg: #f4eeda;
-  --color-bg-sunken: #ece4cc;
-  --color-surface: #fbf7ec;
-  --color-surface-2: #efe7d2;
-  --color-border: #e2d6b9;
-  --color-border-2: #cdbb93;
-  --color-ink: #2b2116;
-  --color-muted: #5f513c;
-  --color-faint: #7a6a50;
-  --color-accent: #8a5f17;
-  --color-accent-hover: #74500f;
-  --color-on-accent: #fffaf0;
-  --color-scrim: rgba(43, 33, 22, 0.42);
-  --shadow-sm: 0 1px 2px rgba(60, 42, 16, 0.07);
-  --shadow-md: 0 6px 18px -6px rgba(60, 42, 16, 0.18);
-  --shadow-lg: 0 18px 48px -12px rgba(60, 42, 16, 0.28);
-  /* The Cabinet's own: the serif reserved for its name and tagline. */
-  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  /* main.jsx loads src/shared/fonts/inter.css, which names the face
-     'Inter Variable'; the DS stack asks only for 'Inter', so without this a
-     phone with no Inter installed fell back to its system font. */
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-display: var(--font-sans);
-}
-
-:global(:root[data-theme='dark']) {
-  --color-bg: #100d0a;
-  --color-bg-sunken: #0c0a07;
-  --color-surface: #1a1510;
-  --color-surface-2: #231c15;
-  --color-border: #2e261c;
-  --color-border-2: #45392a;
-  --color-ink: #efe6d5;
-  --color-muted: #b3a68f;
-  --color-faint: #8f826b;
-  --color-accent: #d4a65c;
-  --color-accent-hover: #e3bd7e;
-  --color-on-accent: #1a130a;
-  --color-scrim: rgba(5, 4, 2, 0.66);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 20px 50px -12px rgba(0, 0, 0, 0.7);
-}
+/* ── The Cabinet's look ────────────────────────────────────────────────────
+   The front page's material (src/shared/ice.css: palette, display face, ice),
+   put to a different job. This page is opened to leave it again, so there is no
+   hero and nothing plays on arrival: each app is a cut block of ice in its own
+   colour, a dozen to a phone screen, and the one blue is for what you press. */
 
 /* Paints the whole canvas, so an overscroll bounce shows the page colour
    rather than the browser's white. */
@@ -70,11 +14,7 @@
 .shell {
   min-height: 100vh;
   min-height: 100dvh;
-  /* One faint warm light from above — the only "gradient" on the page, at a
-     strength meant to be felt rather than seen. */
-  background:
-    radial-gradient(120% 420px at 50% -120px, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
-    var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-ink);
   display: flex;
   justify-content: center;
@@ -91,8 +31,8 @@
 }
 
 /* ── Header ────────────────────────────────────────────────────────────────
-   The name in Instrument Serif, the one place it appears; everything you read
-   to act on stays in Inter. One row on every width: the tagline sits under
+   The name in the display face, each letter a step wider than the last, as on
+   the front page; everything you read to act on stays in Inter. One row on every width: the tagline sits under
    the name rather than beside it, so a 360px phone never wraps the header. */
 .header {
   display: flex;
@@ -123,9 +63,9 @@
 .title {
   margin: 0;
   white-space: nowrap;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 1.75rem;
+  font-family: var(--font-display);
+  font-weight: 820;
+  font-size: 1.5rem;
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--color-ink);
@@ -140,12 +80,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.tagline em {
-  font-family: var(--font-serif);
-  font-size: 0.95rem;
-  color: var(--color-muted);
 }
 
 .count {
@@ -169,7 +103,7 @@
   transition: color var(--duration) var(--ease), background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
 
-/* Spending's way in: the one drawn thing in the header, in gold, because it opens a page
+/* Spending's way in: the one drawn thing in the header, in blue, because it opens a page
    and the theme button beside it only changes this one. */
 .headerActions { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
 /* Three marks beside the name: on the narrowest phones they close up, and the count makes way,
@@ -180,7 +114,7 @@
   .tagline .count { display: none; }
 }
 @media (max-width: 349px) {
-  .title { font-size: 1.5rem; }
+  .title { font-size: 1.25rem; }
 }
 .coins {
   position: relative;
@@ -386,7 +320,7 @@
 
 /* The DS SegmentedControl, re-dressed quieter than its default: a recessed
    track with the chosen option lifted onto the surface, rather than a full
-   gold fill. Gold is kept for the one primary action on the page (the sheet's
+   fill. The blue is kept for the one primary action on the page (the sheet's
    launch button) and for focus. Descendant selectors on the track's own
    radiogroup/radio roles, since the DS classes are hashed. */
 .sortControl [role='radiogroup'] {
@@ -517,7 +451,7 @@
 }
 
 /* ── Hints (iOS, Android) ──────────────────────────────────────────────────
-   A quiet note with a gold rule, read once and then skipped past. */
+   A quiet note with a blue rule, read once and then skipped past. */
 .hint {
   margin: 0 0 var(--space-md);
   padding: var(--space-xs) var(--space-sm);
@@ -559,8 +493,10 @@
 
 .emptyTitle {
   margin: 0 0 4px;
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 86%;
+  font-size: 1.375rem;
   line-height: 1.2;
   color: var(--color-ink);
   overflow-wrap: anywhere;
@@ -631,7 +567,7 @@
   }
 
   .title {
-    font-size: 2rem;
+    font-size: 1.875rem;
   }
 
   .grid {
@@ -648,20 +584,16 @@
   }
 
   .title {
-    font-size: 2.375rem;
+    font-size: 2.5rem;
   }
 
   .brandMark {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
   }
 
   .tagline {
     font-size: var(--text-sm);
-  }
-
-  .tagline em {
-    font-size: 1.05rem;
   }
 
   .controls {

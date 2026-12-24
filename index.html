@@ -8,8 +8,8 @@
 <title>Cone of Cold</title>
 <script>
   // The theme choice is shared with The Cabinet (same key, same default), so it
-  // holds when you move between the two pages. The colours are this page's own:
-  // keep the two here in step with --color-bg in front-page.css.
+  // holds when you move between the two pages. The two colours are --color-bg
+  // in src/shared/ice.css.
   try {
     if (localStorage.getItem('cabinet:theme') === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -173,7 +173,7 @@
 // src/front-page/directory.js (tested); this script owns the DOM and events.
 import { APPS, TAGS } from '/src/apps-registry.js';
 import { appQrUrl, renderAppQr } from '/src/shared/qrCode.ts';
-import { applyTheme, loadThemePref, saveThemePref, toggleTheme, THEME_KEY } from '/src/cabinet/lib/theme.js';
+import { applyTheme, loadThemePref, saveThemePref, toggleTheme, wipe, THEME_KEY } from '/src/cabinet/lib/theme.js';
 import {
   escapeHtml, filterApps, filterRowTags, visibleRowTags, readFilterState,
   filterStateToSearch, latestDeployedDate, MONTHS_FULL, renderCard,
@@ -183,15 +183,12 @@ import { createFrost } from '/src/front-page/frost.js';
 
 // ─────────────────────────────────────────────────────
 // THEME — The Cabinet's own preference and helpers (cabinet:theme), so a
-// choice made on either page holds on both. Only the browser-chrome colour is
-// this page's own, read from its palette.
+// choice made on either page holds on both.
 // ─────────────────────────────────────────────────────
 const themeToggleEl = document.getElementById("theme-toggle");
 let theme = loadThemePref();
 function paintTheme() {
   applyTheme(theme);
-  document.querySelector('meta[name="theme-color"]').content =
-    getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim();
   const name = theme === "dark" ? "Dark" : "Light";
   themeToggleEl.setAttribute("aria-label", `Theme: ${name} (tap to switch)`);
   themeToggleEl.title = `Theme: ${name}`;
@@ -200,7 +197,7 @@ paintTheme();
 themeToggleEl.addEventListener("click", () => {
   theme = toggleTheme(theme);
   saveThemePref(theme);
-  paintTheme();
+  wipe(themeToggleEl, paintTheme);
 });
 // Changed in The Cabinet in another tab, or on the way back to this page.
 window.addEventListener("storage", (e) => {

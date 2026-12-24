@@ -439,3 +439,13 @@ describe('Spending', () => {
     expect(screen.getByRole('button', { name: /^Spending: 90¢ this month, close to your budget/ })).toBeTruthy()
   })
 })
+
+describe('a link to a page', () => {
+  it('opens it, and is spent: a reload after going back shows the grid', async () => {
+    window.history.replaceState(null, '', '/cabinet.html#all')
+    renderApp()
+    await settle()
+    expect(await screen.findByRole('heading', { level: 2, name: 'All my apps' }, { timeout: 5000 })).toBeTruthy()
+    expect(window.location.hash).toBe('')
+  })
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { APPS } from '../apps-registry.js'
 import { layoutCone, placeApps, renderCone, ringCounts } from './cone.js'
-import { renderFlake } from './flake.js'
+import { renderFlake } from '../shared/appFlake.js'
 
 const sum = (list) => list.reduce((a, b) => a + b, 0)
 const points = (s) => s.split(' ').map((p) => p.split(',').map(Number))
@@ -44,7 +44,7 @@ describe('renderCone', () => {
     const cells = placeApps(APPS).map((p) => p.cell)
     expect(new Set(cells).size).toBe(APPS.length)
     const html = renderCone(APPS)
-    expect(html.match(/<a class="facet"/g)).toHaveLength(APPS.length)
+    expect(html.match(/<a class="facet ice"/g)).toHaveLength(APPS.length)
     for (const app of APPS) expect(html).toContain(`href="/${app.file}"`)
   })
   it('escapes registry text', () => {

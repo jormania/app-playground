@@ -7,6 +7,7 @@ import { newlyDeployedFiles } from './lib/deployed'
 import { loadOrder, saveOrder, loadLastOpened, clearLastOpened, loadSort, saveSort, loadLinkHintDismissed, dismissLinkHint } from './lib/storage'
 import { matchesSearch } from './lib/search'
 import { isAndroid, isIos } from './lib/browserSupport'
+import { Widening } from './components/Widening'
 import { AppTile } from './components/AppTile'
 import { spentThisMonth } from './lib/ledgers'
 import { price } from './lib/spending'
@@ -97,6 +98,10 @@ export default function App() {
   const closePage = useCallback(() => {
     setPage(null)
     setSpending(spendingNow())
+  }, [])
+  // A link to a page (#all) has done its work once it is open. Dropped before useBackToClose adds its
+  // entry, or going back would land on the link again and the next reload reopen the page.
+  useEffect(() => {
     if (pageInHash()) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   }, [])
   useBackToClose(page !== null, closePage)
@@ -266,10 +271,9 @@ export default function App() {
           <div className={styles.brand}>
             <BrandMark className={styles.brandMark} />
             <div className={styles.brandText}>
-              <h1 className={styles.title}>The Cabinet</h1>
+              <h1 className={styles.title}><Widening>The Cabinet</Widening></h1>
               <p className={styles.tagline}>
-                <em>small, strange tools</em>
-                <span className={styles.count}> · {CABINET_APPS.length} apps</span>
+                small, strange tools<span className={styles.count}> · {CABINET_APPS.length} apps</span>
               </p>
             </div>
           </div>

@@ -26,27 +26,38 @@ counted. Local to this browser/device only — there's no sync.
 
 Source: [`src/cabinet/`](src/cabinet/). Entry shell: `cabinet.html`.
 Built on `src/ds/`, like any new app — see the [design-system rule](CLAUDE.md).
-Its palette is lifted from `index.html`'s own warm dark/gold identity rather
-than invented separately — see the comment atop
-[`src/cabinet/App.module.css`](src/cabinet/App.module.css).
+Its palette, display face and ice are the front page's, in one file:
+[`src/shared/ice.css`](src/shared/ice.css).
 
-## The look (2026-12 refresh)
+## The look (ice, since 2026-12-24)
 
-- **Palette on `:root`, not `.shell`.** The details sheet is a DS `Modal`,
-  which portals to `<body>`; with the palette scoped to `.shell` it opened in
-  the DS's stock blue. Both page colours are also the browser-chrome colours in
-  `lib/theme.js` and `cabinet.html`'s pre-paint script — keep all three in step.
-- **Marks, not emoji.** Each tile draws a mark keyed by `app.file` on a plate
-  whose hue comes from the registry's `iconBg` (`appHue` keeps the hue and
-  clamps saturation, so every plate has the same weight). The artwork and the
-  hue logic live in [`src/shared/appMarks.js`](src/shared/appMarks.js), which
-  the front page (`index.html`) also draws from;
+- **The front page's material, for a different job.** The front page shows the apps off; this
+  one is opened to leave it again. So no hero, nothing that plays on arrival, and still about a
+  dozen apps on a phone's first screen. It replaced the cream and gold the two once shared.
+- **One palette file.** `src/shared/ice.css`, on `:root` (the details sheet is a DS `Modal`, which
+  portals to `<body>`) and unlayered, so it beats the DS's own colours. The two page colours are
+  repeated in `lib/theme.js`, both pages' pre-paint scripts and the manifest;
+  `src/shared/ice.test.js` holds them, and the contrast, together.
+- **A tile is a block of ice** in the app's own hue: three facets from one conic gradient, cut at
+  a point taken from the app's file name ([`lib/cut.js`](src/cabinet/lib/cut.js)), so each app keeps
+  its cut wherever it is moved. Under a pointer the light turns round the cut. The ice is light in
+  both themes, so its text is `--ice-ink` in both. Set `--cut-from` inline, never `--cut`: an inline
+  value would win over the hover.
+- **Marks, not emoji.** Keyed by `app.file` in [`src/shared/appMarks.js`](src/shared/appMarks.js),
+  with the hue from the registry's `iconBg` (`appHue`).
   [`components/marks.jsx`](src/cabinet/components/marks.jsx) and
   [`lib/appHue.js`](src/cabinet/lib/appHue.js) are thin wrappers over it. A new app needs nothing
-  here: with no mark it shows its serif monogram on the same plate. Drawing one
-  later is optional — 24px box, 1.6 stroke, `currentColor`.
+  here: with no mark it shows its monogram. Drawing one later is optional — 24px box, 1.6 stroke,
+  `currentColor`. The sheet's snowflake is grown from the same mark
+  ([`src/shared/appFlake.js`](src/shared/appFlake.js)).
+- **Spending and All my apps** are on the same ice: an app is always its chip
+  ([`IcePlate`](src/cabinet/components/IcePlate.jsx)), a page name always opens letter by letter
+  ([`Widening`](src/cabinet/components/Widening.jsx)), and Spending's bar of shards is "Top apps" as a
+  picture, so it is hidden from screen readers. Charts and progress bars stay in the one blue.
+- **Changing the light** spreads from the button pressed, as a view transition
+  (`wipe` in `lib/theme.js`, used by the front page too); without support, or under reduced motion, it just changes.
 - **The sheet** hides the Modal's own `<h2>` visually (it stays the accessible
-  name) because its head already shows the name; becomes a bottom sheet below
+  name) because its head, the app's own ice, already shows the name; becomes a bottom sheet below
   480px; opens long descriptions clamped to five lines with a measured "More";
   keeps the launch button sticky at the bottom of its scroll area.
 - **No category filter or pinning**, on purpose: with ~25 apps, search over

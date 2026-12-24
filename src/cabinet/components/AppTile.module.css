@@ -1,48 +1,65 @@
 /* ── Tile ──────────────────────────────────────────────────────────────────
-   A launcher tile: plate + name, nothing else. The whole tile is a tap target
-   via a stretched <a> (see .stretchedLink), not the tile itself — the corner
-   "details" button has to keep working independently, which a <button>-as-
-   tile wrapper couldn't do.
+   A block of ice in the app's own colour, with its mark and name on it. The
+   whole tile is a tap target via a stretched <a> (see .stretchedLink), not the
+   tile itself — the corner "details" button has to keep working independently,
+   which a <button>-as-tile wrapper couldn't do.
 
-   Quieter than a card: a half-transparent surface and a hairline, so the
-   coloured plates carry the grid and the frames recede. It comes forward on
-   hover (pointer devices only — a touch screen would leave it stuck "hovered"
-   after a tap) and presses in on touch. */
+   The cut is one conic gradient with hard stops: three facets meeting at a point
+   that differs from app to app (lib/cut.js), so a row of
+   blocks catches the light unevenly, as ice does. Under a pointer the light
+   moves round the cut; under a thumb the block presses in. The ice is light in
+   both themes, so what is on it is --ice-ink in both. */
+@property --cut {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 20deg;
+}
+
+.tile,
+.detailPlate {
+  --cut: var(--cut-from, 20deg);
+  --ice-mid: color-mix(in oklab, var(--ice-lit) 52%, var(--ice-shade));
+  color: var(--ice-ink);
+  background: conic-gradient(
+    from var(--cut) at var(--cut-x, 60%) var(--cut-y, 40%),
+    var(--ice-lit) 0 135deg,
+    var(--ice-shade) 0 250deg,
+    var(--ice-mid) 0
+  );
+  /* The bevel: a bright line where the block's edge turns. */
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
-  padding: 12px 6px 10px;
-  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-  border-radius: 16px;
+  min-height: 112px;
+  padding: 16px 6px 10px;
+  border-radius: 12px;
   text-align: center;
   -webkit-tap-highlight-color: transparent;
   transition:
+    --cut 900ms var(--ease),
     transform 160ms var(--ease),
-    box-shadow 160ms var(--ease),
-    border-color 160ms var(--ease),
-    background-color 160ms var(--ease);
+    box-shadow 160ms var(--ease);
 }
 
 @media (hover: hover) {
   .tile:not(.editing):hover {
-    transform: translateY(-2px);
-    background: var(--color-surface);
-    border-color: var(--color-border-2);
-    box-shadow: var(--shadow-md);
+    --cut: calc(var(--cut-from, 20deg) + 75deg);
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9), var(--shadow-md);
   }
 }
 
-/* Pressed: a short scale-in and a darker floor, read under a thumb. */
 .tile:not(.editing):active {
   transform: scale(0.965);
-  background: var(--color-surface-2);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
   transition-duration: 60ms;
 }
 
@@ -61,72 +78,33 @@
   outline-offset: 2px;
 }
 
-/* ── Plate: the app's mark on its own colour ─────────────────────────────
-   Hue from the registry's iconBg (lib/appHue.js), lightness fixed per theme,
-   so every plate has the same weight. pointer-events: none so taps fall
-   through to .stretchedLink — and anything positioned in here would paint
-   above the link and swallow the tap, so keep it that way. */
-.plate,
-.detailPlate {
-  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.85%) 90%);
-  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.15%) 28%);
-  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 35% / 0.16);
-  position: relative;
-  pointer-events: none;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--plate-ink);
-  background: var(--plate-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 1px var(--plate-ring);
-}
-
-:global(:root[data-theme='dark']) .plate,
-:global(:root[data-theme='dark']) .detailPlate {
-  --plate-bg: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 0.6%) 16%);
-  --plate-ink: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1.3%) 74%);
-  --plate-ring: hsl(var(--app-h, 38) calc(var(--app-s, 22) * 1%) 60% / 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 0 0 1px var(--plate-ring);
-}
-
-.plate {
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
-}
-
+/* ── Mark and name ─────────────────────────────────────────────────────────
+   pointer-events: none so taps fall through to .stretchedLink — anything here
+   that took them would swallow the launch, so keep it that way. */
 .mark {
-  width: 54%;
-  height: 54%;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
   overflow: visible;
+  pointer-events: none;
 }
 
 /* The monogram stand-in for an app with no drawn mark yet (components/marks). */
 .mark[data-monogram] {
   width: auto;
-  height: auto;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 1.9em;
-  line-height: 1;
-}
-
-.plate .mark[data-monogram] {
-  font-size: 30px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 36px;
 }
 
 .title {
+  pointer-events: none;
   width: 100%;
   font-family: var(--font-sans);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.005em;
-  color: var(--color-ink);
   line-height: 1.2;
   text-wrap: balance;
   /* Names are single words as often as not ("WhereItWent", "Kettlebell"), and
@@ -156,7 +134,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  color: var(--color-faint);
+  color: inherit;
   background: transparent;
   border: none;
   border-radius: 9px;
@@ -170,12 +148,11 @@
 }
 
 .moreButton:hover {
-  color: var(--color-ink);
-  background: var(--color-surface-2);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .moreButton:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--ice-ink);
   outline-offset: 0;
   opacity: 1;
 }
@@ -195,15 +172,19 @@
   gap: 7px;
   padding-top: 10px;
   padding-bottom: 10px;
-  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 2px;
 }
 
-.editing .plate {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
+.editing .mark {
+  width: 28px;
+  height: 28px;
+}
+
+.editing .mark[data-monogram] {
+  width: auto;
+  font-size: 26px;
+  line-height: 28px;
 }
 
 .reorder {
@@ -248,49 +229,51 @@
 }
 
 /* ── Sizes ──────────────────────────────────────────────────────────────── */
-@media (min-width: 480px) {
-  .plate {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-  }
+/* The narrowest phones: "WhereItWent" still on one line. */
+@media (max-width: 349px) {
+  .tile { padding-inline: 3px; }
+  .title { font-size: 0.75rem; letter-spacing: -0.02em; }
 }
 
 @media (min-width: 768px) {
   .tile {
-    gap: 11px;
-    padding: 20px 10px 16px;
-    border-radius: 18px;
+    gap: 13px;
+    min-height: 148px;
+    padding: 22px 10px 16px;
+    border-radius: 14px;
   }
 
-  .plate {
-    width: 64px;
-    height: 64px;
-    border-radius: 18px;
+  .mark {
+    width: 50px;
+    height: 50px;
   }
 
-  .plate .mark[data-monogram] {
-    font-size: 36px;
+  .mark[data-monogram] {
+    font-size: 44px;
+    line-height: 50px;
   }
 
   .title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
-  .editing .plate {
-    width: 52px;
-    height: 52px;
-    border-radius: 15px;
+  .editing .mark {
+    width: 36px;
+    height: 36px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tile {
-    transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease);
+    transition: none;
   }
   .tile:not(.editing):hover,
   .tile:not(.editing):active {
+    --cut: var(--cut-from, 20deg);
     transform: none;
+  }
+  .detailFlake :global(.flake-lace) {
+    animation: none;
   }
   .qrChevron,
   .qrChevronOpen {
@@ -302,13 +285,13 @@
 }
 
 /* ── Details sheet (DS Modal) ──────────────────────────────────────────────
-   Everything that isn't "plate + name + tap to launch" lives here. The DS
+   Everything that isn't "mark + name + tap to launch" lives here. The DS
    Modal is dressed from outside through `className`, which lands on its
    role="dialog" element; [role='dialog'].sheet out-specifies the Modal's own
    single-class rules whatever order the stylesheets load in. Its header (the
    first child: the <h2> and the × button) is lifted out of the flow into the
    corner, and the <h2> visually hidden — it stays the dialog's accessible
-   name, but the head below already shows the name beside the mark. */
+   name, but the head below already shows the name. */
 [role='dialog'].sheet {
   max-width: 30rem;
   padding: 0;
@@ -339,11 +322,16 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-pill);
-  color: var(--color-muted);
+  color: var(--ice-ink);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.sheet > :first-child button:hover {
+  background: #fff;
 }
 
 .sheet > :first-child button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--ice-ink);
 }
 
 .sheet > :last-child {
@@ -369,24 +357,45 @@
   .sheet > :last-child {
     padding: 20px 18px calc(14px + env(safe-area-inset-bottom, 0px));
   }
+
+  .sheet .detailPlate {
+    margin: -20px -18px 16px;
+    padding-left: 18px;
+  }
 }
 
-.detailHead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-right: 36px;
-  margin-bottom: 16px;
-}
-
+/* The head is the app's own block of ice, with its snowflake growing in from the
+   corner (src/shared/appFlake.js); it reaches the sheet's edges, under the ×. */
 .detailPlate {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 156px;
+  margin: -22px -22px 16px;
+  padding: 18px 150px 16px 22px;
+  overflow: hidden;
+  box-shadow: none;
 }
 
-.detailPlate .mark[data-monogram] {
-  font-size: 36px;
+.detailFlake {
+  position: absolute;
+  /* Clear of the ×, which sits in the corner above it. */
+  top: 26px;
+  right: -26px;
+  width: 172px;
+  height: 172px;
+  pointer-events: none;
+}
+
+.detailFlake :global(.flake) { display: block; width: 100%; height: 100%; }
+.detailFlake :global(.flake text) { font-family: var(--font-display); font-weight: 800; }
+.detailFlake :global(.flake-lace) {
+  opacity: 0.5;
+  animation: settle 900ms var(--ease) backwards;
+}
+
+@keyframes settle {
+  from { opacity: 0; transform: rotate(-60deg) scale(0.4); }
 }
 
 .detailMeta {
@@ -402,12 +411,13 @@
 
 .detailTitle {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  font-stretch: 88%;
   letter-spacing: -0.01em;
-  color: var(--color-ink);
-  line-height: 1.2;
+  line-height: 1.05;
+  overflow-wrap: break-word;
 }
 
 .badge {
@@ -420,15 +430,14 @@
   line-height: 1;
   padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-accent) 13%, transparent);
-  color: var(--color-accent);
+  background: var(--ice-ink);
+  color: #fff;
 }
 
 .detailSubtitle {
-  margin: 3px 0 0;
+  margin: 5px 0 0;
   font-size: var(--text-sm);
   line-height: 1.4;
-  color: var(--color-muted);
 }
 
 .description {

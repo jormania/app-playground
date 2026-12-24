@@ -7,9 +7,8 @@
 // hues come from src/shared/appMarks.js, the same module The Cabinet draws from,
 // so the two pages show the same icons, each in its own style.
 
-import { appHue } from '../shared/appMarks.js'
-import { escapeHtml } from './escape.js'
-import { renderFlake } from './flake.js'
+import { renderFlake } from '../shared/appFlake.js'
+import { appHue, escapeHtml } from '../shared/appMarks.js'
 
 export { escapeHtml }
 

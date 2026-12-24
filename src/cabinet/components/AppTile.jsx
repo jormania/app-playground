@@ -2,7 +2,8 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { Modal } from '../../ds'
 import { IconArrowUp, IconArrowDown, IconArrowRight, IconDownload, IconMore, IconQrCode } from './icons'
 import { AppMark } from './marks'
-import { hueStyle } from '../lib/appHue'
+import { renderFlake } from '../../shared/appFlake'
+import { iceStyle } from '../lib/cut'
 import { canInstallPwaHere, chromeIntentUrl, isAndroid, isIos, pwaLaunchIntentUrl } from '../lib/browserSupport'
 import { recordOpened } from '../lib/storage'
 import { formatRelativeTime } from '../lib/relativeTime'
@@ -171,10 +172,10 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
     document.head.appendChild(link)
   }
 
-  const plateStyle = hueStyle(app.iconBg)
+  const ice = iceStyle(app)
 
   return (
-    <article className={editing ? `${styles.tile} ${styles.editing}` : styles.tile}>
+    <article className={`ice ${styles.tile}${editing ? ` ${styles.editing}` : ''}`} style={ice}>
       {/* Stretched-link pattern: makes the whole tile tappable (easier on
           mobile than a small button) while staying a real <a> for keyboard/
           screen-reader users. Sits behind everything in z-order; only the
@@ -192,12 +193,9 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
         />
       )}
 
-      {/* The plate is decoration: the link's aria-label already names the app,
-          so the mark (an SVG, or a monogram letter) is hidden from assistive
-          tech rather than read out as a stray glyph before every name. */}
-      <div className={styles.plate} style={plateStyle} aria-hidden="true">
-        <AppMark app={app} className={styles.mark} />
-      </div>
+      {/* Decoration: the link's aria-label already names the app, so AppMark
+          hides itself from assistive tech. */}
+      <AppMark app={app} className={styles.mark} />
       <div className={styles.title} title={app.title}>
         {tileTitle(app.title)}
       </div>
@@ -230,13 +228,11 @@ export function AppTile({ app, installed, isNew, openStats, editing, onMoveUp, o
 
       {/* The Modal's own <h2> stays as the dialog's accessible name but is
           visually hidden (.sheet in AppTile.module.css): the head below
-          already shows the name, beside the mark, and the sheet used to print
-          it twice. */}
+          already shows the name, and the sheet used to print it twice. */}
       <Modal open={detailOpen} onClose={closeDetail} title={app.title} className={styles.sheet}>
-        <div className={styles.detailHead}>
-          <div className={styles.detailPlate} style={plateStyle} aria-hidden="true">
-            <AppMark app={app} className={styles.mark} />
-          </div>
+        <div className={`ice ${styles.detailPlate}`} style={ice}>
+          {/* Static markup from appFlake.js; registry text in it is escaped there. */}
+          <div className={styles.detailFlake} aria-hidden="true" dangerouslySetInnerHTML={{ __html: renderFlake(app, `flake-${qrPanelId}`) }} />
           <div className={styles.detailMeta}>
             <div className={styles.detailTitleRow}>
               <p className={styles.detailTitle}>{app.title}</p>

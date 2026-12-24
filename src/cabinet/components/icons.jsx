@@ -152,7 +152,7 @@ export function IconCheck(props) {
 }
 
 // The Cone of Cold snowflake — same three strokes as public/cabinet-logo.svg,
-// redrawn in currentColor so it follows the theme's gold.
+// redrawn in currentColor so it follows the theme's blue.
 export function BrandMark(props) {
   return (
     <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinecap="round" {...props} aria-hidden>

@@ -188,6 +188,11 @@ first app's tests prove the move was behaviour-preserving.
   Shared by The Cabinet (`components/marks.jsx` renders it in React) and the front
   page (`appMarkHtml` returns HTML). Marks are authored markup, never registry
   text, which is why they may go through `innerHTML`; a new app needs no mark.
+- [`appFlake.js`](appFlake.js) — `renderFlake(app, id)`, the snowflake grown from an app's mark,
+  as SVG markup: the front page's cards and the Cabinet's details sheet.
+- [`ice.css`](ice.css) — the palette, display face and ice (`.ice`) of the front page and the Cabinet
+  with its pages. **Only theirs**: every app keeps its own look. Change a colour there and
+  `ice.test.js` says where else it is written.
 - [`useBackToClose.ts`](useBackToClose.ts) — `useBackToClose(open, onClose)`: an in-page
   layer (detail, sheet, editor, modal) owns a history entry while open, so the phone's
   Back closes it instead of leaving the app. Layers stack by depth; an `onClose` that

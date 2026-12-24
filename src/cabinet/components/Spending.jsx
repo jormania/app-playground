@@ -9,8 +9,10 @@ import {
   CHECKS_APP, anatomy, before, byApp, byHour, byJob, byWeekday, dearest, forecast, groupBy, nextMonth, price, rowsIn, timeline, toCsv, total, unusualDays,
 } from '../lib/spending'
 import { GITHUB, fetchChecks, loadBudget, loadSpending, saveBudget, spendingSource } from '../lib/spendingData'
-import { hueStyle } from '../lib/appHue'
+import { iceStyle } from '../lib/cut'
+import { IcePlate } from './IcePlate'
 import { AppMark } from './marks'
+import { Widening } from './Widening'
 import { IconArrowLeft } from './icons'
 import { SpendBars } from './SpendBars'
 import styles from './Spending.module.css'
@@ -28,7 +30,7 @@ const VIEWS = [
 ]
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const REGISTRY = new Map(APPS.map((a) => [a.file.replace(/\.html$/, ''), a]))
-const CHECKS = { title: 'GitHub checks', file: 'github-checks', iconBg: '#6b6b6b' }
+const CHECKS = { title: 'GitHub checks', file: 'github-checks', iconBg: '#5b7390' }
 
 const appOf = (id) => (id === CHECKS_APP ? CHECKS : (REGISTRY.get(id) ?? { title: id, file: id }))
 const nameOf = (id) => appOf(id).title
@@ -62,9 +64,19 @@ function Row({ name, sub, value, part, children }) {
   )
 }
 
-function Plate({ id }) {
-  const app = appOf(id)
-  return <span className={styles.plate} style={app.iconBg ? hueStyle(app.iconBg) : undefined} aria-hidden="true"><AppMark app={app} className={styles.mark} /></span>
+/** The sum as one bar of ice, broken up by app. A picture of "Top apps", which says it in words. */
+function Shards({ apps, all }) {
+  const paid = apps.filter((a) => a.dollars > 0)
+  if (paid.length === 0) return null
+  return (
+    <div className={styles.shards} aria-hidden="true">
+      {paid.map((a) => (
+        <span key={a.key} className={`ice ${styles.shard}`} style={{ ...iceStyle(appOf(a.key)), flexGrow: a.dollars / all }} title={`${nameOf(a.key)}, ${price(a.dollars)}`}>
+          {a.dollars / all >= 0.1 && <AppMark app={appOf(a.key)} className={styles.shardMark} />}
+        </span>
+      ))}
+    </div>
+  )
 }
 
 /** What you'd like a month to stay under. Only a line to compare with: nothing here can stop an app. */
@@ -145,7 +157,7 @@ export default function Spending({ onClose }) {
   const head = (
     <header className={styles.head}>
       <button type="button" className={styles.back} onClick={onClose} aria-label="Back to the Cabinet"><IconArrowLeft /></button>
-      <h2 className={styles.title}>Spending</h2>
+      <h2 className={styles.title}><Widening>Spending</Widening></h2>
       <p className={styles.dek}>what the apps have asked of Claude</p>
     </header>
   )
@@ -176,6 +188,7 @@ export default function Spending({ onClose }) {
       <div className={styles.hero}>
         <p className={styles.heroLabel}>{title}</p>
         <p className={styles.heroValue}>{price(sum.dollars)}</p>
+        <Shards apps={apps} all={sum.dollars} />
         <p className={styles.heroSub}>
           {sum.requests === 0 ? 'No requests.' : `${requests(sum.requests)}, ${price(sum.dollars / sum.requests)} each on average.`}
           {was && was.dollars > 0 && ` ${sum.dollars === was.dollars ? 'The same as' : `${price(Math.abs(sum.dollars - was.dollars))} ${sum.dollars > was.dollars ? 'more' : 'less'} than`} the ${kind === 'week' ? '7' : '30'} days before.`}
@@ -231,7 +244,7 @@ function Overview({ kind, points, apps, sum, undatedNote, setApp, setView }) {
         {apps.map((a) => (
           <details key={a.key} className={styles.app}>
             <summary>
-              <Plate id={a.key} />
+              <IcePlate app={appOf(a.key)} />
               <Row name={nameOf(a.key)} sub={`${requests(a.requests)}${share(a.dollars, sum.dollars) && ` · ${share(a.dollars, sum.dollars)}`}`} value={price(a.dollars)} part={apps[0].dollars > 0 ? a.dollars / apps[0].dollars : 0} />
             </summary>
             <div className={styles.jobs}>

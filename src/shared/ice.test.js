@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const css = readFileSync(new URL('./front-page.css', import.meta.url), 'utf8')
-const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+const css = readFileSync(new URL('./ice.css', import.meta.url), 'utf8')
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').toLowerCase()
+// Every place that paints the page colour before, or outside, this stylesheet.
+const CHROME = ['index.html', 'cabinet.html', 'src/cabinet/lib/theme.js', 'src/cabinet/components/AllApps.module.css']
 
 /** The hex tokens of one theme block. */
 function tokens(selector) {
@@ -25,7 +27,7 @@ const contrast = (a, b) => {
 
 describe.each([['light', ':root'], ['dark', ":root[data-theme='dark']"]])('%s palette', (_, selector) => {
   const t = tokens(selector)
-  it.each(['bg', 'surface', 'surface-2'])('reads at 4.5:1 on %s', (on) => {
+  it.each(['bg', 'bg-sunken', 'surface', 'surface-2'])('reads at 4.5:1 on %s', (on) => {
     for (const ink of ['ink', 'muted', 'faint', 'accent', 'bad']) {
       expect(contrast(t[ink], t[on]), `${ink} on ${on}`).toBeGreaterThanOrEqual(4.5)
     }
@@ -34,7 +36,13 @@ describe.each([['light', ':root'], ['dark', ":root[data-theme='dark']"]])('%s pa
     expect(contrast(t['on-accent'], t.accent)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(t['on-accent'], t['accent-hover'])).toBeGreaterThanOrEqual(4.5)
   })
-  it('matches the browser-chrome colour index.html paints before the CSS arrives', () => {
-    expect(html).toContain(t.bg)
+  it('matches the browser-chrome colour everywhere it is repeated', () => {
+    for (const path of CHROME) expect(read(path), path).toContain(t.bg)
   })
+})
+
+it('gives an installed Cabinet the light page colour on its splash', () => {
+  const manifest = JSON.parse(read('public/cabinet.webmanifest'))
+  const { bg } = tokens(':root')
+  expect([manifest.background_color, manifest.theme_color]).toEqual([bg, bg])
 })

@@ -2,8 +2,8 @@
 // reasoning behind it, live in src/shared/appMarks.js, which the front page
 // (index.html) also draws from — so the two pages show the same marks.
 //
-// An app with no drawn mark still appears, automatically, with a serif
-// monogram on the same plate.
+// An app with no drawn mark still appears, automatically, with its
+// monogram on the same ice.
 import { hasMark, markMarkup, monogram } from '../../shared/appMarks'
 
 export { hasMark }
@@ -23,5 +23,5 @@ export function AppMark({ app, className }) {
       />
     )
   }
-  return <b className={className} data-monogram="">{monogram(app.title)}</b>
+  return <b className={className} data-monogram="" aria-hidden="true">{monogram(app.title)}</b>
 }

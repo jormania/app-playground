@@ -1,7 +1,7 @@
 // Rasterizes the Cabinet marks into the PWA icon set + favicon.
 // Run with `npm run gen:cabinet-icons`. Re-run whenever either source SVG changes.
 //
-//   cabinet-icon.svg — full-bleed warm dark/gold tile with the snowflake mark (launcher art)
+//   cabinet-icon.svg — full-bleed dark blue tile with the snowflake mark (launcher art)
 //   cabinet-logo.svg — thin line-mark on transparent (favicon)
 //
 //   cabinet-icon-192.png          — PWA any     ← icon.svg (tile)

@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useReducer, useState } from 'react'
+import { APPS } from '../../apps-registry'
 import { ChoiceChips } from '../../ds'
 import { onClaudeKeyChange } from '../../shared/claudeKey'
 import { NOTHING, glance, sharedNow } from '../lib/glance'
 import { inBackup } from '../lib/whereKept'
+import { IcePlate } from './IcePlate'
 import styles from './Spending.module.css'
 import own from './AllApps.module.css'
 
+const APP = new Map(APPS.map((a) => [a.file, a]))
 const list = (names) => new Intl.ListFormat('en-GB').format(names)
 const COLUMNS = [['notion', 'Notion'], ['backup', 'Backup'], ['claude', 'Claude'], ['theme', 'Theme'], ['reminders', 'Remind']]
 const FULL = { notion: 'Notion', backup: 'In the backup', claude: 'Claude', theme: 'Light and dark', reminders: 'Reminders' }
@@ -55,7 +58,7 @@ export function Glance({ version }) {
           {shown.map((r) => (
             <Fragment key={r.id}>
               <tr data-open={open === r.id || undefined}>
-                <th scope="row"><button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{r.title}</button></th>
+                <th scope="row"><button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}><IcePlate app={APP.get(r.file)} size={28} /><span>{r.title}</span></button></th>
                 {COLUMNS.map(([id]) => <td key={id}><Cell column={id} value={r[id]} /></td>)}
               </tr>
               {open === r.id && (
