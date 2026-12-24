@@ -214,7 +214,7 @@ Set by the owner on 2026-12-24, when the app stopped being only about point and 
 When adding a new game to the database (whether manually or via automation), ensure the following requirements are strictly met:
 
 1.  **Core Metadata**: Always include the **Title**, **Release Year**, and **Developer/Studio**.
-2.  **Cover Art**: The cover must be an external URL fetched from Steam using the format: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<APP_ID>/header.jpg`.
+2.  **Cover Art**: The cover must be an external URL: the `header_image` Steam's `appdetails` gives for the App ID, without its `?t=`. **Don't build it from the App ID.** Newer games keep it under a hash (`…/apps/<APP_ID>/<hash>/header.jpg`) and the plain `…/apps/<APP_ID>/header.jpg` is a 404 for them. Check that it loads before saving.
 3.  **Tags**: 4 to 8, from the closed list, following the [Tag policy](#tag-policy) below. `Coming Soon` and `Ignored` entries have none, by design.
 4.  **Journal/Notes (Spicy & Flavorful)**: Notes should *never* be dry factual summaries (e.g., "A game where you click on things"). They should be punchy, opinionated, and flavorful mini-reviews that capture the essence, humor, or tragedy of the game. Use the `Settings` menu (⚙ icon) to edit the raw game data if necessary.
 

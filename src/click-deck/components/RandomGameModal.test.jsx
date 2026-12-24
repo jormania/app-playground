@@ -155,4 +155,14 @@ describe('RandomGameModal', () => {
     await act(async () => { vi.advanceTimersByTime(1600) })
     expect(screen.getByText('[BEGIN PLAYTHROUGH]').disabled).toBe(false)
   })
+
+  it('shows NO SIGNAL, not a broken image, when the cover will not load', async () => {
+    vi.useFakeTimers()
+    const game = { ...backlogGames[0], coverUrl: 'https://example.com/gone.jpg' }
+    const { container } = render(<RandomGameModal backlogGames={[game]} onClose={() => {}} onUpdateStatus={() => {}} />)
+    await act(async () => { vi.advanceTimersByTime(1600) })
+    fireEvent.error(container.querySelector('img.cd-random-cover'))
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('.cd-random-cover.fallback-cover')).toBeTruthy()
+  })
 })

@@ -9,6 +9,9 @@ import { hasReviewData } from '../lib/steamReviews'
 export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = false, onClose, onUpdateStatus, onPickDeveloper, onOpen }) {
   const [selectedGame, setSelectedGame] = useState(null)
   const [isRolling, setIsRolling] = useState(true)
+  // The cover address that would not load, so only that game shows NO SIGNAL and
+  // the next roll starts clean.
+  const [deadCover, setDeadCover] = useState(null)
   // Settings → "Random pick weighting"; 'taste' (tag/studio affinity from
   // what you rated or abandoned) is the R2 default — see randomWeighting.js's
   // COLD_START_MIN_RATED for the uniform fallback on a fresh collection.
@@ -101,11 +104,12 @@ export function RandomGameModal({ backlogGames, allGames = [], fromPlayNext = fa
                   : {}
                 return (
                   <CoverTag className="cd-random-cover-wrapper" {...linkProps}>
-                    {selectedGame.coverUrl ? (
+                    {selectedGame.coverUrl && selectedGame.coverUrl !== deadCover ? (
                       <img
                         src={selectedGame.coverUrl}
                         alt={selectedGame.title}
                         className="cd-random-cover"
+                        onError={() => setDeadCover(selectedGame.coverUrl)}
                       />
                     ) : (
                       <div className="cd-random-cover fallback-cover"></div>
