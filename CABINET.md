@@ -93,6 +93,7 @@ for all of them at once (the owner's ask, 2026-12-23: it had grown with no clear
   one table, a row an app: Notion (its data, a full copy, or not connected here), the backup, Claude, light and dark,
   reminders. A row opens to say each in words. **Every cell is read** from `joins` in the registry, `CONNECTIONS`,
   `PARTS`, `THEMED` and the app's own settings on this device, so nothing about an app is written there.
+  The "Show" filter above it is the design system's `ChoiceChips` (one choice, counts in the labels).
   "Only here" are the apps whose data is nowhere else: `Glance.test.jsx` holds each of them to the backup.
 - **What they share**: the same the other way round, each shared thing and the apps on it.
 - **Notion** ([`components/NotionSetup.jsx`](src/cabinet/components/NotionSetup.jsx),

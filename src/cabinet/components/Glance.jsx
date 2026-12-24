@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useReducer, useState } from 'react'
+import { ChoiceChips } from '../../ds'
 import { onClaudeKeyChange } from '../../shared/claudeKey'
 import { NOTHING, glance, sharedNow } from '../lib/glance'
 import { inBackup } from '../lib/whereKept'
@@ -40,9 +41,13 @@ export function Glance({ version }) {
   const marks = new Set(shown.flatMap((r) => COLUMNS.filter(([id]) => r[id]).map(([id]) => kindOf(id, r[id]))))
   return (
     <div data-version={version} className={own.glance}>
-      <div className={own.filters} role="group" aria-label="Show">
-        {FILTERS.map(([id, label, t]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {rows.filter(t).length}</button>)}
-      </div>
+      <ChoiceChips
+        mode="one"
+        label="Show"
+        value={filter}
+        onChange={setFilter}
+        options={FILTERS.map(([id, label, t]) => ({ value: id, label: `${label} ${rows.filter(t).length}` }))}
+      />
       <table className={own.apps}>
         <caption className={own.words}>What each app keeps and shares</caption>
         <thead><tr><th scope="col">App</th>{COLUMNS.map(([id, label]) => <th key={id} scope="col">{label}</th>)}</tr></thead>
