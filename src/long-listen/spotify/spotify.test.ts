@@ -550,6 +550,7 @@ describe('the week as a Spotify playlist', () => {
 
   it('speaks of length in rounded words', () => {
     expect(aboutDuration(24 * 60_000)).toBe('about 24 minutes')
+    expect(aboutDuration(118 * 60_000)).toBe('about 2 hours')
     expect(aboutDuration(71 * 60_000)).toBe('about 1 hour 10 minutes')
     expect(aboutDuration(undefined)).toBeUndefined()
   })

@@ -28,6 +28,9 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
   glossary (`domain/sideGlossary.ts`), walled off one way (`curation/otherRoom.ts`).
   Read LONG_LISTEN.md's "Rooms" before touching anything a room could share; room-aware
   code takes a `Room`/`GlossaryRoom` and defaults to the main hall.
+- **Stats** (`#/stats`, 24 December 2026, §44): a page to each room, and the only screen with counts or hours. Its
+  figures read Spotify's history, so none may reach a prompt; a word on a *skipped* work is kept on the work, never the
+  recording, which would read as heard.
 - **The stabilisation pass** (§31) sets the vocabulary (a *direction*, *left open*,
   *how it landed*) and caps the curator at two references to the listener a
   programme. Read it before changing a prompt or the taste profile's shape.

@@ -32,7 +32,9 @@ What comes next, ranked, is [`LONG_LISTEN_ROADMAP.md`](LONG_LISTEN_ROADMAP.md).
   percentages, progress bars or engagement numbers. Listening states exist as
   memory for the curator. `App.test.tsx` checks that the rendered page carries
   no such words. Don't add a count to a screen; describe things in words
-  ("first explored six weeks ago").
+  ("first explored six weeks ago"). **One page is excepted, *Stats*** (§44, the
+  owner's ask of 24 December 2026): counts and hours live there and nowhere
+  else, and even there no streak, target, score or percentage.
 - **Taste is prose.** Observations are sentences with a stance
   (drawn to / curious about / mixed / wary of) and a confidence
   (first impression / emerging / settled). Never a score.
@@ -512,6 +514,7 @@ with a page per composer (`#/composer/<name>`) and per performer
 (`#/performer/<name>`). Threads. Notebook (taste in words, how it moved,
 preferences, a wish for next week, a note). Concerts (heard live, You're going,
 From your listening) under the Journal; a season in review (`#/season/<n>`).
+Stats (`#/stats`, §44), a page to each room, opens from the Journal and the Notebook.
 Settings (gear) and the guide (book) sit in the masthead, with the listening
 mark beside them when there's a work to go back to (§28). With no key, This
 week is a welcome (§30).
@@ -2337,3 +2340,34 @@ mirror (above), built, audited, and fixed after the audit.
 - **Further reading only when asked for (22 December 2026, after the owner's question about needless calls).** The week's own programme used to run its web search by itself on first opening: up to three searches at a cent each plus the reading, whether or not the links were ever looked at. It now waits for *Ask the curator for some*, as every other programme already did. What still runs by itself: the listening companion's notes for confirmed recordings, a stand-in for a recording Spotify lacks, and the reading of feedback into taste, all on Haiku except the stand-in.
 - **Amélie, found (23 December 2026, matcher 13).** An album's title was folded across its apostrophe, so "Le Fabuleux destin d'Amélie Poulain" read as "damelie" and an album the curator named "Amélie" was never found: marked not on Spotify. Album titles now part words at an apostrophe, and French, Italian and Spanish soundtrack billing ("Bande originale du film", "Colonna sonora originale") counts as billing. The version bump re-checks every recording marked not found.
 - **Plays kept across releases (23 December 2026).** That re-check moved some recordings to another album by the same players and dropped the plays Spotify had reported on the first, so three works stopped counting as heard. `sameRelease` (`spotify/verify.ts`) now keeps them when both matches are confirmed, credit the same artists and have tracks of the same lengths (within 5 s); a match withdrawn, unconfirmed or by other players still takes its plays with it. A device whose look ran before the fix is offered, once, in the main hall's Backup card, to bring them back from a backup file (`spotify/lostListening.ts`, which can go once that is done).
+
+## 44. Stats, a page to each room (24 December 2026)
+
+The owner asked for what Click Deck's Stats does for games, bent to this app: hours, habits and interests, the works
+worth keeping, what was skipped and why, what the past weeks left unheard, what was known already, and the concerts.
+`#/stats` (`screens/Stats.tsx`) opens from a quiet line in the Journal and one in the Notebook; it is not in the menu.
+Each room reads its own database, so each has its own page; Concerts is the main hall's. Five views: *Overview* (what
+stands out, works worth keeping, heard with nothing said, worth going back to), *Listening* (hours by week or month,
+weekday, programmes and evenings), *Taste* (era, form, composers, performers, how it lands, new or known, questions
+asked), *Missed* (still to hear, passed over) and *Concerts*. The period chosen is kept for the tab and offered only
+once it would leave something out.
+
+- **It asks as well as tells.** A work heard with nothing said, a skip with no reason and a concert with no note can be
+  answered there, through the same `FeedbackPanel` and concert form as everywhere.
+- **A word on a skipped work goes on the work, never the recording.** A reaction to a recording reads as having heard it
+  (`curation/ownListening.ts`), so the curator would be told of a hearing that never was.
+- **Hearings, not events** (`domain/hearings.ts`). One evening can leave a Play, a Spotify session and a tap on *Heard*:
+  they are gathered by performance, then into sittings three hours apart. A *Heard* tapped within a week of a part
+  hearing says how that one ended. A tap on Play alone counts for nothing. Lengths are Spotify's for the recording, else
+  the work's usual one; a sitting with neither is said to be left out of the hours.
+- **Passed over** (`domain/passedOver.ts`): skips with their day and programme, and works heard and not liked. A skip of
+  a work known already is listed and counts in no pattern (§34), and *I knew it already* can be said there. A work loved
+  or liked and skipped another time isn't passed over. Each pattern needs at least four skips behind it.
+- **Still to hear** (`domain/backlog.ts`) is the past weeks' works never begun, by the same reading as This week's line
+  and the Library's view (`stillWaiting`), so the counts agree: how many, how long, growing or shrinking, how often a
+  left work is gone back to, what tends to be left. This week's works are never in it, nor any Spotify lacks.
+- **A work no sitting holds** (`domain/marathon.ts`, four hours or more): Richter's *Sleep*, eight hours, came in a
+  side-room week before works there were held to an hour. It is named and left out of every figure.
+- **Nothing goes to the curator.** Worked out on the device from everything, Spotify's history included, so it may never
+  be put into a prompt ("Nothing from Spotify goes to the curator").
+- `dev/statsSeed.ts` is an invented journey for the tests and for looking at the page by hand. Not shipped.

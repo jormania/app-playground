@@ -574,10 +574,12 @@ export function syncRecentPlays(repo: Repo, spotify: SpotifyClient, now = new Da
 /** "about 38 minutes", "about 1 hour 10 minutes" — rounded, for planning an evening. */
 export function aboutDuration(ms?: number): string | undefined {
   if (!ms) return undefined
-  const minutes = Math.max(1, Math.round(ms / 60000))
+  const exact = Math.max(1, Math.round(ms / 60000))
+  // To five minutes past the hour, before the hours are counted: 1 h 58 is "about 2 hours", never "1 hour 60 minutes".
+  const minutes = exact < 60 ? exact : Math.round(exact / 5) * 5
   if (minutes < 60) return `about ${minutes} minute${minutes === 1 ? '' : 's'}`
   const h = Math.floor(minutes / 60)
-  const m = Math.round((minutes % 60) / 5) * 5
+  const m = minutes % 60
   return `about ${h} hour${h === 1 ? '' : 's'}${m ? ` ${m} minutes` : ''}`
 }
 
