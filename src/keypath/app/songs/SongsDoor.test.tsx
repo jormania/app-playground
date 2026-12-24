@@ -192,7 +192,7 @@ describe('Songs, for everyday use', () => {
   it('asks what to do with notes past the keyboard when a song is added, and again from its ⋯ menu', async () => {
     const { store, go } = await setUp('#/songs/import')
     go()
-    await screen.findByRole('button', { name: 'Choose a file' })
+    await screen.findByRole('button', { name: 'Choose files' })
     // A0 to C8: wider than the 61 keys, so the whole song can't simply move.
     const midi = melodyFile([[21, 1], [60, 1], [108, 1]])
     const file = new File([midi.slice().buffer as ArrayBuffer], 'wide.mid', { type: 'audio/midi' })
@@ -218,6 +218,49 @@ describe('Songs, for everyday use', () => {
     await waitFor(async () => {
       const again = (await store.get<{ title: string; notes: { pitch: number }[] }[]>('keypath:v1:songs'))!.find((x) => x.title === 'wide')!
       expect(again.notes.map((n) => n.pitch)).toEqual([45, 60, 96])
+    })
+  })
+
+  describe('several files at once', () => {
+    const midi = (name: string, pitch = 60) => new File([melodyFile([[pitch, 1], [pitch + 2, 1]]).slice().buffer as ArrayBuffer], name)
+    const pick = (...files: File[]) => fireEvent.change(document.querySelector('input[type=file]')!, { target: { files } })
+    const saved = async (store: ReturnType<typeof memoryStore>) => (await store.get<{ id: string; title: string; level?: number }[]>('keypath:v1:songs'))!.slice(1)
+
+    it('reads them in turn, says which can’t be used, and adds the rest together, in order', async () => {
+      const { store, log, profileId, go } = await setUp('#/songs/import')
+      go()
+      await screen.findByRole('button', { name: 'Choose files' })
+      pick(midi('first.mid'), new File(['hello'], 'notes.txt'), midi('second.mid', 64), midi('third.mid', 67))
+      expect(screen.getByRole('heading', { name: 'Reading file 1 of 4' })).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Add to my songs' }) as HTMLButtonElement).disabled).toBe(true)
+      await screen.findByRole('heading', { name: '3 songs ready to add' })
+      const bad = screen.getByText('notes.txt').closest('li')!
+      expect(within(bad).getByText(/isn’t a MuseScore, MusicXML or MIDI file/)).toBeTruthy()
+
+      // One opened and changed, the others as suggested.
+      fireEvent.click(screen.getByRole('button', { name: /^second/ }))
+      fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed' } })
+      fireEvent.click(screen.getByRole('radio', { name: 'Harder' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 3 songs' }))
+      await waitFor(() => expect(location.hash).toBe('#/door/songs'))
+      const songs = await saved(store)
+      expect(songs.map((s) => [s.title, s.level])).toEqual([['first', undefined], ['Renamed', 3], ['third', undefined]])
+      expect(new Set(songs.map((s) => s.id)).size).toBe(3)
+      expect((await log.read(profileId)).filter((r) => r.type === 'song_added')).toHaveLength(3)
+      expect(await screen.findByText('3 songs are in your songs.')).toBeTruthy()
+    })
+
+    it('files picked later join the queue, and one can be left out', async () => {
+      const { store, go } = await setUp('#/songs/import')
+      go()
+      await screen.findByRole('button', { name: 'Choose files' })
+      pick(midi('first.mid'))
+      await screen.findByRole('button', { name: 'Add to my songs' })
+      pick(midi('second.mid'), midi('third.mid'))
+      await screen.findByRole('heading', { name: '3 songs ready to add' })
+      fireEvent.click(screen.getByRole('button', { name: 'Leave out second' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 2 songs' }))
+      await waitFor(async () => expect((await saved(store)).map((s) => s.title)).toEqual(['first', 'third']))
     })
   })
 

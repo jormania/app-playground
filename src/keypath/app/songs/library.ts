@@ -38,8 +38,10 @@ export class SongLibrary {
     return (await this.list(lang)).find((e) => e.song.id === id)?.song ?? null
   }
 
-  async add(song: Song): Promise<void> {
-    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => [...imported.filter((s) => s.id !== song.id), song])
+  /** Add songs, in one write: all of them or none. */
+  async add(...songs: Song[]): Promise<void> {
+    const ids = new Set(songs.map((s) => s.id))
+    await update<Song[]>(this.store, SONGS_KEY, (imported = []) => [...imported.filter((s) => !ids.has(s.id)), ...songs])
   }
 
   /** Retitle an added song. A blank title leaves it as it was; starter songs can't be renamed. */
@@ -255,13 +257,20 @@ export function suggestEasy(song: Song): boolean {
   return ratedLevel(written) === 3
 }
 
+let lastId = 0
+/** An id from the clock, a step on from the last one: songs built in the same millisecond must not share one, or adding them keeps only the last. */
+function newId(): string {
+  lastId = Math.max(Date.now(), lastId + 1)
+  return `import:${lastId.toString(36)}`
+}
+
 /**
  * Build the song from the chosen parts: as its easy version or as written (the
  * suggested one, if none is chosen), fitted to the keyboard the chosen way (the
  * best way, if none is chosen).
  */
 export function buildImport(d: ImportDraft, title: string, fit: FitMode | null = null, easy: boolean | null = null): Built {
-  const built = songFromParts(d.file, { id: `import:${Date.now().toString(36)}`, title: title.trim() || d.title, right: d.right, left: d.left })
+  const built = songFromParts(d.file, { id: newId(), title: title.trim() || d.title, right: d.right, left: d.left })
   // One part holding both hands: shared out by pitch before anything else, so each hand fits the keys on its own terms.
   const written = !d.left && d.split !== null ? splitHands(built, d.split) : built
   const easySuggested = suggestEasy(written)

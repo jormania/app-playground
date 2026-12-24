@@ -944,6 +944,18 @@ The file picker has no type filter: Android doesn't know `.mxl` and would
 grey MuseScore's download out. The file is read to tell what it is, and
 anything else gets "That file isn't a MuseScore, MusicXML or MIDI file."
 
+### Several files at once
+
+The picker takes any number of files. One file opens its choices at once, as
+before. Several queue up (`importQueue.ts`) and are read one after another,
+each row saying where it has got to; a file that can't be used says why and
+doesn't stop the rest. Each song comes in with the choices suggested for it
+(hands, split, easy version, fit, level); tapping a row opens the same choices
+one file gets, and ✕ leaves it out. **Add 5 songs** saves them in one write and
+goes to the song list. Files picked later join the queue, and picking again
+clears the ones that couldn't be read. Nothing is saved before that button, so
+leaving the screen drops the queue.
+
 ### Songs from MuseScore (.mscz)
 
 MuseScore's MusicXML download needs its paid plan; its own `.mscz` files
@@ -1954,7 +1966,8 @@ src/keypath/app/songs/
                      a MIDI file, suggests the hands, moves it by whole
                      octaves to fit the 61 keys and says so
   SongsHome.tsx      the Songs door: starter songs, your songs, Add a song
-  ImportSong.tsx     pick a file, confirm which part is which hand, save
+  ImportSong.tsx     pick one file or several, read them in turn, save
+  SongChoicesForm.tsx  one file's choices: which part is which hand, how hard
   PlayScreen.tsx     hands and speed (100/75/50%) → "press middle C" (the
                      octave check) → play → report. Running mode counts in
                      three beats; wait mode glides to the next step. Pauses

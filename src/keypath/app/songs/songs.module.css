@@ -264,6 +264,23 @@
 .songMoreButton[aria-expanded='true'] {
   background: var(--color-surface-2, var(--color-bg));
 }
+/* Several files being added: a file still to be read, or that couldn't be; a read one opens downwards. */
+.queueFile {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--space-xs) 0;
+  overflow-wrap: anywhere;
+}
+.queueOpen {
+  flex: none;
+  color: var(--color-faint);
+}
+.songItem[aria-expanded='true'] .queueOpen {
+  transform: rotate(180deg);
+}
 .songMore {
   grid-column: 1 / -1;
   display: grid;
