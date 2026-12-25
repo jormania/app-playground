@@ -9,6 +9,7 @@ import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { searchLibrary } from '../domain/librarySearch'
 import { LIBRARY_VIEWS, viewLibrary, type LibraryView } from '../domain/library'
 import { ChoiceChips } from '../../ds'
+import { ShapeStrip, furthest } from '../components/ShapeStrip'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -31,7 +32,7 @@ export function LibraryScreen() {
   if (!data) return <Waiting>Opening the library…</Waiting>
 
   return (
-    <div>
+    <div className={s.recordPage}>
       <p className={s.eyebrow}>Library</p>
       <h1 className={s.title}>Everything met so far</h1>
       <p className={s.dek}>Composers, their works, every recording you’ve been offered, and what you heard live.</p>
@@ -56,6 +57,8 @@ export function LibraryScreen() {
           <section key={e.composer} className={s.journalWeek}>
             {newLetter && <p className={s.indexLetter} aria-hidden="true">{letter}</p>}
             <h2 className={s.h2}><ComposerLink name={e.composer} /></h2>
+            {/* The composer's shape: a mark a work, as far as it got (components/ShapeStrip.tsx), as a week's in the Journal. */}
+            {e.works.length > 1 && <ShapeStrip marks={e.works.map((w, k) => ({ key: `${k}:${w.work.id}`, state: furthest(w.recordings.map((r) => r.state)), loved: w.recordings.some((r) => r.said.reaction === 'loved') }))} />}
             <LibraryWorks works={e.works} />
           </section>
         )

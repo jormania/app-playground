@@ -1,18 +1,23 @@
 import { Fragment } from 'react'
-import type { Concert, Feedback, ListeningState, Programme, ProgrammeItem, ProgrammeOption, ProposedRecording } from '../domain/types'
+import type { Concert, ListeningState, Programme, ProgrammeItem, ProgrammeOption, ProposedRecording } from '../domain/types'
 import { curly } from '../domain/programmeStyle'
-import { latestFeedback, listeningState, reactionLabel } from '../domain/listening'
+import { listeningState, reactionLabel } from '../domain/listening'
 import { heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { displaySurname } from '../domain/identity'
 import { firstWeekKey, isoDateIn, journeyWeekNumber, weekFromKey, weekOfDate } from '../domain/week'
 import { useLoad, useServices } from '../app/services'
-import { ChartNoAxesColumn, Landmark } from 'lucide-react'
+import { Landmark } from 'lucide-react'
 import { season, seasonName, seasonNumberAt } from '../domain/season'
 import { journalWeek } from '../domain/journalWeek'
 import { href } from '../app/router'
 import { Empty, Problem, Waiting, dateWords, madeWords } from '../components/common'
 import { ConcertEntry } from '../components/ConcertEntry'
 import { OpenPaths } from '../components/OpenPaths'
+import { PageCard, PageCards } from '../components/PageCards'
+import { StatsCard } from '../components/StatsCard'
+import { ShapeStrip } from '../components/ShapeStrip'
+import { PartHead } from '../components/PartHead'
+import { programmeWord, shapeOf } from '../domain/shape'
 import { openPathsOf } from '../domain/openPaths'
 import s from '../styles/editorial.module.css'
 import { StateTag } from '../components/WorkRows'
@@ -105,13 +110,7 @@ export function JournalScreen() {
         const works = new Set<string>()
         const heard = all.flatMap(listened).filter(({ item }) => !works.has(item.workId) && Boolean(works.add(item.workId)))
         // The week's shape: a mark a work of its programmes, in running order, as far as it got (no count: a picture).
-        const shaped = new Set<string>()
-        const shape = all.flatMap((p) => p.sections.flatMap((x) => x.items).map((item) => ({ p, item })))
-          .filter(({ item }) => !shaped.has(item.workId) && Boolean(shaped.add(item.workId)))
-          .map(({ p, item }) => {
-            const ids = heardAs(item, p.id, standIns)
-            return { key: `${p.id}:${item.id}`, state: listeningState(events, ids), loved: itemFeedback(feedback, ids, item.workId).reaction === 'loved' }
-          })
+        const shape = shapeOf(all, events, feedback, standIns)
         return { key, main, setAside, evenings, others, choice, listened: heard, shape, concerts: concertsIn.get(key) ?? [] }
       }).filter((e) => e.main || e.setAside.length || e.evenings.length || e.others.length || e.concerts.length),
       feedback, companionsOf, seasons: await journey.seasons(),
@@ -126,7 +125,7 @@ export function JournalScreen() {
 
   /** A programme of the week as a link, with the listener's last word on it as a whole. */
   const programmeLine = (p: Programme, lead: string, className: string) => {
-    const said = lastWord(data.feedback, p.id)
+    const said = programmeWord(data.feedback, p.id)
     return (
       <Fragment key={p.id}>
         <p className={`${className} ${s.flush}`}>
@@ -175,7 +174,7 @@ export function JournalScreen() {
               {/* What was asked for: the evening's reason, since it isn't the week's theme. */}
               {p.sitting?.request && <span className={s.faint}> — asked for as “{p.sitting.request}”</span>}
             </p>
-            {lastWord(data.feedback, p.id) && <p className={`${s.said} ${s.flush}`}><q>{lastWord(data.feedback, p.id)}</q></p>}
+            {programmeWord(data.feedback, p.id) && <p className={`${s.said} ${s.flush}`}><q>{programmeWord(data.feedback, p.id)}</q></p>}
           </Fragment>
         ))}
         {choice && choice.kind !== 'chosen' && (
@@ -183,7 +182,7 @@ export function JournalScreen() {
             {choice.kind === 'path' ? `Took a path from the week of ${weekFromKey(choice.fromWeek).label}` : 'A sitting for tonight'}
           </p>
         )}
-        {shape.length > 0 && <WeekShape marks={shape} />}
+        <ShapeStrip marks={shape} />
       </>
     )
     // What was heard and said first; what else was offered last, in a line. The week under way stops at its head: This week has the rest.
@@ -191,7 +190,7 @@ export function JournalScreen() {
       <>
         {listened.length > 0 && (
           <div className={s.journalPart}>
-            <h4 className={s.journalPartHead}>What you listened to</h4>
+            <PartHead>What you listened to</PartHead>
             {/* One line a work, like a concert's: who wrote it, what, who played; then where it stands and what was said. */}
             <ul className={`${s.concertWorkList} ${s.listenedList}`}>
               {listened.map(({ key: k, item, state, played, said }) => {
@@ -212,13 +211,13 @@ export function JournalScreen() {
         )}
         {concerts.length > 0 && (
           <div className={s.journalPart}>
-            <h4 className={s.journalPartHead}><Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} /> Heard live</h4>
+            <PartHead><Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} /> Heard live</PartHead>
             {concerts.map((c) => <ConcertEntry key={c.id} concert={c} />)}
           </div>
         )}
         {others.length > 0 && (
           <div className={`${s.journalPart} ${s.journalOffered}`}>
-            <h4 className={s.journalPartHead}>{choice?.kind === 'chosen' ? 'Also offered' : 'Offered'}</h4>
+            <PartHead>{choice?.kind === 'chosen' ? 'Also offered' : 'Offered'}</PartHead>
             <ul className={s.offeredList} aria-label={choice?.kind === 'chosen' ? 'Also offered this week' : 'Offered this week'}>
               {others.map((o) => (
                 <li key={o.id}>
@@ -254,32 +253,21 @@ export function JournalScreen() {
   }
 
   return (
-    <div>
+    <div className={s.recordPage}>
       <p className={s.eyebrow}>Journal</p>
       <h1 className={s.title}>The weeks so far</h1>
       <p className={s.dek}>What was offered, which way you went, and what stayed with you.</p>
 
       {/* Beyond the weeks: Stats, and (in the main hall) concerts, as two cards of the journal's own (25 December 2026). */}
-      <section className={s.journalBeyond} aria-label="Beyond the weeks">
-        <div className={s.beyondCard}>
-          <a href={href({ name: 'stats' })} className={s.beyondLink}>
-            <span className={s.beyondHead}><ChartNoAxesColumn size={16} strokeWidth={1.6} aria-hidden="true" /> Stats</span>
-          </a>
-          <span className={s.beyondLine}>Your hours, what landed, the works worth keeping</span>
-        </div>
+      <PageCards label="Beyond the weeks">
+        <StatsCard />
         {/* Concerts stay with the main hall (app/room.ts). */}
         {room === 'journal' && (
-          <div className={s.beyondCard}>
-            <a href={href({ name: 'concerts' })} className={s.beyondLink}>
-              <span className={s.beyondHead}><Landmark size={16} strokeWidth={1.6} aria-hidden="true" /> Concerts</span>
-            </a>
-            <span className={s.beyondLine}>
-              {data.nextConcert ? concertLine(data.nextConcert, 'Next') : data.lastConcert ? concertLine(data.lastConcert, 'Last') : 'What you hear live, kept here too'}
-            </span>
-            <a href={href({ name: 'concert', id: 'new' })} className={`${s.textButton} ${s.beyondAdd}`}>Add a concert</a>
-          </div>
+          <PageCard icon={<Landmark size={16} strokeWidth={1.6} aria-hidden="true" />} head="Concerts" href={href({ name: 'concerts' })}
+            line={data.nextConcert ? concertLine(data.nextConcert, 'Next') : data.lastConcert ? concertLine(data.lastConcert, 'Last') : 'What you hear live, kept here too'}
+            action={<a href={href({ name: 'concert', id: 'new' })} className={s.textButton}>Add a concert</a>} />
         )}
-      </section>
+      </PageCards>
 
       {data.entries.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing here yet. Your first week begins on This week.</Empty>}
 
@@ -299,20 +287,4 @@ export function JournalScreen() {
       })}
     </div>
   )
-}
-
-/** The week's shape: a mark a work, as far as it got, the loved ones in the accent. A picture, never a count. */
-function WeekShape({ marks }: { marks: { key: string; state: ListeningState; loved: boolean }[] }) {
-  return (
-    <span className={s.weekShape} aria-hidden="true">
-      {marks.map((m) => <span key={m.key} className={`${s.shapeMark} ${SHAPE_CLASS[m.state]} ${m.loved ? s.shapeLoved : ''}`} />)}
-    </span>
-  )
-}
-const SHAPE_CLASS: Record<ListeningState, string> = { heard: s.shapeHeard, listening: s.shapeListening, skipped: s.shapeSkipped, 'not-started': '' }
-
-/** The listener's latest note on a programme as a whole (feedback on the programme itself). */
-function lastWord(all: Feedback[], programmeId: string): string | undefined {
-  const notes = latestFeedback(all.filter((f) => f.target.type === 'programme'), programmeId).notes
-  return notes[notes.length - 1]
 }

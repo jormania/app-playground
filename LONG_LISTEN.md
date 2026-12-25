@@ -2456,3 +2456,14 @@ down twice, in the prompts and in code.
   *Also offered*. The week under way stops at its head, marked *still going*: This week holds the rest. In the stage
   look the cards sit on the soft surface, the season is a chapter heading, the week's numeral is outlined, and the
   listener's words are pull quotes.
+- **The record pages kept in step (25 December 2026).** Journal, Library, Threads and Notebook share one set of parts:
+  `PageCards`/`PageCard` and `StatsCard` (the cards at the top), `PartHead` (an entry's parts), `ShapeStrip` and
+  `ConfidenceMark` (the marks: a work as far as it got; how sure the curator is of a line), `domain/shape.ts`
+  (`shapeOf`, `programmeWord`: one rule for a stretch of listening's shape and the listener's word on a programme),
+  and the root class `recordPage`, under which the stage look draws pull quotes, chapter headings, outlined margin
+  marks and hairline lists alike. The Library gives a composer of two works or more their shape; Threads gives each
+  thread its shape, part heads, the listener's word under each visit, and folds one not visited in twelve weeks; the
+  Notebook has the Stats card, its housekeeping in a soft notice, and a mark for how sure each line is (named for a
+  screen reader). No card jumps within its own page: that would be the shortcut the programme gave up.
+- **The plate's icons (25 December 2026).** In the stage look *Save as a Spotify playlist* and *Print* are two round
+  icons on the programme's plate, right of the figures: Spotify's own white mark and a printer.
