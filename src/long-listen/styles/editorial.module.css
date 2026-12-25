@@ -5210,3 +5210,6 @@
 .listenedTags { display: inline; }
 /* The Journal's state and reaction chips on a line of their own under the work (26 December 2026). */
 :global(:root[data-look="stage"]) .listenedTags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-top: var(--space-2xs); }
+
+/* The design system's chips (Library, Words, Stats) in the stage's sans, like every other control (26 December 2026). */
+:global(:root[data-look="stage"]) .page [role="radiogroup"] > button, :global(:root[data-look="stage"]) .page [role="group"] > button { font-family: var(--font-ui); }

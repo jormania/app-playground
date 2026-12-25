@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { venueShort } from '../live/live'
 import { useEffect, useRef, useState } from 'react'
 import type { Concert, Feedback, Programme, TasteObservation } from '../domain/types'
@@ -56,7 +57,7 @@ function evidenceWords(o: TasteObservation, said: Map<string, string>): string {
 export function NotebookScreen() {
   const { repo, journey, bump, say, curatorReady, settings, room } = useServices()
   const { data, error, retry } = useLoad(async () => {
-    const [taste, prefs, feedback, programmes, concerts, events, recordings] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all(), repo.events.all(), repo.recordings.all()])
+    const [taste, prefs, feedback, programmes, concerts, events, recordings] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all(), screenListeningOf(repo), repo.recordings.all()])
     return { taste, prefs, pending: pendingFeedback(feedback).length, feedback, said: whatWasSaidOf(feedback, programmes, concerts), habits: listeningHabits(events, recordings, settings.timeZone) }
   }, [settings.timeZone])
   // "Not quite": the observation it is about, and what is being typed for it.

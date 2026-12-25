@@ -46,7 +46,7 @@ describe('the stats page', () => {
     const side = await filled('side')
     render(<App repo={await filled('journal')} sideRepo={side} />)
     await open('Concerts')
-    expect(await screen.findByText('Heard live, not yet here')).toBeTruthy()
+    expect(await screen.findByText('Heard live, not yet at home')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Side room' }))
     window.location.hash = '#/stats'
     expect(await screen.findByText('The side room')).toBeTruthy()

@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import type { ListeningEvent, Programme, Work } from '../domain/types'
 import { heldBy, seedFromThread, threadContents, threadsToShow, type ShownThread } from '../domain/threadContents'
 import { standInsOf } from '../curation/continuity'
@@ -27,7 +28,7 @@ export function ThreadsScreen() {
   const { following, follow } = useFollow()
   const { data, error, retry } = useLoad(async () => {
     const [themes, explorations, programmes, works, events, feedback, comparisons] = await Promise.all([
-      repo.themes.all(), repo.explorations.all(), repo.programmes.all(), repo.works.all(), repo.events.all(), repo.feedback.all(), repo.comparisons.all(),
+      repo.themes.all(), repo.explorations.all(), repo.programmes.all(), repo.works.all(), screenListeningOf(repo), repo.feedback.all(), repo.comparisons.all(),
     ])
     // A work heard through a stand-in is heard.
     const standIns = standInsOf(comparisons)
