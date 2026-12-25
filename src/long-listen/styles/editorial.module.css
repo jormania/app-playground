@@ -5218,3 +5218,7 @@
 .threadItem { list-style: none; }
 /* "Thread" is two letters longer than "Week": tighter, so it stays inside the margin column. */
 .threadWord { letter-spacing: 0.02em; }
+/* A heading beside its margin numeral starts level with it, and leaves the rule to the margin's line. */
+:global(:root[data-look="stage"]) .weekBody > .sectionHead:first-child { margin-top: 0; }
+:global(:root[data-look="stage"]) .weekBody > .sectionHead:first-child::after { display: none; }
+:global(:root[data-look="stage"]) .weekBody > details:first-child { margin-top: 0; }
