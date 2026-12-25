@@ -9,21 +9,10 @@ import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { searchLibrary } from '../domain/librarySearch'
 import { LIBRARY_VIEWS, viewLibrary, type LibraryView } from '../domain/library'
 import { ChoiceChips } from '../../ds'
-import { MarginSection } from '../components/MarginSection'
+import { ComposerIndex } from '../components/ComposerIndex'
 import { useLook } from '../app/look'
 import s from '../styles/editorial.module.css'
 
-/** The composers as the card catalogue files them, a run to each guide letter, in the order given. */
-function byLetter<T extends { composer: string }>(entries: T[]): [string, T[]][] {
-  const out: [string, T[]][] = []
-  for (const e of entries) {
-    const letter = filingLetter(e.composer)
-    const last = out[out.length - 1]
-    if (last && last[0] === letter) last[1].push(e)
-    else out.push([letter, [e]])
-  }
-  return out
-}
 
 /**
  * Everything met so far, as a library: composers by surname, their works, and
@@ -65,16 +54,7 @@ export function LibraryScreen() {
       {look === 'stage' && view !== 'recent' && view !== 'tohear'
         // On the stage the letter is a section of its own, its mark in the margin as the Journal's weeks and the
         // Notebook's parts are (MarginSection, 26 December 2026); the composers filed under it sit beside it.
-        ? byLetter(shown).map(([letter, entries]) => (
-          <MarginSection key={letter} numbering="letter" value={letter} label={`Composers under ${letter}`}>
-            {entries.map((e) => (
-              <div key={e.composer} className={s.libraryComposer}>
-                <h2 className={s.h2}><ComposerLink name={e.composer} /></h2>
-                <LibraryWorks works={e.works} />
-              </div>
-            ))}
-          </MarginSection>
-        ))
+        ? <ComposerIndex entries={shown} />
         : shown.map((e, i) => {
         // A card catalogue's guide letter wherever the surnames move on to a new one.
         const letter = filingLetter(e.composer)
