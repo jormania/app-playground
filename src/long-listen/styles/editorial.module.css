@@ -5111,3 +5111,32 @@
 :global(:root[data-look="stage"]) .shapeHeard { background: var(--color-ink); border-color: var(--color-ink); }
 :global(:root[data-look="stage"]) .shapeListening { background: linear-gradient(90deg, var(--color-ink) 50%, transparent 50%); border-color: var(--color-ink); }
 :global(:root[data-look="stage"]) .shapeLoved { background: var(--color-accent); border-color: var(--color-accent); }
+
+/* The playlist and print as two icons on the plate, to the right of the figures (25 December 2026). Every plate is
+   dark, so Spotify's white mark, unaltered. */
+.plateTools { display: none; }
+:global(:root[data-look="stage"]) .plateTools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: auto;
+  align-self: center;
+  --spotify-mark: url('/long-listen-spotify-icon-white.svg');
+}
+:global(:root[data-look="stage"]) .plateTool {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--plate-ink) 30%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--plate-ink);
+  cursor: pointer;
+}
+:global(:root[data-look="stage"]) .plateTool:hover { background: color-mix(in srgb, var(--plate-ink) 12%, transparent); }
+:global(:root[data-look="stage"]) .plateTool:disabled { opacity: 0.6; cursor: progress; }
+@media print {
+  :global(:root[data-look="stage"]) .plateTools { display: none; }
+}

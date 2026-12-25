@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'rea
 import { ComposerLink } from './Composer'
 import { GoingCards, GoingToggle, useGoings } from '../components/Going'
 import { Gloss } from '../components/Gloss'
-import { Check } from 'lucide-react'
+import { Check, Printer } from 'lucide-react'
 import type {
   Comparison, Explanation, Feedback, ListeningEvent, Programme, ProgrammeItem, ProgrammeOption, Recording, Resource, Theme, ThemeExploration, WeekRecord, Work,
 } from '../domain/types'
@@ -262,12 +262,13 @@ export function ProgrammeView({ b }: { b: Bundle }) {
             <span><b>{shownItems.length}</b> {shownItems.length === 1 ? 'work' : 'works'}</span>
             {plateMinutes > 0 && <span><b>{length.all ? '' : 'c. '}{hoursWords(plateMinutes)}</b> of music</span>}
             <span><b>{allStates.filter((st) => st === 'heard').length}</b> heard</span>
+            <ProgrammeTools b={b} showLength={false} onPlate />
           </p>
         </>
       )}
       </header>
       {/* The playlist is this evening's, so it sits with its title, before the week's other evenings are listed. */}
-      <ProgrammeTools b={b} showLength={!ordered} />
+      {!(look === 'stage' && shownItems.length > 0) && <ProgrammeTools b={b} showLength={!ordered} />}
       <AlsoThisWeek extensions={b.extensions} members={b.members} current={p.id} isCurrent={isCurrent} timeZone={settings.timeZone} />
       {isCurrent && !p.extends && <BackupNudge />}
 
@@ -1154,7 +1155,7 @@ function StandInView({ c, b, itemId, listenAlong }: { c: Comparison; b: Bundle; 
  * Saving the playlist is a one-time choice; after that it keeps itself
  * current — rewritten whenever the confirmed recordings change.
  */
-function ProgrammeTools({ b, showLength }: { b: Bundle; showLength: boolean }) {
+function ProgrammeTools({ b, showLength, onPlate = false }: { b: Bundle; showLength: boolean; onPlate?: boolean }) {
   const { spotify, repo, bump, say, week, settings } = useServices()
   const [saving, setSaving] = useState(false)
   const items = b.programme.sections.flatMap((x) => x.items)
@@ -1197,6 +1198,22 @@ function ProgrammeTools({ b, showLength }: { b: Bundle; showLength: boolean }) {
     }
   }
 
+  // On the stage's plate (25 December 2026, the owner's ask): two quiet icons beside the figures, Spotify's own mark
+  // for the playlist and a printer, each named for a screen reader and on hover.
+  if (onPlate) {
+    const url = b.playlist && webUrl(b.playlist.url)
+    return (
+      <span className={s.plateTools}>
+        {url && <a className={s.plateTool} href={url} target="_blank" rel="noopener noreferrer" aria-label="Open the playlist in Spotify" title="Open the playlist in Spotify"><span className={s.spotifyMark} aria-hidden="true" /></a>}
+        {!b.playlist && spotify.connected && playable.length > 0 && (
+          <button type="button" className={s.plateTool} onClick={savePlaylist} disabled={saving} aria-busy={saving} aria-label={saving ? 'Saving the playlist…' : 'Save as a Spotify playlist'} title="Save as a Spotify playlist">
+            <span className={s.spotifyMark} aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className={s.plateTool} onClick={() => window.print()} aria-label="Print" title="Print"><Printer size={20} strokeWidth={1.6} aria-hidden="true" /></button>
+      </span>
+    )
+  }
   return (
     <div className={`${s.actions} ${s.mtMd}`}>
       {showLength && total > 0 && <span className={s.faint}>{playable.length === items.length ? 'The music runs' : 'What’s confirmed so far runs'} {aboutDuration(total)}</span>}
