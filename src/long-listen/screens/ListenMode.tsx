@@ -36,6 +36,7 @@ import { ListeningRow, MoreContextRow, type StateChoice } from '../components/Wo
 import { Gloss } from '../components/Gloss'
 import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
+import { ScoreMark } from '../components/ScoreMark'
 import { useTitle } from '../app/title'
 import { BackLink } from '../components/BackLink'
 import { inLanguage } from '../domain/types'
@@ -395,7 +396,16 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
       {/* The same listen bar as the programme; placed first, since pressing it is what this screen is for.
           While this work is on, previous and next sit either side of Pause — kept inside the work. */}
-      <div ref={barRef}>
+      {/* In the stage look the player is a panel of its own, the drawing over the controls (classic: no box). */}
+      <div ref={barRef} className={sp ? s.listenStage : undefined}>
+        {/* The stage look's drawing of the work, with where the music is (components/ScoreMark.tsx). Not in Just the
+            music, which keeps to the essentials (25 December 2026, the owner's ask). */}
+        {sp && !focus && (
+          <ScoreMark seed={item.workId} className={s.listenScore}
+            parts={titled.length > 1 ? titled.map((m, i) => ({ title: m.title, ms: sp.trackDurationsMs?.[i] ?? null })) : [{ title: item.proposed.work, ms: sp.durationMs ?? null }]}
+            labels={titled.length > 1 ? titled.map((m) => m.numeral) : undefined}
+            progress={workProgress(sp.trackDurationsMs, live)} />
+        )}
         {sp
           ? <ListenBar
               trackIds={sp.trackIds} durationsMs={sp.trackDurationsMs} durationMs={sp.durationMs} playback={playback} onStarted={started} className={s.mtMd} openAlt={!sp.imageUrl && !focus}
@@ -635,4 +645,13 @@ async function recordingCredit(repo: Repo, recordingId: string): Promise<string 
 function nowIndexOf(trackIndex: number | null, numerals: number[] | null): number | null {
   if (trackIndex === null) return null
   return numerals ? numerals[trackIndex] ?? null : trackIndex + 1
+}
+
+/** Where the music is across the whole work, 0 to 1, for the stage's drawing: null until each movement's length is known. */
+export function workProgress(durations: readonly number[] | undefined, live: { index: number; progressMs: number } | null | undefined): number | null {
+  if (!live || !durations?.length || live.index >= durations.length) return null
+  const total = durations.reduce((n, d) => n + d, 0)
+  if (!total) return null
+  const before = durations.slice(0, live.index).reduce((n, d) => n + d, 0)
+  return (before + Math.min(live.progressMs, durations[live.index])) / total
 }

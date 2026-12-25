@@ -56,6 +56,7 @@ import { whenWords } from '../domain/going'
 import { passing } from '../curation/api'
 import { WEEK_FORMS, inLanguage } from '../domain/types'
 import { displaySurname } from '../domain/identity'
+import { ScoreMark } from '../components/ScoreMark'
 
 interface Bundle {
   programme: Programme
@@ -175,6 +176,7 @@ function stageWords(stage: number): string {
 
 export function ProgrammeView({ b }: { b: Bundle }) {
   const { journey, spotify, repo, bump, say, week, curatorReady, settings, room } = useServices()
+  const look = settings.look
   const { programme: p } = b
   // With "hide what I skip" on, skipped works step out of the page — shown again, for now, on request.
   const [showSkipped, setShowSkipped] = useState(false)
@@ -213,6 +215,8 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   // With two works or more the running order heads the music and says how long it runs; with one, the tools line does.
   const ordered = shownItems.length >= 2
   const length = lengthOf(b, shownItems)
+  // The plate's figure: Spotify's lengths where confirmed, the curator's usual ones where not ("c." then).
+  const plateMinutes = shownItems.reduce((n, item) => n + (lengthMs(b, item) ?? 0), 0)
   // Heard through: every work of it heard, or set aside, and at least one heard — said once, in its heading.
   const allStates = p.sections.flatMap((x) => x.items).map((item) => listeningState(b.events, itemRecordingIds(b, item)))
   const heardThrough = allStates.includes('heard') && allStates.every((st) => st === 'heard' || st === 'skipped')
@@ -228,6 +232,9 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   return (
     // One page however it was reached ("#/" as This week, "#/p/<id>" from the Journal): the folds opened on it are kept under this name.
     <article data-page={`programme:${p.id}`}>
+      {/* The week's plate (the stage look, 25 December 2026): its eyebrow, title and dek on a field of the room's
+          colour, with the week's figures and its drawing. In the classic look the wrapper draws nothing. */}
+      <header className={s.plate}>
       <p className={s.eyebrow}>
         {own && <><EveningMark />{' '}</>}
         {p.sitting && p.extends
@@ -243,6 +250,18 @@ export function ProgrammeView({ b }: { b: Bundle }) {
         : <p className={s.quiet}>Continues <a href={href({ name: 'programme', id: b.root.id })}>{b.root.title}</a>.</p>)}
       <h1 className={s.title}>{p.title}</h1>
       {p.dek && <p className={s.dek}>{p.dek}</p>}
+      {look === 'stage' && shownItems.length > 0 && (
+        <>
+          <ScoreMark tone="plate" height={44} seed={p.id} parts={shownItems.map((item) => ({ title: item.proposed.work, ms: lengthMs(b, item) }))}
+            progress={heardShare(b, shownItems)} className={s.plateScore} />
+          <p className={s.plateFacts}>
+            <span><b>{shownItems.length}</b> {shownItems.length === 1 ? 'work' : 'works'}</span>
+            {plateMinutes > 0 && <span><b>{length.all ? '' : 'c. '}{hoursWords(plateMinutes)}</b> of music</span>}
+            <span><b>{allStates.filter((st) => st === 'heard').length}</b> heard</span>
+          </p>
+        </>
+      )}
+      </header>
       {/* The playlist is this evening's, so it sits with its title, before the week's other evenings are listed. */}
       <ProgrammeTools b={b} showLength={!ordered} />
       <AlsoThisWeek extensions={b.extensions} members={b.members} current={p.id} isCurrent={isCurrent} timeZone={settings.timeZone} />
@@ -436,6 +455,29 @@ function soonClock(timeZone: string): string {
 }
 
 /** How long these works run together: the total of those known, how many are known, and whether that is all of them. */
+/** A work's length for the stage's drawings: Spotify's where confirmed, else the curator's usual length. */
+const lengthMs = (b: Bundle, item: ProgrammeItem): number | null => durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : null)
+
+/** How much of the week's drawing is filled: the works heard from the first, in order, until one isn't. */
+function heardShare(b: Bundle, items: ProgrammeItem[]): number | null {
+  const lengths = items.map((item) => lengthMs(b, item))
+  const known = lengths.every((ms) => ms != null)
+  const weight = (i: number) => (known ? (lengths[i] as number) : 1)
+  const total = items.reduce((n, _, i) => n + weight(i), 0)
+  let heard = 0
+  for (let i = 0; i < items.length; i++) {
+    if (listeningState(b.events, itemRecordingIds(b, items[i])) !== 'heard') break
+    heard += weight(i)
+  }
+  return heard > 0 && total > 0 ? heard / total : null
+}
+
+/** "1 h 22′", "48′": a figure for the plate, never wrapped. */
+function hoursWords(ms: number): string {
+  const min = Math.round(ms / 60000)
+  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}′` : `${min}′`
+}
+
 function lengthOf(b: Bundle, items: ProgrammeItem[]): { total: number; known: number; all: boolean } {
   const known = items.map((i) => durationOf(b, i)).filter((ms): ms is number => Boolean(ms))
   return { total: known.reduce((n, ms) => n + ms, 0), known: known.length, all: known.length > 0 && known.length === items.length }
@@ -545,6 +587,7 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
   const player = usePlayerState()
   const { settings, week } = useServices()
   const rows = b.programme.sections.flatMap((section) => section.items.filter(shown).map((item) => ({ item, section })))
+  const longest = Math.max(0, ...rows.map(({ item }) => lengthMs(b, item) ?? 0))
   // The part's numeral, counted as the page counts its parts: only those with a work shown.
   const parts = b.programme.sections.filter((section) => section.items.some(shown)).map((section) => section.id)
   const partNo = (id: string) => parts.indexOf(id) + 1
@@ -598,6 +641,8 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
           // When it was written (the curator's date for the work) and how long it runs, where known.
           const meta = [b.works.get(item.workId)?.composed?.trim(), primeMinutes(durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : undefined))].filter(Boolean).join(' · ')
           const at = clock?.starts.get(item.id)
+          // The stage look's bar under each line: the work's length beside the week's longest.
+          const barShare = longest > 0 ? (lengthMs(b, item) ?? 0) / longest : 0
           return (
             <li key={item.id} aria-current={now ? 'true' : undefined}>
               {n === breakAt && <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''} · {INTERVAL_MINUTES} minutes</p>}
@@ -609,6 +654,7 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
                   <span className={s.roWork}>{curly(item.proposed.work)}</span>
                   {(meta || at != null) && <span className={s.roMeta}>{at != null && <span className={s.roClock}>{clockWords(at)}</span>}{at != null && meta ? ' · ' : ''}{meta}</span>}
                   {b.ifTime.has(item.id) && <span className={s.roIfTime}>if there’s time</span>}
+                  {barShare > 0 && <span className={s.roBar} aria-hidden="true"><span style={{ width: `${Math.round(barShare * 100)}%` }} /></span>}
                 </span>
                 <span className={s.roSide}>
                   {now
@@ -789,6 +835,10 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
             {movements.map((m, i) => <li key={i}><span className={s.movementNumeral}>{m.numeral}.</span> <em>{m.title}</em></li>)}
           </ol>
         )}
+        {/* The stage look's drawing of the work: a cluster per movement, as long as the movement. */}
+        <ScoreMark seed={item.workId} className={s.workScore}
+          parts={movements.length > 0 ? movements.map((m, i) => ({ title: m.title, ms: playableOf(b, item)?.spotify?.trackDurationsMs?.[i] ?? null })) : [{ title: item.proposed.work, ms: null }]}
+          labels={movements.length > 1 ? movements.map((m) => m.numeral) : undefined} />
       </header>
 
       {/* A work in parts, each under a small heading and a hairline (29 October 2026, variant A):

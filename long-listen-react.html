@@ -24,6 +24,8 @@
       // The text size too, so "Larger" is the size of the first paint, not a jump once the app has loaded.
       var saved = JSON.parse(localStorage.getItem('long-listen:settings') || '{}');
       document.documentElement.setAttribute('data-text-size', saved && saved.textSize === 'large' ? 'large' : 'standard');
+      // The look (Settings → Look): the stage unless classic was chosen, from the first frame.
+      document.documentElement.setAttribute('data-look', saved && saved.look === 'classic' ? 'classic' : 'stage');
     } catch (e) {}
   </script>
   <style>

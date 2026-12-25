@@ -2400,3 +2400,26 @@ down twice, in the prompts and in code.
 - The programme prompt still told the curator to use listening *habits*, which had stopped arriving on 10 December. Gone.
 - `npm run check:curation` has a profile for this, *Loves and skips*: skipped works that came back, skips mentioned, and
   how many directions name something loved. Not yet run against the real model.
+
+- **The stage look (25 December 2026, the owner's ask: "more punchy, more contemporary, still the programme").**
+  Settings → *The app* → **Look**: *Stage* (the default) or *Classic*. One device setting for both rooms and every
+  page, written on the root as `html[data-look]` (from the first paint, `long-listen-react.html`), so switching
+  redraws everything at once and loses nothing. **Classic is the old look exactly**: every stage rule sits under
+  `:root[data-look="stage"]` at the end of `styles/editorial.module.css` (and `stats.module.css`); with *Classic*
+  the pages render pixel for pixel as before, checked by screenshot against `main`.
+  - **Three faces, one job each:** Fraunces large and light for what a page is about, Instrument Sans
+    (`LL Instrument`, latin and latin-ext by range in `styles/fonts.css`) for every label, figure and control,
+    the design system's included (`--font-sans` under the stage), Alegreya for reading. Fraunces's italic joins
+    as `LL Fraunces Italic` for part and movement titles. Neither new face downloads on *Classic*.
+  - **The week's plate:** the programme's eyebrow, title and dek on a field of the room's deep colour (oxblood, or
+    teal in the side room; each has a night), with the week's figures (works, length — "c." where it rests on
+    usual lengths — heard) and the week's drawing. Plate inks hold 7:1 on their fields.
+  - **The drawing** (`components/ScoreMark.tsx`): one cluster of hairlines per movement, as wide as the movement
+    is long, its outline the pace its title names (Adagio swells, Allegro keeps moving, a finale builds), the same
+    every time for the same work. It is decoration that tells a work's shape, never a waveform of the recording,
+    and never over Spotify's cover. On the plate, each work card and Listen along (with a playhead where the music
+    is); **never in Just the music**, which in either look keeps to the essentials: no cover, no drawing.
+  - **Elsewhere:** the running order as a contents page with each work's length drawn under it; parts open with a
+    large outlined numeral; *Listen for* numbered 01, 02… on lines of their own; Listen along's player sits in a
+    panel of its own; filled pills for a screen's one main action; the chosen segment filled in ink, as the rooms'
+    switch is.
