@@ -44,6 +44,15 @@ export function listeningState(events: ListeningEvent[], recordingId: string | s
   return state
 }
 
+/**
+ * The state shown on screen (26 December 2026): a work with a reaction and no mark ("Loved it" given from the
+ * programme, or after Spotify played it elsewhere) was heard, as the curator is told (curation/ownListening.ts).
+ * Without it the Library showed "Loved it" with no "Heard", and the Journal left the work out.
+ */
+export function shownState(state: ListeningState, reaction?: Reaction): ListeningState {
+  return state === 'not-started' && reaction ? 'heard' : state
+}
+
 /** How many separate times the listener has heard it — for "you've come back to this", never a count on screen. */
 export function timesHeard(events: ListeningEvent[], recordingId: string): number {
   return events.filter((e) => e.recordingId === recordingId && e.kind === 'heard').length
@@ -70,6 +79,12 @@ export function reactionLabel(r?: Reaction): string | undefined {
   return REACTIONS.find((x) => x.value === r)?.label
 }
 
+/** Two notes with the same words, whatever their case, spacing or closing stop. */
+export function sameWords(a: string, b: string): boolean {
+  const fold = (x: string) => x.trim().replace(/[.!…]+$/, '').replace(/\s+/g, ' ').toLowerCase()
+  return fold(a) === fold(b)
+}
+
 /** The latest feedback on a target, merged: a later reaction replaces an earlier one; notes accumulate. */
 export function latestFeedback(all: Feedback[], targetId: string): { reaction?: Reaction; more?: WantMore; notes: string[]; known?: boolean } {
   const mine = all.filter((f) => f.target.id === targetId).sort((a, b) => a.at.localeCompare(b.at))
@@ -77,7 +92,8 @@ export function latestFeedback(all: Feedback[], targetId: string): { reaction?: 
   for (const f of mine) {
     if (f.reaction) out.reaction = f.reaction
     if (f.more) out.more = f.more
-    if (f.note) out.notes.push(f.note)
+    // The same words twice (a chip tapped again, or said once more) are one note (26 December 2026).
+    if (f.note && !out.notes.some((n) => sameWords(n, f.note!))) out.notes.push(f.note)
     if (f.known !== undefined) out.known = f.known
   }
   return out

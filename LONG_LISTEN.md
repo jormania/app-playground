@@ -2483,3 +2483,6 @@ down twice, in the prompts and in code.
   like any setting, a choice of a few sits in a pill track like the rooms' switch, the shared panels' buttons and fields
   take the stage's sans and rounded shapes inside a card, and a card's prose is the panels' size. The search field is a
   pill on every page.
+- **Evenings inside their week (26 December 2026).** The Journal lists what was heard in a week by programme: the week's theme first (with *More of this theme* and anything set aside), then each evening, beside the theme or of its own, under a small heading with its day and moon mark. A work both offered is placed under the programme it was last heard from. An evening never becomes a week of its own.
+- **A reaction is a hearing on screen (26 December 2026).** A work with *Loved it* (or any reaction) and no mark shows as *Heard* in the Library, the Journal and the week's marks (`shownState`, `domain/listening.ts`), as the curator is already told (`curation/ownListening.ts`). A skip stays a skip.
+- **One note once; chips on their own line; the plate centred (26 December 2026).** The same words saved twice (on the recording and on the work, or a chip tapped again) show once (`sameWords`). In the stage look the Journal's state and reaction chips sit on a line under the work, and the plate's figures sit centred over their labels.

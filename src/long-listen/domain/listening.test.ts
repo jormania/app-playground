@@ -46,3 +46,22 @@ describe('feedback', () => {
     ], 'r1')).toEqual({ reaction: 'loved', more: 'yes', notes: ['Odd but compelling.', 'Second time it clicked.'] })
   })
 })
+
+describe('shownState', () => {
+  it('reads a reaction with no mark as heard, and leaves every mark as it is', async () => {
+    const { shownState } = await import('./listening')
+    expect(shownState('not-started', 'loved')).toBe('heard')
+    expect(shownState('not-started')).toBe('not-started')
+    expect(shownState('listening', 'loved')).toBe('listening')
+    expect(shownState('skipped', 'not-for-me')).toBe('skipped')
+  })
+})
+
+describe('the same words, once', () => {
+  it('keeps a note said twice, on the recording and on the work, as one', async () => {
+    const { itemFeedback } = await import('./standIns')
+    const fb = (id: string, target: Feedback['target'], note: string): Feedback => ({ id, at: `2026-12-0${id}T10:00:00Z`, target, note })
+    const all = [fb('1', { type: 'recording', id: 'r' }, 'The build-up'), fb('2', { type: 'recording', id: 'r' }, 'the build-up.'), fb('3', { type: 'work', id: 'w' }, 'The build-up'), fb('4', { type: 'work', id: 'w' }, 'Another thing')]
+    expect(itemFeedback(all, ['r'], 'w').notes).toEqual(['The build-up', 'Another thing'])
+  })
+})

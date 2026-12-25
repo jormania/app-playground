@@ -1,5 +1,5 @@
 import type { Comparison, Feedback, ListeningEvent, ProgrammeItem, ProposedRecording, Recording } from './types'
-import { latestFeedback } from './listening'
+import { latestFeedback, sameWords } from './listening'
 
 /**
  * A stand-in is the item. Where Spotify lacked the curator's recording, a
@@ -50,7 +50,7 @@ export function feedbackOnAny(all: Feedback[], ids: string[]): ReturnType<typeof
 export function itemFeedback(all: Feedback[], ids: string[], workId: string): { reaction?: Feedback['reaction']; more?: Feedback['more']; notes: string[] } {
   const rec = feedbackOnAny(all, ids)
   const work = latestFeedback(all, workId)
-  return { reaction: rec.reaction ?? work.reaction, more: rec.more ?? work.more, notes: [...rec.notes, ...work.notes] }
+  return { reaction: rec.reaction ?? work.reaction, more: rec.more ?? work.more, notes: [...rec.notes, ...work.notes.filter((n) => !rec.notes.some((m) => sameWords(m, n)))] }
 }
 
 /** Comparison id → who played in the stand-in: its recording and its performers. */

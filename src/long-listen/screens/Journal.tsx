@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { Concert, ListeningState, Programme, ProgrammeItem, ProgrammeOption, ProposedRecording } from '../domain/types'
 import { curly } from '../domain/programmeStyle'
-import { listeningState, reactionLabel } from '../domain/listening'
+import { listeningState, reactionLabel, shownState } from '../domain/listening'
 import { heardAs, itemFeedback, playedProposed, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { displaySurname } from '../domain/identity'
 import { firstWeekKey, isoDateIn, journeyWeekNumber, weekFromKey, weekOfDate } from '../domain/week'
@@ -74,9 +74,10 @@ export function JournalScreen() {
     const players = standInPlayersOf(comparisons)
     const listened = (p: Programme): Listened[] => p.sections.flatMap((x) => x.items).flatMap((item) => {
       const ids = heardAs(item, p.id, standIns)
-      const state = listeningState(events, ids)
+      const said = itemFeedback(feedback, ids, item.workId)
+      const state = shownState(listeningState(events, ids), said.reaction)
       if (state === 'not-started' || (settings.hideSkipped && state === 'skipped')) return []
-      return [{ key: `${p.id}:${item.id}`, item, state, played: playedProposed(item, p.id, players, events, feedback), said: itemFeedback(feedback, ids, item.workId) }]
+      return [{ key: `${p.id}:${item.id}`, item, state, played: playedProposed(item, p.id, players, events, feedback), said }]
     })
 
     const programmeById = new Map(programmes.map((p) => [p.id, p]))
@@ -101,10 +102,28 @@ export function JournalScreen() {
         const all = [...(main ? withCompanions(main) : []), ...setAside.flatMap(withCompanions), ...evenings]
         // One line a work: a work in both a programme set aside and the one that replaced it is listed once.
         const works = new Set<string>()
-        const heard = all.flatMap(listened).filter(({ item }) => !works.has(item.workId) && Boolean(works.add(item.workId)))
+        const once = (xs: Listened[]) => xs.filter(({ item }) => !works.has(item.workId) && Boolean(works.add(item.workId)))
+        // What was heard, by programme (26 December 2026): the week's theme first (with "more of this theme" and anything
+        // set aside), then each evening, beside the theme or of its own, as a section of the same week, in the order they came.
+        const isEvening = (p: Programme) => Boolean(p.sitting) && p.id !== main?.id
+        const eveningList = all.filter(isEvening).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        const eveningIds = new Set(eveningList.map((p) => p.id))
+        // A work offered by both is placed where it was last heard: the programme its latest listening was made from.
+        const placed = new Map<string, Listened[]>()
+        for (const p of [...all.filter((x) => !isEvening(x)), ...eveningList]) {
+          for (const l of once(listened(p))) {
+            const ids = heardAs(l.item, p.id, standIns)
+            const last = events.filter((ev) => ids.includes(ev.recordingId)).sort((x, y) => y.at.localeCompare(x.at))[0]
+            const home = last?.programmeId && eveningIds.has(last.programmeId) ? last.programmeId : isEvening(p) ? p.id : ''
+            placed.set(home, [...(placed.get(home) ?? []), l])
+          }
+        }
+        const themeHeard = placed.get('') ?? []
+        const eveningsHeard = eveningList.map((p) => ({ programme: p, own: own(p), listened: placed.get(p.id) ?? [] })).filter((g) => g.listened.length > 0)
+        const heard = [...themeHeard, ...eveningsHeard.flatMap((g) => g.listened)]
         // The week's shape: a mark a work of its programmes, in running order, as far as it got (no count: a picture).
         const shape = shapeOf(all, events, feedback, standIns)
-        return { key, main, setAside, evenings, others, choice, listened: heard, shape, concerts: concertsIn.get(key) ?? [] }
+        return { key, main, setAside, evenings, others, choice, listened: heard, themeHeard, eveningsHeard, shape, concerts: concertsIn.get(key) ?? [] }
       }).filter((e) => e.main || e.setAside.length || e.evenings.length || e.others.length || e.concerts.length),
       feedback, companionsOf, seasons: await journey.seasons(),
       // The concerts card: the latest heard, or the next to come.
@@ -142,8 +161,30 @@ export function JournalScreen() {
     else seasonsShown.push({ n, entries: [e] })
   }
 
+  /** One line a work, like a concert's: who wrote it, what, who played; then where it stands and what was said. */
+  const listenedList = (xs: Listened[]) => (
+    <ul className={`${s.concertWorkList} ${s.listenedList}`}>
+      {xs.map(({ key: k, item, state, played, said }) => {
+        // Commas inside the line: it already sits after a " · ".
+        const who = performerLine(played, ', ')
+        return (
+          <li key={k}>
+            <a href={href({ name: 'composer', composer: item.proposed.composer })} className={s.composerLink}>{displaySurname(item.proposed.composer)}</a>, <em>{curly(item.proposed.work)}</em>
+            {who && <span className={s.faint}> · {who}</span>}{' '}
+            {/* Their own line in the stage look (26 December 2026): beside a long orchestra's name they wrapped apart. */}
+            <span className={s.listenedTags}>
+              <StateTag state={state} />
+              {said.reaction && <>{' '}<span className={s.tag}>{reactionLabel(said.reaction)}</span></>}
+            </span>
+            {said.notes.map((note, i) => <p key={i} className={s.said}><q>{note}</q></p>)}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   const weekView = (e: (typeof data.entries)[number], folded: boolean) => {
-    const { key, main, setAside, evenings, others, choice, listened, shape, concerts } = e
+    const { key, main, setAside, evenings, others, choice, listened, themeHeard, eveningsHeard, shape, concerts } = e
     const wk = weekFromKey(key)
     // Counted from the journey's first week; one before it (a concert entered from earlier) has its dates only.
     const n = journeyWeekNumber(data.first, key)
@@ -184,22 +225,19 @@ export function JournalScreen() {
         {listened.length > 0 && (
           <div className={s.journalPart}>
             <PartHead>What you listened to</PartHead>
-            {/* One line a work, like a concert's: who wrote it, what, who played; then where it stands and what was said. */}
-            <ul className={`${s.concertWorkList} ${s.listenedList}`}>
-              {listened.map(({ key: k, item, state, played, said }) => {
-                // Commas inside the line: it already sits after a " · ".
-                const who = performerLine(played, ', ')
-                return (
-                  <li key={k}>
-                    <a href={href({ name: 'composer', composer: item.proposed.composer })} className={s.composerLink}>{displaySurname(item.proposed.composer)}</a>, <em>{curly(item.proposed.work)}</em>
-                    {who && <span className={s.faint}> · {who}</span>}{' '}
-                    <StateTag state={state} />
-                    {said.reaction && <>{' '}<span className={s.tag}>{reactionLabel(said.reaction)}</span></>}
-                    {said.notes.map((note, i) => <p key={i} className={s.said}><q>{note}</q></p>)}
-                  </li>
-                )
-              })}
-            </ul>
+            {eveningsHeard.length === 0 ? listenedList(listened) : (
+              <>
+                {themeHeard.length > 0 && <>{main && <p className={s.listenedGroup}>{main.title}</p>}{listenedList(themeHeard)}</>}
+                {eveningsHeard.map(({ programme: p, own: ofItsOwn, listened: xs }) => (
+                  <Fragment key={p.id}>
+                    <p className={s.listenedGroup}>
+                      <EveningMark /> {eveningWords(madeWords(p.createdAt, settings.timeZone), ofItsOwn, false)}: <a href={href({ name: 'programme', id: p.id })} className={s.quietLink}>{p.title}</a>
+                    </p>
+                    {listenedList(xs)}
+                  </Fragment>
+                ))}
+              </>
+            )}
           </div>
         )}
         {concerts.length > 0 && (
