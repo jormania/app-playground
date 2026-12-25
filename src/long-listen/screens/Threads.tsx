@@ -1,3 +1,4 @@
+import { useLook } from '../app/look'
 import { screenListeningOf } from '../curation/ownListening'
 import type { ListeningEvent, Programme, Work } from '../domain/types'
 import { heldBy, seedFromThread, threadContents, threadsToShow, type ShownThread } from '../domain/threadContents'
@@ -60,7 +61,7 @@ export function ThreadsScreen() {
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Choose a direction this week and the first thread begins.</Empty>
         : (
           <ul className={s.entries}>
-            {data.threads.map((t) => <ThreadEntry key={t.theme.id} thread={t} programmes={data.programmes} works={data.works} events={data.events} feedback={data.feedback} standIns={data.standIns} now={week.key} hideSkipped={settings.hideSkipped} timeZone={settings.timeZone}
+            {data.threads.map((t, i) => <ThreadEntry key={t.theme.id} n={i + 1} thread={t} programmes={data.programmes} works={data.works} events={data.events} feedback={data.feedback} standIns={data.standIns} now={week.key} hideSkipped={settings.hideSkipped} timeZone={settings.timeZone}
               follow={curatorReady ? follow : undefined} following={following} />)}
           </ul>
         )}
@@ -88,7 +89,9 @@ export function ThreadsScreen() {
 }
 
 
-function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, events, feedback, standIns, now, hideSkipped, timeZone, follow, following }: {
+function ThreadEntry({ n, thread: { theme: t, visits, latest }, programmes, works, events, feedback, standIns, now, hideSkipped, timeZone, follow, following }: {
+  /** Its place on the page, counted from the top. */
+  n: number
   thread: ShownThread; programmes: Map<string, Programme>
   works: Map<string, Work>; events: ListeningEvent[]; feedback: Feedback[]; standIns: Map<string, string>; now: string; hideSkipped: boolean; timeZone: string
   /** Turn a seed into three directions (app/follow.ts); absent without a key. */
@@ -105,6 +108,7 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
   }
   // The thread named, so the curator is given it even when it is older than the twelve it usually reads (curation/context.ts).
   const returnSeed = `Return to the thread “${t.title}”, continuing from where it was left — new works, new routes, never a restart.`
+  const look = useLook()
   const contents = threadContents(heldBy(visits, programmes), works, events, hideSkipped, standIns)
   // The line of visits is drawn when there is more than the title's one to show — and always when one was set aside, which only it says.
   const lineWorthDrawing = visits.length > 1 || visits.some((v) => v.setAside || v.extraProgrammeIds?.length || v.closingNote)
@@ -181,8 +185,20 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
     </>
   )
   return (
-    <li className={s.entry}>
-      {dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
+    <li className={look === 'stage' ? s.threadItem : s.entry}>
+      {look === 'stage'
+        // Each thread a section as the Journal's weeks are (26 December 2026): its number large in the margin, a line
+        // down to the next, so a long page reads as chapters. The classic look keeps its list.
+        ? (
+          <section className={s.journalWeek} aria-label={`Thread ${n}, ${t.title}`}>
+            <div className={s.weekMark} aria-hidden="true">
+              <span className={`${s.weekWord} ${s.threadWord}`}>Thread</span>
+              <span className={s.weekNum}>{n}</span>
+            </div>
+            <div className={s.weekBody}>{dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}</div>
+          </section>
+        )
+        : dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
     </li>
   )
 }

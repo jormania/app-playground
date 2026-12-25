@@ -90,3 +90,11 @@ describe('the journey’s week numbers (2026-11-10)', () => {
     expect(journeyWeekNumber('2026-W41', '2026-W39')).toBeUndefined()
   })
 })
+
+describe('weekShortLabel', () => {
+  it('shortens the month and leaves the year out', async () => {
+    const { weekShortLabel, weekFromKey } = await import('./week')
+    expect(weekShortLabel(weekFromKey('2026-W52'))).toBe('21–27 Dec')
+    expect(weekShortLabel(weekFromKey('2026-W53'))).toBe('28 Dec – 3 Jan')
+  })
+})

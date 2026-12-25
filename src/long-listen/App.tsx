@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookA, BookOpen, Settings2 } from 'lucide-react'
 import { ServicesProvider, useLoad, useServices } from './app/services'
-import { firstWeekKey, journeyWeekNumber } from './domain/week'
+import { firstWeekKey, journeyWeekNumber, weekShortLabel } from './domain/week'
 import { href, restoreScroll, toTopIfHere, useRoute, type Route } from './app/router'
 import { ROOM_LABEL, currentRoom, enterRoom, keyIn, type Room } from './app/room'
 import { readSessionJson, writeSessionJson } from '../shared/storage'
@@ -140,7 +140,7 @@ function Shell() {
         {/* A row of its own, the masthead's whole width: beside the controls (and the way back to the work playing) it wrapped. */}
         {/* Each room counts its own weeks from its own first (its own store, app/room.ts). */}
         <div className={s.weekRow}>
-          <p className={s.weekLine}>{first && weekNumber ? `Week ${weekNumber} · ` : ''}{week.label}</p>
+          <p className={s.weekLine}>{first && weekNumber ? `Week ${weekNumber} · ` : ''}<span title={week.label}>{weekShortLabel(week)}</span></p>
           <RoomSwitch />
         </div>
         {/* The listening view is one quiet screen: the sections step back, and
