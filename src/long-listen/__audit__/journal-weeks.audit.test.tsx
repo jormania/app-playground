@@ -72,14 +72,22 @@ describe('the Journal, week by week', () => {
     // No count where the list says it.
     expect(within(w41).queryByText(/Chosen from/)).toBeNull()
     expect(within(w41).getByRole('heading', { name: 'Also offered' })).toBeTruthy()
+    // What was heard comes before what else was offered; the week sits in its season, its shape a mark a work.
+    const heads = within(w41).getAllByRole('heading').map((h) => h.textContent)
+    expect(heads.indexOf('What you listened to')).toBeLessThan(heads.indexOf('Also offered'))
+    expect(screen.getByRole('region', { name: 'Season one' }).contains(w41)).toBe(true)
+    expect(w41.querySelectorAll('[class*="shapeMark"]').length).toBe(p.sections.flatMap((x) => x.items).length)
+    expect(w41.querySelectorAll('[class*="shapeLoved"]').length).toBe(1)
   })
 
   it('a concert still to come is not "heard live"', async () => {
     const { repo } = await seeded()
     render(createElement(App, { repo, curator: plain() }))
-    await screen.findByRole('region', { name: 'Week 1, 5–11 October 2026' }, { timeout: 4000 })
-    expect(screen.queryByText('Sala Radio')).toBeNull()
+    const w41 = await screen.findByRole('region', { name: 'Week 1, 5–11 October 2026' }, { timeout: 4000 })
+    expect(within(w41).queryByText(/Sala Radio/)).toBeNull()
     expect(screen.queryByText(/Heard live/)).toBeNull()
+    // It is the next one, on the concerts card at the top (25 December 2026).
+    expect(within(screen.getByRole('region', { name: 'Beyond the weeks' })).getByText(/^Next: Sala Radio, 1 May$/)).toBeTruthy()
   })
 
   it('links no season under way', async () => {

@@ -76,7 +76,9 @@ describe('The Long Listen', () => {
     window.location.hash = '#/journal'
     expect(await screen.findByText('The weeks so far')).toBeTruthy()
     expect(await screen.findByRole('link', { name: 'The orchestra becomes colour' })).toBeTruthy()
-    expect(screen.getAllByText(/left open/)).toHaveLength(2)
+    // The week under way stops at its head, marked still going: This week holds the rest (25 December 2026).
+    expect(screen.getByText('still going')).toBeTruthy()
+    expect(screen.queryAllByText(/left open/)).toHaveLength(0)
 
     window.location.hash = '#/library'
     expect(await screen.findByText('Everything met so far')).toBeTruthy()

@@ -2447,3 +2447,12 @@ down twice, in the prompts and in code.
   model), kept on the programme once written. Like *More context*, an unread one costs nothing. A programme written
   before keeps the one it came with. *Why this recording* stays with the programme: it is the curator's reason for the
   choice it made there, and written later it would be a guess.
+- **The Journal, rearranged (25 December 2026).** At the top, *Beyond the weeks*: two cards, *Stats*
+  and, in the main hall, *Concerts* (the next concert or the latest heard, and *Add a concert*), in place of the lines
+  of links. The weeks sit in seasons (`domain/season.ts`), newest first; a season's review is a pill under its heading
+  once it is written for. The season under way is open; an earlier season's weeks fold to their heads. A week leads
+  with its programme and the listener's word on it, then its shape (a mark a work: filled heard, half begun, struck
+  skipped, the accent where loved; a picture, never a count), then *What you listened to*, *Heard live*, and last
+  *Also offered*. The week under way stops at its head, marked *still going*: This week holds the rest. In the stage
+  look the cards sit on the soft surface, the season is a chapter heading, the week's numeral is outlined, and the
+  listener's words are pull quotes.

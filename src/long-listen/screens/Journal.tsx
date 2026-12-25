@@ -7,10 +7,10 @@ import { displaySurname } from '../domain/identity'
 import { firstWeekKey, isoDateIn, journeyWeekNumber, weekFromKey, weekOfDate } from '../domain/week'
 import { useLoad, useServices } from '../app/services'
 import { ChartNoAxesColumn, Landmark } from 'lucide-react'
-import { seasonName } from '../domain/season'
+import { season, seasonName, seasonNumberAt } from '../domain/season'
 import { journalWeek } from '../domain/journalWeek'
 import { href } from '../app/router'
-import { Empty, Problem, Waiting, madeWords } from '../components/common'
+import { Empty, Problem, Waiting, dateWords, madeWords } from '../components/common'
 import { ConcertEntry } from '../components/ConcertEntry'
 import { OpenPaths } from '../components/OpenPaths'
 import { openPathsOf } from '../domain/openPaths'
@@ -104,9 +104,20 @@ export function JournalScreen() {
         // One line a work: a work in both a programme set aside and the one that replaced it is listed once.
         const works = new Set<string>()
         const heard = all.flatMap(listened).filter(({ item }) => !works.has(item.workId) && Boolean(works.add(item.workId)))
-        return { key, main, setAside, evenings, others, choice, listened: heard, concerts: concertsIn.get(key) ?? [] }
+        // The week's shape: a mark a work of its programmes, in running order, as far as it got (no count: a picture).
+        const shaped = new Set<string>()
+        const shape = all.flatMap((p) => p.sections.flatMap((x) => x.items).map((item) => ({ p, item })))
+          .filter(({ item }) => !shaped.has(item.workId) && Boolean(shaped.add(item.workId)))
+          .map(({ p, item }) => {
+            const ids = heardAs(item, p.id, standIns)
+            return { key: `${p.id}:${item.id}`, state: listeningState(events, ids), loved: itemFeedback(feedback, ids, item.workId).reaction === 'loved' }
+          })
+        return { key, main, setAside, evenings, others, choice, listened: heard, shape, concerts: concertsIn.get(key) ?? [] }
       }).filter((e) => e.main || e.setAside.length || e.evenings.length || e.others.length || e.concerts.length),
-      feedback, companionsOf, concertCount: concerts.length, seasons: await journey.seasons(),
+      feedback, companionsOf, seasons: await journey.seasons(),
+      // The concerts card: the latest heard, or the next to come.
+      lastConcert: [...concerts].filter((c) => c.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0],
+      nextConcert: [...concerts].filter((c) => c.date > today).sort((a, b) => a.date.localeCompare(b.date))[0],
     }
   }, [settings.timeZone, settings.hideSkipped, week.key])
 
@@ -128,121 +139,177 @@ export function JournalScreen() {
   const companions = (p: Programme, className: string) =>
     (data.companionsOf.get(p.id) ?? []).map((x) => programmeLine(x, x.sitting ? `${eveningWords(madeWords(x.createdAt, settings.timeZone), false, x.weekKey === week.key)}: ` : 'More of this theme: ', className))
 
+  const concertLine = (c: Concert, word: string) => `${word}: ${c.orchestra ? `${c.orchestra}, ` : ''}${c.hall ?? c.venue}, ${dateWords(`${c.date}T12:00:00Z`, 'UTC').replace(/ \d{4}$/, '')}`
+  // The weeks in seasons, newest first (domain/season.ts): the season under way open, earlier ones a line a week.
+  const nowSeason = data.first ? seasonNumberAt(data.first, week.key) : 1
+  const seasonsShown: { n: number; entries: typeof data.entries }[] = []
+  for (const e of data.entries) {
+    const n = data.first ? seasonNumberAt(data.first, e.key) : 1
+    const last = seasonsShown[seasonsShown.length - 1]
+    if (last?.n === n) last.entries.push(e)
+    else seasonsShown.push({ n, entries: [e] })
+  }
+
+  const weekView = (e: (typeof data.entries)[number], folded: boolean) => {
+    const { key, main, setAside, evenings, others, choice, listened, shape, concerts } = e
+    const wk = weekFromKey(key)
+    // Counted from the journey's first week; one before it (a concert entered from earlier) has its dates only.
+    const n = journeyWeekNumber(data.first, key)
+    const current = key === week.key
+    const head = (
+      <>
+        <h3 className={s.weekHead}>{wk.label}{current && <> <span className={s.tag}>still going</span></>}</h3>
+        {main && programmeLine(main, '', s.entryTitle)}
+        {main && companions(main, s.quiet)}
+        {setAside.map((p) => (
+          <Fragment key={p.id}>
+            {programmeLine(p, 'set aside: ', s.faint)}
+            {companions(p, s.faint)}
+          </Fragment>
+        ))}
+        {/* Evenings of their own: siblings of the programme in the week's timeline, each with its day and mark. */}
+        {evenings.map((p) => (
+          <Fragment key={p.id}>
+            <p className={`${s.quiet} ${s.flush} ${s.mt3xs}`}>
+              <EveningMark /> {eveningWords(madeWords(p.createdAt, settings.timeZone), true)}: <a href={href({ name: 'programme', id: p.id })} className={s.quietLink}>{p.title}</a>
+              {/* What was asked for: the evening's reason, since it isn't the week's theme. */}
+              {p.sitting?.request && <span className={s.faint}> — asked for as “{p.sitting.request}”</span>}
+            </p>
+            {lastWord(data.feedback, p.id) && <p className={`${s.said} ${s.flush}`}><q>{lastWord(data.feedback, p.id)}</q></p>}
+          </Fragment>
+        ))}
+        {choice && choice.kind !== 'chosen' && (
+          <p className={`${s.faint} ${s.flush} ${s.mt3xs}`}>
+            {choice.kind === 'path' ? `Took a path from the week of ${weekFromKey(choice.fromWeek).label}` : 'A sitting for tonight'}
+          </p>
+        )}
+        {shape.length > 0 && <WeekShape marks={shape} />}
+      </>
+    )
+    // What was heard and said first; what else was offered last, in a line. The week under way stops at its head: This week has the rest.
+    const body = !current && (
+      <>
+        {listened.length > 0 && (
+          <div className={s.journalPart}>
+            <h4 className={s.journalPartHead}>What you listened to</h4>
+            {/* One line a work, like a concert's: who wrote it, what, who played; then where it stands and what was said. */}
+            <ul className={`${s.concertWorkList} ${s.listenedList}`}>
+              {listened.map(({ key: k, item, state, played, said }) => {
+                // Commas inside the line: it already sits after a " · ".
+                const who = performerLine(played, ', ')
+                return (
+                  <li key={k}>
+                    <a href={href({ name: 'composer', composer: item.proposed.composer })} className={s.composerLink}>{displaySurname(item.proposed.composer)}</a>, <em>{curly(item.proposed.work)}</em>
+                    {who && <span className={s.faint}> · {who}</span>}{' '}
+                    <StateTag state={state} />
+                    {said.reaction && <>{' '}<span className={s.tag}>{reactionLabel(said.reaction)}</span></>}
+                    {said.notes.map((note, i) => <p key={i} className={s.said}><q>{note}</q></p>)}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+        {concerts.length > 0 && (
+          <div className={s.journalPart}>
+            <h4 className={s.journalPartHead}><Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} /> Heard live</h4>
+            {concerts.map((c) => <ConcertEntry key={c.id} concert={c} />)}
+          </div>
+        )}
+        {others.length > 0 && (
+          <div className={`${s.journalPart} ${s.journalOffered}`}>
+            <h4 className={s.journalPartHead}>{choice?.kind === 'chosen' ? 'Also offered' : 'Offered'}</h4>
+            <ul className={s.offeredList} aria-label={choice?.kind === 'chosen' ? 'Also offered this week' : 'Offered this week'}>
+              {others.map((o) => (
+                <li key={o.id}>
+                  <span className={s.quiet}>{o.title}</span>{' '}
+                  {OPTION_WORD[o.status] && (
+                    <span className={s.offeredSide}>
+                      <span className={s.tag}>{OPTION_WORD[o.status]}</span>
+                      {/* Left open is an offer still standing: taken from here as from This week. */}
+                      {o.status === 'open' && data.takeable.has(o.id) && <OpenPaths paths={[o]} nowKey={week.key} single />}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </>
+    )
+    return (
+      <section key={key} className={s.journalWeek} aria-label={n ? `Week ${n}, ${wk.label}` : wk.label}>
+        {/* The week's number in the margin, a rule running down to the next: the journal reads as a timeline, not a feed. */}
+        <div className={s.weekMark} aria-hidden="true">
+          {n && <span className={s.weekWord}>Week</span>}
+          {n && <span className={s.weekNum}>{n}</span>}
+        </div>
+        <div className={s.weekBody}>
+          {folded && body
+            ? <details className={s.weekFold}><summary>{head}</summary>{body}</details>
+            : <>{head}{body}</>}
+        </div>
+      </section>
+    )
+  }
+
   return (
     <div>
       <p className={s.eyebrow}>Journal</p>
       <h1 className={s.title}>The weeks so far</h1>
       <p className={s.dek}>What was offered, which way you went, and what stayed with you.</p>
-      <p className={s.faint}>
-        <ChartNoAxesColumn size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} />{' '}
-        <a href={href({ name: 'stats' })}>Stats</a> — your hours, what landed, and the works worth keeping
-      </p>
-      {/* Concerts and the season in review stay with the journal (app/room.ts). */}
-      {room === 'journal' && <p className={s.faint}>
-        <Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} />{' '}
-        <a href={href({ name: 'concerts' })}>All concerts</a>{data.concertCount ? '' : ' — what you hear live, kept here too'} · <a href={href({ name: 'concert', id: 'new' })}>add one</a>
-      </p>}
-      {room === 'journal' && data.seasons.map((x) => (
-        <p key={x.number} className={s.faint}>
-          <a href={href({ name: 'season', n: x.number })}>{seasonName(x.number)} in review</a> · {x.label}
-        </p>
-      ))}
+
+      {/* Beyond the weeks: Stats, and (in the main hall) concerts, as two cards of the journal's own (25 December 2026). */}
+      <section className={s.journalBeyond} aria-label="Beyond the weeks">
+        <div className={s.beyondCard}>
+          <a href={href({ name: 'stats' })} className={s.beyondLink}>
+            <span className={s.beyondHead}><ChartNoAxesColumn size={16} strokeWidth={1.6} aria-hidden="true" /> Stats</span>
+          </a>
+          <span className={s.beyondLine}>Your hours, what landed, the works worth keeping</span>
+        </div>
+        {/* Concerts stay with the main hall (app/room.ts). */}
+        {room === 'journal' && (
+          <div className={s.beyondCard}>
+            <a href={href({ name: 'concerts' })} className={s.beyondLink}>
+              <span className={s.beyondHead}><Landmark size={16} strokeWidth={1.6} aria-hidden="true" /> Concerts</span>
+            </a>
+            <span className={s.beyondLine}>
+              {data.nextConcert ? concertLine(data.nextConcert, 'Next') : data.lastConcert ? concertLine(data.lastConcert, 'Last') : 'What you hear live, kept here too'}
+            </span>
+            <a href={href({ name: 'concert', id: 'new' })} className={`${s.textButton} ${s.beyondAdd}`}>Add a concert</a>
+          </div>
+        )}
+      </section>
+
       {data.entries.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing here yet. Your first week begins on This week.</Empty>}
 
-      {data.entries.map(({ key, main, setAside, evenings, others, choice, listened, concerts }) => {
-        const wk = weekFromKey(key)
-        // Counted from the journey's first week; one before it (a concert entered from earlier) has its dates only.
-        const n = journeyWeekNumber(data.first, key)
+      {seasonsShown.map(({ n, entries }) => {
+        const review = room === 'journal' ? data.seasons.find((x) => x.number === n) : undefined
+        const label = data.first ? season(data.first, n, week.key).label : ''
         return (
-          <section key={key} className={s.journalWeek} aria-label={n ? `Week ${n}, ${wk.label}` : wk.label}>
-            {/* The week's number in the margin, a rule running down to the next:
-                the journal reads as a timeline, not a feed. */}
-            <div className={s.weekMark} aria-hidden="true">
-              {n && <span className={s.weekWord}>Week</span>}
-              {n && <span className={s.weekNum}>{n}</span>}
-            </div>
-            <div className={s.weekBody}>
-            <h2 className={s.weekHead}>{wk.label}</h2>
-            {main && programmeLine(main, '', s.entryTitle)}
-            {main && companions(main, s.quiet)}
-            {setAside.map((p) => (
-              <Fragment key={p.id}>
-                {programmeLine(p, 'set aside: ', s.faint)}
-                {companions(p, s.faint)}
-              </Fragment>
-            ))}
-            {/* Evenings of their own: siblings of the programme in the week's timeline, each with its day and mark. */}
-            {evenings.map((p) => (
-              <Fragment key={p.id}>
-                <p className={`${s.quiet} ${s.flush} ${s.mt3xs}`}>
-                  <EveningMark /> {eveningWords(madeWords(p.createdAt, settings.timeZone), true)}: <a href={href({ name: 'programme', id: p.id })} className={s.quietLink}>{p.title}</a>
-                  {/* What was asked for: the evening's reason, since it isn't the week's theme. */}
-                  {p.sitting?.request && <span className={s.faint}> — asked for as “{p.sitting.request}”</span>}
-                </p>
-                {lastWord(data.feedback, p.id) && <p className={`${s.said} ${s.flush}`}><q>{lastWord(data.feedback, p.id)}</q></p>}
-              </Fragment>
-            ))}
-            {choice && choice.kind !== 'chosen' && (
-              <p className={`${s.faint} ${s.flush} ${s.mt3xs}`}>
-                {choice.kind === 'path' ? `Took a path from the week of ${weekFromKey(choice.fromWeek).label}` : 'A sitting for tonight'}
-              </p>
-            )}
-
-            {/* The week in parts, each under its own small heading: what else was offered, what was heard live, what was listened to. */}
-            {others.length > 0 && (
-              <div className={s.journalPart}>
-                <h3 className={s.journalPartHead}>{choice?.kind === 'chosen' ? 'Also offered' : 'Offered'}</h3>
-                <ul className={s.offeredList} aria-label={choice?.kind === 'chosen' ? 'Also offered this week' : 'Offered this week'}>
-                  {others.map((o) => (
-                    <li key={o.id}>
-                      <span className={s.quiet}>{o.title}</span>{' '}
-                      {/* The tag and, for an offer still standing, its action: one group on the right, the action under the tag. */}
-                      {OPTION_WORD[o.status] && (
-                        <span className={s.offeredSide}>
-                          <span className={s.tag}>{OPTION_WORD[o.status]}</span>
-                          {/* Left open is an offer still standing: taken from here as from This week. */}
-                          {o.status === 'open' && data.takeable.has(o.id) && <OpenPaths paths={[o]} nowKey={week.key} single />}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {concerts.length > 0 && (
-              <div className={s.journalPart}>
-                <h3 className={s.journalPartHead}><Landmark size={15} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} /> Heard live</h3>
-                {concerts.map((c) => <ConcertEntry key={c.id} concert={c} />)}
-              </div>
-            )}
-            {listened.length > 0 && (
-              <div className={s.journalPart}>
-                <h3 className={s.journalPartHead}>What you listened to</h3>
-                {/* One line a work, like a concert's: who wrote it, what, who played; then where it stands and what was said. */}
-                <ul className={`${s.concertWorkList} ${s.listenedList}`}>
-                  {listened.map(({ key, item, state, played, said }) => {
-                    // Commas inside the line: it already sits after a " · ".
-                    const who = performerLine(played, ', ')
-                    return (
-                      <li key={key}>
-                        <a href={href({ name: 'composer', composer: item.proposed.composer })} className={s.composerLink}>{displaySurname(item.proposed.composer)}</a>, <em>{curly(item.proposed.work)}</em>
-                        {who && <span className={s.faint}> · {who}</span>}{' '}
-                        <StateTag state={state} />
-                        {said.reaction && <>{' '}<span className={s.tag}>{reactionLabel(said.reaction)}</span></>}
-                        {said.notes.map((n, i) => <p key={i} className={s.said}><q>{n}</q></p>)}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )}
-            </div>
+          <section key={n} className={s.journalSeason} aria-label={seasonName(n)}>
+            <h2 className={s.seasonHead}>
+              <span>{seasonName(n)}</span>{label && <span className={s.seasonDates}>{label}</span>}
+            </h2>
+            {/* The season in review, kept with its season (journal only). */}
+            {review && <p className={s.seasonReview}><a href={href({ name: 'season', n: review.number })} className={s.textButton}>{seasonName(review.number)} in review</a></p>}
+            {entries.map((e) => weekView(e, n !== nowSeason))}
           </section>
         )
       })}
     </div>
   )
 }
+
+/** The week's shape: a mark a work, as far as it got, the loved ones in the accent. A picture, never a count. */
+function WeekShape({ marks }: { marks: { key: string; state: ListeningState; loved: boolean }[] }) {
+  return (
+    <span className={s.weekShape} aria-hidden="true">
+      {marks.map((m) => <span key={m.key} className={`${s.shapeMark} ${SHAPE_CLASS[m.state]} ${m.loved ? s.shapeLoved : ''}`} />)}
+    </span>
+  )
+}
+const SHAPE_CLASS: Record<ListeningState, string> = { heard: s.shapeHeard, listening: s.shapeListening, skipped: s.shapeSkipped, 'not-started': '' }
 
 /** The listener's latest note on a programme as a whole (feedback on the programme itself). */
 function lastWord(all: Feedback[], programmeId: string): string | undefined {

@@ -1776,6 +1776,78 @@
   padding-top: 0;
 }
 
+/* Beyond the weeks (25 December 2026): Stats and concerts as two cards of the journal's own, side by side where
+   there is room. The card's link covers it; "Add a concert" sits above that cover. */
+.journalBeyond {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0 var(--space-xl);
+}
+.beyondCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3xs);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 6px);
+}
+.beyondLink { color: var(--color-ink); text-decoration: none; }
+.beyondLink::after { content: ''; position: absolute; inset: 0; }
+.beyondLink:focus-visible { outline: none; }
+.beyondCard:has(.beyondLink:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.beyondHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.beyondLine { font-size: 0.95rem; color: var(--color-muted); line-height: 1.4; }
+.beyondAdd { position: relative; z-index: 1; margin-top: var(--space-xs); }
+
+/* A season: its name and dates, the review under it once there is one. */
+.journalSeason { margin-top: var(--space-xl); }
+.seasonHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.seasonDates { font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; color: var(--color-faint); }
+.seasonReview { margin: 0 0 var(--space-sm); }
+
+/* The week's shape: a mark a work, as far as it got. */
+.weekShape { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-xs) 0 0; }
+.shapeMark {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-faint);
+  box-sizing: border-box;
+}
+.shapeHeard { background: var(--color-muted); border-color: var(--color-muted); }
+.shapeListening { background: linear-gradient(90deg, var(--color-muted) 50%, transparent 50%); border-color: var(--color-muted); }
+.shapeSkipped { background: linear-gradient(135deg, transparent 44%, var(--color-faint) 44%, var(--color-faint) 56%, transparent 56%); }
+.shapeLoved { background: var(--color-accent); border-color: var(--color-accent); }
+
+/* An earlier season's week: its head is the fold; open, the rest. */
+.weekFold > summary { list-style: none; cursor: pointer; }
+.weekFold > summary::-webkit-details-marker { display: none; }
+.weekFold > summary .weekHead::after { content: ' ›'; }
+.weekFold[open] > summary .weekHead::after { content: ' ⌄'; }
+
+/* What else was offered: last, and quieter. */
+.journalOffered .offeredList > li { font-size: 0.95rem; }
+
 .journalConcertTitle {
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -5009,3 +5081,33 @@
 :global(:root[data-look="stage"]) .roGroup .partNumeral { font-family: var(--font-display); font-style: normal; font-weight: 300; font-size: 1.15em; margin-right: 0.45em; }
 :global(:root[data-look="stage"]) .partHead { font-size: clamp(2rem, 8.5vw, 2.6rem); line-height: 1.05; color: var(--color-ink); }
 :global(:root[data-look="stage"]) .partHead .partNumeral { color: var(--color-accent); -webkit-text-stroke: 0; font-weight: 300; font-size: 2.2em; }
+
+/* The Journal in the stage look (25 December 2026): the cards on the soft surface, the season a chapter heading,
+   the week's numeral large and outlined with a fine line down to the next, and the listener's words as pull quotes. */
+:global(:root[data-look="stage"]) .beyondCard { border: 0; background: var(--color-surface-2); border-radius: 18px; padding: var(--space-md); }
+:global(:root[data-look="stage"]) .beyondHead { font-family: var(--font-ui); font-size: 1.05rem; font-weight: 700; color: var(--color-ink); }
+:global(:root[data-look="stage"]) .beyondHead svg { color: var(--color-accent); }
+:global(:root[data-look="stage"]) .beyondLine { font-family: var(--font-ui); font-size: 0.88rem; }
+:global(:root[data-look="stage"]) .seasonHead { font-size: clamp(1.9rem, 7.5vw, 2.4rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; }
+:global(:root[data-look="stage"]) .seasonDates { font-family: var(--font-ui); font-size: var(--label-size); letter-spacing: var(--label-track); text-transform: uppercase; }
+:global(:root[data-look="stage"]) .weekNum {
+  font-weight: 200;
+  font-size: 3.4rem;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1.2px var(--color-accent);
+}
+:global(:root[data-look="stage"]) .journalWeek .said {
+  margin: var(--space-xs) 0 var(--space-2xs, 0.25rem);
+  padding-left: var(--space-sm);
+  border-left: 2px solid var(--color-accent);
+  font-family: 'LL Fraunces Italic', var(--font-display);
+  font-size: 1.08rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+:global(:root[data-look="stage"]) .journalWeek .said q { quotes: none; font-style: italic; }
+:global(:root[data-look="stage"]) .shapeMark { width: 12px; height: 12px; }
+:global(:root[data-look="stage"]) .shapeHeard { background: var(--color-ink); border-color: var(--color-ink); }
+:global(:root[data-look="stage"]) .shapeListening { background: linear-gradient(90deg, var(--color-ink) 50%, transparent 50%); border-color: var(--color-ink); }
+:global(:root[data-look="stage"]) .shapeLoved { background: var(--color-accent); border-color: var(--color-accent); }
