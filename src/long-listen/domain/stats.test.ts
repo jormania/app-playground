@@ -74,6 +74,13 @@ describe('the stats of a room', () => {
     expect(c.onlyLive.map((w) => w.title).sort()).toEqual(['Piano Concerto', 'Symphonic Dances'])
     expect(c.unsaid.map((x) => x.id)).toEqual(['c-2'])
   })
+  it('counts a composer once whoever arranged the work (26 December 2026)', () => {
+    const seed = statsSeed()
+    const [first] = seed.concerts
+    const more = { ...first, id: 'c-9', works: [{ workId: 'w-x1', composer: 'Modest Mussorgsky / Maurice Ravel', title: 'Pictures' }, { workId: 'w-x2', composer: 'Modest Mussorgsky / Dmitri Shostakovich', title: 'Khovanshchina Prelude' }] }
+    const { concerts: c } = at({ ...seed, concerts: [...seed.concerts, more] })
+    expect(c.composers.filter((x) => /Mussorgsky/.test(x.name))).toHaveLength(1)
+  })
 })
 
 describe('what was passed over', () => {

@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { Fragment } from 'react'
 import type { Concert, ListeningState, Programme, ProgrammeItem, ProgrammeOption, ProposedRecording } from '../domain/types'
 import { curly } from '../domain/programmeStyle'
@@ -51,7 +52,7 @@ export function JournalScreen() {
   const { repo, journey, settings, week, room } = useServices()
   const { data, error, retry } = useLoad(async () => {
     const [weeks, options, events, feedback, programmes, comparisons, concerts, explorations] = await Promise.all([
-      repo.weeks.all(), repo.options.all(), repo.events.all(), repo.feedback.all(), repo.programmes.all(), repo.comparisons.all(), repo.concerts.all(), repo.explorations.all(),
+      repo.weeks.all(), repo.options.all(), screenListeningOf(repo), repo.feedback.all(), repo.programmes.all(), repo.comparisons.all(), repo.concerts.all(), repo.explorations.all(),
     ])
     // Evenings of their own stand in the week's timeline beside its programme, not under it (domain/evenings.ts).
     const members = threadMembers(explorations)

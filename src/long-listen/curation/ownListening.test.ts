@@ -37,3 +37,20 @@ describe('the listening the curator is told of (Developer Policy III.14)', () =>
     expect(ownListening([skipped], [why], recordings)).toEqual([skipped])
   })
 })
+
+describe('screenListening', () => {
+  it('reads a reaction never marked as its hearing, keeps every event, and leaves a skip a skip', async () => {
+    const { screenListening } = await import('./ownListening')
+    const { listeningState } = await import('../domain/listening')
+    const recs = [{ id: 'r1', workId: 'w1' }, { id: 'r2', workId: 'w2' }, { id: 'r3', workId: 'w3' }]
+    const events: ListeningEvent[] = [
+      { id: 'e2', at: '2026-12-01T10:00:00Z', kind: 'skipped', recordingId: 'r2', workId: 'w2', source: 'manual' },
+      { id: 'e3', at: '2026-12-01T10:00:00Z', kind: 'heard', recordingId: 'r3', workId: 'w3', source: 'spotify-recent' },
+    ]
+    const fb = (id: string, rid: string, reaction: Feedback['reaction']): Feedback => ({ id, at: '2026-12-02T10:00:00Z', target: { type: 'recording', id: rid }, reaction })
+    const out = screenListening(events, [fb('f1', 'r1', 'loved'), fb('f2', 'r2', 'not-for-me')], recs, [], new Map())
+    expect(listeningState(out, 'r1')).toBe('heard')
+    expect(listeningState(out, 'r2')).toBe('skipped')
+    expect(out.filter((e) => e.source === 'spotify-recent')).toHaveLength(1)
+  })
+})

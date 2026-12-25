@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { venueTitle } from '../live/live'
 import { Landmark } from 'lucide-react'
 import type { Repo } from '../store/repo'
@@ -18,7 +19,7 @@ import { OpenInSpotify } from './ListenBar'
 /** Everything met so far, read the one way the Library and a composer's page both show it (domain/library.ts). */
 export async function loadLibrary(repo: Repo, opts: { hideSkipped: boolean; timeZone: string }): Promise<LibraryComposer[]> {
   const [works, recordings, programmes, comparisons, events, feedback, concerts, weeks, explorations] = await Promise.all([
-    repo.works.all(), repo.recordings.all(), repo.programmes.all(), repo.comparisons.all(), repo.events.all(), repo.feedback.all(), repo.concerts.all(), repo.weeks.all(), repo.explorations.all(),
+    repo.works.all(), repo.recordings.all(), repo.programmes.all(), repo.comparisons.all(), screenListeningOf(repo), repo.feedback.all(), repo.concerts.all(), repo.weeks.all(), repo.explorations.all(),
   ])
   return libraryEntries(
     { works, recordings, programmes, comparisons, events, feedback, concerts, weeks, explorations },

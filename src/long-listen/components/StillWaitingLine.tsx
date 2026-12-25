@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { useLoad, useServices } from '../app/services'
 import { keepFor } from '../app/kept'
 import { href } from '../app/router'
@@ -14,7 +15,7 @@ import s from '../styles/editorial.module.css'
 export function StillWaitingLine({ where = 'week' }: { where?: 'week' | 'whereNext' } = {}) {
   const { repo, week } = useServices()
   const { data } = useLoad(async () => {
-    const [programmes, events, comparisons, weeks, explorations, recordings] = await Promise.all([repo.programmes.all(), repo.events.all(), repo.comparisons.all(), repo.weeks.all(), repo.explorations.all(), repo.recordings.all()])
+    const [programmes, events, comparisons, weeks, explorations, recordings] = await Promise.all([repo.programmes.all(), screenListeningOf(repo), repo.comparisons.all(), repo.weeks.all(), repo.explorations.all(), repo.recordings.all()])
     return stillWaiting(programmes, events, comparisons, setAsideProgrammes(weeks, explorations, programmes), week.key, new Map(recordings.map((r) => [r.id, r])))
   }, [week.key])
   if (!data?.length) return null

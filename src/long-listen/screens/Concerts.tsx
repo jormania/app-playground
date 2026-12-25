@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { useEffect, useRef, useState } from 'react'
 import { Landmark } from 'lucide-react'
 import { ChoiceChips, ConfirmModal } from '../../ds'
@@ -221,7 +222,7 @@ function FromYourListening() {
   const goings = useGoings()
   const today = isoDateIn(new Date(), settings.timeZone)
   const { data } = useLoad(async () => {
-    const [programmes, events, feedback, comparisons] = await Promise.all([repo.programmes.all(), repo.events.all(), repo.feedback.all(), repo.comparisons.all()])
+    const [programmes, events, feedback, comparisons] = await Promise.all([repo.programmes.all(), screenListeningOf(repo), repo.feedback.all(), repo.comparisons.all()])
     const standIns = standInsOf(comparisons)
     const warm = new Set(feedback.filter((f) => f.reaction === 'loved' || f.reaction === 'interesting').map((f) => f.target.id))
     // Each work heard, once, as the programme item it was heard in — the warmest first.

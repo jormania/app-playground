@@ -70,3 +70,20 @@ export async function feedbackOnRecordOf(repo: Repo): Promise<Feedback[]> {
   const [feedback, programmes] = await Promise.all([repo.feedback.all(), repo.programmes.all()])
   return feedbackOnRecord(feedback, offRecordOf(programmes))
 }
+
+/**
+ * The listening every screen reads (26 December 2026): all of it, Spotify's and the app's included, with a reaction
+ * given and never marked read as its hearing, exactly as the curator is told (`ownListening`). The programme's plate,
+ * its running order, Threads, Stats, the Library and the Journal then agree on what was heard. A work standing skipped
+ * stays skipped whatever was said of it: the word is the reason for the skip.
+ */
+export function screenListening(events: ListeningEvent[], feedback: Feedback[], recordings: Pick<Recording, 'id' | 'workId'>[], programmes: Programme[], standIns: ReturnType<typeof standInsOf>): ListeningEvent[] {
+  const said = ownListening(events, feedback, recordings, playedIn(programmes, standIns)).filter((e) => e.id.startsWith('said:'))
+  return [...events, ...said.filter((e) => listeningState(events, e.recordingId) === 'not-started')]
+}
+
+/** `screenListening`, read from the room. */
+export async function screenListeningOf(repo: Repo): Promise<ListeningEvent[]> {
+  const [events, feedback, recordings, programmes, comparisons] = await Promise.all([repo.events.all(), repo.feedback.all(), repo.recordings.all(), repo.programmes.all(), repo.comparisons.all()])
+  return screenListening(events, feedback, recordings, programmes, standInsOf(comparisons))
+}

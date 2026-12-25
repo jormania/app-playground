@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChoiceChips } from '../../ds'
 import { shareNative } from '../../shared/share'
@@ -46,7 +47,7 @@ export function StatsScreen() {
   const [viewKept, setViewKept] = useKept('stats-view', 'tab')
   const { data, error, retry } = useLoad(async () => {
     const [works, recordings, programmes, comparisons, events, feedback, concerts, weeks, explorations, explanations, options] = await Promise.all([
-      repo.works.all(), repo.recordings.all(), repo.programmes.all(), repo.comparisons.all(), repo.events.all(), repo.feedback.all(),
+      repo.works.all(), repo.recordings.all(), repo.programmes.all(), repo.comparisons.all(), screenListeningOf(repo), repo.feedback.all(),
       repo.concerts.all(), repo.weeks.all(), repo.explorations.all(), repo.explanations.all(), repo.options.all(),
     ])
     return { works, recordings, programmes, comparisons, events, feedback, concerts, weeks, explorations, explanations, options }
@@ -90,7 +91,7 @@ export function StatsScreen() {
               {views.map((v) => <button key={v.value} type="button" className={t.view} aria-current={v.value === view ? 'page' : undefined} onClick={() => setViewKept(v.value)}>{v.label}</button>)}
             </nav>
             {periods.length > 1 && (
-              <ChoiceChips className={s.mtMd} mode="one" label="Over" options={periods} value={period} onChange={(v) => setKept(String(v))} />
+              <ChoiceChips className={`${s.mtMd} ${t.periods}`} mode="one" label="Over" options={periods} value={period} onChange={(v) => setKept(String(v))} />
             )}
             {view === 'overview' && (
               <>
@@ -273,7 +274,7 @@ function TimePart({ x: { time }, habits }: { x: Stats; habits: string[] }) {
       {n > 1 && time.ms > 0 && (
         <>
           <h3 className={t.head}>{by === 'week' ? 'Week by week' : 'Month by month'}{by === 'week' && time.weeksCut ? ', the last sixteen' : ''}</h3>
-          {time.byMonth.length > 1 && <ChoiceChips className={s.chipsGap} mode="one" label="Show listening by" options={[{ value: 'week', label: 'Weeks' }, { value: 'month', label: 'Months' }]} value={by} onChange={(v) => setGrain(String(v))} />}
+          {time.byMonth.length > 1 && <ChoiceChips className={`${s.chipsGap} ${t.periods}`} mode="one" label="Show listening by" options={[{ value: 'week', label: 'Weeks' }, { value: 'month', label: 'Months' }]} value={by} onChange={(v) => setGrain(String(v))} />}
           {both && <p className={t.legend}><span><i className={t.key} aria-hidden="true" /> the week’s programme</span><span><i className={`${t.key} ${t.evening}`} aria-hidden="true" /> evenings</span></p>}
           <Columns key={by} label={by === 'week' ? 'Listening week by week' : 'Listening month by month'} split={both} say={hoursWords} none="nothing timed" of={slots.map((b, i) => ({
             key: b.key, label: b.label, tick: (n - 1 - i) % every === 0, parts: [b.weeks, b.evenings],
@@ -606,8 +607,6 @@ function Questions({ x }: { x: Stats }) {
   )
 }
 
-const names = (xs: { name: string; count: number }[]) => xs.map((h) => (h.count > 1 ? `${h.name} (${h.count})` : h.name)).join(', ')
-
 function Concerts({ c, period }: { c: ConcertStats; period: Period }) {
   if (!c.count) {
     return (
@@ -616,25 +615,41 @@ function Concerts({ c, period }: { c: ConcertStats; period: Period }) {
       </Part>
     )
   }
+  // One hall however it was written ("Ateneul Român", "The Romanian Athenaeum"): the name it is shown by (26 December 2026).
+  const halls = [...c.halls.reduce((m, h) => { const name = venueTitle(h.name); m.set(name, (m.get(name) ?? 0) + h.count); return m }, new Map<string, number>())]
+    .map(([name, n]) => ({ name, count: n })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   return (
-    <Part title="Concerts" guide={<><a href={href({ name: 'concerts' })}>All concerts</a> · <a href={href({ name: 'concert', id: 'new' })}>add one</a></>}>
-      <dl className={t.figures}>
+    <Part title="Concerts" guide={<><a className={t.guideLink} href={href({ name: 'concerts' })}>All concerts</a><span className={t.guideDot}> · </span><a className={t.guideLink} href={href({ name: 'concert', id: 'new' })}>add one</a></>}>
+      <dl className={`${t.figures} ${t.figuresThree}`}>
         <div><dt>{c.count === 1 ? 'evening' : 'evenings'}</dt><dd>{c.count}</dd></div>
         <div><dt>{c.works === 1 ? 'work' : 'works'} heard live</dt><dd>{c.works}</dd></div>
-        <div><dt>{c.halls.length === 1 ? 'hall' : 'halls'}</dt><dd>{c.halls.length}</dd></div>
+        <div><dt>{halls.length === 1 ? 'hall' : 'halls'}</dt><dd>{halls.length}</dd></div>
       </dl>
-      <ul className={t.lines}>
-        <li>Where: <span className={s.quiet}>{names(c.halls.map((h) => ({ ...h, name: venueTitle(h.name) })))}</span></li>
-        <li>Composers: <span className={s.quiet}>{names(c.composers.slice(0, 8).map((h) => ({ ...h, name: displaySurname(h.name) })))}{c.composers.length > 8 && ` and ${c.composers.length - 8} more`}</span></li>
-        {c.performers.length > 0 && <li>Heard more than once: <span className={s.quiet}>{names(c.performers)}</span></li>}
-        {c.prepared > 0 && <li>{count(c.prepared, 'work')} you had already heard at home.</li>}
-        {c.followed > 0 && <li>{count(c.followed, 'work')} you went home to and heard again.</li>}
-      </ul>
+      {/* Mapped, not run on (26 December 2026): each kind of fact under its own small head, a name and its count a row. */}
+      <h3 className={t.head}>Where</h3>
+      <ul className={t.tally}>{halls.map((h) => <li key={h.name}><span>{h.name}</span><span className={t.tallyCount}>{h.count === 1 ? 'once' : `${h.count} times`}</span></li>)}</ul>
+      <h3 className={t.head}>Composers</h3>
+      <ul className={t.nameChips}>{c.composers.map((h) => <li key={h.name}>{displaySurname(h.name)}{h.count > 1 && <span className={t.tallyCount}> {h.count}</span>}</li>)}</ul>
+      {c.performers.length > 0 && (
+        <>
+          <h3 className={t.head}>Heard more than once</h3>
+          <ul className={t.tally}>{c.performers.map((p) => <li key={p.name}><PerformerName name={p.name} /><span className={t.tallyCount}>{p.count} times</span></li>)}</ul>
+        </>
+      )}
+      {(c.prepared > 0 || c.followed > 0) && (
+        <>
+          <h3 className={t.head}>At home and in the hall</h3>
+          <ul className={t.lines}>
+            {c.prepared > 0 && <li>{count(c.prepared, 'work')} you had already heard at home.</li>}
+            {c.followed > 0 && <li>{count(c.followed, 'work')} you went home to and heard again.</li>}
+          </ul>
+        </>
+      )}
       {c.onlyLive.length > 0 && (
         <>
-          <h3 className={t.head}>Heard live, not yet here</h3>
+          <h3 className={t.head}>Heard live, not yet at home</h3>
           <Some of={c.onlyLive} show={5} more="Others heard live" className={t.lines} draw={(w) => (
-            <li key={w.workId}><ComposerLink name={w.composer} />, <a className={s.quietLink} href={href({ name: 'concert', id: w.concertId })}>{curly(w.title)}</a></li>
+            <li key={w.workId} className={t.liveWork}><span className={t.liveComposer}><ComposerLink name={w.composer} /></span><a className={s.quietLink} href={href({ name: 'concert', id: w.concertId })}>{curly(w.title)}</a></li>
           )} />
         </>
       )}

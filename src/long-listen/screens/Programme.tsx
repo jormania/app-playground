@@ -1,3 +1,4 @@
+import { screenListeningOf } from '../curation/ownListening'
 import { scrollMotion } from '../app/motion'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ComposerLink } from './Composer'
@@ -95,7 +96,7 @@ async function loadBundle(repo: Repo, id: string): Promise<Bundle> {
     repo.themes.get(programme.themeId),
     repo.explorations.get(programme.explorationId),
     repo.weeks.get(programme.weekKey),
-    repo.events.all(),
+    screenListeningOf(repo),
     repo.feedback.all(),
     repo.resources.all(),
     repo.marks.get(`resources:${id}`),

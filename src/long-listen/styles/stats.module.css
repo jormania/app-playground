@@ -294,3 +294,52 @@
 :global(:root[data-look="stage"]) .barNote, :global(:root[data-look="stage"]) .tick { font-family: var(--font-ui); }
 :global(:root[data-look="stage"]) .bar, :global(:root[data-look="stage"]) .track { border-radius: 3px; }
 :global(:root[data-look="stage"]) .view { font-family: var(--font-ui); }
+
+/* The parts as the masthead's tabs (26 December 2026): rounded, all five on a phone's line, none cut at the edge. */
+:global(:root[data-look="stage"]) .views { flex-wrap: wrap; gap: 2px; overflow: visible; border-bottom: 0; }
+:global(:root[data-look="stage"]) .view {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.72em;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+:global(:root[data-look="stage"]) .view[aria-current] { background: var(--color-surface-2); color: var(--color-ink); font-weight: 600; }
+/* "All concerts · add one" as two small pills in the stage look, like the app's other small actions. */
+.guideLink { text-decoration: inherit; }
+.guideDot { display: inline; }
+:global(:root[data-look="stage"]) .guideLink {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 0.9em; margin: var(--space-2xs) var(--space-2xs) 0 0;
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-ink); text-decoration: none;
+}
+:global(:root[data-look="stage"]) .guideDot { display: none; }
+
+/* The concerts' facts, mapped (26 December 2026): three figures in a row, a tally a row, composers as name chips,
+   a work heard live as its composer above its title. Both looks; the stage only sharpens the type. */
+.figuresThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tally { list-style: none; margin: 0 0 var(--space-sm); padding: 0; }
+.tally > li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm);
+  padding: var(--space-2xs) 0; border-bottom: 1px solid var(--color-border);
+}
+.tally > li:last-child { border-bottom: 0; }
+.tallyCount { flex: none; color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.nameChips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin: var(--space-2xs) 0 var(--space-sm); padding: 0; }
+.nameChips > li { padding: 0.2em 0.75em; border: 1px solid var(--color-border); border-radius: 999px; }
+.liveWork { display: flex; flex-direction: column; }
+.liveComposer { font-size: var(--text-sm); color: var(--color-muted); }
+.liveComposer a { color: inherit; }
+:global(:root[data-look="stage"]) .head { font-family: var(--font-ui); font-size: 0.72rem; letter-spacing: 0.11em; text-transform: uppercase; color: var(--color-muted); }
+:global(:root[data-look="stage"]) .tallyCount, :global(:root[data-look="stage"]) .liveComposer { font-family: var(--font-ui); }
+:global(:root[data-look="stage"]) .nameChips > li { font-family: var(--font-ui); font-size: 0.85rem; border-radius: var(--radius-pill); }
+:global(:root[data-look="stage"]) .liveComposer { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+/* The period and grain chips in the stage's sans, like every other control; five parts on one phone line. */
+.periods { min-width: 0; }
+:global(:root[data-look="stage"]) .periods button { font-family: var(--font-ui); font-size: 0.85rem; }
+:global(:root[data-look="stage"]) .views .view { padding: 0 0.6em; font-size: 0.82rem; }
+:global(:root[data-look="stage"]) .liveWork { padding: var(--space-2xs) 0; }

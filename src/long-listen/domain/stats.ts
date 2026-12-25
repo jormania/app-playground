@@ -425,7 +425,8 @@ function concertStats(concerts: Concert[], hearings: Hearing[]): ConcertStats {
     works: live.size,
     halls: tally(concerts.map((c) => [c.venue])),
     performers: tally(concerts.map((c) => [c.conductor, c.orchestra, ...c.soloists.map((x) => x.name)])).filter((x) => x.count >= 2),
-    composers: [...groupByComposer(met, (w) => w.composer)].map(([name, ws]) => ({ name, count: ws.length })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    // The composer, not the arranger: Mussorgsky / Ravel and Mussorgsky / Shostakovich are one Mussorgsky (26 December 2026).
+    composers: [...groupByComposer(met, (w) => w.composer.split(' / ')[0])].map(([name, ws]) => ({ name, count: ws.length })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     prepared: met.filter((w) => (firstAtHome.get(w.workId) ?? '9999') <= w.date).length,
     followed: met.filter((w) => { const d = firstAtHome.get(w.workId); return d !== undefined && d > w.date }).length,
     onlyLive: met.filter((w) => !firstAtHome.has(w.workId)).reverse().map(({ date: _d, ...w }) => w),
@@ -443,13 +444,17 @@ function standsOut(s: Stats, heard: WorkStat[], all: Hearing[], opts: StatsOptio
 
   // The recent four weeks against the four before: only with both to read, and only when they differ.
   const span = (a: number, b: number) => { const lo = weekFromKey(addWeeks(opts.week, a)).startsOn; const hi = weekFromKey(addWeeks(opts.week, b)).endsOn; return sum(all.filter((h) => h.day >= lo && h.day <= hi), (h) => h.ms ?? 0) }
-  if (s.since && weeksBetween(weekOfDay(s.since), opts.week) >= 8) {
+  // Everything is said of everything (26 December 2026): the four-week comparisons belong to the shorter views.
+  if (opts.period === 'all') {
+    if (s.since && s.time.ms > 0) out.push(`Since ${new Date(`${s.since}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })} you’ve listened to ${hoursWords(s.time.ms)} of music here.`)
+  } else if (s.since && weeksBetween(weekOfDay(s.since), opts.week) >= 8) {
     const now = span(-4, -1)
     const then = span(-8, -5)
     if (then > 0 && now > 0 && Math.abs(now - then) / then >= 0.25) out.push(`The last four full weeks held ${hoursWords(now)} of music, ${now > then ? 'more' : 'less'} than the four before (${hoursWords(then)}).`)
   }
   const { lately, waiting } = s.backlog
-  if (lately && Math.abs(lately.joined - lately.left) >= 3) out.push(`What’s left to hear has ${lately.joined > lately.left ? 'grown' : 'shrunk'} by ${Math.abs(lately.joined - lately.left)} works in four weeks: ${waiting.length} ${waiting.length === 1 ? 'waits' : 'wait'} now.`)
+  if (opts.period === 'all') { if (waiting.length) out.push(`${waiting.length} ${waiting.length === 1 ? 'work waits' : 'works wait'} to be heard, from every week so far.`) }
+  else if (lately && Math.abs(lately.joined - lately.left) >= 3) out.push(`What’s left to hear has ${lately.joined > lately.left ? 'grown' : 'shrunk'} by ${Math.abs(lately.joined - lately.left)} works in four weeks: ${waiting.length} ${waiting.length === 1 ? 'waits' : 'wait'} now.`)
   const [top] = s.composers
   if (top && top.works >= 2 && top.ms > 0) out.push(`You’ve spent longest with ${displaySurname(top.label)}: ${hoursWords(top.ms)}, over ${top.works} works.`)
   const era = best(s.eras)
