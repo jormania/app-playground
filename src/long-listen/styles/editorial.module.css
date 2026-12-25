@@ -5222,3 +5222,10 @@
 :global(:root[data-look="stage"]) .weekBody > .sectionHead:first-child { margin-top: 0; }
 :global(:root[data-look="stage"]) .weekBody > .sectionHead:first-child::after { display: none; }
 :global(:root[data-look="stage"]) .weekBody > details:first-child { margin-top: 0; }
+/* The Library on the stage: each composer under the letter in the margin, apart from the next. */
+.libraryComposer { display: block; }
+:global(:root[data-look="stage"]) .libraryComposer + .libraryComposer { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .weekBody > .libraryComposer:first-child > .h2 { margin-top: 0; }
+/* One rule above a work, not two (26 December 2026): on the stage the work's own heavy rule marks the start, so the
+   hairline between works goes; the space stays. */
+:global(:root[data-look="stage"]) .item + .item { border-top: 0; padding-top: var(--space-md); }

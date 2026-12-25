@@ -1,3 +1,4 @@
+import { MarginSection } from '../components/MarginSection'
 import { scrollMotion } from '../app/motion'
 import { useEffect, useState } from 'react'
 import { allWords, crossReferences, filtersIn, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
@@ -79,12 +80,9 @@ export function WordsScreen() {
       )}
 
       {letters.map(([letter, list]) => (
-        <section key={letter} id={`letter-${letter}`} className={`${s.journalWeek} ${s.letterSection}`} aria-label={`Words beginning with ${letter}`}>
+        <MarginSection key={letter} numbering="letter" value={letter} always id={`letter-${letter}`} className={s.letterSection} label={`Words beginning with ${letter}`}>
           {/* The letter in the margin, a rule running down to the next: the journal's timeline, A to Z. */}
-          <div className={s.weekMark} aria-hidden="true">
-            <span className={s.weekNum}>{letter}</span>
-          </div>
-          <dl className={`${s.weekBody} ${s.wordList}`}>
+          <dl className={s.wordList}>
             {list.map((w) => (
               <div key={w.term} id={wordAnchor(w.term)} tabIndex={-1} className={`${s.wordEntry} ${jump === w.term ? s.wordJumped : ''}`}>
                 <dt className={s.wordTerm}>
@@ -101,7 +99,7 @@ export function WordsScreen() {
               </div>
             ))}
           </dl>
-        </section>
+        </MarginSection>
       ))}
     </div>
   )

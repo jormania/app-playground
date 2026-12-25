@@ -188,7 +188,7 @@ function ThreadEntry({ n, thread: { theme: t, visits, latest }, programmes, work
   return (
     // Each thread a section as the Journal's weeks are (26 December 2026): its number large in the margin.
     <li className={look === 'stage' ? s.threadItem : s.entry}>
-      <MarginSection word="Thread" mark={n} label={`Thread ${n}, ${t.title}`}>
+      <MarginSection numbering="arabic" value={n} word="Thread" label={`Thread ${n}, ${t.title}`}>
         {dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
       </MarginSection>
     </li>

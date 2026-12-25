@@ -41,3 +41,7 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
   for both rooms. Stage rules live only under `:root[data-look="stage"]` at the end of the stylesheets, so *Classic*
   stays the old look exactly; a new style for the stage goes there, never into a classic rule. Just the music never
   shows the cover or the drawing (`components/ScoreMark.tsx`).
+- **Release seven** (stamped 26 December 2026) is the stage look across every page, with Where next, the record pages
+  and Stats redone. Record pages mark their sections only through `components/MarginSection.tsx`: `arabic` for a
+  sequence in time (Journal weeks, threads), `roman` for the parts of one portrait (Notebook), `letter` for an index
+  (Library, Words). A new record page takes one of the three there, never its own margin.

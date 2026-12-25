@@ -1,3 +1,4 @@
+import { MarginSection } from '../components/MarginSection'
 import { screenListeningOf } from '../curation/ownListening'
 import { Fragment } from 'react'
 import type { Concert, ListeningState, Programme, ProgrammeItem, ProgrammeOption, ProposedRecording } from '../domain/types'
@@ -268,18 +269,12 @@ export function JournalScreen() {
       </>
     )
     return (
-      <section key={key} className={s.journalWeek} aria-label={n ? `Week ${n}, ${wk.label}` : wk.label}>
-        {/* The week's number in the margin, a rule running down to the next: the journal reads as a timeline, not a feed. */}
-        <div className={s.weekMark} aria-hidden="true">
-          {n && <span className={s.weekWord}>Week</span>}
-          {n && <span className={s.weekNum}>{n}</span>}
-        </div>
-        <div className={s.weekBody}>
-          {folded && body
-            ? <details className={s.weekFold}><summary>{head}</summary>{body}</details>
-            : <>{head}{body}</>}
-        </div>
-      </section>
+      // The week's number in the margin, a rule running down to the next: the journal reads as a timeline, not a feed.
+      <MarginSection key={key} numbering="arabic" value={n || undefined} word="Week" always label={n ? `Week ${n}, ${wk.label}` : wk.label}>
+        {folded && body
+          ? <details className={s.weekFold}><summary>{head}</summary>{body}</details>
+          : <>{head}{body}</>}
+      </MarginSection>
     )
   }
 

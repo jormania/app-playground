@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest'
+// The margin section reads the look; this page draws its margin in either.
+vi.mock('../app/look', () => ({ useLook: () => 'classic' }))
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 const { WordsScreen } = await import('./Words')
 const { wordAnchor, crossReferences } = await import('../domain/dictionary')

@@ -606,6 +606,18 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   glossary; the listening view in each room's dark; evenings off the record, with one composer, timed whole, and
   removable; heard in full; and, before the stamp, the side room's own words on tap, demo programmes, album matching
   hardened against soundtrack billing and reissues, and the long-album rule ("Release six, closing", below).
+- **Release seven — 26 December 2026.** A new look, and a programme that reads as one. The stage look (§ "The stage
+  look"), with Classic kept exactly and one switch for both rooms: the programme's plate, a drawing for each work, the
+  running order's lengths, Listen along as a stage and Just the music pared to the music. Every page moved with it:
+  the masthead and its tabs, This week, Where next redone (its order following the week, the other directions shown,
+  one ask-the-curator form, The background written only when opened), the Journal (seasons, the week's shape, evenings
+  inside their week, the Stats and Concerts cards), Library, Threads, the Notebook, Settings and Stats. Sections on the
+  record pages are marked one way, by one component (`components/MarginSection.tsx`): arabic numerals for a sequence
+  in time (the Journal's weeks, the threads), roman for the parts of one portrait (the Notebook), letters for an index
+  (the Library, Words). Along the way: one reading of *heard* on every screen (a reaction counts), the same words
+  shown once, works Spotify doesn't carry no longer brought back, each direction offered once, the side room capped
+  at an hour a work, a skip that stays a skip, and the Spotify Developer Policy of 7 January 2027 met (no Spotify data
+  to Claude).
 
 ## 13. Release two
 
@@ -2490,3 +2502,4 @@ down twice, in the prompts and in code.
 - **Stats, tidied (26 December 2026).** The parts are rounded tabs that fit a phone's line; the period chips are in the stage's sans. *Everything* says things of everything (since when, how much; what waits from every week), the four-week comparisons belong to the shorter views. Concerts are mapped: three figures, *Where* and *Heard more than once* as rows with counts, composers as chips (an arranger never splits a composer: Mussorgsky / Ravel is Mussorgsky), a hall counted once however its name was written, works heard live with their composer above the title.
 - **The week in short; threads as sections (26 December 2026).** The masthead gives the week as "21–27 Dec" (`weekShortLabel`; the full dates on hover, and everywhere else). In the stage look each thread is set as a Journal week is: "Thread" and its number large in the margin, a line down to the next, so the Journal (weeks), Library (letters) and Threads (numbers) share one way of marking sections. Classic keeps its list.
 - **The Notebook's parts as sections (26 December 2026).** In the stage look each part of the Notebook (Drawn to, Curious about, Mixed feelings, Wary of, the questions, how you listen, how it has moved, the wish, the note) carries a roman numeral in the margin, counted as the parts appear, like the Journal's weeks and the threads. One component draws all of them, `components/MarginSection.tsx`; Threads now uses it too. Classic is unchanged.
+- **One rule above a work (26 December 2026).** On the stage the work's heavy rule alone marks where it starts; the hairline between works is gone, the space kept.
