@@ -1,3 +1,6 @@
+import { useLook } from '../app/look'
+import { MarginSection } from '../components/MarginSection'
+import { roman } from '../domain/programmeStyle'
 import { screenListeningOf } from '../curation/ownListening'
 import { venueShort } from '../live/live'
 import { useEffect, useRef, useState } from 'react'
@@ -56,6 +59,7 @@ function evidenceWords(o: TasteObservation, said: Map<string, string>): string {
  */
 export function NotebookScreen() {
   const { repo, journey, bump, say, curatorReady, settings, room } = useServices()
+  const look = useLook()
   const { data, error, retry } = useLoad(async () => {
     const [taste, prefs, feedback, programmes, concerts, events, recordings] = await Promise.all([repo.taste(), repo.preferences(), repo.feedback.all(), repo.programmes.all(), repo.concerts.all(), screenListeningOf(repo), repo.recordings.all()])
     return { taste, prefs, pending: pendingFeedback(feedback).length, feedback, said: whatWasSaidOf(feedback, programmes, concerts), habits: listeningHabits(events, recordings, settings.timeZone) }
@@ -174,6 +178,10 @@ export function NotebookScreen() {
   const empty = Object.values(groups).every((g) => g.length === 0)
   const active = Object.values(groups).reduce((n, g) => n + g.length, 0)
 
+  // Each part of the notebook a section with its numeral in the margin, as the Journal's weeks and the threads are
+  // (26 December 2026); counted as they appear, so a part with nothing to say leaves no gap.
+  let part = 0
+  const numeral = () => roman(++part)
   return (
     <div className={s.recordPage}>
       <p className={s.eyebrow}>Notebook</p>
@@ -210,7 +218,7 @@ export function NotebookScreen() {
         const first = groups[stance].filter((o) => o.confidence === 'tentative')
         if (!firm.length && !first.length) return null
         return (
-          <section key={stance} className={s.block}>
+          <MarginSection key={stance} mark={numeral()} classic={s.block}>
             <h2 className={s.sectionHead}>{STANCE_TITLE[stance]}</h2>
             {firm.length > 0
               ? (
@@ -224,12 +232,12 @@ export function NotebookScreen() {
                 </>
               )
               : <ul className={s.bullets}>{first.map((o) => observation(o))}</ul>}
-          </section>
+          </MarginSection>
         )
       })}
 
       {taste.questions.length > 0 && (
-        <section className={s.block}>
+        <MarginSection mark={numeral()} classic={s.block}>
           <h2 className={s.sectionHead}>Questions you seem to be asking</h2>
           <p className={s.sectionGuide}>Each can become a week. <em>Ask for three directions from it</em>: before you’ve chosen this week, they replace the three on offer (those stay open); after, they wait under Where next.</p>
           {!curatorReady && <NeedsKey to="ask for directions from one" />}
@@ -243,40 +251,42 @@ export function NotebookScreen() {
               </li>
             ))}
           </ul>
-        </section>
+        </MarginSection>
       )}
 
       {/* How the listening actually goes, read from this device's history (domain/habits.ts): for the listener alone, since it is Spotify's. */}
       {data.habits && (
-        <section className={s.block}>
+        <MarginSection mark={numeral()} classic={s.block}>
           <h2 className={s.sectionHead}>How you listen</h2>
           <p className={s.sectionGuide}>Read from the listening on this device, and kept here: it isn’t given to the curator or written to Notion.</p>
           <ul className={s.bullets}>{data.habits.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-        </section>
+        </MarginSection>
       )}
 
       {/* History, kept but folded. */}
       {moved.length > 0 && (
-        <Twisty className={s.mtXl} label="How it has moved" value="earlier impressions, kept">
-          <ul className={s.bullets}>
-            {moved.map((o) => {
-              const now = nowOf(o)
-              return <li key={o.id}><span className={s.quiet}>Once: {o.statement}</span>{now && <> Now: {now.statement}</>}</li>
-            })}
-          </ul>
-        </Twisty>
+        <MarginSection mark={numeral()}>
+          <Twisty className={look === 'stage' ? undefined : s.mtXl} label="How it has moved" value="earlier impressions, kept">
+            <ul className={s.bullets}>
+              {moved.map((o) => {
+                const now = nowOf(o)
+                return <li key={o.id}><span className={s.quiet}>Once: {o.statement}</span>{now && <> Now: {now.statement}</>}</li>
+              })}
+            </ul>
+          </Twisty>
+        </MarginSection>
       )}
 
       {/* The wish has one home, where the week ends (25 December 2026): here it is only read back. */}
-      <section className={s.block}>
+      <MarginSection mark={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A wish for next week</h2>
         {data.prefs.nextRequest
           ? <p className={`${s.said} ${s.wishKept}`}><q>{data.prefs.nextRequest}</q></p>
           : <p className={s.quiet}>None yet.</p>}
         <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <a href={href({ name: 'week' })}>this week’s programme</a>, under Where next, where the week ends.</p>
-      </section>
+      </MarginSection>
 
-      <section className={s.block}>
+      <MarginSection mark={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A note to the curator</h2>
         <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : 'recordings'} and language are set in <a href={href({ name: 'settings' })}>Settings</a>.</p>
         <label className={s.visuallyHidden} htmlFor="notes">Note to the curator</label>
@@ -287,7 +297,7 @@ export function NotebookScreen() {
         <div className={s.actions}>
           <button className={s.primaryButton} onClick={saveNotes} disabled={notes.trim() === taste.notesToCurator}>Keep this note</button>
         </div>
-      </section>
+      </MarginSection>
 
     </div>
   )
