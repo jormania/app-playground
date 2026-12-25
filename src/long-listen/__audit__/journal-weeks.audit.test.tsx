@@ -53,6 +53,28 @@ describe('the Journal, week by week', () => {
     vi.setSystemTime(new Date('2026-10-15T09:00:00Z'))
   })
   afterEach(() => { vi.useRealTimers() })
+  it('keeps an evening in its week, as a section of its own beside the theme (26 December 2026)', async () => {
+    const repo = new Repo(memoryStore())
+    let clock = new Date('2026-10-06T09:00:00Z') // W41, Tuesday
+    const j = new Journey(repo, plain(), { now: () => clock })
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    await j.markListening(p.sections.flatMap((x) => x.items)[1], 'heard', p.id)
+    clock = new Date('2026-10-09T18:00:00Z') // Friday of the same week
+    const evening = await j.sitting('Enescu, on its own', 60, true)
+    // A work the theme's programme also offered, heard this time in the evening: it is listed under the evening.
+    const heardTheme = p.sections.flatMap((x) => x.items)[1].workId
+    const fresh = evening.sections.flatMap((x) => x.items).find((x) => x.workId !== heardTheme)!
+    await j.markListening(fresh, 'heard', evening.id)
+    render(createElement(App, { repo, curator: plain() }))
+    const w41 = await screen.findByRole('region', { name: 'Week 1, 5–11 October 2026' }, { timeout: 4000 })
+    expect(screen.queryByRole('region', { name: /^Week 2,/ })).toBeNull()
+    const groups = [...w41.querySelectorAll('[class*="listenedGroup"]')].map((x) => x.textContent ?? '')
+    expect(groups).toHaveLength(2)
+    expect(groups[0]).toBe(p.title)
+    expect(groups[1]).toMatch(/an evening of its own: /)
+    expect(groups[1]).toContain(evening.title)
+  })
+
   it('lists a work under its programme’s week, however late it was heard, as one line', async () => {
     const { repo, p, first } = await seeded()
     render(createElement(App, { repo, curator: plain() }))

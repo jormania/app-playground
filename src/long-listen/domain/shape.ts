@@ -1,5 +1,5 @@
 import type { Feedback, ListeningEvent, ListeningState, Programme } from './types'
-import { latestFeedback, listeningState } from './listening'
+import { latestFeedback, listeningState, shownState } from './listening'
 import { heardAs, itemFeedback } from './standIns'
 
 /** A mark a work: as far as it got, and whether it was loved (components/ShapeStrip.tsx draws it). */
@@ -15,7 +15,8 @@ export function shapeOf(programmes: Programme[], events: ListeningEvent[], feedb
     .filter(({ item }) => !seen.has(item.workId) && Boolean(seen.add(item.workId)))
     .map(({ p, item }) => {
       const ids = heardAs(item, p.id, standIns)
-      return { key: `${p.id}:${item.id}`, state: listeningState(events, ids), loved: itemFeedback(feedback, ids, item.workId).reaction === 'loved' }
+      const said = itemFeedback(feedback, ids, item.workId)
+      return { key: `${p.id}:${item.id}`, state: shownState(listeningState(events, ids), said.reaction), loved: said.reaction === 'loved' }
     })
 }
 

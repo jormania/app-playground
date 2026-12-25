@@ -1,7 +1,7 @@
 import type { Comparison, Concert, Feedback, ListeningEvent, ListeningState, Programme, ProposedRecording, Reaction, Recording, ThemeExploration, WeekRecord, Work } from './types'
 import { displaySurname, fold } from './identity'
 import { groupByComposer } from './composerGroups'
-import { listeningState } from './listening'
+import { listeningState, shownState } from './listening'
 import { feedbackOnAny, heardAs, itemFeedback, nowhereToPlay, standInPlayersOf, standInsOf } from './standIns'
 import type { LibraryEntry, LibraryWork } from './librarySearch'
 
@@ -129,7 +129,7 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
     // What was said of the work itself goes with its first row — the curator's recording — not repeated on each.
     const recs: LibraryRecording[] = mine.map(({ workId: _w, composer: _c, fromItem: _f, ...r }, i) => {
       const said = i === 0 ? itemFeedback(feedback, r.ids, w.id) : feedbackOnAny(feedback, r.ids)
-      return { ...r, said: { reaction: said.reaction, notes: said.notes } }
+      return { ...r, state: shownState(r.state, said.reaction), said: { reaction: said.reaction, notes: said.notes } }
     })
     const spellings = [...mine.map((r) => r.composer), ...live.flatMap((c) => c.works.filter((x) => x.workId === w.id).map((x) => x.composer))]
     metWorks.push({ composer: spellings[0] ?? '', spellings, work: { work: w, recordings: recs, live } })

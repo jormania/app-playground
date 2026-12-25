@@ -1858,6 +1858,10 @@
 .shapeKey { display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-md); margin: 0 0 var(--space-md); font-family: var(--font-ui, inherit); font-size: var(--text-sm); color: var(--color-faint); }
 .shapeKeyItem { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
 
+/* A section of the week's listening (26 December 2026): the theme's programme, then each evening, in the same week. */
+.listenedGroup { margin: var(--space-md) 0 var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.listenedGroup:first-of-type { margin-top: 0; }
+
 .journalConcertTitle {
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -5199,3 +5203,9 @@
 :global(:root[data-look="stage"]) .settingsCard select { border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); }
 /* A link drawn as a button sits straight in a row of actions, never in a sentence: it takes the buttons' hand too. */
 :global(:root[data-look="stage"]) .settingsCard div > a { font-family: var(--font-ui); border-radius: var(--radius-pill); }
+
+:global(:root[data-look="stage"]) .listenedGroup { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; }
+
+.listenedTags { display: inline; }
+/* The Journal's state and reaction chips on a line of their own under the work (26 December 2026). */
+:global(:root[data-look="stage"]) .listenedTags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-top: var(--space-2xs); }
