@@ -9,7 +9,21 @@ import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { searchLibrary } from '../domain/librarySearch'
 import { LIBRARY_VIEWS, viewLibrary, type LibraryView } from '../domain/library'
 import { ChoiceChips } from '../../ds'
+import { MarginSection } from '../components/MarginSection'
+import { useLook } from '../app/look'
 import s from '../styles/editorial.module.css'
+
+/** The composers as the card catalogue files them, a run to each guide letter, in the order given. */
+function byLetter<T extends { composer: string }>(entries: T[]): [string, T[]][] {
+  const out: [string, T[]][] = []
+  for (const e of entries) {
+    const letter = filingLetter(e.composer)
+    const last = out[out.length - 1]
+    if (last && last[0] === letter) last[1].push(e)
+    else out.push([letter, [e]])
+  }
+  return out
+}
 
 /**
  * Everything met so far, as a library: composers by surname, their works, and
@@ -18,6 +32,7 @@ import s from '../styles/editorial.module.css'
  */
 export function LibraryScreen() {
   const { repo, settings, week, room } = useServices()
+  const look = useLook()
   // The search stays as it was left: back from a composer's page, the same list, the same place in it.
   const [q, setQ] = useKept('library-search', 'tab')
   const { data, error, retry } = useLoad(() => loadLibrary(repo, settings), [settings.hideSkipped, settings.timeZone])
@@ -47,7 +62,20 @@ export function LibraryScreen() {
       {data.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>{room === 'side' ? 'Nothing yet. Each work you’re offered is filed here.' : 'Nothing yet. Each work you’re offered, and each concert you keep, is filed here.'}</Empty>}
       {data.length > 0 && shown.length === 0 && <p className={s.quiet}>{q.trim() ? <>Nothing here matches “{q}”{view === 'heard' ? ' among what you’ve heard' : view === 'tohear' ? ' among what’s still to hear' : ''}.</> : view === 'tohear' ? 'Nothing left waiting: every work offered has been begun.' : 'Nothing heard yet — what you hear is filed here as you go.'}</p>}
 
-      {shown.map((e, i) => {
+      {look === 'stage' && view !== 'recent' && view !== 'tohear'
+        // On the stage the letter is a section of its own, its mark in the margin as the Journal's weeks and the
+        // Notebook's parts are (MarginSection, 26 December 2026); the composers filed under it sit beside it.
+        ? byLetter(shown).map(([letter, entries]) => (
+          <MarginSection key={letter} numbering="letter" value={letter} label={`Composers under ${letter}`}>
+            {entries.map((e) => (
+              <div key={e.composer} className={s.libraryComposer}>
+                <h2 className={s.h2}><ComposerLink name={e.composer} /></h2>
+                <LibraryWorks works={e.works} />
+              </div>
+            ))}
+          </MarginSection>
+        ))
+        : shown.map((e, i) => {
         // A card catalogue's guide letter wherever the surnames move on to a new one.
         const letter = filingLetter(e.composer)
         // Not in "recent": the order is time there, and letters would only interrupt it.

@@ -1,6 +1,5 @@
 import { useLook } from '../app/look'
 import { MarginSection } from '../components/MarginSection'
-import { roman } from '../domain/programmeStyle'
 import { screenListeningOf } from '../curation/ownListening'
 import { venueShort } from '../live/live'
 import { useEffect, useRef, useState } from 'react'
@@ -181,7 +180,7 @@ export function NotebookScreen() {
   // Each part of the notebook a section with its numeral in the margin, as the Journal's weeks and the threads are
   // (26 December 2026); counted as they appear, so a part with nothing to say leaves no gap.
   let part = 0
-  const numeral = () => roman(++part)
+  const numeral = () => ++part
   return (
     <div className={s.recordPage}>
       <p className={s.eyebrow}>Notebook</p>
@@ -218,7 +217,7 @@ export function NotebookScreen() {
         const first = groups[stance].filter((o) => o.confidence === 'tentative')
         if (!firm.length && !first.length) return null
         return (
-          <MarginSection key={stance} mark={numeral()} classic={s.block}>
+          <MarginSection key={stance} numbering="roman" value={numeral()} classic={s.block}>
             <h2 className={s.sectionHead}>{STANCE_TITLE[stance]}</h2>
             {firm.length > 0
               ? (
@@ -237,7 +236,7 @@ export function NotebookScreen() {
       })}
 
       {taste.questions.length > 0 && (
-        <MarginSection mark={numeral()} classic={s.block}>
+        <MarginSection numbering="roman" value={numeral()} classic={s.block}>
           <h2 className={s.sectionHead}>Questions you seem to be asking</h2>
           <p className={s.sectionGuide}>Each can become a week. <em>Ask for three directions from it</em>: before you’ve chosen this week, they replace the three on offer (those stay open); after, they wait under Where next.</p>
           {!curatorReady && <NeedsKey to="ask for directions from one" />}
@@ -256,7 +255,7 @@ export function NotebookScreen() {
 
       {/* How the listening actually goes, read from this device's history (domain/habits.ts): for the listener alone, since it is Spotify's. */}
       {data.habits && (
-        <MarginSection mark={numeral()} classic={s.block}>
+        <MarginSection numbering="roman" value={numeral()} classic={s.block}>
           <h2 className={s.sectionHead}>How you listen</h2>
           <p className={s.sectionGuide}>Read from the listening on this device, and kept here: it isn’t given to the curator or written to Notion.</p>
           <ul className={s.bullets}>{data.habits.lines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -265,7 +264,7 @@ export function NotebookScreen() {
 
       {/* History, kept but folded. */}
       {moved.length > 0 && (
-        <MarginSection mark={numeral()}>
+        <MarginSection numbering="roman" value={numeral()}>
           <Twisty className={look === 'stage' ? undefined : s.mtXl} label="How it has moved" value="earlier impressions, kept">
             <ul className={s.bullets}>
               {moved.map((o) => {
@@ -278,7 +277,7 @@ export function NotebookScreen() {
       )}
 
       {/* The wish has one home, where the week ends (25 December 2026): here it is only read back. */}
-      <MarginSection mark={numeral()} classic={s.block}>
+      <MarginSection numbering="roman" value={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A wish for next week</h2>
         {data.prefs.nextRequest
           ? <p className={`${s.said} ${s.wishKept}`}><q>{data.prefs.nextRequest}</q></p>
@@ -286,7 +285,7 @@ export function NotebookScreen() {
         <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <a href={href({ name: 'week' })}>this week’s programme</a>, under Where next, where the week ends.</p>
       </MarginSection>
 
-      <MarginSection mark={numeral()} classic={s.block}>
+      <MarginSection numbering="roman" value={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A note to the curator</h2>
         <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : 'recordings'} and language are set in <a href={href({ name: 'settings' })}>Settings</a>.</p>
         <label className={s.visuallyHidden} htmlFor="notes">Note to the curator</label>
