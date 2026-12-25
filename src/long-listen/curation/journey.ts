@@ -16,7 +16,7 @@ import { DEFAULT_TIME_ZONE, isoDateIn, weekAfter, weekFromKey, weekOf, weeksBetw
 import { emptyShape, shapeBasis, shapeKey, shapeSaysSomething, shapedBrief, shapedSlots, staleSlots, type Sketch, type WeekShape } from '../domain/shaping'
 import { NotFound, type Repo } from '../store/repo'
 import type {
-  CompanionResponse, EveningsResponse, TagsResponse, DefineResponse, PrepareResponse, PortraitResponse, SketchResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse,
+  CompanionResponse, EveningsResponse, TagsResponse, DefineResponse, PrepareResponse, PortraitResponse, SketchResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratorClient, ExplainResponse, BackgroundResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse,
 } from './api'
 import { season as seasonOf, seasonNumberAt, type Season } from '../domain/season'
 import { seasonContext } from './season'
@@ -1537,6 +1537,32 @@ export class Journey {
       }
       await this.repo.explanations.put(e)
       return e
+    })
+  }
+
+  /**
+   * The background (why now · where it sits · how they connect), written when the listener opens it, on the cheaper
+   * model, and kept on the programme (25 December 2026: optional like More context, so not paid for when unread).
+   * A programme written before then has it already, and is returned as it is.
+   */
+  background(programmeId: string): Promise<Programme> {
+    return this.once(`background:${programmeId}`, async () => {
+      const p = await this.repo.programmes.require(programmeId)
+      if (p.whyNow || p.historicalPlace || p.howTheyRelate) return p
+      const generation = this.repo.generation
+      const { nextRequest: _n, ...preferences } = await this.repo.preferences()
+      const profile = await this.repo.taste()
+      const res = await this.curator.call<BackgroundResponse>('background', {
+        preferences,
+        programme: { title: p.title, dek: p.dek, introduction: p.introduction, continuityNote: p.continuityNote ?? '' },
+        works: p.sections.flatMap((s) => s.items).map((i) => ({ composer: i.proposed.composer, workTitle: i.proposed.work })),
+        taste: profile.observations.filter((o) => !o.supersededBy).map((o) => o.statement).slice(0, 12),
+      })
+      this.stillCurrent(generation)
+      const fresh = await this.repo.programmes.require(programmeId)
+      const next = { ...fresh, whyNow: res.whyNow, historicalPlace: res.historicalPlace, howTheyRelate: res.howTheyRelate }
+      await this.repo.programmes.put(next)
+      return next
     })
   }
 

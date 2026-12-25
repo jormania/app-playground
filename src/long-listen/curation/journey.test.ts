@@ -1255,3 +1255,35 @@ describe('what was loved and what was skipped, as the curator is told (24 Decemb
     for (const { payload } of c.calls) expect(JSON.stringify(payload)).not.toContain('"habits"')
   })
 })
+
+describe('the background, written when opened', () => {
+  it('is asked for once, on request, and kept on the programme; one written with the programme is not asked for', async () => {
+    const bare = (title: string, items: CuratedItem[]): ProgrammeResponse => {
+      const r = programme(title, items)
+      return { ...r, programme: { ...r.programme, whyNow: '', historicalPlace: '', howTheyRelate: '' } }
+    }
+    const c = fakeCurator({
+      themes: () => themes(['Colour', 'Night', 'After the war']),
+      programme: () => bare('The orchestra becomes colour', FRENCH),
+      background: () => ({ whyNow: 'Because now.', historicalPlace: 'Paris, 1905.', howTheyRelate: 'Sea to ballet.', promptVersion: 'background@test' }),
+    })
+    const j = journey(c.client)
+    const w = await j.ensureWeek()
+    const p = await j.choose(w.optionIds[0])
+    expect(c.count('background')).toBe(0) // not with the programme
+    const written = await j.background(p.id)
+    expect(written).toMatchObject({ whyNow: 'Because now.', historicalPlace: 'Paris, 1905.', howTheyRelate: 'Sea to ballet.' })
+    expect((await repo.programmes.require(p.id)).whyNow).toBe('Because now.')
+    const asked = c.calls.find((x) => x.op === 'background')!.payload
+    expect(asked.programme).toMatchObject({ title: 'The orchestra becomes colour', introduction: 'intro' })
+    expect(asked.works.map((x: { workTitle: string }) => x.workTitle)).toEqual(['La mer', 'Daphnis et Chloé', "D'un matin de printemps"])
+    await j.background(p.id)
+    expect(c.count('background')).toBe(1) // kept
+
+    // A programme that came with its background (written before 25 December 2026) is returned as it is.
+    const old = { ...(await repo.programmes.require(p.id)), id: 'p-old', whyNow: 'Old.' }
+    await repo.programmes.put(old)
+    expect((await j.background('p-old')).whyNow).toBe('Old.')
+    expect(c.count('background')).toBe(1)
+  })
+})

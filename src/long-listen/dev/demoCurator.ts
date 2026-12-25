@@ -1,5 +1,5 @@
 import type {
-  CompanionResponse, TagsResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratedItem, CuratorClient, ExplainResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse, DefineResponse, PortraitResponse, PrepareResponse, SketchResponse, EveningsResponse,
+  CompanionResponse, TagsResponse, CompareResponse, ConcertResponse, ContinuityResponse, CuratedItem, CuratorClient, ExplainResponse, BackgroundResponse, ProgrammeResponse, ResourcesResponse, SeasonResponse, TasteResponse, ThemesResponse, DefineResponse, PortraitResponse, PrepareResponse, SketchResponse, EveningsResponse,
 } from '../curation/api'
 import { CuratorUnavailable } from '../curation/api'
 
@@ -22,9 +22,9 @@ const COLOUR: ProgrammeResponse = {
     title: 'The orchestra becomes colour',
     dek: 'Around 1900, French composers stopped treating the orchestra as a machine for argument and began to use it as a palette.',
     introduction: 'Something shifted in Paris at the turn of the century. Where the German symphony built its meaning from themes and their development, Debussy and the composers who followed him asked a different question: what does this chord, on these instruments, at this dynamic, sound like — and what does it make you see?\n\nThis week moves from the sea to a ballet to a spring morning. None of these works argues. Each one paints, and each asks you to listen to the surface of the sound as if it were the subject.',
-    whyNow: 'You have spent time with music that builds; this is music that glows. A good week to listen for texture rather than tune.',
-    historicalPlace: 'La mer was first heard in 1905, the same year as Strauss’s Salome. Ravel’s Daphnis followed in 1912 for Diaghilev’s Ballets Russes, a year before The Rite of Spring. Lili Boulanger, the first woman to win the Prix de Rome, wrote her spring piece in 1918, the year she and Debussy both died.',
-    howTheyRelate: 'Debussy invents the language; Ravel, more precise and more theatrical, perfects its engineering; Boulanger, younger than both, uses it with a darker urgency that points beyond them.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
     sections: [
       { role: 'start', heading: 'Start here', items: [it('Claude Debussy', 'La mer', { conductor: 'Pierre Boulez', orchestra: 'The Cleveland Orchestra' }, {
         catalogue: 'L. 109', composed: '1903–05', form: 'symphonic sketches', workContext: 'Debussy called it “three symphonic sketches” and wrote much of it far from the sea, in Burgundy and in Eastbourne.',
@@ -66,9 +66,9 @@ const AFTER_THE_WAR: ProgrammeResponse = {
     title: 'The orchestra after the war',
     dek: 'After 1945, composers took the orchestra apart and rebuilt it as texture, cloud and mass.',
     introduction: 'The war left a generation of composers suspicious of the grand gesture. Some turned to strict systems; others, especially in the 1960s, discovered that an orchestra could be used like a single instrument of enormous complexity, its individual lines dissolved into a sound.\n\nThis week begins with that dissolution and moves towards composers who found new ways to make the orchestra speak again.',
-    whyNow: 'An adventurous turn. Hear it as weather rather than argument.',
-    historicalPlace: 'Ligeti’s Atmosphères dates from 1961; Lutosławski’s Concerto for Orchestra from 1954, when he was still writing within the limits Polish socialist realism allowed; Boulez’s orchestral Notations grew from piano miniatures of 1945 across five decades.',
-    howTheyRelate: 'Ligeti erases melody; Lutosławski keeps the folk tune and builds a cathedral on it; Boulez shows how a single idea can be orchestrated into a whole world.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
     sections: [
       { role: 'start', heading: 'Start here', items: [it('György Ligeti', 'Atmosphères', { conductor: 'Claudio Abbado', orchestra: 'Wiener Philharmoniker' }, {
         composed: '1961', character: ['vast', 'still'],
@@ -105,9 +105,9 @@ const MADE_IN_THE_ROOM: ProgrammeResponse = {
     title: 'Music made in the room',
     dek: 'Three albums where the place they were recorded, and the hands on the instruments, are part of the writing.',
     introduction: 'Each of these records was made by its composer at the instrument: a piano heard close enough to catch the hammers, a second piano answering by itself, a few synthesisers in a concert hall.\n\nListen for the room as much as the notes. These are pieces that could only exist as recordings.',
-    whyNow: 'A first week in the side room: music that rewards attention without asking for it.',
-    historicalPlace: 'Richter’s The Blue Notebooks came out in 2004; Frahm’s Spaces, assembled from concert recordings, in 2013; Arnalds’s re:member in 2018.',
-    howTheyRelate: 'Richter writes for a small ensemble around the piano; Frahm makes the concert itself the studio; Arnalds lets software play alongside him.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
     sections: [
       { role: 'start', heading: 'Start here', items: [album('Max Richter', 'The Blue Notebooks', [{ name: 'Max Richter', instrument: 'piano' }], {
         composed: '2004', form: 'album', character: ['spare', 'grave', 'intimate'],
@@ -138,9 +138,9 @@ const SCORES_ON_THEIR_OWN: ProgrammeResponse = {
     title: 'Scores that stand on their own',
     dek: 'Film music that holds without the pictures: written as sound first, story second.',
     introduction: 'A score earns its place here when you can follow it with your eyes closed. These three were written by composers who treat the film as a reason to make a sound world, and the sound world as the thing itself.\n\nNothing here retells a plot. Listen for what the instruments are made to do.',
-    whyNow: 'From the room to the screen: the same patience, under pressure.',
-    historicalPlace: 'Eno’s Music for Airports (1978) is not a film score but named the idea of music that colours a space; Jóhannsson’s Arrival is from 2016, Guðnadóttir’s Chernobyl from 2019.',
-    howTheyRelate: 'Eno sets out ambient music as a form; Jóhannsson makes voices into texture; Guðnadóttir builds a score from recordings made in a power plant.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
     sections: [
       { role: 'start', heading: 'Start here', items: [album('Brian Eno', 'Ambient 1: Music for Airports', [], {
         composed: '1978', form: 'album', character: ['still', 'open'],
@@ -224,6 +224,8 @@ export function demoCurator(): CuratorClient {
           return { observations: payload.feedback.filter((f: any) => f.note).slice(0, 1).map((f: any) => ({ facet: 'orchestral-sound', subject: 'colour', statement: 'Drawn to orchestral colour and texture.', stance: 'drawn-to', confidence: 'tentative', evidence: [f.id] })), questions: [], promptVersion: 'demo' } satisfies TasteResponse as T
         case 'continuity':
           return { reaction: 'A good first visit.', openQuestions: ['Where does colour go after Debussy?'], adjacentTopics: ['Spectral music'], nextDirections: ['Roussel and Dutilleux carry the palette into the mid-century'], closingNote: 'You listened for the light.', promptVersion: 'demo' } satisfies ContinuityResponse as T
+        case 'background':
+          return { whyNow: 'Demo mode: why this theme, now, for you.', historicalPlace: 'Where these works sit in their time, in two to four sentences.', howTheyRelate: 'How the works speak to each other.', promptVersion: 'demo' } satisfies BackgroundResponse as T
         case 'explain':
           return { heading: 'Where it came from', body: 'Demo mode: the curator would write a short note here, pitched to what it knows of you.\n\nConnect the real curator to read one.', promptVersion: 'demo' } satisfies ExplainResponse as T
         case 'compare':

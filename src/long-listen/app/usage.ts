@@ -11,7 +11,7 @@ export { costOf, modelLabel, monthKey, monthName, previousMonth } from '../../sh
 /** The primary things the curator is asked for, each job under one of them. */
 export const CATEGORIES: UsageCategory[] = [
   { label: 'Directions and programmes', ops: ['themes', 'programme', 'sketch', 'evenings'] },
-  { label: 'Notes on the music', ops: ['explain', 'compare', 'companion', 'tags', 'define', 'portrait', 'season'] },
+  { label: 'Notes on the music', ops: ['explain', 'background', 'compare', 'companion', 'tags', 'define', 'portrait', 'season'] },
   { label: 'Further reading', ops: ['resources'] },
   { label: 'Concerts', ops: ['concert', 'prepare'] },
   { label: 'Learning your taste', ops: ['taste', 'continuity'] },
