@@ -2428,3 +2428,9 @@ down twice, in the prompts and in code.
     on filled lightly; the rooms' switch keeps the one solid fill), five on one line at 360px and up. The concert
     form's field labels match every other label, inputs are rounded, and the screenshot panel is a soft field like
     the cards; composer and performer pages give their dates or roles room before the portrait.
+  - **Small actions as pills (25 December 2026, third pass):** in the stage look a text button ("Add a work", "Not
+    this recording?", "Correct the concert", "Look for it on Spotify ↗"…) is a small outlined pill, a quiet one a
+    fainter pill; the middle dots between them are hidden (`.dotSep`, classic shows them). A button inside a running
+    sentence (`.inlineButton`) and links in prose stay links. The way back is a soft tab that ends in an ellipsis
+    rather than wrap. The first screen's steps are numbered 01–03, the concert card on This week is a soft field, and
+    the design system's dialogs take the cards' corners and pill buttons.

@@ -4554,6 +4554,8 @@
   --label-size-nav: 0.75rem;
   --label-track: 0.11em;
   --stage-radius: 22px;
+  /* The design system's dialogs as soft as the cards; their buttons pills, as every button here is. */
+  --radius-lg: 22px;
   /* The design system's controls (segments, chips, fields, dialogs) take the sans too, and a chosen segment is
      filled in ink, as the rooms' switch is. */
   --font-sans: var(--font-ui);
@@ -4888,3 +4890,67 @@
   :global(:root[data-look="stage"]) .navLink:not(.navActive):hover { color: var(--color-ink); }
 }
 :global(:root[data-look="stage"]) .demo { font-family: var(--font-ui); font-size: 0.7rem; }
+
+/* The stage look's small actions (25 December 2026, the owner's ask: no plain links for things you do). A text
+   button becomes a small outlined pill, a quiet one a fainter pill; one set inside a running sentence
+   (.inlineButton) stays a link, as do links in prose. The way back is a soft tab like the sections'. */
+:global(:root[data-look="stage"]) .dotSep { display: none; }
+:global(:root[data-look="stage"]) .textButton:not(.inlineButton),
+:global(:root[data-look="stage"]) .searchLink,
+:global(:root[data-look="stage"]) .concertLook > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 34px;
+  margin: 3px 6px 3px 0;
+  padding: 0.3em 0.95em;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  vertical-align: middle;
+  font-style: normal;
+  color: var(--color-accent);
+}
+:global(:root[data-look="stage"]) .quietButton:not(.inlineButton) { border-color: var(--color-border); color: var(--color-muted); font-weight: 500; }
+:global(:root[data-look="stage"]) .textButton:not(.inlineButton)::after,
+:global(:root[data-look="stage"]) .searchLink::after,
+:global(:root[data-look="stage"]) .concertLook > a::after { inset: -4px -2px; }
+:global(:root[data-look="stage"]) .textButton:disabled { opacity: 0.55; color: var(--color-faint); }
+@media (hover: hover) {
+  :global(:root[data-look="stage"]) .textButton:not(.inlineButton):not(:disabled):hover,
+  :global(:root[data-look="stage"]) .searchLink:hover,
+  :global(:root[data-look="stage"]) .concertLook > a:hover { background: var(--color-surface-2); }
+}
+:global(:root[data-look="stage"]) .alongNote .textButton:not(.inlineButton),
+:global(:root[data-look="stage"]) .concertLook .textButton:not(.inlineButton) { font-size: 0.84rem; min-height: 34px; }
+:global(:root[data-look="stage"]) .quietLink.backLink {
+  display: inline-block;
+  line-height: 32px;
+  padding: 0 0.85em;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+  /* One line, whatever the programme's title: a long one ends in an ellipsis rather than doubling the tab. */
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:global(:root[data-look="stage"]) .backRow > :first-child { min-width: 0; }
+:global(:root[data-look="stage"]) .quietLink.backLink::after { inset: -6px -2px; }
+:global(:root[data-look="stage"]) .backRow { align-items: center; }
+:global(:root[data-look="stage"]) .concertLook > a { font-family: var(--font-ui); }
+/* The first screen's three steps, numbered as Listen for is; the concert card on This week, a soft field like the rest. */
+:global(:root[data-look="stage"]) .setupSteps { list-style: none; padding: 0; counter-reset: setup; border-top: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .setupSteps li { counter-increment: setup; position: relative; padding: var(--space-sm) 0 var(--space-sm) 2.4rem; border-bottom: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .setupSteps li + li { margin-top: 0; }
+:global(:root[data-look="stage"]) .setupSteps li::before { content: counter(setup, decimal-leading-zero); position: absolute; left: 0; top: calc(var(--space-sm) + 0.3em); font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-accent); }
+:global(:root[data-look="stage"]) .goingCard { border-left: 0; border-radius: 18px; background: var(--color-surface-2); padding: var(--space-sm) var(--space-md) var(--space-md); }
+:global(:root[data-look="stage"] [role="dialog"] button) { border-radius: var(--radius-pill); }
