@@ -125,7 +125,8 @@ function Shell() {
         <div className={s.brandRow}>
           <span className={s.brandStack}>
             <a className={s.brand} href="#/" onClick={(e) => toTopIfHere(e, '#/')} aria-label={room === 'side' ? 'The Long Listen, the side room' : undefined}>
-              The Long Listen{room === 'side' && <RoomMark className={s.roomMark} />}
+              {/* The last word its own span: the stage look sets it in the italic (classic: nothing). */}
+              The Long <span className={s.brandWord}>Listen</span>{room === 'side' && <RoomMark className={s.roomMark} />}
             </a>
           </span>
           <span className={s.mastRight}>

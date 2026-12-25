@@ -46,7 +46,7 @@ export function ComposerScreen({ composer }: { composer: string }) {
     <article>
       <BackLink back to={href({ name: 'library' })} label="Library" />
       <h1 className={s.title}>{name}</h1>
-      {portrait?.lifespan && <p className={s.listenFacts}>{portrait.lifespan}</p>}
+      {portrait?.lifespan && <p className={`${s.listenFacts} ${s.pageFacts}`}>{portrait.lifespan}</p>}
       {/* No drop cap: that is the programme's introduction's alone (§19). */}
       {portrait
         ? <Paragraphs text={portrait.portrait} className={s.prose} glossed />
