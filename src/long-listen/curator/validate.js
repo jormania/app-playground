@@ -474,6 +474,11 @@ export function validateConcert(out) {
   return { value, problems }
 }
 
+export function validateBackground(out) {
+  const value = { whyNow: clean(out?.whyNow), historicalPlace: clean(out?.historicalPlace), howTheyRelate: clean(out?.howTheyRelate) }
+  return { value, problems: value.whyNow || value.historicalPlace || value.howTheyRelate ? [] : ['The background is empty.'] }
+}
+
 export function validateExplain(out) {
   const value = { heading: clean(out?.heading), body: clean(out?.body) }
   return { value, problems: value.body ? [] : ['The note is empty.'] }

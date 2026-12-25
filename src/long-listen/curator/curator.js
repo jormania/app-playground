@@ -19,7 +19,7 @@ import { CuratorUnavailable, friendly } from '../curation/api'
 import { PROMPTS, SIDE_VOICE, VOICE } from './prompts.js'
 import {
   validateThemes, validateProgramme, stripRepeats, enforceVariety, validateTaste, validateContinuity,
-  validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch, validateEvenings,
+  validateBackground, validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch, validateEvenings,
 } from './validate.js'
 import { sittingMaxWorks } from '../domain/sittings'
 
@@ -40,7 +40,7 @@ export const MODEL = MODEL_SONNET
  * portrait are written once each and kept: Haiku. So are next week's sketches:
  * a title and a line per slot, redrafted on a tap, written properly on the day.
  */
-const MODEL_FOR = { taste: MODEL_HAIKU, continuity: MODEL_HAIKU, explain: MODEL_HAIKU, resources: MODEL_HAIKU, companion: MODEL_HAIKU, tags: MODEL_HAIKU, define: MODEL_HAIKU, portrait: MODEL_HAIKU, sketch: MODEL_HAIKU, evenings: MODEL_HAIKU }
+const MODEL_FOR = { taste: MODEL_HAIKU, continuity: MODEL_HAIKU, explain: MODEL_HAIKU, background: MODEL_HAIKU, resources: MODEL_HAIKU, companion: MODEL_HAIKU, tags: MODEL_HAIKU, define: MODEL_HAIKU, portrait: MODEL_HAIKU, sketch: MODEL_HAIKU, evenings: MODEL_HAIKU }
 export function modelFor(op) {
   return MODEL_FOR[op] ?? MODEL
 }
@@ -275,6 +275,11 @@ export async function explainWork(send, payload) {
   return { ...r.value, promptVersion: PROMPTS.explain.version }
 }
 
+export async function writeBackground(send, payload) {
+  const r = await withRetry(send, 'background', payload, validateBackground)
+  return { ...r.value, promptVersion: PROMPTS.background.version }
+}
+
 export async function writeCompanion(send, payload) {
   const works = (payload.works ?? []).map((w) => ({ key: w.key }))
   const r = await withRetry(send, 'companion', payload, (o) => validateCompanion(o, { works }))
@@ -414,6 +419,7 @@ export const JOBS = {
   taste: interpretTaste,
   continuity: planContinuity,
   explain: explainWork,
+  background: writeBackground,
   compare: compareInterpretations,
   resources: findResources,
   companion: writeCompanion,

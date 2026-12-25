@@ -2441,3 +2441,9 @@ down twice, in the prompts and in code.
   (moved there from the top of the programme). Every ask is one form, `components/AskForm.tsx`. The wish for next week
   has one home here; the Notebook reads it back. In the stage look Where next opens on a plate of the room's colour,
   the running order's own head line is hidden (the plate says it), and the parts' numerals and names are larger.
+- **The background, written when opened (25 December 2026, the owner's ask).** *Why this, now*, *Where it sits* and
+  *How they connect* are no longer written with the programme: the programme prompt (`programme@2026-12-25.1`) leaves
+  them out, and opening *The background* asks for them (`journey.background`, the `background` prompt, the cheaper
+  model), kept on the programme once written. Like *More context*, an unread one costs nothing. A programme written
+  before keeps the one it came with. *Why this recording* stays with the programme: it is the curator's reason for the
+  choice it made there, and written later it would be a guess.

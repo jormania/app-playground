@@ -240,7 +240,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-24.1',
+  version: 'programme@2026-12-25.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -250,9 +250,6 @@ export const PROGRAMME = {
       title: str,
       dek: str,
       introduction: str,
-      whyNow: str,
-      historicalPlace: str,
-      howTheyRelate: str,
       continuityNote: str,
       closingNote: str,
       sections: {
@@ -286,7 +283,7 @@ export const PROGRAMME = {
         },
       },
     },
-    required: ['title', 'dek', 'introduction', 'whyNow', 'historicalPlace', 'howTheyRelate', 'continuityNote', 'closingNote', 'sections', 'comparisons'],
+    required: ['title', 'dek', 'introduction', 'continuityNote', 'closingNote', 'sections', 'comparisons'],
     additionalProperties: false,
   },
   system: `${VOICE}
@@ -324,11 +321,8 @@ Still waiting: stillWaiting (when present) lists works offered in earlier weeks 
 Write:
 - title and dek (one sentence standfirst).
 - introduction: two or three short paragraphs separated by a blank line, opening the programme like the first page of a good concert booklet.
-- whyNow: one or two sentences on why this theme, now, for this listener.
-- historicalPlace: where it sits historically, two to four sentences.
-- howTheyRelate: how the chosen works speak to each other, two to four sentences.
 - continuityNote: "" for a first visit. For a return, two or three sentences that name what was explored before and how this week continues — new route, new works, new interpretations. Never restart the theme.
-- Say where the listener has been once. When continuityNote is not empty, it is the only place that looks back: the introduction opens on this week's music, not on a recap of the last, and whyNow says why this theme now without retelling the continuity note.
+- Say where the listener has been once. When continuityNote is not empty, it is the only place that looks back: the introduction opens on this week's music, not on a recap of the last.
 
 A sitting for tonight: when a "sitting" field is present, the listener has one evening — "sitting.minutes" minutes, no more — and has said what they want from it in their own words ("sitting.request": "quiet, nothing I know", "something big after a long day"). Their words decide the music; honour them exactly, including "nothing I know" (then none of alreadyKnown, alreadyProgrammed or recentListening). What the taste profile marks them as wary of (stance "wary-of": sung words, choral writing, a kind of sound) still holds on an evening: unless their words ask for it ("voices", "a choir", "something sung"), keep it out. A sitting asked for "on its own terms" is free of the week's theme, not of what the listener has said they find hard to enter. Choose works whose lengths add up to about the time given, no more: forty-five minutes holds one to three works, an hour two to four, two hours three to six; one large work can be most of it. One or two sections (a concert, two or three), in the order to hear them tonight, each work leading to the next. A one-paragraph introduction, written for this evening; a title for the evening, not for a week. If "sitting.own" is true, the listener wants this evening on its own terms: the week's theme does not apply and no thread is given — follow their words wherever they lead, and do not echo the week. Otherwise, if "thread" is present, the sitting belongs to that thread: no work it has covered, and continuityNote says in one sentence how tonight sits beside it; if there is no thread, it begins one. If "sitting.chosen" is present, the listener picked that evening from three you pitched: write that evening, under that title, keeping to its line. "sitting.shape" gives the evening its form: "concert" — as a hall plans one: an opening piece, a concerto, then after the interval a symphony or the largest work, in two sections, the interval falling between them; "one-work" — one large work at the centre, with at most one short piece before it as a way in (a section of its own) or none; "young-old" — one composer, an early work and a late one (and between them, time allowing), the introduction saying what changed; "two-ways" — one work heard twice: it is one item, and ONE comparison gives it in exactly two perspectives (one of them the item's own recording), whatever preferences.pairs says, chosen to differ audibly; "free" or absent — the shape follows their words. closingNote: for a sitting only, one or two sentences after the last work, closing the evening as a printed programme's last page does — what to carry out of it, not a summary; "" for every other programme.
 
@@ -827,7 +821,31 @@ Field guide:
 - shape: one of concert, one-work, young-old, two-ways, free.`,
 }
 
-export const PROMPTS = { themes: THEMES, programme: PROGRAMME, taste: TASTE, continuity: CONTINUITY, explain: EXPLAIN, compare: COMPARE, resources: RESOURCES, companion: COMPANION, tags: TAGS, concert: CONCERT, season: SEASON, define: DEFINE, prepare: PREPARE, portrait: PORTRAIT, sketch: SKETCH, evenings: EVENINGS }
+// ── The background, on request ───────────────────────────────────────────
+// Written when the listener opens it, not with the programme (25 December 2026, the owner's ask: optional, like
+// "More context", and not paid for when unread). The cheaper model; kept on the programme once written.
+
+export const BACKGROUND = {
+  id: 'background',
+  version: 'background@2026-12-25.1',
+  effort: 'low',
+  maxTokens: 4000,
+  schema: {
+    type: 'object',
+    properties: { whyNow: str, historicalPlace: str, howTheyRelate: str },
+    required: ['whyNow', 'historicalPlace', 'howTheyRelate'],
+    additionalProperties: false,
+  },
+  system: `${VOICE}
+
+Your job now: the listener opened "The background" of a programme already written (its title, standfirst, introduction and works are given). Write three short notes for it:
+- whyNow: one or two sentences on why this theme, now, for this listener. When "continuityNote" is not empty it already says where they have been: don't retell it.
+- historicalPlace: where it sits historically, two to four sentences.
+- howTheyRelate: how the chosen works speak to each other, two to four sentences.
+Say nothing the introduction already says. Name only the works given.`,
+}
+
+export const PROMPTS = { background: BACKGROUND, themes: THEMES, programme: PROGRAMME, taste: TASTE, continuity: CONTINUITY, explain: EXPLAIN, compare: COMPARE, resources: RESOURCES, companion: COMPANION, tags: TAGS, concert: CONCERT, season: SEASON, define: DEFINE, prepare: PREPARE, portrait: PORTRAIT, sketch: SKETCH, evenings: EVENINGS }
 
 /** The version of every prompt, for the client to show in Settings and store with snapshots. */
 export function promptVersions() {

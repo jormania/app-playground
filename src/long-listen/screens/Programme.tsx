@@ -39,7 +39,7 @@ import { Twisty } from '../components/Twisty'
 import { ChoiceChips, ChoiceGroup, ConfirmModal, HintedAction } from '../../ds'
 import { archiveNotebook } from '../notion/mirror'
 import { WishForNextWeek } from '../components/WishForNextWeek'
-import { ListeningRow, MoreContextRow, type StateChoice } from '../components/WorkRows'
+import { ListeningRow, MoreContextRow, OnDemandRow, type StateChoice } from '../components/WorkRows'
 import { heardAs, standInPlayersOf, standInsOf } from '../domain/standIns'
 import { BackupNudge } from '../components/BackupNudge'
 import { EveningMark, eveningWords, weeksTheme } from '../components/Evening'
@@ -175,6 +175,11 @@ function stageWords(stage: number): string {
 
 export function ProgrammeView({ b }: { b: Bundle }) {
   const { journey, spotify, repo, bump, say, week, curatorReady, settings, room } = useServices()
+  const [writingBackground, setWritingBackground] = useState(false)
+  async function writeBackground() {
+    setWritingBackground(true)
+    try { await journey.background(b.programme.id); bump() } catch (e) { say(messageOf(e), 'danger') } finally { setWritingBackground(false) }
+  }
   const look = settings.look
   const { programme: p } = b
   // With "hide what I skip" on, skipped works step out of the page — shown again, for now, on request.
@@ -291,6 +296,10 @@ export function ProgrammeView({ b }: { b: Bundle }) {
 
       {/* Read once: open the first time this programme is opened, folded on every visit after,
           so the running order isn't pushed down by what's already been read. */}
+      {/* Written when opened (journey.background), as More context is; a programme from before has it already. */}
+      {!(p.whyNow || p.historicalPlace || p.howTheyRelate) && curatorReady && (
+        <OnDemandRow label="The background" writing={writingBackground} onAsk={() => void writeBackground()} />
+      )}
       {(p.whyNow || p.historicalPlace || p.howTheyRelate) && (
         <Twisty label="The background" value="why now · where it sits · how they connect" readOnce={`background:${p.id}`}>
           <div className={s.asides}>

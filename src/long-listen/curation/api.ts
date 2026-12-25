@@ -143,6 +143,13 @@ export interface ContinuityResponse {
   promptVersion: string
 }
 
+export interface BackgroundResponse {
+  whyNow: string
+  historicalPlace: string
+  howTheyRelate: string
+  promptVersion: string
+}
+
 export interface ExplainResponse {
   heading: string
   body: string
