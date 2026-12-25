@@ -4383,15 +4383,6 @@
   }
 }
 
-.roomMark {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-left: 0.3em;
-  vertical-align: -0.02em;
-  color: var(--color-accent);
-}
-
 /* The sleeve (15 December 2026, the owner's choice Q): a 104px cover with who plays beside it, the names'
    capitals on the cover's top edge and the album's lines on its bottom edge; then Spotify's bar. */
 .sleeve {

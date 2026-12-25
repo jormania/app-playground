@@ -4,7 +4,6 @@ import { ServicesProvider, useLoad, useServices } from './app/services'
 import { firstWeekKey, journeyWeekNumber } from './domain/week'
 import { href, restoreScroll, toTopIfHere, useRoute, type Route } from './app/router'
 import { ROOM_LABEL, currentRoom, enterRoom, keyIn, type Room } from './app/room'
-import { RoomMark } from './components/RoomMark'
 import { readSessionJson, writeSessionJson } from '../shared/storage'
 import { GUIDE_URL } from './app/links'
 import { useNewVersion } from '../shared/freshness'
@@ -126,7 +125,7 @@ function Shell() {
           <span className={s.brandStack}>
             <a className={s.brand} href="#/" onClick={(e) => toTopIfHere(e, '#/')} aria-label={room === 'side' ? 'The Long Listen, the side room' : undefined}>
               {/* The last word its own span: the stage look sets it in the italic (classic: nothing). */}
-              The Long <span className={s.brandWord}>Listen</span>{room === 'side' && <RoomMark className={s.roomMark} />}
+              The Long <span className={s.brandWord}>Listen</span>
             </a>
           </span>
           <span className={s.mastRight}>
