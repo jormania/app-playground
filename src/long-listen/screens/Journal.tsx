@@ -15,7 +15,7 @@ import { ConcertEntry } from '../components/ConcertEntry'
 import { OpenPaths } from '../components/OpenPaths'
 import { PageCard, PageCards } from '../components/PageCards'
 import { StatsCard } from '../components/StatsCard'
-import { ShapeStrip } from '../components/ShapeStrip'
+import { ShapeKey, ShapeStrip } from '../components/ShapeStrip'
 import { PartHead } from '../components/PartHead'
 import { programmeWord, shapeOf } from '../domain/shape'
 import { openPathsOf } from '../domain/openPaths'
@@ -271,7 +271,7 @@ export function JournalScreen() {
 
       {data.entries.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing here yet. Your first week begins on This week.</Empty>}
 
-      {seasonsShown.map(({ n, entries }) => {
+      {seasonsShown.map(({ n, entries }, i) => {
         const review = room === 'journal' ? data.seasons.find((x) => x.number === n) : undefined
         const label = data.first ? season(data.first, n, week.key).label : ''
         return (
@@ -279,6 +279,8 @@ export function JournalScreen() {
             <h2 className={s.seasonHead}>
               <span>{seasonName(n)}</span>{label && <span className={s.seasonDates}>{label}</span>}
             </h2>
+            {/* What the weeks' marks mean, once, under the first season's heading. */}
+            {i === 0 && <ShapeKey />}
             {/* The season in review, kept with its season (journal only). */}
             {review && <p className={s.seasonReview}><a href={href({ name: 'season', n: review.number })} className={s.textButton}>{seasonName(review.number)} in review</a></p>}
             {entries.map((e) => weekView(e, n !== nowSeason))}

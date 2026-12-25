@@ -10,8 +10,7 @@ import { Twisty } from '../components/Twisty'
 import { EveningMark } from '../components/Evening'
 import { eveningSeed, isOwnEvening, threadMembers } from '../domain/evenings'
 import { PartHead } from '../components/PartHead'
-import { ShapeStrip } from '../components/ShapeStrip'
-import { programmeWord, shapeOf } from '../domain/shape'
+import { programmeWord } from '../domain/shape'
 import { addWeeks } from '../domain/season'
 import type { Feedback } from '../domain/types'
 import s from '../styles/editorial.module.css'
@@ -108,9 +107,6 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
   const contents = threadContents(heldBy(visits, programmes), works, events, hideSkipped, standIns)
   // The line of visits is drawn when there is more than the title's one to show — and always when one was set aside, which only it says.
   const lineWorthDrawing = visits.length > 1 || visits.some((v) => v.setAside || v.extraProgrammeIds?.length || v.closingNote)
-  // The thread's shape: every visit's programmes together, a mark a work (domain/shape.ts).
-  const visitProgrammes = (v: (typeof visits)[number]) => [v.programmeId, ...(v.extraProgrammeIds ?? [])].map((id) => programmes.get(id)).filter((x): x is Programme => Boolean(x))
-  const shape = shapeOf(visits.flatMap(visitProgrammes), events, feedback, standIns)
   // A thread not visited in twelve weeks folds to its head, as an earlier season does in the Journal.
   const dormant = !latest || latest.weekKey < addWeeks(now, -12)
   const head = (
@@ -118,7 +114,6 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
       <h2 className={s.entryTitle}>{latest ? <a className={s.titleLink} href={href({ name: 'programme', id: latest.programmeId })}>{t.title}</a> : t.title}</h2>
       {/* When, said once: each visit below carries its own dates. */}
       <p className={s.faint}>First explored {sinceWords(t.firstIntroduced, now)}</p>
-      <ShapeStrip marks={shape} />
     </>
   )
   const rest = (
