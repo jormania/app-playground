@@ -1,3 +1,4 @@
+import { MarginSection } from '../components/MarginSection'
 import { useLook } from '../app/look'
 import { screenListeningOf } from '../curation/ownListening'
 import type { ListeningEvent, Programme, Work } from '../domain/types'
@@ -185,20 +186,11 @@ function ThreadEntry({ n, thread: { theme: t, visits, latest }, programmes, work
     </>
   )
   return (
+    // Each thread a section as the Journal's weeks are (26 December 2026): its number large in the margin.
     <li className={look === 'stage' ? s.threadItem : s.entry}>
-      {look === 'stage'
-        // Each thread a section as the Journal's weeks are (26 December 2026): its number large in the margin, a line
-        // down to the next, so a long page reads as chapters. The classic look keeps its list.
-        ? (
-          <section className={s.journalWeek} aria-label={`Thread ${n}, ${t.title}`}>
-            <div className={s.weekMark} aria-hidden="true">
-              <span className={`${s.weekWord} ${s.threadWord}`}>Thread</span>
-              <span className={s.weekNum}>{n}</span>
-            </div>
-            <div className={s.weekBody}>{dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}</div>
-          </section>
-        )
-        : dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
+      <MarginSection word="Thread" mark={n} label={`Thread ${n}, ${t.title}`}>
+        {dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
+      </MarginSection>
     </li>
   )
 }
