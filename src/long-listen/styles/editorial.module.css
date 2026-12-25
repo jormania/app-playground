@@ -2199,11 +2199,14 @@
   margin: 0;
 }
 
-/* A concert in the Journal's week: set off by a left rule in the accent, so it reads as live. */
+/* A concert in the Journal's week: a panel of its own (26 December 2026), so a night heard live stands apart from the
+   week's listening without another rule beside the timeline's. */
 .journalConcert {
   margin: var(--space-sm) 0;
-  padding-left: var(--space-sm);
-  border-left: 2px solid var(--color-accent);
+  padding: var(--space-sm) var(--space-md);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: var(--radius-md, 6px);
 }
 
 /* The Library's "heard live" line under a work's recordings. */
@@ -4765,10 +4768,11 @@
 :global(:root[data-look="stage"]) .plateFacts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2xs) var(--space-lg);
+  align-items: center;
+  gap: var(--space-2xs) var(--space-md);
   margin: var(--space-sm) 0 0;
   font-family: var(--font-ui);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -4777,8 +4781,8 @@
 :global(:root[data-look="stage"]) .plateFacts span { white-space: nowrap; }
 :global(:root[data-look="stage"]) .plateFacts b {
   display: block;
-  margin-bottom: 0.2em;
-  font-size: 1.65rem;
+  margin-bottom: 0.15em;
+  font-size: 1.3rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   text-transform: none;
@@ -4794,6 +4798,9 @@
 :global(:root[data-look="stage"]) .scoreMark.scoreOnPlate { color: var(--plate-ink); }
 :global(:root[data-look="stage"]) .scoreOnPlate .scoreOff { opacity: 0.42; }
 :global(:root[data-look="stage"]) .scoreOnPlate .scoreOn { fill: var(--plate-soft); opacity: 1; }
+:global(:root[data-look="stage"]) .scoreBegun { fill: var(--color-accent); opacity: 0.5; }
+:global(:root[data-look="stage"]) .scoreSkipped { fill: currentColor; opacity: 0.14; }
+:global(:root[data-look="stage"]) .scoreOnPlate .scoreBegun { fill: var(--plate-soft); opacity: 0.5; }
 :global(:root[data-look="stage"]) .scoreHead { stroke: var(--color-ink); stroke-width: 1.5; }
 :global(:root[data-look="stage"]) .scoreLabels { position: relative; height: 1.1rem; margin-top: 0.3rem; }
 :global(:root[data-look="stage"]) .scoreLabels span {
@@ -5129,15 +5136,17 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  flex: 0 0 auto;
   margin-left: auto;
+  padding-left: var(--space-sm);
   align-self: center;
   --spotify-mark: url('/long-listen-spotify-icon-white.svg');
 }
 :global(:root[data-look="stage"]) .plateTool {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--plate-ink) 30%, transparent);
   border-radius: 50%;
@@ -5164,10 +5173,29 @@
   color: transparent;
   -webkit-text-stroke: 1.2px var(--color-accent);
 }
-:global(:root[data-look="stage"]) .recordPage .search { border-radius: var(--radius-pill); padding: var(--space-xs) var(--space-md); background: var(--color-surface-2); border-color: transparent; }
+:global(:root[data-look="stage"]) .search { border-radius: var(--radius-pill); padding: var(--space-xs) var(--space-md); background: var(--color-surface-2); border-color: transparent; }
 :global(:root[data-look="stage"]) .recordPage .entryTitle { font-weight: 400; }
 :global(:root[data-look="stage"]) .threadLine { border-left-color: var(--color-border); }
 :global(:root[data-look="stage"]) .threadLine > li::before { width: 11px; height: 11px; left: calc(-1 * var(--space-md) - 6px); border: 1.5px solid var(--color-ink); background: var(--color-bg); }
 :global(:root[data-look="stage"]) .threadLine > li:last-child::before { background: var(--color-accent); border-color: var(--color-accent); }
 :global(:root[data-look="stage"]) .threadFacts { font-family: var(--font-ui); font-size: 0.88rem; }
 :global(:root[data-look="stage"]) .recordPage .wishKept { font-size: 1.15rem; }
+
+/* A concert in the Journal, in the stage look: the same panel, rounded like the page's cards. */
+:global(:root[data-look="stage"]) .journalConcert { border-radius: 18px; border-color: transparent; background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-2)); }
+
+/* Settings in the stage look, one voice for every control (26 December 2026). The page holds the app's own controls and
+   the shared panels (Claude, Notion, Backup), which inherit the app's font and accent (src/shared/panels.module.css): in
+   a card here their buttons and fields take the stage's sans and rounded shapes, so the two never sit side by side in
+   different hands. A level scale is named and explained like any other setting; a choice of a few sits in a pill track,
+   as the rooms' switch does; a card's prose is the size of the panels' prose. */
+:global(:root[data-look="stage"]) .scaleLabel { font-family: var(--font-ui); font-weight: 600; }
+:global(:root[data-look="stage"]) .scaleNow { margin-top: var(--space-2xs); font-size: var(--text-sm); line-height: 1.45; color: var(--color-faint); }
+:global(:root[data-look="stage"]) .settingsCard .settingText { font-size: 0.9375rem; line-height: 1.55; }
+:global(:root[data-look="stage"]) .compactTrack { padding: 3px; gap: 2px; border: 1px solid var(--color-border-2); border-radius: var(--radius-pill); background: transparent; }
+:global(:root[data-look="stage"]) .compactTrack > button[role='radio'] { min-height: 40px; border-radius: var(--radius-pill); }
+:global(:root[data-look="stage"]) .settingsCard button:not([role]) { font-family: var(--font-ui); border-radius: var(--radius-pill); }
+:global(:root[data-look="stage"]) .settingsCard input:not([type='checkbox']):not([type='radio']):not([type='file']),
+:global(:root[data-look="stage"]) .settingsCard select { border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); }
+/* A link drawn as a button sits straight in a row of actions, never in a sentence: it takes the buttons' hand too. */
+:global(:root[data-look="stage"]) .settingsCard div > a { font-family: var(--font-ui); border-radius: var(--radius-pill); }

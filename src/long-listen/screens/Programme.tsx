@@ -257,7 +257,7 @@ export function ProgrammeView({ b }: { b: Bundle }) {
       {look === 'stage' && shownItems.length > 0 && (
         <>
           <ScoreMark tone="plate" height={44} seed={p.id} parts={shownItems.map((item) => ({ title: item.proposed.work, ms: lengthMs(b, item) }))}
-            progress={heardShare(b, shownItems)} className={s.plateScore} />
+            states={shownItems.map((item) => listeningState(b.events, itemRecordingIds(b, item)))} className={s.plateScore} />
           <p className={s.plateFacts}>
             <span><b>{shownItems.length}</b> {shownItems.length === 1 ? 'work' : 'works'}</span>
             {plateMinutes > 0 && <span><b>{length.all ? '' : 'c. '}{hoursWords(plateMinutes)}</b> of music</span>}
@@ -465,19 +465,6 @@ function soonClock(timeZone: string): string {
 /** A work's length for the stage's drawings: Spotify's where confirmed, else the curator's usual length. */
 const lengthMs = (b: Bundle, item: ProgrammeItem): number | null => durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : null)
 
-/** How much of the week's drawing is filled: the works heard from the first, in order, until one isn't. */
-function heardShare(b: Bundle, items: ProgrammeItem[]): number | null {
-  const lengths = items.map((item) => lengthMs(b, item))
-  const known = lengths.every((ms) => ms != null)
-  const weight = (i: number) => (known ? (lengths[i] as number) : 1)
-  const total = items.reduce((n, _, i) => n + weight(i), 0)
-  let heard = 0
-  for (let i = 0; i < items.length; i++) {
-    if (listeningState(b.events, itemRecordingIds(b, items[i])) !== 'heard') break
-    heard += weight(i)
-  }
-  return heard > 0 && total > 0 ? heard / total : null
-}
 
 /** "1 h 22′", "48′": a figure for the plate, never wrapped. */
 function hoursWords(ms: number): string {
@@ -1210,7 +1197,7 @@ function ProgrammeTools({ b, showLength, onPlate = false }: { b: Bundle; showLen
             <span className={s.spotifyMark} aria-hidden="true" />
           </button>
         )}
-        <button type="button" className={s.plateTool} onClick={() => window.print()} aria-label="Print" title="Print"><Printer size={20} strokeWidth={1.6} aria-hidden="true" /></button>
+        <button type="button" className={s.plateTool} onClick={() => window.print()} aria-label="Print" title="Print"><Printer size={18} strokeWidth={1.6} aria-hidden="true" /></button>
       </span>
     )
   }
