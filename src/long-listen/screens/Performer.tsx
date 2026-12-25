@@ -6,6 +6,8 @@ import { BackLink } from '../components/BackLink'
 import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { ComposerLink } from './Composer'
 import { performerEntries } from '../domain/library'
+import { ComposerIndex } from '../components/ComposerIndex'
+import { useLook } from '../app/look'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -17,6 +19,7 @@ import s from '../styles/editorial.module.css'
  * Nothing counted.
  */
 export function PerformerScreen({ performer }: { performer: string }) {
+  const look = useLook()
   const { repo, settings } = useServices()
   const { data, error, retry } = useLoad(async () => performerEntries(await loadLibrary(repo, settings), performer), [performer, settings.hideSkipped, settings.timeZone])
   useTitle(performer)
@@ -32,12 +35,15 @@ export function PerformerScreen({ performer }: { performer: string }) {
         : (
           <section className={s.block} aria-label="What you have met">
             <h2 className={s.sectionHead}>What you’ve heard them in</h2>
-            {data.entries.map((e) => (
-              <section key={e.composer} className={s.mtLg}>
-                <h3 className={s.h3}><ComposerLink name={e.composer} /></h3>
-                <LibraryWorks works={e.works} />
-              </section>
-            ))}
+            {look === 'stage'
+              // Filed as the Library is, a letter in the margin to each run of composers (ComposerIndex).
+              ? <ComposerIndex entries={data.entries} level="h3" />
+              : data.entries.map((e) => (
+                <section key={e.composer} className={s.mtLg}>
+                  <h3 className={s.h3}><ComposerLink name={e.composer} /></h3>
+                  <LibraryWorks works={e.works} />
+                </section>
+              ))}
           </section>
         )}
     </article>

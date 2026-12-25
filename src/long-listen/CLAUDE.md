@@ -44,4 +44,5 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
 - **Release seven** (stamped 26 December 2026) is the stage look across every page, with Where next, the record pages
   and Stats redone. Record pages mark their sections only through `components/MarginSection.tsx`: `arabic` for a
   sequence in time (Journal weeks, threads), `roman` for the parts of one portrait (Notebook), `letter` for an index
-  (Library, Words). A new record page takes one of the three there, never its own margin.
+  (Library, Words, a performer's page, through `components/ComposerIndex.tsx`); the season review is roman too. A new
+  record page takes one of the three there, never its own margin (`MarginSection.test.tsx` holds it).

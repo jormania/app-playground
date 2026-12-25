@@ -1,3 +1,4 @@
+import { MarginSection } from '../components/MarginSection'
 import { useState } from 'react'
 import { curly } from '../domain/programmeStyle'
 import { seasonName } from '../domain/season'
@@ -36,6 +37,9 @@ export function SeasonScreen({ n }: { n: number }) {
     try { await journey.writeSeasonReview(n); bump() } catch (e) { say(messageOf(e), 'danger') } finally { setWriting(false) }
   }
 
+  // The review's parts, numbered as the Notebook's are: one portrait, in roman (MarginSection).
+  let parts = 0
+  const part = () => ++parts
   return (
     <article>
       <BackLink back to={href({ name: 'journal' })} label="Journal" />
@@ -49,7 +53,7 @@ export function SeasonScreen({ n }: { n: number }) {
           <Paragraphs text={review.opening} className={`${s.lede} ${s.prose} ${s.mtMd}`} />
 
           {review.threads.length > 0 && (
-            <>
+            <MarginSection numbering="roman" value={part()}>
               <h2 className={s.sectionHead}>The threads</h2>
               {review.threads.map((t, i) => (
                 <div key={i} className={s.mtMd}>
@@ -57,21 +61,21 @@ export function SeasonScreen({ n }: { n: number }) {
                   <Paragraphs text={t.body} className={s.prose} />
                 </div>
               ))}
-            </>
+            </MarginSection>
           )}
 
-          {review.taste && (<><h2 className={s.sectionHead}>Where your taste moved</h2><Paragraphs text={review.taste} className={s.prose} /></>)}
-          {review.open && (<><h2 className={s.sectionHead}>Still open</h2><Paragraphs text={review.open} className={s.prose} /></>)}
+          {review.taste && (<MarginSection numbering="roman" value={part()}><h2 className={s.sectionHead}>Where your taste moved</h2><Paragraphs text={review.taste} className={s.prose} /></MarginSection>)}
+          {review.open && (<MarginSection numbering="roman" value={part()}><h2 className={s.sectionHead}>Still open</h2><Paragraphs text={review.open} className={s.prose} /></MarginSection>)}
 
           {review.again.length > 0 && (
-            <>
+            <MarginSection numbering="roman" value={part()}>
               <h2 className={s.sectionHead}>Worth hearing again</h2>
               <ul className={s.threadFacts}>
                 {review.again.map((a, i) => (
                   <li key={i} className={s.againItem}><strong><a href={href({ name: 'composer', composer: a.composer })} className={s.composerLink}>{displaySurname(a.composer)}</a>, {againAt(a) ? <a href={againAt(a)} className={s.quietLink}>{curly(a.work)}</a> : curly(a.work)}</strong> — {a.why}</li>
                 ))}
               </ul>
-            </>
+            </MarginSection>
           )}
 
           {review.closing && <p className={`${s.dek} ${s.mtXl}`}>{review.closing}</p>}

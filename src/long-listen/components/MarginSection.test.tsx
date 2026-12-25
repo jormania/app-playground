@@ -27,3 +27,15 @@ describe('the margin mark', () => {
     expect(c.container.textContent).toContain('Week3')
   })
 })
+
+describe('one margin for every page', () => {
+  it('leaves the margin mark to MarginSection alone', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const dirs = ['screens', 'components'].map((d) => join(__dirname, '..', d))
+    const drawn = dirs.flatMap((d) => readdirSync(d)
+      .filter((f) => f.endsWith('.tsx') && !f.includes('.test.') && f !== 'MarginSection.tsx')
+      .filter((f) => /s\.weekMark|s\.weekNum/.test(readFileSync(join(d, f), 'utf8'))))
+    expect(drawn).toEqual([])
+  })
+})
