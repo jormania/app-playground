@@ -12,6 +12,9 @@ import { TASTE_TIDY_ABOVE, observationsByStance, pendingFeedback } from '../cura
 import { CharCount, Empty, MAX_ASK, MAX_NOTE, NeedsKey, Problem, Waiting, messageOf } from '../components/common'
 import { Twisty } from '../components/Twisty'
 import { Dictated } from '../components/Dictated'
+import { PageCards } from '../components/PageCards'
+import { StatsCard } from '../components/StatsCard'
+import { ConfidenceMark } from '../components/ShapeStrip'
 import s from '../styles/editorial.module.css'
 
 const STANCE_TITLE: Record<TasteObservation['stance'], string> = {
@@ -144,7 +147,8 @@ export function NotebookScreen() {
 
   const observation = (o: TasteObservation, folded = false) => (
     <li key={o.id}>
-      {o.statement} {o.confidence !== 'settled' && !folded && <span className={s.faint}>({o.confidence === 'tentative' ? 'a first impression' : 'becoming clearer'})</span>}
+      {/* How sure, drawn as the shape's marks draw a work (hollow, half, full), and named for a screen reader. */}
+      {!folded && <><ConfidenceMark confidence={o.confidence} />{' '}</>}{o.statement}
       {/* What it rests on, in the listener's own terms: a reason they can check, not a label. */}
       {evidenceWords(o, data.said) && <span className={s.observationWhy}>{evidenceWords(o, data.said)}</span>}
       {data.feedback.some((f) => f.target.type === 'observation' && f.target.id === o.id && !f.interpretedAt)
@@ -170,29 +174,32 @@ export function NotebookScreen() {
   const active = Object.values(groups).reduce((n, g) => n + g.length, 0)
 
   return (
-    <div>
+    <div className={s.recordPage}>
       <p className={s.eyebrow}>Notebook</p>
       {/* Not "Your listening": on a programme that names a work's heard state. */}
       <h1 className={s.title}>What the curator has noticed</h1>
       <p className={s.dek}>Not a score: sentences about your listening, the surer ones first.</p>
-      <p className={s.faint}>These are the curator’s words. The figures behind your listening are in <a href={href({ name: 'stats' })}>Stats</a>.</p>
+      {/* The figures behind the portrait, as the Journal's card (25 December 2026). */}
+      <PageCards label="Around the notebook"><StatsCard /></PageCards>
 
       {/* What waits to be read comes first: it is what would fill the page. */}
       {data.pending > 0 && (
-        <>
-          <p className={s.faint}>
+        <div className={s.noticeCard}>
+          <p className={`${s.faint} ${s.flush}`}>
             Some of what you’ve said hasn’t been read yet.{' '}
             {curatorReady && <button className={s.textButton} onClick={() => void readNow()} disabled={reading}>{reading ? 'Reading…' : 'Read it now'}</button>}
           </p>
           {!curatorReady && <NeedsKey to="have it read" />}
-        </>
+        </div>
       )}
       {/* Grown long, it can be gathered into fewer lines; it also happens by itself with the next reading. */}
       {active > TASTE_TIDY_ABOVE && data.pending === 0 && curatorReady && (
-        <p className={s.faint}>
-          This has grown long.{' '}
-          <button className={s.textButton} onClick={() => void tidyNow()} disabled={reading}>{reading ? 'Gathering…' : 'Gather it into fewer lines'}</button>
-        </p>
+        <div className={s.noticeCard}>
+          <p className={`${s.faint} ${s.flush}`}>
+            This has grown long.{' '}
+            <button className={s.textButton} onClick={() => void tidyNow()} disabled={reading}>{reading ? 'Gathering…' : 'Gather it into fewer lines'}</button>
+          </p>
+        </div>
       )}
       {empty && data.pending === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. A word after a recording — how it landed, what stayed with you — is how this begins.</Empty>}
 
@@ -263,7 +270,7 @@ export function NotebookScreen() {
       <section className={s.block}>
         <h2 className={s.sectionHead}>A wish for next week</h2>
         {data.prefs.nextRequest
-          ? <p className={s.wishKept}>“{data.prefs.nextRequest}”</p>
+          ? <p className={`${s.said} ${s.wishKept}`}><q>{data.prefs.nextRequest}</q></p>
           : <p className={s.quiet}>None yet.</p>}
         <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <a href={href({ name: 'week' })}>this week’s programme</a>, under Where next, where the week ends.</p>
       </section>

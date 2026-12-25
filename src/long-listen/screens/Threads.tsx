@@ -9,6 +9,11 @@ import { Empty, Problem, Waiting, madeWords } from '../components/common'
 import { Twisty } from '../components/Twisty'
 import { EveningMark } from '../components/Evening'
 import { eveningSeed, isOwnEvening, threadMembers } from '../domain/evenings'
+import { PartHead } from '../components/PartHead'
+import { ShapeStrip } from '../components/ShapeStrip'
+import { programmeWord, shapeOf } from '../domain/shape'
+import { addWeeks } from '../domain/season'
+import type { Feedback } from '../domain/types'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -35,6 +40,7 @@ export function ThreadsScreen() {
       evenings,
       works: new Map(works.map((w) => [w.id, w])),
       events,
+      feedback,
       standIns,
       threads: threadsToShow(themes, explorations, byId, events, feedback, standIns),
       programmes: byId,
@@ -45,7 +51,7 @@ export function ThreadsScreen() {
   if (!data) return <Waiting>Gathering the threads…</Waiting>
 
   return (
-    <div>
+    <div className={s.recordPage}>
       <p className={s.eyebrow}>Threads</p>
       <h1 className={s.title}>What we’ve been following</h1>
       <p className={s.dek}>A theme isn’t used up in a week. Each one here can return — from where it was left, not from the start.</p>
@@ -54,7 +60,7 @@ export function ThreadsScreen() {
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Choose a direction this week and the first thread begins.</Empty>
         : (
           <ul className={s.entries}>
-            {data.threads.map((t) => <ThreadEntry key={t.theme.id} thread={t} programmes={data.programmes} works={data.works} events={data.events} standIns={data.standIns} now={week.key} hideSkipped={settings.hideSkipped} timeZone={settings.timeZone}
+            {data.threads.map((t) => <ThreadEntry key={t.theme.id} thread={t} programmes={data.programmes} works={data.works} events={data.events} feedback={data.feedback} standIns={data.standIns} now={week.key} hideSkipped={settings.hideSkipped} timeZone={settings.timeZone}
               follow={curatorReady ? follow : undefined} following={following} />)}
           </ul>
         )}
@@ -82,9 +88,9 @@ export function ThreadsScreen() {
 }
 
 
-function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, events, standIns, now, hideSkipped, timeZone, follow, following }: {
+function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, events, feedback, standIns, now, hideSkipped, timeZone, follow, following }: {
   thread: ShownThread; programmes: Map<string, Programme>
-  works: Map<string, Work>; events: ListeningEvent[]; standIns: Map<string, string>; now: string; hideSkipped: boolean; timeZone: string
+  works: Map<string, Work>; events: ListeningEvent[]; feedback: Feedback[]; standIns: Map<string, string>; now: string; hideSkipped: boolean; timeZone: string
   /** Turn a seed into three directions (app/follow.ts); absent without a key. */
   follow?: (seed: string) => Promise<void>
   following: string | null
@@ -102,11 +108,21 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
   const contents = threadContents(heldBy(visits, programmes), works, events, hideSkipped, standIns)
   // The line of visits is drawn when there is more than the title's one to show — and always when one was set aside, which only it says.
   const lineWorthDrawing = visits.length > 1 || visits.some((v) => v.setAside || v.extraProgrammeIds?.length || v.closingNote)
-  return (
-    <li className={s.entry}>
+  // The thread's shape: every visit's programmes together, a mark a work (domain/shape.ts).
+  const visitProgrammes = (v: (typeof visits)[number]) => [v.programmeId, ...(v.extraProgrammeIds ?? [])].map((id) => programmes.get(id)).filter((x): x is Programme => Boolean(x))
+  const shape = shapeOf(visits.flatMap(visitProgrammes), events, feedback, standIns)
+  // A thread not visited in twelve weeks folds to its head, as an earlier season does in the Journal.
+  const dormant = !latest || latest.weekKey < addWeeks(now, -12)
+  const head = (
+    <>
       <h2 className={s.entryTitle}>{latest ? <a className={s.titleLink} href={href({ name: 'programme', id: latest.programmeId })}>{t.title}</a> : t.title}</h2>
       {/* When, said once: each visit below carries its own dates. */}
       <p className={s.faint}>First explored {sinceWords(t.firstIntroduced, now)}</p>
+      <ShapeStrip marks={shape} />
+    </>
+  )
+  const rest = (
+    <>
       {t.summary && <p>{t.summary}</p>}
       {/* What the thread holds, one fact to a line on an accent edge — read at a glance, not as another paragraph. */}
       {contents && (
@@ -115,6 +131,7 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
         </ul>
       )}
       {/* Its visits strung on one line, oldest first: the thread, drawn. */}
+      {lineWorthDrawing && <PartHead as="h3">Visits</PartHead>}
       {lineWorthDrawing && <ol className={s.threadLine} aria-label="Visits">
         {visits.map((v) => {
           const p = programmes.get(v.programmeId)
@@ -130,13 +147,15 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
                 <div key={x.id} className={s.faint}>{x.sitting ? `A sitting beside the theme, ${madeWords(x.createdAt, timeZone)}` : 'More of this theme'}: <a href={href({ name: 'programme', id: x.id })}>{x.title}</a></div>
               ))}
               {v.closingNote && <div className={`${s.quiet} ${s.italic}`}>{v.closingNote}</div>}
+              {/* The listener's own word on the visit, as the Journal gives it under the week. */}
+              {programmeWord(feedback, v.programmeId) && <p className={s.said}><q>{programmeWord(feedback, v.programmeId)}</q></p>}
             </li>
           )
         })}
       </ol>}
       {t.reaction && (
         <div className={s.threadLanded}>
-          <h3 className={s.h3}>How it landed</h3>
+          <PartHead as="h3">How it landed</PartHead>
           <p className={s.italic}>{t.reaction}</p>
         </div>
       )}
@@ -144,13 +163,13 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
         <div className={s.threadNotes}>
           {t.openQuestions.length > 0 && (
             <div>
-              <h3 className={s.h3}>Questions it left</h3>
+              <PartHead as="h3">Questions it left</PartHead>
               <ul className={s.bullets}>{t.openQuestions.map((q, i) => <li key={i}>{q}{followLink(q)}</li>)}</ul>
             </div>
           )}
           {t.nextDirections.length > 0 && (
             <div>
-              <h3 className={s.h3}>Where it could go next</h3>
+              <PartHead as="h3">Where it could go next</PartHead>
               <ul className={s.bullets}>{t.nextDirections.map((q, i) => <li key={i}>{q}{followLink(q)}</li>)}</ul>
             </div>
           )}
@@ -163,6 +182,11 @@ function ThreadEntry({ thread: { theme: t, visits, latest }, programmes, works, 
           </button>
         </p>
       )}
+    </>
+  )
+  return (
+    <li className={s.entry}>
+      {dormant ? <details className={s.weekFold}><summary>{head}</summary>{rest}</details> : <>{head}{rest}</>}
     </li>
   )
 }

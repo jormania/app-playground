@@ -506,7 +506,7 @@ describe('asking the curator, and seeing that it is asked', () => {
     await repo.savePreferences({ ...(await repo.preferences()), nextRequest: 'more Sibelius' })
     window.location.hash = '#/notebook'
     render(<App repo={repo} curator={plain()} />)
-    expect(await screen.findByText('“more Sibelius”', {}, { timeout: 4000 })).toBeTruthy()
+    expect(await screen.findByText('more Sibelius', { selector: 'q' }, { timeout: 4000 })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Keep this wish' })).toBeNull()
     expect(screen.getByRole('link', { name: 'this week’s programme' })).toBeTruthy()
   }, 15000)

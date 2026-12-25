@@ -1848,6 +1848,13 @@
 /* What else was offered: last, and quieter. */
 .journalOffered .offeredList > li { font-size: 0.95rem; }
 
+/* The record pages (Journal, Library, Threads, Notebook) share these (25 December 2026). */
+.beyondButton { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.noticeCard { margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md, 6px); }
+.confidenceMark { display: inline-block; vertical-align: -0.05em; }
+.weekFold > summary .entryTitle::after { content: ' ›'; color: var(--color-faint); }
+.weekFold[open] > summary .entryTitle::after { content: ' ⌄'; }
+
 .journalConcertTitle {
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -5097,7 +5104,7 @@
   color: transparent;
   -webkit-text-stroke: 1.2px var(--color-accent);
 }
-:global(:root[data-look="stage"]) .journalWeek .said {
+:global(:root[data-look="stage"]) .recordPage .said {
   margin: var(--space-xs) 0 var(--space-2xs, 0.25rem);
   padding-left: var(--space-sm);
   border-left: 2px solid var(--color-accent);
@@ -5106,7 +5113,7 @@
   line-height: 1.4;
   color: var(--color-ink);
 }
-:global(:root[data-look="stage"]) .journalWeek .said q { quotes: none; font-style: italic; }
+:global(:root[data-look="stage"]) .recordPage .said q { quotes: none; font-style: italic; }
 :global(:root[data-look="stage"]) .shapeMark { width: 12px; height: 12px; }
 :global(:root[data-look="stage"]) .shapeHeard { background: var(--color-ink); border-color: var(--color-ink); }
 :global(:root[data-look="stage"]) .shapeListening { background: linear-gradient(90deg, var(--color-ink) 50%, transparent 50%); border-color: var(--color-ink); }
@@ -5140,3 +5147,24 @@
 @media print {
   :global(:root[data-look="stage"]) .plateTools { display: none; }
 }
+
+/* The record pages in the stage look, kept in step (25 December 2026): Journal, Library, Threads and Notebook share
+   the soft cards, the chapter headings, the outlined margin marks, the pull quotes and the shape's marks. */
+:global(:root[data-look="stage"]) .noticeCard { border: 0; background: var(--color-surface-2); border-radius: 18px; }
+:global(:root[data-look="stage"]) .recordPage .sectionHead { font-size: clamp(1.6rem, 6.5vw, 2rem); font-weight: 300; line-height: 1.1; letter-spacing: -0.01em; }
+:global(:root[data-look="stage"]) .recordPage .bullets { list-style: none; padding-left: 0; }
+:global(:root[data-look="stage"]) .recordPage .bullets > li { padding: var(--space-xs) 0; border-top: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .recordPage .bullets > li:first-child { border-top: 0; }
+:global(:root[data-look="stage"]) .recordPage .indexLetter {
+  font-weight: 200;
+  font-size: 3.2rem;
+  color: transparent;
+  -webkit-text-stroke: 1.2px var(--color-accent);
+}
+:global(:root[data-look="stage"]) .recordPage .search { border-radius: var(--radius-pill); padding: var(--space-xs) var(--space-md); background: var(--color-surface-2); border-color: transparent; }
+:global(:root[data-look="stage"]) .recordPage .entryTitle { font-weight: 400; }
+:global(:root[data-look="stage"]) .threadLine { border-left-color: var(--color-border); }
+:global(:root[data-look="stage"]) .threadLine > li::before { width: 11px; height: 11px; left: calc(-1 * var(--space-md) - 6px); border: 1.5px solid var(--color-ink); background: var(--color-bg); }
+:global(:root[data-look="stage"]) .threadLine > li:last-child::before { background: var(--color-accent); border-color: var(--color-accent); }
+:global(:root[data-look="stage"]) .threadFacts { font-family: var(--font-ui); font-size: 0.88rem; }
+:global(:root[data-look="stage"]) .recordPage .wishKept { font-size: 1.15rem; }
