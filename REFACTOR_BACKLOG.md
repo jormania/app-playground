@@ -302,7 +302,8 @@ Deck payload, no reader) and the empty `results.json`. Each was committed once,
 incidentally, alongside unrelated work; none is read by any code. All remain
 recoverable from git history.
 
-Left alone on purpose: `mcp-payloads.json`, which was not in this item's scope.
+Left alone on purpose: `mcp-payloads.json`, which was not in this item's scope. Removed
+2026-12-25 with four redesign screenshots (`z-*.png`) left at the root by direct pushes.
 
 ## P-002 — A bundle-size gauge in the footer, beside the function one · `qol` · `done 2026-09-16`
 
