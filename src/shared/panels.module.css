@@ -76,6 +76,8 @@
   cursor: pointer;
 }
 .linkButton { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+/* `.panel a` underlines links in prose; a link drawn as a button is not one of them. */
+.panel a.linkButton { text-decoration: none; }
 .main { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 /* A plain button alone in its row lines up with the text above it. */
 .actions > .button:first-child:not(.main) { margin-inline-start: -14px; }

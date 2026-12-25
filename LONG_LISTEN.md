@@ -2470,3 +2470,16 @@ down twice, in the prompts and in code.
   (Library) and a thread (Threads) is gone: their lists already say in words how far each work got, and nothing said
   what the circles meant. The Journal keeps its row, with a key under the first season's heading (heard, started,
   skipped, not reached, loved).
+- **Heard live, and no offers in the record (26 December 2026).** A concert in the Journal is a panel of its own (a
+  tint of the accent; rounded in the stage look) instead of a second rule beside the timeline. A path left open keeps its
+  tag in the Journal but no *take it this week*: the Journal is the record, and a path is taken from This week or Where
+  next.
+- **The week's drawing, by each work's state (26 December 2026).** On the programme's plate the drawing colours each
+  work by its own state: heard in the plate's label colour, begun at half, skipped faint, not reached plain. No playhead:
+  the share drawn as one read as a place in the week, hid a work heard after a skipped one, and lit the first line of
+  the next work at the boundary (fixed for Listen along's movements too). The figures are smaller, so *Save as a Spotify
+  playlist* and *Print* sit on their line, to the right.
+- **Settings in the stage look (26 December 2026).** One hand for every control: a level scale is named and explained
+  like any setting, a choice of a few sits in a pill track like the rooms' switch, the shared panels' buttons and fields
+  take the stage's sans and rounded shapes inside a card, and a card's prose is the panels' size. The search field is a
+  pill on every page.

@@ -1,4 +1,5 @@
 import { useLook } from '../app/look'
+import type { ListeningState } from '../domain/types'
 import s from '../styles/editorial.module.css'
 
 /**
@@ -33,7 +34,7 @@ function rng(seed: string): () => number {
   return () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 2 ** 32)
 }
 
-export interface ScoreLayout { bars: { x: number; h: number; at: number }[]; starts: number[]; width: number }
+export interface ScoreLayout { bars: { x: number; h: number; at: number; part: number; t: number }[]; starts: number[]; width: number }
 
 /** The figure's geometry, apart from drawing, so it can be tested. `at` is each line's place in the whole, 0 to 1. */
 export function scoreLayout(seed: string, parts: readonly ScorePart[], width = 320, step = 3.2, gap = 10): ScoreLayout {
@@ -54,7 +55,7 @@ export function scoreLayout(seed: string, parts: readonly ScorePart[], width = 3
     for (let k = 0; k < n; k++) {
       const t = n === 1 ? 0 : k / (n - 1)
       const h = Math.max(0.06, Math.min(1, shape(t) * (0.75 + 0.5 * r())))
-      bars.push({ x: x + k * step, h, at: (elapsed + t * lengths[i]) / total })
+      bars.push({ x: x + k * step, h, at: (elapsed + t * lengths[i]) / total, part: i, t })
     }
     x += w + gap
     elapsed += lengths[i]
@@ -62,14 +63,20 @@ export function scoreLayout(seed: string, parts: readonly ScorePart[], width = 3
   return { bars, starts, width }
 }
 
+/** How a part is drawn by its own state (the week's plate): heard in full, begun dimmer, skipped faint, not reached plain. */
+const STATE_CLASS: Record<ListeningState, string> = { heard: s.scoreOn, listening: s.scoreBegun, skipped: s.scoreSkipped, 'not-started': s.scoreOff }
+
 /**
- * The drawing. `progress` (0 to 1) fills what has been heard and sets a fine playhead there; `labels` puts
- * each movement's numeral under its cluster. Renders nothing in the classic look, or with no parts.
+ * The drawing. `progress` (0 to 1) fills what has been heard and sets a fine playhead there (a work's movements,
+ * where the music is); `states` instead colours each part by its own state, with no playhead (the week's works,
+ * 26 December 2026: a share drawn as a playhead read as a place in the week, and hid a work heard after a skipped
+ * one). `labels` puts each movement's numeral under its cluster. Renders nothing in the classic look, or with no parts.
  */
-export function ScoreMark({ seed, parts, progress, labels, height = 56, className, tone = 'ink' }: {
+export function ScoreMark({ seed, parts, progress, states, labels, height = 56, className, tone = 'ink' }: {
   seed: string
   parts: readonly ScorePart[]
   progress?: number | null
+  states?: readonly ListeningState[]
   labels?: readonly string[]
   height?: number
   className?: string
@@ -79,7 +86,7 @@ export function ScoreMark({ seed, parts, progress, labels, height = 56, classNam
   if (look !== 'stage' || parts.length === 0) return null
   const width = 320
   const { bars, starts } = scoreLayout(seed, parts, width)
-  const p = progress == null ? null : Math.max(0, Math.min(1, progress))
+  const p = states || progress == null ? null : Math.max(0, Math.min(1, progress))
   const head = p == null ? null : (() => {
     // The playhead's x: between the two lines either side of where the music is.
     let prev = bars[0]
@@ -92,7 +99,7 @@ export function ScoreMark({ seed, parts, progress, labels, height = 56, classNam
       <svg viewBox={`0 -4 ${width} ${height + 8}`} preserveAspectRatio="none" focusable="false" style={{ height: `${height + 8}px` }}>
         {bars.map((b, i) => (
           <rect key={i} x={b.x} y={((1 - b.h) * height) / 2} width={1.4} height={b.h * height}
-            className={p != null && b.at <= p ? s.scoreOn : s.scoreOff} />
+            className={states ? STATE_CLASS[states[b.part] ?? 'not-started'] : p != null && (b.at < p || (b.at === p && b.t === 1)) ? s.scoreOn : s.scoreOff} />
         ))}
         {head != null && <line x1={head} x2={head} y1={-4} y2={height + 4} className={s.scoreHead} vectorEffect="non-scaling-stroke" />}
       </svg>
