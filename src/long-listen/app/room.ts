@@ -34,13 +34,11 @@ export const ROOM_EXAMPLES = {
   journal: {
     wish: 'more Sibelius · the orchestra in Latin America',
     wishShort: 'more Sibelius · no opera',
-    wishNotebook: 'More Sibelius · something I can listen to while cooking · the orchestra in Latin America',
     mood: 'What are you in the mood for? (optional) · something quieter · Sibelius · a concerto I don’t know',
   },
   side: {
     wish: 'more Jóhannsson · scores that stand on their own',
     wishShort: 'more Jóhannsson · less piano',
-    wishNotebook: 'More Jóhannsson · something I can listen to while cooking · scores that stand on their own',
     mood: 'What are you in the mood for? (optional) · something slower · Hildur Guðnadóttir · a score I don’t know',
   },
 } as const satisfies Record<Room, Record<string, string>>

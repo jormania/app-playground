@@ -72,6 +72,20 @@ export function shapeOpen(states: ListeningState[], today: ISODate, endsOn: ISOD
   return today === endsOn && states.includes('heard')
 }
 
+/**
+ * Where the week stands, for the order of Where next (25 December 2026): early on the ways to more music lead;
+ * once most of it is heard (shapeOpen), closing the week leads; all of it heard with days still left, more
+ * music leads again, said as such. `daysLeft` counts the days after today, the week's last day included.
+ */
+export type WhereNextMoment = { kind: 'early' } | { kind: 'closing' } | { kind: 'outOfMusic'; daysLeft: number }
+
+export function whereNextMoment(states: ListeningState[], today: ISODate, endsOn: ISODate): WhereNextMoment {
+  const daysLeft = Math.round((Date.parse(`${endsOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
+  const allDone = states.length > 0 && states.every((s) => s === 'heard' || s === 'skipped') && states.includes('heard')
+  if (allDone && daysLeft > 0) return { kind: 'outOfMusic', daysLeft }
+  return shapeOpen(states, today, endsOn) ? { kind: 'closing' } : { kind: 'early' }
+}
+
 /** The check-in as one string, kept on each sketch: a sketch whose basis differs was drawn for another week. */
 export function shapeBasis(where: ShapeWhere, mood: WeekMood[], wish: string | undefined): string {
   return [where, [...mood].sort().join(','), fold(wish ?? '')].join('|')

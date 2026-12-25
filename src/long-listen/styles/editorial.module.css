@@ -4018,6 +4018,37 @@
   letter-spacing: var(--label-track);
   color: var(--color-accent);
 }
+
+/* Where next's other directions, in sight under More music (25 December 2026): each a title, a pitch and a way to
+   take it, as on This week. */
+.dirCardsHead {
+  margin: var(--space-md) 0 var(--space-2xs);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--color-muted);
+}
+.dirCards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dirCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-sm) 0 var(--space-sm) var(--space-md);
+  border-left: 2px solid var(--color-accent);
+}
+.dirCard + .dirCard { margin-top: var(--space-sm); }
+.dirCard > * { margin: 0; }
+/* The Notebook reads the wish back, where it was once typed. */
+.wishKept {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+}
 .groupLabel + .twistyRun > .twisty:first-child {
   margin-top: 0;
 }
@@ -4945,3 +4976,36 @@
 :global(:root[data-look="stage"]) .setupSteps li::before { content: counter(setup, decimal-leading-zero); position: absolute; left: 0; top: calc(var(--space-sm) + 0.3em); font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-accent); }
 :global(:root[data-look="stage"]) .goingCard { border-left: 0; border-radius: 18px; background: var(--color-surface-2); padding: var(--space-sm) var(--space-md) var(--space-md); }
 :global(:root[data-look="stage"] [role="dialog"] button) { border-radius: var(--radius-pill); }
+
+/* Where next in the stage look (25 December 2026): its head is the programme's last plate, a band of the room's
+   colour that closes the page as the first one opens it; the other directions are soft cards. */
+:global(:root[data-look="stage"]) .nextPlate {
+  margin: 0 calc(-1 * var(--space-md)) var(--space-md);
+  padding: var(--space-lg) var(--space-md);
+  background: var(--plate);
+  color: var(--plate-ink);
+}
+@media (min-width: 40rem) {
+  :global(:root[data-look="stage"]) .nextPlate { margin-left: calc(-1 * var(--space-sm)); margin-right: calc(-1 * var(--space-sm)); padding: var(--space-lg); border-radius: var(--stage-radius); }
+}
+:global(:root[data-look="stage"]) .nextPlate .sectionHead { margin: 0; color: var(--plate-ink); font-size: clamp(2.2rem, 10vw, 3rem); line-height: 1; }
+:global(:root[data-look="stage"]) .nextPlate .sectionHead::after { display: none; }
+:global(:root[data-look="stage"]) .nextPlate .sectionGuide { margin: var(--space-sm) 0 0; color: var(--plate-soft); font-family: var(--font-ui); font-size: 0.9rem; }
+:global(:root[data-look="stage"]) .dirCardsHead { font-family: var(--font-ui); font-style: normal; font-size: 0.82rem; margin-top: var(--space-lg); }
+:global(:root[data-look="stage"]) .dirCard { border-left: 0; border-radius: 18px; background: var(--color-surface-2); padding: var(--space-md); }
+:global(:root[data-look="stage"]) .wishKept { font-family: 'LL Fraunces Italic', var(--font-display); font-weight: 400; }
+@media print {
+  :global(:root[data-look="stage"]) .nextPlate { background: none; color: inherit; margin: 0; padding: 0; }
+}
+/* The running order's own head line repeats the plate's figures in the stage look: the plate keeps them, the line
+   goes (25 December 2026, the owner's ask); printed, where the plate's figures are not, it stays. */
+:global(:root[data-look="stage"]) .roHead { display: none; }
+@media print {
+  :global(:root[data-look="stage"]) .roHead { display: block; }
+}
+/* The parts, louder (25 December 2026, the owner's ask: muted against the text). In the running order each part's
+   name is a size up and in the accent; on the page the numeral is filled, not outlined, and the name a heading. */
+:global(:root[data-look="stage"]) .roGroup { font-size: 1.4rem; line-height: 1.2; color: var(--color-accent); margin-top: var(--space-lg); margin-bottom: var(--space-xs); }
+:global(:root[data-look="stage"]) .roGroup .partNumeral { font-family: var(--font-display); font-style: normal; font-weight: 300; font-size: 1.15em; margin-right: 0.45em; }
+:global(:root[data-look="stage"]) .partHead { font-size: clamp(2rem, 8.5vw, 2.6rem); line-height: 1.05; color: var(--color-ink); }
+:global(:root[data-look="stage"]) .partHead .partNumeral { color: var(--color-accent); -webkit-text-stroke: 0; font-weight: 300; font-size: 2.2em; }

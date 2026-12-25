@@ -7,8 +7,8 @@ import { Dictated } from './Dictated'
 import s from '../styles/editorial.module.css'
 
 /**
- * A wish for next week, written where the week ends (December 2026): the same wish as the
- * Notebook's, kept in the preferences and read once when next week's directions are written.
+ * A wish for next week, written where the week ends: its one home since 25 December 2026 (the Notebook
+ * reads it back), kept in the preferences and read once when next week's directions are written.
  */
 export function WishForNextWeek() {
   const { repo, bump, say, room } = useServices()
@@ -24,7 +24,7 @@ export function WishForNextWeek() {
     try {
       await repo.savePreferences({ ...(await repo.preferences()), nextRequest: wish.trim() })
       setKept(wish.trim())
-      // The Notebook's own draft of the wish is let go, so it shows this one, not an older one typed there.
+      // A draft left by the Notebook's old wish box (before 25 December 2026) is let go with it.
       keepFor('notebook-wish', 'device', '')
       bump()
       say(wish.trim() ? 'The curator will read this when next week begins.' : 'Cleared.', 'success')
