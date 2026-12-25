@@ -4782,7 +4782,7 @@
   text-transform: uppercase;
   color: var(--plate-soft);
 }
-:global(:root[data-look="stage"]) .plateFacts span { white-space: nowrap; }
+:global(:root[data-look="stage"]) .plateFacts span { white-space: nowrap; text-align: center; }
 :global(:root[data-look="stage"]) .plateFacts b {
   display: block;
   margin-bottom: 0.15em;
@@ -4791,6 +4791,7 @@
   letter-spacing: -0.02em;
   text-transform: none;
   font-variant-numeric: tabular-nums;
+  text-align: center;
   color: var(--plate-ink);
 }
 
