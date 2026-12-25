@@ -18,9 +18,17 @@ export function ShapeStrip({ marks }: { marks: ShapeMark[] }) {
   )
 }
 
-/** The furthest a work got across its recordings, and whether any was loved. */
-export function furthest(states: ListeningState[]): ListeningState {
-  return (['heard', 'listening', 'skipped'] as const).find((x) => states.includes(x)) ?? 'not-started'
+/**
+ * What the marks mean, said once at the head of the Journal (26 December 2026): the row is the Journal's alone, and a
+ * picture nobody can read is noise. Drawn with the same marks; the weeks' lists say it in words for a screen reader.
+ */
+export function ShapeKey() {
+  const item = (cls: string, words: string) => <span className={s.shapeKeyItem}><span className={`${s.shapeMark} ${cls}`} /> {words}</span>
+  return (
+    <p className={s.shapeKey} aria-hidden="true">
+      {item(s.shapeHeard, 'heard')}{item(s.shapeListening, 'started')}{item(s.shapeSkipped, 'skipped')}{item('', 'not reached')}{item(`${s.shapeHeard} ${s.shapeLoved}`, 'loved')}
+    </p>
+  )
 }
 
 const SURE: Record<TasteObservation['confidence'], { cls: string; words: string }> = {

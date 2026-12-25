@@ -2461,9 +2461,12 @@ down twice, in the prompts and in code.
   `ConfidenceMark` (the marks: a work as far as it got; how sure the curator is of a line), `domain/shape.ts`
   (`shapeOf`, `programmeWord`: one rule for a stretch of listening's shape and the listener's word on a programme),
   and the root class `recordPage`, under which the stage look draws pull quotes, chapter headings, outlined margin
-  marks and hairline lists alike. The Library gives a composer of two works or more their shape; Threads gives each
-  thread its shape, part heads, the listener's word under each visit, and folds one not visited in twelve weeks; the
+  marks and hairline lists alike. Threads gives each thread part heads, the listener's word under each visit, and folds one not visited in twelve weeks; the
   Notebook has the Stats card, its housekeeping in a soft notice, and a mark for how sure each line is (named for a
   screen reader). No card jumps within its own page: that would be the shortcut the programme gave up.
 - **The plate's icons (25 December 2026).** In the stage look *Save as a Spotify playlist* and *Print* are two round
   icons on the programme's plate, right of the figures: Spotify's own white mark and a printer.
+- **The marks are the Journal's alone (26 December 2026, the owner's call).** The row of marks under a composer
+  (Library) and a thread (Threads) is gone: their lists already say in words how far each work got, and nothing said
+  what the circles meant. The Journal keeps its row, with a key under the first season's heading (heard, started,
+  skipped, not reached, loved).
