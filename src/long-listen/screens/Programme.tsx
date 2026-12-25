@@ -964,7 +964,7 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
       setMoving(false)
     }
   }
-  const removeLink = <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => setRemoving(true)} disabled={moving}>Remove this evening</button></>
+  const removeLink = <><span className={s.dotSep}>{' · '}</span><button className={`${s.textButton} ${s.quietButton}`} onClick={() => setRemoving(true)} disabled={moving}>Remove this evening</button></>
   const removeConfirm = (
     <ConfirmModal
       isOpen={removing}
@@ -1030,7 +1030,7 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
         Off the record: what you say about this evening stays out of your taste profile and everything the curator reads.{' '}
         <button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(false)} disabled={moving}>Put it on the record</button>
         {/* An evening that belongs to the side room's music can go there, and teach it instead (app/room.ts). */}
-        {room === 'journal' && <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={moving}>Move it to the side room</button></>}
+        {room === 'journal' && <><span className={s.dotSep}>{' · '}</span><button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={moving}>Move it to the side room</button></>}
         {removeLink}
       </p>
       {removeConfirm}
@@ -1053,9 +1053,9 @@ function EveningPlace({ p, root, own, current }: { p: Programme; root: Programme
         {own ? `Belongs with ${weeksTheme(current)}` : 'Make it an evening of its own'}
       </button>
       {own && curatorReady && (
-        <>{' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void follow(seed)} disabled={following !== null}>{following === seed ? 'The curator is finding three…' : 'Ask for three directions from this evening'}</button></>
+        <><span className={s.dotSep}>{' · '}</span><button className={`${s.textButton} ${s.quietButton}`} onClick={() => void follow(seed)} disabled={following !== null}>{following === seed ? 'The curator is finding three…' : 'Ask for three directions from this evening'}</button></>
       )}
-      {' · '}<button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(true)} disabled={moving}>Keep it off the record</button>
+      <span className={s.dotSep}>{' · '}</span><button className={`${s.textButton} ${s.quietButton}`} onClick={() => void setOff(true)} disabled={moving}>Keep it off the record</button>
       {removeLink}
     </p>
     {removeConfirm}
