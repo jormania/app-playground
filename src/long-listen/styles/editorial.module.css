@@ -4827,3 +4827,64 @@
 :global(:root[data-look="stage"]) .nowCard .listenFor li { border: 0; padding-top: var(--space-3xs); padding-bottom: var(--space-3xs); }
 :global(:root[data-look="stage"]) .movements .listenFor li::before,
 :global(:root[data-look="stage"]) .nowCard .listenFor li::before { top: calc(var(--space-3xs) + 0.32em); }
+
+/* The stage look on the concert, composer and performer pages and the concert form (25 December 2026). */
+:global(:root[data-look="stage"]) .titleSmall { font-size: clamp(2.05rem, 8.6vw, 2.9rem); }
+:global(:root[data-look="stage"]) .pageFacts { margin: var(--space-2xs) 0 var(--space-md); }
+:global(:root[data-look="stage"]) .panel { border-color: transparent; border-radius: 18px; background: var(--color-surface-2); }
+:global(:root[data-look="stage"]) .field > span,
+:global(:root[data-look="stage"]) .field > label {
+  font-family: var(--font-ui);
+  font-size: var(--label-size);
+  font-weight: 600;
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+:global(:root[data-look="stage"]) .field { gap: 0; }
+:global(:root[data-look="stage"]) .field > .input { margin-top: var(--space-2xs); }
+:global(:root[data-look="stage"]) .input,
+:global(:root[data-look="stage"]) .textarea { border-radius: 12px; border-color: var(--color-border); background: var(--color-surface); }
+:global(:root[data-look="stage"]) .fieldRow > .input:first-child { flex: 2 1 10rem; }
+:global(:root[data-look="stage"]) .fieldRow > .input { width: auto; }
+:global(:root[data-look="stage"]) .fieldRow > .input:not(:first-child) { flex: 1 1 6rem; }
+:global(:root[data-look="stage"]) .workNo { font-weight: 250; font-size: 1.9rem; line-height: 1; padding-top: 0.3em; font-variation-settings: 'opsz' 144; }
+:global(:root[data-look="stage"]) .workSoloists { font-family: var(--font-ui); }
+
+/* The stage look's masthead (25 December 2026, the owner's ask: the whole app in step, the top included).
+   The name with its last word in the italic, the three icons as round buttons, the week line in the sans, and
+   the sections as pill tabs: the one you're on filled lightly, the rooms' switch keeping the one solid fill. */
+
+:global(:root[data-look="stage"]) .masthead { padding-top: var(--space-md); }
+:global(:root[data-look="stage"]) .brand { font-size: clamp(1.15rem, calc((100cqi - 10.5rem) / 7.4), 1.5rem); font-weight: 560; letter-spacing: -0.02em; }
+:global(:root[data-look="stage"]) .brandWord {
+  font-family: 'LL Fraunces Italic', var(--font-display);
+  font-style: italic;
+  font-weight: 420;
+  color: var(--color-accent);
+}
+:global(:root[data-look="stage"]) .mastRight { gap: 4px; }
+:global(:root[data-look="stage"]) .iconLink { width: 40px; height: 40px; color: var(--color-ink); background: var(--color-surface-2); }
+:global(:root[data-look="stage"]) .iconOn { background: var(--color-accent); color: var(--color-on-accent); }
+:global(:root[data-look="stage"]) .weekRow { margin: var(--space-2xs) 0 var(--space-xs); }
+:global(:root[data-look="stage"]) .weekLine { font-family: var(--font-ui); font-size: min(0.8rem, 3.6cqi); font-weight: 500; color: var(--color-muted); }
+:global(:root[data-look="stage"]) .nav { justify-content: flex-start; gap: 2px; padding: var(--space-2xs) 0; border-bottom: 0; }
+:global(:root[data-look="stage"]) .navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  /* Five tabs on one line at a phone's 390px; a narrower phone or larger text slides, as the classic row does. */
+  padding: 0 clamp(0.42em, 1.6cqi, 0.72em);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: min(0.86rem, 3.9cqi);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-muted);
+}
+:global(:root[data-look="stage"]) .navActive { background: var(--color-surface-2); color: var(--color-ink); font-weight: 600; }
+@media (hover: hover) {
+  :global(:root[data-look="stage"]) .navLink:not(.navActive):hover { color: var(--color-ink); }
+}
+:global(:root[data-look="stage"]) .demo { font-family: var(--font-ui); font-size: 0.7rem; }

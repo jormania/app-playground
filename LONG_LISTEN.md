@@ -2423,3 +2423,8 @@ down twice, in the prompts and in code.
     large outlined numeral; *Listen for* numbered 01, 02… on lines of their own; Listen along's player sits in a
     panel of its own; filled pills for a screen's one main action; the chosen segment filled in ink, as the rooms'
     switch is.
+  - **The masthead and the remaining pages (25 December 2026, second pass):** the name with *Listen* in the
+    italic, the icons as round buttons, the week line in the sans, and the sections as pill tabs (the page you're
+    on filled lightly; the rooms' switch keeps the one solid fill), five on one line at 360px and up. The concert
+    form's field labels match every other label, inputs are rounded, and the screenshot panel is a soft field like
+    the cards; composer and performer pages give their dates or roles room before the portrait.

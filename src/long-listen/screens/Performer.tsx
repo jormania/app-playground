@@ -26,7 +26,7 @@ export function PerformerScreen({ performer }: { performer: string }) {
     <article>
       <BackLink back to={href({ name: 'library' })} label="Library" />
       <h1 className={s.title}>{performer}</h1>
-      {data.roles.length > 0 && <p className={s.listenFacts}>{data.roles.join(' · ')}</p>}
+      {data.roles.length > 0 && <p className={`${s.listenFacts} ${s.pageFacts}`}>{data.roles.join(' · ')}</p>}
       {data.entries.length === 0
         ? <Empty link={{ href: href({ name: 'library' }), label: 'Library' }}>Nothing of theirs met yet.</Empty>
         : (
