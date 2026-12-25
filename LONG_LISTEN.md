@@ -2434,3 +2434,10 @@ down twice, in the prompts and in code.
     sentence (`.inlineButton`) and links in prose stay links. The way back is a soft tab that ends in an ellipsis
     rather than wrap. The first screen's steps are numbered 01–03, the concert card on This week is a soft field, and
     the design system's dialogs take the cards' corners and pill buttons.
+- **Where next, redone (25 December 2026).** The rows come in the order the week calls for (`whereNextMoment` in
+  `domain/shaping.ts`): early, *More music* first; once most of it is heard, *To the curator* first ("two things to
+  close it"); all of it heard with days left, *More music* first again ("…with 3 days left"). The week's other
+  directions are cards in sight under More music, with the line on works still waiting from earlier weeks under them
+  (moved there from the top of the programme). Every ask is one form, `components/AskForm.tsx`. The wish for next week
+  has one home here; the Notebook reads it back. In the stage look Where next opens on a plate of the room's colour,
+  the running order's own head line is hidden (the plate says it), and the parts' numerals and names are larger.

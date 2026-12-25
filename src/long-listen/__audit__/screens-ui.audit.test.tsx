@@ -470,6 +470,46 @@ describe('asking the curator, and seeing that it is asked', () => {
     c.open()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Ask for more' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 4000 })
   }, 15000)
+
+  it('puts what fits the moment first, and the week’s other directions in sight (25 December 2026)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-20T09:00:00Z')) // Tuesday, week 43
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={plain()} />)
+    await screen.findByRole('heading', { name: 'Where next' }, { timeout: 4000 })
+    const order = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((x) => x === 'More music' || x === 'To the curator')
+    // Early: more music first, and the other two directions shown, not folded away.
+    expect(order()).toEqual(['More music', 'To the curator'])
+    expect(within(screen.getByRole('list', { name: 'This week’s other directions' })).getAllByRole('button', { name: 'Take this direction instead' })).toHaveLength(2)
+    cleanup()
+    // Most of it heard: closing the week first, said so.
+    const items = p.sections.flatMap((x) => x.items)
+    const j = new Journey(repo, plain())
+    for (const item of items.slice(0, -1)) await j.markListening({ recordingId: item.recordingId, workId: item.workId }, 'heard', p.id)
+    render(<App repo={repo} curator={plain()} />)
+    await screen.findByText('Most of the week is heard: two things to close it.', {}, { timeout: 4000 })
+    expect(order()).toEqual(['To the curator', 'More music'])
+    cleanup()
+    // All of it heard, days left: more music first again.
+    await j.markListening({ recordingId: items.at(-1)!.recordingId, workId: items.at(-1)!.workId }, 'heard', p.id)
+    render(<App repo={repo} curator={plain()} />)
+    await screen.findByText(/All of this week is heard, with 5 days left\./, {}, { timeout: 4000 })
+    expect(order()).toEqual(['More music', 'To the curator'])
+    vi.useRealTimers()
+  }, 20000)
+
+  it('the Notebook reads the wish back and points to where it is kept', async () => {
+    const repo = new Repo(memoryStore())
+    await chosenWeek(repo, plain())
+    await repo.savePreferences({ ...(await repo.preferences()), nextRequest: 'more Sibelius' })
+    window.location.hash = '#/notebook'
+    render(<App repo={repo} curator={plain()} />)
+    expect(await screen.findByText('“more Sibelius”', {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Keep this wish' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'this week’s programme' })).toBeTruthy()
+  }, 15000)
 })
 
 // Paths left open are listed on This week (and in Where next), not on Threads.

@@ -4,7 +4,6 @@ import type { Concert, Feedback, Programme, TasteObservation } from '../domain/t
 import { displaySurname } from '../domain/identity'
 import { curly } from '../domain/programmeStyle'
 import { useLoad, useServices } from '../app/services'
-import { ROOM_EXAMPLES } from '../app/room'
 import { listeningHabits } from '../domain/habits'
 import { href } from '../app/router'
 import { useKept } from '../app/kept'
@@ -63,7 +62,6 @@ export function NotebookScreen() {
   const [sending, setSending] = useState(false)
   // Typed and not yet kept: a draft that outlives leaving the page, and wins over the saved text when it comes back.
   const [notes, setNotes, , showNotes] = useKept('notebook-notes', 'device')
-  const [wish, setWish, , showWish] = useKept('notebook-wish', 'device')
   const [reading, setReading] = useState(false)
   const { following, follow } = useFollow()
   // Each field filled from what is kept once, on opening: the page reloads whenever anything is saved (the
@@ -73,7 +71,6 @@ export function NotebookScreen() {
     if (!data || filled.current) return
     filled.current = true
     if (!notes) showNotes(data.taste.notesToCurator)
-    if (!wish) showWish(data.prefs.nextRequest)
     // Once, on opening: what is typed afterwards is the listener's, never overwritten by a reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
@@ -99,17 +96,6 @@ export function NotebookScreen() {
       showNotes(notes.trim())
       bump()
       say('Kept. The curator reads it with everything it writes from now on.', 'success')
-    } catch (e) {
-      say(messageOf(e), 'danger')
-    }
-  }
-
-  async function saveWish() {
-    try {
-      await repo.savePreferences({ ...(await repo.preferences()), nextRequest: wish.trim() })
-      showWish(wish.trim())
-      bump()
-      say(wish.trim() ? 'The curator will read this when next week begins.' : 'Cleared.', 'success')
     } catch (e) {
       say(messageOf(e), 'danger')
     }
@@ -273,17 +259,13 @@ export function NotebookScreen() {
         </Twisty>
       )}
 
+      {/* The wish has one home, where the week ends (25 December 2026): here it is only read back. */}
       <section className={s.block}>
         <h2 className={s.sectionHead}>A wish for next week</h2>
-        <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. Once most of this week is heard, <em>Shape next week</em> under the programme’s Where next takes it further: where next week goes, and sketches of its three.</p>
-        <label className={s.visuallyHidden} htmlFor="wish">A wish for next week</label>
-        <Dictated value={wish} onChange={setWish} max={MAX_ASK} label="Speak your wish for next week">
-          <textarea id="wish" className={s.textarea} maxLength={MAX_ASK} value={wish} onChange={(e) => setWish(e.target.value)} placeholder={ROOM_EXAMPLES[room].wishNotebook} />
-        </Dictated>
-        <CharCount value={wish} />
-        <div className={s.actions}>
-          <button className={s.primaryButton} onClick={saveWish} disabled={wish.trim() === data.prefs.nextRequest}>Keep this wish</button>
-        </div>
+        {data.prefs.nextRequest
+          ? <p className={s.wishKept}>“{data.prefs.nextRequest}”</p>
+          : <p className={s.quiet}>None yet.</p>}
+        <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <a href={href({ name: 'week' })}>this week’s programme</a>, under Where next, where the week ends.</p>
       </section>
 
       <section className={s.block}>

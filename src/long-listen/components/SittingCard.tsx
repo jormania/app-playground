@@ -2,9 +2,9 @@ import { useId, useState } from 'react'
 import { useLoad, useServices } from '../app/services'
 import { useKept } from '../app/kept'
 import { go } from '../app/router'
-import { CharCount, MAX_ASK, NeedsKey, messageOf } from './common'
+import { MAX_ASK, NeedsKey, messageOf } from './common'
 import { Twisty } from './Twisty'
-import { Dictated } from './Dictated'
+import { AskForm } from './AskForm'
 import { ChoiceChips, ChoiceGroup, HintedAction, SettingsToggle } from '../../ds'
 import { SITTING_LENGTHS, sittingMinutes, sittingShapesFor } from '../domain/sittings'
 import { chipsIn, withChips } from './chipWords'
@@ -139,16 +139,8 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
         One evening, not seven? Say what you’d like, or start from one of these, then choose how the evening is built and how long you have.
         {!joinsThread && ' It becomes this week’s programme and begins its thread.'}
       </p>
-      {/* A form, so Enter asks for three evenings: one line, one request. */}
-      <form className={s.cardForm} onSubmit={(e) => { e.preventDefault(); if (!held && curatorReady) void pitch() }}>
-        <label className={s.visuallyHidden} htmlFor={id}>What would you like tonight?</label>
-        <Dictated value={request} onChange={setRequest} max={MAX_ASK} disabled={held} label="Speak what you’d like tonight">
-          <input id={id} className={s.input} maxLength={MAX_ASK} placeholder="quiet, nothing I know" value={request} onChange={(e) => setRequest(e.target.value)} disabled={held} />
-        </Dictated>
-        <CharCount value={request} />
-        <ChoiceGroup heading="Start from" description="Each adds its words to yours; tap again to take them away.">
-          <ChoiceChips mode="many" label="Start from" options={startOptions} value={startsChosen} onChange={chooseStarts} disabled={held} />
-        </ChoiceGroup>
+      {/* One line, one request: Enter asks for three evenings (AskForm, as every ask under Where next). */}
+      <AskForm id={id} label="What would you like tonight?" speakLabel="Speak what you’d like tonight" placeholder="quiet, nothing I know" value={request} onChange={setRequest} starts={startOptions} onStarts={chooseStarts} disabled={held} onSubmit={() => { if (!held && curatorReady) void pitch() }}>
         <ChoiceGroup heading="The shape of the evening">
           <ChoiceChips mode="one" label="The shape of the evening" options={shapes.map((x) => ({ value: x.shape, label: x.label, hint: x.line }))} value={shape} onChange={setShape} disabled={held} />
         </ChoiceGroup>
@@ -200,7 +192,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
             </button>
           </HintedAction>
         </ChoiceGroup>
-      </form>
+      </AskForm>
       {ideas.length > 0 && (
         <ChoiceGroup heading="Three evenings" description="Pick one: the curator writes its full programme, which opens when it’s ready.">
         <ul className={s.entries} aria-label="Three evenings">
