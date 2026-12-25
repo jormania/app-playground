@@ -107,6 +107,17 @@ function weekLabel(start: CivilDate, end: CivilDate): string {
   return `${start.day}–${end.day} ${MONTHS[start.month - 1]} ${end.year}`
 }
 
+/**
+ * The week in a few letters, for the masthead (26 December 2026): "21–27 Dec", "29 Dec – 4 Jan". The year is the
+ * week's own, so it is left out; the full label stays everywhere else.
+ */
+export function weekShortLabel(week: Pick<ListeningWeek, 'startsOn' | 'endsOn'>): string {
+  const [, sm, sd] = week.startsOn.split('-').map(Number)
+  const [, em, ed] = week.endsOn.split('-').map(Number)
+  const mon = (m: number) => MONTHS[m - 1].slice(0, 3)
+  return sm === em ? `${sd}–${ed} ${mon(sm)}` : `${sd} ${mon(sm)} – ${ed} ${mon(em)}`
+}
+
 /** Parse `2026-W41` back into its week. */
 export function weekFromKey(key: WeekKey): ListeningWeek {
   const m = /^(\d{4})-W(\d{2})$/.exec(key)

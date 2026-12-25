@@ -5213,3 +5213,8 @@
 
 /* The design system's chips (Library, Words, Stats) in the stage's sans, like every other control (26 December 2026). */
 :global(:root[data-look="stage"]) .page [role="radiogroup"] > button, :global(:root[data-look="stage"]) .page [role="group"] > button { font-family: var(--font-ui); }
+
+/* Threads as sections (26 December 2026): on the stage each thread is set like a Journal week, its number in the margin. */
+.threadItem { list-style: none; }
+/* "Thread" is two letters longer than "Week": tighter, so it stays inside the margin column. */
+.threadWord { letter-spacing: 0.02em; }
