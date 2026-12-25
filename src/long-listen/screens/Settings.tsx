@@ -8,7 +8,7 @@ import { useLoad, useServices } from '../app/services'
 import { beginSignIn, redirectUriFor, renewBy } from '../spotify/auth'
 import { canonicalTimeZone, isValidTimeZone } from '../domain/week'
 import { DEFAULT_PREFERENCES, type ListenerPreferences } from '../domain/types'
-import type { ThemeChoice } from '../app/settings'
+import type { Look, ThemeChoice } from '../app/settings'
 import { GUIDE_URL, STARTER_TEMPLATE_URL } from '../app/links'
 import { dateWords, messageOf } from '../components/common'
 import { LevelScale } from '../components/LevelScale'
@@ -154,6 +154,10 @@ export function SettingsScreen() {
             <Setting label="Theme">
               <SegmentedControl size="sm" className={s.compactTrack} label="Theme" value={settings.theme} onChange={(v) => updateSettings({ theme: v as ThemeChoice })}
                 options={[{ value: 'system', label: 'Device' }, { value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }]} />
+            </Setting>
+            <Setting label="Look" hint="The stage is the redesign: larger type, a colour plate for each week, each work drawn from its movements. Classic is the plain printed programme. Both rooms change together.">
+              <SegmentedControl size="sm" className={s.compactTrack} label="Look" value={settings.look} onChange={(v) => updateSettings({ look: v as Look })}
+                options={[{ value: 'stage', label: 'Stage' }, { value: 'classic', label: 'Classic' }]} />
             </Setting>
             <Setting label="Text size">
               <SegmentedControl size="sm" className={s.compactTrack} label="Text size" value={settings.textSize} onChange={(v) => updateSettings({ textSize: v as 'standard' | 'large' })}

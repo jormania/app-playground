@@ -285,3 +285,12 @@
 .asks > :has(textarea) {
   flex: 1 0 100%;
 }
+
+/* The stage look (Settings → Look, 25 December 2026; editorial.module.css has the whole of it): figures large and
+   light in the sans, labels in its small capitals, the bars rounded. */
+:global(:root[data-look="stage"]) .figures dd { font-family: var(--font-ui); font-size: 2rem; font-weight: 500; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+:global(:root[data-look="stage"]) .figures dt { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--color-faint); }
+:global(:root[data-look="stage"]) .readout, :global(:root[data-look="stage"]) .legend, :global(:root[data-look="stage"]) .barValue,
+:global(:root[data-look="stage"]) .barNote, :global(:root[data-look="stage"]) .tick { font-family: var(--font-ui); }
+:global(:root[data-look="stage"]) .bar, :global(:root[data-look="stage"]) .track { border-radius: 3px; }
+:global(:root[data-look="stage"]) .view { font-family: var(--font-ui); }

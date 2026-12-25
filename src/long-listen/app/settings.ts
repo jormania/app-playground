@@ -11,6 +11,8 @@ import { DEFAULT_TIME_ZONE, canonicalTimeZone } from '../domain/week'
  * passes a password through this app.
  */
 export type ThemeChoice = 'system' | 'light' | 'dark'
+/** The app's look (25 December 2026): the stage (the redesign) or the classic programme. Both rooms, every page. */
+export type Look = 'stage' | 'classic'
 
 export interface Settings {
   /** The Anthropic key every app here shares (src/shared/claudeKey.ts): read with these, never saved with them. */
@@ -24,6 +26,7 @@ export interface Settings {
   timeZone: string
   spotifyClientId: string
   theme: ThemeChoice
+  look: Look
   /** Skipped works vanish everywhere in the app — programme, running order, Journal, Library, playlist — until shown again. */
   hideSkipped: boolean
   /** Development only: answer from canned demo programmes instead of Claude. */
@@ -48,6 +51,7 @@ export function loadSettings(): Settings {
     timeZone: (typeof raw.timeZone === 'string' && canonicalTimeZone(raw.timeZone)) || DEFAULT_TIME_ZONE,
     spotifyClientId: typeof raw.spotifyClientId === 'string' && raw.spotifyClientId ? raw.spotifyClientId : ENV_CLIENT_ID,
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+    look: raw.look === 'classic' ? 'classic' : 'stage',
     hideSkipped: raw.hideSkipped !== false,
     demo: Boolean(import.meta.env?.DEV) && raw.demo === true,
   }

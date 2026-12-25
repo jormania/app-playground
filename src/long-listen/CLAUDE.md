@@ -37,3 +37,7 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
 - **What a skip or a love may teach** (§45, 24 December 2026): the listener's words go to the curator, no rates or figures.
   One skip is never a dislike (`temperSkips`), *not tonight* is never taste, and a love leads at most one direction in
   three. Read it before changing `READING` in the prompts, or what the context sends.
+- **Two looks** (25 December 2026, LONG_LISTEN.md "The stage look"): Settings → Look, *Stage* or *Classic*, one setting
+  for both rooms. Stage rules live only under `:root[data-look="stage"]` at the end of the stylesheets, so *Classic*
+  stays the old look exactly; a new style for the stage goes there, never into a classic rule. Just the music never
+  shows the cover or the drawing (`components/ScoreMark.tsx`).

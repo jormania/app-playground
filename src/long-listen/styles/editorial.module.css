@@ -4534,3 +4534,296 @@
   font-size: 1rem;
   font-weight: 600;
 }
+
+/* Hidden unless the stage look shows it. */
+.roBar { display: none; }
+
+/* ── The stage look (25 December 2026, Settings → Look) ─────────────────────
+   The redesign, over the classic programme: the same paper, inks, order and words, given scale and contrast.
+   Three faces, each with one job: Fraunces large and light for what a page is about (a week, a work, a
+   movement), Instrument Sans for every label, figure and control, Alegreya for reading. Each week opens on a
+   plate of the room's deep colour; each work has a drawing made from its movements (components/ScoreMark.tsx).
+   Every rule here is under html[data-look="stage"], so the classic look is untouched and the switch is one
+   attribute on the root for both rooms at once. Contrast: the plate's inks hold 7:1 and up on their fields;
+   labels keep the classic inks (4.5:1 and up). Nothing here under 11.5px. */
+
+:global(:root[data-look="stage"]) {
+  --font-ui: 'LL Instrument', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --label-size: 0.75rem;
+  --label-size-s: 0.72rem;
+  --label-size-nav: 0.75rem;
+  --label-track: 0.11em;
+  --stage-radius: 22px;
+  /* The design system's controls (segments, chips, fields, dialogs) take the sans too, and a chosen segment is
+     filled in ink, as the rooms' switch is. */
+  --font-sans: var(--font-ui);
+  --segment-on-bg: var(--color-ink);
+  --segment-on-ink: var(--color-bg);
+  --segment-on-edge: var(--color-ink);
+  --plate: #6c2216;
+  --plate-ink: #f8eee2;
+  --plate-soft: #f3cab8;
+  --plate-line: color-mix(in srgb, #f8eee2 24%, transparent);
+}
+:global(:root[data-look="stage"][data-theme="dark"]) {
+  --plate: #2b1611;
+  --plate-ink: #f4e6d8;
+  --plate-soft: #eb9878;
+}
+:global(:root[data-look="stage"][data-line="side"]:not([data-theme="dark"]):not([data-listening])) {
+  --plate: #173f46;
+  --plate-ink: #eaf4f3;
+  --plate-soft: #a6d6d8;
+  --plate-line: color-mix(in srgb, #eaf4f3 24%, transparent);
+}
+:global(:root[data-look="stage"][data-line="side"][data-theme="dark"]) {
+  --plate: #10292f;
+  --plate-ink: #e2f0ef;
+  --plate-soft: #8ccbd2;
+}
+
+/* Every label, figure and control in the one sans. */
+:global(:root[data-look="stage"]) .eyebrow, :global(:root[data-look="stage"]) .label, :global(:root[data-look="stage"]) .composer, :global(:root[data-look="stage"]) .roComposer, :global(:root[data-look="stage"]) .panelHead, :global(:root[data-look="stage"]) .workPartHead, :global(:root[data-look="stage"]) .h3, :global(:root[data-look="stage"]) .groupLabel,
+:global(:root[data-look="stage"]) .twistyLabel, :global(:root[data-look="stage"]) .navLink, :global(:root[data-look="stage"]) .tag, :global(:root[data-look="stage"]) .nowCardHead, :global(:root[data-look="stage"]) .interval, :global(:root[data-look="stage"]) .weekHead, :global(:root[data-look="stage"]) .weekWord, :global(:root[data-look="stage"]) .mood,
+:global(:root[data-look="stage"]) .roomOption, :global(:root[data-look="stage"]) .traitsLabel, :global(:root[data-look="stage"]) .resourceKind, :global(:root[data-look="stage"]) .resourceComposer, :global(:root[data-look="stage"]) .colophonHead, :global(:root[data-look="stage"]) .goingHead,
+:global(:root[data-look="stage"]) .pinnedPart, :global(:root[data-look="stage"]) .earlierWord, :global(:root[data-look="stage"]) .nowWord, :global(:root[data-look="stage"]) .settingLabel, :global(:root[data-look="stage"]) .twistyValue, :global(:root[data-look="stage"]) .roMeta, :global(:root[data-look="stage"]) .workDuration,
+:global(:root[data-look="stage"]) .movementLength, :global(:root[data-look="stage"]) .moveClock, :global(:root[data-look="stage"]) .listenFacts, :global(:root[data-look="stage"]) .weekLine, :global(:root[data-look="stage"]) .textButton, :global(:root[data-look="stage"]) .quietButton, :global(:root[data-look="stage"]) .backLink,
+:global(:root[data-look="stage"]) .playButton, :global(:root[data-look="stage"]) .primaryButton, :global(:root[data-look="stage"]) .outlineButton, :global(:root[data-look="stage"]) .smallButton, :global(:root[data-look="stage"]) .chip, :global(:root[data-look="stage"]) .segment, :global(:root[data-look="stage"]) .searchLink,
+:global(:root[data-look="stage"]) .listenAlong, :global(:root[data-look="stage"]) .stepButton, :global(:root[data-look="stage"]) .roEnd, :global(:root[data-look="stage"]) .roFoot, :global(:root[data-look="stage"]) .roIfTime, :global(:root[data-look="stage"]) .workIfTime, :global(:root[data-look="stage"]) .workCatalogue {
+  font-family: var(--font-ui);
+}
+:global(:root[data-look="stage"]) .eyebrow, :global(:root[data-look="stage"]) .label, :global(:root[data-look="stage"]) .composer, :global(:root[data-look="stage"]) .roComposer, :global(:root[data-look="stage"]) .panelHead, :global(:root[data-look="stage"]) .workPartHead, :global(:root[data-look="stage"]) .h3, :global(:root[data-look="stage"]) .groupLabel,
+:global(:root[data-look="stage"]) .twistyLabel, :global(:root[data-look="stage"]) .navLink, :global(:root[data-look="stage"]) .tag, :global(:root[data-look="stage"]) .nowCardHead, :global(:root[data-look="stage"]) .interval, :global(:root[data-look="stage"]) .weekHead, :global(:root[data-look="stage"]) .weekWord, :global(:root[data-look="stage"]) .mood,
+:global(:root[data-look="stage"]) .roomOption, :global(:root[data-look="stage"]) .traitsLabel, :global(:root[data-look="stage"]) .resourceKind, :global(:root[data-look="stage"]) .colophonHead, :global(:root[data-look="stage"]) .goingHead, :global(:root[data-look="stage"]) .pinnedPart, :global(:root[data-look="stage"]) .nowWord {
+  font-weight: 600;
+  letter-spacing: var(--label-track);
+}
+:global(:root[data-look="stage"]) .weekLine { font-style: normal; letter-spacing: 0.01em; }
+:global(:root[data-look="stage"]) .textButton, :global(:root[data-look="stage"]) .quietButton { letter-spacing: 0; }
+
+/* Display type: larger, lighter, tighter. */
+:global(:root[data-look="stage"]) .title {
+  font-weight: 350;
+  font-size: clamp(2.5rem, 11vw, 4rem);
+  font-variation-settings: 'opsz' 144, 'SOFT' 60;
+  line-height: 0.96;
+  letter-spacing: -0.032em;
+}
+:global(:root[data-look="stage"]) .work {
+  font-weight: 400;
+  font-size: clamp(2rem, 8.6vw, 2.9rem);
+  font-variation-settings: 'opsz' 144, 'SOFT' 40;
+  line-height: 1;
+  letter-spacing: -0.028em;
+}
+:global(:root[data-look="stage"]) .sectionHead {
+  font-family: 'LL Fraunces Italic', var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.7rem;
+  font-variation-settings: 'opsz' 72, 'SOFT' 100;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+}
+:global(:root[data-look="stage"]) .h2, :global(:root[data-look="stage"]) .entryTitle, :global(:root[data-look="stage"]) .libraryTitle, :global(:root[data-look="stage"]) .optionTitle, :global(:root[data-look="stage"]) .nextTitle, :global(:root[data-look="stage"]) .settingsCardTitle {
+  font-weight: 450;
+  letter-spacing: -0.015em;
+}
+:global(:root[data-look="stage"]) .optionTitle { font-size: clamp(1.7rem, 6.4vw, 2.2rem); line-height: 1.04; }
+:global(:root[data-look="stage"]) .dek { font-style: normal; }
+
+/* The masthead: the name, the rooms as one pill, the sections as a quiet row. */
+:global(:root[data-look="stage"]) .brand { font-weight: 600; font-variation-settings: 'opsz' 72, 'SOFT' 50; letter-spacing: -0.01em; }
+:global(:root[data-look="stage"]) .roomSwitch { border-color: var(--color-border); padding: 3px; }
+:global(:root[data-look="stage"]) .roomOption { min-height: 28px; padding: 0 0.85em; font-size: 0.69rem; }
+:global(:root[data-look="stage"]) .roomOn { background: var(--color-ink); color: var(--color-bg); box-shadow: none; }
+:global(:root[data-look="stage"]) .nav { border-bottom-color: transparent; padding-bottom: var(--space-2xs); }
+:global(:root[data-look="stage"]) .navLink { font-size: 0.75rem; letter-spacing: 0.08em; padding: 0.5em 0.1em; border-bottom-width: 2px; }
+
+/* The week's plate: the room's deep colour, edge to edge on a phone, a rounded field on a wider screen. */
+:global(:root[data-look="stage"]) .plate {
+  margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  background: var(--plate);
+  color: var(--plate-ink);
+}
+@media (min-width: 40rem) {
+  :global(:root[data-look="stage"]) .plate { margin: 0 calc(-1 * var(--space-sm)); padding: var(--space-xl) var(--space-lg) var(--space-lg); border-radius: var(--stage-radius); }
+}
+:global(:root[data-look="stage"]) .plate .eyebrow, :global(:root[data-look="stage"]) .plate .heardMark, :global(:root[data-look="stage"]) .plate .hallMark { color: var(--plate-soft); }
+:global(:root[data-look="stage"]) .plate .eyebrow { margin-bottom: var(--space-md); }
+:global(:root[data-look="stage"]) .plate .eyebrow a { color: var(--plate-soft); }
+:global(:root[data-look="stage"]) .plate .title { color: var(--plate-ink); font-size: clamp(2.7rem, 13vw, 4.6rem); font-weight: 300; line-height: 0.92; letter-spacing: -0.038em; }
+:global(:root[data-look="stage"]) .plate .dek { color: var(--plate-ink); opacity: 0.92; font-size: 1.2rem; margin-top: var(--space-md); }
+:global(:root[data-look="stage"]) .plateScore { margin-top: var(--space-lg); color: var(--plate-ink); }
+:global(:root[data-look="stage"]) .plateFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: var(--space-sm) 0 0;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--plate-soft);
+}
+:global(:root[data-look="stage"]) .plateFacts span { white-space: nowrap; }
+:global(:root[data-look="stage"]) .plateFacts b {
+  display: block;
+  margin-bottom: 0.2em;
+  font-size: 1.65rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink);
+}
+
+/* The drawing. */
+:global(:root[data-look="stage"]) .scoreMark { position: relative; display: block; color: var(--color-ink); }
+:global(:root[data-look="stage"]) .scoreMark svg { display: block; width: 100%; overflow: visible; }
+:global(:root[data-look="stage"]) .scoreOff { fill: currentColor; opacity: 0.72; }
+:global(:root[data-look="stage"]) .scoreOn { fill: var(--color-accent); }
+:global(:root[data-look="stage"]) .scoreMark.scoreOnPlate { color: var(--plate-ink); }
+:global(:root[data-look="stage"]) .scoreOnPlate .scoreOff { opacity: 0.42; }
+:global(:root[data-look="stage"]) .scoreOnPlate .scoreOn { fill: var(--plate-soft); opacity: 1; }
+:global(:root[data-look="stage"]) .scoreHead { stroke: var(--color-ink); stroke-width: 1.5; }
+:global(:root[data-look="stage"]) .scoreLabels { position: relative; height: 1.1rem; margin-top: 0.3rem; }
+:global(:root[data-look="stage"]) .scoreLabels span {
+  position: absolute;
+  top: 0;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-faint);
+}
+:global(:root[data-look="stage"]) .workScore { margin-top: var(--space-md); }
+
+/* The running order: a contents page, each work's length drawn under it. */
+:global(:root[data-look="stage"]) .runningOrder { border-top: 0; padding-top: 0; margin-top: var(--space-xl); }
+:global(:root[data-look="stage"]) .panelHead { color: var(--color-faint); }
+:global(:root[data-look="stage"]) .roRow { grid-template-columns: 2.9rem minmax(0, 1fr) auto; padding: var(--space-sm) 0; border-bottom: 0; border-top: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .roList > li:last-child .roRow { border-bottom: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .roNo {
+  font-weight: 250;
+  font-size: 2rem;
+  line-height: 0.9;
+  font-variation-settings: 'opsz' 144;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+}
+:global(:root[data-look="stage"]) .roWork { font-size: 1.22rem; font-weight: 500; letter-spacing: -0.01em; }
+:global(:root[data-look="stage"]) .roComposer { font-size: 0.7rem; }
+:global(:root[data-look="stage"]) .roMeta { font-size: 0.85rem; color: var(--color-faint); }
+:global(:root[data-look="stage"]) .roGroup { margin-left: calc(2.9rem + var(--space-xs)); font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; }
+:global(:root[data-look="stage"]) .roBar { display: block; height: 3px; margin-top: var(--space-xs); border-radius: 2px; background: var(--color-border); overflow: hidden; }
+:global(:root[data-look="stage"]) .roBar > span { display: block; height: 100%; border-radius: 2px; background: var(--color-accent); }
+:global(:root[data-look="stage"]) .tag { border-radius: var(--radius-pill); padding: 0.1em 0.75em; font-size: 0.66rem; line-height: 1.7; }
+:global(:root[data-look="stage"]) .tagOn { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+
+/* A part of the programme: a chapter opening, its numeral large and outlined. */
+:global(:root[data-look="stage"]) .partHead { align-items: flex-end; gap: var(--space-sm); margin-top: var(--space-2xl); }
+:global(:root[data-look="stage"]) .partHead .partNumeral {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 200;
+  font-size: 4.6rem;
+  line-height: 0.78;
+  font-variation-settings: 'opsz' 144;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.2px var(--color-accent);
+  opacity: 1;
+  margin-right: 0;
+}
+:global(:root[data-look="stage"]) .fleuron { opacity: 0.6; }
+:global(:root[data-look="stage"]) .rule { border-top-color: transparent; margin: var(--space-lg) 0; }
+
+/* The work. */
+:global(:root[data-look="stage"]) .workHead { background: none; border-left: 0; border-radius: 0; padding: var(--space-sm) 0 0; border-top: 1.5px solid var(--color-ink); }
+:global(:root[data-look="stage"]) .workHeadLine { color: var(--color-accent); }
+:global(:root[data-look="stage"]) .workHeadLine .itemNo { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--color-faint); min-width: 0; margin-right: 0.7em; }
+:global(:root[data-look="stage"]) .workHeadLine a { color: var(--color-accent); }
+:global(:root[data-look="stage"]) .workMeta { font-style: italic; }
+:global(:root[data-look="stage"]) .workPart { border-top-color: transparent; }
+:global(:root[data-look="stage"]) .workPartHead { color: var(--color-faint); }
+
+/* Buttons: one filled pill for what a screen is for, outlined pills beside it. */
+:global(:root[data-look="stage"]) .playButton, :global(:root[data-look="stage"]) .primaryButton, :global(:root[data-look="stage"]) .outlineButton, :global(:root[data-look="stage"]) .listenAlong {
+  min-height: 50px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0;
+  padding-inline: var(--space-md);
+  font-variation-settings: normal;
+}
+:global(:root[data-look="stage"]) .smallButton { min-height: 44px; font-size: 0.92rem; }
+:global(:root[data-look="stage"]) .playButton { box-shadow: none; }
+:global(:root[data-look="stage"]) .outlineButton, :global(:root[data-look="stage"]) .listenAlong { border-width: 1.5px; }
+
+/* What to listen for: numbered, each on a line of its own, the number in the accent. */
+:global(:root[data-look="stage"]) .listenFor { counter-reset: lf; }
+:global(:root[data-look="stage"]) .listenFor li { counter-increment: lf; padding: var(--space-xs) 0 var(--space-xs) 2.4rem; margin: 0; border-top: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .listenFor li:last-child { border-bottom: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .listenFor li::before {
+  content: counter(lf, decimal-leading-zero);
+  top: calc(var(--space-xs) + 0.32em);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+:global(:root[data-look="stage"]) .listenFor li.listenForTagged { padding-left: 2.4rem; }
+:global(:root[data-look="stage"]) .listenFor li.listenForTagged::before { content: attr(data-at); font-size: 0.75rem; top: calc(var(--space-xs) + 0.32em); }
+
+/* Folds, cards and settings: softer corners, quieter edges. */
+:global(:root[data-look="stage"]) .twisty { border-top-color: var(--color-border); }
+:global(:root[data-look="stage"]) .settingsCard, :global(:root[data-look="stage"]) .nextCard { border-radius: 18px; border-color: transparent; background: var(--color-surface-2); }
+:global(:root[data-look="stage"]) .settingsPart { font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; font-size: 1.6rem; }
+:global(:root[data-look="stage"]) .chip { border-radius: var(--radius-pill); }
+:global(:root[data-look="stage"]) .option { border-top-color: transparent; padding-top: var(--space-md); }
+:global(:root[data-look="stage"]) .optionNumber {
+  font-weight: 200;
+  font-size: 3.4rem;
+  line-height: 0.8;
+  font-variation-settings: 'opsz' 144;
+  color: transparent;
+  -webkit-text-stroke: 1.2px var(--color-accent);
+  min-width: 2.4rem;
+}
+:global(:root[data-look="stage"]) .weekNum { font-weight: 250; font-size: 2.6rem; letter-spacing: -0.03em; }
+:global(:root[data-look="stage"]) .journalWeek, :global(:root[data-look="stage"]) .entry { border-top-color: var(--color-border); }
+:global(:root[data-look="stage"]) .journalPartHead { font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; font-size: 1.12rem; }
+
+/* Listen along: the player as a stage of its own. */
+:global(:root[data-look="stage"]) .listenStage {
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border-radius: var(--stage-radius);
+  background: var(--color-surface-2);
+}
+:global(:root[data-look="stage"]) .listenStage > :first-child { margin-top: 0; }
+:global(:root[data-look="stage"]) .listenScore { margin-bottom: var(--space-sm); }
+:global(:root[data-look="stage"]) .listenMode .title { font-size: clamp(2.2rem, 10vw, 3.4rem); }
+:global(:root[data-look="stage"]) .nowCard { padding: var(--space-md); border-radius: var(--stage-radius); background: var(--color-surface); border: 1px solid var(--color-border); }
+:global(:root[data-look="stage"]) .nowCard .nowRule { display: none; }
+:global(:root[data-look="stage"]) .nowCardTitle { font-family: 'LL Fraunces Italic', var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.12; }
+:global(:root[data-look="stage"]) .nowCardTitle .movementNumeral { font-family: var(--font-display); font-style: normal; font-weight: 250; font-size: 2.6rem; line-height: 0.9; color: var(--color-accent); font-variation-settings: 'opsz' 144; }
+:global(:root[data-look="stage"]) .backRule { display: none; }
+
+@media print {
+  :global(:root[data-look="stage"]) .plate { background: none; color: inherit; margin: 0; padding: 0; }
+  :global(:root[data-look="stage"]) .plate .title, :global(:root[data-look="stage"]) .plate .dek, :global(:root[data-look="stage"]) .plate .eyebrow { color: inherit; }
+  :global(:root[data-look="stage"]) .scoreMark, :global(:root[data-look="stage"]) .plateFacts, :global(:root[data-look="stage"]) .roBar { display: none; }
+}
+:global(:root[data-look="stage"]) .listenFacts { font-style: normal; font-size: 0.88rem; line-height: 1.45; color: var(--color-faint); }
+:global(:root[data-look="stage"]) .backRow .quietButton,
+:global(:root[data-look="stage"]) .backRow .textButton { white-space: nowrap; }
+:global(:root[data-look="stage"]) .focusOn { text-decoration: none; }
+:global(:root[data-look="stage"]) .movements .listenFor li,
+:global(:root[data-look="stage"]) .nowCard .listenFor li { border: 0; padding-top: var(--space-3xs); padding-bottom: var(--space-3xs); }
+:global(:root[data-look="stage"]) .movements .listenFor li::before,
+:global(:root[data-look="stage"]) .nowCard .listenFor li::before { top: calc(var(--space-3xs) + 0.32em); }

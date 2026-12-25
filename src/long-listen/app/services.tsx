@@ -168,6 +168,8 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
 
   useEffect(() => applyTheme(settings.theme), [settings.theme])
   useEffect(() => { document.documentElement.dataset.textSize = settings.textSize }, [settings.textSize])
+  // The look, on the root for both rooms at once (editorial.module.css, "The stage look"): the redesign, or the classic programme.
+  useEffect(() => { document.documentElement.dataset.look = settings.look }, [settings.look])
   useSystemThemeFollow(settings.theme === 'system', () => applyTheme('system'))
 
   // The listener's own Notion token, through the shared /api/notion relay.
