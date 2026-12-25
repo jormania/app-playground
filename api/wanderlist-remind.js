@@ -408,10 +408,12 @@ export default async function handler(req, res) {
   let marqueeChanges = []
   let marqueeTrouble = {}
   let marqueeResults = []
+  let marqueeSince = null
   try {
     const marquee = await runScheduledCheck(now, { startedAt: invokedAt })
     marqueeChanges = marquee.changes
     marqueeResults = marquee.venues ?? []
+    marqueeSince = marquee.since ?? null
     marqueeTrouble = { truncated: marquee.truncated, writeFailures: marquee.writeFailures }
   } catch { /* the reminder still sends without it */ }
 
@@ -431,7 +433,7 @@ export default async function handler(req, res) {
     }
   } catch { /* as above: the reminder still sends without it */ }
 
-  const marqueeSection = marqueeEmailSection(marqueeChanges, marqueeTrouble)
+  const marqueeSection = marqueeEmailSection(marqueeChanges, marqueeTrouble, { today: todayK, since: marqueeSince, origin: ORIGIN })
   const marqueeHasSomethingToSay = marqueeSection.text !== ''
 
   if (items.length === 0 && ideas.length === 0 && scarce.length === 0 && !marqueeHasSomethingToSay) {
@@ -439,10 +441,8 @@ export default async function handler(req, res) {
     return
   }
 
-  const email = buildReminderEmail(items, { name: prefs.name, ideas, scarce })
+  const email = buildReminderEmail(items, { name: prefs.name, ideas, scarce, today: todayK, marquee: marqueeSection })
   if (marqueeHasSomethingToSay) {
-    email.text += marqueeSection.text
-    email.html = email.html.replace('</div>', `${marqueeSection.html}</div>`)
     // Wanderlist's own subject only makes sense when Wanderlist has something due;
     // otherwise this email is really a Marquee email that happens to share the pipe.
     if (items.length === 0 && ideas.length === 0 && scarce.length === 0) email.subject = marqueeOnlySubject(marqueeChanges, marqueeTrouble)

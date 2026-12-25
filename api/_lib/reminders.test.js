@@ -1,8 +1,7 @@
 import { test, expect, describe } from 'vitest'
 import {
   addDays, zonedTodayKey, zonedTomorrowKey, zonedHour, zonedWeekday, daysSince,
-  splitPlannedStart, formatTime24, statusesFor, selectDueTomorrow, selectStaleIdeas, buildReminderEmail,
-} from './reminders.js'
+  splitPlannedStart, formatTime24, statusesFor, selectDueTomorrow, selectStaleIdeas, buildReminderEmail, dayName, howSoon } from './reminders.js'
 
 describe('addDays', () => {
   test('advances a key, crossing month/year and DST safely', () => {
@@ -182,5 +181,16 @@ describe('splitPlannedStart on Bucharest’s clock', () => {
   test('converts UTC and keeps a Bucharest hour', () => {
     expect(splitPlannedStart('2026-12-29T22:30:00.000Z')).toEqual({ date: '2026-12-30', time: '00:30' })
     expect(splitPlannedStart('2026-11-10T19:00:00.000+03:00')).toEqual({ date: '2026-11-10', time: '19:00' })
+  })
+})
+
+describe('a day, and how long until it', () => {
+  test('is counted in what you would plan by', () => {
+    const at = (key) => howSoon(key, '2026-12-25')
+    expect(['2026-12-24', '2026-12-25', '2026-12-26', '2027-01-04', '2027-01-08', '2027-02-20', '2027-04-23', null].map(at)).toEqual(['', 'today', 'tomorrow', 'in 10 days', 'in 2 weeks', 'in 8 weeks', 'in 4 months', ''])
+  })
+  test('has its year only when it is far off', () => {
+    expect(dayName('2027-01-04', '2026-12-25')).toBe('Mon 4 January')
+    expect(dayName('2028-01-04', '2026-12-25')).toBe('Tue 4 January 2028')
   })
 })

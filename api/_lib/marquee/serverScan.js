@@ -101,6 +101,20 @@ export function backoffNote({ on, streak, kind, until }) {
 }
 
 /**
+ * Another evening of a film the cinema was already showing is not news.
+ *
+ * A cinema is read ten days ahead (`horizonFor`), so each evening one more day comes into view and every
+ * screening on it has a key nothing has seen: 8 of the 10 "changes" emailed on 24 December 2026 were
+ * just that. Only a film that wasn't on that cinema's list at all is kept. A theatre's new night still is,
+ * since there it was really announced.
+ */
+export function withoutRepeats(changes, previous, venues) {
+  const cinemas = new Set((venues ?? []).filter((v) => v.category === 'movie').map((v) => v.name))
+  const showing = new Set(Object.values(previous?.events ?? {}).map((e) => e.production).filter(Boolean))
+  return changes.filter((c) => !(c.kind === CHANGE.NEW && cinemas.has(c.venue) && showing.has(c.production)))
+}
+
+/**
  * Scan every active venue, diff against the last SCHEDULED check, and record
  * this one. Returns `{ configured, changes, venues, truncated, writeFailures }`
  * — `configured: false` when MARQUEE_NOTION_TOKEN isn't set, which the caller
@@ -250,10 +264,11 @@ export async function runScheduledCheck(now = new Date(), {
   const current = carryUnanswered(previous, { ...toSnapshot(events, now.toISOString()), answeredVenues })
 
   const { changes: found } = diff(previous, current, { now, watching: active.flatMap((v) => v.watching ?? []) })
-  // A returned ticket goes fast: the email leads straight to where it is sold.
+  // Each line of the email leads to where that night is sold, or to its page.
   const byKey = new Map(events.map((e) => [e.key, e]))
-  const changes = found.map((c) => (c.kind === CHANGE.RETURNED ? { ...c, link: byKey.get(c.key)?.ticketsUrl || byKey.get(c.key)?.link || null } : c))
+  const changes = withoutRepeats(found, previous, active)
+    .map((c) => ({ ...c, link: byKey.get(c.key)?.ticketsUrl || byKey.get(c.key)?.link || null }))
   await kvSet(SNAPSHOT_KEY, current)
 
-  return { configured: true, changes, venues: results, truncated, writeFailures, backedOff }
+  return { configured: true, changes, since: previous?.scannedAt ?? null, venues: results, truncated, writeFailures, backedOff }
 }

@@ -1,26 +1,70 @@
-// Renders Marquee's changes as a section appended to Wanderlist's own reminder
+// Renders Marquee's changes as a section of Wanderlist's own reminder
 // email, rather than a second email of its own — one nightly message, not two
 // competing for attention. See api/wanderlist-remind.js for where this splices
 // in.
 
 import { CHANGE, CHANGE_LABEL } from './diff.js'
 import { seatsNote } from './shared.js'
+import { addDays, dayName, howSoon, zonedTodayKey } from '../reminders.js'
 
 function esc(s) {
-  return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 }
 
-/** The change's own label, qualified when what opened is nearly gone (§9.68). */
-function kindLabel(change) {
-  const note = seatsNote(change.seatsLeft)
-  return note ? `${CHANGE_LABEL[change.kind]}, ${note}` : CHANGE_LABEL[change.kind]
+const HEADING = {
+  [CHANGE.RETURNED]: 'Back, and you were watching',
+  [CHANGE.TICKETS_OPENED]: 'Tickets just went on sale',
+  [CHANGE.CANCELLED]: 'Gone from the programme',
+  [CHANGE.SOLD_OUT]: 'Sold out',
+  [CHANGE.NEW]: 'New on the programme',
 }
 
-function line(change) {
-  const bits = [`${change.venue}`]
-  if (change.date) bits.push(change.date)
-  if (change.time) bits.push(change.time)
-  return `${change.title} — ${kindLabel(change)} (${bits.join(' · ')})${change.link ? `\n  ${change.link}` : ''}`
+/** One row per show and kind, its nights together, in the order the diff gives the kinds. */
+export function groupChanges(changes) {
+  const kinds = new Map()
+  for (const c of changes ?? []) {
+    if (!kinds.has(c.kind)) kinds.set(c.kind, new Map())
+    const rows = kinds.get(c.kind)
+    const id = c.production ?? `${c.venue}::${c.title}`.toLowerCase()
+    if (!rows.has(id)) rows.set(id, { title: c.title, venue: c.venue, nights: [] })
+    rows.get(id).nights.push(c)
+  }
+  return [...kinds].map(([kind, rows]) => ({
+    kind,
+    rows: [...rows.values()].map((r) => ({ ...r, nights: r.nights.sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`)) })),
+  }))
+}
+
+const NIGHTS_SHOWN = 3
+
+/** "Mon 4 January, 15:30 and 20:00 · Wed 6 January, 18:00 · 2 more dates". */
+function whenOf(nights, today) {
+  const days = new Map()
+  for (const n of nights) if (n.date) days.set(n.date, [...(days.get(n.date) ?? []), n.time].filter(Boolean))
+  const said = [...days].slice(0, NIGHTS_SHOWN).map(([date, times]) => [dayName(date, today), times.join(' and ')].filter(Boolean).join(', '))
+  const more = days.size - NIGHTS_SHOWN
+  return [...said, ...(more > 0 ? [`${more} more date${more === 1 ? '' : 's'}`] : [])].join(' · ')
+}
+
+/** What a new or reopened night still offers; the other headings have already said it. */
+function ticketsOf(kind, nights) {
+  if (kind === CHANGE.CANCELLED || kind === CHANGE.SOLD_OUT) return ''
+  const open = nights.filter((n) => n.ticketState === 'open')
+  const note = seatsNote((open[0] ?? nights[0]).seatsLeft)
+  if (note) return note
+  if (kind !== CHANGE.NEW) return ''
+  if (open.length) return 'tickets on sale'
+  return nights.every((n) => n.ticketState === 'sold-out') ? 'already sold out' : ''
+}
+
+function rowOf(kind, row, today) {
+  return {
+    title: row.title,
+    link: row.nights.find((n) => n.link)?.link ?? null,
+    when: whenOf(row.nights, today),
+    soon: howSoon(row.nights[0].date, today),
+    where: [row.venue, ticketsOf(kind, row.nights)].filter(Boolean).join(' · '),
+  }
 }
 
 /**
@@ -46,32 +90,37 @@ function troubleLines({ truncated, writeFailures } = {}) {
   return lines
 }
 
-/** `{ text, html }`, each meant to be appended to an already-built email —
- *  `text` with a leading blank line, `html` as a standalone block ready to
- *  splice in before the closing `</div>`. Empty strings when there is nothing
- *  to say, so the caller can always append unconditionally. */
-export function marqueeEmailSection(changes, trouble = {}) {
-  const list = changes ?? []
+/**
+ * `{ text, html }` for `buildReminderEmail` to place above its signature, or empty strings when there is
+ * nothing to say. Each show is three short lines: its name, when that is and how far off, and where.
+ * `since` is when the check before this one ran, which is what "changed" is measured from.
+ */
+export function marqueeEmailSection(changes, trouble = {}, { today = zonedTodayKey(), since = null, origin = '' } = {}) {
+  const groups = groupChanges(changes).map((g) => ({ heading: HEADING[g.kind], rows: g.rows.map((r) => rowOf(g.kind, r, today)) }))
   const troubles = troubleLines(trouble)
-  if (list.length === 0 && troubles.length === 0) return { text: '', html: '' }
+  if (groups.length === 0 && troubles.length === 0) return { text: '', html: '' }
 
-  const heading = list.length === 0
-    ? 'Nothing changed at the venues that were checked — but:'
-    : list.length === 1
-      ? 'And one thing changed at your venues:'
-      : `And ${list.length} things changed at your venues:`
+  const last = since && zonedTodayKey(new Date(since))
+  const from = !last ? 'the last check' : last === today ? 'the check earlier today' : last === addDays(today, -1) ? 'yesterday’s check' : `the check on ${dayName(last, today)}`
+  const intro = groups.length ? 'What changed at your venues' : 'Nothing changed at the venues that were checked — but:'
+  const foot = `Marquee reads your venues’ pages every evening. This is what differs from ${from}.`
+  const app = `${origin}/marquee-react.html`
 
-  const bullets = list.map((c) => `• ${line(c)}`).join('\n')
-  const text = `\n\n${heading}\n${list.length ? `\n${bullets}\n` : ''}${troubles.length ? `\n${troubles.map((l) => `⚠ ${l}`).join('\n')}\n` : ''}`
+  const text = [
+    intro,
+    ...groups.map((g) => [g.heading.toUpperCase(), ...g.rows.map((r) => [`• ${r.title}`, [r.when, r.soon && `(${r.soon})`].filter(Boolean).join(' '), r.where, r.link].filter(Boolean).join('\n  '))].join('\n\n')),
+    ...troubles.map((l) => `⚠ ${l}`),
+    foot,
+    ...(origin ? [`Open Marquee: ${app}`] : []),
+  ].join('\n\n')
 
-  const items = list.map((c) => {
-    const meta = [c.venue, c.date, c.time].filter(Boolean).join(' · ')
-    return `<li style="margin:6px 0">${c.link ? `<a href="${esc(c.link).replace(/"/g, '&quot;')}">${esc(c.title)}</a>` : esc(c.title)} <span style="color:#8a7f6a">— ${esc(kindLabel(c))} (${esc(meta)})</span></li>`
-  }).join('')
-  const warnings = troubles
-    .map((l) => `<p style="margin:6px 0;color:#a8442a">⚠ ${esc(l)}</p>`)
-    .join('')
-  const html = `<p>${esc(heading)}</p>${list.length ? `<ul style="padding-left:18px">${items}</ul>` : ''}${warnings}`
+  const quiet = 'color:#6b6150;font-size:0.9em'
+  const html = `<p style="margin:0 0 4px">${esc(intro)}</p>` + groups.map((g) =>
+    `<p style="margin:18px 0 6px;${quiet}"><b>${esc(g.heading)}</b></p>` + g.rows.map((r) =>
+      `<p style="margin:0 0 14px;line-height:1.45"><b>${r.link ? `<a href="${esc(r.link)}">${esc(r.title)}</a>` : esc(r.title)}</b>` +
+      `<br>${esc(r.when)}${r.soon ? ` · <b>${esc(r.soon)}</b>` : ''}<br><span style="${quiet}">${esc(r.where)}</span></p>`).join('')).join('') +
+    troubles.map((l) => `<p style="margin:6px 0;color:#a8442a">⚠ ${esc(l)}</p>`).join('') +
+    `<p style="margin:18px 0 6px;${quiet}">${esc(foot)}${origin ? ` <a href="${esc(app)}">Open Marquee</a>` : ''}</p>`
 
   return { text, html }
 }
@@ -93,9 +142,9 @@ export function returnedSubject(changes) {
 export function marqueeOnlySubject(changes, { truncated } = {}) {
   if (truncated) return `Marquee: the venue check ran out of time (${truncated.checked}/${truncated.total})`
   if (changes.length === 0) return 'Marquee: the venue check had trouble'
-  if (changes.length === 1) return `Marquee: “${changes[0].title}” — ${CHANGE_LABEL[changes[0].kind]}`
-  const opened = changes.filter((c) => c.kind === CHANGE.TICKETS_OPENED).length
-  return opened > 0
-    ? `Marquee: ${opened} tickets just opened`
-    : `Marquee: ${changes.length} changes at your venues`
+  const groups = groupChanges(changes)
+  const shows = groups.reduce((n, g) => n + g.rows.length, 0)
+  if (shows === 1) return `Marquee: “${groups[0].rows[0].title}” — ${CHANGE_LABEL[groups[0].kind]}`
+  const count = (g) => g.kind === CHANGE.TICKETS_OPENED ? `tickets for ${g.rows.length} show${g.rows.length === 1 ? '' : 's'}` : `${g.rows.length} ${g.kind === CHANGE.CANCELLED ? 'gone' : CHANGE_LABEL[g.kind]}`
+  return `Marquee: ${groups.map(count).join(', ')}`
 }

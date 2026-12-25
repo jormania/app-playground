@@ -146,7 +146,24 @@ function statusPhrase(it) {
 }
 
 const seatsPhrase = (n) => n === 0 ? 'no seats left' : `only ${n} seat${n === 1 ? '' : 's'} left`
-const shortDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+/** "Wed 30 December", with the year only when it is most of a year away. */
+export function dayName(key, today) {
+  const d = new Date(`${key}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  const far = today && Math.abs(daysSince(today, key) ?? 0) > 300
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', ...(far ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace(',', '')
+}
+
+/** How long you have: "tomorrow", "in 5 days", "in 3 weeks", "in 4 months". Empty for a day gone by. */
+export function howSoon(key, today) {
+  const n = daysSince(today, key)
+  if (n == null || n < 0) return ''
+  if (n === 0) return 'today'
+  if (n === 1) return 'tomorrow'
+  if (n < 14) return `in ${n} days`
+  if (n < 60) return `in ${Math.round(n / 7)} weeks`
+  return `in ${Math.round(n / 30.4)} months`
+}
 
 /** What you are going to on `dayKey`, by the hour, those without one last. */
 export function selectGoing(entries, dayKey) {
@@ -192,7 +209,8 @@ export function buildMorningEmail(items, { name = '', origin = '', attached = tr
 //
 // `scarce` (marquee/scarce.js) is what you planned that is nearly sold out. It is the one
 // part that can't wait until tomorrow, so it leads both the email and its subject.
-export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] } = {}) {
+// `marquee` (marquee/emailSection.js) is what changed at the venues, `{ text, html }`: last, above the signature.
+export function buildReminderEmail(items, { name = '', ideas = [], scarce = [], today = zonedTodayKey(), marquee = null } = {}) {
   const n = items.length
   const ideaN = ideas.length
   const greeting = name ? `Hi ${name},` : 'Hi,'
@@ -220,7 +238,7 @@ export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] }
   })
 
   const scarceHeading = scarce.length === 1 ? 'You planned this, and it’s nearly sold out:' : 'You planned these, and they’re nearly sold out:'
-  const scarceWhere = (s) => [s.venue, shortDay(s.date), s.time].filter(Boolean).join(' · ')
+  const scarceWhere = (s) => [[dayName(s.date, today), s.time].filter(Boolean).join(', '), howSoon(s.date, today), s.venue].filter(Boolean).join(' · ')
 
   const textParts = [greeting, '']
   if (scarce.length > 0) {
@@ -243,6 +261,7 @@ export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] }
       'Worth picking a day for — or letting go of.',
     )
   }
+  if (marquee?.text) textParts.push(...(textParts.at(-1) ? [''] : []), marquee.text)
   textParts.push('', '— Wanderlist')
   const text = textParts.join('\n')
 
@@ -273,6 +292,6 @@ export function buildReminderEmail(items, { name = '', ideas = [], scarce = [] }
       `<ul style="padding-left:18px">${ideaHtmlItems}</ul>` +
       `<p style="color:#8a7f6a">Worth picking a day for — or letting go of.</p>`
   }
-  html += `<p style="color:#8a7f6a">— Wanderlist</p></div>`
+  html += `${marquee?.html ?? ''}<p style="color:#8a7f6a">— Wanderlist</p></div>`
   return { subject, text, html }
 }

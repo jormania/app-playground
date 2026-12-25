@@ -5305,3 +5305,13 @@ Wanderlist can now close a row as **Skipped** (WANDERLIST.md, "Attended, Skipped
 skipped reads **in Wanderlist · skipped**; one skipped on another date is neither *seen* nor *kept for*, so a new run
 of the show is offered like any other. It leaves the week's plans, and the email's seat warning (§9.114) leaves out
 what is skipped, has anything noted as paid (0 included) or has a ticket on file.
+
+## 9.118 The evening email, readable (2026-12-25)
+
+- **Days are said as "Wed 30 December, 21:00 · in 5 days"**, one row per show with its nights together, under what
+  happened (on sale, gone, sold out, new). The title leads to the tickets. `dayName` and `howSoon` in
+  `api/_lib/reminders.js`; the "nearly sold out" warning uses them too.
+- **Another evening of a film already showing is no longer "new"** (`withoutRepeats`). Cinemas are read ten days ahead
+  (§9.8), so every evening one more day came into view and all of it was reported: 8 of 10 changes on 24 December. Only
+  the email does this; the app's own "What changed" still lists them.
+- The section sits above the signature, not after it, and ends by saying what it was compared with.

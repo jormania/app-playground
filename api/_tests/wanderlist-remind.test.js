@@ -238,6 +238,9 @@ describe('the Marquee section (piggybacking on this same send)', () => {
     expect(email.subject).toBe('Tickets are back: “Solaris”, Teatrul Excelsior')
     expect(email.text).toContain('https://x.ro/b?a=1')
     expect(email.html).toContain('<a href="https://x.ro/b?a=1">Solaris</a>')
+    // One signature, after everything it signs.
+    expect(email.text.trim().endsWith('— Wanderlist')).toBe(true)
+    expect(email.html.indexOf('Solaris')).toBeLessThan(email.html.indexOf('— Wanderlist'))
   })
 
   it('a Marquee failure never cancels the Wanderlist reminder it rides along with', async () => {
@@ -331,7 +334,7 @@ describe('the Marquee section (piggybacking on this same send)', () => {
       expect(res.body.scarce).toBe(1)
       expect(sent[0].subject).toBe('“O SCRISOARE PIERDUTA”: only 6 seats left')
       expect(sent[0].text).toMatch(/^Hi Gabe,\n\nYou planned this, and it’s nearly sold out:/)
-      expect(sent[0].text).toContain('Teatrul ACT · Wed 14 Jan · 19:00')
+      expect(sent[0].text).toMatch(/Wed 14 January 2099, 19:00 · in \d+ months · Teatrul ACT/)
       expect(sent[0].html).toContain('https://x.ro/a')
     })
 

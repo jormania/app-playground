@@ -16,7 +16,7 @@ vi.mock('../_lib/kv.js', () => ({
   kvConfigured: () => true,
 }))
 
-const { runScheduledCheck, rotate, notCheckedNote } = await import('../_lib/marquee/serverScan.js')
+const { runScheduledCheck, rotate, notCheckedNote, withoutRepeats } = await import('../_lib/marquee/serverScan.js')
 
 const event = (over = {}) => ({
   key: 'k', venue: 'Teatrul Excelsior', title: 'Tomcat', date: '2026-09-23', time: '20:00', ticketState: 'none', ...over,
@@ -386,6 +386,20 @@ describe('runScheduledCheck', () => {
   })
 })
 
+describe('withoutRepeats: a cinema’s next day coming into view', () => {
+  const venues = [{ name: 'Cinema', category: 'movie' }, { name: 'Theatre', category: 'play' }]
+  const film = (over) => event({ venue: 'Cinema', title: 'Sirât', ...over })
+  const previous = snap([film({ key: 'a', date: '2026-12-28' }), event({ key: 't', venue: 'Theatre', date: '2026-12-28' })], ['Cinema', 'Theatre'])
+  const found = (events) => withoutRepeats(diff(previous, { ...snap(events, []) }, { now: new Date('2026-12-25T17:00:00Z') }).changes, previous, venues).map((c) => `${c.title} ${c.kind}`)
+
+  it('leaves out one more evening of a film already showing, and keeps a film that wasn’t', () => {
+    expect(found([film({ key: 'b', date: '2027-01-04' }), film({ key: 'c', title: 'Paper Tiger', date: '2027-01-04' })])).toEqual(['Paper Tiger new-event'])
+  })
+  it('keeps a theatre’s new night, and a cinema’s sell-out', () => {
+    expect(found([event({ key: 'u', venue: 'Theatre', date: '2027-01-04' }), film({ key: 'a', date: '2026-12-28', ticketState: 'sold-out' })])).toEqual(['Sirât sold-out', 'Tomcat new-event'])
+  })
+})
+
 describe('marqueeEmailSection / marqueeOnlySubject', () => {
   it('renders nothing for an empty change list', () => {
     expect(marqueeEmailSection([])).toEqual({ text: '', html: '' })
@@ -395,23 +409,23 @@ describe('marqueeEmailSection / marqueeOnlySubject', () => {
     const changes = [event({ kind: CHANGE.TICKETS_OPENED })]
     const section = marqueeEmailSection(changes)
     expect(section.text).toContain('Tomcat')
-    expect(section.text).toContain('tickets on sale')
+    expect(section.text).toMatch(/tickets just went on sale/i)
     expect(section.html).toContain('Tomcat')
-    expect(section.html).toMatch(/<ul/)
+    expect(section.html).toContain('Tickets just went on sale')
   })
 
   it('qualifies a return worth one seat, in both formats (§9.68)', () => {
     // The evening email says the same thing the app does, or the two
     // disagree about a night in the one direction that matters.
     const section = marqueeEmailSection([event({ kind: CHANGE.TICKETS_OPENED, seatsLeft: 1 })])
-    expect(section.text).toContain('tickets on sale, 1 seat left')
+    expect(section.text).toContain('Teatrul Excelsior · 1 seat left')
     expect(section.html).toContain('1 seat left')
   })
 
   it('leaves a plentiful or uncounted night unqualified', () => {
     for (const seatsLeft of [140, null]) {
       const section = marqueeEmailSection([event({ kind: CHANGE.TICKETS_OPENED, seatsLeft })])
-      expect(section.text).toContain('tickets on sale')
+      expect(section.text).toMatch(/went on sale/i)
       expect(section.text).not.toContain('left')
     }
   })
@@ -425,9 +439,31 @@ describe('marqueeEmailSection / marqueeOnlySubject', () => {
   it('picks a Marquee-flavoured subject when there is nothing else to lead with', () => {
     expect(marqueeOnlySubject([event({ kind: CHANGE.TICKETS_OPENED })])).toMatch(/Tomcat/)
     expect(marqueeOnlySubject([event({ kind: CHANGE.TICKETS_OPENED }), event({ kind: CHANGE.TICKETS_OPENED, key: 'k2' })]))
-      .toMatch(/2 tickets just opened/)
+      .toMatch(/“Tomcat” — tickets on sale/)
+    expect(marqueeOnlySubject([event({ kind: CHANGE.TICKETS_OPENED }), event({ kind: CHANGE.TICKETS_OPENED, title: 'Piaf' }), event({ kind: CHANGE.NEW, title: 'Solaris' })]))
+      .toBe('Marquee: tickets for 2 shows, 1 new')
     expect(marqueeOnlySubject([event({ kind: CHANGE.CANCELLED }), event({ kind: CHANGE.NEW, key: 'k2' })]))
-      .toMatch(/2 changes/)
+      .toBe('Marquee: 1 gone, 1 new')
+  })
+
+  it('says each day as a person would, and how far off it is', () => {
+    const { text, html } = marqueeEmailSection([
+      event({ kind: CHANGE.SOLD_OUT, title: 'Șuie Paparude', venue: 'Club Control', date: '2026-12-30', time: '21:00', link: 'https://x.ro/a?b=1&c="2"' }),
+      event({ kind: CHANGE.NEW, title: 'Concert simfonic', date: '2027-04-23', time: '19:00', ticketState: 'open' }),
+    ], {}, { today: '2026-12-25', since: '2026-12-24T17:09:00Z', origin: 'https://a.ro' })
+    expect(text).toContain('Wed 30 December, 21:00 (in 5 days)')
+    expect(text).toContain('Fri 23 April, 19:00 (in 4 months)')
+    expect(text).toContain('Teatrul Excelsior · tickets on sale')
+    expect(text).toContain('yesterday’s check')
+    expect(text + html).not.toMatch(/202[67]-/)
+    expect(html).toContain('href="https://x.ro/a?b=1&amp;c=&quot;2&quot;"')
+  })
+
+  it('keeps the nights of one show on one row, and measures from the first', () => {
+    const nights = ['2026-12-27', '2026-12-26', '2026-12-28', '2026-12-29'].map((date, i) => event({ kind: CHANGE.NEW, key: `k${i}`, date }))
+    const { text } = marqueeEmailSection([...nights, event({ kind: CHANGE.NEW, key: 'm', date: '2026-12-26', time: '16:00' })], {}, { today: '2026-12-25' })
+    expect(text.match(/• /g)).toHaveLength(1)
+    expect(text).toContain('Sat 26 December, 16:00 and 20:00 · Sun 27 December, 20:00 · Mon 28 December, 20:00 · 1 more date (tomorrow)')
   })
 
   // §9.89 — an email from a run that reached 16 of 17 venues used to be
