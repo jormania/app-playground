@@ -170,6 +170,9 @@ four reads found 21 findings, none yet worked, about a third of them filler:
    the top of the main list, so the next morning takes it, whatever its class;
    its header ends `— **bug**` and it is named first in the report. Everything
    else is appended as before.
+   A new item takes the number after the highest `R-` in the file, **not** the
+   one after the last item above it: numbers are not in file order (R-063 was
+   reused on 2026-12-25). `scripts/pick-model.test.js` fails on a repeat.
 5. **Look for time bombs.** Alongside deprecated APIs, dependency generations,
    duplication and drift, check for code and tests that break on a future date:
    hard-coded dates and years, fixtures that expire, anything keyed off "today"

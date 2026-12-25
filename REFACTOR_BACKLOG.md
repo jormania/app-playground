@@ -3225,7 +3225,7 @@ is about keeping that gate on a supported compiler.
 the lint gate on an unsupported pair. Unblock by setting this back to `open`
 once a `typescript-eslint` release covers 7.x, and bump the two together.
 
-## R-063 — InFlow has no 2027 tax ruleset, and 2027 starts in a week · `modernise` · `open` — **not agent-executable**
+## R-066 — InFlow has no 2027 tax ruleset, and 2027 starts in a week · `modernise` · `open` — **not agent-executable**
 
 **Impact:** from 1 January the reserve InFlow sets aside on each new payment is worked out on 2026's figures, and a stored reserve is never recomputed (INFLOW.md).
 

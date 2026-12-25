@@ -60,6 +60,13 @@ describe('topmostEligible', () => {
     }
     expect(['refactor', 'modernise', 'qol', 'visual']).toContain(item.cls);
   });
+  it('gives every item in the real backlog its own id', () => {
+    // A Friday read once filed a new item as R-063, already taken (2026-12-25).
+    const md = readFileSync(resolve(REPO, 'REFACTOR_BACKLOG.md'), 'utf8');
+    const ids = [...md.matchAll(/^## ([A-Z]+-\d+)\b/gm)].map((m) => m[1]);
+    const repeated = ids.filter((id, i) => ids.indexOf(id) !== i);
+    expect(repeated).toEqual([]);
+  });
 });
 
 describe('parseHeader', () => {
