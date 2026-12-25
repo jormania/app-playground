@@ -2815,7 +2815,7 @@ was deleted with its handler.
 Comments and docs only. Prove it the usual way. The suite will not notice,
 which is the point of saying so here.
 
-## R-045 — Tempo's mode table has no test, and `ModePicker` indexes it blind · `modernise` · `open`
+## R-045 — Tempo's mode table has no test, and `ModePicker` indexes it blind · `modernise` · `dropped 2026-12-25` — tests for a mode table that holds no user data; a bad default shows on the home screen at once
 
 **Impact:** none visible. Puts tests under the table that defines all six of
 Tempo's timers: their defaults, their field limits, and the order the home
@@ -3024,7 +3024,7 @@ a `.test.js` directly in `api/` counts against the function cap):
 Reword it without a list that can drift. Comment-only. Mutation-check by dropping
 the `$` from the first allowlist regex.
 
-## R-050 — Yoru's `useDescent` drives the whole session and has no test · `modernise` · `open`
+## R-050 — Yoru's `useDescent` drives the whole session and has no test · `modernise` · `dropped 2026-12-25` — a timer hook whose failure is visible the first night it happens and loses no data
 
 **Impact:** none visible. Puts tests under the loop that decides when a night's
 session ends and what the breathing orb is doing.
@@ -3055,7 +3055,7 @@ Write `src/yoru/lib/useDescent.test.js`. No production code changes.
 removing the `firedDone` check and by dropping `cancelAnimationFrame` from the
 cleanup.
 
-## R-051 — `useHashRoute` routes two apps, exists twice, and has no test in either · `modernise` · `open`
+## R-051 — `useHashRoute` routes two apps, exists twice, and has no test in either · `modernise` · `dropped 2026-12-25` — two 30-line routers with one importer each; a wrong route is seen on the first notification tap and loses nothing
 
 **Impact:** none visible. First coverage under the router that a notification
 tap uses to open Daily Stoic or Sol Odyssey on the right screen. It also clears
@@ -3223,6 +3223,14 @@ is about keeping that gate on a supported compiler.
 <6.1.0` (checked 2026-12-03 with `npm view`), so bumping TypeScript would put
 the lint gate on an unsupported pair. Unblock by setting this back to `open`
 once a `typescript-eslint` release covers 7.x, and bump the two together.
+
+## R-063 — InFlow has no 2027 tax ruleset, and 2027 starts in a week · `modernise` · `open` — **not agent-executable**
+
+**Impact:** from 1 January the reserve InFlow sets aside on each new payment is worked out on 2026's figures, and a stored reserve is never recomputed (INFLOW.md).
+
+**Fails when:** a payment dated 2027-01-01 or later is recorded. `rulesFor(2027)` in `src/inflow/tax/rules.ts` returns the 2026 ruleset with `provisional: true` (pinned by `estimate.test.ts:32`), so the estimate says "No 2027 ruleset yet" and the reserve frozen onto that record uses the 2026 CAS/CASS thresholds. If the 2027 minimum wage or CASS ceiling differs, every January reserve is off and stays off.
+
+The fix is a `RO-2027` entry (`id`, `year`, thresholds, `sources`) beside `RO-2026`, with the figures read from the 2027 legislation (minimum wage, CASS ceiling). An agent must not guess them, so this waits for Gabriel to supply or confirm the numbers, or for the sources to be published. The frozen-per-year test (`frozen.test.ts`) must keep passing.
 
 ---
 
