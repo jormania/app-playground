@@ -130,29 +130,41 @@ describe('buildReminderEmail', () => {
       [{ name: 'Jazz', place: 'Uranus', link: 'https://x', statuses: ['expiring'] }],
       { name: 'Gabe' }
     )
-    expect(subject).toBe('Wanderlist: “Jazz” — expires tomorrow')
+    expect(subject).toBe('Last chance tomorrow: Jazz')
     expect(text).toContain('Hi Gabe,')
     expect(text).toContain('Jazz')
     expect(html).toContain('href="https://x"')
-    expect(html).toContain('expires tomorrow')
+    expect(html).toContain('Last chance')
   })
   test('plural subject counts the items', () => {
     const { subject } = buildReminderEmail(
       [{ name: 'A', statuses: ['expiring'] }, { name: 'B', statuses: ['planned'] }], {}
     )
-    expect(subject).toBe('Wanderlist: 2 things tomorrow')
+    expect(subject).toBe('Tomorrow: 1 to confirm, 1 on its last day')
   })
-  test('going items explain the time; planned-undecided items say so', () => {
-    const { text } = buildReminderEmail([
-      { name: 'Concert', statuses: ['going'], plannedTime: '19:30' },
+  test('the day once, then what you are going to by the hour, what is undecided, and what ends', () => {
+    const id = '4f6b2a5e0c1d4a6e9b1a2f3c4d5e6f70'
+    const { subject, text, html } = buildReminderEmail([
+      { name: 'Ends', statuses: ['expiring'] },
+      { name: 'Late', statuses: ['going'], plannedTime: '21:30' },
+      { id, name: 'Concert', place: 'Sala Radio', statuses: ['going'], plannedTime: '9:30', ticketFiles: [{}] },
       { name: 'Museum', statuses: ['planned'] },
-    ], {})
-    expect(text).toContain('you’re going tomorrow at 19:30')
-    expect(text).toContain('planned for tomorrow — you haven’t said you’re going yet')
+    ], { today: '2026-12-25', origin: 'https://a.ro' })
+    expect(subject).toBe('Tomorrow: 2 confirmed, 1 to confirm, 1 on its last day')
+    expect(text).toContain('Tomorrow, Sat 26 December')
+    const order = ['GOING', '• Concert\n  09:30\n  Sala Radio · ticket saved', '• Late\n  21:30', 'NOT CONFIRMED YET', '• Museum', 'LAST CHANCE', '• Ends'].map((x) => text.indexOf(x))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(text).not.toContain('undefined')
+    expect(html).toContain(`href="https://a.ro/wanderlist-react.html#/entry/${id}"`)
+    expect(html).toContain('>Map</a>')
   })
-  test('an item due under two statuses explains both', () => {
-    const { text } = buildReminderEmail([{ name: 'Both', statuses: ['expiring', 'going'], plannedTime: '09:00' }], {})
-    expect(text).toContain('expires tomorrow · you’re going tomorrow at 09:00')
+  test('a night that also expires that day is said once', () => {
+    const { subject, text } = buildReminderEmail([{ name: 'Both', statuses: ['expiring', 'going'], plannedTime: '09:00' }], {})
+    expect(subject).toBe('Tomorrow at 09:00: Both')
+    expect(text.match(/Both/g)).toHaveLength(1)
+    expect(text).not.toMatch(/last chance|expire/i)
+    expect(buildReminderEmail([{ name: 'Maybe', statuses: ['planned'], plannedTime: '19:30' }], {}).subject).toBe('Tomorrow at 19:30, if you’re going: Maybe')
   })
   test('escapes HTML in names', () => {
     const { html } = buildReminderEmail([{ name: 'A & <b>B</b>', statuses: ['expiring'] }], {})
@@ -163,15 +175,15 @@ describe('buildReminderEmail', () => {
       [{ name: 'Jazz', statuses: ['expiring'] }],
       { ideas: [{ name: 'Ramen place' }, { name: 'Rooftop bar' }] }
     )
-    expect(subject).toBe('Wanderlist: “Jazz” — expires tomorrow')
-    expect(text).toContain('someday list')
+    expect(subject).toBe('Last chance tomorrow: Jazz')
+    expect(text).toContain('Ideas still waiting for a date')
     expect(text).toContain('Ramen place')
     expect(html).toContain('Rooftop bar')
   })
   test('ideas-only email gets its own subject and no due section', () => {
     const one = buildReminderEmail([], { ideas: [{ name: 'Ramen place' }] })
     expect(one.subject).toBe('Wanderlist: an idea you haven’t scheduled')
-    expect(one.text).not.toContain('for tomorrow')
+    expect(one.text).not.toMatch(/tomorrow/i)
     const many = buildReminderEmail([], { ideas: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] })
     expect(many.subject).toBe('Wanderlist: 3 ideas you haven’t scheduled')
   })

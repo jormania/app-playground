@@ -441,7 +441,7 @@ export default async function handler(req, res) {
     return
   }
 
-  const email = buildReminderEmail(items, { name: prefs.name, ideas, scarce, today: todayK, marquee: marqueeSection })
+  const email = buildReminderEmail(items, { name: prefs.name, ideas, scarce, today: todayK, marquee: marqueeSection, origin: ORIGIN })
   if (marqueeHasSomethingToSay) {
     // Wanderlist's own subject only makes sense when Wanderlist has something due;
     // otherwise this email is really a Marquee email that happens to share the pipe.

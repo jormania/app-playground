@@ -5,11 +5,8 @@
 
 import { CHANGE, CHANGE_LABEL } from './diff.js'
 import { seatsNote } from './shared.js'
+import { part } from '../emailLayout.js'
 import { addDays, dayName, howSoon, zonedTodayKey } from '../reminders.js'
-
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-}
 
 const HEADING = {
   [CHANGE.RETURNED]: 'Back, and you were watching',
@@ -106,23 +103,7 @@ export function marqueeEmailSection(changes, trouble = {}, { today = zonedTodayK
   const foot = `Marquee reads your venues’ pages every evening. This is what differs from ${from}.`
   const app = `${origin}/marquee-react.html`
 
-  const text = [
-    intro,
-    ...groups.map((g) => [g.heading.toUpperCase(), ...g.rows.map((r) => [`• ${r.title}`, [r.when, r.soon && `(${r.soon})`].filter(Boolean).join(' '), r.where, r.link].filter(Boolean).join('\n  '))].join('\n\n')),
-    ...troubles.map((l) => `⚠ ${l}`),
-    foot,
-    ...(origin ? [`Open Marquee: ${app}`] : []),
-  ].join('\n\n')
-
-  const quiet = 'color:#6b6150;font-size:0.9em'
-  const html = `<p style="margin:0 0 4px">${esc(intro)}</p>` + groups.map((g) =>
-    `<p style="margin:18px 0 6px;${quiet}"><b>${esc(g.heading)}</b></p>` + g.rows.map((r) =>
-      `<p style="margin:0 0 14px;line-height:1.45"><b>${r.link ? `<a href="${esc(r.link)}">${esc(r.title)}</a>` : esc(r.title)}</b>` +
-      `<br>${esc(r.when)}${r.soon ? ` · <b>${esc(r.soon)}</b>` : ''}<br><span style="${quiet}">${esc(r.where)}</span></p>`).join('')).join('') +
-    troubles.map((l) => `<p style="margin:6px 0;color:#a8442a">⚠ ${esc(l)}</p>`).join('') +
-    `<p style="margin:18px 0 6px;${quiet}">${esc(foot)}${origin ? ` <a href="${esc(app)}">Open Marquee</a>` : ''}</p>`
-
-  return { text, html }
+  return part({ title: intro, groups, warnings: troubles, foot, footLink: origin ? ['Open Marquee', app] : null })
 }
 
 /** What you asked to hear about leads the subject, whatever else the evening holds. Null when nothing came back. */

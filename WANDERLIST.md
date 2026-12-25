@@ -181,8 +181,10 @@ with the app closed.
   of jitter within its scheduled hour, so this lands *around* 7pm, not the exact minute.)
 - It reads prefs, queries Notion for unattended items whose `Date Expiring`, `Planned Date`,
   or (`Planned Date` + `Going`) fall on **tomorrow (Europe/Bucharest)**, and sends one digest
-  via **Resend** — each item labelled with which of Expiring/Planned/Going it's due under
-  (an item can be more than one, e.g. expiring and planned the same day).
+  via **Resend**, under the day itself: **You're going**, **Planned, not confirmed yet**, **Last chance**. An item is
+  there once, under the first that fits, since a planned night nearly always "expires" that day too. Rows go by the
+  hour and lead to the item, a map and any ticket link; "ticket saved" says there is one.
+- **One layout** for the evening email, Marquee's part of it and the morning one: `api/_lib/emailLayout.js` (2026-12-25).
 - It opens with a **warning when something planned is nearly sold out**: ten seats or fewer, not marked Going, at a
   venue Marquee watches that publishes seat counts. Once per item and date (`api/_lib/marquee/scarce.js`, MARQUEE.md §9.114).
 - **The morning of a day you're Going** (2026-12-23): two more entries, `0 5` and `0 6`, reach 8am the same way. That

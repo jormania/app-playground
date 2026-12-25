@@ -333,8 +333,8 @@ describe('the Marquee section (piggybacking on this same send)', () => {
       const res = await call()
       expect(res.body.scarce).toBe(1)
       expect(sent[0].subject).toBe('“O SCRISOARE PIERDUTA”: only 6 seats left')
-      expect(sent[0].text).toMatch(/^Hi Gabe,\n\nYou planned this, and it’s nearly sold out:/)
-      expect(sent[0].text).toMatch(/Wed 14 January 2099, 19:00 · in \d+ months · Teatrul ACT/)
+      expect(sent[0].text).toMatch(/^Hi Gabe,\n\nYou planned this, and it’s nearly sold out\n/)
+      expect(sent[0].text).toMatch(/Wed 14 January 2099, 19:00 \(in \d+ months\)\n {2}Teatrul ACT\n {2}only 6 seats left/)
       expect(sent[0].html).toContain('https://x.ro/a')
     })
 
