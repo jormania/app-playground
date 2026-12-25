@@ -2254,10 +2254,10 @@ mirror (above), built, audited, and fixed after the audit.
   - **Moving an evening in.** An evening off the record in the main hall offers "Move it to the side room": its
     works, recordings, notes and what you said go across whole (`curation/moveEvening.ts`); what was said then
     teaches the side profile.
-  - **Colours and mark.** The side room's palette is a grey-green mist by day and a blue-black night, with a teal
+  - **Colours.** The side room's palette is a grey-green mist by day and a blue-black night, with a teal
     accent (`data-line="side"` in `styles/palette.css`, chrome colours in `app/theme.ts` and the pre-paint script);
-    a small wave mark (`components/RoomMark.tsx`) sits beside the title. The listening view is always the room's
-    dark (see the listening section).
+    the palette alone tells the rooms apart (the wave mark beside the title went on 25 December 2026, the owner's
+    call). The listening view is always the room's dark (see the listening section).
   - **Backups and Notion per room.** A backup is one room's, named so, and the other room refuses it. The side
     room mirrors to a child page "Side room" under the notebook page (`sideRoomPage`), a departure from the
     roadmap's `Line` property: a page keeps the two apart in Notion as in the app.
