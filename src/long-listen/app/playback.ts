@@ -5,6 +5,8 @@ import { SpotifyUnavailable, playbackOf, shortDevice, type NowPlaying, type Spot
 import { PlayerWatch, type PlayerState } from '../spotify/watch'
 import { Witness } from '../spotify/witness'
 import { WorkGuard, type Armed } from '../spotify/workGuard'
+import { playThrough } from '../spotify/standing'
+import { loadSettings } from './settings'
 import { readJson, removeJson, writeJson } from '../../shared/storage'
 import { messageOf } from '../components/common'
 
@@ -212,7 +214,7 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
     play: (from = 0, positionMs = 0) => {
       lastPlay.current = { from, positionMs }
       return run(
-        async () => { takeBack(trackIds); await spotify.play(trackUris ?? [], from, positionMs); armWork(trackIds, durationsMs) },
+        async () => { takeBack(trackIds); await playThrough(spotify, trackUris ?? [], from, positionMs, undefined, loadSettings().standingPlaylist); armWork(trackIds, durationsMs) },
         (np) => ({ trackId: trackIds?.[from] ?? '', trackName: '', isPlaying: true, progressMs: positionMs, durationMs: 0, deviceName: np?.deviceName }),
       )
     },
@@ -220,7 +222,7 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
       const { from, positionMs } = lastPlay.current
       const name = devices.find((d) => d.id === deviceId)?.name
       return run(
-        async () => { await spotify.play(trackUris ?? [], from, positionMs, deviceId); armWork(trackIds, durationsMs); setDevices([]) },
+        async () => { await playThrough(spotify, trackUris ?? [], from, positionMs, deviceId, loadSettings().standingPlaylist); armWork(trackIds, durationsMs); setDevices([]) },
         () => ({ trackId: trackIds?.[from] ?? '', trackName: '', isPlaying: true, progressMs: positionMs, durationMs: 0, deviceName: name }),
       )
     },

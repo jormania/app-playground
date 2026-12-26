@@ -29,6 +29,8 @@ export interface Settings {
   look: Look
   /** Listen along shows only the music: the movement, the controls, what to listen for (26 December 2026; a setting, no longer a button). */
   justTheMusic: boolean
+  /** Play goes through one playlist, "The Long Listen", that Spotify can be told to leave out of recommendations (spotify/standing.ts). */
+  standingPlaylist: boolean
   /** Skipped works vanish everywhere in the app — programme, running order, Journal, Library, playlist — until shown again. */
   hideSkipped: boolean
   /** Development only: answer from canned demo programmes instead of Claude. */
@@ -56,6 +58,7 @@ export function loadSettings(): Settings {
     look: raw.look === 'classic' ? 'classic' : 'stage',
     justTheMusic: raw.justTheMusic === true,
     hideSkipped: raw.hideSkipped !== false,
+    standingPlaylist: raw.standingPlaylist !== false,
     demo: Boolean(import.meta.env?.DEV) && raw.demo === true,
   }
 }

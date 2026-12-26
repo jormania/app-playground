@@ -292,9 +292,10 @@ export class SpotifyClient {
    * the work again after its last movement — so both are turned off first.
    * Those are the only settings of theirs this changes, and only when they
    * press Play. `from` starts at a later movement, for a tap on the movement list;
-   * `positionMs` a place inside it, to resume where a listening was left.
+   * `positionMs` a place inside it, to resume where a listening was left. `contextUri`, a playlist holding exactly
+   * these tracks, plays them from it (the standing playlist, `standing.ts`).
    */
-  async play(trackUris: string[], from = 0, positionMs = 0, deviceId?: string): Promise<void> {
+  async play(trackUris: string[], from = 0, positionMs = 0, deviceId?: string, contextUri?: string): Promise<void> {
     // On a device chosen by name (a TV with Spotify open but idle): Spotify moves playback there as it starts.
     const on = deviceId ? `device_id=${encodeURIComponent(deviceId)}` : ''
     await Promise.all([
@@ -304,7 +305,7 @@ export class SpotifyClient {
     const res = await this.request(`me/player/play${on ? `?${on}` : ''}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ uris: trackUris, offset: { position: from }, position_ms: Math.max(0, Math.round(positionMs)) }),
+      body: JSON.stringify({ ...(contextUri ? { context_uri: contextUri } : { uris: trackUris }), offset: { position: from }, position_ms: Math.max(0, Math.round(positionMs)) }),
     })
     if (res.status === 404) throw new SpotifyUnavailable('no-device', 'Open Spotify on a device first, then try again.')
     if (res.status === 403 && await premiumRequired(res)) throw new SpotifyUnavailable('premium', PREMIUM)
