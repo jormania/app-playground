@@ -4660,7 +4660,6 @@
 }
 
 /* Hidden unless the stage look shows it. */
-.roBar { display: none; }
 
 /* ── The stage look (25 December 2026, Settings → Look) ─────────────────────
    The redesign, over the classic programme: the same paper, inks, order and words, given scale and contrast.
@@ -4849,8 +4848,6 @@
 :global(:root[data-look="stage"]) .roComposer { font-size: 0.7rem; }
 :global(:root[data-look="stage"]) .roMeta { font-size: 0.85rem; color: var(--color-faint); }
 :global(:root[data-look="stage"]) .roGroup { margin-left: calc(2.9rem + var(--space-xs)); font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; }
-:global(:root[data-look="stage"]) .roBar { display: block; height: 3px; margin-top: var(--space-xs); border-radius: 2px; background: var(--color-border); overflow: hidden; }
-:global(:root[data-look="stage"]) .roBar > span { display: block; height: 100%; border-radius: 2px; background: var(--color-accent); }
 :global(:root[data-look="stage"]) .tag { border-radius: var(--radius-pill); padding: 0.1em 0.75em; font-size: 0.66rem; line-height: 1.7; }
 :global(:root[data-look="stage"]) .tagOn { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 
@@ -4950,7 +4947,7 @@
 @media print {
   :global(:root[data-look="stage"]) .plate { background: none; color: inherit; margin: 0; padding: 0; }
   :global(:root[data-look="stage"]) .plate .title, :global(:root[data-look="stage"]) .plate .dek, :global(:root[data-look="stage"]) .plate .eyebrow { color: inherit; }
-  :global(:root[data-look="stage"]) .scoreMark, :global(:root[data-look="stage"]) .plateFacts, :global(:root[data-look="stage"]) .roBar { display: none; }
+  :global(:root[data-look="stage"]) .scoreMark, :global(:root[data-look="stage"]) .plateFacts { display: none; }
 }
 :global(:root[data-look="stage"]) .listenFacts { font-style: normal; font-size: 0.88rem; line-height: 1.45; color: var(--color-faint); }
 :global(:root[data-look="stage"]) .backRow .quietButton,
