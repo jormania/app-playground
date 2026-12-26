@@ -4070,6 +4070,11 @@
 
 /* "If there's time": the last few works of a week, past what the listener usually reaches (domain/pace.ts).
    Quiet, in the accent's italic: an invitation, not a task. */
+/* A work Spotify has no recording of (26 December 2026): the row steps back, as a skipped one does. */
+.roOff .roNo, .roOff .roComposer, .roOff .roWork, .roOff .roMeta,
+:global(:root[data-look="stage"]) .roOff .roNo, :global(:root[data-look="stage"]) .roOff .roComposer, :global(:root[data-look="stage"]) .roOff .roWork, :global(:root[data-look="stage"]) .roOff .roMeta {
+  color: var(--color-faint);
+}
 .roIfTime {
   display: block;
   font-style: italic;

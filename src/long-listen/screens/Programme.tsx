@@ -392,6 +392,15 @@ function playableOf(b: Bundle, item: ProgrammeItem): Recording | undefined {
   return itemRecordingIds(b, item).map((id) => b.recordings.get(id)).find(isConfirmed)
 }
 
+/**
+ * Spotify has none of the work's recordings: each one, the curator's and any stand-in's, looked for and not found.
+ * Unchecked (Spotify not connected, or still looking) is not "none".
+ */
+function offSpotify(b: Bundle, item: ProgrammeItem): boolean {
+  const ids = itemRecordingIds(b, item)
+  return !playableOf(b, item) && ids.length > 0 && ids.every((id) => b.recordings.get(id)?.verification === 'not-found')
+}
+
 /** How long a work runs, as it plays (playableOf); undefined until Spotify has confirmed a recording of it. */
 const durationOf = (b: Bundle, item: ProgrammeItem): number | undefined => playableOf(b, item)?.spotify?.durationMs || undefined
 
@@ -601,8 +610,11 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
   // Where you are mid-week: once something has been begun, the first work not yet heard (nor skipped, nor
   // sounding now) is marked "next" — the place to pick up from, found at a glance on a long page.
   const states = rows.map(({ item }) => listeningState(b.events, itemRecordingIds(b, item)))
+  // Not to be heard here, most likely (26 December 2026, the owner's ask): Spotify has none of its recordings, the
+  // curator's or a stand-in's. A work already begun, heard or skipped keeps its state.
+  const off = rows.map(({ item }, n) => states[n] === 'not-started' && offSpotify(b, item))
   const begun = states.some((st) => st !== 'not-started')
-  const nextAt = begun ? rows.findIndex(({ item }, n) => (states[n] === 'not-started' || states[n] === 'listening') && !itemRecordingIds(b, item).some((rid) => onNow(rid))) : -1
+  const nextAt = begun ? rows.findIndex(({ item }, n) => (states[n] === 'not-started' || states[n] === 'listening') && !off[n] && !itemRecordingIds(b, item).some((rid) => onNow(rid))) : -1
   // The week's last days, said once and only on the week's own programme: Saturday "ends tomorrow", Sunday "ends tonight".
   // A sitting or more of the theme is one evening's music; the week's end is not its business.
   const today = isoDateIn(new Date(), settings.timeZone)
@@ -639,7 +651,7 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
             <li key={item.id} aria-current={now ? 'true' : undefined}>
               {n === breakAt && <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''} · {INTERVAL_MINUTES} minutes</p>}
               {firstOfSection && <p className={s.roGroup}><span className={s.partNumeral}>{roman(partNo(section.id))}</span>{sectionTitle(section)}</p>}
-              <button type="button" className={s.roRow} onClick={() => jump(item.id)}>
+              <button type="button" className={off[n] ? `${s.roRow} ${s.roOff}` : s.roRow} onClick={() => jump(item.id)}>
                 <span className={s.roNo}>{n + 1}</span>
                 <span className={s.roText}>
                   <span className={s.roComposer}>{item.proposed.composer}</span>
@@ -652,6 +664,8 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
                     ? <span className={`${s.tag} ${s.tagOn}`}>{now.playing ? 'playing' : 'paused'}</span>
                     : n === nextAt
                     ? <span className={`${s.tag} ${s.tagNext}`}>{state === 'listening' ? 'pick up' : 'next'}</span>
+                    : off[n]
+                    ? <span className={`${s.tag} ${s.tagSkipped}`}>not on Spotify</span>
                     : STATE_TAG[state]
                     ? <span className={`${s.tag} ${state === 'heard' ? s.tagOn : ''}`}>{STATE_TAG[state]}</span>
                     : null}
