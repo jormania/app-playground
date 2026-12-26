@@ -299,6 +299,7 @@ function SpotifySection() {
       {/* Only before connecting: changed under a live sign-in, it would break the next token refresh. */}
       {!spotify.connected && <CommitField label="Spotify Client ID" value={settings.spotifyClientId} onCommit={(v) => updateSettings({ spotifyClientId: v })} />}
       {renewalDue(renewAt) && <p className={s.settingWarn}>Spotify will ask you to sign in again around {dateWords(renewAt, settings.timeZone)}.</p>}
+      {spotify.connected && <StandingPlaylist />}
       <Manage settled={spotify.connected && !needsReconnect && !renewalDue(renewAt) && result?.ok !== false} value="a test, disconnect, how it was set up">
       <div className={s.settingsActions}>
         {!spotify.connected
@@ -314,7 +315,6 @@ function SpotifySection() {
             </>}
       </div>
       <ResultLine r={result} />
-      {spotify.connected && <StandingPlaylist />}
       <Steps>
         <p>It needs a Spotify app of your own: at developer.spotify.com → Dashboard → Create app, add this redirect URI, tick “Web API”, and paste the app’s Client ID above.</p>
         <p className={s.codeBox}>{redirectUriFor()}</p>
