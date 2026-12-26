@@ -1,53 +1,95 @@
 import { readJson, removeJson, writeJson } from '../../shared/storage'
 import { SpotifyUnavailable, type SpotifyClient } from './client'
+import type { Repo } from '../store/repo'
 
 /**
- * One standing playlist, "The Long Listen" (26 December 2026, the owner's ask): every Play fills it with the work
- * and plays from it, so a single "Exclude from your taste profile" in Spotify keeps all the app's listening out of
- * Discover Weekly and the rest. Kept on this device, shared by both rooms; a device without it makes its own.
- * Anything that goes wrong with the playlist falls back to playing the tracks directly: Play never fails for it.
+ * One standing playlist, "The Long Listen" (26 December 2026, the owner's ask): every Play — and every "open in
+ * Spotify" — fills it with the work and plays or opens it, so a single "Exclude from your taste profile" in Spotify
+ * keeps all the app's listening out of Discover Weekly and the rest. Kept on this device (shared by both rooms) and
+ * in the room's journey as a mark, so the Notion backup carries it and another device refills the same playlist.
+ * Anything that goes wrong with the playlist falls back to the tracks themselves: Play never fails for it.
  */
 export const STANDING_KEY = 'long-listen:standing-playlist'
+/** Set when the playlist is first made here, until the listener has seen the one line about excluding it. */
+export const STANDING_NEW_KEY = 'long-listen:standing-new'
+export const STANDING_MARK = 'spotify:standing'
 export const STANDING_NAME = 'The Long Listen'
 const DESCRIPTION = 'Played by The Long Listen, refilled with the work each time you press Play. In its ⋯ menu, choose “Exclude from your taste profile” to keep this listening out of your recommendations.'
 
 export interface Standing { id: string; url: string; uris: string[] }
 
+const urlOf = (id: string) => `https://open.spotify.com/playlist/${id}`
+
+function parse(s: Partial<Standing> | null | undefined): Standing | null {
+  return s && typeof s.id === 'string' && s.id ? { id: s.id, url: typeof s.url === 'string' && s.url ? s.url : urlOf(s.id), uris: Array.isArray(s.uris) ? s.uris.filter((u): u is string => typeof u === 'string') : [] } : null
+}
+
 export function standingPlaylist(): Standing | null {
-  const s = readJson<Partial<Standing> | null>(STANDING_KEY, null)
-  return s && typeof s.id === 'string' && s.id ? { id: s.id, url: typeof s.url === 'string' ? s.url : `https://open.spotify.com/playlist/${s.id}`, uris: Array.isArray(s.uris) ? s.uris.filter((u): u is string => typeof u === 'string') : [] } : null
+  return parse(readJson<Partial<Standing> | null>(STANDING_KEY, null))
+}
+
+/** Whether the line about excluding the new playlist is still owed. */
+export function standingIsNew(): boolean {
+  return readJson<boolean>(STANDING_NEW_KEY, false) === true
+}
+
+export function standingSeen(): void {
+  removeJson(STANDING_NEW_KEY)
+}
+
+/** The device's playlist, else the one the journey carries from another device (restored from the backup). */
+async function held(repo?: Repo): Promise<Standing | null> {
+  const here = standingPlaylist()
+  if (here || !repo) return here
+  const mark = parse((await repo.marks.get(STANDING_MARK).catch(() => undefined))?.value as Partial<Standing> | undefined)
+  return mark && { ...mark, uris: [] }
+}
+
+async function keep(made: { id: string; url: string }, uris: string[], repo?: Repo): Promise<void> {
+  writeJson(STANDING_KEY, { ...made, uris })
+  const had = repo && parse((await repo.marks.get(STANDING_MARK).catch(() => undefined))?.value as Partial<Standing> | undefined)
+  if (repo && had?.id !== made.id) await repo.marks.put({ id: STANDING_MARK, at: new Date().toISOString(), value: { id: made.id, url: made.url } }).catch(() => undefined)
 }
 
 const can = (spotify: SpotifyClient) => typeof spotify.hasScope === 'function' && spotify.hasScope('playlist-modify-private') && typeof spotify.writePlaylist === 'function'
 
 /** The playlist holding exactly these tracks, made or refilled; null when it can't be. */
-async function filled(spotify: SpotifyClient, uris: string[]): Promise<string | null> {
-  const held = standingPlaylist()
-  if (held && held.uris.join() === uris.join()) return `spotify:playlist:${held.id}`
+export async function fillStanding(spotify: SpotifyClient, uris: string[], repo?: Repo): Promise<Standing | null> {
+  if (!uris.length || !can(spotify)) return null
+  const known = await held(repo)
+  if (known && known.uris.join() === uris.join()) return known
   const write = async (id?: string) => {
-    const made = await spotify.writePlaylist(STANDING_NAME, DESCRIPTION, uris, id, (m) => writeJson(STANDING_KEY, { ...m, uris: [] }))
-    writeJson(STANDING_KEY, { ...made, uris })
-    return `spotify:playlist:${made.id}`
+    const made = await spotify.writePlaylist(STANDING_NAME, DESCRIPTION, uris, id, async (m) => { writeJson(STANDING_NEW_KEY, true); await keep(m, [], repo) })
+    await keep(made, uris, repo)
+    return { ...made, uris }
   }
   try {
-    return await write(held?.id)
+    return await write(known?.id)
   } catch {
-    if (!held) return null
-    // Deleted in Spotify, or no longer ours: made afresh, once.
+    if (!known) return null
+    // Deleted in Spotify, or no longer this account's: made afresh, once.
     removeJson(STANDING_KEY)
     try { return await write() } catch { return null }
   }
 }
 
 /** Play these tracks through the standing playlist when it's on and allowed; otherwise as they are. */
-export async function playThrough(spotify: SpotifyClient, uris: string[], from: number, positionMs: number, deviceId: string | undefined, on: boolean): Promise<void> {
-  const context = on && uris.length && can(spotify) ? await filled(spotify, uris) : null
-  if (!context) return spotify.play(uris, from, positionMs, deviceId)
+export async function playThrough(spotify: SpotifyClient, uris: string[], from: number, positionMs: number, deviceId: string | undefined, on: boolean, repo?: Repo): Promise<void> {
+  const standing = on ? await fillStanding(spotify, uris, repo) : null
+  if (!standing) return spotify.play(uris, from, positionMs, deviceId)
   try {
-    await spotify.play(uris, from, positionMs, deviceId, context)
+    await spotify.play(uris, from, positionMs, deviceId, `spotify:playlist:${standing.id}`)
   } catch (e) {
     // No device or no Premium is the listener's to fix, with or without the playlist.
     if (e instanceof SpotifyUnavailable && (e.reason === 'no-device' || e.reason === 'premium' || e.reason === 'signed-out')) throw e
     await spotify.play(uris, from, positionMs, deviceId)
   }
+}
+
+/** Where "open in Spotify" goes: the filled playlist when it's on, else nowhere new (the caller's own link). Waits a moment at most. */
+export async function standingUrlFor(spotify: SpotifyClient, uris: string[], on: boolean, repo?: Repo, waitMs = 2500): Promise<string | null> {
+  if (!on) return null
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), waitMs))
+  const standing = await Promise.race([fillStanding(spotify, uris, repo).catch(() => null), timeout])
+  return standing?.url ?? null
 }
