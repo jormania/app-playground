@@ -158,7 +158,7 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 17
+export const MATCHER_VERSION = 18
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -925,6 +925,23 @@ export function matchAlbum(track: SpotifyTrackLike, p: ProposedRecording): Match
 }
 
 /** What to ask Spotify for an album as the work: the composer and the album, then the album alone. */
+/**
+ * What an album is searched as an album by: its title as written first — Spotify's search reads "C'era" as one word,
+ * and never finds it from "c era" (26 December 2026: the original Once Upon a Time in the West, missed through
+ * matcher 17) — then the translation in its brackets, then the word lists the track search uses.
+ */
+export function albumSearchQueries(p: ProposedRecording): string[] {
+  if (!p.album) return []
+  const who = surname(p.composer)
+  const outside = p.album.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim() || p.album
+  const inside = [...p.album.matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1].trim()).filter((x) => !BILLING.test(x))
+  const written = [outside, ...inside].flatMap((t) => [`${who} ${t}`.trim(), `album:"${t}" artist:${who}`])
+  return [...new Set([...written, ...albumQueries(p).filter((x) => !x.startsWith('album:'))])]
+}
+
+/** A bracket that bills an album rather than translating it: "(Original Motion Picture Soundtrack)", "(Deluxe)". */
+const BILLING = /soundtrack|score|deluxe|remaster|edition|expanded|anniversary|music from|original/i
+
 export function albumQueries(p: ProposedRecording): string[] {
   if (!p.album) return []
   // Searched by the words that name it, not its billing: "Arrival (Original Motion Picture Soundtrack)" is "arrival".
