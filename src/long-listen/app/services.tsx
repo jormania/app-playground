@@ -190,6 +190,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   const notionFailed = useRef(false)
   // Set once a sync has gone through: until then, whether this device may write at all isn't known.
   const mayCopy = useRef(false)
+  const heldSaid = useRef(false)
   // The side room writes to a notebook of its own, a page inside the journal's (notion/mirror.ts).
   const notebookPage = useCallback(async (n: NonNullable<Services['notion']>) => (room === 'side' ? await sideRoomPage(n.call, n.pageId, repo) : n.pageId), [room, repo])
   const syncNotion = useCallback(async ({ takeOver = false }: { takeOver?: boolean } = {}) => {
@@ -215,7 +216,8 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
       if (e instanceof NotebookHeld || e instanceof CopyElsewhere) {
         setNotionState({ syncing: false, error: e.message, ...(e instanceof CopyElsewhere ? { held: 'copy', copy: e.copy } : { held: e.why }) })
         // Settings shows it in the Notion card; anywhere else it would go unseen.
-        if (!window.location.hash.startsWith('#/settings')) say(`${e.message} See Notion in Settings.`, 'danger')
+        // Once a visit: Settings holds it after that.
+        if (!window.location.hash.startsWith('#/settings') && !heldSaid.current) { heldSaid.current = true; say(`${e.message} See Notion in Settings.`, 'danger') }
         return
       }
       setNotionState({ syncing: false, error: e instanceof CuratorUnavailable ? e.message : 'Notion couldn’t be updated just now.' })

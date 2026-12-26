@@ -18,7 +18,28 @@ export const COPY_PAGE_TITLE = 'Backup'
 export const COPY_MARK = 'notion:copy'
 const KEEP = 3
 
-export interface Copy { id: string; at: string; weeks: number; key: string; url?: string }
+export interface Copy { id: string; at: string; weeks: number; key: string; url?: string; device?: string }
+
+/**
+ * Which device saved a copy (26 December 2026): a copy this device saved is never another device's, whatever
+ * the app has changed by itself since. Kept on the device, outside the journey, so a backup never carries it.
+ */
+const DEVICE_KEY = 'long-listen:device'
+let fallbackDevice: string | undefined
+const devices = new WeakMap<Repo, string>()
+export function deviceOf(repo: Repo): string {
+  const set = devices.get(repo)
+  if (set) return set
+  try {
+    let id = localStorage.getItem(DEVICE_KEY)
+    if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem(DEVICE_KEY, id) }
+    return id
+  } catch {
+    return (fallbackDevice ??= Math.random().toString(36).slice(2, 10))
+  }
+}
+/** For tests: two devices in one browser. */
+export const setDeviceFor = (repo: Repo, id: string) => { devices.set(repo, id) }
 interface CopyMark { page: string; parent: string; block?: string; made?: string; key?: string }
 export interface CopyState { kind: 'none' | 'ours' | 'elsewhere'; copies: Copy[]; page?: string; key: string }
 
@@ -72,14 +93,15 @@ const weeksIn = (records: Rows) => Object.keys(records).filter((k) => k.startsWi
 function copiesIn(blocks: Record<string, any>[]): Copy[] {
   return blocks.filter((b) => b.type === 'file').flatMap((b) => {
     const caption = ((b.file?.caption ?? []) as { plain_text?: string; text?: { content?: string } }[]).map((t) => t.plain_text ?? t.text?.content ?? '').join('')
-    const m = /(\d+) weeks? · (\S+)$/.exec(caption)
-    return m ? [{ id: b.id as string, at: String(b.created_time ?? ''), weeks: Number(m[1]), key: m[2]!, url: b.file?.file?.url as string | undefined }] : []
+    const m = /(\d+) weeks? · (\S+?)(?: · from (\S+))?$/.exec(caption)
+    return m ? [{ id: b.id as string, at: String(b.created_time ?? ''), weeks: Number(m[1]), key: m[2]!, url: b.file?.file?.url as string | undefined, ...(m[3] ? { device: m[3] } : {}) }] : []
   })
 }
 
 /** Where this device stands beside the copies in Notion. Reads only. `notebook` is the room's own page. */
 export async function copyState(call: NotionCall, repo: Repo, notebook: string, files?: Files): Promise<CopyState> {
-  const key = journeyKey((await repo.exportAll()).records)
+  const records = (await repo.exportAll()).records
+  const key = journeyKey(records)
   const mark = (await repo.marks.get(COPY_MARK))?.value as CopyMark | undefined
   // Looked up by title each time: a page moved to the trash still answers by its id.
   const page = (await children(call, notebook)).find((b) => b.type === 'child_page' && String(b.child_page?.title ?? '').trim() === COPY_PAGE_TITLE)?.id as string | undefined
@@ -90,6 +112,10 @@ export async function copyState(call: NotionCall, repo: Repo, notebook: string, 
   const own = mark?.parent === notebook ? mark : undefined
   const known = Boolean(own?.block && copies.some((c) => c.id === own.block))
   const ours = newest.key === key
+    // Saved by this device: its own, whatever the app has changed since.
+    || newest.device === deviceOf(repo)
+    // Saved before copies said which device saved them, and this device holds as much or has kept a copy here.
+    || (!newest.device && (Boolean(mark) || weeksIn(records) >= newest.weeks))
     || (known ? newest.id === own?.block
       // The newest was deleted by hand in Notion: an older one is no other device's.
       : Boolean(own?.made && newest.at < own.made))
@@ -177,7 +203,7 @@ async function keepOnce(call: NotionCall, files: Files, repo: Repo, notebook: st
   }
   const block = await files.append(page, [{
     type: 'file',
-    file: { type: 'file_upload', file_upload: { id: upload }, caption: richText(`${room === 'side' ? 'Side room' : 'Main hall'} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'} · ${key}`) },
+    file: { type: 'file_upload', file_upload: { id: upload }, caption: richText(`${room === 'side' ? 'Side room' : 'Main hall'} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'} · ${key} · from ${deviceOf(repo)}`) },
   }])
   if (!block?.id) throw new Error('Notion didn’t confirm the copy.')
   if (repo.generation === generation) await remember(page, { id: block.id, at: block.created_time ?? new Date().toISOString() })
