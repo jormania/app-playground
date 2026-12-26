@@ -1580,6 +1580,6 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
 `recommend-in-bucharest` Step 1d reads `Dismissed` here and Attended, Skipped and still open in Wanderlist, in two
 grouped queries because Notion's SQL allowance is small. Attended is the only strong like, Skipped is neutral until it
 repeats, and a hide that is also in Wanderlist is tidying up: of 12 such hides first taken for "already seen", 11 were
-Skipped. Five or more hidden or skipped with none attended takes `recommended` off a venue or a narrow type; the event is
-still written. Nothing is excluded by it: the digest may suggest one venue, and Gabriel decides. The app changed in
+Skipped. Five or more hidden or skipped with none attended takes `recommended` off a narrow type, or off a venue where that
+is also at least half of what Radar listed there; the event is still written. Palatul Suțu was excluded this way, on his word. Nothing is excluded by it: the digest may suggest one venue, and Gabriel decides. The app changed in
 nothing, and still owns `Dismissed`.

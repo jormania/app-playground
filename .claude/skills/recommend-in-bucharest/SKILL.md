@@ -187,7 +187,8 @@ by everything connected to the workspace (about ten queries emptied it on 2026-1
 SELECT Category, COUNT(*) AS total, SUM(CASE WHEN Dismissed = '__YES__' THEN 1 ELSE 0 END) AS hidden,
   GROUP_CONCAT(CASE WHEN Dismissed = '__YES__' AND NOT ("date:When:end" IS NULL
     AND substr("date:When:start", 1, 10) = substr("date:Dismissed At:start", 1, 10))
-    THEN Name || ' @ ' || Venue END, ' | ') AS hides
+    THEN Name || ' @ ' || Venue END, ' | ') AS hides,
+  GROUP_CONCAT(CASE WHEN Dismissed <> '__YES__' THEN Venue END, ' | ') AS left_alone
 FROM "collection://48cbd3d9-4f27-4792-ac03-cbe646d7aa48"
 WHERE "date:When:start" >= date('now', '-6 months') GROUP BY Category
 ```
@@ -222,8 +223,16 @@ entered several times counts once.
 ### When it is a pattern
 
 A venue, or a recognisable type of event, has a **poor record** when it has **five or more** hidden or
-skipped and **none attended**. Anything less is chance; ignore it. Name the type as narrowly as the
-titles support: "historical exhibitions at Palatul Suțu", never "exhibitions". A whole
+skipped and **none attended**. Anything less is chance; ignore it.
+
+A **venue** must also have **at least half** of what Radar listed there hidden or skipped: its rows in
+`hides`, plus any in `left_alone` that he later skipped, out of `hides` and `left_alone` together, in every
+category. Without this a busy place fails only for being busy. On 2026-12-26 Palatul Suțu stood at 8 of 14
+and qualified; Muzeul Țăranului, about 7 of 18, and Muzeul Literaturii, about 5 of 11, did not. Count one
+building under all its spellings and rooms, and leave out rows that name several venues.
+
+Name the type as narrowly as the
+titles support: "street fairs", never "exhibitions". A whole
 `Category` is never a pattern, since exhibitions are the core of this digest and also what he hides most.
 
 ### What to do with it
@@ -330,6 +339,9 @@ Build a unified event pool. Deduplicate — same event cited by multiple sources
 - **Muzeul Satului** — ignore permanently
 - **Muzeul Tehnic Profesor Inginer Dimitrie Leonida** — ignore permanently
 - **Muzeul Național Cotroceni** — ignore permanently
+- **Palatul Suțu** (also written Șuțu or Şuţu; the Muzeul Municipiului București building at Bd. I.C. Brătianu 2,
+  concerts and tours included) — ignore permanently (2026-12-26). The museum's other houses, such as
+  Casa Filipescu-Cesianu, stay in
 - Generic corporate events, trade fairs, business conferences (sales, marketing, etc.)
 - Mainstream pop/commercial concerts at large arenas unless genuinely exceptional
 - **Online-only events** — livestreams, webinars, virtual screenings, anything with no
