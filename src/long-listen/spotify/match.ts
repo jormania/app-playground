@@ -158,7 +158,7 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 19
+export const MATCHER_VERSION = 20
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -912,6 +912,19 @@ export function albumRank(p: ProposedRecording, name: string, artists: { name: s
   const first = artists[0]?.name
   const composerFirst = first !== undefined && nameKey(surname(first)) === nameKey(surname(p.composer))
   return title + (composerFirst ? 0 : 1)
+}
+
+/**
+ * An album that agrees only through the translation in the curator's brackets, billed with anyone besides the
+ * composer: a cover ("Once Upon a Time in the West" by a cellist, or by another orchestra), never the score's own album,
+ * which is billed by its own title (26 December 2026). Undefined brackets, or the title as written agreeing: never a cover.
+ */
+export function coverOfTranslation(p: ProposedRecording, name: string, artists: { name: string }[] = []): boolean {
+  if (!p.album || !/[([][^)\]]+[)\]]/.test(p.album)) return false
+  const outside = p.album.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').trim()
+  if (!outside || albumAgreesWhole(outside, name) !== 'none') return false
+  const composer = nameKey(surname(p.composer))
+  return artists.length === 0 || artists.some((a) => nameKey(surname(a.name)) !== composer)
 }
 
 /** A compilation of themes from several films ("… (From \"The Good, the Bad and the Ugly\")"), never one score's album. */
