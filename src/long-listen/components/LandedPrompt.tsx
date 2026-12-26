@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { SectionLink } from './SectionLink'
 import { curly } from '../domain/programmeStyle'
 import { useLoad, useServices } from '../app/services'
 import { askedMark, nextToAsk } from '../domain/landed'
 import { standInsOf } from '../domain/standIns'
-import { href } from '../app/router'
+import { href, workAnchor } from '../app/router'
 import { FeedbackPanel, workTargets } from './FeedbackPanel'
 import { usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
@@ -49,7 +50,7 @@ export function LandedPrompt() {
   return (
     <aside className={s.landed} aria-label="How did it land?">
       <p className={s.landedLead}>
-        Spotify says you heard <a href={href({ name: 'programme', id: programme.id })} className={s.quietLink}>{item.proposed.composer}’s {curly(item.proposed.work)}</a>.
+        Spotify says you heard <SectionLink to={href({ name: 'programme', id: programme.id })} anchor={workAnchor(item.id)} className={s.quietLink}>{item.proposed.composer}’s {curly(item.proposed.work)}</SectionLink>.
       </p>
       <FeedbackPanel
         place="landed"

@@ -2722,14 +2722,12 @@
 
 .navLink,
 .textButton,
-.backLink,
 .actions > a {
   position: relative;
 }
 
 .navLink::after,
 .textButton::after,
-.backLink::after,
 .actions > a::after {
   content: '';
   position: absolute;
@@ -2745,10 +2743,6 @@
 /* The row's ends: the wider target stays inside the row, so the nav never scrolls by its own margin. */
 .nav > .navLink:first-child::after { left: 0; }
 .nav > .navLink:last-child::after { right: 0; }
-
-.backLink::after {
-  inset: -14px -6px;
-}
 
 /* ── print: the programme as a concert booklet ──────────────────────────── */
 
@@ -3799,40 +3793,6 @@
   box-shadow: 0 0 0 3px var(--color-ring, color-mix(in srgb, var(--color-accent) 35%, transparent));
 }
 
-/* ── the way back ─────────────────────────────────────────────────────────
-   "← where you were", small, and a rule between it and the page: a fine accent
-   line that fades to the right, under the link (its diamond taken off, 9 December 2026). */
-.backBar {
-  margin: 0 0 var(--space-md);
-}
-
-.backRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-xs);
-}
-
-.backRule {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  margin-top: var(--space-xs);
-}
-
-.backRule::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--color-accent);
-  opacity: 0.5;
-  -webkit-mask-image: linear-gradient(to right, #000 30%, transparent);
-  mask-image: linear-gradient(to right, #000 30%, transparent);
-}
-
-@media print {
-  .backBar { display: none; }
-}
-
 /* What was made beside the programme (a sitting, more of its theme): quiet, but at the top where it is found. */
 .alsoThisWeek {
   margin: var(--space-md) 0;
@@ -4219,10 +4179,6 @@
   position: absolute;
   inset: -5px 0;
 }
-/* A way back stands alone on its line: it keeps the full-height target set for it above. */
-.quietLink.backLink::after {
-  inset: -14px -6px;
-}
 
 /* An empty page's one way in, alone under its sentence. */
 .empty a {
@@ -4314,7 +4270,7 @@
   scroll-margin-top: var(--space-lg);
   scroll-margin-bottom: 96px;
 }
-/* The back link's rule (.backRule) mirrored, fading the other way, so it reads as an ornament, not a bar that fills.
+/* A fine accent rule fading to the left, so it reads as an ornament, not a bar that fills.
    No diamond on either (9 December 2026): the one dot on the screen is the one by "Playing on". */
 .nowRule {
   display: flex;
@@ -4717,7 +4673,7 @@
 :global(:root[data-look="stage"]) .twistyLabel, :global(:root[data-look="stage"]) .navLink, :global(:root[data-look="stage"]) .tag, :global(:root[data-look="stage"]) .nowCardHead, :global(:root[data-look="stage"]) .interval, :global(:root[data-look="stage"]) .weekHead, :global(:root[data-look="stage"]) .weekWord, :global(:root[data-look="stage"]) .mood,
 :global(:root[data-look="stage"]) .roomOption, :global(:root[data-look="stage"]) .traitsLabel, :global(:root[data-look="stage"]) .resourceKind, :global(:root[data-look="stage"]) .resourceComposer, :global(:root[data-look="stage"]) .colophonHead, :global(:root[data-look="stage"]) .goingHead,
 :global(:root[data-look="stage"]) .pinnedPart, :global(:root[data-look="stage"]) .earlierWord, :global(:root[data-look="stage"]) .nowWord, :global(:root[data-look="stage"]) .settingLabel, :global(:root[data-look="stage"]) .twistyValue, :global(:root[data-look="stage"]) .roMeta, :global(:root[data-look="stage"]) .workDuration,
-:global(:root[data-look="stage"]) .movementLength, :global(:root[data-look="stage"]) .moveClock, :global(:root[data-look="stage"]) .listenFacts, :global(:root[data-look="stage"]) .weekLine, :global(:root[data-look="stage"]) .textButton, :global(:root[data-look="stage"]) .quietButton, :global(:root[data-look="stage"]) .backLink,
+:global(:root[data-look="stage"]) .movementLength, :global(:root[data-look="stage"]) .moveClock, :global(:root[data-look="stage"]) .listenFacts, :global(:root[data-look="stage"]) .weekLine, :global(:root[data-look="stage"]) .textButton, :global(:root[data-look="stage"]) .quietButton,
 :global(:root[data-look="stage"]) .playButton, :global(:root[data-look="stage"]) .primaryButton, :global(:root[data-look="stage"]) .outlineButton, :global(:root[data-look="stage"]) .smallButton, :global(:root[data-look="stage"]) .chip, :global(:root[data-look="stage"]) .segment, :global(:root[data-look="stage"]) .searchLink,
 :global(:root[data-look="stage"]) .listenAlong, :global(:root[data-look="stage"]) .stepButton, :global(:root[data-look="stage"]) .roEnd, :global(:root[data-look="stage"]) .roFoot, :global(:root[data-look="stage"]) .roIfTime, :global(:root[data-look="stage"]) .workIfTime, :global(:root[data-look="stage"]) .workCatalogue {
   font-family: var(--font-ui);
@@ -4947,7 +4903,6 @@
 :global(:root[data-look="stage"]) .nowCard .nowRule { display: none; }
 :global(:root[data-look="stage"]) .nowCardTitle { font-family: 'LL Fraunces Italic', var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.12; }
 :global(:root[data-look="stage"]) .nowCardTitle .movementNumeral { font-family: var(--font-display); font-style: normal; font-weight: 250; font-size: 2.6rem; line-height: 0.9; color: var(--color-accent); font-variation-settings: 'opsz' 144; }
-:global(:root[data-look="stage"]) .backRule { display: none; }
 
 @media print {
   :global(:root[data-look="stage"]) .plate { background: none; color: inherit; margin: 0; padding: 0; }
@@ -4955,8 +4910,6 @@
   :global(:root[data-look="stage"]) .scoreMark, :global(:root[data-look="stage"]) .plateFacts { display: none; }
 }
 :global(:root[data-look="stage"]) .listenFacts { font-style: normal; font-size: 0.88rem; line-height: 1.45; color: var(--color-faint); }
-:global(:root[data-look="stage"]) .backRow .quietButton,
-:global(:root[data-look="stage"]) .backRow .textButton { white-space: nowrap; }
 :global(:root[data-look="stage"]) .focusOn { text-decoration: none; }
 :global(:root[data-look="stage"]) .movements .listenFor li,
 :global(:root[data-look="stage"]) .nowCard .listenFor li { border: 0; padding-top: var(--space-3xs); padding-bottom: var(--space-3xs); }
@@ -4991,7 +4944,7 @@
    the sections as pill tabs: the one you're on filled lightly, the rooms' switch keeping the one solid fill. */
 
 :global(:root[data-look="stage"]) .masthead { padding-top: var(--space-md); }
-:global(:root[data-look="stage"]) .brand { font-size: clamp(1.15rem, calc((100cqi - 10.5rem) / 7.4), 1.5rem); font-weight: 560; letter-spacing: -0.02em; }
+:global(:root[data-look="stage"]) .brand { font-size: clamp(1.1rem, calc((100cqi - 13.25rem) / 7.4), 1.5rem); font-weight: 560; letter-spacing: -0.02em; }
 :global(:root[data-look="stage"]) .brandWord {
   font-family: 'LL Fraunces Italic', var(--font-display);
   font-style: italic;
@@ -5061,26 +5014,6 @@
 }
 :global(:root[data-look="stage"]) .alongNote .textButton:not(.inlineButton),
 :global(:root[data-look="stage"]) .concertLook .textButton:not(.inlineButton) { font-size: 0.84rem; min-height: 34px; }
-:global(:root[data-look="stage"]) .quietLink.backLink {
-  display: inline-block;
-  line-height: 34px;
-  padding: 0 0.85em;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-2);
-  color: var(--color-ink);
-  text-decoration: none;
-  letter-spacing: 0.06em;
-  /* One line, whatever the programme's title: a long one ends in an ellipsis rather than doubling the tab. */
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-:global(:root[data-look="stage"]) .backRow > :first-child { min-width: 0; display: flex; }
-:global(:root[data-look="stage"]) .quietLink.backLink::after { inset: -6px -2px; }
-:global(:root[data-look="stage"]) .backRow { align-items: center; }
-/* The back tab and the button beside it are one pill height, centred on one line: no margin of its own in the row. */
-:global(:root[data-look="stage"]) .backRow > .textButton, :global(:root[data-look="stage"]) .backRow > .quietButton { margin: 0; min-height: 34px; }
 :global(:root[data-look="stage"]) .concertLook > a { font-family: var(--font-ui); }
 /* The first screen's three steps, numbered as Listen for is; the concert card on This week, a soft field like the rest. */
 :global(:root[data-look="stage"]) .setupSteps { list-style: none; padding: 0; counter-reset: setup; border-top: 1px solid var(--color-border); }
@@ -5280,3 +5213,69 @@
 :global(:root[data-look="stage"]) .movements li.movementsEarlier { opacity: 0.6; }
 :global(:root[data-look="stage"]) .movementsEarlier .textButton { margin: 0; font-size: 0.9rem; }
 
+
+/* Where a link to a part of a page opens (components/SectionLink.tsx): a little air above it. */
+.whereNext, .settingsCard {
+  scroll-margin-top: var(--space-md);
+}
+
+/* Spotify's icon as the link that opens a work there (components/ListenBar.tsx OpenInSpotify): a 44px target
+   around the 21px mark, set in a row of tags or under the player. */
+.spotifyOpen {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  vertical-align: middle;
+}
+
+.spotifyOpen::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
+/* The cover as a button that shows it whole (components/CoverZoom.tsx): no chrome of its own. */
+.coverZoom {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  line-height: 0;
+  border-radius: inherit;
+}
+
+.coverLightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgb(10 8 6 / 0.92);
+  cursor: zoom-out;
+}
+
+.coverLightboxImage {
+  max-width: min(100%, 640px);
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.coverLightboxClose {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: #f3ece2;
+  background: rgb(255 255 255 / 0.12);
+  cursor: pointer;
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SECTION, SectionLink } from '../components/SectionLink'
 import { GoingCards } from '../components/Going'
 import { WEEK_FORMS, WEEK_MOODS, type ListenerPreferences, type ProgrammeOption, type Theme, type WeekMood, type WeekRecord } from '../domain/types'
 import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
@@ -156,7 +157,7 @@ export function WeekScreen() {
             <li><strong>Notion</strong> — a readable notebook of the journey. <span className={s.faint}>Optional.</span></li>
           </ol>
           <div className={s.actions}>
-            <a className={s.primaryButton} href={href({ name: 'settings' })}>Open Settings</a>
+            <SectionLink className={s.primaryButton} to={href({ name: 'settings' })} anchor={SECTION.claude}>Open Settings</SectionLink>
             <a className={s.textButton} href={GUIDE_URL} target="_blank" rel="noopener noreferrer">How to get each one (the guide)</a>
           </div>
         </div>
@@ -164,7 +165,6 @@ export function WeekScreen() {
     }
     return (
       <div>
-        <p className={s.eyebrow}>{journey.currentWeek().label}</p>
         {/* A key that stopped working is not a first visit: said as what it is, once. */}
         <h1 className={s.titleSmall}>{badKey ? 'The curator can’t use this key' : 'This week is still being prepared'}</h1>
         <Problem error={error} onRetry={badKey ? undefined : () => void load()} />
@@ -185,14 +185,10 @@ export function WeekScreen() {
 
   return (
     <div>
-      {/* The masthead dates the week; the eyebrow names the section, as on every other screen. */}
-      <p className={s.eyebrow}>This week</p>
-      <h1 className={s.title}>Three directions for the week</h1>
-      <p className={s.dek}>
-        {view.firstVisit
-          ? 'Each week the curator offers three directions. Choose the one you want to follow; the others stay open for another time.'
-          : 'Choose the one you want to follow. The others aren’t set aside — they stay open, and may come back.'}
-      </p>
+      {/* The masthead dates the week and the tab names it (26 December 2026): no eyebrow or title over the three, the
+          heading kept for screen readers. How it works is said once, on the first visit. */}
+      <h1 className={s.visuallyHidden}>Three directions for the week</h1>
+      {view.firstVisit && <p className={s.dek}>Each week the curator offers three directions. Choose the one you want to follow; the others stay open for another time.</p>}
       {/* Concerts are the main hall's alone: the side room is for listening (app/room.ts). */}
       {room === 'journal' && <GoingCards />}
       <BackupNudge />
@@ -219,7 +215,7 @@ export function WeekScreen() {
             <p className={s.settingHint}>Ask again below and the curator reworks these same three for it, keeping their ground.</p>
           </>
         ) : (
-          <p className={s.settingHint}>Change them in <a href={href({ name: 'settings' })}>Settings → Your week of listening</a>, then ask again below: the curator reworks these same three for the change, keeping their ground.</p>
+          <p className={s.settingHint}>Change them in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.week}>Settings → Your week of listening</SectionLink>, then ask again below: the curator reworks these same three for the change, keeping their ground.</p>
         )}
         <WeekMoodLine record={view.record} prefs={view.prefs} onAsk={askWithMood} busy={busy} asking={asking} onTuning={setTuning}
           onMood={(m) => setView((v) => v && { ...v, record: { ...v.record, mood: m.length ? m : undefined } })} />

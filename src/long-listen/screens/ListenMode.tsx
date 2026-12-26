@@ -1,4 +1,5 @@
 import { scrollMotion } from '../app/motion'
+import { SECTION, SectionLink } from '../components/SectionLink'
 import { venueShort } from '../live/live'
 import { useEffect, useRef, useState } from 'react'
 import { ComposerLink } from './Composer'
@@ -6,7 +7,7 @@ import type { ProgrammeItem } from '../domain/types'
 import { creditLine } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { useLoad, useServices } from '../app/services'
-import { LISTEN_ANCHOR, href, programmeBackHref } from '../app/router'
+import { LISTEN_ANCHOR, href, workAnchor } from '../app/router'
 import { useWakeLock } from '../../shared/useWakeLock'
 import { applyDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, pauseIfSounding, usePlayback, usePlayerState } from '../app/playback'
@@ -38,7 +39,6 @@ import s from '../styles/editorial.module.css'
 import { ScoreMark } from '../components/ScoreMark'
 import { useLook } from '../app/look'
 import { useTitle } from '../app/title'
-import { BackLink } from '../components/BackLink'
 import { inLanguage } from '../domain/types'
 
 /**
@@ -381,10 +381,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
   return (
     <article className={focus ? `${s.listenMode} ${s.listenFocus}` : s.listenMode}>
-      <BackLink
-        to={programmeBackHref(programme.id)}
-        label={programme.title}
-      />
       {/* Spotify's icon at the composer line's right end, the page's top right (16 December 2026, the owner's ask),
           wherever the cover shows; it and the cover open the work in Spotify. */}
       {/* While a movement of this work plays, the stage look keeps all this (title, album, drawing, controls) fixed at
@@ -398,10 +394,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
       {/* The cover beside the credits, as a sleeve beside its notes, the same as the programme's recording card
           (14 December 2026, the owner's choice): the page opens on the title. Not in Just the music. With Spotify's
-          icon at the row's top right; it and the cover open the work in Spotify (components/AlbumCover.tsx). */}
+          icon at the row's top right, which opens the work in Spotify; the cover opens at full size (components/AlbumCover.tsx). */}
       {sp?.imageUrl && !focus ? (
         <div className={s.album}>
-          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
+          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} />
           <div className={s.listenCredits}>
             {facts && <p className={s.listenFacts}>{facts}</p>}
             {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
@@ -448,10 +444,10 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
               {/* Why the movements aren't here: said once, with the way to them. */}
               <p className={s.note}>
                 {data.pendingMatch
-                  ? <>Spotify has something close, waiting for your word on <a href={href({ name: 'programme', id: programme.id })}>the programme</a>. Confirm it there and its movements and notes follow the music here.</>
+                  ? <>Spotify has something close, waiting for your word on <SectionLink to={href({ name: 'programme', id: programme.id })} anchor={workAnchor(item.id)}>the programme</SectionLink>. Confirm it there and its movements and notes follow the music here.</>
                   : spotify.connected
                     ? 'Spotify hasn’t confirmed this recording, so the movements can’t follow it here; what to listen for and the questions still work.'
-                    : <>Connect Spotify in <a href={href({ name: 'settings' })}>Settings</a> and the movements and notes follow the music here.</>}
+                    : <>Connect Spotify in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.spotify}>Settings</SectionLink> and the movements and notes follow the music here.</>}
               </p>
             </>
           )}

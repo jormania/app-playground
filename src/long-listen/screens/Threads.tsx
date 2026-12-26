@@ -54,9 +54,8 @@ export function ThreadsScreen() {
 
   return (
     <div className={s.recordPage}>
-      <p className={s.eyebrow}>Threads</p>
-      <h1 className={s.title}>What we’ve been following</h1>
-      <p className={s.dek}>A theme isn’t used up in a week. Each one here can return — from where it was left, not from the start.</p>
+      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>What we’ve been following</h1>
 
       {data.threads.length === 0
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Choose a direction this week and the first thread begins.</Empty>

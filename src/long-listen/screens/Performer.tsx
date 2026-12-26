@@ -2,7 +2,6 @@ import { useLoad, useServices } from '../app/services'
 import { href } from '../app/router'
 import { useTitle } from '../app/title'
 import { Empty, Problem, Waiting } from '../components/common'
-import { BackLink } from '../components/BackLink'
 import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import { ComposerLink } from './Composer'
 import { performerEntries } from '../domain/library'
@@ -27,7 +26,6 @@ export function PerformerScreen({ performer }: { performer: string }) {
   if (!data) return <Waiting>Opening the performer…</Waiting>
   return (
     <article>
-      <BackLink back to={href({ name: 'library' })} label="Library" />
       <h1 className={s.title}>{performer}</h1>
       {data.roles.length > 0 && <p className={`${s.listenFacts} ${s.pageFacts}`}>{data.roles.join(' · ')}</p>}
       {data.entries.length === 0
