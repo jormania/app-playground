@@ -24,7 +24,7 @@ describe('the side room’s words', () => {
 
   it('underlines its own words in the side room, and the main hall’s in the main hall', () => {
     const note = 'A tape loop and a prepared piano over an ostinato, then a passacaglia, pizzicato.'
-    expect(terms(note, 'side')).toEqual(['tape loop', 'prepared piano', 'ostinato'])
+    expect(terms(note, 'side')).toEqual(['tape loop', 'prepared piano', 'ostinato', 'pizzicato'])
     expect(terms(note, 'journal')).toEqual(['ostinato', 'passacaglia', 'pizzicato'])
     expect(terms(note)).toEqual(terms(note, 'journal'))
   })
