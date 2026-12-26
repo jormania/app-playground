@@ -106,7 +106,7 @@ export function backoffNote({ on, streak, kind, until }) {
  * A cinema is read ten days ahead (`horizonFor`), so each evening one more day comes into view and every
  * screening on it has a key nothing has seen: 8 of the 10 "changes" emailed on 24 December 2026 were
  * just that. Only a film that wasn't on that cinema's list at all is kept. A theatre's new night still is,
- * since there it was really announced.
+ * since there it was really announced. The app has the same rule (src/marquee/changes.js): change both.
  */
 export function withoutRepeats(changes, previous, venues) {
   const cinemas = new Set((venues ?? []).filter((v) => v.category === 'movie').map((v) => v.name))

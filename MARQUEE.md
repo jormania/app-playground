@@ -5179,7 +5179,7 @@ UI and bookkeeping only; no adapter or schema change. The shared parts are descr
   three. Keep / Hide / Bring back replace Keep / Ignore.
 - **The cascade and the facets are in the funnel's sheet**, with evenings and weekend; the kinds stay on
   the page. One venue's list still has no day headings (§9.58), but its days are marked for the week row.
-- **A run is on each of its days**, folded under "more on, from earlier days" (`withContinuing`).
+- **A run is on each of its days**, folded under "2 more this day, shown in full above" (`withContinuing`).
 - **The last programme is kept** across a visit to another app (`loadCache`).
 - **A "What changed" row clears every filter** before it goes to its card.
 - **`recordScan` writes are paced** (three, then one every 0.9 s): fifteen at once spent the relay's
@@ -5314,8 +5314,9 @@ what is skipped, has anything noted as paid (0 included) or has a ticket on file
   happened (on sale, gone, sold out, new). The title leads to the tickets. `dayName` and `howSoon` in
   `api/_lib/reminders.js`; the "nearly sold out" warning uses them too.
 - **Another evening of a film already showing is no longer "new"** (`withoutRepeats`). Cinemas are read ten days ahead
-  (§9.8), so every evening one more day came into view and all of it was reported: 8 of 10 changes on 24 December. Only
-  the email does this; the app's own "What changed" still lists them.
+  (§9.8), so every evening one more day came into view and all of it was reported: 8 of 10 changes on 24 December. The
+  app does the same since 2026-12-26: `withoutRepeats` in `changes.js`, so "What changed", the "new" tag and the
+  Changed filter agree with the email. A film you watch is still reported as back.
 - The section sits above the signature, not after it, and ends by saying what it was compared with.
 
 ## 9.119 What is kept is folded, not hidden (2026-12-26)
@@ -5326,6 +5327,6 @@ what is skipped, has anything noted as paid (0 included) or has a ticket on file
 - Counts, chips and the week's bars leave out what is folded (`isFolded` in `App.jsx`). A day with nothing else can still
   be tapped in the week. Nothing is folded in a search or under Changed, Kept, Watching or Hidden (`lifts` in `facets.js`).
 - The Settings switch is gone and a stored `hideKept` is ignored; the name lives on only as what a facet lifts.
-- "What changed" opens the fold a run is in before scrolling to it (`reveal`), "more on, from earlier days" included.
+- "What changed" opens the fold a run is in before scrolling to it (`reveal`), "more this day, shown in full above" included.
 - Fixed on the way: the kinds and venues showed totals during a search instead of what it found; a day named a plan
   just above the same show; Clear in the filter sheet left Escape doing nothing.

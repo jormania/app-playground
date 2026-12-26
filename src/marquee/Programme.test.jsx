@@ -428,6 +428,14 @@ describe('Programme — a title as people write it (title.js)', () => {
   })
 })
 
+describe('Programme — a run on a later date', () => {
+  it('is under a line that says its full card is above', () => {
+    const [run] = toProductions([event({ key: 'a' }), event({ key: 'b', date: '2026-09-24' })]);
+    render(<Programme {...baseProps} days={[{ date: '2026-09-23', productions: [run] }, { date: '2026-09-24', productions: [], also: [run] }]} />);
+    expect(screen.getByText('1 more this day, shown in full above').closest('details').textContent).toContain('Tomcat');
+  });
+});
+
 describe('Programme — what is already in Wanderlist', () => {
   const make = (over) => toProductions([event({ key: 'a', title: 'Hamlet' }), event({ key: 'b', title: 'Tomcat', ...over })])
     .map((p) => (p.title === 'Tomcat' ? { ...p, saved: true, savedAll: true } : p));

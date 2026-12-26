@@ -110,6 +110,18 @@ export function diff(previous, current, { now = new Date(), watching = null } = 
   return { hadSnapshot: true, changes: sortChanges(changes) }
 }
 
+/**
+ * Another evening of a film the cinema was already showing is not news: a cinema is read ten days ahead,
+ * so every day one more day comes into view with nothing on it seen before. A theatre's new night is kept,
+ * since there it was really announced. The evening email has the same rule (`withoutRepeats` in
+ * api/_lib/marquee/serverScan.js): change both.
+ */
+export function withoutRepeats(changes, previous, venues) {
+  const cinemas = new Set((venues ?? []).filter((v) => v.category === 'movie').map((v) => v.name))
+  const showing = new Set(Object.values(previous?.events ?? {}).map((e) => e.production).filter(Boolean))
+  return changes.filter((c) => !(c.kind === CHANGE.NEW && cinemas.has(c.venue) && showing.has(c.production)))
+}
+
 /** Most useful first: tickets opening is the thing worth acting on today; a
  *  cancellation is worth knowing; a new listing is the background hum. Within a
  *  kind, soonest event first. */

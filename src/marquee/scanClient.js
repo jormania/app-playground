@@ -6,7 +6,7 @@
 // what is news.
 
 import { readJson, writeJson } from '../shared/storage'
-import { toSnapshot, diff } from './changes.js'
+import { toSnapshot, diff, withoutRepeats } from './changes.js'
 import { scanPayload } from './programme.js'
 
 const SNAPSHOT_KEY = 'marquee_snapshot'
@@ -57,7 +57,8 @@ export async function runScan(venues, { fetchImpl = fetch, now = new Date(), wat
 
   const previous = loadSnapshot()
   const current = { ...toSnapshot(data.events, data.scannedAt), answeredVenues: answeredNames }
-  const { changes, hadSnapshot } = diff(previous, current, { now, watching })
+  const { changes: found, hadSnapshot } = diff(previous, current, { now, watching })
+  const changes = withoutRepeats(found, previous, venues)
 
   // Carry forward what a silent venue last showed, so its programme doesn't
   // vanish from the app (and from the next diff) because of one bad request.

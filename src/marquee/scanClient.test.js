@@ -52,6 +52,19 @@ describe('runScan', () => {
     expect(result.changes.map((c) => c.kind)).toEqual(['tickets-opened'])
   })
 
+  it('does not call another evening of a film already showing new, and still tells you of a return', async () => {
+    const cinema = venue({ name: 'Cinema', category: 'movie' })
+    const film = (key, over = {}) => event({ key, venue: 'Cinema', title: 'Sirât', ...over })
+    const scan = (events, options) => runScan([cinema], { ...options, fetchImpl: endpoint({ ...answered(events), venues: [{ venue: 'Cinema', status: 'ok', events }] }) })
+    await scan([film('a')])
+    const next = [film('a'), film('b', { date: '2026-09-06' }), film('c', { title: 'Paper Tiger' })]
+    expect((await scan(next)).changes.map((c) => c.title)).toEqual(['Paper Tiger'])
+    // The evening left out is remembered, so it is not found again.
+    expect(loadSnapshot().events.b).toBeTruthy()
+    const watched = await scan([...next, film('d', { date: '2026-09-07', ticketState: 'open' })], { watching: [loadSnapshot().events.a.production] })
+    expect(watched.changes.map((c) => c.kind)).toEqual(['returned'])
+  })
+
   it('remembers WHEN the previous check ran, so a reload keeps the claim honest', async () => {
     // "Nothing new since Tuesday" is a claim about the gap between two checks.
     // Held only in component state, the earlier end of it was lost on reload and

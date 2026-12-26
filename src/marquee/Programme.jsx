@@ -95,7 +95,7 @@ function compactWhen(production, day) {
 function AlsoOn({ day, productions, ...row }) {
   if (!productions.length) return null
   return (
-    <Fold className="also" label={`${productions.length} more on, from earlier days`}>
+    <Fold className="also" label={`${productions.length} more this day, shown in full above`}>
       {productions.map((p) => <ProductionRow key={p.id} production={p} day={day} compact {...row} watching={Boolean(row.watchlist?.[p.id])} />)}
     </Fold>
   )
