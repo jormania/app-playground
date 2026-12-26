@@ -196,13 +196,17 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     const el = document.querySelector('[data-now-card]')
     if (!el) { shownIndex.current = before; return }
     const behavior = before === null ? 'auto' : scrollMotion()
-    // With the head pinned, in the middle of the room under it, so a movement or two before and after show too (the
-    // owner's ask); a tall one starts just under the head. Otherwise in the middle of the screen.
+    // With the head pinned, the list starts just under it at "Played" (or the first movement), then the last two
+    // played, the one sounding and the next (the owner's screenshot, 26 December 2026). If the one sounding would then
+    // fall below the screen (a long note), it starts under the head instead. Otherwise in the middle of the screen.
     const head = document.querySelector<HTMLElement>('[data-pinned]')
     if (head && getComputedStyle(head).position === 'sticky') {
-      const r = el.getBoundingClientRect(), top = head.offsetHeight
-      const want = Math.max(top + 12, top + (window.innerHeight - top) / 2 - r.height / 2)
-      window.scrollBy({ top: r.top - want, behavior })
+      const top = head.offsetHeight + 8
+      let from: Element = el
+      for (let k = 0; k < 3 && from.previousElementSibling; k++) from = from.previousElementSibling
+      const lift = el.getBoundingClientRect().top - from.getBoundingClientRect().top
+      const anchor = top + lift + Math.min(el.getBoundingClientRect().height, 140) > window.innerHeight ? el : from
+      window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior })
     }
     else el.scrollIntoView({ behavior, block: 'center' })
   }, [nowAt])
