@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, albumQueries, albumSearchQueries, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, albumQueries, albumRank, albumSearchQueries, isThemeCompilation, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -236,7 +236,8 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
         const had = byAlbum.get(a.id)
         if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(a.id, { track: probe, level, whole: true, tracks: a.total_tracks })
       }
-      if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
+      // Every query asked, never the first strong one alone: a cover billed with the translation can come before the
+      // composer's own album billed in its language, and only the ranking below tells them apart.
     }
   }
   for (const q of [...byAlbum.values()].some((x) => x.level === 'strong') ? [] : [...new Set([...albumSearchQueries(proposed), ...albumQueries(proposed)])]) {
@@ -249,14 +250,19 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
     }
     if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
   }
-  // The strongest, then the fullest: a score's own album before a reissue of its theme.
-  const best = [...byAlbum.values()].sort((a, b) => (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))[0]
-  if (!best) return null
-  const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
-  const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
-  // Found as an album: its first track stands for it, given the album Spotify's album-tracks list leaves out (26 December
-  // 2026: without it, every album found this way read as not found, Under the Skin among them).
-  return work.length ? { track: best.whole ? { ...work[0], album: best.track.album } : best.track, level: best.level, album, work } : null
+  // The curator's album first (albumRank: the title as written, the composer billed first), then the strongest, then
+  // the fullest: a score's own album before a reissue of its theme. A compilation of several films' themes is passed by.
+  const rank = (x: { track: SpotifyTrackLike }) => albumRank(proposed, x.track.album!.name, x.track.album!.artists ?? x.track.artists)
+  const ranked = [...byAlbum.values()].sort((a, b) => rank(a) - rank(b) || (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))
+  for (const best of ranked.slice(0, 4)) {
+    const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
+    const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
+    if (!work.length || isThemeCompilation(work.map((t) => t.name))) continue
+    // Found as an album: its first track stands for it, given the album Spotify's album-tracks list leaves out (26 December
+    // 2026: without it, every album found this way read as not found, Under the Skin among them).
+    return { track: best.whole ? { ...work[0], album: best.track.album } : best.track, level: best.level, album, work }
+  }
+  return null
 }
 
 /**

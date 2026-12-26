@@ -36,3 +36,43 @@ describe('Once Upon a Time in the West, the original album', () => {
     expect(albumSearchQueries({ ...p, album: 'Arrival (Original Motion Picture Soundtrack)' }).some((q) => /Soundtrack/.test(q))).toBe(false)
   })
 })
+
+describe('among the albums Spotify bills "Once Upon a Time in the West"', () => {
+  // 26 December 2026: as Spotify lists them. Matcher 18 took the fullest — a 32-track compilation of westerns.
+  const film = (n: number) => ['The Good, the Bad and the Ugly', 'For a Few Dollars More', 'My Name is Nobody', 'Tepepa'][n % 4]
+  const albums = [
+    { id: 'comp', name: 'Once Upon a Time in the West - Ennio Morricone Music Collection (The Complete Edition)', album_type: 'compilation', total_tracks: 32, artists: [{ name: 'Ennio Morricone' }] },
+    { id: 'solisti', name: 'Once Upon a Time in the West', album_type: 'album', total_tracks: 20, artists: [{ name: 'Solisti e Orchestre del Cinema Italiano' }] },
+    { id: 'cello', name: 'Once Upon a Time in the West', album_type: 'album', total_tracks: 16, artists: [{ name: 'Ennio Morricone' }, { name: 'Raphaela Gromes' }] },
+    own,
+  ]
+  const tracksOf: Record<string, { id: string; uri: string; name: string; artists: { name: string }[] }[]> = {
+    comp: Array.from({ length: 32 }, (_, i) => ({ id: `c${i}`, uri: `c${i}`, name: `Theme ${i} (From "${film(i)}")`, artists: [{ name: 'Ennio Morricone' }] })),
+    solisti: Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, uri: `s${i}`, name: `Track ${i}`, artists: [{ name: 'Ennio Morricone' }] })),
+    cello: Array.from({ length: 16 }, (_, i) => ({ id: `g${i}`, uri: `g${i}`, name: `Piece ${i}`, artists: [{ name: 'Ennio Morricone' }] })),
+    '6Q0X': tracks,
+  }
+
+  it('takes Morricone’s own, billed in Italian, over covers and compilations billed in English', async () => {
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 18 } as never)
+    const c = {
+      connected: true,
+      // The English title answered first and fullest, the Italian one only to its own words.
+      searchAlbums: async (q: string) => (q.includes("C'era") ? [own] : albums.slice(0, 3)),
+      searchTracks: async () => [],
+      album: async (id: string) => albums.find((a) => a.id === id),
+      albumTracks: async (id: string) => tracksOf[id],
+    }
+    const out = await verifyRecording(repo, c as never, 'r', p, 'now')
+    expect(out.recording.spotify?.albumId).toBe('6Q0X')
+  })
+
+  it('never takes a compilation of several films’ themes, even alone', async () => {
+    const { isThemeCompilation } = await import('./match')
+    expect(isThemeCompilation(tracksOf.comp.map((t) => t.name))).toBe(true)
+    expect(isThemeCompilation(['Farewell Cheyenne (From "Once Upon a Time in the West")', 'Man with a Harmonica (From "Once Upon a Time in the West")', 'Jill’s Theme'])).toBe(false)
+  })
+})
