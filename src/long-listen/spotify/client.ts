@@ -24,6 +24,8 @@ export interface SpotifyAlbum {
   images?: { url: string; width?: number }[]
   artists: { name: string }[]
   copyrights?: { text: string; type: string }[]
+  album_type?: string
+  total_tracks?: number
 }
 
 export interface RecentPlay {

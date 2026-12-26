@@ -26,7 +26,7 @@ export interface SpotifyTrackLike {
   name: string
   uri: string
   artists: { name: string; id?: string }[]
-  album?: { id: string; name: string; release_date?: string; artists?: { name: string; id?: string }[] }
+  album?: { id: string; name: string; release_date?: string; artists?: { name: string; id?: string }[]; album_type?: string; total_tracks?: number }
   track_number?: number
   disc_number?: number
   duration_ms?: number
@@ -152,8 +152,11 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       track results were all compilations of the theme, and the original was never found).
  *  15 — the same, mended: an album found as an album kept its album on the track that stands for
  *       it (14 marked every such album not found, Under the Skin among them); looked at again.
+ *  16 — an album as the work is never a single, and the fullest of equal matches wins (Once Upon a Time
+ *       in the West's one-track releases); a run the listener confirmed is re-read from its own track
+ *       when no title names the curator's work ("Ligeti: Romanian Concerto" for "Concert Românesc").
  */
-export const MATCHER_VERSION = 15
+export const MATCHER_VERSION = 16
 
 /**
  * The curator often adds a version note in brackets — "(original piano
