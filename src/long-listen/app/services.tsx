@@ -199,7 +199,7 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
     try {
       const page = await notebookPage(notion)
       // Another device carried on since: the notebook too would go back to how things were here.
-      const copies = await copyState(notion.call, repo, page)
+      const copies = await copyState(notion.call, repo, page, notion.files)
       if (copies.kind === 'elsewhere' && !takeOver) throw new CopyElsewhere(copies.copies.at(-1)!)
       await syncToNotion(notion.call, repo, page, journey.currentWeek().key, { concerts: room === 'journal', takeOver })
       notionFailed.current = false

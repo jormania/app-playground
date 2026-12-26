@@ -26,10 +26,28 @@ type Rows = Record<string, unknown>
 
 /**
  * What makes one journey differ from another. Not what the app does by itself on any device: marks about
- * Notion, when a row was written, Spotify's details refreshed. Which page a row is on counts, or a restore
- * from the copy would write that row a second time.
+ * Notion, when a row was written, Spotify's details refreshed, and since 26 December 2026 what the matcher
+ * found or a stand-in pass noted (a new matcher re-checks recordings on every device, and the copies then
+ * differed though the listener had done nothing: Under the Skin, Ligeti). A recording counts by the album the
+ * listener confirmed or turned down. Which page a row is on counts, or a restore from the copy would write that
+ * row a second time. Prefixed `j2-`; a copy saved before carries `legacyKey`'s.
  */
 export function journeyKey(records: Rows): string {
+  const rows = Object.keys(records).sort().flatMap((k): unknown[] => {
+    const v = records[k] as Rows
+    if (k.startsWith(`${PREFIX}mark:notion:`) || k.startsWith(`${PREFIX}mark:standin:`) || k.startsWith(`${PREFIX}album:`)) return []
+    if (k.startsWith(`${PREFIX}notion:`)) return [[k, v.pageId]]
+    if (k.startsWith(`${PREFIX}recording:`)) {
+      const confirmed = Boolean((v.spotify as Rows | undefined)?.confirmedByListener)
+      return [[k, v.workId, confirmed ? v.albumId : null, v.rejectedAlbumIds ?? []]]
+    }
+    return [[k, v]]
+  })
+  return `j2-${rows.length}-${hash(rows)}`
+}
+
+/** The fingerprint copies were saved with before 26 December 2026: read back against it. */
+export function legacyKey(records: Rows): string {
   const rows = Object.keys(records).sort().flatMap((k): unknown[] => {
     const v = records[k] as Rows
     if (k.startsWith(`${PREFIX}mark:notion:`) || k.startsWith(`${PREFIX}album:`)) return []
@@ -39,6 +57,14 @@ export function journeyKey(records: Rows): string {
   })
   return `${rows.length}-${hash(rows)}`
 }
+
+/** A copy's records, fingerprinted the way its caption was. */
+const keyLike = (records: Rows, caption: string) => (caption.startsWith('j2-') ? journeyKey(records) : legacyKey(records))
+
+/** Fingerprints of copies already opened, by block id: a copy is only ever read once for this. */
+const opened = new Map<string, string | null>()
+/** For tests, whose fake Notion gives the same ids again. */
+export const forgetOpened = () => opened.clear()
 
 const weeksIn = (records: Rows) => Object.keys(records).filter((k) => k.startsWith(`${PREFIX}week:`)).length
 
@@ -52,7 +78,7 @@ function copiesIn(blocks: Record<string, any>[]): Copy[] {
 }
 
 /** Where this device stands beside the copies in Notion. Reads only. `notebook` is the room's own page. */
-export async function copyState(call: NotionCall, repo: Repo, notebook: string): Promise<CopyState> {
+export async function copyState(call: NotionCall, repo: Repo, notebook: string, files?: Files): Promise<CopyState> {
   const key = journeyKey((await repo.exportAll()).records)
   const mark = (await repo.marks.get(COPY_MARK))?.value as CopyMark | undefined
   // Looked up by title each time: a page moved to the trash still answers by its id.
@@ -67,7 +93,24 @@ export async function copyState(call: NotionCall, repo: Repo, notebook: string):
     || (known ? newest.id === own?.block
       // The newest was deleted by hand in Notion: an older one is no other device's.
       : Boolean(own?.made && newest.at < own.made))
-  return { kind: ours ? 'ours' : 'elsewhere', copies, page, key }
+  // Its caption says otherwise: what is inside decides. A copy that differs only in what the app does by itself
+  // (an older fingerprint, a matcher's re-check on another device) is this journey, not another device's.
+  const same = ours || (files ? await sameInside(files, newest, key) : false)
+  return { kind: same ? 'ours' : 'elsewhere', copies, page, key }
+}
+
+async function sameInside(files: Files, copy: Copy, key: string): Promise<boolean> {
+  if (!copy.url) return false
+  if (!opened.has(copy.id)) {
+    try {
+      const data = JSON.parse(await unsqueeze(await files.read(copy.url))) as { records?: Rows }
+      opened.set(copy.id, data.records ? journeyKey(data.records) : null)
+    } catch {
+      // Offline or unreadable: not settled, so asked again next time.
+      return false
+    }
+  }
+  return opened.get(copy.id) === key
 }
 
 /** When the copy this device wrote, or restored from, was saved: not when it was restored. */
@@ -108,7 +151,7 @@ async function keepOnce(call: NotionCall, files: Files, repo: Repo, notebook: st
   const key = journeyKey(backup.records)
   const weeks = weeksIn(backup.records)
   if (!weeks || (!takeOver && mark?.parent === notebook && mark.key === key)) return false
-  const state = await copyState(call, repo, notebook)
+  const state = await copyState(call, repo, notebook, files)
   const newest = state.copies.at(-1)
   if (state.kind === 'elsewhere' && !takeOver) throw new CopyElsewhere(newest!)
   const remember = (page: string, c: { id: string; at: string }) => repo.marks.put({
@@ -148,14 +191,14 @@ async function keepOnce(call: NotionCall, files: Files, repo: Repo, notebook: st
 
 /** The newest copy that can be read, checked for this room. Reads only: nothing here has changed when it throws. */
 export async function readCopy(call: NotionCall, files: Files, repo: Repo, notebook: string, room: Room): Promise<{ data: unknown; copy: Copy; accept: () => Promise<void> }> {
-  const state = await copyState(call, repo, notebook)
+  const state = await copyState(call, repo, notebook, files)
   for (const copy of [...state.copies].reverse()) {
     if (!copy.url) continue
     let data: unknown
     // Offline or refused is not a spoiled file: only one that arrived and can't be read is passed over.
     const bytes = await files.read(copy.url)
     try { data = JSON.parse(await unsqueeze(bytes)) } catch { continue }
-    if (checkBackup(data, room) || journeyKey((data as { records: Rows }).records) !== copy.key) continue
+    if (checkBackup(data, room) || keyLike((data as { records: Rows }).records, copy.key) !== copy.key) continue
     const newest = state.copies.at(-1)!
     return {
       data, copy,
