@@ -14,7 +14,7 @@ import { MOOD_WORD } from '../components/OpenPaths'
 import { FeedbackPanel, quickPhrasesIn, workTargets } from '../components/FeedbackPanel'
 import { Twisty } from '../components/Twisty'
 import { listeningHabits } from '../domain/habits'
-import { displaySurname, fold } from '../domain/identity'
+import { displaySurname } from '../domain/identity'
 import { reactionLabel } from '../domain/listening'
 import { curly } from '../domain/programmeStyle'
 import type { Waiting as Left } from '../domain/backlog'
@@ -160,7 +160,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 const day = (d: ISODate) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
 
 /** Who played, unless it is the composer alone: most of the side room would say its name twice. */
-const playersOf = (w: Pick<WorkStat, 'composer' | 'played'>, sep?: string) => { const line = performerLine(w.played, sep); return fold(line) === fold(w.composer) ? '' : line }
+const playersOf = (w: Pick<WorkStat, 'composer' | 'played'>, sep?: string) => performerLine(w.played, sep, w.composer)
 
 /** A work as this page lists it: whose, what, who played, and the line that says why it is here. */
 function WorkRow({ w, why, children }: { w: Pick<WorkStat, 'composer' | 'title' | 'played' | 'programmeId' | 'itemId'>; why?: ReactNode; children?: ReactNode }) {

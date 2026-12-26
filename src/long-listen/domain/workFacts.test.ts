@@ -47,6 +47,12 @@ describe('whatAndWhen', () => {
     expect(whatAndWhen(undefined, 'c. 1720', now)).toBe('written c. 1720, about 305 years ago')
     expect(whatAndWhen(undefined, 'unknown', now)).toBe('written unknown')
   })
+
+  it('leaves the year to the running order when asked, never the "years ago"', () => {
+    expect(whatAndWhen('film score album', '1968', now, false)).toBe('Film score album · written about 60 years ago')
+    expect(whatAndWhen('song cycle', '2025', now, false)).toBe('Song cycle · written just recently')
+    expect(whatAndWhen(undefined, 'unknown', now, false)).toBe('written unknown')
+  })
 })
 
 describe('the compact line', () => {

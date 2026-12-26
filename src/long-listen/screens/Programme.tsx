@@ -262,7 +262,6 @@ export function ProgrammeView({ b }: { b: Bundle }) {
           <p className={s.plateFacts}>
             <span><b>{shownItems.length}</b> {shownItems.length === 1 ? 'work' : 'works'}</span>
             {plateMinutes > 0 && <span><b>{length.all ? '' : 'c. '}{hoursWords(plateMinutes)}</b> of music</span>}
-            <span><b>{allStates.filter((st) => st === 'heard').length}</b> heard</span>
             <ProgrammeTools b={b} showLength={false} onPlate />
           </p>
         </>
@@ -555,7 +554,7 @@ function Colophon({ b, items, own }: { b: Bundle; items: ProgrammeItem[]; own: b
   const performers = (item: ProgrammeItem) => {
     const playing = playableOf(b, item)
     const proposed = playing && playing.id !== item.recordingId ? players.get(`cmp:${p.id}:${item.id}`)?.proposed ?? item.proposed : item.proposed
-    return programmeCreditRows(proposed).map(([name]) => name).join(', ')
+    return programmeCreditRows(proposed, item.proposed.composer).map(([name]) => name).join(', ')
   }
   return (
     <footer className={s.colophon} aria-label="Colophon">
@@ -612,7 +611,7 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
     : null
   return (
     <nav className={s.runningOrder} aria-label="This week’s music">
-      {/* In the stage look the plate above says this (works, length, heard): the line is for the classic look and print. */}
+      {/* In the stage look the plate above says this (works, length): the line is for the classic look and print. */}
       <p className={`${s.panelHead} ${s.roHead}`}>
         {`The music · ${rows.length} works${lengthWords}`}
       </p>
@@ -702,8 +701,10 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
   const [comparing, setComparing] = useState(false)
   const explanation = b.explanations.get(item.id)
   const work = b.works.get(item.workId)
-  // What it is and when, in words; the catalogue number translated beneath it.
-  const whatWhen = whatAndWhen(work?.form, work?.composed)
+  // What it is and when, in words; the catalogue number translated beneath it. The year itself only where no
+  // running order above already gives it (a programme of one work).
+  const listed = b.programme.sections.reduce((n, x) => n + x.items.length, 0) >= 2
+  const whatWhen = whatAndWhen(work?.form, work?.composed, new Date(), !listed)
   const catalogue = catalogueLine(work?.catalogue ?? item.proposed.catalogue, item.proposed.composer)
   // How long it runs, as a programme prints it, and its movements — both only once Spotify has confirmed the recording that plays.
   // The recording's length, or until Spotify has it the work's usual one (both read "c.").

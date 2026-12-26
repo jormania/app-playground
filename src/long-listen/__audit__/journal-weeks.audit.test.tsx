@@ -94,12 +94,12 @@ describe('the Journal, week by week', () => {
     // No count where the list says it.
     expect(within(w41).queryByText(/Chosen from/)).toBeNull()
     expect(within(w41).getByRole('heading', { name: 'Also offered' })).toBeTruthy()
-    // What was heard comes before what else was offered; the week sits in its season, its shape a mark a work.
+    // What was heard comes before what else was offered; the week sits in its season. An open week has no row of
+    // marks: its list says it (26 December 2026).
     const heads = within(w41).getAllByRole('heading').map((h) => h.textContent)
     expect(heads.indexOf('What you listened to')).toBeLessThan(heads.indexOf('Also offered'))
     expect(screen.getByRole('region', { name: 'Season one' }).contains(w41)).toBe(true)
-    expect(w41.querySelectorAll('[class*="shapeMark"]').length).toBe(p.sections.flatMap((x) => x.items).length)
-    expect(w41.querySelectorAll('[class*="shapeLoved"]').length).toBe(1)
+    expect(w41.querySelectorAll('[class*="shapeMark"]').length).toBe(0)
   })
 
   it('a concert still to come is not "heard live"', async () => {

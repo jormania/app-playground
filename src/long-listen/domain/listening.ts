@@ -47,10 +47,11 @@ export function listeningState(events: ListeningEvent[], recordingId: string | s
 /**
  * The state shown on screen (26 December 2026): a work with a reaction and no mark ("Loved it" given from the
  * programme, or after Spotify played it elsewhere) was heard, as the curator is told (curation/ownListening.ts).
- * Without it the Library showed "Loved it" with no "Heard", and the Journal left the work out.
+ * Without it the Library showed "Loved it" with no "Heard", and the Journal left the work out. Begun and then
+ * reacted to counts the same (26 December 2026: "Started · Liked it" in the Journal), as the curator is told.
  */
 export function shownState(state: ListeningState, reaction?: Reaction): ListeningState {
-  return state === 'not-started' && reaction ? 'heard' : state
+  return (state === 'not-started' || state === 'listening') && reaction ? 'heard' : state
 }
 
 /** How many separate times the listener has heard it — for "you've come back to this", never a count on screen. */

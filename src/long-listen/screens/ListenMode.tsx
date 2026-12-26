@@ -298,7 +298,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const work = data.work
   // One line of facts under the title, and the performers on one line: what it is, at a glance.
   const facts = [work?.form ? work.form.charAt(0).toUpperCase() + work.form.slice(1) : '', work?.composed ?? '', movementCount > 1 ? `${movementCount} movements` : '', primeMinutes(sp?.durationMs) ?? ''].filter(Boolean).join(' · ')
-  const performers = performerLine(credit)
+  const performers = performerLine(credit, ' · ', item.proposed.composer)
   // What to listen for, tied to the movement sounding where the curator said which (programmes from 14 October 2026).
   const forAt = listenForAt(item.listenForAt, item.listenFor.length, movementCount, item.listenFor)
   // Each movement's first track: where its points go in the list.
@@ -404,13 +404,13 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
           <div className={s.listenCredits}>
             {facts && <p className={s.listenFacts}>{facts}</p>}
-            {performers && <PerformerLine r={credit} roles bareConductor className={s.listenPerformers} />}
+            {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
           </div>
         </div>
       ) : (
         <>
           {facts && <p className={s.listenFacts}>{facts}</p>}
-          {performers && <PerformerLine r={credit} roles bareConductor className={s.listenPerformers} />}
+          {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
         </>
       )}
       {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
