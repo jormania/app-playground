@@ -182,9 +182,9 @@ export function NotebookScreen() {
   const numeral = () => ++part
   return (
     <div className={s.recordPage}>
-      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
       {/* Not "Your listening": on a programme that names a work's heard state. */}
-      <h1 className={s.visuallyHidden}>What the curator has noticed</h1>
+      <h1 className={s.pageTitle}>What the curator has noticed</h1>
       {/* The figures behind the portrait, as the Journal's card (25 December 2026). */}
 
       {/* What waits to be read comes first: it is what would fill the page. */}

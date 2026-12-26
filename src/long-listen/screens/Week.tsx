@@ -185,9 +185,8 @@ export function WeekScreen() {
 
   return (
     <div>
-      {/* The masthead dates the week and the tab names it (26 December 2026): no eyebrow or title over the three, the
-          heading kept for screen readers. How it works is said once, on the first visit. */}
-      <h1 className={s.visuallyHidden}>Three directions for the week</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>Three directions for the week</h1>
       {view.firstVisit && <p className={s.dek}>Each week the curator offers three directions. Choose the one you want to follow; the others stay open for another time.</p>}
       {/* Concerts are the main hall's alone: the side room is for listening (app/room.ts). */}
       {room === 'journal' && <GoingCards />}

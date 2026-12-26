@@ -239,7 +239,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-25.1',
+  version: 'programme@2026-12-26.1',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,
@@ -296,8 +296,8 @@ Size follows preferences.timePerWeek (the number of works is given there). Range
 For each item:
 - why: why this work belongs here, in two or three sentences.
 - whyThisRecording: why this interpretation in particular, one or two sentences, about the performance itself — its tempo, sound, balance, history. Not about the listener ("whose Tapiola you loved").
-- listenFor: two to four concrete things to listen for — a moment, a texture, a gesture, a structural event — phrased so a listener can actually hear them. Not homework.
-- listenForMovement: one entry per listenFor, in the same order: the movement it happens in, as the work's own Roman numeral ("I", "II", "III"), or "" when it belongs to the whole work or the work is in one movement. Only when you are sure which movement; otherwise "".
+- listenFor: two to four concrete things to listen for — a moment, a texture, a gesture, a structural event — phrased so a listener can actually hear them. Not homework. About ten words each. Lead with what is heard (the instrument, the sound, the event), not with "The way…" or "The final…", and give a rough place where it helps ("near the close", "at the very start", "after the long crescendo"), never a timestamp. No two points of a work open the same way.
+- listenForMovement: one entry per listenFor, in the same order: the movement it happens in, as the work's own Roman numeral ("I", "II", "III"). In a work of several movements, every point you can place belongs to one: name it — the finale's point is the last movement's numeral, the slow movement's its own. "" only for a point that truly runs across the whole work, or when the work is in one movement.
 - character: two to four words on the interpretation itself ("transparent", "urgent", "warm, expansive").
 - workContext: one or two sentences of historical context; composed: date as usually given ("1903–05"); form: "symphony", "symphonic poem", "concerto" etc.
 - minutes: how long the work usually runs in performance, in whole minutes (La mer about 24, Mahler's Third about 95). The recording's own length is read from Spotify once it is found; this times an evening until then.

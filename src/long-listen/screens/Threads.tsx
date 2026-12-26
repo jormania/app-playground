@@ -54,8 +54,8 @@ export function ThreadsScreen() {
 
   return (
     <div className={s.recordPage}>
-      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>What we’ve been following</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>What we’ve been following</h1>
 
       {data.threads.length === 0
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing yet. Choose a direction this week and the first thread begins.</Empty>

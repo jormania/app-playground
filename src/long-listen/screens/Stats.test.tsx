@@ -27,11 +27,11 @@ async function filled(room: 'journal' | 'side'): Promise<Repo> {
 const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 
 describe('the stats page', () => {
-  it('is reached from the Journal, with no link back of its own: Back does that (26 December 2026)', async () => {
+  it('is reached from the masthead’s icon, with no link back of its own: Back does that (26 December 2026)', async () => {
     window.location.hash = '#/journal'
     render(<App repo={await filled('journal')} />)
     await userEvent.click(await screen.findByRole('link', { name: 'Stats' }))
-    expect(await screen.findByRole('heading', { name: 'Stats' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your listening, looked back on' })).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Back' })).toBeNull()
     expect(await screen.findByRole('region', { name: 'Works worth keeping' })).toBeTruthy()
   }, 20000)

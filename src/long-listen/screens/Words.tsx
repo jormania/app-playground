@@ -46,8 +46,8 @@ export function WordsScreen() {
   return (
     <div>
       {/* A dictionary is looked things up in: the way back to where you were reading. */}
-      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
       <p className={s.faint}>The words marked like <span className={s.wordsSample}>this</span> are the ones underlined in the curator’s notes.</p>
 
       <label className={s.visuallyHidden} htmlFor="words-q">Search the words</label>

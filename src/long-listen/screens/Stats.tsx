@@ -79,8 +79,8 @@ export function StatsScreen() {
 
   return (
     <article>
-      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>Stats</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>Your listening, looked back on</h1>
       {!all.begun
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing heard in this room yet. Once you’ve listened to a work or two, this page fills in.</Empty>
         : (

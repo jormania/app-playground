@@ -1613,7 +1613,10 @@ export class Journey {
         return Boolean(m && inLanguage(m, language) && (m.subject ?? creditLine(w.proposed)) === subjectOf(w) && (m.written || m.tracks === undefined || m.tracks === tracksOf(w.rid)))
       }
       const hasTracks = (w: (typeof wanted)[number]) => (recordings.get(w.rid)?.spotify?.trackNames?.length ?? 0) > 0
-      const relaid = wanted.filter((w) => done(w) && hasTracks(w) && marks.get(w.rid)?.written && marks.get(w.rid)?.tracks !== tracksOf(w.rid))
+      // Laid out again, with no call, when the tracks changed or the laying-out did (a one-track work's note, 26 December 2026).
+      const laidNow = (w: (typeof wanted)[number]) => alignNotes(recordings.get(w.rid)!.spotify!.trackNames!, marks.get(w.rid)!.written!).join('\u241e')
+      const relaid = wanted.filter((w) => done(w) && hasTracks(w) && marks.get(w.rid)?.written
+        && (marks.get(w.rid)?.tracks !== tracksOf(w.rid) || laidNow(w) !== ((marks.get(w.rid) as { movements?: string[] }).movements ?? []).join('\u241e')))
       if (relaid.length) {
         await this.repo.marks.putMany(relaid.map((w) => {
           const m = marks.get(w.rid)!

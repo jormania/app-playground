@@ -4086,8 +4086,8 @@
   color: var(--color-accent);
 }
 
-/* Where next's other directions, in sight under More music (25 December 2026): each a title, a pitch and a way to
-   take it, as on This week. */
+/* Where next's other directions, in sight under Another direction (25 December 2026; their own section since the
+   26th): each a title, a pitch and a way to take it, as on This week. */
 .dirCardsHead {
   margin: var(--space-md) 0 var(--space-2xs);
   font-size: var(--text-sm);
@@ -5278,4 +5278,20 @@
   color: #f3ece2;
   background: rgb(255 255 255 / 0.12);
   cursor: pointer;
+}
+
+/* A page's own title (26 December 2026, the owner's ask): one line in the display type saying what the page is
+   for, never the tab's name, with nothing over it and nothing under it. Every page starts at the same height. */
+.pageTitle {
+  composes: title;
+  margin: 0 0 var(--space-lg);
+  font-size: clamp(1.9rem, 7vw, 2.6rem);
+}
+:global(:root[data-look="stage"]) .pageTitle {
+  font-weight: 330;
+  font-style: italic;
+  font-size: clamp(2rem, 8.6vw, 2.9rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'opsz' 144, 'SOFT' 100;
 }

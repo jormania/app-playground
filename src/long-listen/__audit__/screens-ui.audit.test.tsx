@@ -497,9 +497,9 @@ describe('asking the curator, and seeing that it is asked', () => {
     window.location.hash = `#/p/${p.id}`
     render(<App repo={repo} curator={plain()} />)
     await screen.findByRole('heading', { name: 'Where next' }, { timeout: 4000 })
-    const order = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((x) => x === 'More music' || x === 'To the curator')
+    const order = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((x) => x === 'More music' || x === 'Another direction' || x === 'To the curator')
     // Early: more music first, and the other two directions shown, not folded away.
-    expect(order()).toEqual(['More music', 'To the curator'])
+    expect(order()).toEqual(['More music', 'Another direction', 'To the curator'])
     expect(within(screen.getByRole('list', { name: 'This week’s other directions' })).getAllByRole('button', { name: 'Take this direction instead' })).toHaveLength(2)
     cleanup()
     // Most of it heard: closing the week first, said so.
@@ -508,13 +508,13 @@ describe('asking the curator, and seeing that it is asked', () => {
     for (const item of items.slice(0, -1)) await j.markListening({ recordingId: item.recordingId, workId: item.workId }, 'heard', p.id)
     render(<App repo={repo} curator={plain()} />)
     await screen.findByText('Most of the week is heard: two things to close it.', {}, { timeout: 4000 })
-    expect(order()).toEqual(['To the curator', 'More music'])
+    expect(order()).toEqual(['To the curator', 'More music', 'Another direction'])
     cleanup()
     // All of it heard, days left: more music first again.
     await j.markListening({ recordingId: items.at(-1)!.recordingId, workId: items.at(-1)!.workId }, 'heard', p.id)
     render(<App repo={repo} curator={plain()} />)
     await screen.findByText(/All of this week is heard, with 5 days left\./, {}, { timeout: 4000 })
-    expect(order()).toEqual(['More music', 'To the curator'])
+    expect(order()).toEqual(['More music', 'Another direction', 'To the curator'])
     vi.useRealTimers()
   }, 20000)
 
@@ -697,7 +697,7 @@ describe('evenings of their own (24 October 2026)', () => {
     // An evening ends with itself: no "Where next" of its own, only a way back to the week's programme and a word on how it landed.
     expect(screen.queryByRole('heading', { name: 'Where next' })).toBeNull()
     expect(screen.queryByText('More of this theme')).toBeNull()
-    expect(screen.queryByText('A different direction')).toBeNull()
+    expect(screen.queryByText('Three new directions')).toBeNull()
     expect(screen.getByRole('heading', { name: 'The end of the evening' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'The end of the evening' }).querySelector(`a[href="#/p/${p.id}"]`)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Where next ↓' })).toBeNull()
