@@ -63,8 +63,6 @@ export const GLOSSARY_TERMS: readonly string[] = [...new Set(TERMS)]
 /** Every term on the side room's list, lower case (sideGlossary.ts). */
 export const SIDE_GLOSSARY_TERMS: readonly string[] = [...new Set(Object.values(SIDE_TERM_GROUPS).flat() as string[])]
 
-/** A room's terms. */
-export const termsIn = (room: GlossaryRoom = 'journal'): readonly string[] => (room === 'side' ? SIDE_GLOSSARY_TERMS : GLOSSARY_TERMS)
 
 // A space in a term matches any run of spaces, a no-break space included ("idée\u00a0fixe").
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')

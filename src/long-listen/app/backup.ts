@@ -1,5 +1,5 @@
 import { saveFile, type SaveResult } from '../../shared/backup'
-import { readJson, removeJson, writeJson } from '../../shared/storage'
+import { readJson, writeJson } from '../../shared/storage'
 import { isoDateIn } from '../domain/week'
 import type { Repo } from '../store/repo'
 import { currentRoom, roomKey } from './room'
@@ -11,17 +11,14 @@ import { currentRoom, roomKey } from './room'
  * backup was last saved — said in Settings, and once in a while on This week.
  */
 const LAST_KEY = 'long-listen:last-backup'
-const SNOOZE_KEY = 'long-listen:backup-nudge-until'
 const DAY = 86_400_000
 /** Four weeks: about one reminder a month while backups go unsaved. */
 export const BACKUP_DUE_AFTER_MS = 28 * DAY
-const SNOOZE_MS = 14 * DAY
 /** A journey worth guarding: a few weeks of it, not the first day. */
 const WEEKS_BEFORE_ASKING = 3
 
 export function markBackedUp(now = Date.now()): void {
   writeJson(roomKey(LAST_KEY), new Date(now).toISOString())
-  removeJson(roomKey(SNOOZE_KEY))
 }
 
 export function lastBackup(): string | undefined {
@@ -30,20 +27,10 @@ export function lastBackup(): string | undefined {
   return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : undefined
 }
 
-/** Whether This week should mention it: a few weeks of journey, no backup for four weeks (or ever), not put off. */
-export function backupDue(weeks: number, last: string | undefined, now = Date.now(), snoozedUntil = snoozed()): boolean {
+/** Whether This week should mention it: a few weeks of journey, no backup for four weeks (or ever). "Not now" is the shared reminder's own. */
+export function backupDue(weeks: number, last: string | undefined, now = Date.now()): boolean {
   if (weeks < WEEKS_BEFORE_ASKING) return false
-  if (snoozedUntil && now < snoozedUntil) return false
   return !last || now - Date.parse(last) > BACKUP_DUE_AFTER_MS
-}
-
-function snoozed(): number | undefined {
-  const v = readJson<unknown>(roomKey(SNOOZE_KEY), null)
-  return typeof v === 'number' ? v : undefined
-}
-
-export function snoozeBackupNudge(now = Date.now()): void {
-  writeJson(roomKey(SNOOZE_KEY), now + SNOOZE_MS)
 }
 
 /**
@@ -58,15 +45,6 @@ export async function askToKeepData(): Promise<boolean> {
     return await navigator.storage.persist()
   } catch {
     return false
-  }
-}
-
-/** Whether the browser has agreed to keep the data; undefined where it can't say. */
-export async function dataKept(): Promise<boolean | undefined> {
-  try {
-    return navigator.storage?.persisted ? await navigator.storage.persisted() : undefined
-  } catch {
-    return undefined
   }
 }
 

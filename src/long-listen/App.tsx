@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { BookA, BookOpen, Settings2 } from 'lucide-react'
 import { ServicesProvider, useLoad, useServices } from './app/services'
 import { firstWeekKey, journeyWeekNumber, weekShortLabel } from './domain/week'
@@ -14,17 +14,43 @@ import { WeekScreen } from './screens/Week'
 import { ProgrammeScreen } from './screens/Programme'
 import { ListenModeScreen } from './screens/ListenMode'
 import { JournalScreen } from './screens/Journal'
-import { LibraryScreen } from './screens/Library'
-import { ThreadsScreen } from './screens/Threads'
-import { NotebookScreen } from './screens/Notebook'
-import { SettingsScreen } from './screens/Settings'
-import { ConcertScreen, ConcertsScreen } from './screens/Concerts'
-import { BeforeScreen } from './screens/Before'
-import { ComposerScreen } from './screens/Composer'
-import { PerformerScreen } from './screens/Performer'
-import { SeasonScreen } from './screens/Season'
-import { WordsScreen } from './screens/Words'
-import { StatsScreen } from './screens/Stats'
+
+// This week, a programme, Listen along and the Journal come with the app; every other page is its own file, fetched
+// when first opened and, a few seconds after start, in the background — so the service worker holds them all for
+// offline reading, and the first screen draws without them (26 December 2026, the optimisation audit).
+const PAGES = {
+  library: () => import('./screens/Library'),
+  threads: () => import('./screens/Threads'),
+  notebook: () => import('./screens/Notebook'),
+  settings: () => import('./screens/Settings'),
+  concerts: () => import('./screens/Concerts'),
+  before: () => import('./screens/Before'),
+  composer: () => import('./screens/Composer'),
+  performer: () => import('./screens/Performer'),
+  season: () => import('./screens/Season'),
+  words: () => import('./screens/Words'),
+  stats: () => import('./screens/Stats'),
+}
+const LibraryScreen = lazy(() => PAGES.library().then((m) => ({ default: m.LibraryScreen })))
+const ThreadsScreen = lazy(() => PAGES.threads().then((m) => ({ default: m.ThreadsScreen })))
+const NotebookScreen = lazy(() => PAGES.notebook().then((m) => ({ default: m.NotebookScreen })))
+const SettingsScreen = lazy(() => PAGES.settings().then((m) => ({ default: m.SettingsScreen })))
+const ConcertsScreen = lazy(() => PAGES.concerts().then((m) => ({ default: m.ConcertsScreen })))
+const ConcertScreen = lazy(() => PAGES.concerts().then((m) => ({ default: m.ConcertScreen })))
+const BeforeScreen = lazy(() => PAGES.before().then((m) => ({ default: m.BeforeScreen })))
+const ComposerScreen = lazy(() => PAGES.composer().then((m) => ({ default: m.ComposerScreen })))
+const PerformerScreen = lazy(() => PAGES.performer().then((m) => ({ default: m.PerformerScreen })))
+const SeasonScreen = lazy(() => PAGES.season().then((m) => ({ default: m.SeasonScreen })))
+const WordsScreen = lazy(() => PAGES.words().then((m) => ({ default: m.WordsScreen })))
+const StatsScreen = lazy(() => PAGES.stats().then((m) => ({ default: m.StatsScreen })))
+
+/** Every page fetched once the first has drawn: offline, none is missing. */
+function useEveryPage(): void {
+  useEffect(() => {
+    const t = setTimeout(() => { for (const load of Object.values(PAGES)) void load().catch(() => {}) }, 4000)
+    return () => clearTimeout(t)
+  }, [])
+}
 import type { Repo } from './store/repo'
 import type { CuratorClient } from './curation/api'
 import { SyncBanner } from '../shared/SyncBanner'
@@ -74,6 +100,7 @@ function RoomSwitch() {
 function Shell() {
   const route = useRoute()
   const online = useOnline()
+  useEveryPage()
   const { week, settings, repo, room, elsewhere, switchRoom } = useServices()
   // Back in a room: where it was left, once its page has drawn (restoreScroll waits for the page to be long enough).
   useEffect(() => {
@@ -157,6 +184,7 @@ function Shell() {
       </header>
       {route.name !== 'listen' && route.name !== 'settings' && <LandedPrompt />}
       <main className={s.main} key={route.name === 'programme' ? route.id : route.name === 'listen' ? route.itemId : route.name === 'concert' ? route.id : route.name === 'season' ? `season-${route.n}` : route.name === 'before' ? `before-${route.key}` : route.name === 'composer' ? `composer-${route.composer}` : route.name === 'performer' ? `performer-${route.performer}` : route.name}>
+        <Suspense fallback={null}>
         {route.name === 'week' && <WeekScreen />}
         {route.name === 'programme' && <ProgrammeScreen id={route.id} />}
         {route.name === 'listen' && <ListenModeScreen programmeId={route.programmeId} itemId={route.itemId} />}
@@ -173,6 +201,7 @@ function Shell() {
         {route.name === 'performer' && <PerformerScreen performer={route.performer} />}
         {route.name === 'words' && <WordsScreen />}
         {route.name === 'stats' && <StatsScreen />}
+        </Suspense>
       </main>
     </div>
   )

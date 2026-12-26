@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clock, curly, listenForAt, movementNamedIn, movementTitles, primeMinutes, pullQuote, roman, romanValue } from './programmeStyle'
+import { clock, curly, listenForAt, movementNamedIn, movementTitles, primeMinutes, roman, romanValue } from './programmeStyle'
 
 describe('the programme’s conventions', () => {
   it('numbers parts in Roman numerals', () => {
@@ -29,13 +29,6 @@ describe('the programme’s conventions', () => {
     expect(movementTitles(undefined)).toEqual([])
   })
 
-  it('pulls one whole sentence that reads at a glance, or none', () => {
-    const quote = pullQuote([
-      'Short one. Debussy never called it a symphony, but it moves like one, three panels of the same sea at different hours. It is long and it goes on for a very long time with many many words that keep coming one after the other until it is far too long to pull.',
-    ])
-    expect(quote).toBe('Debussy never called it a symphony, but it moves like one, three panels of the same sea at different hours.')
-    expect(pullQuote(['Too short.', 'Also short here.'])).toBeUndefined()
-  })
 })
 
 describe('following along', () => {

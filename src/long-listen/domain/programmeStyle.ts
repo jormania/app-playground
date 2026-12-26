@@ -44,26 +44,6 @@ export function movementTitles(trackNames: string[] | undefined): { numeral: str
   })
 }
 
-/**
- * The one line of a part worth setting large: a whole sentence from the
- * curator's notes for its works, of a length that reads at a glance (eight to
- * twenty-four words), the one nearest fourteen. Undefined when no sentence fits.
- */
-export function pullQuote(texts: string[]): string | undefined {
-  const sentences = texts
-    .flatMap((t) => t.split(/(?<=[.!?])\s+(?=[A-Z“"‘'])/))
-    .map((x) => x.trim())
-    .filter((x) => /[.!?]$/.test(x))
-  let best: string | undefined
-  let bestGap = Infinity
-  for (const sentence of sentences) {
-    const words = sentence.split(/\s+/).length
-    if (words < 8 || words > 24) continue
-    const gap = Math.abs(words - 14)
-    if (gap < bestGap) { best = sentence; bestGap = gap }
-  }
-  return best
-}
 
 /** "IV" → 4; 0 for anything that isn't a Roman numeral. */
 export function romanValue(numeral: string): number {

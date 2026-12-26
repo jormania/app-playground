@@ -91,7 +91,6 @@ When you write about one work here, for its notes, the listening companion or a 
 - The composer is often the performer too (at the piano, the organ, the synthesisers): then they are one person, named once, and what they play is part of what they wrote. Where the instructions below say not to name or describe the players, that holds for anyone else on the recording; the composer playing their own music may still be named as its composer.
 
 ${SHARED}`
-export const SIDE_VERSION = 'side@2026-12-14.1'
 
 
 const str = { type: 'string' }

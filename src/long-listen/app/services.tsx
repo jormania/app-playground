@@ -133,7 +133,8 @@ export function ServicesProvider({ children, repo: injectedRepo, sideRepo: injec
   const sayRef = useRef<(m: string) => void>(() => {})
   const [progress] = useState(() => curatorProgress((m) => sayRef.current(m)))
   const base = useMemo<CuratorClient>(
-    () => injectedCurator ?? (settings.demo ? demoCurator() : directCurator(() => settingsRef.current.anthropicKey, { onUsage: (op, model, usage) => recordUsage(model, usage, new Date(), op), onProgress: progress })),
+    // DEV, written out, so a production build leaves the demo's canned programmes out altogether.
+    () => injectedCurator ?? (import.meta.env.DEV && settings.demo ? demoCurator() : directCurator(() => settingsRef.current.anthropicKey, { onUsage: (op, model, usage) => recordUsage(model, usage, new Date(), op), onProgress: progress })),
     [injectedCurator, settings.demo, progress],
   )
   // The same curator in either room; the side room's calls carry its brief (curation/otherRoom.ts).
