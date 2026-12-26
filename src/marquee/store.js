@@ -47,7 +47,6 @@ export const DEFAULT_PREFS = {
   hideSoldOut: false,
   showIgnored: false,
   keepToday: false,
-  hideKept: false,
   notifyEnabled: false,
   notifyAllKinds: false,
   notifyQuietHours: false,

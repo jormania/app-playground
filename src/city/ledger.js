@@ -7,7 +7,7 @@ import { foldText } from '../shared/text'
  * nothing depends on it: without it the apps simply say less about each other. Wanderlist writes
  * none, since the other two read its Notion database themselves.
  *
- * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, soldOut, by, image }`. `demo` keeps sample
+ * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, kept, soldOut, by, image }`. `demo` keeps sample
  * data from being counted beside real data.
  */
 const KEY = (app) => `city:${app}`
@@ -31,10 +31,10 @@ export function readLedger(app, { demo = false } = {}) {
 export function dayKeyOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-/** How many events each day holds: `Map(date → n)`. */
+/** How many events each day holds that aren't in Wanderlist yet: `Map(date → n)`. */
 export function countByDay(items) {
   const out = new Map()
-  for (const { dates } of items) for (const d of dates) out.set(d, (out.get(d) ?? 0) + 1)
+  for (const { dates, kept } of items) if (!kept) for (const d of dates) out.set(d, (out.get(d) ?? 0) + 1)
   return out
 }
 

@@ -3,7 +3,7 @@
 
 import { isClosed } from '../shared/findings.js'
 import { fold } from './dedupe.js'
-import { addDays, formatTime, lensesFor, isRunningNow, isPast, hasStarted, dayKey, spanOf, startOfDay } from './dates.js'
+import { addDays, formatTime, lensesFor, isRunningNow, isPast, hasStarted, closesIn, dayKey, spanOf, startOfDay } from './dates.js'
 import { signalsFor, sortForStream } from './signals.js'
 import { isIdea, isNonEvent } from './model.js'
 
@@ -126,6 +126,10 @@ export function countsInView(event, view, now, ctx = {}) {
   return inView(event, view, now, ctx) && !hasStarted(event, now)
 }
 
+/** What is on for a while: the one that closes first, first. No known end goes last. */
+const byClosing = (list, now) => sortForStream(list, now)
+  .map((e) => [e, closesIn(e, now) ?? Infinity]).sort((a, b) => (a[1] === b[1] ? 0 : a[1] - b[1])).map(([e]) => e)
+
 /** The full home pipeline: dismissed out, view + filters applied, ranked, grouped
  *  by day. Long runs are pulled out of the day groups into their own section —
  *  an exhibition open for four months does not belong under "Saturday".
@@ -133,8 +137,11 @@ export function countsInView(event, view, now, ctx = {}) {
  *  `started` holds today's timed events whose start time has passed. They are
  *  not upcoming, and are not in `days`; nor are they declared over, since no
  *  source gave an end time. App renders them last, under their own heading.
- *  `total` counts only what is still to come. */
-export function buildStream(events, { view, filters, now = new Date(), intake = DEFAULT_INTAKE, dismissed = new Set(), seenIds = new Set(), firstSeen = {} } = {}) {
+ *  `total` counts only what is still to come.
+ *
+ *  With `foldKept`, what is already in Wanderlist is set apart: a day's in its `kept`, the long runs'
+ *  in `standingKept`, all of it counted in `kept` and none of it in `total`. */
+export function buildStream(events, { view, filters, now = new Date(), intake = DEFAULT_INTAKE, dismissed = new Set(), seenIds = new Set(), firstSeen = {}, foldKept = false } = {}) {
   const pool = events.filter((e) => passesIntake(e, intake) && !dismissed.has(e.id) && !isPast(e, now))
   const visible = pool.filter((e) => inView(e, view, now, { seenIds, firstSeen }) && matchesFilters(e, filters))
 
@@ -147,6 +154,7 @@ export function buildStream(events, { view, filters, now = new Date(), intake = 
     else dated.push(event)
   }
 
+  const folded = (e) => foldKept && Boolean(e.saved)
   const byDay = new Map()
   for (const event of dated) {
     const span = spanOf(event)
@@ -161,13 +169,19 @@ export function buildStream(events, { view, filters, now = new Date(), intake = 
 
   const days = [...byDay.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([key, list]) => ({ key, events: sortForStream(list, now) }))
+    .map(([key, list]) => {
+      const sorted = view === 'running' ? byClosing(list, now) : sortForStream(list, now)
+      return { key, events: sorted.filter((e) => !folded(e)), kept: sorted.filter(folded) }
+    })
 
+  const kept = [...dated, ...standing].filter(folded).length
   return {
     days,
-    standing: sortForStream(standing, now),
+    standing: byClosing(standing.filter((e) => !folded(e)), now),
+    standingKept: byClosing(standing.filter(folded), now),
     started: sortForStream(started, now),
-    total: visible.length - started.length,
+    total: dated.length + standing.length - kept,
+    kept,
   }
 }
 

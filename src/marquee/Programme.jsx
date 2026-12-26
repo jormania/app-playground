@@ -1,5 +1,7 @@
 import { Card, Yes } from '../city/Card.jsx'
 import { DayHead } from '../city/DayHead.jsx'
+import { Fold, KeptFold } from '../city/Fold.jsx'
+import { words } from '../city/words.js'
 import { entryHref, hrefTo } from '../city/handoff.js'
 import { Notice } from '../city/Notice.jsx'
 import PosterGrid from './PosterGrid.jsx'
@@ -93,10 +95,9 @@ function compactWhen(production, day) {
 function AlsoOn({ day, productions, ...row }) {
   if (!productions.length) return null
   return (
-    <details className="also">
-      <summary>{productions.length} more on, from earlier days</summary>
+    <Fold className="also" label={`${productions.length} more on, from earlier days`}>
       {productions.map((p) => <ProductionRow key={p.id} production={p} day={day} compact {...row} watching={Boolean(row.watchlist?.[p.id])} />)}
-    </details>
+    </Fold>
   )
 }
 
@@ -184,7 +185,7 @@ export default function Programme({
   scan, days, triage, changedKeys = new Map(), onOpen, onKeep, onIgnore,
   search = '', stale = false, scanning = false, venueFilter = null,
   view = 'cards', swipeEnabled = true, watchlist = {}, onWatch, awaited = [], statusFilter = null,
-  kindOf, openId, onVenues, plans = new Map(), radarByDay = new Map(), context, notices,
+  kindOf, openId, onVenues, plans = new Map(), radarByDay = new Map(), context, notices, isFolded = () => false,
 }) {
   if (!scan) {
     return (
@@ -199,7 +200,20 @@ export default function Programme({
   // each row says its own day. The days are still there for the week row to follow.
   const flat = Boolean(venueFilter)
   const row = { triage, changedKeys, onOpen, onKeep, onIgnore, onWatch, swipeEnabled, watchlist, kindOf, openId }
+  const open = (list) => list.filter((p) => !isFolded(p))
+  const kept = (list) => list.filter(isFolded)
   const rows = (list, day) => list.map((p) => <ProductionRow key={p.id} production={p} day={day} compact={view === 'compact'} {...row} watching={Boolean(watchlist[p.id])} />)
+
+  const show = (list, day) => (list.length === 0 ? null : view === 'posters'
+    ? <PosterGrid productions={list} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
+    : rows(list, day))
+  /** What is in Wanderlist already, saying when one of them is nearly sold out: the one to hurry about. */
+  const keptFold = (list, day) => {
+    const scarce = list.filter((p) => !p.allSoldOut && seatsAreScarce(p.seatsLeft, p.seatsTotal)).length
+    return <KeptFold count={list.length} note={scarce ? `${scarce} nearly sold out` : null}>{show(list, day)}</KeptFold>
+  }
+  const all = days.flatMap((d) => d.productions)
+  const keptAll = kept(all)
 
   return (
     <>
@@ -209,22 +223,22 @@ export default function Programme({
         </Notice>
       )}
       <Trouble venues={scan.venues ?? []} notices={notices} onVenues={onVenues} />
+      {keptAll.length > 0 && keptAll.length === all.length && <p className="ct-quiet">{words()('allKept')}</p>}
       <Awaited entries={awaited} onForget={(id) => onWatch?.({ id }, { forget: true })} />
 
       {days.length === 0 ? (
         // Not an empty programme when you are simply waiting on something: the list above is the answer.
         awaited.length > 0 ? null : <p className="empty">{emptyMessage(venueFilter, scan.venues ?? [], search, statusFilter)}</p>
-      ) : flat && view === 'posters' ? (
-        <PosterGrid productions={days.flatMap((d) => d.productions)} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
-      ) : days.filter((d) => !flat || d.productions.length).map(({ date, productions, also = [] }) => (
+      ) : flat && view === 'posters' ? show(open(all), null) : days.filter((d) => !flat || open(d.productions).length).map(({ date, productions, also = [] }) => (
         <section key={date} id={domIdForDay(date)} data-day={date} className={flat ? 'day day--flat' : 'day'}>
-          {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} counts={{ radar: radarByDay.get(date) }} context={context} />}
-          {productions.length === 0 ? null : view === 'posters'
-            ? <PosterGrid productions={productions} triage={triage} changedKeys={changedKeys} onOpen={onOpen} onIgnore={onIgnore} kindOf={kindOf} openId={openId} />
-            : rows(productions, flat ? null : date)}
-          {!flat && <AlsoOn day={date} productions={also} {...row} />}
+          {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} listed={new Set(productions.filter((p) => p.savedAll).map((p) => p.savedId))} counts={{ radar: radarByDay.get(date) }} context={context} />}
+          {show(open(productions), flat ? null : date)}
+          {!flat && keptFold(kept(productions), date)}
+          {!flat && <AlsoOn day={date} productions={open(also)} {...row} />}
         </section>
       ))}
+      {/* One venue's list has no days to put them under. */}
+      {flat && keptFold(keptAll, null)}
     </>
   )
 }

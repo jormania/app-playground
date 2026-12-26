@@ -17,6 +17,8 @@ const EN = {
   expiresHint: 'Empty if there isn’t a real one.', cancel: 'Cancel', keepIt: 'Keep it', keepTwice: 'Keep a second copy', saving: 'Saving…',
   keepNote: 'Kept as an idea for that day, not yet as going. Tickets and photos are added in Wanderlist.',
   clash: 'That day you already have {list}.', failed: 'Could not save to Wanderlist.',
+  inKept: '{n} already in Wanderlist', closing1: '1 closes within 2 weeks', closing: '{n} close within 2 weeks',
+  allKept: 'Nothing left to decide here. It’s all in Wanderlist.',
   play: 'Theatre', movie: 'Cinema', concert: 'Concert', art: 'Art', culture: 'Culture', event: 'Event', venue: 'Place', discovery: 'Discovery', idea: 'Idea',
 }
 const RO = {
@@ -37,6 +39,8 @@ const RO = {
   expiresHint: 'Gol dacă nu există una reală.', cancel: 'Renunță', keepIt: 'Păstrează', keepTwice: 'Păstrează și a doua copie', saving: 'Se salvează…',
   keepNote: 'Se păstrează ca idee pentru ziua aceea, nu ca hotărâre că mergi. Biletele și pozele se adaugă în Wanderlist.',
   clash: 'În ziua aceea ai deja {list}.', failed: 'Nu s-a putut salva în Wanderlist.',
+  inKept: '{n} deja în Wanderlist', closing1: '1 se închide în sub 2 săptămâni', closing: '{n} se închid în sub 2 săptămâni',
+  allKept: 'Nimic de hotărât aici. Totul e deja în Wanderlist.',
   play: 'Teatru', movie: 'Film', concert: 'Concert', art: 'Artă', culture: 'Cultură', event: 'Eveniment', venue: 'Loc', discovery: 'Descoperire', idea: 'Idee',
 }
 export const WORDS = { en: EN, ro: RO }

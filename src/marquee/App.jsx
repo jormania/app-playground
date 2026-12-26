@@ -12,6 +12,7 @@ import { CardsIcon, KIND_ICON, PostersIcon, RowsIcon } from '../city/icons.jsx'
 import { NothingOpen, useWide } from '../city/Wide.jsx'
 import { useDays, weeksFrom } from '../city/useDays.js'
 import { clearHandoff, takeHandoff } from '../city/handoff.js'
+import { reveal } from '../city/Fold.jsx'
 import { countByDay, dayKeyOf, findIn, publish, readLedger, sameEvent } from '../city/ledger.js'
 import { setShared, useSharedSettings } from '../city/settings.js'
 import { neighbours } from '../shared/useSwipePager'
@@ -336,7 +337,13 @@ export default function App() {
     triage,
     venueCategory,
     ...hidesFor(statusFilter, prefs),
+    hideKept: false,
   }), [productions, triage, venueCategory, prefs, statusFilter])
+
+  // A run whose every night is in Wanderlist has been decided on: it is folded under a line of its own,
+  // and every number counts only what hasn't. Not in a search, nor under a filter that asks for it.
+  const foldKept = !search.trim() && hidesFor(statusFilter, { hideKept: true }).hideKept
+  const isFolded = useCallback((p) => foldKept && Boolean(p.savedAll), [foldKept])
 
   const byType = useMemo(
     () => (categoryFilter ? pool.filter((p) => categoryFor(p, venueCategory) === categoryFilter) : pool),
@@ -370,6 +377,10 @@ export default function App() {
   )
   const activeHallFilter = hallFilter && hallOptions.includes(hallFilter) ? hallFilter : null
 
+  // Folded away, or not what the search is after: not in any of the numbers below.
+  const sought = useMemo(() => (search.trim() ? new Set(searchProductions(pool, search).map((p) => p.id)) : null), [pool, search])
+  const isAside = useCallback((p) => isFolded(p) || Boolean(sought && !sought.has(p.id)), [isFolded, sought])
+
   // How many productions sit behind each option, at that option's OWN level
   // of the cascade — the type counts over the whole pool, the venue counts
   // within the chosen type, the hall counts within the chosen venue. Counted
@@ -378,27 +389,28 @@ export default function App() {
   const typeCounts = useMemo(() => {
     const counts = new Map()
     for (const p of pool) {
+      if (isAside(p)) continue
       const category = categoryFor(p, venueCategory)
       if (category) counts.set(category, (counts.get(category) ?? 0) + 1)
     }
     return counts
-  }, [pool, venueCategory])
+  }, [pool, venueCategory, isAside])
   const venueCounts = useMemo(() => {
     const counts = new Map()
-    for (const p of byType) counts.set(p.venue, (counts.get(p.venue) ?? 0) + 1)
+    for (const p of byType) if (!isAside(p)) counts.set(p.venue, (counts.get(p.venue) ?? 0) + 1)
     return counts
-  }, [byType])
+  }, [byType, isAside])
   const hallCounts = useMemo(() => {
     const counts = new Map()
-    for (const p of byVenue) if (p.hall) counts.set(p.hall, (counts.get(p.hall) ?? 0) + 1)
+    for (const p of byVenue) if (p.hall && !isAside(p)) counts.set(p.hall, (counts.get(p.hall) ?? 0) + 1)
     return counts
-  }, [byVenue])
+  }, [byVenue, isAside])
 
   const whenScope = useMemo(
     () => (activeHallFilter ? byVenue.filter((p) => p.hall === activeHallFilter) : byVenue),
     [byVenue, activeHallFilter],
   )
-  const whenCounts = useMemo(() => Object.fromEntries(Object.keys(WHEN).map((w) => [w, whenScope.filter((p) => fitsWhen(p, w)).length])), [whenScope])
+  const whenCounts = useMemo(() => Object.fromEntries(Object.keys(WHEN).map((w) => [w, whenScope.filter((p) => !isFolded(p) && fitsWhen(p, w)).length])), [whenScope, isFolded])
 
   // The same filtered set feeds both the day list and the week strip below —
   // computed once so the two never disagree about what's currently visible.
@@ -424,7 +436,8 @@ export default function App() {
     [visibleProductionsFlat, dayKey],
   )
   const listed = useMemo(() => withContinuing(byDate(visibleProductionsFlat), visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
-  const weekDensity = useMemo(() => densityForDays(visibleProductionsFlat, strip), [visibleProductionsFlat, strip])
+  const weekDensity = useMemo(() => densityForDays(visibleProductionsFlat, strip, isFolded), [visibleProductionsFlat, strip, isFolded])
+  const left = useMemo(() => visibleProductionsFlat.filter((p) => !isFolded(p)).length, [visibleProductionsFlat, isFolded])
 
   // ── What the other two apps know, and what this one tells them ──────────
   const demo = client.mode === 'demo'
@@ -442,7 +455,7 @@ export default function App() {
     if (!scan) return
     publish('marquee', productions.filter((p) => triage[p.id] !== TRIAGE.IGNORED).map((p) => ({
       id: p.id, title: p.title, venue: p.venue, dates: p.showings.map((s) => s.date), time: p.showings[0]?.time ?? null,
-      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut, image: p.image ?? null,
+      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut, kept: Boolean(p.savedAll), image: p.image ?? null,
     })), { demo })
   }, [scan, productions, triage, venueCategory, demo])
 
@@ -464,7 +477,9 @@ export default function App() {
   const wide = useWide()
   const kindOf = useCallback((p) => categoryFor(p, venueCategory), [venueCategory])
   const openShow = (production) => {
-    setOpenOrder([...new Set(days.flatMap((d) => [...d.productions, ...(d.also ?? [])]).map((p) => p.id))])
+    // From a fold you go on through what is folded, and from the list through the list.
+    const alike = days.flatMap((d) => [...d.productions, ...(d.also ?? [])]).filter((p) => isFolded(p) === isFolded(production))
+    setOpenOrder([...new Set(alike.map((p) => p.id))])
     setOpenId(production.id)
   }
   useEffect(() => {
@@ -529,7 +544,7 @@ export default function App() {
         icon: KIND_ICON[c],
         count: typeCounts.get(c) ?? 0,
       })),
-      allCount: pool.length,
+      allCount: pool.filter((p) => !isAside(p)).length,
       onChange: handleTypeFilter,
       focus: () => { setVenueFilter(null); setHallFilter(null) },
     },
@@ -538,7 +553,7 @@ export default function App() {
       label: 'Where',
       value: activeVenueFilter,
       options: venuesInScope.map((v) => ({ key: v.name, label: v.name, count: venueCounts.get(v.name) ?? 0 })),
-      allCount: byType.length,
+      allCount: byType.filter((p) => !isAside(p)).length,
       // Worth showing at ONE option where the other levels aren't: stepping
       // into that single venue is what reveals the hall level under it, so
       // hiding the row would leave a level reachable only by a filter you
@@ -552,7 +567,7 @@ export default function App() {
       label: 'Hall',
       value: activeHallFilter,
       options: hallOptions.map((h) => ({ key: h, label: h, count: hallCounts.get(h) ?? 0 })),
-      allCount: byVenue.length,
+      allCount: byVenue.filter((p) => !isAside(p)).length,
       onChange: setHallFilter,
     },
   // handleTypeFilter/handleVenueFilter are re-created every render by design
@@ -560,7 +575,7 @@ export default function App() {
   // stable across renders where nothing it DISPLAYS changed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [categories, typeCounts, venuesInScope, venueCounts, hallOptions, hallCounts,
-    categoryFilter, activeVenueFilter, activeHallFilter, pool.length, byType.length, byVenue.length])
+    categoryFilter, activeVenueFilter, activeHallFilter, pool, byType, byVenue, isAside])
 
   /** Watch a sold-out production, or stop watching it. Stored by
    *  productionId, with enough of the production to render a row once it has
@@ -655,14 +670,14 @@ export default function App() {
   }), search), [productions, triage, venueCategory, categoryFilter, activeVenueFilter, activeHallFilter, search])
 
   const facetCounts = useMemo(() => {
-    const ctx = { prefs, triage, watchlist, changedKeys }
+    const ctx = { prefs: { ...prefs, hideKept: !search.trim() }, triage, watchlist, changedKeys }
     const counts = new Map(FACETS.map((f) => [f.id, applyFacet(facetScope, f, ctx).length]))
     // The one number that isn't just a filtered length: what you're watching
     // includes the shows with no date anywhere, which are the whole reason the
     // watchlist exists and are listed above the programme rather than in it.
     counts.set(FACET.WATCHING, (counts.get(FACET.WATCHING) ?? 0) + awaited.length)
     return counts
-  }, [facetScope, prefs, triage, watchlist, changedKeys, awaited])
+  }, [facetScope, prefs, triage, watchlist, changedKeys, awaited, search])
 
   // Which venues the last check couldn't read, so the Venues tab can mark
   // them — the question Settings' old "Venue health" list was there to
@@ -716,7 +731,6 @@ export default function App() {
   const counts = useMemo(() => ({
     soldOut: productions.filter((p) => p.allSoldOut).length,
     ignored: productions.filter((p) => triage[p.id] === TRIAGE.IGNORED).length,
-    kept: productions.filter((p) => p.savedAll).length,
   }), [productions, triage])
 
   function setTriage(id, state) {
@@ -910,6 +924,7 @@ export default function App() {
     setTimeout(() => {
       const el = document.getElementById(id)
       if (!el) return
+      reveal(el)
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       el.classList.remove('prod--flash')
       void el.offsetWidth // restart the animation even if this row was just flashed
@@ -1010,6 +1025,7 @@ export default function App() {
               stale={scanStale}
               scanning={scanning}
               days={days}
+              isFolded={isFolded}
               triage={triage}
               changedKeys={changedKeys}
               search={search}
@@ -1095,7 +1111,7 @@ export default function App() {
         <FilterSheet
           levels={filterLevels} onReset={resetFilters} when={whenFilter} onWhen={setWhenFilter} whenCounts={whenCounts}
           status={statusFilter} onStatus={setStatusFilter} facetCounts={facetCounts}
-          count={`${visibleProductionsFlat.length} left`} active={Boolean(categoryFilter || narrowedBy.length)} onClear={resetFilters} onClose={() => setFilterOpen(false)}
+          count={`${left} left`} active={Boolean(categoryFilter || narrowedBy.length)} onClear={resetFilters} onClose={() => setFilterOpen(false)}
         />
       )}
 

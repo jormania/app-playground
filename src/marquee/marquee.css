@@ -75,8 +75,6 @@ button { color: inherit; font: inherit; }
 
 /* Runs that began earlier and are on that day too. */
 .also { border-top: 1px solid var(--color-border); }
-.also > summary { padding: 10px 0; font-size: 0.8125rem; color: var(--color-muted); cursor: pointer; }
-.also > summary:focus-visible { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
 .day > .ct-dayhead:last-of-type + .also { border-top: 0; }
 /* One venue's list has no day headings, so the line between two rows crosses from day to day. */
 .day--flat + .day--flat { border-top: 1px solid var(--color-border); }

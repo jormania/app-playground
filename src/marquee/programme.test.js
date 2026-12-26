@@ -116,11 +116,16 @@ describe('densityForDays', () => {
     ])
     const density = densityForDays(run, ['2026-09-05', '2026-09-06', '2026-09-07', '2026-09-08'])
     expect(density).toEqual([
-      { date: '2026-09-05', count: 1 },
-      { date: '2026-09-06', count: 1 },
-      { date: '2026-09-07', count: 1 },
-      { date: '2026-09-08', count: 0 },
+      { date: '2026-09-05', count: 1, kept: 0 },
+      { date: '2026-09-06', count: 1, kept: 0 },
+      { date: '2026-09-07', count: 1, kept: 0 },
+      { date: '2026-09-08', count: 0, kept: 0 },
     ])
+  })
+
+  it('counts what is folded away on its own', () => {
+    const list = toProductions([event({ key: 'a', title: 'A' }), event({ key: 'b', title: 'B' })])
+    expect(densityForDays(list, ['2026-09-05'], (p) => p.title === 'A')).toEqual([{ date: '2026-09-05', count: 1, kept: 1 }])
   })
 
   it('counts distinct productions, not distinct showings, on a busy day', () => {
@@ -129,13 +134,13 @@ describe('densityForDays', () => {
       event({ key: 'b', title: 'Tomcat', date: '2026-09-05', time: '20:00' }), // same production, two showings
       event({ key: 'c', title: 'Solaris', date: '2026-09-05' }),
     ])
-    expect(densityForDays(two, ['2026-09-05'])).toEqual([{ date: '2026-09-05', count: 2 }])
+    expect(densityForDays(two, ['2026-09-05'])).toEqual([{ date: '2026-09-05', count: 2, kept: 0 }])
   })
 
   it('is all zeros against an empty production list', () => {
     expect(densityForDays([], ['2026-09-05', '2026-09-06'])).toEqual([
-      { date: '2026-09-05', count: 0 },
-      { date: '2026-09-06', count: 0 },
+      { date: '2026-09-05', count: 0, kept: 0 },
+      { date: '2026-09-06', count: 0, kept: 0 },
     ])
   })
 })

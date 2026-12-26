@@ -254,6 +254,17 @@ export function isClosingSoon(event, now = new Date()) {
   return n !== null && n < CLOSING_SOON_DAYS
 }
 
+/** Days until something open now closes, by either app's word for it, or null. */
+export function closesIn(event, now = new Date()) {
+  const n = daysLeft(event, now)
+  if (n !== null || !event.dateExpiring || !isRunningNow(event, now)) return n
+  const last = parseDay(event.dateExpiring)
+  const left = last ? daysBetween(startOfDay(now), last) : -1
+  return left >= 0 ? left : null
+}
+/** Worth saying about a run you have kept: still time to pick a day. */
+export const CLOSING_NOTE_DAYS = 14
+
 /** Which temporal lens an event falls under. An event can legitimately answer to
  *  several (a festival running Fri–Sun is in `tonight` on Friday AND `weekend`),
  *  so this returns a SET rather than one bucket — forcing a single answer is what

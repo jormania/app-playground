@@ -54,7 +54,8 @@ export function FilterFoot({ count, active, onClear, onDone, lang }) {
   return (
     <>
       <p className="ct-sheet__count" role="status">{count}</p>
-      <button type="button" className="ct-btn" onClick={onClear} disabled={!active}>{t('clear')}</button>
+      {/* It goes out as it is pressed, and focus left on it would fall out of the sheet, Escape with it. */}
+      <button type="button" className="ct-btn" onClick={(e) => { e.currentTarget.nextElementSibling?.focus(); onClear() }} disabled={!active}>{t('clear')}</button>
       <button type="button" className="ct-btn ct-btn--main" onClick={onDone}>{t('done')}</button>
     </>
   )

@@ -3,6 +3,7 @@ import { buildStream } from './search.js'
 import { addDays, dayKey, daysBetween, formatTime, isPast, isRunningNow, spanOf, startOfDay } from './dates.js'
 import { cardBadges, signalsFor } from './signals.js'
 import { weeksFrom } from '../city/useDays.js'
+import { words } from '../city/words.js'
 import { planMark } from '../city/plans.js'
 import { dayKeyOf } from '../city/ledger.js'
 
@@ -13,20 +14,21 @@ import { dayKeyOf } from '../city/ledger.js'
  * day's bar is what is recommended. `plans` is a Map of day → what Wanderlist has planned;
  * `planDays` is off when the list leaves out the days that have only a plan.
  */
-export function weekAhead(pool, { filters, now, intake, dismissed, t, plans, planDays = true }) {
-  const byDay = new Map(buildStream(pool, { view: 'ahead', filters, now, intake, dismissed }).days.map((d) => [d.key, d.events]))
+export function weekAhead(pool, { filters, now, intake, dismissed, t, lang, plans, planDays = true, foldKept = false }) {
+  const byDay = new Map(buildStream(pool, { view: 'ahead', filters, now, intake, dismissed, foldKept }).days.map((d) => [d.key, d]))
   const last = [...byDay.keys()].at(-1) ?? ''
   return weeksFrom(dayKey(startOfDay(now)), last).map((date) => {
-    const events = byDay.get(date) ?? []
+    const { events = [], kept = [] } = byDay.get(date) ?? {}
     const good = events.filter((e) => cardBadges(e).includes('recommended')).length
     const planned = plans?.get(date) ?? []
     const going = planned.filter((p) => p.going).length
     return {
       date,
       count: events.length,
+      kept: kept.length,
       plan: events.length || planDays ? planMark(planned) : null,
       parts: [{ kind: 'recommended', n: good }, { kind: 'plain', n: events.length - good }],
-      title: [t('week.count', { n: events.length }), good ? t('week.recommended', { n: good }) : null, going ? t('week.going', { n: going }) : null, planned.length > going ? t('week.planned', { n: planned.length - going }) : null].filter(Boolean).join(', '),
+      title: [t('week.count', { n: events.length }), kept.length ? words(lang)('inKept', { n: kept.length }) : null, good ? t('week.recommended', { n: good }) : null, going ? t('week.going', { n: going }) : null, planned.length > going ? t('week.planned', { n: planned.length - going }) : null].filter(Boolean).join(', '),
     }
   })
 }
@@ -53,7 +55,7 @@ export function toLedger(events, now) {
     if (!running) for (let d = span.from; d <= span.to; d = addDays(d, 1)) dates.push(dayKeyOf(d))
     return {
       id: e.id, title: e.name, venue: e.venue ?? null, dates, running, kind: e.category ?? null,
-      time: e.hasTime && e.start ? formatTime(e.start) : null, good: signalsFor(e).includes('recommended'), image: e.image ?? null,
+      time: e.hasTime && e.start ? formatTime(e.start) : null, good: signalsFor(e).includes('recommended'), kept: Boolean(e.saved), image: e.image ?? null,
     }
   })
 }

@@ -911,6 +911,8 @@ persistent, silent state.
 
 ### 9.22 Hide what's already in Wanderlist (2026-08-26)
 
+*Replaced by the fold in §9.119; the switch is gone.*
+
 A fourth Programme toggle in Settings, same shape and same "only when ALL of it" rule as
 "hide sold-out": `visibleProductions`' new `hideKept` filters out a production only once
 `savedAll` is true — every date of the run already kept — so a run with one night saved and
@@ -5315,3 +5317,15 @@ what is skipped, has anything noted as paid (0 included) or has a ticket on file
   (§9.8), so every evening one more day came into view and all of it was reported: 8 of 10 changes on 24 December. Only
   the email does this; the app's own "What changed" still lists them.
 - The section sits above the signature, not after it, and ends by saying what it was compared with.
+
+## 9.119 What is kept is folded, not hidden (2026-12-26)
+
+- A run with `savedAll` goes under its day's "n already in Wanderlist" (`KeptFold`, `src/city/Fold.jsx`), which says
+  when one is nearly sold out. A run with a night still undecided stays in the list, so a date added to a kept run
+  brings it back. One venue's list has a single fold at its end.
+- Counts, chips and the week's bars leave out what is folded (`isFolded` in `App.jsx`). A day with nothing else can still
+  be tapped in the week. Nothing is folded in a search or under Changed, Kept, Watching or Hidden (`lifts` in `facets.js`).
+- The Settings switch is gone and a stored `hideKept` is ignored; the name lives on only as what a facet lifts.
+- "What changed" opens the fold a run is in before scrolling to it (`reveal`), "more on, from earlier days" included.
+- Fixed on the way: the kinds and venues showed totals during a search instead of what it found; a day named a plan
+  just above the same show; Clear in the filter sheet left Escape doing nothing.

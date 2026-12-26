@@ -1564,3 +1564,13 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
   to go moved from the middle to the foot of the screen, and from 1080 px it opens beside the stream.
 - **One id per event** (2026-12-23): an event kept in Wanderlist could take the Findings row's id, and "What's new"
   then listed it as gone and new. It keeps its Radar id. One kept while a refresh was running stays marked as kept.
+
+## 34. What is kept is folded under its day (2026-12-26)
+
+- `buildStream(…, { foldKept })` gives each day `events` and `kept`, and the long runs `standing` and `standingKept`;
+  `total` counts only what isn't in Wanderlist. `App.jsx` folds unless there is a search. So do the counts, facets, week
+  row (`kept` on a day keeps it tappable) and the ledger the other two apps read (`kept` items aren't counted).
+- Long runs go by closing date, soonest first, no known end last. `closesIn` takes the date from Wanderlist's
+  "Date expiring" when Radar has none. The fold's line says how many kept ones close in under two weeks.
+- "Started earlier today" is not folded: it is already apart. Previous and next on an event's page stay within the
+  fold, or within the list.

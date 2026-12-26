@@ -12,8 +12,8 @@
 // - `lifts`  — which of Settings' "hide this" preferences it switches off. A
 //              standing preference and an explicit press are the same person
 //              disagreeing with themselves, and the press just made wins: Kept
-//              has to show kept runs even with "hide what I've kept" on, or the
-//              button does nothing at all (§9.64's second finding, generalised).
+//              shows kept runs in the open, where the list otherwise folds them
+//              under "already in Wanderlist" (`hideKept`, src/city/Fold.jsx).
 //              `hideIgnored` is deliberately lifted by ONE facet only — ignoring
 //              is a per-item decision you made about that show, not a display
 //              preference, so only Ignored itself brings them back.
@@ -109,7 +109,7 @@ export const FACETS = [
     label: 'Hidden',
     title: 'Only what you’ve hidden — the one place they show without changing a setting',
     test: (p, { triage }) => triage?.[p.id] === TRIAGE.IGNORED,
-    lifts: { hideIgnored: false },
+    lifts: { hideIgnored: false, hideKept: false },
     empty: 'You haven’t hidden anything here.',
   },
 ]
@@ -141,8 +141,8 @@ export function applyFacet(productions, facet, { prefs = {}, triage = {}, watchl
   })
 }
 
-/** The three "hide this" preferences as the given facet leaves them — what
- *  `visibleProductions` should be handed while that facet is on. */
+/** The "hide this" preferences as the given facet leaves them, for `visibleProductions`, and
+ *  `hideKept`: whether kept runs are folded away while it is on. */
 export function hidesFor(facet, prefs = {}) {
   const lifts = (typeof facet === 'string' ? facetById(facet) : facet)?.lifts ?? {}
   return {

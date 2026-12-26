@@ -193,6 +193,13 @@ button.ct-status:focus-visible { outline: var(--ct-ring); outline-offset: 2px; b
 /* What the other two know about that day. */
 .ct-dayhead__more { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
 .ct-dayhead__more .ct-to { max-width: 100%; }
+/* Rows put away under one line (Fold.jsx). */
+.ct-fold > summary { padding: 9px 0; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); cursor: pointer; }
+.ct-fold > summary:focus-visible { outline: var(--ct-ring); outline-offset: -2px; border-radius: 6px; }
+.ct-fold--kept > summary { color: var(--city-wanderlist); }
+/* The line has said so already. */
+.ct-fold--kept .ct-kept { display: none; }
+.ct-fold__note { font-weight: 600; color: var(--color-ink); }
 /* Heading over the rows that belong to no day. */
 .ct-day small { margin-left: 8px; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 400; color: var(--color-faint); }
 .ct-when { margin: 0; font-size: 0.8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--color-accent); }

@@ -1,15 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { __resetBackToClose } from '../shared/useBackToClose'
 import { Bar } from './Bar.jsx'
 import { Card, Yes } from './Card.jsx'
+import { DayHead } from './DayHead.jsx'
+import { KeptFold, reveal } from './Fold.jsx'
 import { KeepSheet } from './KeepSheet.jsx'
 import { KindRow } from './KindRow.jsx'
 import { Masthead } from './Masthead.jsx'
 import { Notice, useNotices } from './Notice.jsx'
 import { CardsIcon, RowsIcon } from './icons.jsx'
+import { FilterFoot, Sheet } from './Sheet.jsx'
 import { fullness, WeekStrip } from './WeekStrip.jsx'
 import { useDays } from './useDays.js'
 
@@ -198,4 +202,39 @@ describe('the bar under a day', () => {
     expect([0, 1, 20, 40].map((n) => fullness(n, 40))).toEqual([0, 18, 50, 100])
     expect(fullness(1, 1)).toBe(25)
   })
+})
+
+describe('what is folded away', () => {
+  test('a row inside it can be shown', () => {
+    render(<KeptFold count={2} note="1 nearly sold out" lang="en"><p>Hamlet</p></KeptFold>)
+    const fold = screen.getByText('2 already in Wanderlist').closest('details')
+    expect(fold.open).toBe(false)
+    reveal(screen.getByText('Hamlet'))
+    expect(fold.open).toBe(true)
+  })
+
+  test('there is no line when nothing is kept', () => {
+    const { container } = render(<KeptFold count={0} lang="en"><p>Hamlet</p></KeptFold>)
+    expect(container.innerHTML).toBe('')
+  })
+
+  test('a plan already in the day’s list is not named again, unless you are going', () => {
+    const plans = [{ id: 'a', name: 'Hamlet' }, { id: 'b', name: 'Sirât', going: true }, { id: 'c', name: 'Mnemonic' }]
+    render(<DayHead title="Today" date="2026-12-26" plans={plans} listed={new Set(['a', 'b'])} lang="en" />)
+    expect(screen.queryByText(/Hamlet/)).toBeNull()
+    expect(screen.getByText(/Sirât/)).toBeTruthy()
+    expect(screen.getByText(/Mnemonic/)).toBeTruthy()
+  })
+})
+
+test('Escape still closes the filters after Clear has gone out', async () => {
+  const onClose = vi.fn()
+  function Filters() {
+    const [on, setOn] = useState(true)
+    return <Sheet title="Filter" onClose={onClose} lang="en" foot={<FilterFoot count="3 left" active={on} onClear={() => setOn(false)} onDone={onClose} lang="en" />}>x</Sheet>
+  }
+  render(<Filters />)
+  await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  await userEvent.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledTimes(1)
 })

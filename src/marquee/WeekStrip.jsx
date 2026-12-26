@@ -1,4 +1,5 @@
 import { WeekStrip as Strip } from '../city/WeekStrip.jsx'
+import { words } from '../city/words.js'
 import { planMark } from '../city/plans.js'
 
 /** The days ahead, a week at a time, over the same productions the list shows (filters and search apply
@@ -12,14 +13,15 @@ export default function WeekStrip({ density, active, plans, planDays = true, onP
       label="Day by day"
       active={active}
       onPick={onPick}
-      days={density.map(({ date, count }) => {
+      days={density.map(({ date, count, kept }) => {
         const planned = plans?.get(date) ?? []
         const going = planned.filter((p) => p.going).length
         return {
           date,
           count,
+          kept,
           plan: count || planDays ? planMark(planned) : null,
-          title: [count === 0 ? 'Nothing on' : `${count} production${count === 1 ? '' : 's'}`, going ? `${going} going` : null, planned.length > going ? `${planned.length - going} planned` : null].filter(Boolean).join(', '),
+          title: [count === 0 ? 'Nothing on' : `${count} production${count === 1 ? '' : 's'}`, kept ? words()('inKept', { n: kept }) : null, going ? `${going} going` : null, planned.length > going ? `${planned.length - going} planned` : null].filter(Boolean).join(', '),
         }
       })}
     />

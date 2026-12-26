@@ -12,11 +12,11 @@ const calm = () => { try { return window.matchMedia?.('(prefers-reduced-motion: 
  * (`active`, the outlined day, which moves as you scroll: useDays.js), and the way there. It turns
  * to the week the active day is in, and a sideways swipe looks further ahead.
  *
- * `days`: `[{ date, count, parts, title, plan }]`, in whole weeks. Under each day is a bar as long as the
+ * `days`: `[{ date, count, kept, parts, title, plan }]`, in whole weeks. Under each day is a bar as long as the
  * day is full, measured against the fullest day of its own week. `parts` (`[{ kind, n }]`) splits the
  * bar into what an app tells apart, each with its kind as a class. `plan` rings the day in Wanderlist's
  * colour: you have something on. An empty day is shown, since a quiet Tuesday is an answer, but there
- * is nowhere to go from it.
+ * is nowhere to go from it. `kept`, what is folded away there, draws no bar but can be gone to.
  */
 /** Below this many, a day never looks full: one play in a week of nothing is not a busy day. */
 const FULL = 4
@@ -43,12 +43,12 @@ export function WeekStrip({ days, label, locale = 'en-GB', active = null, onPick
       {weeks.map((week, w) => (
         <div key={week[0].date} className="week-strip__week">
           {w === page && at >= 0 && <span className="week-strip__here" style={{ translate: `${(at % 7) * 100}% 0` }} aria-hidden="true" />}
-          {week.map(({ date, count, parts, title, plan }, i) => (
+          {week.map(({ date, count, kept, parts, title, plan }, i) => (
             <button
               key={date}
               type="button"
               className={`week-strip__day${w === 0 && i === 0 ? ' week-strip__day--today' : ''}${plan ? ` week-strip__day--${plan}` : ''}`}
-              disabled={count === 0 && !plan}
+              disabled={count === 0 && !plan && !kept}
               aria-current={date === active ? 'date' : undefined}
               onClick={() => onPick(date)}
               title={title}

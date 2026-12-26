@@ -5,10 +5,14 @@ import { words } from './words.js'
  * A day's heading, and under it what the other two apps know about that day: what you have planned
  * (from Wanderlist), and how much more there is to look at, each a link that lands on the same day.
  *
+ * `listed` holds the Wanderlist ids of what this day's list already has, listed or not: a plan that is
+ * there isn't named here as well, unless you are going.
+ *
  * `plans`: `[{ id, name, time, going }]`. `counts`: `{ radar: n, marquee: n }`.
  */
-export function DayHead({ title, date, plans = [], counts = {}, lang, context }) {
+export function DayHead({ title, date, plans: all = [], listed, counts = {}, lang, context }) {
   const t = words(lang)
+  const plans = listed?.size ? all.filter((p) => p.going || !listed.has(p.id)) : all
   const others = Object.entries(counts).filter(([, n]) => n > 0)
   return (
     <header className="ct-dayhead">

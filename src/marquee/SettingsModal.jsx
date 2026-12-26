@@ -112,12 +112,6 @@ export default function SettingsModal({ open, prefs, onPrefs, counts = {}, onClo
               checked={prefs.keepToday}
               onChange={(on) => set({ keepToday: on })}
             />
-            <Switch
-              label="Hide what’s already in Wanderlist"
-              hint={counts.kept ? `${counts.kept} fully kept` : 'Runs where every date is already saved'}
-              checked={prefs.hideKept}
-              onChange={(on) => set({ hideKept: on })}
-            />
           </section>
         </SettingsLayout>
 

@@ -104,6 +104,6 @@ describe('the facets', () => {
     const prefs = { hideSoldOut: true, hideKept: true, showIgnored: false }
     expect(hidesFor(null, prefs)).toEqual({ hideIgnored: true, hideSoldOut: true, hideKept: true })
     expect(hidesFor(FACET.KEPT, prefs)).toEqual({ hideIgnored: true, hideSoldOut: true, hideKept: false })
-    expect(hidesFor(FACET.IGNORED, prefs)).toEqual({ hideIgnored: false, hideSoldOut: true, hideKept: true })
+    expect(hidesFor(FACET.IGNORED, prefs)).toEqual({ hideIgnored: false, hideSoldOut: true, hideKept: false })
   })
 })

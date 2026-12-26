@@ -26,6 +26,9 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
   A day's bar is measured against the fullest day of its week; in Wanderlist's blue, a ring is a day with a plan and a filled circle one you are going on (`plans.js`), the same in all three, beside a plan's name under a day and in Wanderlist's own list too. Something only kept in Wanderlist has no circle. A day with only a plan is in the list too, so a mark always leads somewhere.
+- `KeptFold`: Radar-B and Marquee list what is still to be decided on, and put what is in Wanderlist under one
+  line of its day. Every number leaves it out; a search folds nothing. `reveal` opens the fold a row is in
+  before scrolling to it. `DayHead`'s `listed` keeps a plan from being named twice.
 - `PlaceRow` goes under `KindRow` once a kind is chosen, never before (Marquee uses it).
 - `Notice` + `useNotices(app, stamp)`: a warning swipes away until the data is read again.
 - `Sheet` (filters, in the order kind, where, when, state, price), `KeepSheet`, `Pager`, `Menu`.
@@ -36,7 +39,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
 
 - `handoff.js`: the day, kind, words or event in front of you go along in the link (`#/at?…`), once.
 - `ledger.js`: Radar-B and Marquee each leave a brief of their list in localStorage, so the others can
-  say "3 in Marquee" on a day and "also in" on an event. Nothing depends on it.
+  say "3 in Marquee" on a day (what isn't kept yet) and "also in" on an event. Nothing depends on it.
 - `settings.js`: theme, swiping, full screen and compact are one choice, written to each app's own prefs.
 - Notion's 429 is waited out with `patientProxy` (`src/shared/patient.ts`), since every app shares one relay allowance (20 in 10 s).
 

@@ -276,11 +276,12 @@ export function domIdForDay(date) {
  * and is anything on?" is a question about that specific night, not about
  * which productions happen to start there.
  */
-export function densityForDays(productions, days) {
-  return days.map((date) => ({
-    date,
-    count: (productions ?? []).filter((p) => p.showings.some((s) => s.date === date)).length,
-  }))
+export function densityForDays(productions, days, folded = () => false) {
+  return days.map((date) => {
+    const on = (productions ?? []).filter((p) => p.showings.some((s) => s.date === date))
+    const kept = on.filter(folded).length
+    return { date, count: on.length - kept, kept }
+  })
 }
 
 /** A production's own category if its adapter could read one (ARCUB's own

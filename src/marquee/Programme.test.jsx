@@ -427,3 +427,32 @@ describe('Programme — a title as people write it (title.js)', () => {
     expect(onOpen.mock.calls[0][0].title).toBe('IT WAS JUST AN ACCIDENT / UN SIMPLU ACCIDENT 15+')
   })
 })
+
+describe('Programme — what is already in Wanderlist', () => {
+  const make = (over) => toProductions([event({ key: 'a', title: 'Hamlet' }), event({ key: 'b', title: 'Tomcat', ...over })])
+    .map((p) => (p.title === 'Tomcat' ? { ...p, saved: true, savedAll: true } : p));
+  const show = (productions, over = {}) => render(<Programme {...baseProps} days={byDate(productions)} isFolded={(p) => p.savedAll} {...over} />);
+
+  it('is under one line of its day, which opens in place', () => {
+    show(make());
+    const fold = screen.getByText('1 already in Wanderlist').closest('details');
+    expect(fold.open).toBe(false);
+    expect(fold.textContent).toContain('Tomcat');
+    expect(fold.textContent).not.toContain('Hamlet');
+  });
+
+  it('says on that line when one is nearly sold out', () => {
+    show(make({ seatsLeft: 4, seatsTotal: 300, ticketState: 'open' }));
+    expect(screen.getByText('· 1 nearly sold out')).toBeTruthy();
+  });
+
+  it('gives one venue one line, after its list, and the posters too', () => {
+    show(make(), { venueFilter: 'Teatrul Excelsior', view: 'posters' });
+    expect(screen.getAllByText('1 already in Wanderlist')).toHaveLength(1);
+  });
+
+  it('says so when nothing is left to decide', () => {
+    show(make().filter((p) => p.savedAll));
+    expect(screen.getByText(/Nothing left to decide/)).toBeTruthy();
+  });
+});

@@ -4,7 +4,7 @@ import { shareNative } from '../shared/share.js'
 import { useFullscreenOnTap } from '../shared/useFullscreenOnTap'
 import { dedupe, markSeen } from './dedupe.js'
 import { isIdea, isNonEvent } from './model.js'
-import { dayHeading, dayKey, isPast, poolFreshnessDays, relativeDays, startOfDay } from './dates.js'
+import { dayHeading, dayKey, isPast, poolFreshnessDays, relativeDays, startOfDay, closesIn, CLOSING_NOTE_DAYS } from './dates.js'
 import { buildStream, facets, emptyFilters, hasActiveFilters, toBrief, VIEWS, viewLabel, countsInView, matchesFilters, passesIntake, inView } from './search.js'
 import { toSnapshot, diff, changeSignature, undismissedChanges } from './changes.js'
 import { signalLabel } from './signals.js'
@@ -33,6 +33,7 @@ import { NothingOpen, useWide } from '../city/Wide.jsx'
 import { useDays } from '../city/useDays.js'
 import { kindsIn } from '../city/kinds.js'
 import { clearHandoff, takeHandoff } from '../city/handoff.js'
+import { KeptFold } from '../city/Fold.jsx'
 import { countByDay, findIn, publish, readLedger } from '../city/ledger.js'
 import { setShared, useSharedSettings } from '../city/settings.js'
 import { words } from '../city/words.js'
@@ -234,14 +235,17 @@ function RadarB({ prefs, setPrefs }) {
   const seenIds = useMemo(() => new Set(local.seen), [local.seen])
   const dismissed = useMemo(() => new Set(local.dismissed), [local.dismissed])
 
+  // What is in Wanderlist has been decided on, so it is folded under a line of its own, and every number
+  // here counts only what hasn't. A search looks through everything and folds nothing.
+  const foldKept = !filters.query.trim()
   const stream = useMemo(
-    () => buildStream(pool, { view: prefs.view, filters, now, intake: prefs.intake, dismissed, seenIds, firstSeen: local.firstSeen }),
-    [pool, prefs.view, filters, now, prefs.intake, dismissed, seenIds, local.firstSeen],
+    () => buildStream(pool, { view: prefs.view, filters, now, intake: prefs.intake, dismissed, seenIds, firstSeen: local.firstSeen, foldKept }),
+    [foldKept, pool, prefs.view, filters, now, prefs.intake, dismissed, seenIds, local.firstSeen],
   )
 
   const inScope = useCallback(
-    (e) => !dismissed.has(e.id) && inView(e, prefs.view, now, { seenIds, firstSeen: local.firstSeen }),
-    [dismissed, prefs.view, now, seenIds, local.firstSeen],
+    (e) => !dismissed.has(e.id) && !(foldKept && e.saved) && inView(e, prefs.view, now, { seenIds, firstSeen: local.firstSeen }),
+    [foldKept, dismissed, prefs.view, now, seenIds, local.firstSeen],
   )
   const allFacets = useMemo(() => facets(pool, now, prefs.intake, filters, inScope), [pool, now, prefs.intake, filters, inScope])
   const kinds = useMemo(
@@ -268,6 +272,7 @@ function RadarB({ prefs, setPrefs }) {
       out[view] = pool.filter((e) =>
         passesIntake(e, prefs.intake)
         && !dismissed.has(e.id)
+        && !(foldKept && e.saved)
         // Upcoming only: a timed event that started earlier today stays reachable
         // under Today but is no longer something the count should promise.
         && countsInView(e, view, now, { seenIds, firstSeen: local.firstSeen })
@@ -275,7 +280,7 @@ function RadarB({ prefs, setPrefs }) {
       ).length
     }
     return out
-  }, [pool, now, prefs.intake, dismissed, seenIds, local.firstSeen, filters])
+  }, [foldKept, pool, now, prefs.intake, dismissed, seenIds, local.firstSeen, filters])
 
   // ── The week, and what the other two apps know about it ─────────────────
   const demo = !isLive()
@@ -291,13 +296,13 @@ function RadarB({ prefs, setPrefs }) {
     publish('radar', toLedger(pool.filter((e) => passesIntake(e, prefs.intake) && !dismissed.has(e.id)), now), { demo, now })
   }, [pool, prefs.intake, dismissed, now, demo])
   // A day with only a plan is in the list too, unless you are searching or there is no list at all.
-  const planDays = prefs.view === 'ahead' && !filters.query.trim() && stream.total > 0
+  const planDays = prefs.view === 'ahead' && !filters.query.trim() && stream.total + stream.kept > 0
   const week = useMemo(
-    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t, plans, planDays: prefs.view !== 'ahead' || planDays }),
-    [pool, filters, now, prefs.intake, prefs.view, dismissed, t, plans, planDays],
+    () => weekAhead(pool, { filters, now, intake: prefs.intake, dismissed, t, lang: prefs.lang, plans, planDays: prefs.view !== 'ahead' || planDays, foldKept }),
+    [foldKept, pool, filters, now, prefs.intake, prefs.view, dismissed, t, prefs.lang, plans, planDays],
   )
   const shownDays = useMemo(
-    () => (planDays ? withPlanDays(stream.days, week.map((d) => d.date), plans, (d) => d.key, (key) => ({ key, events: [] })) : stream.days),
+    () => (planDays ? withPlanDays(stream.days, week.map((d) => d.date), plans, (d) => d.key, (key) => ({ key, events: [], kept: [] })) : stream.days),
     [planDays, stream, week, plans],
   )
   const days = useDays({ on: prefs.view === 'ahead', changed: shownDays })
@@ -377,7 +382,9 @@ function RadarB({ prefs, setPrefs }) {
     // As the page reads: what has started today sits after today's own, or first when today has none.
     const [first, ...rest] = stream.days
     const days = first?.key === today ? [...first.events, ...stream.started, ...rest.flatMap((d) => d.events)] : [...stream.started, ...stream.days.flatMap((d) => d.events)]
-    setOpenOrder([...days, ...stream.standing].map((e) => e.id))
+    // From a fold you go on through what is folded, and from the list through the list.
+    const kept = [...stream.days.flatMap((d) => d.kept), ...stream.standingKept]
+    setOpenOrder((kept.some((e) => e.id === event.id) ? kept : [...days, ...stream.standing]).map((e) => e.id))
     showEvent(event)
   }
   function showEvent(event) {
@@ -583,6 +590,16 @@ function RadarB({ prefs, setPrefs }) {
   const found = searchOn ? { marquee: findIn(marquee, filters.query).length, wanderlist: findIn((data.saved ?? []).filter((e) => !isClosed(e)).map((e) => ({ title: e.name, venue: e.venue, dates: [] })), filters.query).length } : {}
   const datedSoon = marquee.filter((i) => i.dates.length).length
 
+  const keptFold = (list, props) => {
+    // Nothing presses you about a run you have kept, so the line says when one is about to close.
+    const closing = list.filter((e) => (closesIn(e, now) ?? Infinity) < CLOSING_NOTE_DAYS).length
+    return (
+      <KeptFold count={list.length} lang={prefs.lang} note={closing ? words(prefs.lang)(closing === 1 ? 'closing1' : 'closing', { n: closing }) : null}>
+        {list.map((event) => <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...props} {...rowProps} />)}
+      </KeptFold>
+    )
+  }
+
   // Started earlier today: not among what is coming, and not declared over either, since nobody
   // published an end time. Under its own heading, after today's, for when you are running late.
   const startedGroup = stream.started.length > 0 && (
@@ -657,7 +674,8 @@ function RadarB({ prefs, setPrefs }) {
           </div>
         )}
 
-        {!loading && stream.total === 0 && (
+        {!loading && stream.total === 0 && stream.kept > 0 && <p className="ct-quiet">{words(prefs.lang)('allKept')}</p>}
+        {!loading && stream.total + stream.kept === 0 && (
           <div className="empty">
             <RadarIcon style={{ color: 'var(--color-faint)' }} />
             <h2>{t('empty.title')}</h2>
@@ -682,7 +700,7 @@ function RadarB({ prefs, setPrefs }) {
         )}
 
         {/* Open exhibitions but nothing with a date: said, with the way to where there is something. */}
-        {!loading && prefs.view === 'ahead' && stream.total > 0 && stream.days.length === 0 && !filtersOn && !searchOn && (
+        {!loading && prefs.view === 'ahead' && stream.total + stream.kept > 0 && stream.days.length === 0 && !filtersOn && !searchOn && (
           <div className="thin">
             <p>{t('empty.ahead')} {freshDays !== null && t('empty.fill', { when: relativeDays(freshDays, t) })}</p>
             <Elsewhere counts={{ marquee: datedSoon }} context={context} lang={prefs.lang} />
@@ -693,19 +711,20 @@ function RadarB({ prefs, setPrefs }) {
         {shownDays.map((day) => (
           <Fragment key={day.key}>
             <section data-day={day.key} className="dayGroup">
-              <DayHead title={dayHeading(day.key, now, t)} date={day.key} plans={plans.get(day.key)} counts={{ marquee: marqueeByDay.get(day.key) }} lang={prefs.lang}
+              <DayHead title={dayHeading(day.key, now, t)} date={day.key} plans={plans.get(day.key)} listed={new Set([...day.events, ...day.kept].map((e) => e.findingsId).filter(Boolean))} counts={{ marquee: marqueeByDay.get(day.key) }} lang={prefs.lang}
                 context={{ kind: context.kind }} />
               {day.events.length > 0 && <div className="cards">
                 {day.events.map((event) => (
                   <EventCard key={event.id} event={event} day={day.key} now={now} onOpen={openEvent} {...rowProps} />
                 ))}
               </div>}
+              {keptFold(day.kept, { day: day.key })}
             </section>
             {day.key === today && startedGroup}
           </Fragment>
         ))}
 
-        {stream.standing.length > 0 && (
+        {stream.standing.length + stream.standingKept.length > 0 && (
           <section data-day="" className="dayGroup">
             {/* Long runs and undated things, kept out of the day groups — an
                 exhibition open for four months does not belong under "Saturday". */}
@@ -715,6 +734,7 @@ function RadarB({ prefs, setPrefs }) {
                 <EventCard key={event.id} event={event} now={now} onOpen={openEvent} {...rowProps} />
               ))}
             </div>
+            {keptFold(stream.standingKept)}
           </section>
         )}
 
