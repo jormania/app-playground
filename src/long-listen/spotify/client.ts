@@ -163,6 +163,12 @@ export class SpotifyClient {
     return (data.tracks?.items ?? []).filter(Boolean)
   }
 
+  /** Albums by title: an album as the work, found as an album (a famous theme's track results are all compilations). */
+  async searchAlbums(q: string): Promise<SpotifyAlbum[]> {
+    const data = await this.get<{ albums?: { items: SpotifyAlbum[] } }>(`search?${new URLSearchParams({ q, type: 'album', limit: '10' })}`)
+    return (data.albums?.items ?? []).filter(Boolean)
+  }
+
   album(id: string): Promise<SpotifyAlbum> {
     return this.get<SpotifyAlbum>(`albums/${encodeURIComponent(id)}`)
   }

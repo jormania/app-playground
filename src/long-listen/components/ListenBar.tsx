@@ -43,7 +43,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
  * and a line beneath says where it's playing. Opening Spotify is the quieter
  * alternative — the main action without a Spotify connection.
  */
-export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true, after, twin = false, status = 'row' }: {
+export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStarted, onOpened, className, steps, openAlt = true, after, twin = false, status = 'row', time }: {
   /** The work's tracks, one per movement. */
   trackIds: string[]
   durationsMs?: number[]
@@ -63,6 +63,8 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
   twin?: boolean
   /** Where "Playing on …" goes: beside the control, on its own line under the row, or nowhere (the caller says it). */
   status?: 'row' | 'below' | 'none'
+  /** With `status="below"`: the time, at the right end of the "Playing on" row (26 December 2026, the owner's ask). */
+  time?: React.ReactNode
 }) {
   const { spotify } = useServices()
   const p = playback
@@ -131,8 +133,9 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
         </p>
       )}
       {status === 'below' && spotify.connected && line && (
-        <p className={`${s.playbackLine} ${s.leftLine}`} role="status" aria-live="polite">
-          <span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}
+        <p className={`${s.playbackLine} ${s.leftLine}`}>
+          <span className={s.playbackWhere} role="status" aria-live="polite"><span className={p.at?.playing ? s.playingDot : s.pausedDot} aria-hidden="true" />{line}</span>
+          {time && <span className={s.playbackTime}>{time}</span>}
         </p>
       )}
       {!line && p.left && spotify.connected && (

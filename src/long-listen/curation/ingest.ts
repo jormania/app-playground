@@ -178,7 +178,7 @@ export async function comparisonOf(
   const perspectives = []
   for (const p of c.perspectives) {
     const rec = await ingest.recording(work, p, p.character ? [p.character] : [])
-    perspectives.push(strip({ recordingId: rec.id, proposed: proposedOf(c.composer, c.workTitle, c.catalogue, p), character: p.character, listenFor: p.listenFor }))
+    perspectives.push(strip({ recordingId: rec.id, proposed: proposedOf(c.composer, c.workTitle, c.catalogue, p, p.album || undefined), character: p.character, listenFor: p.listenFor }))
   }
   return { id: newId('cmp'), workId: work.id, framing: c.framing, whyBoth: c.whyBoth, perspectives: perspectives as Comparison['perspectives'], origin, createdAt: now }
 }

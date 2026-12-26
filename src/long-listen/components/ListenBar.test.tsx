@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 
 vi.mock('../app/services', () => ({ useServices: () => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {} }) }))
-vi.mock('../app/playback', () => ({ playbackLine: () => '', armWork: () => {}, assumeStart: () => {} }))
+const line = { now: '' }
+vi.mock('../app/playback', () => ({ playbackLine: () => line.now, armWork: () => {}, assumeStart: () => {} }))
 const { ListenBar } = await import('./ListenBar')
 
 afterEach(cleanup)
@@ -30,5 +31,20 @@ describe('twin pills with "or open in Spotify"', () => {
   it('says nothing more when the cover already opens Spotify', () => {
     const { container } = render(<ListenBar trackIds={['t1']} playback={idle} twin openAlt={false} />)
     expect(container.textContent).not.toContain('or open in Spotify')
+  })
+})
+
+describe('where it plays and the time, on one row', () => {
+  afterEach(() => { line.now = '' })
+  // 26 December 2026: with the stage's drawing marking where the music is, the bar went; the time sits at the right of "Playing on".
+  it('puts the time at the right end of the "Playing on" line', () => {
+    line.now = 'Playing on LG TV'
+    const playing = { ...(idle as object), at: { index: 0, playing: true } } as never
+    const { container } = render(<ListenBar trackIds={['t1']} playback={playing} twin status="below" openAlt={false} time="1:05 of 3:01" />)
+    const row = container.querySelector('[class*="leftLine"]')!
+    expect(row.children).toHaveLength(2)
+    expect(row.children[0].textContent).toBe('Playing on LG TV')
+    expect(row.children[1].textContent).toBe('1:05 of 3:01')
+    expect(row.children[1].className).toMatch(/playbackTime/)
   })
 })

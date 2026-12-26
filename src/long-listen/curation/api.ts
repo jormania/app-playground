@@ -94,7 +94,8 @@ export interface CuratedComparison {
   catalogue?: string
   framing: string
   whyBoth: string
-  perspectives: (CuratedPerformers & { character: string; listenFor?: string })[]
+  /** `album`: a stand-in for a work that is a whole album, its own album as Spotify bills it (compare). */
+  perspectives: (CuratedPerformers & { character: string; listenFor?: string; album?: string })[]
 }
 
 export interface CuratedProgramme {
@@ -160,9 +161,9 @@ export interface CompareResponse {
   framing: string
   whyBoth: string
   current: { character: string; listenFor?: string }
-  other: CuratedPerformers & { character: string; listenFor?: string }
+  other: CuratedPerformers & { character: string; listenFor?: string; album?: string }
   /** A stand-in's next choices, best first; [] for a comparison. */
-  alternatives?: (CuratedPerformers & { character: string; listenFor?: string; framing: string })[]
+  alternatives?: (CuratedPerformers & { character: string; listenFor?: string; framing: string; album?: string })[]
   promptVersion: string
 }
 

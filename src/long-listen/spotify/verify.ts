@@ -46,8 +46,11 @@ export function playedBy(p: ProposedRecording, r: Recording | undefined): { cred
   return isConfirmed(r) ? asCredited(p, r.spotify.artistNames) : { credit: p, instead: [] }
 }
 
-/** Matches the listener confirmed before this matcher are re-read within their album, once. */
-const RUN_REREAD_FROM = 11
+/**
+ * Matches the listener confirmed before this matcher are re-read within their album, once. 14: a run that
+ * stopped at one movement under Spotify's own title (Concert Românesc as "Romanian Concerto") takes the rest.
+ */
+const RUN_REREAD_FROM = 14
 
 /**
  * Should the matcher look (again)? Never looked; or decided by an older,
@@ -212,8 +215,23 @@ async function findWork(spotify: SpotifyClient, proposed: ProposedRecording, rej
  * re-recording credited to another artist), held for the listener to say.
  */
 async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>): Promise<Found | null> {
-  const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable' }>()
-  for (const q of albumQueries(proposed)) {
+  const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable'; whole?: true }>()
+  // The album searched as an album first (December 2026): Once Upon a Time in the West's track results were all
+  // compilations of its theme, so the original soundtrack was never among them, and a song from another record stood in.
+  if (typeof spotify.searchAlbums === 'function') {
+    for (const q of albumQueries(proposed).filter((x) => !x.startsWith('album:'))) {
+      for (const a of await spotify.searchAlbums(q).catch(() => [])) {
+        if (rejected.has(a.id)) continue
+        const probe: SpotifyTrackLike = { id: '', uri: '', name: '', artists: a.artists, album: { id: a.id, name: a.name, release_date: a.release_date, artists: a.artists } }
+        const level = matchAlbum(probe, proposed)
+        if (level === 'none') continue
+        const had = byAlbum.get(a.id)
+        if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(a.id, { track: probe, level, whole: true })
+      }
+      if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
+    }
+  }
+  for (const q of [...byAlbum.values()].some((x) => x.level === 'strong') ? [] : albumQueries(proposed)) {
     for (const t of await spotify.searchTracks(q)) {
       if (!t.album || rejected.has(t.album.id)) continue
       const level = matchAlbum(t, proposed)
@@ -227,7 +245,8 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
   if (!best) return null
   const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
   const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
-  return work.length ? { track: best.track, level: best.level, album, work } : null
+  // Found as an album: its first track stands for it.
+  return work.length ? { track: best.whole ? work[0] : best.track, level: best.level, album, work } : null
 }
 
 /**

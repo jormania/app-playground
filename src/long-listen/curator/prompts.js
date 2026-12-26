@@ -445,9 +445,16 @@ Your job now: the listener asked for a little more context about one work in thi
 
 // ── 6. Two perspectives on one work, on request ──────────────────────────
 
+/** A second recording, or a stand-in, with the album it is on when the work is a whole album (26 December 2026). */
+const otherSchema = {
+  ...perspectiveSchema,
+  properties: { ...perspectiveSchema.properties, album: str },
+  required: [...perspectiveSchema.required, 'album'],
+}
+
 export const COMPARE = {
   id: 'compare',
-  version: 'compare@2026-12-21.1',
+  version: 'compare@2026-12-26.1',
   effort: 'medium',
   maxTokens: 10000,
   schema: {
@@ -461,10 +468,10 @@ export const COMPARE = {
         required: ['character', 'listenFor'],
         additionalProperties: false,
       },
-      other: perspectiveSchema,
+      other: otherSchema,
       alternatives: {
         type: 'array',
-        items: { ...perspectiveSchema, properties: { ...perspectiveSchema.properties, framing: str }, required: [...perspectiveSchema.required, 'framing'] },
+        items: { ...otherSchema, properties: { ...otherSchema.properties, framing: str }, required: [...otherSchema.required, 'framing'] },
       },
     },
     required: ['framing', 'whyBoth', 'current', 'other', 'alternatives'],
@@ -475,6 +482,7 @@ export const COMPARE = {
 Your job now: the listener wants to hear a work through a second interpretation. Choose one real, well-documented recording that differs from the current one in an illuminating way (tempo, transparency, weight, period practice, era of recording) and is not in the "alreadyHeard" list. If "mustBeOnSpotify" is true, the current recording could not be found on Spotify, and the second recording takes its place for listening: being on Spotify comes first, and differing from the current one matters little. Choose one you are confident is widely available on Spotify, from a label's current catalogue. What is usually there: commercial studio recordings from the CD era onward on international labels (major and independent: Deutsche Grammophon, Decca, Warner, Sony, Hyperion, BIS, Chandos, Naxos, Avie, Harmonia Mundi, Ondine, Alpha and the like) and their reissues, and a composer-performer's own historical recordings as reissued. What usually isn't: radio and broadcast archives, state and regional labels' LP-era releases never reissued, private or festival issues. For a work with few recordings, list the commercial ones you know, the best-known first, whoever plays them; a performer who has recorded the work once on an international label is a better guess than a celebrated one who may not have. Then also give "alternatives": up to four more such recordings, in order of preference, each different from "other", from each other, from the current one and from "alreadyHeard", spread across labels and decades so that one missing doesn't predict the next. The app tries them in that order when Spotify lacks the ones before; the ones in "alreadyHeard" were tried and Spotify lacked them. Each has its performers, character, listenFor and its own framing, written as for "other". When "mustBeOnSpotify" is false, give "alternatives" as [].
 - current: the character of the current recording in two to four words, comma-separated ("transparent, urgent"), not a sentence; and one thing to listen for in it.
 - other: the second recording's performers, its character in two to four words the same way, and one thing to listen for. Name an orchestra once, as orchestra; ensemble is for a group that is not an orchestra.
+- album: "" when the work is a work as concert programmes list it. When "current" has an album (the work is a whole album, or a film's score as released), the other recording and each alternative is a whole album too: its album's title as Spotify bills it, never a single track from a compilation.
 - framing: one sentence on what the comparison reveals.
 - whyBoth: one sentence in the form "If you want to hear how …, listen to both."
 When the work is an arrangement ("orchestrated by Claude Debussy", "arr. …"), the second recording is of that same arrangement, never the original or another hand's. When it is a choice of pieces from a set ("Nos. 1 and 3"), it is a recording of those pieces.
