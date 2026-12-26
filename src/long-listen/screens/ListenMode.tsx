@@ -196,9 +196,14 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     const el = document.querySelector('[data-now-card]')
     if (!el) { shownIndex.current = before; return }
     const behavior = before === null ? 'auto' : scrollMotion()
-    // With the head pinned, just under it; otherwise in the middle of the screen.
+    // With the head pinned, in the middle of the room under it, so a movement or two before and after show too (the
+    // owner's ask); a tall one starts just under the head. Otherwise in the middle of the screen.
     const head = document.querySelector<HTMLElement>('[data-pinned]')
-    if (head && getComputedStyle(head).position === 'sticky') window.scrollBy({ top: el.getBoundingClientRect().top - head.offsetHeight - 12, behavior })
+    if (head && getComputedStyle(head).position === 'sticky') {
+      const r = el.getBoundingClientRect(), top = head.offsetHeight
+      const want = Math.max(top + 12, top + (window.innerHeight - top) / 2 - r.height / 2)
+      window.scrollBy({ top: r.top - want, behavior })
+    }
     else el.scrollIntoView({ behavior, block: 'center' })
   }, [nowAt])
 
@@ -352,6 +357,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const started = () => { void journey.markListening(played, 'play-started', programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }
   const nowIndex = playback.at?.index ?? null
   const pinned = drawn && nowIndex !== null
+  // The two played last stay in view; those before them fold.
   const folded = look === 'stage' && nowIndex !== null && nowIndex > 3 && !earlierOpen
   // The guide's movement (roadmap 2): the one sounding, or paused on, or — once Spotify has let go — where it was
   // left. Its note, what to listen for in it and the way to ask about it stand together under the player; the
@@ -494,11 +500,11 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {titled.length > 1 && !(focus && cardIndex !== null) && (
         <ol className={s.movements}>
           {titled.map((m, i) => {
-            if (folded && i < nowIndex!) {
+            if (folded && i < nowIndex! - 2) {
               return i === 0 ? (
                 <li key="earlier" className={s.movementsEarlier}>
                   <button type="button" className={s.textButton} onClick={() => setEarlierOpen(true)} aria-expanded="false">
-                    {`Played: ${titled[0].numeral}–${titled[nowIndex! - 1].numeral}`}
+                    {`Played: ${titled[0].numeral}–${titled[nowIndex! - 3].numeral}`}
                   </button>
                 </li>
               ) : null
