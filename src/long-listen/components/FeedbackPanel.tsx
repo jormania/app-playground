@@ -20,14 +20,20 @@ export const QUICK_PHRASES = ['the build-up', 'the colour', 'the stillness', 'th
  */
 export const SIDE_QUICK_PHRASES = ['the build-up', 'the texture', 'the stillness', 'the electronics', 'the piano', 'too repetitive', 'too sentimental', 'just background']
 
+/**
+ * The back room's (26 December 2026): what a record by a band is heard for — the voice, the words, the guitars,
+ * the production, the rhythm section — and how it goes wrong: all surface, too polished, or simply one song too many.
+ */
+export const BACK_QUICK_PHRASES = ['the voice', 'the words', 'the guitars', 'the production', 'the bass and drums', 'too polished', 'all surface', 'too long']
+
 /** A room's one-tap words for the note. */
-export const quickPhrasesIn = (room: Room): readonly string[] => (room === 'side' ? SIDE_QUICK_PHRASES : QUICK_PHRASES)
+export const quickPhrasesIn = (room: Room): readonly string[] => (room === 'side' ? SIDE_QUICK_PHRASES : room === 'back' ? BACK_QUICK_PHRASES : QUICK_PHRASES)
 
 /**
  * The reactions a room offers. "Too difficult" is the main hall's: what goes wrong in the side room is
  * said in the note ("too repetitive", "just background"), and the curator reads the value as difficulty.
  */
-export const reactionsIn = (room: Room): typeof REACTIONS => (room === 'side' ? REACTIONS.filter((r) => r.value !== 'too-difficult') : REACTIONS)
+export const reactionsIn = (room: Room): typeof REACTIONS => (room !== 'journal' ? REACTIONS.filter((r) => r.value !== 'too-difficult') : REACTIONS)
 
 /**
  * What a word on a heard work can be about: this recording, or the work itself. An album or a score

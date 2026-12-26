@@ -16,11 +16,13 @@
       var choice = raw ? JSON.parse(raw) : 'system';
       var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      // The room last chosen (app/room.ts): the side room paints its own paper from the first frame.
-      var side = JSON.parse(localStorage.getItem('long-listen:room') || '"journal"') === 'side';
-      document.documentElement.setAttribute('data-line', side ? 'side' : 'journal');
+      // The room last chosen (app/room.ts): the side and back rooms paint their own paper from the first frame.
+      var line = JSON.parse(localStorage.getItem('long-listen:room') || '"journal"');
+      if (line !== 'side' && line !== 'back') line = 'journal';
+      document.documentElement.setAttribute('data-line', line);
+      var chrome = { journal: ['#f5efe3', '#16130f'], side: ['#ecf0f0', '#0e1418'], back: ['#eeece7', '#121015'] }[line];
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', side ? (dark ? '#0e1418' : '#ecf0f0') : (dark ? '#16130f' : '#f5efe3'));
+      if (m) m.setAttribute('content', chrome[dark ? 1 : 0]);
       // The text size too, so "Larger" is the size of the first paint, not a jump once the app has loaded.
       var saved = JSON.parse(localStorage.getItem('long-listen:settings') || '{}');
       document.documentElement.setAttribute('data-text-size', saved && saved.textSize === 'large' ? 'large' : 'standard');
@@ -39,6 +41,8 @@
     :where(html[data-theme="dark"]) { background: #16130f; }
     :where(html[data-line="side"][data-theme="light"]) { background: #ecf0f0; }
     :where(html[data-line="side"][data-theme="dark"]) { background: #0e1418; }
+    :where(html[data-line="back"][data-theme="light"]) { background: #eeece7; }
+    :where(html[data-line="back"][data-theme="dark"]) { background: #121015; }
   </style>
   <link rel="icon" type="image/svg+xml" href="/long-listen-logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/long-listen-favicon-32.png" />

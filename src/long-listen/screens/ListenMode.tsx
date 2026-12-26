@@ -7,6 +7,8 @@ import type { ProgrammeItem } from '../domain/types'
 import { creditLine } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { useLoad, useServices } from '../app/services'
+import { currentRoom, type Room } from '../app/room'
+
 import { LISTEN_ANCHOR, href, workAnchor } from '../app/router'
 import { useWakeLock } from '../../shared/useWakeLock'
 import { applyDusk } from '../app/theme'
@@ -40,6 +42,13 @@ import { ScoreMark } from '../components/ScoreMark'
 import { useLook } from '../app/look'
 import { useTitle } from '../app/title'
 import { inLanguage } from '../domain/types'
+
+/** What a question about the music might be, in the room's own terms (26 December 2026: the horn was asked of a band). */
+const ASK_EXAMPLE: Record<Room, string> = {
+  journal: 'Why does the horn come back here?',
+  side: 'What is making that sound?',
+  back: 'Why does the guitar drop out here?',
+}
 
 /**
  * One recording, while it plays: the work, who plays it, and what to listen
@@ -446,8 +455,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                 {data.pendingMatch
                   ? <>Spotify has something close, waiting for your word on <SectionLink to={href({ name: 'programme', id: programme.id })} anchor={workAnchor(item.id)}>the programme</SectionLink>. Confirm it there and its movements and notes follow the music here.</>
                   : spotify.connected
-                    ? 'Spotify hasn’t confirmed this recording, so the movements can’t follow it here; what to listen for and the questions still work.'
-                    : <>Connect Spotify in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.spotify}>Settings</SectionLink> and the movements and notes follow the music here.</>}
+                    ? `Spotify hasn’t confirmed this recording, so the ${item.proposed.album ? 'tracks' : 'movements'} can’t follow it here; what to listen for and the questions still work.`
+                    : <>Connect Spotify in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.spotify}>Settings</SectionLink> and the {item.proposed.album ? 'tracks' : 'movements'} and notes follow the music here.</>}
               </p>
             </>
           )}
@@ -592,7 +601,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           <form className={s.askRow} onSubmit={(e) => { e.preventDefault(); void ask() }}>
             <label className={s.visuallyHidden} htmlFor="ask">Your question</label>
             <Dictated value={question} onChange={setQuestion} max={MAX_ASK} disabled={asking} label="Speak your question">
-              <input id="ask" className={s.input} maxLength={MAX_ASK} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why does the horn come back here?" disabled={asking} />
+              <input id="ask" className={s.input} maxLength={MAX_ASK} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={ASK_EXAMPLE[currentRoom()]} disabled={asking} />
             </Dictated>
             <button className={`${s.outlineButton} ${s.smallButton}`} type="submit" disabled={asking || !question.trim()}>{asking ? 'Asking…' : 'Ask'}</button>
           </form>

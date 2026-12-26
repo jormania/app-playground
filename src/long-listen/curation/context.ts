@@ -74,6 +74,8 @@ export interface CuratorContext {
   stillWaiting: { composer: string; work: string; weeksAgo: number }[]
   /** The other room of the app, as this room's curator may know it (curation/otherRoom.ts): its works, and to the side room the journal's taste. */
   otherRoom?: OtherRoomContext
+  /** To the side room only: the back room's works, its neighbour on the other side (curation/otherRoom.ts `roomsContext`). */
+  backRoom?: OtherRoomContext
 }
 
 export async function buildContext(

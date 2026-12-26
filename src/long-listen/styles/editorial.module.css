@@ -4465,6 +4465,13 @@
   white-space: nowrap;
 }
 
+/* The room's second word ("hall", "room"), very small after the first: three rooms on one row (26 December 2026). */
+.roomWord {
+  font-size: 0.7em;
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+}
+
 .roomOn {
   color: var(--color-accent);
   box-shadow: inset 0 0 0 1.5px var(--color-accent);
@@ -4638,6 +4645,14 @@
   --label-size-nav: 0.75rem;
   --label-track: 0.11em;
   --stage-radius: 22px;
+  /* The cards' corners, at the sizes the stage uses: one place, so the back room can cut them square. */
+  --card-radius-18: 18px;
+  --card-radius-16: 16px;
+  --card-radius-14: 14px;
+  --card-radius-12: 12px;
+  /* The titles' face: Fraunces's italic in two rooms, the back room's grotesque upright in the third. */
+  --font-title: 'LL Fraunces Italic', var(--font-display);
+  --title-style: italic;
   /* The design system's dialogs as soft as the cards; their buttons pills, as every button here is. */
   --radius-lg: 22px;
   /* The design system's controls (segments, chips, fields, dialogs) take the sans too, and a chosen segment is
@@ -4666,6 +4681,31 @@
   --plate: #10292f;
   --plate-ink: #e2f0ef;
   --plate-soft: #8ccbd2;
+}
+/* The back room (26 December 2026, release eight): a record sleeve, not a programme. Its display type is the
+   grotesque the labels use, heavy, tight and upright; its corners are cut, not rounded; its plate is printed
+   in black over a riso dot. Classic takes its colours alone. */
+:global(:root[data-look="stage"][data-line="back"]) {
+  --font-display: var(--font-ui);
+  --font-title: var(--font-ui);
+  --title-style: normal;
+  --stage-radius: 4px;
+  --radius-lg: 4px;
+  --card-radius-18: 4px;
+  --card-radius-16: 4px;
+  --card-radius-14: 3px;
+  --card-radius-12: 3px;
+  --radius-pill: 3px;
+  --plate: #131213;
+  --plate-ink: #f7f6f2;
+  --plate-soft: #ff8fc0;
+  --plate-line: color-mix(in srgb, #f7f6f2 22%, transparent);
+}
+:global(:root[data-look="stage"][data-line="back"][data-theme="dark"]) {
+  --plate: #8e1049;
+  --plate-ink: #fff5fa;
+  --plate-soft: #ffd1e6;
+  --plate-line: color-mix(in srgb, #fff5fa 30%, transparent);
 }
 
 /* Every label, figure and control in the one sans. */
@@ -4703,8 +4743,8 @@
   letter-spacing: -0.028em;
 }
 :global(:root[data-look="stage"]) .sectionHead {
-  font-family: 'LL Fraunces Italic', var(--font-display);
-  font-style: italic;
+  font-family: var(--font-title);
+  font-style: var(--title-style);
   font-weight: 400;
   font-size: 1.7rem;
   font-variation-settings: 'opsz' 72, 'SOFT' 100;
@@ -4721,7 +4761,7 @@
 /* The masthead: the name, the rooms as one pill, the sections as a quiet row. */
 :global(:root[data-look="stage"]) .brand { font-weight: 600; font-variation-settings: 'opsz' 72, 'SOFT' 50; letter-spacing: -0.01em; }
 :global(:root[data-look="stage"]) .roomSwitch { border-color: var(--color-border); padding: 3px; }
-:global(:root[data-look="stage"]) .roomOption { min-height: 28px; padding: 0 0.85em; font-size: 0.69rem; }
+:global(:root[data-look="stage"]) .roomOption { min-height: 28px; padding: 0 0.62em; font-size: 0.66rem; letter-spacing: 0.06em; }
 :global(:root[data-look="stage"]) .roomOn { background: var(--color-ink); color: var(--color-bg); box-shadow: none; }
 :global(:root[data-look="stage"]) .nav { border-bottom-color: transparent; padding-bottom: var(--space-2xs); }
 :global(:root[data-look="stage"]) .navLink { font-size: 0.75rem; letter-spacing: 0.08em; padding: 0.5em 0.1em; border-bottom-width: 2px; }
@@ -4808,7 +4848,7 @@
 :global(:root[data-look="stage"]) .roWork { font-size: 1.22rem; font-weight: 500; letter-spacing: -0.01em; }
 :global(:root[data-look="stage"]) .roComposer { font-size: 0.7rem; }
 :global(:root[data-look="stage"]) .roMeta { font-size: 0.85rem; color: var(--color-faint); }
-:global(:root[data-look="stage"]) .roGroup { margin-left: calc(2.9rem + var(--space-xs)); font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; }
+:global(:root[data-look="stage"]) .roGroup { margin-left: calc(2.9rem + var(--space-xs)); font-family: var(--font-title); font-style: var(--title-style); font-weight: 400; }
 :global(:root[data-look="stage"]) .tag { border-radius: var(--radius-pill); padding: 0.1em 0.75em; font-size: 0.66rem; line-height: 1.7; }
 :global(:root[data-look="stage"]) .tagOn { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 
@@ -4872,8 +4912,8 @@
 
 /* Folds, cards and settings: softer corners, quieter edges. */
 :global(:root[data-look="stage"]) .twisty { border-top-color: var(--color-border); }
-:global(:root[data-look="stage"]) .settingsCard, :global(:root[data-look="stage"]) .nextCard { border-radius: 18px; border-color: transparent; background: var(--color-surface-2); }
-:global(:root[data-look="stage"]) .settingsPart { font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; font-size: 1.6rem; }
+:global(:root[data-look="stage"]) .settingsCard, :global(:root[data-look="stage"]) .nextCard { border-radius: var(--card-radius-18); border-color: transparent; background: var(--color-surface-2); }
+:global(:root[data-look="stage"]) .settingsPart { font-family: var(--font-title); font-style: var(--title-style); font-weight: 400; font-size: 1.6rem; }
 :global(:root[data-look="stage"]) .chip { border-radius: var(--radius-pill); }
 :global(:root[data-look="stage"]) .option { border-top-color: transparent; padding-top: var(--space-md); }
 :global(:root[data-look="stage"]) .optionNumber {
@@ -4887,7 +4927,7 @@
 }
 :global(:root[data-look="stage"]) .weekNum { font-weight: 250; font-size: 2.6rem; letter-spacing: -0.03em; }
 :global(:root[data-look="stage"]) .journalWeek, :global(:root[data-look="stage"]) .entry { border-top-color: var(--color-border); }
-:global(:root[data-look="stage"]) .journalPartHead { font-family: 'LL Fraunces Italic', var(--font-display); font-style: italic; font-weight: 400; font-size: 1.12rem; }
+:global(:root[data-look="stage"]) .journalPartHead { font-family: var(--font-title); font-style: var(--title-style); font-weight: 400; font-size: 1.12rem; }
 
 /* Listen along: the player as a stage of its own. */
 :global(:root[data-look="stage"]) .listenStage {
@@ -4901,7 +4941,7 @@
 :global(:root[data-look="stage"]) .listenMode .title { font-size: clamp(2.2rem, 10vw, 3.4rem); }
 :global(:root[data-look="stage"]) .nowCard { padding: var(--space-md); border-radius: var(--stage-radius); background: var(--color-surface); border: 1px solid var(--color-border); }
 :global(:root[data-look="stage"]) .nowCard .nowRule { display: none; }
-:global(:root[data-look="stage"]) .nowCardTitle { font-family: 'LL Fraunces Italic', var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.12; }
+:global(:root[data-look="stage"]) .nowCardTitle { font-family: var(--font-title); font-style: var(--title-style); font-weight: 400; font-size: 1.6rem; line-height: 1.12; }
 :global(:root[data-look="stage"]) .nowCardTitle .movementNumeral { font-family: var(--font-display); font-style: normal; font-weight: 250; font-size: 2.6rem; line-height: 0.9; color: var(--color-accent); font-variation-settings: 'opsz' 144; }
 
 @media print {
@@ -4919,7 +4959,7 @@
 /* The stage look on the concert, composer and performer pages and the concert form (25 December 2026). */
 :global(:root[data-look="stage"]) .titleSmall { font-size: clamp(2.05rem, 8.6vw, 2.9rem); }
 :global(:root[data-look="stage"]) .pageFacts { margin: var(--space-2xs) 0 var(--space-md); }
-:global(:root[data-look="stage"]) .panel { border-color: transparent; border-radius: 18px; background: var(--color-surface-2); }
+:global(:root[data-look="stage"]) .panel { border-color: transparent; border-radius: var(--card-radius-18); background: var(--color-surface-2); }
 :global(:root[data-look="stage"]) .field > span,
 :global(:root[data-look="stage"]) .field > label {
   font-family: var(--font-ui);
@@ -4932,7 +4972,7 @@
 :global(:root[data-look="stage"]) .field { gap: 0; }
 :global(:root[data-look="stage"]) .field > .input { margin-top: var(--space-2xs); }
 :global(:root[data-look="stage"]) .input,
-:global(:root[data-look="stage"]) .textarea { border-radius: 12px; border-color: var(--color-border); background: var(--color-surface); }
+:global(:root[data-look="stage"]) .textarea { border-radius: var(--card-radius-12); border-color: var(--color-border); background: var(--color-surface); }
 :global(:root[data-look="stage"]) .fieldRow > .input:first-child { flex: 2 1 10rem; }
 :global(:root[data-look="stage"]) .fieldRow > .input { width: auto; }
 :global(:root[data-look="stage"]) .fieldRow > .input:not(:first-child) { flex: 1 1 6rem; }
@@ -4946,8 +4986,8 @@
 :global(:root[data-look="stage"]) .masthead { padding-top: var(--space-md); }
 :global(:root[data-look="stage"]) .brand { font-size: clamp(1.1rem, calc((100cqi - 13.25rem) / 7.4), 1.5rem); font-weight: 560; letter-spacing: -0.02em; }
 :global(:root[data-look="stage"]) .brandWord {
-  font-family: 'LL Fraunces Italic', var(--font-display);
-  font-style: italic;
+  font-family: var(--font-title);
+  font-style: var(--title-style);
   font-weight: 420;
   color: var(--color-accent);
 }
@@ -5024,7 +5064,7 @@
 :global(:root[data-look="stage"]) .setupSteps li { counter-increment: setup; position: relative; padding: var(--space-sm) 0 var(--space-sm) 2.4rem; border-bottom: 1px solid var(--color-border); }
 :global(:root[data-look="stage"]) .setupSteps li + li { margin-top: 0; }
 :global(:root[data-look="stage"]) .setupSteps li::before { content: counter(setup, decimal-leading-zero); position: absolute; left: 0; top: calc(var(--space-sm) + 0.3em); font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-accent); }
-:global(:root[data-look="stage"]) .goingCard { border-left: 0; border-radius: 18px; background: var(--color-surface-2); padding: var(--space-sm) var(--space-md) var(--space-md); }
+:global(:root[data-look="stage"]) .goingCard { border-left: 0; border-radius: var(--card-radius-18); background: var(--color-surface-2); padding: var(--space-sm) var(--space-md) var(--space-md); }
 :global(:root[data-look="stage"] [role="dialog"] button) { border-radius: var(--radius-pill); }
 
 /* Where next in the stage look (25 December 2026): its head is the programme's last plate, a band of the room's
@@ -5042,8 +5082,8 @@
 :global(:root[data-look="stage"]) .nextPlate .sectionHead::after { display: none; }
 :global(:root[data-look="stage"]) .nextPlate .sectionGuide { margin: var(--space-sm) 0 0; color: var(--plate-soft); font-family: var(--font-ui); font-size: 0.9rem; }
 :global(:root[data-look="stage"]) .dirCardsHead { font-family: var(--font-ui); font-style: normal; font-size: 0.82rem; margin-top: var(--space-lg); }
-:global(:root[data-look="stage"]) .dirCard { border-left: 0; border-radius: 18px; background: var(--color-surface-2); padding: var(--space-md); }
-:global(:root[data-look="stage"]) .wishKept { font-family: 'LL Fraunces Italic', var(--font-display); font-weight: 400; }
+:global(:root[data-look="stage"]) .dirCard { border-left: 0; border-radius: var(--card-radius-18); background: var(--color-surface-2); padding: var(--space-md); }
+:global(:root[data-look="stage"]) .wishKept { font-family: var(--font-title); font-style: var(--title-style); font-weight: 400; }
 @media print {
   :global(:root[data-look="stage"]) .nextPlate { background: none; color: inherit; margin: 0; padding: 0; }
 }
@@ -5062,7 +5102,7 @@
 
 /* The Journal in the stage look (25 December 2026): the cards on the soft surface, the season a chapter heading,
    the week's numeral large and outlined with a fine line down to the next, and the listener's words as pull quotes. */
-:global(:root[data-look="stage"]) .beyondCard { border: 0; background: var(--color-surface-2); border-radius: 18px; padding: var(--space-md); }
+:global(:root[data-look="stage"]) .beyondCard { border: 0; background: var(--color-surface-2); border-radius: var(--card-radius-18); padding: var(--space-md); }
 :global(:root[data-look="stage"]) .beyondHead { font-family: var(--font-ui); font-size: 1.05rem; font-weight: 700; color: var(--color-ink); }
 :global(:root[data-look="stage"]) .beyondHead svg { color: var(--color-accent); }
 :global(:root[data-look="stage"]) .beyondLine { font-family: var(--font-ui); font-size: 0.88rem; }
@@ -5079,7 +5119,7 @@
   margin: var(--space-xs) 0 var(--space-2xs, 0.25rem);
   padding-left: var(--space-sm);
   border-left: 2px solid var(--color-accent);
-  font-family: 'LL Fraunces Italic', var(--font-display);
+  font-family: var(--font-title); font-style: var(--title-style);
   font-size: 1.08rem;
   line-height: 1.4;
   color: var(--color-ink);
@@ -5123,7 +5163,7 @@
 
 /* The record pages in the stage look, kept in step (25 December 2026): Journal, Library, Threads and Notebook share
    the soft cards, the chapter headings, the outlined margin marks, the pull quotes and the shape's marks. */
-:global(:root[data-look="stage"]) .noticeCard { border: 0; background: var(--color-surface-2); border-radius: 18px; }
+:global(:root[data-look="stage"]) .noticeCard { border: 0; background: var(--color-surface-2); border-radius: var(--card-radius-18); }
 :global(:root[data-look="stage"]) .recordPage .sectionHead { font-size: clamp(1.6rem, 6.5vw, 2rem); font-weight: 300; line-height: 1.1; letter-spacing: -0.01em; }
 :global(:root[data-look="stage"]) .recordPage .bullets { list-style: none; padding-left: 0; }
 :global(:root[data-look="stage"]) .recordPage .bullets > li { padding: var(--space-xs) 0; border-top: 1px solid var(--color-border); }
@@ -5143,7 +5183,7 @@
 :global(:root[data-look="stage"]) .recordPage .wishKept { font-size: 1.15rem; }
 
 /* A concert in the Journal, in the stage look: the same panel, rounded like the page's cards. */
-:global(:root[data-look="stage"]) .journalConcert { border-radius: 18px; border-color: transparent; background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-2)); }
+:global(:root[data-look="stage"]) .journalConcert { border-radius: var(--card-radius-18); border-color: transparent; background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-2)); }
 
 /* Settings in the stage look, one voice for every control (26 December 2026). The page holds the app's own controls and
    the shared panels (Claude, Notion, Backup), which inherit the app's font and accent (src/shared/panels.module.css): in
@@ -5157,7 +5197,7 @@
 :global(:root[data-look="stage"]) .compactTrack > button[role='radio'] { min-height: 40px; border-radius: var(--radius-pill); }
 :global(:root[data-look="stage"]) .settingsCard button:not([role]) { font-family: var(--font-ui); border-radius: var(--radius-pill); }
 :global(:root[data-look="stage"]) .settingsCard input:not([type='checkbox']):not([type='radio']):not([type='file']),
-:global(:root[data-look="stage"]) .settingsCard select { border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); }
+:global(:root[data-look="stage"]) .settingsCard select { border: 1px solid var(--color-border); border-radius: var(--card-radius-12); background: var(--color-surface); color: var(--color-ink); }
 /* A link drawn as a button sits straight in a row of actions, never in a sentence: it takes the buttons' hand too. */
 :global(:root[data-look="stage"]) .settingsCard div > a { font-family: var(--font-ui); border-radius: var(--radius-pill); }
 
@@ -5293,7 +5333,7 @@
 }
 :global(:root[data-look="stage"]) .pageTitle {
   font-weight: 330;
-  font-style: italic;
+  font-style: var(--title-style);
   font-size: clamp(2rem, 8.6vw, 2.9rem);
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -5325,3 +5365,42 @@
 /* The icons centred over the room switch beneath them (26 December 2026, the owner's ask). */
 :global(:root[data-look="stage"]) .mastRight { justify-self: center; }
 :global(:root[data-look="stage"]) .weekRow > :last-child { justify-self: center; }
+
+/* ── The back room's sleeve (26 December 2026, release eight) ───────────────────────────────────────────────
+   What sets the third room apart besides its colours: titles in a heavy, tight grotesque, upright; section heads
+   set in capitals like a sleeve's credits; the plate printed with a fine riso halftone; and heavier rules. */
+:global(:root[data-look="stage"][data-line="back"]) .title,
+:global(:root[data-look="stage"][data-line="back"]) .pageTitle,
+:global(:root[data-look="stage"][data-line="back"]) .work {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+:global(:root[data-look="stage"][data-line="back"]) .sectionHead {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 1.35rem;
+}
+:global(:root[data-look="stage"][data-line="back"]) .h2, :global(:root[data-look="stage"][data-line="back"]) .entryTitle, :global(:root[data-look="stage"][data-line="back"]) .libraryTitle,
+:global(:root[data-look="stage"][data-line="back"]) .optionTitle, :global(:root[data-look="stage"][data-line="back"]) .nextTitle, :global(:root[data-look="stage"][data-line="back"]) .settingsCardTitle {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+:global(:root[data-look="stage"][data-line="back"]) .brand { font-weight: 700; letter-spacing: -0.03em; }
+:global(:root[data-look="stage"][data-line="back"]) .plate,
+:global(:root[data-look="stage"][data-line="back"]) .nextPlate {
+  background-image: radial-gradient(circle at center, color-mix(in srgb, var(--plate-soft) 26%, transparent) 0.9px, transparent 1.3px);
+  background-size: 5px 5px;
+}
+:global(:root[data-look="stage"][data-line="back"]) .rule { border-top-width: 2px; border-color: var(--color-ink); }
+
+/* The week beside three rooms (26 December 2026): the switch grew a third room, and a week across two months
+   ("Week 12 · 28 Dec – 3 Jan") no longer fits beside it on a phone. Rather than cut the dates, they move to a
+   line of their own under the week's number; the dot between them goes, the number's colour already parts them. */
+.weekSep {}
+.weekDates { white-space: nowrap; }
+.weekLine { display: flex; flex-wrap: wrap; column-gap: 0.4em; white-space: normal; overflow: visible; }
+.weekNumber { white-space: nowrap; }
+.weekSep { display: none; }
+

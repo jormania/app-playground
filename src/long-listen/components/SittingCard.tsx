@@ -41,7 +41,7 @@ export function SittingCard({ joinsThread, busy = false, onMaking, keyHint = tru
   keyHint?: boolean
 }) {
   const { journey, bump, say, curatorReady, week, room } = useServices()
-  const shapes = sittingShapesFor(room === 'side')
+  const shapes = sittingShapesFor(room !== 'journal', room === 'back')
   const id = useId()
   // What was asked for stays until the evening is made: the app closed (or the phone put down) before tapping
   // "Make", or while the curator was still building it, leaves the request here, not lost with the page.

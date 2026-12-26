@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SECTION, SectionLink } from '../components/SectionLink'
 import { GoingCards } from '../components/Going'
 import { WEEK_FORMS, WEEK_MOODS, type ListenerPreferences, type ProgrammeOption, type Theme, type WeekMood, type WeekRecord } from '../domain/types'
-import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
+import { TIME, breadthIn, familiarityIn } from '../domain/exploration'
 import { directionChanges } from '../domain/directionChanges'
 import { useServices } from '../app/services'
 import { ROOM_EXAMPLES } from '../app/room'
@@ -40,6 +40,8 @@ interface WeekView {
  */
 export function WeekScreen() {
   const { journey, repo, version, bump, settings, spotify, say, curatorReady, room } = useServices()
+  const BREADTH = breadthIn(room)
+  const FAMILIARITY = familiarityIn(room)
   const [view, setView] = useState<WeekView | null>(null)
   const [error, setError] = useState<unknown>(null)
   // The direction (or open path) the curator is building a programme from.

@@ -726,7 +726,7 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
   // What it is and when, in words; the catalogue number translated beneath it. The year itself only where no
   // running order above already gives it (a programme of one work).
   const listed = b.programme.sections.reduce((n, x) => n + x.items.length, 0) >= 2
-  const whatWhen = whatAndWhen(work?.form, work?.composed, new Date(), !listed)
+  const whatWhen = whatAndWhen(work?.form, work?.composed, new Date(), !listed, item.proposed.album ? 'made' : 'written')
   const catalogue = catalogueLine(work?.catalogue ?? item.proposed.catalogue, item.proposed.composer)
   // How long it runs, as a programme prints it, and its movements — both only once Spotify has confirmed the recording that plays.
   // The recording's length, or until Spotify has it the work's usual one (both read "c.").

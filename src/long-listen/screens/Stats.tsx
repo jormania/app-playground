@@ -328,7 +328,7 @@ function Leanings({ x }: { x: Stats }) {
         </>
       )}
       {x.forms.length > 0 && <><h3 className={t.head}>What kind of work</h3><Bars of={x.forms.slice(0, 7)} /></>}
-      {timed.length > 0 && <h3 className={t.head}>{room === 'side' ? 'Who you spend longest with' : 'Composers you spend longest with'}</h3>}
+      {timed.length > 0 && <h3 className={t.head}>{room !== 'journal' ? 'Who you spend longest with' : 'Composers you spend longest with'}</h3>}
       <Bars time of={timed.slice(0, 6)} label={(b) => <ComposerLink name={b.label} />} />
       {x.performers.length > 0 && (
         <>

@@ -353,3 +353,7 @@ even by composers you would otherwise choose.
 - Criticism of Spotify's AI DJ — https://news.ycombinator.com/item?id=47385272 and https://community.spotify.com/t5/Live-Ideas/Remove-the-DJ-AI-or-at-least-give-the-option-to-tu/idi-p/7328994
 - IDAGIO (Wikipedia, insolvency 2025) — https://en.wikipedia.org/wiki/IDAGIO
 - George Enescu Festival 2027 (provisional dates) — https://www.carnifest.com/george-enescu-festival-2027/
+
+## The back room, later (26 December 2026)
+
+- **Concerts in the back room** — left out on purpose at release eight; the owner may revisit it. It would mean Live in Bucharest listings for bands, and the concert pages opening in a room that is not the main hall.

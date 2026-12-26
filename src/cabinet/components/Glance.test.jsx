@@ -25,7 +25,7 @@ it('never leaves out of the backup something that is only here', () => {
   expect(here.filter((r) => !r.backup)).toEqual([])
   expect(here.map((r) => r.id)).toEqual(expect.arrayContaining(['tempo', 'yoru', 'keypath', 'lexi5', 'inflow']))
   // And nothing in the backup is missing from the table but the Cabinet's own parts.
-  const ids = PARTS.map((p) => p.id).filter((id) => !['cabinet', 'spending', 'long-listen-side'].includes(id)).sort()
+  const ids = PARTS.map((p) => p.id).filter((id) => !['cabinet', 'spending', 'long-listen-side', 'long-listen-back'].includes(id)).sort()
   expect(glance().filter((r) => r.backup).map((r) => r.id).sort()).toEqual(ids)
 })
 
@@ -92,5 +92,5 @@ it('lists what is shared, and what the backup holds', () => {
   render(<><Shared /><Scope /></>)
   expect(screen.getByText('Findings database').nextSibling.textContent).toBe('Marquee, Radar-B and Wanderlist')
   expect(screen.getByText('Claude key').nextSibling.textContent).toMatch(/^Daily Stoic, Fit Check, KeyPath/)
-  expect(screen.getByText(/In the backup/).parentElement.textContent).toMatch(/The Long Listen \(both rooms\)/)
+  expect(screen.getByText(/In the backup/).parentElement.textContent).toMatch(/The Long Listen \(all three rooms\)/)
 })

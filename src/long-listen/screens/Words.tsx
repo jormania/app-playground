@@ -47,11 +47,11 @@ export function WordsScreen() {
     <div>
       {/* A dictionary is looked things up in: the way back to where you were reading. */}
       {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
-      <h1 className={s.pageTitle}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
+      <h1 className={s.pageTitle}>{side ? 'The words of the music' : room === 'back' ? 'The words of the record' : 'The words of the orchestra'}</h1>
       <p className={s.faint}>The words marked like <span className={s.wordsSample}>this</span> are the ones underlined in the curator’s notes.</p>
 
       <label className={s.visuallyHidden} htmlFor="words-q">Search the words</label>
-      <input id="words-q" className={s.search} type="search" placeholder={side ? 'A word, or what it does: echo, loop, tuning…' : 'A word, or what it does: slow, bow, repeat…'} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input id="words-q" className={s.search} type="search" placeholder={side ? 'A word, or what it does: echo, loop, tuning…' : room === 'back' ? 'A word, or what it does: fuzz, tape, tuning…' : 'A word, or what it does: slow, bow, repeat…'} value={q} onChange={(e) => setQ(e.target.value)} />
       {/* Four shelves on one row, no "All": the lit one, tapped again, shows every word. */}
       <ChoiceChips mode="many" label="Show only" options={FILTERS} value={shelf ? [shelf.value] : []} onChange={(next) => setShelf(next.find((v) => v !== shelf?.value) ?? '')} />
 

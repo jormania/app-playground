@@ -69,13 +69,14 @@ export function catalogueLine(catalogue: string | undefined, composer = ''): str
  * "symphony", "1914–16" → "Symphony · written 1914–16, about 110 years ago". With `year` false, where the running
  * order above already gives the year (26 December 2026): "Symphony · written about 110 years ago".
  */
-export function whatAndWhen(form: string | undefined, composed: string | undefined, now: Date = new Date(), withYear = true): string {
+export function whatAndWhen(form: string | undefined, composed: string | undefined, now: Date = new Date(), withYear = true, verb: 'written' | 'made' = 'written'): string {
   const what = form?.trim() ? form.trim().charAt(0).toUpperCase() + form.trim().slice(1) : ''
   let when = ''
   if (composed?.trim()) {
     const year = Number(/\b(1[0-9]{3}|20[0-9]{2})\b/.exec(composed)?.[1])
     const ago = year ? now.getFullYear() - year : NaN
-    const said = withYear || !(ago >= 0) ? `written ${composed.trim()}` : 'written'
+    // A record is made, not written (26 December 2026): "Album · made about 35 years ago".
+    const said = withYear || !(ago >= 0) ? `${verb} ${composed.trim()}` : verb
     if (ago >= 2) when = `${said}${withYear ? ',' : ''} about ${ago >= 30 ? Math.round(ago / 5) * 5 : ago} years ago`
     else if (ago >= 0) when = `${said}${withYear ? ',' : ''} just recently`
     else when = said

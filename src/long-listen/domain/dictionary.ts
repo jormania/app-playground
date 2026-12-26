@@ -1,6 +1,7 @@
 import { TERM_GROUPS, bakedDefinition, type GlossaryRoom } from './glossary'
 import { ALIASES, DEFINITIONS_EN } from './glossaryDefinitions'
 import { SIDE_ALIASES, SIDE_TERM_GROUPS } from './sideGlossary'
+import { BACK_ALIASES, BACK_MORE_EN, BACK_TERM_GROUPS } from './backGlossary'
 
 /**
  * The dictionary (screens/Words.tsx, 9 November 2026): every term the notes
@@ -13,6 +14,8 @@ import { SIDE_ALIASES, SIDE_TERM_GROUPS } from './sideGlossary'
 export type WordKind = 'basics' | 'forms' | 'structure' | 'harmony' | 'tempo' | 'orchestra' | 'performance' | 'periods'
   // The side room's shelves (sideGlossary.ts), 12 December 2026.
   | 'electronics' | 'process' | 'instruments' | 'film'
+  // The back room's (backGlossary.ts), 26 December 2026.
+  | 'guitars' | 'studio' | 'song' | 'scenes'
 
 /** Every kind a word is filed under. */
 export const KINDS: WordKind[] = ['basics', 'orchestra', 'forms', 'structure', 'harmony', 'tempo', 'periods', 'performance']
@@ -38,8 +41,17 @@ export const SIDE_FILTERS: typeof FILTERS = [
   { value: 'film', label: 'Film', kinds: ['film'] },
 ]
 
+/** The back room's shelves: its own book, shown on its own Words page. */
+export type BackWordFilter = 'guitars' | 'studio' | 'song' | 'scenes'
+export const BACK_FILTERS: { value: WordFilter | SideWordFilter | BackWordFilter; label: string; kinds: WordKind[] }[] = [
+  { value: 'guitars', label: 'Sound', kinds: ['guitars'] },
+  { value: 'studio', label: 'Studio', kinds: ['studio'] },
+  { value: 'song', label: 'Song', kinds: ['song'] },
+  { value: 'scenes', label: 'Scenes', kinds: ['scenes'] },
+]
+
 /** A room's shelves. */
-export const filtersIn = (room: GlossaryRoom = 'journal'): typeof FILTERS => (room === 'side' ? SIDE_FILTERS : FILTERS)
+export const filtersIn = (room: GlossaryRoom = 'journal'): typeof BACK_FILTERS => (room === 'side' ? SIDE_FILTERS : room === 'back' ? BACK_FILTERS : FILTERS)
 
 export interface Word {
   term: string
@@ -201,9 +213,23 @@ function sideWords(): Word[] {
   return words.sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
 }
 
+/** Every word of the back room's book, in alphabetical order. */
+function backWords(): Word[] {
+  const words: Word[] = []
+  const akaOf = (term: string) => Object.keys(BACK_ALIASES).filter((a) => BACK_ALIASES[a] === term)
+  for (const [kind, terms] of Object.entries(BACK_TERM_GROUPS) as [WordKind, readonly string[]][]) {
+    for (const term of new Set(terms)) if (!BACK_ALIASES[term]) words.push({ term, kind, definition: bakedDefinition(term, 'en', 'back') ?? '', inNotes: true, aka: akaOf(term) })
+  }
+  for (const [kind, defs] of Object.entries(BACK_MORE_EN) as [WordKind, Record<string, string>][]) {
+    for (const [term, definition] of Object.entries(defs)) words.push({ term, kind, definition, inNotes: false, aka: [] })
+  }
+  return words.sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
+}
+
 /** Every word, in alphabetical order (accents ignored): the notes' terms and the rest — of a room's own book. */
 export function allWords(room: GlossaryRoom = 'journal'): Word[] {
   if (room === 'side') return sideWords()
+  if (room === 'back') return backWords()
   const words: Word[] = []
   const akaOf = (term: string) => Object.keys(SECOND_NAMES).filter((a) => SECOND_NAMES[a] === term)
   for (const [kind, terms] of Object.entries(TERM_GROUPS) as [WordKind, readonly string[]][]) {
@@ -255,7 +281,7 @@ export function crossReferences(definition: string, self: string, room: Glossary
   for (const m of definition.matchAll(wordFinder(room))) {
     // By any name, to the word itself: "the English horn" in the cor anglais's own line is no reference.
     const said = m[1].toLowerCase().replace(/\s+/g, ' ')
-    const term = room === 'side' ? (SIDE_ALIASES[said] ?? said) : mainTerm(said)
+    const term = room === 'side' ? (SIDE_ALIASES[said] ?? said) : room === 'back' ? (BACK_ALIASES[said] ?? said) : mainTerm(said)
     if (seen.has(term)) continue
     seen.add(term)
     if (m.index > at) out.push(definition.slice(at, m.index))

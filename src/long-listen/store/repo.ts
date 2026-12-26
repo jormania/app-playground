@@ -1,6 +1,7 @@
 import { indexedDbStore as sharedIndexedDbStore } from '../../shared/kvStore'
 import type { KeyValueStore } from '../../shared/kvStore'
 import { normalisePreferences } from '../domain/types'
+import { ROOM_NAME, type Room } from '../app/room'
 import type {
   ListenerPreferences,
   Album, Artist, Comparison, Concert, Explanation, Feedback, ListeningEvent, NotionSyncState, Programme,
@@ -198,13 +199,13 @@ export class Repo {
   }
 
   /** Every record, for a one-file backup. */
-  async exportAll(room: 'journal' | 'side' = 'journal'): Promise<{ app: 'the-long-listen'; version: 1; room?: 'side'; exportedAt: string; records: Record<string, unknown> }> {
+  async exportAll(room: Room = 'journal'): Promise<{ app: 'the-long-listen'; version: 1; room?: Exclude<Room, 'journal'>; exportedAt: string; records: Record<string, unknown> }> {
     const rows = await this.store.entries()
     return {
       app: 'the-long-listen',
       version: 1,
       // The side room's backup says so (app/room.ts): it restores into the side room only. The journal's are as they always were.
-      ...(room === 'side' ? { room } : {}),
+      ...(room !== 'journal' ? { room } : {}),
       exportedAt: new Date().toISOString(),
       records: Object.fromEntries(rows.filter(([k]) => k.startsWith(PREFIX))),
     }
@@ -252,7 +253,7 @@ export class Repo {
    * On a device that didn't write that notebook itself, `NOTION_LOOK` has the
    * mirror look first: the notebook may have moved on since the backup.
    */
-  async importAll(backup: unknown, room: 'journal' | 'side' = 'journal'): Promise<number> {
+  async importAll(backup: unknown, room: Room = 'journal'): Promise<number> {
     const refused = checkBackup(backup, room)
     if (refused) throw new Error(refused)
     const pairs = backupPairs((backup as { records: Record<string, unknown> }).records)
@@ -289,13 +290,13 @@ function backupPairs(records: Record<string, unknown>): [string, unknown][] {
  * can. Asked before the confirmation, so a file that would be refused never
  * gets as far as "Replace this journey?", and asked again by `importAll`.
  */
-export function checkBackup(backup: unknown, room: 'journal' | 'side' = 'journal'): string | null {
+export function checkBackup(backup: unknown, room: Room = 'journal'): string | null {
   const b = backup as { app?: unknown; version?: unknown; room?: unknown; records?: unknown } | null
   if (!b || typeof b !== 'object' || b.app !== 'the-long-listen') return 'That file isn’t a backup from this app. Nothing here was changed.'
   if (b.version !== 1) return 'That backup was made by a newer version of the app. Nothing here was changed.'
   // Each room restores only its own journey: the side room's weeks in the journal would be neither room's.
-  const from = b.room === 'side' ? 'side' : 'journal'
-  if (from !== room) return from === 'side' ? 'That backup is the side room’s. Go to the side room to restore it. Nothing here was changed.' : 'That backup is the main hall’s. Go to the main hall to restore it. Nothing here was changed.'
+  const from: Room = b.room === 'side' || b.room === 'back' ? b.room : 'journal'
+  if (from !== room) return `That backup is ${ROOM_NAME[from]}’s. Go to ${ROOM_NAME[from]} to restore it. Nothing here was changed.`
   if (!b.records || typeof b.records !== 'object' || Array.isArray(b.records)) return 'That backup can’t be read. Nothing here was changed.'
   if (!backupPairs(b.records as Record<string, unknown>).length) return 'That backup holds nothing to restore. Nothing here was changed.'
   return null

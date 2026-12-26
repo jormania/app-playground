@@ -114,6 +114,45 @@
   --color-on-accent:    #0e1418;
 }
 
+/* The back room (app/room.ts, 26 December 2026, release eight): a record sleeve rather than a programme.
+   Newsprint by day — a cool off-white, black ink, one riso magenta for its accent — and by night a violet-black,
+   the club after the band has gone on, with the magenta turned to neon pink. Ink 15:1 or better on the paper,
+   muted 8:1, faint 6:1 and the accent 5.5:1; the dark holds 6.4:1 and up throughout. */
+:root[data-line="back"]:not([data-theme="dark"]):not([data-listening]) {
+  --color-bg:        #eeece7;
+  --color-bg-sunken: #e4e2dc;
+  --color-surface:   #f7f6f2;
+  --color-surface-2: #e5e3dd;
+  --color-border:    #cfccc4;
+  --color-border-2:  #8f8b84;
+
+  --color-ink:   #131213;
+  --color-muted: #45424a;
+  --color-faint: #5a5660;
+
+  --color-accent:       #b3195f;
+  --color-accent-hover: #8e1049;
+  --color-on-accent:    #f7f6f2;
+}
+
+:root[data-line="back"][data-theme="dark"],
+:root[data-line="back"][data-listening] {
+  --color-bg:        #121015;
+  --color-bg-sunken: #0d0b10;
+  --color-surface:   #19161d;
+  --color-surface-2: #221e27;
+  --color-border:    #332d3a;
+  --color-border-2:  #564d60;
+
+  --color-ink:   #ece8ef;
+  --color-muted: #bdb5c6;
+  --color-faint: #9c93a6;
+
+  --color-accent:       #f283b6;
+  --color-accent-hover: #f7a6cb;
+  --color-on-accent:    #121015;
+}
+
 /* The listening view (data-listening, app/theme.ts): always the room's night, whatever the theme or
    the hour — the screen stays on while the music plays, and a dark screen spends less battery. The main
    hall's listening view is the main hall's dark, the side room's is the side room's (11 December 2026,
@@ -135,7 +174,8 @@
 }
 
 @media print {
-  :root, :root[data-theme="dark"], :root[data-line="side"]:not([data-theme="dark"]), :root[data-line="side"][data-theme="dark"] {
+  :root, :root[data-theme="dark"], :root[data-line="side"]:not([data-theme="dark"]), :root[data-line="side"][data-theme="dark"],
+  :root[data-line="back"]:not([data-theme="dark"]), :root[data-line="back"][data-theme="dark"] {
     --spotify-mark: url('/long-listen-spotify-icon-black.svg');
     --color-bg: #fff;
     --color-surface: #fff;

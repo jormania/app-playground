@@ -55,6 +55,8 @@ export interface JourneyOptions {
   now?: () => Date
   /** What this room's curator may know of the other room (curation/otherRoom.ts): read afresh for every context. */
   otherRoom?: () => Promise<OtherRoomContext | undefined>
+  /** Or, for three rooms, what it may know of each room beside it (curation/otherRoom.ts `roomsContext`). */
+  rooms?: () => Promise<{ otherRoom?: OtherRoomContext; backRoom?: OtherRoomContext }>
   /** Whose journey this is: the side room's defines its words from its own book (domain/sideGlossary.ts). */
   room?: Room
 }
@@ -117,21 +119,24 @@ export class Journey {
     this.timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE
     this.now = opts.now ?? (() => new Date())
     this.otherRoom = opts.otherRoom
+    this.rooms = opts.rooms
     this.room = opts.room ?? 'journal'
   }
 
-  /** Whose journey: the main hall's ('journal') or the side room's. */
+  /** Whose journey: the main hall's ('journal'), the side room's or the back room's. */
   readonly room: Room
 
   private readonly otherRoom?: () => Promise<OtherRoomContext | undefined>
+  private readonly rooms?: () => Promise<{ otherRoom?: OtherRoomContext; backRoom?: OtherRoomContext }>
 
   /** The curator's context for a week, with what it may know of the other room (curation/otherRoom.ts). */
   private async contextFor(week: ListeningWeek, requestedNext?: string): Promise<CuratorContext> {
-    const [context, other] = await Promise.all([
+    const [context, other, rooms] = await Promise.all([
       buildContext(this.repo, week, requestedNext, this.timeZone, this.today()),
       this.otherRoom ? this.otherRoom().catch(() => undefined) : Promise.resolve(undefined),
+      this.rooms ? this.rooms().catch(() => undefined) : Promise.resolve(undefined),
     ])
-    return other ? { ...context, otherRoom: other } : context
+    return { ...context, ...(other ? { otherRoom: other } : {}), ...(rooms ?? {}) }
   }
 
   private stamp(): string {

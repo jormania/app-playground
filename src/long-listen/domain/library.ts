@@ -4,6 +4,7 @@ import { groupByComposer } from './composerGroups'
 import { listeningState, shownState } from './listening'
 import { feedbackOnAny, heardAs, itemFeedback, nowhereToPlay, standInPlayersOf, standInsOf } from './standIns'
 import type { LibraryEntry, LibraryWork } from './librarySearch'
+import { currentRoom } from '../app/room'
 
 /** One recording as the Library shows it: the one that played, where it came from, where you stand with it and what you said. */
 export interface LibraryRecording {
@@ -146,8 +147,13 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
     .sort((a, b) => filingName(a.composer).localeCompare(filingName(b.composer)) || fold(a.composer).localeCompare(fold(b.composer)))
 }
 
-/** The name a composer is filed under: the surname as written, folded — "rimsky korsakov", "dvorak". */
+/**
+ * The name a composer is filed under: the surname as written, folded — "rimsky korsakov", "dvorak". In the back
+ * room, the name on the sleeve, "The" aside, as a record shop files it (26 December 2026): Joy Division under J,
+ * The Cure under C, never "division" or "cure" read as surnames.
+ */
 export function filingName(composer: string): string {
+  if (currentRoom() === 'back') return fold(composer.replace(/^\s*the\s+/i, ''))
   return fold(displaySurname(composer))
 }
 

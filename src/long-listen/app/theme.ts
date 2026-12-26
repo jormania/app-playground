@@ -11,10 +11,14 @@ export const CHROME = { light: '#f5efe3', dark: '#16130f' } as const
 /** The side room's (app/room.ts, styles/palette.css `data-line="side"`): its paper and its night. */
 export const SIDE_CHROME = { light: '#ecf0f0', dark: '#0e1418' } as const
 
-const inSide = () => typeof document !== 'undefined' && document.documentElement.dataset.line === 'side'
+/** The back room's (styles/palette.css `data-line="back"`): its newsprint and its violet night. */
+export const BACK_CHROME = { light: '#eeece7', dark: '#121015' } as const
+
+const lineNow = () => (typeof document === 'undefined' ? undefined : document.documentElement.dataset.line)
 /** The chrome for a theme, in the room the app is in. */
 export function chromeFor(t: 'light' | 'dark'): string {
-  return inSide() ? SIDE_CHROME[t] : CHROME[t]
+  const line = lineNow()
+  return line === 'side' ? SIDE_CHROME[t] : line === 'back' ? BACK_CHROME[t] : CHROME[t]
 }
 
 export function resolveTheme(choice: ThemeChoice): 'light' | 'dark' {
