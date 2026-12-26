@@ -43,7 +43,7 @@ describe('what each app joins', () => {
 describe('the Cabinet has them all', () => {
   it('in the one backup: every app that keeps its data here, by its own name', () => {
     // The Cabinet itself, Spending and The Long Listen's second room are parts, not apps.
-    const parts = PARTS.filter((p) => !['cabinet', 'spending', 'long-listen-side'].includes(p.id))
+    const parts = PARTS.filter((p) => !['cabinet', 'spending', 'long-listen-side', 'long-listen-back'].includes(p.id))
     expect(parts.map((p) => p.id).sort()).toEqual(where((a) => a.joins.data.includes('device')))
     for (const p of parts) expect(p.title).toBe(apps.find((a) => a.src === p.id).title)
   })

@@ -15,11 +15,15 @@ export declare const REQUEST_TIMEOUT_MS: number
 export declare function anthropicSender(apiKey: string, fetchImpl?: typeof fetch, timeoutMs?: number): Send
 export declare function directCurator(getKey: () => string, opts?: { fetchImpl?: typeof fetch; send?: Send; onUsage?: (op: string, model: string, usage: unknown) => void; onProgress?: (op: string, phase: 'start' | 'retry' | 'end') => void }): CuratorClient
 export declare function inSideRoom<T extends { system?: { type: string; text: string }[] }>(body: T): T
+export declare function inBackRoom<T extends { system?: { type: string; text: string }[] }>(body: T): T
 export declare function promptVersions(): Record<string, string>
 /** The journal's brief and the side room's, at the head of every job's prompt (curator/prompts.js). */
 export declare const VOICE: string
 export declare const SIDE_VOICE: string
+export declare const BACK_VOICE: string
 /** The longest a side-room work may run, in minutes. */
 export declare const SIDE_MAX_MINUTES: number
+/** The longest a back-room work may run, in minutes. */
+export declare const BACK_MAX_MINUTES: number
 /** Leave out every work said to run longer than `max` minutes, and any section left empty. */
 export declare function dropTooLong<T extends { sections: { items: { minutes?: number }[] }[] }>(value: T, max: number): T

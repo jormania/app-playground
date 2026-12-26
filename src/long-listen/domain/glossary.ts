@@ -1,8 +1,9 @@
 import { ALIASES, DEFINITIONS_EN } from './glossaryDefinitions'
 import { SIDE_ALIASES, SIDE_DEFINITIONS_EN, SIDE_SHARED_TERMS, SIDE_TERM_GROUPS } from './sideGlossary'
+import { BACK_ALIASES, BACK_DEFINITIONS_EN, BACK_SHARED_TERMS, BACK_TERM_GROUPS } from './backGlossary'
 
-/** Whose book: the main hall's or the side room's (app/room.ts). Each room underlines and defines its own list. */
-export type GlossaryRoom = 'journal' | 'side'
+/** Whose book: the main hall's, the side room's or the back room's (app/room.ts). Each room underlines and defines its own list. */
+export type GlossaryRoom = 'journal' | 'side' | 'back'
 
 /**
  * Words on tap (release four): the terms in the curator's notes a listener
@@ -62,12 +63,14 @@ const TERMS: string[] = Object.values(TERM_GROUPS).flat()
 export const GLOSSARY_TERMS: readonly string[] = [...new Set(TERMS)]
 /** Every term on the side room's list, lower case (sideGlossary.ts). */
 export const SIDE_GLOSSARY_TERMS: readonly string[] = [...new Set(Object.values(SIDE_TERM_GROUPS).flat() as string[])]
+/** Every term on the back room's list, lower case (backGlossary.ts). */
+export const BACK_GLOSSARY_TERMS: readonly string[] = [...new Set(Object.values(BACK_TERM_GROUPS).flat() as string[])]
 
 
 // A space in a term matches any run of spaces, a no-break space included ("idée\u00a0fixe").
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
 const finderOf = (terms: readonly string[]) => new RegExp(`(?<![\\p{L}\\p{N}-])(${[...terms].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}-])`, 'giu')
-const FINDERS: Record<GlossaryRoom, RegExp> = { journal: finderOf(GLOSSARY_TERMS), side: finderOf(SIDE_GLOSSARY_TERMS) }
+const FINDERS: Record<GlossaryRoom, RegExp> = { journal: finderOf(GLOSSARY_TERMS), side: finderOf(SIDE_GLOSSARY_TERMS), back: finderOf(BACK_GLOSSARY_TERMS) }
 
 /** A passage, cut into plain text and terms. */
 export type Piece = string | { term: string; text: string }
@@ -109,6 +112,12 @@ export function bakedDefinition(term: string, language: string, room: GlossaryRo
   const t = term.trim().toLowerCase().replace(/\s+/g, ' ')
   // The side room's own, or the main hall's for a term the two share: one meaning, written once.
   if (room === 'side') return SIDE_SHARED_TERMS.includes(t) ? DEFINITIONS_EN[t] : SIDE_DEFINITIONS_EN[SIDE_ALIASES[t] ?? t]
+  // The back room's own, or the room's whose book defines a term the two share (backGlossary.ts).
+  if (room === 'back') {
+    const own = BACK_ALIASES[t] ?? t
+    const from = BACK_SHARED_TERMS[own]
+    return from ? bakedDefinition(own, language, from) : BACK_DEFINITIONS_EN[own]
+  }
   // A second name ("english horn") reads its thing's definition (glossaryDefinitions.ts, ALIASES).
   return DEFINITIONS_EN[ALIASES[t] ?? t]
 }

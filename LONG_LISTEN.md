@@ -618,6 +618,12 @@ nowhere else. What comes next is `LONG_LISTEN_ROADMAP.md`.
   shown once, works Spotify doesn't carry no longer brought back, each direction offered once, the side room capped
   at an hour a work, a skip that stays a skip, and the Spotify Developer Policy of 7 January 2027 met (no Spotify data
   to Claude).
+- **Release eight — 26 December 2026.** The back room (§ "The back room", below): a third room for songs and records
+  by bands and songwriters — art pop, slowcore, post-punk, shoegaze, darkwave and the music around them — with its own
+  database, weeks, taste, brief (`BACK_VOICE`), settings, words (`domain/backGlossary.ts`) and look, a record sleeve
+  where the other two are programmes. Three rooms on the masthead's switch, the week's dates on a line of their own
+  when the switch leaves them no room, and the album matcher taught bands (a band's whole name, an edition's bonus
+  tracks left out).
 
 ## 13. Release two
 
@@ -2526,3 +2532,53 @@ down twice, in the prompts and in code.
 - **A title to every page; Where next in three; sharper Listen for; one-track notes (26 December 2026, the owner's asks).** Each page opens on one line in the display type saying what it is for, never the tab's name, with nothing over or under it (`.pageTitle`; in the stage, light italic): *Three directions for the week*, *The weeks so far*, *Everything met so far*, *What we've been following*, *What the curator has noticed*, *Your listening, looked back on*, *The words of the orchestra* (*of the music* in the side room), *How it works for you*, *What you heard live*. Every page's title starts at the same height under the tabs. Where next is three sections: *More music* (more of this theme, a sitting), *Another direction* (the week's other two as cards, a work left from earlier weeks, then *Three new directions* folded, with those left open), *To the curator*. The programme prompt (`programme@2026-12-26.1`) asks each Listen for point to lead with what is heard, give a rough place, open differently from the others, and name its movement whenever the work has several. A work Spotify keeps as one track, written about in parts (the Enigma Variations), shows the opening part's note instead of none (`alignNotes`); notes already kept are laid out again with no call.
 - **Five side-room fixes; the masthead as one unit (26 December 2026, the owner's choices).** The composer alone on their own album is not named again as its player ("piano soloist Ólafur Arnalds"), nor as a bare "soloist"; a composer at the piano with an orchestra still is (`composerAlone`, `Credits.tsx`). An album title that only repeats the work's (Harmonielehre on Harmonielehre, "Felt (Special Edition)" on Felt) isn't shown under it (`albumTitleBeside`). The side room's brief leaves whyThisRecording empty when the composer's own album was the only recording, and an old "the only recording" line isn't shown (`noChoice`). Listen along counts an album's tracks as tracks. An album title opening on "From" is a part, never the whole: From Sleep never matches Sleep, either way round (matcher 21). In the stage, the tabs sit nearer the ink and the open one is in the accent over a short underline of one fixed length (28px), no fill; the week sits right under the name with its number in the accent, and the room switch under the icons (one grid; the classic rows are untouched).
 - **Where next in four; a surname is not a person; a quieter masthead (26 December 2026, the owner's asks).** Where next has a fourth section, *From earlier weeks*, shown only when something is left: *Directions left open* (out of *Three new directions*, which now holds only the ask) and *Works not yet heard* (the latest six never begun, each landing on its place in its week's programme; `StillWaitingFold`, `leftovers.ts` now carries `itemId`). A performer Spotify credits under the curator's surname with another first initial is shown as Spotify names them (Ádám Fischer, not the curator's Iván; `asCredited`). Listen along no longer says "The curator proposed X; Spotify credits Y" (the programme's "You confirmed this one" line still does). The stage masthead's icons are 34px, their drawings 16px.
+
+## The back room (26 December 2026, release eight, the owner's ask)
+
+A third room, for songs. The main hall is orchestral, the side room composed music for records and films; the back
+room holds records by bands and songwriters — art pop, slowcore, post-punk, shoegaze, darkwave and the music around
+them, its history, its influences and what is made in that line now. The owner's own line, in the brief: the Pixies
+and Talking Heads belong; U2, the Rolling Stones and Taylor Swift don't. Art over chart success, never rarity for its
+own sake (a band may have millions of listeners); traditional American folk, Americana and country never, folk roots
+seldom; dance music and jazz belong to no room. **No concerts here, for now**: the owner may revisit it.
+
+- **A room like the side room.** Its own IndexedDB database (`long-listen-back`), device keys (`long-listen:back:…`),
+  weeks, taste, threads, Notion page ("Back room", inside the main hall's notebook page), backup file
+  (`the-long-listen-back-room-…json`) and Cabinet part (`long-listen-back`; the Cabinet lists the app once, "all three
+  rooms"). A backup restores only into the room it came from. The work is an album (an EP, now and then a single that
+  stands alone), its tracks the movements, as in the side room; no work runs past eighty minutes (`BACK_MAX_MINUTES`:
+  a double album is offered as one named disc). Its curator is the same jobs under `BACK_VOICE`
+  (`curator/curator.js` `inBackRoom`), every call marked `line: "back"`.
+- **The walls (`curation/otherRoom.ts` `roomsContext`, `app/room.ts` `neighboursOf`).** The side room sits between the
+  other two: the main hall and the back room never meet. The main hall is told the side room's works, as before, and
+  nothing of the back room (`VOICE` is unchanged). The side room is told the main hall's works and taste, and the back
+  room's works (`backRoom`), never its taste. The back room is told the side room's works alone (`otherRoom`): never
+  the main hall's works or taste. Each brief draws the border from its side: a composer writing for a record or a film
+  is the side room's, a band's or a songwriter's record the back room's, decided by who made it, never the genre's
+  name. The brief names no band as a model; the owner's line is the only names in it.
+- **Settings.** The main hall's recording eras, concertos and two perspectives don't apply (as in the side room), and
+  voices are always in, so *What goes in* is gone. Its two scales speak of bands and scenes (`breadthIn`,
+  `familiarityIn`): "several bands… within one or two scenes", "roots to now", and the far end is *Far edges*, "never a
+  collector's rarity", where the main hall's says "rare".
+- **Its words (`domain/backGlossary.ts`).** A book of its own on its Words page — *Sound*, *Studio*, *Song*, *Scenes*:
+  jangle, glide guitar, e-bow, gated reverb, motorik, middle eight, glossolalia, shoegaze, slowcore, coldwave, C86 and
+  the rest, two sentences each; a term shared with another room (reverb, a coda) reads that room's one definition.
+  Everyday words of a song (chorus, verse, bridge, hook, riff, feedback) are never underlined. The dictionary keeps a
+  few more (producer, B-side, Peel session) that are never underlined.
+- **Its look (`styles/palette.css`, the end of `editorial.module.css`).** A record sleeve, not a programme: newsprint
+  with black ink and one riso magenta by day; a violet-black with neon pink at night, which is also its listening
+  view. In Stage its titles are the labels' grotesque, heavy, tight and upright; section heads in capitals; corners
+  cut, not rounded (`--card-radius-*`, `--radius-pill`); the week's plate printed over a fine halftone. Classic takes
+  its colours alone.
+- **What changes on its screens.** One-tap words for the voice, the words, the guitars and the production, and no
+  *Too difficult*; Stats files records by decade from *Before 1975* and counts EPs and singles apart; a record is
+  "made", not "written"; the Library files a band by the name on its sleeve, "The" aside; a band's page gives the years
+  it was active; Listen along asks "Why does the guitar drop out here?" and speaks of tracks.
+- **Matching bands on Spotify (matcher 22).** A band is credited by its whole name (`makerCredited`): Low is not Low
+  Roar, Cocteau Twins not "The Twins"; a person's surname must come with the same first initial. Albums are searched
+  by the band's whole name first. Of an album and its editions, the album as released ranks first, and from an edition
+  only the first disc's own tracks are the work, its demos, outtakes, live takes and bonus disc left out
+  (`albumOwnTracks`). The demo curator has two back-room programmes to check all of it against.
+- **The masthead.** Three rooms, each its first word with "hall" or "room" set small after it, on one row; the week's
+  dates move to a line of their own under the week's number rather than be cut ("Week 12 / 28 Dec – 3 Jan").
+

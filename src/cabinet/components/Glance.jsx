@@ -91,6 +91,6 @@ export function Shared() {
 
 /** In the Backup section, by its buttons: whose data the file holds. */
 export function Scope() {
-  const parts = inBackup().filter((p) => p.id !== 'long-listen-side').map((p) => (p.id === 'long-listen' ? `${p.title} (both rooms)` : p.title))
+  const parts = inBackup().filter((p) => p.id !== 'long-listen-side' && p.id !== 'long-listen-back').map((p) => (p.id === 'long-listen' ? `${p.title} (all three rooms)` : p.title))
   return <p><strong className={own.strong}>In the backup:</strong> {list(parts)}. An app you haven’t used here is left out.</p>
 }

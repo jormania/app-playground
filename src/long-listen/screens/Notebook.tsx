@@ -284,7 +284,7 @@ export function NotebookScreen() {
 
       <MarginSection numbering="roman" value={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A note to the curator</h2>
-        <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : 'recordings'} and language are set in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.week}>Settings</SectionLink>.</p>
+        <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : room === 'back' ? 'the length of a week' : 'recordings'} and language are set in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.week}>Settings</SectionLink>.</p>
         <label className={s.visuallyHidden} htmlFor="notes">Note to the curator</label>
         <Dictated value={notes} onChange={setNotes} max={MAX_NOTE} label="Speak your note to the curator">
           <textarea id="notes" className={s.textarea} maxLength={MAX_NOTE} value={notes} onChange={(e) => setNotes(e.target.value)} />

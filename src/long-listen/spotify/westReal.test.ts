@@ -24,7 +24,9 @@ describe('Once Upon a Time in the West, the original album', () => {
     await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 17 } as never)
     const asked: string[] = []
     const out = await verifyRecording(repo, client(asked) as never, 'r', p, 'now')
-    expect(asked[0]).toBe("morricone C'era una volta il West")
+    // The maker's whole name first (a band is never its last word, 26 December 2026), the surname after.
+    expect(asked[0]).toBe("Ennio Morricone C'era una volta il West")
+    expect(asked).toContain("morricone C'era una volta il West")
     expect(out.recording.verification).toBe('verified')
     expect(out.recording.spotify?.albumId).toBe('6Q0X')
     expect(out.recording.spotify?.trackIds).toHaveLength(12)

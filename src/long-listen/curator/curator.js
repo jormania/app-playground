@@ -16,7 +16,7 @@
 import { MODEL_HAIKU, MODEL_SONNET, noThinking } from '../../shared/models.js'
 import { requestAnthropic } from '../../shared/anthropic'
 import { CuratorUnavailable, friendly } from '../curation/api'
-import { PROMPTS, SIDE_VOICE, VOICE } from './prompts.js'
+import { BACK_VOICE, PROMPTS, SIDE_VOICE, VOICE } from './prompts.js'
 import {
   validateThemes, validateProgramme, stripRepeats, enforceVariety, validateTaste, validateContinuity,
   validateBackground, validateExplain, validateCompare, validateResources, extractJsonObject, weekAdjusted, validateCompanion, validateTags, validateConcert, validateSeason, validateDefine, validatePrepare, validatePortrait, validateSketch, validateEvenings,
@@ -214,6 +214,8 @@ export async function generateThemes(send, payload) {
 
 /** The longest a side-room work may run, in minutes: an album longer is offered as a part of an hour or less, or not at all. */
 export const SIDE_MAX_MINUTES = 60
+/** The back room's: a CD's length, so a double album is offered as one disc of it (curator/prompts.js `BACK_VOICE`). */
+export const BACK_MAX_MINUTES = 80
 
 /** Leave out every work the curator says runs longer than `max` minutes, and any section left empty. */
 export function dropTooLong(value, max) {
@@ -240,7 +242,8 @@ export async function curateProgramme(send, payload) {
   const minutes = payload.sitting ? payload.sitting.minutes ?? (payload.sitting.hours === 1 ? 60 : 120) : 0
   // The side room's works are albums and four-minute cues alike: its evening is sized by minutes (about four a
   // work at the most), and its week by the curator's own sense of the time, never cut to a count of works.
-  const side = payload.line === 'side'
+  // The back room's albums are sized the same way (26 December 2026).
+  const side = payload.line === 'side' || payload.line === 'back'
   const sittingMax = payload.sitting ? (side ? Math.min(16, Math.max(sittingMaxWorks(minutes), Math.ceil(minutes / 4))) : sittingMaxWorks(minutes)) : undefined
   let value = enforceVariety(r.value, preferences, sittingMax ? { maxWorks: sittingMax, form, evening: true } : payload.extension || side ? { maxWorks: 16, form } : { form })
   let removedRepeats = 0
@@ -250,7 +253,7 @@ export async function curateProgramme(send, payload) {
     removedRepeats = before - value.sections.reduce((n, s) => n + s.items.length, 0)
   }
   // The side room's hour (14 December 2026, the owner's rule): a work the curator says runs longer is left out.
-  if (side) value = dropTooLong(value, SIDE_MAX_MINUTES)
+  if (side) value = dropTooLong(value, payload.line === 'back' ? BACK_MAX_MINUTES : SIDE_MAX_MINUTES)
   const count = value.sections.reduce((n, s) => n + s.items.length, 0)
   // A sitting may be one long work (the "one work" shape, or a side-room album); a week needs at least three.
   if (count < (payload.sitting ? 1 : 3) || !value.title) throw new CuratorUnavailable('failed', 'The curator could not assemble a programme. Try again.')
@@ -458,7 +461,7 @@ export function directCurator(getKey, { fetchImpl, send, onUsage, onProgress } =
         : base
       // A call from the side room (app/room.ts) is the same job under the side room's brief: its voice in place
       // of the journal's at the head of the job's prompt, everything below it shared.
-      const room = payload?.line === 'side' ? inSideRoom : (body) => body
+      const room = payload?.line === 'side' ? inSideRoom : payload?.line === 'back' ? inBackRoom : (body) => body
       // Told as a job starts, asks again after an answer that wouldn't do, and ends: the app says so when a wait runs long.
       const told = async (body) => metered(room(body))
       told.onRetry = () => { try { onProgress?.(op, 'retry') } catch { /* never let telling break a job */ } }
@@ -474,9 +477,16 @@ export function directCurator(getKey, { fetchImpl, send, onUsage, onProgress } =
 
 /** A request's system prompt with the side room's brief where the journal's stands (curator/prompts.js `SIDE_VOICE`). */
 export function inSideRoom(body) {
-  const system = (body.system ?? []).map((b) => (b.type === 'text' && b.text.startsWith(VOICE) ? { ...b, text: SIDE_VOICE + b.text.slice(VOICE.length) } : b))
+  return underBrief(body, SIDE_VOICE)
+}
+/** The same, with the back room's brief (curator/prompts.js `BACK_VOICE`). */
+export function inBackRoom(body) {
+  return underBrief(body, BACK_VOICE)
+}
+function underBrief(body, brief) {
+  const system = (body.system ?? []).map((b) => (b.type === 'text' && b.text.startsWith(VOICE) ? { ...b, text: brief + b.text.slice(VOICE.length) } : b))
   return { ...body, system }
 }
 
 export { promptVersions } from './prompts.js'
-export { SIDE_VOICE, VOICE } from './prompts.js'
+export { BACK_VOICE, SIDE_VOICE, VOICE } from './prompts.js'

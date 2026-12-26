@@ -1,6 +1,6 @@
 import type { Repo } from '../store/repo'
 import { PREFIX, checkBackup } from '../store/repo'
-import type { Room } from '../app/room'
+import { ROOM_LABEL, type Room } from '../app/room'
 import { children, hash, richText, squeeze, unsqueeze, MAX_FILE_BYTES as MAX_BYTES, type Files, type NotionCall } from '../../shared/notionFiles'
 
 export { relayFiles, type Files } from '../../shared/notionFiles'
@@ -187,7 +187,7 @@ async function keepOnce(call: NotionCall, files: Files, repo: Repo, notebook: st
 
   const { blob, type, ext } = await squeeze(JSON.stringify(backup))
   if (blob.size > MAX_BYTES) throw new Error('The journey is too large to copy to Notion. Save a backup file instead.')
-  const name = `the-long-listen-${room === 'side' ? 'side-room-' : ''}${backup.exportedAt.slice(0, 10)}${ext}`
+  const name = `the-long-listen-${room === 'journal' ? '' : `${room}-room-`}${backup.exportedAt.slice(0, 10)}${ext}`
   const upload = await files.send(blob, name, type)
   // A fresh start or a restore meanwhile: this is no longer the journey here.
   if (repo.generation !== generation) return false
@@ -203,7 +203,7 @@ async function keepOnce(call: NotionCall, files: Files, repo: Repo, notebook: st
   }
   const block = await files.append(page, [{
     type: 'file',
-    file: { type: 'file_upload', file_upload: { id: upload }, caption: richText(`${room === 'side' ? 'Side room' : 'Main hall'} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'} · ${key} · from ${deviceOf(repo)}`) },
+    file: { type: 'file_upload', file_upload: { id: upload }, caption: richText(`${ROOM_LABEL[room]} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'} · ${key} · from ${deviceOf(repo)}`) },
   }])
   if (!block?.id) throw new Error('Notion didn’t confirm the copy.')
   if (repo.generation === generation) await remember(page, { id: block.id, at: block.created_time ?? new Date().toISOString() })

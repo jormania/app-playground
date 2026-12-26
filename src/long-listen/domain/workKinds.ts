@@ -16,13 +16,18 @@ const HALL_ERAS: [from: number, label: string][] = [
 const SIDE_ERAS: [from: number, label: string][] = [
   [0, 'Before 1970'], [1970, '1970s'], [1980, '1980s'], [1990, '1990s'], [2000, '2000s'], [2010, '2010s'], [2020, '2020s'],
 ]
-export const erasIn = (room: Room) => (room === 'side' ? SIDE_ERAS : HALL_ERAS)
+/** The back room's: rock and pop's own history, from its roots to now, by the decade a record came out in. */
+const BACK_ERAS: [from: number, label: string][] = [
+  [0, 'Before 1975'], [1975, '1975–1979'], [1980, '1980s'], [1990, '1990s'], [2000, '2000s'], [2010, '2010s'], [2020, '2020s'],
+]
+export const erasIn = (room: Room) => (room === 'side' ? SIDE_ERAS : room === 'back' ? BACK_ERAS : HALL_ERAS)
 export const eraOf = (year: number, room: Room): string => [...erasIn(room)].reverse().find(([from]) => year >= from)![1]
 
 /** The curator writes a work's form freely ("symphonic sketches"): the first family that names it. */
 const FORMS: [RegExp, string][] = [
   [/film|score|soundtrack|television/, 'Scores'],
-  [/album|\bep\b|\blp\b/, 'Albums'],
+  [/\bep\b|single/, 'EPs and singles'],
+  [/album|\blp\b/, 'Albums'],
   [/concerto for orchestra/, 'Orchestral pieces'],
   [/concert(o|ante|ino)/, 'Concertos'],
   [/ballet/, 'Ballets'],

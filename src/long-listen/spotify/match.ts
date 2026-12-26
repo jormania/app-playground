@@ -158,7 +158,7 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 21
+export const MATCHER_VERSION = 22
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -923,9 +923,12 @@ export function albumRank(p: ProposedRecording, name: string, artists: { name: s
   const inside = /[([]([^)\]]+)[)\]]/.exec(p.album)?.[1]?.trim()
   const asWritten = albumAgreesWhole(outside, name)
   const title = asWritten === 'strong' ? 0 : inside && albumAgreesWhole(inside, name) === 'strong' ? 2 : asWritten === 'probable' ? 4 : 6
-  const first = artists[0]?.name
-  const composerFirst = first !== undefined && nameKey(surname(first)) === nameKey(surname(p.composer))
-  return title + (composerFirst ? 0 : 1)
+  const first = artists[0]
+  const composerFirst = first !== undefined && makerCredited(p.composer, [first])
+  // The album as released before any edition of it (26 December 2026): of "Spiderland" and "Spiderland (Remastered)"
+  // with its outtakes and demos, the album; an edition's bonus discs are never the work.
+  const edition = EDITION.test(name) && !EDITION.test(p.album) ? 0.5 : 0
+  return title + (composerFirst ? 0 : 1) + edition
 }
 
 /**
@@ -939,6 +942,22 @@ export function coverOfTranslation(p: ProposedRecording, name: string, artists: 
   if (!outside || albumAgreesWhole(outside, name) !== 'none') return false
   const composer = nameKey(surname(p.composer))
   return artists.length === 0 || artists.some((a) => nameKey(surname(a.name)) !== composer)
+}
+
+/** An edition of an album rather than the album: what its billing adds when it brings more than the record. */
+export const EDITION = /\b(deluxe|expanded|anniversary|bonus|collector'?s|special edition|super|legacy|reissue|remaster(ed)?|box set)\b/i
+
+/**
+ * What an edition adds, never the album's own running order: demos, outtakes, alternate takes, live takes and session
+ * versions ("Glenn - Spiderland Outtake", "Good Morning, Captain - Demo"). A remaster's own tracks ("- Remastered") stay.
+ */
+export const EDITION_EXTRA = /\b(demo|outtake|alternate|alt\.? (take|version|mix)|early (version|take|mix)|rough mix|work(ing)? (in progress|mix|version)|song in progress|session|rehearsal|instrumental version|single (version|edit)|b-side|live (at|in|from|on|version)|bonus|unreleased|remix|peel session|bbc session|4-track|home recording)\b|\(live\b|[-–]\s*live\b/i
+
+/** The album's own tracks from an edition's: the first disc only, and nothing an edition adds to it. */
+export function albumOwnTracks<T extends { name: string; disc_number?: number }>(tracks: T[], billed: string, proposed: string): T[] {
+  if (!EDITION.test(billed) || EDITION.test(proposed)) return tracks
+  const own = tracks.filter((t) => (t.disc_number ?? 1) === 1 && !EDITION_EXTRA.test(t.name))
+  return own.length >= 2 ? own : tracks
 }
 
 /** A compilation of themes from several films ("… (From \"The Good, the Bad and the Ugly\")"), never one score's album. */
@@ -961,6 +980,26 @@ function albumAgreesWhole(proposed: string, billed: string): MatchLevel {
 }
 
 /**
+ * The album's maker among these artists (26 December 2026, the back room): its whole name, as credited ("Cocteau
+ * Twins", "Low", "The Sound", "the" aside), or, for a person's name, the surname with the same first initial.
+ * A surname alone was right for a composer and wrong for a band: "Low" would be credited on "Low Roar", "The
+ * Sound" on "Sound Tribe Sector 9", "Cocteau Twins" on "The Twins".
+ */
+export function makerCredited(name: string, artists: { name: string }[]): boolean {
+  const whole = (s: string) => fold(s).replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim()
+  const want = whole(name)
+  if (!want) return false
+  if (artists.some((a) => whole(a.name) === want)) return true
+  const words = want.split(' ')
+  if (words.length < 2) return false
+  const initial = words[0][0]
+  return artists.some((a) => {
+    const theirs = whole(a.name).split(' ')
+    return theirs.length >= 2 && theirs[0][0] === initial && nameKey(theirs[theirs.length - 1]) === nameKey(surname(name))
+  })
+}
+
+/**
  * A track from the album the curator named as the work: the album agrees and the composer is credited on
  * the track. No catalogue, soloist or movement rules — the album is the recording, its tracks the movements.
  */
@@ -971,7 +1010,7 @@ export function matchAlbum(track: SpotifyTrackLike, p: ProposedRecording): Match
   // A score's album often bills the composer on the album, the orchestra or a featured player on each track.
   const credits = [...track.artists, ...(track.album.artists ?? [])]
   const artists = [p.ensemble, p.orchestra, p.conductor, ...p.soloists.map((s) => s.name)].filter((x): x is string => Boolean(x))
-  const composerThere = isCredited(p.composer, credits)
+  const composerThere = makerCredited(p.composer, credits)
   if (!composerThere && !artists.some((a) => isCredited(a, credits))) return 'none'
   // The composer's own album, credited to them: as strong as its title. Credited only to another artist, it may
   // be a re-recording: the listener says.
@@ -987,9 +1026,11 @@ export function matchAlbum(track: SpotifyTrackLike, p: ProposedRecording): Match
 export function albumSearchQueries(p: ProposedRecording): string[] {
   if (!p.album) return []
   const who = surname(p.composer)
+  // A band by its whole name first ("Cocteau Twins", never "twins"); a person's surname after, as it always was.
+  const whole = p.composer.replace(/\s+\/\s+.*/, '').trim()
   const outside = p.album.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim() || p.album
   const inside = [...p.album.matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1].trim()).filter((x) => !BILLING.test(x))
-  const written = [outside, ...inside].flatMap((t) => [`${who} ${t}`.trim(), `album:"${t}" artist:${who}`])
+  const written = [outside, ...inside].flatMap((t) => [`${whole} ${t}`.trim(), `album:"${t}" artist:"${whole}"`, `${who} ${t}`.trim(), `album:"${t}" artist:${who}`])
   return [...new Set([...written, ...albumQueries(p).filter((x) => !x.startsWith('album:'))])]
 }
 

@@ -212,14 +212,23 @@ export async function checkNotebook(call: NotionCall, pageId: string): Promise<N
 }
 
 export const SIDE_ROOM_PAGE_TITLE = 'Side room'
+export const BACK_ROOM_PAGE_TITLE = 'Back room'
 
 /**
  * The side room's notebook (app/room.ts): a page of its own inside the journal's notebook page, holding its
  * own Journal, threads, works and taste — found by its title, or made. The two rooms never share a row, a
  * database or the taste page, so the journal's notebook reads exactly as it did.
  */
-export async function sideRoomPage(call: NotionCall, notebookPageId: string, repo: Repo): Promise<string> {
-  const mark = await repo.marks.get('notion:side-page')
+export function sideRoomPage(call: NotionCall, notebookPageId: string, repo: Repo): Promise<string> {
+  return roomPage(call, notebookPageId, repo, SIDE_ROOM_PAGE_TITLE, 'notion:side-page')
+}
+/** The back room's, the same way: a page of its own, "Back room", inside the main hall's notebook page. */
+export function backRoomPage(call: NotionCall, notebookPageId: string, repo: Repo): Promise<string> {
+  return roomPage(call, notebookPageId, repo, BACK_ROOM_PAGE_TITLE, 'notion:back-page')
+}
+
+async function roomPage(call: NotionCall, notebookPageId: string, repo: Repo, title: string, markId: string): Promise<string> {
+  const mark = await repo.marks.get(markId)
   const kept = mark?.value as { parent: string; id: string } | undefined
   if (kept?.parent === notebookPageId) return kept.id
   let cursor: string | undefined
@@ -229,16 +238,16 @@ export async function sideRoomPage(call: NotionCall, notebookPageId: string, rep
       path: `blocks/${notebookPageId}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`,
       method: 'GET',
     })
-    found = (res.results ?? []).find((b) => b.type === 'child_page' && String(b.child_page?.title ?? '').trim().toLowerCase() === SIDE_ROOM_PAGE_TITLE.toLowerCase())?.id
+    found = (res.results ?? []).find((b) => b.type === 'child_page' && String(b.child_page?.title ?? '').trim().toLowerCase() === title.toLowerCase())?.id
     if (!res.has_more || !res.next_cursor) break
     cursor = res.next_cursor
   }
   const id = found ?? (await call<{ id: string }>({
     path: 'pages',
     method: 'POST',
-    body: { parent: { type: 'page_id', page_id: notebookPageId }, properties: { title: { title: richText(SIDE_ROOM_PAGE_TITLE) } } },
+    body: { parent: { type: 'page_id', page_id: notebookPageId }, properties: { title: { title: richText(title) } } },
   })).id
-  await repo.marks.put({ id: 'notion:side-page', at: new Date().toISOString(), value: { parent: notebookPageId, id } })
+  await repo.marks.put({ id: markId, at: new Date().toISOString(), value: { parent: notebookPageId, id } })
   return id
 }
 

@@ -167,6 +167,75 @@ const SCORES_ON_THEIR_OWN: ProgrammeResponse = {
 }
 
 
+// The back room's (26 December 2026): records by bands, the album the work and its tracks the movements; no
+// performers named apart from the band, no reason for the recording when there is only the original.
+const AFTER_PUNK: ProgrammeResponse = {
+  programme: {
+    title: 'After punk, the bass in front',
+    dek: 'Three records from 1978 to 1980 that kept punk’s nerve and turned the band inside out.',
+    introduction: 'Punk cleared the ground; these bands built something stranger on it. The bass moves to the front, the guitar cuts across it in shards, and the space between the instruments becomes part of the song.\n\nListen for what each band leaves out.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
+    sections: [
+      { role: 'start', heading: 'Start here', items: [album('Joy Division', 'Unknown Pleasures', [], {
+        composed: '1979', form: 'album', character: ['stark', 'cold', 'urgent'],
+        why: 'Martin Hannett produced the band into a cavern: the drums dry and close, the guitar far away, the bass carrying every melody.',
+        whyThisRecording: '',
+        listenFor: ['The bass playing the tune while the guitar plays texture', 'Drums recorded so dry they sound like a machine'],
+      })] },
+      { role: 'then', heading: 'Where it leads', items: [album('Wire', 'Chairs Missing', [], {
+        composed: '1978', form: 'album', character: ['angular', 'curious'],
+        why: 'Wire’s second record keeps the first one’s brevity and adds keyboards, space and a taste for the oblique.',
+        whyThisRecording: '',
+        listenFor: ['Songs that stop the moment they have said their piece', 'A synthesiser drone under the guitars'],
+      })] },
+      { role: 'contrast', heading: 'A different perspective', items: [album('The Cure', 'Seventeen Seconds', [], {
+        composed: '1980', form: 'album', character: ['spare', 'grey', 'still'],
+        why: 'Robert Smith pared the band back to a few notes each, so the record moves slowly through a fog of its own.',
+        whyThisRecording: '',
+        listenFor: ['Long instrumental openings before the voice arrives', 'A chorus pedal turning the guitar to water'],
+      })] },
+    ],
+    comparisons: [],
+  },
+  removedRepeats: 0, promptVersion: 'demo', model: 'demo',
+}
+
+const GUITARS_AS_WEATHER: ProgrammeResponse = {
+  programme: {
+    title: 'Guitars as weather',
+    dek: 'Cocteau Twins, Slowdive and Low: the guitar band slowed and blurred until it becomes a climate.',
+    introduction: 'Three ways of making a rock band sound like something other than a rock band: a voice used as an instrument, guitars layered into a wash, and a trio playing so slowly that every chord is an event.',
+    whyNow: '',
+    historicalPlace: '',
+    howTheyRelate: '',
+    sections: [
+      { role: 'start', heading: 'Start here', items: [album('Cocteau Twins', 'Heaven or Las Vegas', [], {
+        composed: '1990', form: 'album', character: ['luminous', 'warm'],
+        why: 'The band’s brightest record: Elizabeth Fraser’s words almost surfacing for once, Robin Guthrie’s guitars glittering behind her.',
+        whyThisRecording: '',
+        listenFor: ['Words you almost understand', 'A drum machine under all the shimmer'],
+      })] },
+      { role: 'then', heading: 'Where it leads', items: [album('Slowdive', 'Souvlaki', [], {
+        composed: '1993', form: 'album', character: ['hazy', 'tender'],
+        why: 'Shoegaze at its most song-shaped, with Brian Eno sitting in on two tracks and the guitars drawn out into reverb.',
+        whyThisRecording: '',
+        listenFor: ['Two voices blending into the guitars', 'The ambient piece Eno helped to make'],
+      })] },
+      { role: 'deeper', heading: 'Go deeper', items: [album('Low', 'I Could Live in Hope', [], {
+        composed: '1994', form: 'album', character: ['slow', 'grave', 'bare'],
+        why: 'A trio in Duluth playing as slowly and quietly as a band can: one of the records the word slowcore was made for.',
+        whyThisRecording: '',
+        listenFor: ['How much a single cymbal can carry', 'Two voices in close harmony'],
+      })] },
+    ],
+    comparisons: [],
+  },
+  removedRepeats: 0, promptVersion: 'demo', model: 'demo',
+}
+
+
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function demoCurator(): CuratorClient {
@@ -177,6 +246,16 @@ export function demoCurator(): CuratorClient {
         case 'ping':
           return { ok: true, model: 'demo' } as T
         case 'themes': {
+          if (payload?.line === 'back') {
+            return {
+              options: [
+                { mood: 'immersive', title: 'Guitars as weather', pitch: 'Cocteau Twins, Slowdive and Low: the guitar band slowed and blurred until it becomes a climate.', character: ['dream pop', 'shoegaze', 'slowcore'], why: 'A gentle first week here.', angle: 'Sound before song.' },
+                { mood: 'curious', title: 'After punk, the bass in front', pitch: 'Joy Division, Wire and the Cure, 1978 to 1980: punk’s nerve, the band turned inside out.', character: ['post-punk', 'stark'], why: 'Where much of this room begins.', angle: 'What a band leaves out.' },
+                { mood: 'adventurous', title: 'Krautrock’s long road', pitch: 'Neu!, Can and the bands who took the motorik beat somewhere else.', character: ['krautrock', 'repetition'], why: 'A root, heard from its far end.', angle: 'Lineage.' },
+              ],
+              promptVersion: 'demo', model: 'demo',
+            } satisfies ThemesResponse as T
+          }
           if (payload?.line === 'side') {
             return {
               options: [
@@ -208,6 +287,10 @@ export function demoCurator(): CuratorClient {
         case 'programme': {
           // "More of this theme" in the demo: the other canned programme, as a continuation.
           // A sitting for tonight in the demo: the canned colour programme, named for the evening.
+          if (payload?.line === 'back') {
+            if (payload?.sitting) return { ...GUITARS_AS_WEATHER, programme: { ...GUITARS_AS_WEATHER.programme, title: 'A slow hour', dek: `Asked for: ${payload.sitting.request || 'an evening'}.`, sections: GUITARS_AS_WEATHER.programme.sections.slice(2) } } as T
+            return (payload?.extension || /punk/i.test(payload?.option?.title ?? '') ? AFTER_PUNK : GUITARS_AS_WEATHER) as T
+          }
           if (payload?.line === 'side') {
             if (payload?.sitting) return { ...MADE_IN_THE_ROOM, programme: { ...MADE_IN_THE_ROOM.programme, title: 'A late hour of pianos', dek: `Asked for: ${payload.sitting.request || 'an evening'}.`, sections: MADE_IN_THE_ROOM.programme.sections.slice(0, 2) } } as T
             return (payload?.extension || /score/i.test(payload?.option?.title ?? '') ? SCORES_ON_THEIR_OWN : MADE_IN_THE_ROOM) as T
@@ -289,7 +372,11 @@ export function demoCurator(): CuratorClient {
         case 'evenings': {
           // Three evenings in the demo: canned, each in the shape asked for (or its own when free).
           const asked = payload?.shape && payload.shape !== 'free' ? payload.shape : undefined
-          const evenings = payload?.line === 'side' ? [
+          const evenings = payload?.line === 'back' ? [
+            { title: 'A slow hour', line: 'Low’s I Could Live in Hope, whole: a trio playing as slowly as a band can.', shape: asked ?? 'one-work' },
+            { title: 'Two Manchesters', line: 'Joy Division beside a record from the city ten years on.', shape: asked ?? 'free' },
+            { title: 'The Cure, early and late', line: 'Seventeen Seconds beside Disintegration, nine years apart.', shape: asked ?? 'young-old' },
+          ] : payload?.line === 'side' ? [
             { title: 'A late hour of pianos', line: 'Richter’s The Blue Notebooks, then Frahm’s Spaces: two pianos close up.', shape: asked ?? 'free' },
             { title: 'One score, whole', line: 'Jóhannsson’s Arrival from its first cue to its last.', shape: asked ?? 'one-work' },
             { title: 'Eno, early and late', line: 'Music for Airports beside a record from forty years on.', shape: asked ?? 'young-old' },
@@ -302,8 +389,8 @@ export function demoCurator(): CuratorClient {
         }
         case 'portrait':
           return {
-            lifespan: '1862–1918',
-            portrait: `Demo: a short portrait of ${payload?.composer ?? 'the composer'} — who they were and where they stood in their time.\n\nDemo: what their orchestral music sounds like, and what to listen for in it.`,
+            lifespan: payload?.line === 'back' ? 'since 1979' : '1862–1918',
+            portrait: `Demo: a short portrait of ${payload?.composer ?? 'the composer'} — who they were and where they stood in their time.\n\nDemo: what their ${payload?.line === 'back' ? 'records sound' : 'orchestral music sounds'} like, and what to listen for in it.`,
             promptVersion: 'demo',
           } satisfies PortraitResponse as T
         case 'prepare':

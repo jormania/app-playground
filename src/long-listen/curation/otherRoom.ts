@@ -1,6 +1,6 @@
 import type { Repo } from '../store/repo'
 import type { CuratorClient } from './api'
-import { roomPreferences, type Room } from '../app/room'
+import { neighboursOf, roomPreferences, type Room } from '../app/room'
 import { sittingShapesFor } from '../domain/sittings'
 import { offRecordOf } from '../domain/offRecord'
 
@@ -13,7 +13,7 @@ import { offRecordOf } from '../domain/offRecord'
  *   and nowhere else: a context built for the journal carries no taste of the side room's at all.
  */
 export interface OtherRoomContext {
-  /** Whose: "journal" (the orchestral journal) or "side" (the side room). */
+  /** Whose: "journal" (the orchestral journal), "side" (the side room) or "back" (the back room). */
   room: Room
   /** The works that room has programmed, newest first, at most sixty. */
   programmed: { composer: string; work: string }[]
@@ -45,24 +45,41 @@ export async function otherRoomContext(other: Repo, otherIs: Room): Promise<Othe
 }
 
 /**
- * The curator as a room uses it: every call from the side room says so (`line: "side"`), and the curator
- * puts the side room's brief at the head of the job's prompt (curator/curator.js `inSideRoom`). The
- * journal's calls are sent exactly as they always were.
+ * What a room's curator is told of the rooms beside it (app/room.ts `neighboursOf`), as its context's fields:
+ * - the main hall: `otherRoom`, the side room's works (as it always was);
+ * - the side room: `otherRoom`, the main hall's works and taste, and `backRoom`, the back room's works;
+ * - the back room: `otherRoom`, the side room's works. Never the main hall's taste, never the side room's:
+ *   its taste is its own, learnt here, and the orchestral hall has nothing to say about a band.
+ */
+export async function roomsContext(room: Room, get: (r: Room) => Promise<OtherRoomContext | undefined>): Promise<{ otherRoom?: OtherRoomContext; backRoom?: OtherRoomContext }> {
+  const [first, second] = neighboursOf(room)
+  const [a, b] = await Promise.all([get(first).catch(() => undefined), second ? get(second).catch(() => undefined) : Promise.resolve(undefined)])
+  // Taste crosses one wall only: the main hall's, to the side room.
+  const strip = (c: OtherRoomContext | undefined) => (c && !(room === 'side' && c.room === 'journal') ? (({ taste: _t, ...rest }) => rest)(c) : c)
+  const other = strip(a)
+  const back = room === 'side' ? strip(b) : undefined
+  return { ...(other ? { otherRoom: other } : {}), ...(back ? { backRoom: back } : {}) }
+}
+
+/**
+ * The curator as a room uses it: every call from the side room or the back room says so (`line: "side"` or
+ * `"back"`), and the curator puts that room's brief at the head of the job's prompt (curator/curator.js
+ * `inSideRoom`, `inBackRoom`). The journal's calls are sent exactly as they always were.
  */
 export function curatorIn(room: Room, curator: CuratorClient): CuratorClient {
   if (room === 'journal') return curator
-  return { call: <T,>(op: string, payload: unknown) => curator.call<T>(op, inSide(payload)) }
+  return { call: <T,>(op: string, payload: unknown) => curator.call<T>(op, inRoom(room, payload)) }
 }
 
 type Prefs = Parameters<typeof roomPreferences>[0]
 type Payload = { context?: { preferences?: Prefs }; preferences?: Prefs; sitting?: { shape?: string } }
-const sideShapes = new Set<string>(sittingShapesFor(true).map((x) => x.shape))
+const albumShapes = new Set<string>(sittingShapesFor(true).map((x) => x.shape))
 
-/** A payload as the side room sends it: its line, its preferences without what it has no use for, a shape it offers. */
-function inSide(payload: unknown): object {
-  const p = { ...(payload as Payload), line: 'side' }
-  if (p.context?.preferences) p.context = { ...p.context, preferences: roomPreferences(p.context.preferences, 'side') }
-  if (p.preferences) p.preferences = roomPreferences(p.preferences, 'side')
-  if (p.sitting?.shape && !sideShapes.has(p.sitting.shape)) p.sitting = { ...p.sitting, shape: 'free' }
+/** A payload as the side room or the back room sends it: its line, its preferences without what it has no use for, a shape it offers. */
+function inRoom(room: Exclude<Room, 'journal'>, payload: unknown): object {
+  const p = { ...(payload as Payload), line: room }
+  if (p.context?.preferences) p.context = { ...p.context, preferences: roomPreferences(p.context.preferences, room) }
+  if (p.preferences) p.preferences = roomPreferences(p.preferences, room)
+  if (p.sitting?.shape && !albumShapes.has(p.sitting.shape)) p.sitting = { ...p.sitting, shape: 'free' }
   return p
 }

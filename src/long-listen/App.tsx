@@ -3,7 +3,7 @@ import { BookA, BookOpen, ChartNoAxesColumn, Settings2 } from 'lucide-react'
 import { ServicesProvider, useLoad, useServices } from './app/services'
 import { firstWeekKey, journeyWeekNumber, weekShortLabel } from './domain/week'
 import { href, restoreScroll, toTopIfHere, useRoute, type Route } from './app/router'
-import { ROOM_LABEL, currentRoom, enterRoom, keyIn, type Room } from './app/room'
+import { ROOMS, ROOM_LABEL, ROOM_NAME, currentRoom, enterRoom, keyIn, type Room } from './app/room'
 import { readSessionJson, writeSessionJson } from '../shared/storage'
 import { GUIDE_URL } from './app/links'
 import { useNewVersion } from '../shared/freshness'
@@ -80,19 +80,25 @@ const placeOf = (room: Room): Place | null => {
 /** The place to scroll to once the room just entered has drawn. */
 let arriving: number | null = null
 
-/** The screens that are the journal's alone (app/room.ts): a link to one, opened in the side room, opens in the journal. */
+/** The screens that are the main hall's alone (app/room.ts): a link to one, opened in another room, opens in the main hall. */
 const JOURNAL_ONLY = new Set<Route['name']>(['concerts', 'concert', 'season', 'before'])
 
-/** The two rooms, side by side under the title: the one you're in, and the other a tap away. */
+/**
+ * The three rooms, side by side under the icons: the one you're in, and the others a tap away. Each is named by
+ * its first word, the second ("hall", "room") set very small after it, so the three sit on one row (26 December 2026).
+ */
 function RoomSwitch() {
   const { room, switchRoom } = useServices()
   return (
     <span className={s.roomSwitch} role="group" aria-label="Room">
-      {(['journal', 'side'] as const).map((r) => (
-        <button key={r} type="button" className={`${s.roomOption} ${room === r ? s.roomOn : ''}`} aria-pressed={room === r} onClick={() => switchRoom(r)}>
-          {ROOM_LABEL[r]}
-        </button>
-      ))}
+      {ROOMS.map((r) => {
+        const [first, ...rest] = ROOM_LABEL[r].split(' ')
+        return (
+          <button key={r} type="button" className={`${s.roomOption} ${room === r ? s.roomOn : ''}`} aria-pressed={room === r} aria-label={ROOM_LABEL[r]} onClick={() => switchRoom(r)}>
+            {first}{rest.length > 0 && <span className={s.roomWord} aria-hidden="true"> {rest.join(' ')}</span>}
+          </button>
+        )
+      })}
     </span>
   )
 }
@@ -101,7 +107,7 @@ function Shell() {
   const route = useRoute()
   const online = useOnline()
   useEveryPage()
-  const { week, settings, repo, room, elsewhere, switchRoom } = useServices()
+  const { week, settings, repo, room, others, switchRoom } = useServices()
   // Back in a room: where it was left, once its page has drawn (restoreScroll waits for the page to be long enough).
   useEffect(() => {
     if (arriving === null) return
@@ -112,16 +118,19 @@ function Shell() {
   // A link into the other room (a programme or a work of the side room's, opened from the journal, or the
   // journal's concerts from the side room) opens in that room, where the page is.
   useEffect(() => {
-    if (room === 'side' && JOURNAL_ONLY.has(route.name)) { switchRoom('journal', { here: true }); return }
+    if (room !== 'journal' && JOURNAL_ONLY.has(route.name)) { switchRoom('journal', { here: true }); return }
     const id = route.name === 'programme' ? route.id : route.name === 'listen' ? route.programmeId : undefined
     if (!id) return
     let live = true
     void (async () => {
       if (await repo.programmes.get(id)) return
-      if (live && await elsewhere.repo.programmes.get(id)) switchRoom(elsewhere.room, { here: true })
+      for (const o of others) {
+        if (!live) return
+        if (await o.repo.programmes.get(id)) { switchRoom(o.room, { here: true }); return }
+      }
     })().catch(() => {})
     return () => { live = false }
-  }, [route, repo, elsewhere, room, switchRoom])
+  }, [route, repo, others, room, switchRoom])
   // Weeks count from the journey's first, not the calendar's (2026-11-10): "Week 3", never "Week 46".
   const { data: first } = useLoad(async () => firstWeekKey((await repo.weeks.all()).map((w) => w.weekKey), week.key), [week.key])
   const weekNumber = journeyWeekNumber(first ?? week.key, week.key)
@@ -150,7 +159,7 @@ function Shell() {
       <header className={s.masthead}>
         <div className={s.brandRow}>
           <span className={s.brandStack}>
-            <a className={s.brand} href="#/" onClick={(e) => toTopIfHere(e, '#/')} aria-label={room === 'side' ? 'The Long Listen, the side room' : undefined}>
+            <a className={s.brand} href="#/" onClick={(e) => toTopIfHere(e, '#/')} aria-label={room === 'journal' ? undefined : `The Long Listen, ${ROOM_NAME[room]}`}>
               {/* The last word its own span: the stage look sets it in the italic (classic: nothing). */}
               The Long <span className={s.brandWord}>Listen</span>
             </a>
@@ -169,7 +178,7 @@ function Shell() {
         {/* A row of its own, the masthead's whole width: beside the controls (and the way back to the work playing) it wrapped. */}
         {/* Each room counts its own weeks from its own first (its own store, app/room.ts). */}
         <div className={s.weekRow}>
-          <p className={s.weekLine}>{first && weekNumber ? <><span className={s.weekNumber}>{`Week ${weekNumber}`}</span>{' · '}</> : ''}<span title={week.label}>{weekShortLabel(week)}</span></p>
+          <p className={s.weekLine}>{first && weekNumber ? <><span className={s.weekNumber}>{`Week ${weekNumber}`}</span><span className={s.weekSep}>{' · '}</span></> : ''}<span className={s.weekDates} title={week.label}>{weekShortLabel(week)}</span></p>
           <RoomSwitch />
         </div>
         {/* The listening view is one quiet screen: the sections step back, and
@@ -214,7 +223,7 @@ function paintRoom(room: Room): void {
   document.documentElement.dataset.line = room
 }
 
-export default function App({ repo, sideRepo, curator }: { repo?: Repo; sideRepo?: Repo; curator?: CuratorClient }) {
+export default function App({ repo, sideRepo, backRepo, curator }: { repo?: Repo; sideRepo?: Repo; backRepo?: Repo; curator?: CuratorClient }) {
   const [room, setRoom] = useState<Room>(() => { paintRoom(currentRoom()); return currentRoom() })
   // Into the other room: this one's place is kept, the other's found again (or its This week, the first
   // time), and the whole app is drawn afresh on that room's journey — nothing of this one goes with it.
@@ -233,7 +242,7 @@ export default function App({ repo, sideRepo, curator }: { repo?: Repo; sideRepo
     setRoom(to)
   }, [])
   return (
-    <ServicesProvider key={room} repo={repo} sideRepo={sideRepo} curator={curator} room={room} switchRoom={switchRoom}>
+    <ServicesProvider key={room} repo={repo} sideRepo={sideRepo} backRepo={backRepo} curator={curator} room={room} switchRoom={switchRoom}>
       <HeardWitness />
       <Shell />
     </ServicesProvider>

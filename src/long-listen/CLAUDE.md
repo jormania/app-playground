@@ -46,3 +46,9 @@ and what comes after release one is [`LONG_LISTEN_ROADMAP.md`](../../LONG_LISTEN
   sequence in time (Journal weeks, threads), `roman` for the parts of one portrait (Notebook), `letter` for an index
   (Library, Words, a performer's page, through `components/ComposerIndex.tsx`); the season review is roman too. A new
   record page takes one of the three there, never its own margin (`MarginSection.test.tsx` holds it).
+- **Release eight** (stamped 26 December 2026) is the back room: a third room for records by bands and songwriters, with
+  its own database, brief (`BACK_VOICE`), settings, words (`domain/backGlossary.ts`) and look, and no concerts. The
+  side room sits between the other two (`neighboursOf`): the main hall and the back room never meet, and the main
+  hall's `VOICE` never mentions it. Read LONG_LISTEN.md's "The back room" before touching a room wall, a brief or
+  the album matcher.
+

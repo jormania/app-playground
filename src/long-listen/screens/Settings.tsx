@@ -1,3 +1,4 @@
+import { ROOM_LABEL, ROOM_NAME } from '../app/room'
 import { holdsJourney } from '../app/portable'
 import { SECTION } from '../components/SectionLink'
 import { NotionPanel } from '../../shared/NotionPanel'
@@ -14,7 +15,7 @@ import type { Look, ThemeChoice } from '../app/settings'
 import { STARTER_TEMPLATE_URL } from '../app/links'
 import { dateWords, messageOf } from '../components/common'
 import { LevelScale } from '../components/LevelScale'
-import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
+import { TIME, breadthIn, familiarityIn } from '../domain/exploration'
 import { archiveNotebook } from '../notion/mirror'
 import { CuratorUnavailable } from '../curation/api'
 import { checkBackup } from '../store/repo'
@@ -124,7 +125,9 @@ function Steps({ summary = 'How to set it up', children }: { summary?: string; c
 export function SettingsScreen() {
   const { settings, updateSettings, prompts, room } = useServices()
   // What belongs to a room is said to be that room's (app/room.ts): its music, its journey and its backup.
-  const side = room === 'side'
+  const own = room !== 'journal'
+  const name = ROOM_NAME[room]
+  const Name = name[0].toUpperCase() + name.slice(1)
   return (
     <div>
       {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
@@ -139,12 +142,12 @@ export function SettingsScreen() {
           </Part>
         )}
         backup={(
-          <Part title={side ? "The side room’s data" : "Your data"} intro={side ? "Everything lives on this device. The side room keeps a journey of its own: a backup or a fresh start here is the side room’s alone, and the main hall is untouched." : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side room keeps its own."}>
+          <Part title={own ? `${Name}’s data` : "Your data"} intro={own ? `Everything lives on this device. ${Name} keeps a journey of its own: a backup or a fresh start here is ${name}’s alone, and the other rooms are untouched.` : "Everything lives on this device. A backup or a fresh start here is the main hall’s; the side and back rooms keep their own."}>
             <DataSections />
           </Part>
         )}
       >
-        <Part title={side ? "The side room’s music" : "Your music"} intro={`${side ? "The side room keeps settings of its own; the main hall’s are unchanged by these. " : ""}The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.`}>
+        <Part title={own ? `${Name}’s music` : "Your music"} intro={`${own ? `${Name} keeps settings of its own; the other rooms’ are unchanged by these. ` : ""}The curator follows these above anything it has inferred. A change applies to the next directions, and the week’s page offers to rework the current three for it.`}>
           <ExplorationSections />
         </Part>
 
@@ -351,7 +354,7 @@ function NotionSection() {
       {held && (
         <>
           <p className={s.settingText}>{copy
-            ? `Saved ${dateWords(copy.at, settings.timeZone, true)}, with ${copy.weeks} ${copy.weeks === 1 ? 'week' : 'weeks'} in the ${room === 'side' ? 'side room' : 'main hall'}. Restore it to carry on from there. The other room has its own copy.`
+            ? `Saved ${dateWords(copy.at, settings.timeZone, true)}, with ${copy.weeks} ${copy.weeks === 1 ? 'week' : 'weeks'} in ${ROOM_NAME[room]}. Restore it to carry on from there. The other rooms have their own copies.`
             : held === 'unknown'
             ? 'To carry on with that journey here, save a backup on the device that has it, then restore it under Backup below.'
             : 'To carry on from where it is now, save a new backup on the device you used last, then restore it under Backup below.'}</p>
@@ -388,7 +391,7 @@ function NotionSection() {
         template={STARTER_TEMPLATE_URL}
         connected={Boolean(notion)}
         saved={{ token: settings.notionToken, page: settings.notionPage }}
-        links={[{ key: 'page', label: 'Notebook page', hint: room === 'side' ? 'The main hall’s notebook page. The side room writes to a page of its own inside it, “Side room”, made on the first update.' : 'The copied template, or any empty page: the app’s databases are kept in it.' }]}
+        links={[{ key: 'page', label: 'Notebook page', hint: room !== 'journal' ? `The main hall’s notebook page. ${ROOM_NAME[room][0].toUpperCase()}${ROOM_NAME[room].slice(1)} writes to a page of its own inside it, “${ROOM_LABEL[room]}”, made on the first update.` : 'The copied template, or any empty page: the app’s databases are kept in it.' }]}
         test={({ token, page }) => checkNotebook(relayCaller(token), parseNotionId(page))}
         onSave={({ token, page }) => updateSettings({ notionToken: token, notionPage: page })}
         onDisconnect={() => updateSettings({ notionToken: '' })}
@@ -421,9 +424,11 @@ const DEPTH_HINT: Record<ListenerPreferences['depth'], string> = {
 /** What a week of listening should be like — told to the curator directly. */
 function ExplorationSections() {
   const { repo, bump, say, room } = useServices()
-  // The side room has one recording a work and no concertos or recording eras to choose: those
-  // settings are the main hall's alone (app/room.ts, roomPreferences), and its curator is never told them.
-  const side = room === 'side'
+  // The side and back rooms have one recording a work and no concertos or recording eras to choose: those
+  // settings are the main hall's alone (app/room.ts, roomPreferences), and their curators are never told them.
+  // The back room's music has voices as a rule, so it isn't asked about either: its "What goes in" has nothing left.
+  const side = room !== 'journal'
+  const back = room === 'back'
   const { data } = useLoad(() => repo.preferences(), [])
   const p = data ?? DEFAULT_PREFERENCES
   async function set<K extends keyof ListenerPreferences>(k: K, v: ListenerPreferences[K]) {
@@ -435,6 +440,8 @@ function ExplorationSections() {
     }
   }
   const [least, most] = TIME[p.timePerWeek].works
+  const BREADTH = breadthIn(room)
+  const FAMILIARITY = familiarityIn(room)
   return (
     <>
       <Card id={SECTION.week} title="Your week of listening">
@@ -463,13 +470,13 @@ function ExplorationSections() {
         />}
       </Card>
 
-      <Card title="What goes in">
+      {!back && <Card title="What goes in">
         {!side && <Setting label="Recordings" hint={ERA_HINT[p.recordingEra]}>
           <SegmentedControl size="sm" className={s.compactTrack} label="Recordings" value={p.recordingEra} onChange={(v) => void set('recordingEra', v as ListenerPreferences['recordingEra'])} options={PREF_OPTIONS.recordingEra} />
         </Setting>}
         <Switch label={side ? 'Music with voices' : 'Works with voices'} hint={side ? 'A choir, a singer, a voice without words.' : 'Choral symphonies, orchestral songs.'} checked={p.includeVoices} onChange={(v) => void set('includeVoices', v)} />
         {!side && <Switch label="Concertos" hint="Orchestra with a soloist." checked={p.includeConcertos} onChange={(v) => void set('includeConcertos', v)} />}
-      </Card>
+      </Card>}
 
       <Card title="The curator’s writing">
         <Setting label="How much it writes" hint={DEPTH_HINT[p.depth]}>
@@ -637,7 +644,7 @@ function FreshStartSection({ busy, setBusy }: Busy) {
         <button className={`${s.outlineButton} ${s.smallButton} ${s.dangerOutline}`} onClick={() => setAsking(true)} disabled={busy !== null || notionState.syncing}>{working ?? 'Start again from nothing…'}</button>
       </div>
       <Steps summary="What it clears, and what it keeps">
-        <p>Cleared: every week and programme, your listening marks and reactions, the threads, {room === 'side' ? '' : 'the concerts you kept and your “I’m going” marks, '}the wish for next week, the composer portraits and word definitions, and everything the curator has learned about your taste, including your notes to it. The pages the app wrote in Notion move to Notion’s trash, where they stay recoverable for 30 days.</p>
+        <p>Cleared: every week and programme, your listening marks and reactions, the threads, {room !== 'journal' ? '' : 'the concerts you kept and your “I’m going” marks, '}the wish for next week, the composer portraits and word definitions, and everything the curator has learned about your taste, including your notes to it. The pages the app wrote in Notion move to Notion’s trash, where they stay recoverable for 30 days.</p>
         <p>Kept: your keys and connections, your music settings, the look of the app.</p>
       </Steps>
       <ConfirmModal

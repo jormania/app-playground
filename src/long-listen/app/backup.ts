@@ -51,7 +51,7 @@ export async function askToKeepData(): Promise<boolean> {
 /** The room's own journey, and its name on the file: "the-long-listen-side-room-2026-12-11.json". */
 async function backupFile(repo: Repo, name: string, timeZone: string): Promise<{ name: string; json: string }> {
   const room = currentRoom()
-  if (room === 'side') name = name.replace(/^the-long-listen/, 'the-long-listen-side-room')
+  if (room !== 'journal') name = name.replace(/^the-long-listen/, `the-long-listen-${room}-room`)
   // Today's date where the listener is, as the week reckons it — not UTC's, a day behind after midnight.
   return { name: `${name}-${isoDateIn(new Date(), timeZone)}.json`, json: JSON.stringify(await repo.exportAll(room)) }
 }
