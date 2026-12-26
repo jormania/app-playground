@@ -15,7 +15,6 @@ import { href } from '../app/router'
 import { Empty, Problem, Waiting, dateWords, madeWords } from '../components/common'
 import { ConcertEntry } from '../components/ConcertEntry'
 import { PageCard, PageCards } from '../components/PageCards'
-import { StatsCard } from '../components/StatsCard'
 import { ShapeKey, ShapeStrip } from '../components/ShapeStrip'
 import { PartHead } from '../components/PartHead'
 import { programmeWord, shapeOf } from '../domain/shape'
@@ -281,20 +280,19 @@ export function JournalScreen() {
 
   return (
     <div className={s.recordPage}>
-      <p className={s.eyebrow}>Journal</p>
-      <h1 className={s.title}>The weeks so far</h1>
-      <p className={s.dek}>What was offered, which way you went, and what stayed with you.</p>
+      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>The weeks so far</h1>
 
-      {/* Beyond the weeks: Stats, and (in the main hall) concerts, as two cards of the journal's own (25 December 2026). */}
+      {/* Beyond the weeks, in the main hall: concerts (app/room.ts). Stats has the masthead's icon (26 December 2026). */}
+      {room === 'journal' && (
       <PageCards label="Beyond the weeks">
-        <StatsCard />
-        {/* Concerts stay with the main hall (app/room.ts). */}
-        {room === 'journal' && (
+        {(
           <PageCard icon={<Landmark size={16} strokeWidth={1.6} aria-hidden="true" />} head="Concerts" href={href({ name: 'concerts' })}
             line={data.nextConcert ? concertLine(data.nextConcert, 'Next') : data.lastConcert ? concertLine(data.lastConcert, 'Last') : 'What you hear live, kept here too'}
             action={<a href={href({ name: 'concert', id: 'new' })} className={s.textButton}>Add a concert</a>} />
         )}
       </PageCards>
+      )}
 
       {data.entries.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing here yet. Your first week begins on This week.</Empty>}
 

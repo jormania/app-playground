@@ -1,4 +1,5 @@
 import { holdsJourney } from '../app/portable'
+import { SECTION } from '../components/SectionLink'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
 import { checkNotebook, relayCaller } from '../notion/mirror'
@@ -10,7 +11,7 @@ import { standingPlaylist } from '../spotify/standing'
 import { canonicalTimeZone, isValidTimeZone } from '../domain/week'
 import { DEFAULT_PREFERENCES, type ListenerPreferences } from '../domain/types'
 import type { Look, ThemeChoice } from '../app/settings'
-import { GUIDE_URL, STARTER_TEMPLATE_URL } from '../app/links'
+import { STARTER_TEMPLATE_URL } from '../app/links'
 import { dateWords, messageOf } from '../components/common'
 import { LevelScale } from '../components/LevelScale'
 import { BREADTH, FAMILIARITY, TIME } from '../domain/exploration'
@@ -53,9 +54,9 @@ function Part({ title, intro, children }: { title: string; intro?: React.ReactNo
 }
 
 /** One card of related settings, with an optional status on the right of its title. A part's only card needs no title of its own. */
-function Card({ title, status, tone, children }: { title?: string; status?: { on: boolean; text: string }; tone?: 'danger'; children: React.ReactNode }) {
+function Card({ title, status, tone, id, children }: { title?: string; status?: { on: boolean; text: string }; tone?: 'danger'; id?: string; children: React.ReactNode }) {
   return (
-    <div className={`${s.settingsCard} ${tone === 'danger' ? s.settingsCardDanger : ''}`}>
+    <div id={id} className={`${s.settingsCard} ${tone === 'danger' ? s.settingsCardDanger : ''}`}>
       {title && (
         <div className={s.settingsCardHead}>
           <h3 className={s.settingsCardTitle}>{title}</h3>
@@ -126,11 +127,8 @@ export function SettingsScreen() {
   const side = room === 'side'
   return (
     <div>
-      <p className={s.eyebrow}>Settings</p>
-      <h1 className={s.title}>How it works for you</h1>
-      <p className={s.dek}>
-        New here? <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">The user’s guide</a> walks through setting up, a section at a time.
-      </p>
+      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>Settings</h1>
 
       <SettingsLayout
         notion={(
@@ -224,7 +222,7 @@ function CommitField(props: { label: string; value: string; onCommit: (v: string
 function ClaudeSection() {
   const { settings } = useServices()
   return (
-    <Card title="Claude, the curator" status={{ on: Boolean(settings.anthropicKey) || settings.demo, text: settings.anthropicKey ? 'Key added' : settings.demo ? 'Demo' : 'Not set up' }}>
+    <Card id={SECTION.claude} title="Claude, the curator" status={{ on: Boolean(settings.anthropicKey) || settings.demo, text: settings.anthropicKey ? 'Key added' : settings.demo ? 'Demo' : 'Not set up' }}>
       <p className={s.settingText}>Sonnet writes what needs judgement — the directions, programmes and concert readings; Haiku, at a twentieth of the price, does the short reading and writing around them.</p>
       <ClaudePanel app="long-listen" ledger={usage} />
     </Card>
@@ -294,7 +292,7 @@ function SpotifySection() {
 
   const button = `${s.outlineButton} ${s.smallButton}`
   return (
-    <Card title="Spotify" status={{ on: spotify.connected && !needsReconnect, text: spotify.connected ? (needsReconnect ? 'Reconnect' : 'Connected') : 'Not connected' }}>
+    <Card id={SECTION.spotify} title="Spotify" status={{ on: spotify.connected && !needsReconnect, text: spotify.connected ? (needsReconnect ? 'Reconnect' : 'Connected') : 'Not connected' }}>
       <p className={s.settingText}>Confirms each recording exactly, notices what you’ve played, keeps each week as a private playlist, and plays on your devices (Premium).</p>
       {/* Only before connecting: changed under a live sign-in, it would break the next token refresh. */}
       {!spotify.connected && <CommitField label="Spotify Client ID" value={settings.spotifyClientId} onCommit={(v) => updateSettings({ spotifyClientId: v })} />}
@@ -439,7 +437,7 @@ function ExplorationSections() {
   const [least, most] = TIME[p.timePerWeek].works
   return (
     <>
-      <Card title="Your week of listening">
+      <Card id={SECTION.week} title="Your week of listening">
         <Setting label="Music each week" hint={`${TIME[p.timePerWeek].words[0].toUpperCase()}${TIME[p.timePerWeek].words.slice(1)}${side ? '.' : `: about ${least}–${most} works, usually in two to four sections.`}`}>
           <SegmentedControl size="sm" className={s.compactTrack} label="Music each week" value={p.timePerWeek} onChange={(v) => void set('timePerWeek', v as ListenerPreferences['timePerWeek'])} options={PREF_OPTIONS.timePerWeek} />
         </Setting>

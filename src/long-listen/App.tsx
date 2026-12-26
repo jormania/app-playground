@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import { BookA, BookOpen, Settings2 } from 'lucide-react'
+import { BookA, BookOpen, ChartNoAxesColumn, Settings2 } from 'lucide-react'
 import { ServicesProvider, useLoad, useServices } from './app/services'
 import { firstWeekKey, journeyWeekNumber, weekShortLabel } from './domain/week'
 import { href, restoreScroll, toTopIfHere, useRoute, type Route } from './app/router'
@@ -125,7 +125,7 @@ function Shell() {
   // Weeks count from the journey's first, not the calendar's (2026-11-10): "Week 3", never "Week 46".
   const { data: first } = useLoad(async () => firstWeekKey((await repo.weeks.all()).map((w) => w.weekKey), week.key), [week.key])
   const weekNumber = journeyWeekNumber(first ?? week.key, week.key)
-  const active = route.name === 'programme' || route.name === 'listen' ? 'week' : route.name === 'concerts' || route.name === 'concert' || route.name === 'season' || route.name === 'stats' ? 'journal' : route.name === 'before' ? 'week' : route.name === 'composer' || route.name === 'performer' ? 'library' : route.name
+  const active = route.name === 'programme' || route.name === 'listen' ? 'week' : route.name === 'concerts' || route.name === 'concert' || route.name === 'season' ? 'journal' : route.name === 'before' ? 'week' : route.name === 'composer' || route.name === 'performer' ? 'library' : route.name
   const navRef = useRef<HTMLElement>(null)
   // The screens that are always the same thing are named here; one showing a work, a programme or a
   // concert names itself (app/title.ts) once it knows what it shows.
@@ -158,6 +158,8 @@ function Shell() {
           <span className={s.mastRight}>
             {/* Back to the work sounding (or paused, or left part-way), from any screen: shown only when there is one. */}
             <NowListening route={route} />
+            {/* Stats: the room's listening looked back over (26 December 2026: an icon here, not a card on the Journal and the Notebook). */}
+            <a className={`${s.iconLink} ${route.name === 'stats' ? s.iconOn : ''}`} href={href({ name: 'stats' })} aria-label="Stats" title="Stats"><ChartNoAxesColumn size={18} strokeWidth={1.6} /></a>
             {/* The dictionary: the words of the orchestra, kept in the app. */}
             <a className={`${s.iconLink} ${route.name === 'words' ? s.iconOn : ''}`} href={href({ name: 'words' })} aria-label="Words: the dictionary"><BookA size={18} strokeWidth={1.6} /></a>
             <a className={s.iconLink} href={GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label="User’s guide"><BookOpen size={18} strokeWidth={1.6} /></a>

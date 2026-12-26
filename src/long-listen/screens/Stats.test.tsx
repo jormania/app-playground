@@ -27,12 +27,12 @@ async function filled(room: 'journal' | 'side'): Promise<Repo> {
 const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 
 describe('the stats page', () => {
-  it('is reached from the Journal, in either room, and leads back to it', async () => {
+  it('is reached from the Journal, with no link back of its own: Back does that (26 December 2026)', async () => {
     window.location.hash = '#/journal'
     render(<App repo={await filled('journal')} />)
     await userEvent.click(await screen.findByRole('link', { name: 'Stats' }))
     expect(await screen.findByRole('heading', { name: 'Stats' })).toBeTruthy()
-    expect(within(screen.getByRole('navigation', { name: 'Back' })).getByRole('link').getAttribute('href')).toBe('#/journal')
+    expect(screen.queryByRole('navigation', { name: 'Back' })).toBeNull()
     expect(await screen.findByRole('region', { name: 'Works worth keeping' })).toBeTruthy()
   }, 20000)
 
@@ -49,9 +49,12 @@ describe('the stats page', () => {
     expect(await screen.findByText('Heard live, not yet at home')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Side room' }))
     window.location.hash = '#/stats'
-    expect(await screen.findByText('The side room')).toBeTruthy()
-    const parts = await screen.findByRole('navigation', { name: 'Parts of the stats' })
-    expect(within(parts).getAllByRole('button').map((b) => b.textContent)).toEqual(['Overview', 'Listening', 'Taste', 'Missed'])
+    // The room is the switch's to say, not the page's (26 December 2026): the side room's parts have no concerts.
+    await waitFor(() => {
+      const parts = screen.getByRole('navigation', { name: 'Parts of the stats' })
+      expect(within(parts).getAllByRole('button').map((b) => b.textContent)).toEqual(['Overview', 'Listening', 'Taste', 'Missed'])
+    }, { timeout: 4000 })
+    expect(screen.queryByText('The side room')).toBeNull()
   }, 20000)
 
   it('names an eight-hour album once, apart, and asks nothing about it', async () => {

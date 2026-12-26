@@ -190,8 +190,9 @@ describe('marking what was heard', () => {
     const first = render(<App repo={repo} curator={plain()} />)
     fireEvent.click(await screen.findByRole('radio', { name: 'Heard' }, { timeout: 4000 }))
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Heard' }).getAttribute('aria-checked')).toBe('true'))
-    // The way on is the programme's, as in a printed one: one link back, at the top, and nothing to the next work.
-    expect(screen.getAllByRole('link', { name: `← ${p.title}` })).toHaveLength(1)
+    // The way on is the programme's, as in a printed one: nothing to the next work, and no link back either —
+    // the browser's Back returns to the work's card (26 December 2026).
+    expect(screen.queryByRole('link', { name: `← ${p.title}` })).toBeNull()
     expect(screen.queryByRole('link', { name: /^(Play next|Next):/ })).toBeNull()
     expect(screen.queryByText(/That was the last work/)).toBeNull()
     first.unmount()

@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { CoverZoom } from './CoverZoom'
 import type { ProposedRecording, Recording } from '../domain/types'
 import { openUrl, searchUrl } from '../spotify/client'
 import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
 import { useServices } from '../app/services'
 import { messageOf } from './common'
-import { ListenBar, OpenInSpotify } from './ListenBar'
+import { ListenBar } from './ListenBar'
 import { SpotifyCorner } from './AlbumCover'
 import { Headphones } from 'lucide-react'
 import { playbackLine, usePlayback } from '../app/playback'
@@ -156,7 +157,8 @@ export function RecordingBlock({
   const albumTitle = shown ? withoutComposer(shown.albumName, proposed.composer) : ''
   const coverImg = shown?.imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={shown.imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
   const corner = shown && (head || label) ? <SpotifyCorner albumId={shown.albumId} open={opens} /> : null
-  const cover = coverImg && (opens ? <OpenInSpotify className={s.coverLink} {...opens} label="Open in Spotify">{coverImg}</OpenInSpotify> : coverImg)
+  // The cover opens at full size; Spotify's icon in the corner opens the work (26 December 2026).
+  const cover = coverImg && shown?.imageUrl ? <CoverZoom imageUrl={shown.imageUrl} alt={`The album: ${shown.albumName}`}>{coverImg}</CoverZoom> : coverImg
   // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
   const doubt = !undo && sp && !sp.confirmedByListener
     ? <button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Looking again…' : 'Not this recording?'}</button>

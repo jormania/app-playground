@@ -11,7 +11,7 @@ afterEach(cleanup)
 
 const idle = { devices: [], busy: false, play: async () => true, pause: async () => {}, resume: async () => {} } as never
 
-describe('twin pills with "or open in Spotify"', () => {
+describe('twin pills with Spotify\'s icon (once "or open in Spotify")', () => {
   // 16 December 2026: in Listen along's "Just the music" (no cover to open Spotify) the link sat in the twin grid,
   // taking a column and halving Play, or the movement steps while it played.
   it('keeps Play alone across the row and puts the link under it', () => {
@@ -19,18 +19,20 @@ describe('twin pills with "or open in Spotify"', () => {
     const grid = container.querySelector('[class*="listenBarTwin"]')!
     expect(grid.children).toHaveLength(1)
     expect(grid.textContent).toContain('Play')
-    expect(grid.textContent).not.toContain('or open in Spotify')
-    expect(container.textContent).toContain('or open in Spotify')
+    expect(grid.querySelector('a[aria-label="Open in Spotify"]')).toBeNull()
+    expect(container.querySelector('a[aria-label="Open in Spotify"]')).toBeTruthy()
+    // The icon, never the words (26 December 2026).
+    expect(container.textContent).not.toContain('open in Spotify')
   })
 
   it('leaves a bar without twin pills as it was', () => {
     const { container } = render(<ListenBar trackIds={['t1']} playback={idle} />)
-    expect(container.querySelector('[class*="listenBar"]')!.textContent).toContain('or open in Spotify')
+    expect(container.querySelector('[class*="listenBar"] a[aria-label="Open in Spotify"]')).toBeTruthy()
   })
 
   it('says nothing more when the cover already opens Spotify', () => {
     const { container } = render(<ListenBar trackIds={['t1']} playback={idle} twin openAlt={false} />)
-    expect(container.textContent).not.toContain('or open in Spotify')
+    expect(container.querySelector('a[aria-label="Open in Spotify"]')).toBeNull()
   })
 })
 

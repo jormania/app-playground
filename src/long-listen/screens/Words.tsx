@@ -3,9 +3,7 @@ import { scrollMotion } from '../app/motion'
 import { useEffect, useState } from 'react'
 import { allWords, crossReferences, filtersIn, letterOf, searchWords, wordAnchor } from '../domain/dictionary'
 import { useKept } from '../app/kept'
-import { href } from '../app/router'
 import { currentRoom } from '../app/room'
-import { BackLink } from '../components/BackLink'
 import { Empty } from '../components/common'
 import { ChoiceChips } from '../../ds'
 import s from '../styles/editorial.module.css'
@@ -48,10 +46,8 @@ export function WordsScreen() {
   return (
     <div>
       {/* A dictionary is looked things up in: the way back to where you were reading. */}
-      <BackLink back to={href({ name: 'week' })} label="This week" />
-      <p className={s.eyebrow}>Words</p>
-      <h1 className={s.title}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
-      <p className={s.dek}>{side ? 'The studio, the process, the instruments and the film: what each means, and how to hear it.' : 'Forms, instruments, markings and the rest: what each means, and how to hear it.'}</p>
+      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>{side ? 'The words of the music' : 'The words of the orchestra'}</h1>
       <p className={s.faint}>The words marked like <span className={s.wordsSample}>this</span> are the ones underlined in the curator’s notes.</p>
 
       <label className={s.visuallyHidden} htmlFor="words-q">Search the words</label>

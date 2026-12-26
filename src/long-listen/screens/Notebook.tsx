@@ -1,4 +1,5 @@
 import { useLook } from '../app/look'
+import { SECTION, SectionLink } from '../components/SectionLink'
 import { MarginSection } from '../components/MarginSection'
 import { screenListeningOf } from '../curation/ownListening'
 import { venueShort } from '../live/live'
@@ -15,8 +16,6 @@ import { TASTE_TIDY_ABOVE, observationsByStance, pendingFeedback } from '../cura
 import { CharCount, Empty, MAX_ASK, MAX_NOTE, NeedsKey, Problem, Waiting, messageOf } from '../components/common'
 import { Twisty } from '../components/Twisty'
 import { Dictated } from '../components/Dictated'
-import { PageCards } from '../components/PageCards'
-import { StatsCard } from '../components/StatsCard'
 import { ConfidenceMark } from '../components/ShapeStrip'
 import s from '../styles/editorial.module.css'
 
@@ -183,12 +182,10 @@ export function NotebookScreen() {
   const numeral = () => ++part
   return (
     <div className={s.recordPage}>
-      <p className={s.eyebrow}>Notebook</p>
+      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
       {/* Not "Your listening": on a programme that names a work's heard state. */}
-      <h1 className={s.title}>What the curator has noticed</h1>
-      <p className={s.dek}>Not a score: sentences about your listening, the surer ones first.</p>
+      <h1 className={s.visuallyHidden}>What the curator has noticed</h1>
       {/* The figures behind the portrait, as the Journal's card (25 December 2026). */}
-      <PageCards label="Around the notebook"><StatsCard /></PageCards>
 
       {/* What waits to be read comes first: it is what would fill the page. */}
       {data.pending > 0 && (
@@ -282,12 +279,12 @@ export function NotebookScreen() {
         {data.prefs.nextRequest
           ? <p className={`${s.said} ${s.wishKept}`}><q>{data.prefs.nextRequest}</q></p>
           : <p className={s.quiet}>None yet.</p>}
-        <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <a href={href({ name: 'week' })}>this week’s programme</a>, under Where next, where the week ends.</p>
+        <p className={s.sectionGuide}>Read once, when next week’s three directions are written, then cleared. It’s kept at the end of <SectionLink to={href({ name: 'week' })} anchor={SECTION.whereNext}>this week’s programme</SectionLink>, under Where next, where the week ends.</p>
       </MarginSection>
 
       <MarginSection numbering="roman" value={numeral()} classic={s.block}>
         <h2 className={s.sectionHead}>A note to the curator</h2>
-        <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : 'recordings'} and language are set in <a href={href({ name: 'settings' })}>Settings</a>.</p>
+        <p className={s.sectionGuide}>Anything you’d like it to keep in mind: a composer you’re curious about, music you already know well (so it isn’t offered as new), a mood you’re in. If a line above isn’t right, <em>Not quite</em> beside it says so to that line alone. How much music, how widely it ranges, {room === 'side' ? 'voices' : 'recordings'} and language are set in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.week}>Settings</SectionLink>.</p>
         <label className={s.visuallyHidden} htmlFor="notes">Note to the curator</label>
         <Dictated value={notes} onChange={setNotes} max={MAX_NOTE} label="Speak your note to the curator">
           <textarea id="notes" className={s.textarea} maxLength={MAX_NOTE} value={notes} onChange={(e) => setNotes(e.target.value)} />

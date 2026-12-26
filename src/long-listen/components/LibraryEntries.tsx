@@ -8,7 +8,8 @@ import { compactFacts } from '../domain/workFacts'
 import { curly } from '../domain/programmeStyle'
 import { whoPlays } from '../domain/concertSoloists'
 import { isoDateIn } from '../domain/week'
-import { href } from '../app/router'
+import { href, workAnchor } from '../app/router'
+import { SectionLink } from './SectionLink'
 import { isConfirmed } from '../spotify/verify'
 import { concertDate } from '../screens/Concerts'
 import { Credits } from './Credits'
@@ -46,7 +47,7 @@ export function LibraryWorks({ works }: { works: LibraryWorkEntry[] }) {
         </p>
         {facts && <p className={s.workMeta}>{facts}</p>}
         <ul className={s.libraryRecs}>
-          {recordings.map(({ recordingId, rec, proposed, state, said, programmeId, programmeTitle, note }) => (
+          {recordings.map(({ recordingId, rec, proposed, state, said, programmeId, programmeTitle, itemId, note }) => (
             <li key={recordingId} className={s.libraryRec}>
               {/* Who played it; then, on one row, where you stand with it, where to hear it and where it came from. */}
               <Credits r={proposed} composer={proposed.composer} />
@@ -58,7 +59,9 @@ export function LibraryWorks({ works }: { works: LibraryWorkEntry[] }) {
                 {(programmeId || note) && (
                   <span>
                     {note && <>{note}{programmeId ? ', ' : ''}</>}
-                    {programmeId && <>from <a href={href({ name: 'programme', id: programmeId })} className={s.quietLink}>{programmeTitle}</a></>}
+                    {programmeId && <>from {itemId
+                      ? <SectionLink to={href({ name: 'programme', id: programmeId })} anchor={workAnchor(itemId)} className={s.quietLink}>{programmeTitle}</SectionLink>
+                      : <a href={href({ name: 'programme', id: programmeId })} className={s.quietLink}>{programmeTitle}</a>}</>}
                   </span>
                 )}
               </span>

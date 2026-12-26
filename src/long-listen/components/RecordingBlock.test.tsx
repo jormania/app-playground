@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ProposedRecording, Recording } from '../domain/types'
 
 vi.mock('../app/services', () => ({ useServices: () => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {} }) }))
@@ -39,13 +39,17 @@ describe('a confirmed recording’s cover', () => {
   } as unknown as Recording
   const debussy: ProposedRecording = { composer: 'Claude Debussy', work: 'La mer', conductor: 'Pierre Boulez', orchestra: 'The Cleveland Orchestra', soloists: [] }
 
-  it('opens the work in Spotify from the cover and from Spotify’s icon at the row’s top right', () => {
+  it('opens the work in Spotify from its icon alone, and the cover at full size (26 December 2026)', async () => {
     const { container, getAllByRole, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} />)
-    // The cover and Spotify's icon (16 December 2026: the icon moved to the top right; the bar under the sleeve went).
     const opens = getAllByRole('link', { name: 'Open in Spotify' })
-    expect(opens).toHaveLength(2)
-    for (const a of opens) expect(a.getAttribute('href')).toContain('t1')
-    expect(opens.some((a) => a.querySelector('img')?.getAttribute('src') === 'cover.jpg')).toBe(true)
+    expect(opens).toHaveLength(1)
+    expect(opens[0].getAttribute('href')).toContain('t1')
+    expect(opens[0].querySelector('img')).toBeNull()
+    fireEvent.click(getByRole('button', { name: /See the cover larger/ }))
+    const box = getByRole('dialog')
+    expect(box.querySelector('img')?.getAttribute('src')).toBe('cover.jpg')
+    fireEvent.click(box)
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(container.querySelectorAll('[class*="spotifyMark"]').length).toBeGreaterThan(0)
     expect(container.textContent).not.toContain('Open Spotify')
     expect(container.textContent).not.toContain('open in')

@@ -1,4 +1,4 @@
-import { ExternalLink, Pause, Play } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import { useServices } from '../app/services'
 import { armWork, assumeStart, playbackLine, type Playback } from '../app/playback'
 import { useState } from 'react'
@@ -45,8 +45,11 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
     })
   }
   return (
-    <a className={className ?? s.listenAlt} href={own} target="_blank" rel="noopener noreferrer" onClick={click} aria-label={label} title={label}>
-      {children ?? <>open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" /></>}
+    // With nothing inside, Spotify's own icon is the link, as on the programme's sleeve (26 December 2026: no
+    // "open in Spotify" words anywhere).
+    <a className={className ?? (children ? s.listenAlt : `${s.spotifyMarkLink} ${s.spotifyOpen}`)} href={own} target="_blank" rel="noopener noreferrer" onClick={click}
+      aria-label={label ?? (children ? undefined : 'Open in Spotify')} title={label ?? (children ? undefined : 'Open in Spotify')}>
+      {children ?? <span className={s.spotifyMark} aria-hidden="true" />}
     </a>
   )
 }
@@ -123,9 +126,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
               </span>
             )}
             {openAlt && !twin && (
-              <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
-                or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
-              </OpenInSpotify>
+              <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened} />
             )}
           </>
         ) : (
@@ -142,9 +143,7 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
           music", where no cover opens Spotify). It goes under the row, quietly. */}
       {openAlt && twin && spotify.connected && (
         <p className={s.openAltLine}>
-          <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened}>
-            or open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" />
-          </OpenInSpotify>
+          <OpenInSpotify trackIds={trackIds} durationMs={durationMs} durationsMs={durationsMs} onOpened={onOpened} />
         </p>
       )}
       {status === 'below' && spotify.connected && line && (

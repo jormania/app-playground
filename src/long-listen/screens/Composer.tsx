@@ -7,7 +7,6 @@ import { LibraryWorks, loadLibrary } from '../components/LibraryEntries'
 import type { PortraitResponse } from '../curation/api'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
-import { BackLink } from '../components/BackLink'
 
 /**
  * A composer's page: who they were, in a short portrait written once (Haiku,
@@ -44,7 +43,6 @@ export function ComposerScreen({ composer }: { composer: string }) {
 
   return (
     <article>
-      <BackLink back to={href({ name: 'library' })} label="Library" />
       <h1 className={s.title}>{name}</h1>
       {portrait?.lifespan && <p className={`${s.listenFacts} ${s.pageFacts}`}>{portrait.lifespan}</p>}
       {/* No drop cap: that is the programme's introduction's alone (§19). */}

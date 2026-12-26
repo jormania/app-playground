@@ -1,4 +1,5 @@
 import { screenListeningOf } from '../curation/ownListening'
+import { SECTION, SectionLink } from '../components/SectionLink'
 import { scrollMotion } from '../app/motion'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ComposerLink } from './Composer'
@@ -234,22 +235,29 @@ export function ProgrammeView({ b }: { b: Bundle }) {
   const partOf = new Map(p.sections.filter((section) => section.items.some(shown)).flatMap((section, i) =>
     section.items.map((item) => [item.id, `${roman(i + 1)} · ${sectionTitle(section)}`] as [string, string])))
 
+  // What the page is, over its title. This week's own programme says nothing: the tab above already names it
+  // (26 December 2026, the owner's ask). The masthead dates this week; an earlier week's programme says which it was.
+  const kind = [
+    p.sitting && p.extends
+      ? `${p.sitting.offRecord ? 'Off the record' : own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
+      : p.sitting ? `A sitting for tonight · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
+        : p.extends ? 'More of this week’s theme' : isCurrent ? '' : setAside ? 'Set aside' : 'From the journal',
+    p.weekKey !== week.key ? weekFromKey(p.weekKey).label : '',
+  ].filter(Boolean).join(' · ')
+
   return (
     // One page however it was reached ("#/" as This week, "#/p/<id>" from the Journal): the folds opened on it are kept under this name.
     <article data-page={`programme:${p.id}`}>
       {/* The week's plate (the stage look, 25 December 2026): its eyebrow, title and dek on a field of the room's
           colour, with the week's figures and its drawing. In the classic look the wrapper draws nothing. */}
       <header className={s.plate}>
-      <p className={s.eyebrow}>
-        {own && <><EveningMark />{' '}</>}
-        {p.sitting && p.extends
-          ? `${p.sitting.offRecord ? 'Off the record' : own ? 'An evening of its own' : `A sitting beside ${weeksTheme(p.weekKey === week.key)}`} · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
-          : p.sitting ? `A sitting for tonight · ${sittingLengthWords(p.sitting)} · ${madeWords(p.createdAt, settings.timeZone)}`
-            : p.extends ? 'More of this week’s theme' : isCurrent ? 'This week’s programme' : setAside ? 'Set aside' : 'From the journal'}
-        {/* The masthead already dates this week; an earlier week's programme says which it was. */}
-        {p.weekKey !== week.key && ` · ${weekFromKey(p.weekKey).label}`}
-        {heardThrough && <span className={s.heardMark}>{' · '}<Check size={14} strokeWidth={2} aria-hidden="true" className={s.hallMark} /> {heardWords}</span>}
-      </p>
+      {(kind || heardThrough) && (
+        <p className={s.eyebrow}>
+          {own && <><EveningMark />{' '}</>}
+          {kind}
+          {heardThrough && <span className={s.heardMark}>{kind ? ' · ' : ''}<Check size={14} strokeWidth={2} aria-hidden="true" className={s.hallMark} /> {heardWords}</span>}
+        </p>
+      )}
       {b.root && (p.sitting
         ? <EveningPlace p={p} root={b.root} own={own} current={p.weekKey === week.key} />
         : <p className={s.quiet}>Continues <a href={href({ name: 'programme', id: b.root.id })}>{b.root.title}</a>.</p>)}
@@ -498,7 +506,7 @@ function needsSpotifyNote(b: Bundle, connected: boolean): boolean {
 }
 
 function SpotifyNote() {
-  return <p className={s.note}>Connect Spotify in <a href={href({ name: 'settings' })}>Settings</a> to confirm the exact recordings.</p>
+  return <p className={s.note}>Connect Spotify in <SectionLink to={href({ name: 'settings' })} anchor={SECTION.spotify}>Settings</SectionLink> to confirm the exact recordings.</p>
 }
 
 /**
@@ -1131,7 +1139,8 @@ function StandInView({ c, b, itemId, listenAlong }: { c: Comparison; b: Bundle; 
   return (
     <div className={`${s.block} ${s.standInBlock}`}>
       <RecordingBlock
-        label="On Spotify instead"
+        // "On Spotify instead" only once Spotify has it (26 December 2026: it headed a stand-in Spotify doesn't carry either).
+        label={isConfirmed(rec) ? 'On Spotify instead' : 'Suggested instead'}
         proposed={pv.proposed}
         recording={rec}
         character={pv.character}
@@ -1483,7 +1492,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
         <h2 className={s.sectionHead}>The end of the evening</h2>
         <p className={s.sectionGuide}>
           {root
-            ? <>For anything more, the week’s programme is the way on: <a href={href({ name: 'programme', id: root.id })}>{root.title}</a>.</>
+            ? <>For anything more, Where next on the week’s programme is the way on: <SectionLink to={href({ name: 'programme', id: root.id })} anchor={SECTION.whereNext}>{root.title}</SectionLink>.</>
             : 'For anything more, the week’s programme is the way on.'}
         </p>
         <div className={s.twistyRun}>
@@ -1608,7 +1617,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
   // The programme ends where the music does: every way on is one folded line saying what it offers, opened
   // only when wanted, and none of them required. In the stage look its head is the programme's last plate.
   return (
-    <section aria-label="Where next" className={s.whereNext}>
+    <section id={SECTION.whereNext} aria-label="Where next" className={s.whereNext}>
       <header className={s.nextPlate}>
         <h2 className={s.sectionHead}>Where next</h2>
         {lead && <p className={s.sectionGuide}>{lead}</p>}

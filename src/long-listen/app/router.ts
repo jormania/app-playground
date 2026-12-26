@@ -125,27 +125,19 @@ function readTrail(): Trail {
 }
 
 /**
- * The way back from a screen that can be reached from many (a composer, a
- * concert): the page just left, by its name, where there is one in the trail —
- * else `fallback`, the screen's usual parent.
+ * A link that means a part of a page, not its top (26 December 2026, the owner's ask: "the end of this week's
+ * programme" lands on Where next). The next page opens at the element with this id; on the page already shown,
+ * it scrolls there at once.
  */
-export function backTo(trail: Trail, fallback: { to: string; label: string }): { to: string; label: string } {
-  const last = trail[trail.length - 1]
-  // Not a way back: a page that wasn't there ("There's no such…"), or the form that has just kept its concert
-  // (back to an empty form, or to the redirect that lands here again) — the screen's own parent instead.
-  if (!last || last.title === GONE || /^#\/concerts\/(new|from-)/.test(norm(last.hash))) return fallback
-  // A page left before it had loaded has no name: still the way back, said plainly.
-  return { to: norm(last.hash), label: last.title || 'Back' }
-}
+let landing: string | null = null
 
-export function backHref(fallback: { to: string; label: string }): { to: string; label: string } {
-  return backTo(readTrail(), fallback)
-}
-
-/** The way back to a programme: by the address it was last read at, so the place there holds. */
-export function programmeBackHref(id: string): string {
-  const own = href({ name: 'programme', id })
-  return cameFrom(readTrail(), ['#/', own]) ?? own
+export function landOn(e: { preventDefault: () => void }, to: string, anchor: string): void {
+  if (key(window.location.hash) === key(to)) {
+    e.preventDefault()
+    document.getElementById(anchor)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
+    return
+  }
+  landing = anchor
 }
 
 /** A tap on a link to the page already shown: no hash change, so no route change — the page goes back to its top instead. */
@@ -253,7 +245,10 @@ export function useRoute(): Route {
       const prevHere = here
       here = to
       setRoute(parseRoute(to))
-      restoreScroll(next.y, landingAnchor(prevHere, to) ?? arrivalAnchor(to, next.y))
+      const asked = landing
+      landing = null
+      // A section asked for opens at its top, whatever place was remembered there.
+      restoreScroll(asked ? 0 : next.y, asked ?? landingAnchor(prevHere, to) ?? arrivalAnchor(to, next.y))
     }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)

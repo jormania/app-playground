@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { parseRoute, href, stepTrail, cameFrom, backTo, landingY, arrivalAnchor, LISTEN_ANCHOR, GONE, type Route } from './router'
+// @vitest-environment happy-dom
+import { describe, it, expect, vi } from 'vitest'
+import { parseRoute, href, stepTrail, cameFrom, landingY, arrivalAnchor, landOn, LISTEN_ANCHOR, type Route } from './router'
 
 describe('routes', () => {
   it('round-trips every route', () => {
@@ -67,13 +68,6 @@ describe('the audit of the trail (15 October 2026)', () => {
     const t = stepTrail([], '', 2661, '#/listen/w1/i3', 'This week').trail
     expect(t[0].hash).toBe('#/')
     expect(cameFrom(t, ['#/', '#/p/w1'])).toBe('#/')
-    expect(backTo(t, { to: '#/library', label: 'Library' })).toEqual({ to: '#/', label: 'This week' })
-  })
-
-  it('a page left before it was named is still the way back, said plainly — not the screen’s usual parent', () => {
-    const t = stepTrail([], '#/listen/w1/i3', 0, '#/composer/Sibelius').trail
-    expect(backTo(t, { to: '#/library', label: 'Library' })).toEqual({ to: '#/listen/w1/i3', label: 'Back' })
-    expect(backTo([], { to: '#/library', label: 'Library' })).toEqual({ to: '#/library', label: 'Library' })
   })
 
   it('back to a work’s card: kept where the place shows the card, the card’s top where it doesn’t, and waiting while it isn’t drawn', () => {
@@ -84,25 +78,6 @@ describe('the audit of the trail (15 October 2026)', () => {
   })
 })
 
-describe('the browser audit of the screens (15 October 2026)', () => {
-  const fallback = { to: '#/concerts', label: 'All concerts' }
-
-  it('a concert just kept goes back to all concerts — not to the empty form it was kept from, nor the redirect that lands on it again', () => {
-    for (const from of ['#/concerts/new', '#/concerts/from-going-1']) {
-      const t = stepTrail([], from, 0, '#/concerts/c1', 'A concert heard').trail
-      expect(backTo(t, fallback)).toEqual(fallback)
-    }
-    // Any other page is still the way back.
-    const t = stepTrail([], '#/journal', 0, '#/concerts/c1', 'Journal').trail
-    expect(backTo(t, fallback)).toEqual({ to: '#/journal', label: 'Journal' })
-  })
-
-  it('a page that wasn’t there is never the way back: its parent is', () => {
-    const t = stepTrail([], '#/listen/nope/nope', 0, '#/composer/Nobody', GONE).trail
-    expect(backTo(t, { to: '#/library', label: 'Library' })).toEqual({ to: '#/library', label: 'Library' })
-  })
-})
-
 describe('opening the listening view', () => {
   it('goes straight to the work’s heading when no place is remembered, and keeps a remembered one', () => {
     expect(arrivalAnchor('#/listen/p1/i1', 0)).toBe(LISTEN_ANCHOR)
@@ -110,5 +85,28 @@ describe('opening the listening view', () => {
     // Other pages open at their top as before.
     expect(arrivalAnchor('#/p/p1', 0)).toBeUndefined()
     expect(arrivalAnchor('#/journal', 0)).toBeUndefined()
+  })
+})
+
+describe('a link to a part of a page (26 December 2026)', () => {
+  it('on the page already shown, scrolls there at once and changes no address', () => {
+    window.location.hash = '#/settings'
+    const card = document.createElement('div')
+    card.id = 'settings-spotify'
+    const into = vi.fn()
+    card.scrollIntoView = into
+    document.body.appendChild(card)
+    const e = { preventDefault: vi.fn() }
+    landOn(e, '#/settings', 'settings-spotify')
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect(into).toHaveBeenCalled()
+    card.remove()
+  })
+
+  it('to another page, lets the address change', () => {
+    window.location.hash = '#/notebook'
+    const e = { preventDefault: vi.fn() }
+    landOn(e, '#/', 'where-next')
+    expect(e.preventDefault).not.toHaveBeenCalled()
   })
 })

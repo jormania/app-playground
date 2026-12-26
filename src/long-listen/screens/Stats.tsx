@@ -1,12 +1,12 @@
 import { screenListeningOf } from '../curation/ownListening'
+import { SectionLink } from '../components/SectionLink'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChoiceChips } from '../../ds'
 import { shareNative } from '../../shared/share'
 import { keepFor, useKept } from '../app/kept'
-import { href } from '../app/router'
+import { href, workAnchor } from '../app/router'
 import { useLoad, useServices } from '../app/services'
 import { useTitle } from '../app/title'
-import { BackLink } from '../components/BackLink'
 import { Empty, Problem, Waiting, messageOf } from '../components/common'
 import { ConcertEntry, concertDate } from '../components/ConcertEntry'
 import { PerformerName, performerLine } from '../components/Credits'
@@ -79,10 +79,8 @@ export function StatsScreen() {
 
   return (
     <article>
-      <BackLink back to={href({ name: 'journal' })} label="Journal" />
-      <p className={s.eyebrow}>{room === 'side' ? 'The side room' : 'The main hall'}</p>
-      <h1 className={s.title}>Stats</h1>
-      <p className={s.dek}>What you’ve listened to, what stayed with you, and what to keep.</p>
+      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>Stats</h1>
       {!all.begun
         ? <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>Nothing heard in this room yet. Once you’ve listened to a work or two, this page fills in.</Empty>
         : (
@@ -175,7 +173,7 @@ function WorkRow({ w, why, children }: { w: Pick<WorkStat, 'composer' | 'title' 
   )
 }
 
-const metIn = (w: Pick<WorkStat, 'evening' | 'programmeId' | 'programmeTitle'>) => <>{w.evening ? 'on the evening' : 'in the week'} <a className={s.quietLink} href={href({ name: 'programme', id: w.programmeId })}>{curly(w.programmeTitle)}</a></>
+const metIn = (w: Pick<WorkStat, 'evening' | 'programmeId' | 'programmeTitle' | 'itemId'>) => <>{w.evening ? 'on the evening' : 'in the week'} <SectionLink className={s.quietLink} to={href({ name: 'programme', id: w.programmeId })} anchor={workAnchor(w.itemId)}>{curly(w.programmeTitle)}</SectionLink></>
 
 function Keepers({ works }: { works: WorkStat[] }) {
   const { say } = useServices()

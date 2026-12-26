@@ -26,7 +26,6 @@ import { NotFound } from '../store/repo'
 import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
-import { BackLink } from '../components/BackLink'
 import { SpotifyMark } from '../components/SpotifyMark'
 import { passing } from '../curation/api'
 
@@ -53,9 +52,8 @@ export function ConcertsScreen() {
   const early = data.filter((c) => c.date > today)
   return (
     <div>
-      <BackLink back to={href({ name: 'journal' })} label="Journal" />
-      <h1 className={s.title}>Concerts</h1>
-      <p className={s.dek}>What you heard live. Each work joins the Library, marked heard live, and the curator knows you’ve met it.</p>
+      {/* The card you came from names the page (26 December 2026): the heading stays for screen readers. */}
+      <h1 className={s.visuallyHidden}>Concerts</h1>
       <div className={s.actions}>
         <a className={s.primaryButton} href={href({ name: 'concert', id: 'new' })}>Add a concert</a>
       </div>
@@ -109,7 +107,6 @@ export function ConcertScreen({ id }: { id: string }) {
   }
   return (
     <article>
-      <BackLink back to={href({ name: 'concerts' })} label="All concerts" />
       <p className={s.composer}><Landmark size={16} strokeWidth={1.6} aria-hidden="true" className={s.hallMark} /> {c.date > isoDateIn(new Date(), settings.timeZone) ? 'Not yet heard' : 'Heard live'} · {venueShort(c.venue)}{c.hall ? `, ${c.hall}` : ''}</p>
       <h1 className={s.titleSmall}>{concertDate(c.date)}{c.time ? `, ${c.time}` : ''}</h1>
       {/* Who played, as the hall's own programme prints it: name first, the role after in italic. */}
@@ -422,7 +419,6 @@ function ConcertForm({ concert, onDone, start, goingKey }: { concert?: Concert; 
 
   return (
     <div>
-      <BackLink back to={href({ name: start ? 'week' : 'concerts' })} label={start ? 'This week' : 'All concerts'} />
       <h1 className={s.titleSmall}>{concert ? 'Correct the concert' : 'A concert heard live'}</h1>
 
       {start
