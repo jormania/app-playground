@@ -881,7 +881,7 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
       {standInShown && standIn && <StandInView c={standIn} b={b} itemId={item.id} listenAlong={listenAlong} />}
       {/* Read once: open the first time, then one line that still says who and why. */}
       {/* About the curator's recording: while a stand-in plays in its place, the stand-in's own framing speaks instead. */}
-      {item.whyThisRecording && !standInShown && (
+      {item.whyThisRecording && !standInShown && !noChoice(item.whyThisRecording) && (
         <Twisty label="Why this recording" value={item.whyThisRecording} preview readOnce={`why-recording:${pid}:${item.id}`}>
           <p>{item.whyThisRecording}</p>
         </Twisty>
@@ -1383,6 +1383,14 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
  */
 /** Starting points for three new directions: how the rest of the week should feel, as "This week, differently" says it. */
 const DIRECTION_STARTS = ['shorter', 'quieter', 'wider', 'more familiar', 'somewhere new']
+
+/**
+ * "The composer's own album, the only recording": no choice of recording was made, so nothing to explain (26 December
+ * 2026; the side room's brief now leaves it empty). Kept from older programmes, it isn't shown.
+ */
+export function noChoice(why: string): boolean {
+  return why.length < 100 && /\b(only (recording|release|version)|composer['’]s own (album|recording)|original (release|album|recording))\b/i.test(why)
+}
 
 function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: boolean }) {
   const { journey, bump, say, curatorReady, week, settings } = useServices()

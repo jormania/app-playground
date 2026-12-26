@@ -158,7 +158,7 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 20
+export const MATCHER_VERSION = 21
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -937,6 +937,10 @@ function albumAgreesWhole(proposed: string, billed: string): MatchLevel {
   const want = albumWords(proposed).filter((w) => !ALBUM_EXTRA.has(w))
   if (!want.length) return 'none'
   const have = albumWords(billed)
+  // A title that opens on "From" is a part of something larger, never the whole: Richter's From Sleep, an hour, is not
+  // his eight-hour Sleep (26 December 2026); "Music from…" is billing, and stays ignored. Either way round.
+  const opensFrom = (words: string[]) => words[0] === 'from'
+  if (opensFrom(albumWords(proposed)) !== opensFrom(have)) return 'none'
   if (!want.every((w) => have.includes(numerals(w)) || have.includes(w))) return 'none'
   const extra = have.filter((w) => !want.includes(w) && !ALBUM_EXTRA.has(w) && !/^\d+$/.test(w))
   return extra.length ? 'probable' : 'strong'

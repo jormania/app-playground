@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchTrack, bestTrack, workTracks, searchQueries, orchestraTokens, workOverlap, catalogueAgrees } from './match'
+import { matchTrack, bestTrack, workTracks, searchQueries, orchestraTokens, workOverlap, catalogueAgrees, albumAgrees } from './match'
 import type { ProposedRecording } from '../domain/types'
 import type { SpotifyTrackLike } from './match'
 
@@ -186,5 +186,14 @@ describe('a coupling of two works with one title', () => {
     expect(workTracks(album, album[0], p.work, p).map((x) => x.id)).toEqual(['g1', 'g2', 'g3'])
     // Matched on Schumann's first movement, without a catalogue in the proposal: Schumann's alone.
     expect(workTracks(album, album[3], p.work).map((x) => x.id)).toEqual(['s1', 's2'])
+  })
+})
+
+describe('an album that opens on "From" (26 December 2026)', () => {
+  it('is a part, never the whole: From Sleep is not Sleep, either way round', () => {
+    expect(albumAgrees('From Sleep', 'Sleep')).toBe('none')
+    expect(albumAgrees('Sleep', 'From Sleep')).toBe('none')
+    expect(albumAgrees('From Sleep', 'From Sleep')).toBe('strong')
+    expect(albumAgrees('Arrival', 'Arrival (Original Motion Picture Soundtrack)')).toBe('strong')
   })
 })

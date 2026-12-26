@@ -4971,7 +4971,11 @@
   text-transform: none;
   color: var(--color-muted);
 }
-:global(:root[data-look="stage"]) .navActive { background: var(--color-surface-2); color: var(--color-ink); font-weight: 600; }
+/* The tab row stands out a little (26 December 2026, the owner's choice C): the tabs nearer the ink, the open one in the
+   accent with a short underline, no fill. The room switch stays the masthead's one filled control. */
+:global(:root[data-look="stage"]) .navLink { color: color-mix(in srgb, var(--color-ink) 82%, transparent); }
+/* One length under every tab, whatever the word (the owner's ask); drawn as a background, the tab's ::after is its wider tap target. */
+:global(:root[data-look="stage"]) .navActive { background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat center bottom 3px / 28px 2px; color: var(--color-accent); font-weight: 600; }
 @media (hover: hover) {
   :global(:root[data-look="stage"]) .navLink:not(.navActive):hover { color: var(--color-ink); }
 }
@@ -5295,3 +5299,17 @@
   letter-spacing: -0.02em;
   font-variation-settings: 'opsz' 144, 'SOFT' 100;
 }
+
+/* The name and the week, one unit (26 December 2026, the owner's choice P): in the stage the week sits right under the
+   name, its number in the accent, and the room switch under the icons. The two rows give their boxes to one grid, so
+   the classic look keeps its rows untouched. */
+.weekNumber {}
+:global(:root[data-look="stage"]) .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-xs); row-gap: 6px; }
+:global(:root[data-look="stage"]) .masthead > * { grid-column: 1 / -1; }
+:global(:root[data-look="stage"]) .brandRow, :global(:root[data-look="stage"]) .weekRow { display: contents; }
+:global(:root[data-look="stage"]) .brandStack { grid-column: 1; grid-row: 1; align-self: end; }
+:global(:root[data-look="stage"]) .mastRight { grid-column: 2; grid-row: 1; }
+:global(:root[data-look="stage"]) .weekLine { grid-column: 1; grid-row: 2; align-self: start; }
+:global(:root[data-look="stage"]) .weekRow > :last-child { grid-column: 2; grid-row: 2; justify-self: end; margin-bottom: var(--space-xs); }
+:global(:root[data-look="stage"]) .weekNumber { color: var(--color-accent); font-weight: 600; }
+
