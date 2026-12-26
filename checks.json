@@ -170,5 +170,6 @@
 {"id":"github-51842077708-1798229787872-12","t":1798229787872,"app":"github-checks","job":"The Long Listen","model":"claude-haiku-5-5","input":29,"output":256,"cacheRead":0,"cacheWrite":2521,"searches":0,"dollars":0.00044602499999999996,"device":"github"},
 {"id":"github-51842077708-1798229788798-13","t":1798229788798,"app":"github-checks","job":"The Long Listen","model":"claude-haiku-5-5","input":29,"output":72,"cacheRead":0,"cacheWrite":3106,"searches":0,"dollars":0.00042715,"device":"github"},
 {"id":"github-51842077708-1798229789372-14","t":1798229789372,"app":"github-checks","job":"The Long Listen","model":"claude-sonnet-5-5","input":16,"output":4,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.000072,"device":"github"},
-{"id":"github-51842077708-1798229790773-15","t":1798229790773,"app":"github-checks","job":"The Long Listen","model":"claude-haiku-5-5","input":92,"output":256,"cacheRead":0,"cacheWrite":8472,"searches":0,"dollars":0.0011962000000000001,"device":"github"}
+{"id":"github-51842077708-1798229790773-15","t":1798229790773,"app":"github-checks","job":"The Long Listen","model":"claude-haiku-5-5","input":92,"output":256,"cacheRead":0,"cacheWrite":8472,"searches":0,"dollars":0.0011962000000000001,"device":"github"},
+{"id":"github-51888166379-1798254475810-0","t":1798254475810,"app":"github-checks","job":"Daily Stoic","model":"claude-sonnet-5-5","input":32,"output":43,"cacheRead":0,"cacheWrite":0,"searches":0,"dollars":0.000494,"device":"github"}
 ]
