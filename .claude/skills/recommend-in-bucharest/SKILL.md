@@ -485,7 +485,7 @@ now (Step 4's `venue-slug:date:title-slug` format) and run **one batch query**
 against Radar for every `Key` in this run's pool, covering the whole date range at
 once — not a query per event. For any match that is already `Confidence: confirmed`
 and was `Checked` within the last 3 days, **skip its Link/Address/Cost/Image
-searches entirely** — that row is already as good as this step would make it. Just
+searches entirely** (except a missing `Image` or a home-page `Link`, below) — that row is already as good as this step would make it. Just
 carry its existing values forward, append today's source to `Sources`, and refresh
 `Checked` when you write it in Step 4. Everything else — no match, an `uncertain`
 or `reported` match, or a `confirmed` match that's gone stale — gets the full
@@ -523,6 +523,11 @@ results rather than re-deriving them:
     forty other things; as an event's `Link` they answer no question you would ask
     of that row six months later. They belong in `Sources`, which is exactly what
     `Sources` is for, and nowhere else.
+  - **A venue's HOME page is never a `Link` either.** `https://mare.ro/` stood for *Imagini ale
+    istoriei, istorii ale imaginii* from September to 26 December 2026, with no picture, while the show had
+    its own page and poster (`mare.ro/exhibition/…`). Find the event's page on that site. When a stored
+    `Link` is a home page, replace it. The one exception is a site made for that event alone, such as
+    `totul-la-vedere.ro`.
   - **A venue's PROGRAMME page is the worst case of this and is never a `Link`.**
     `cinemagia.ro/program-cinema/elvire-popesco-bucuresti/`,
     `eventbook.ro/program/[venue]` and every "what's on at X" schedule **rewrite
@@ -574,6 +579,13 @@ results rather than re-deriving them:
 - **Image:** while you're on the event's own page for the `Link` search, grab its
   poster/hero image URL if the page exposes one in the markup — no separate search
   for this. Skip it rather than guessing or using a generic venue photo.
+  **Ask for it by name**: a fetched page usually comes back as text without its pictures, so ask for the
+  `og:image` and the main picture, with full URLs. When the page's own banner is larger than a
+  thumbnail `og:image`, take the banner. Never a site's logo, an advert or a form's default picture.
+- **Events still without a picture, every run:** the `Key` lookup above also returns `Image`. Any match that
+  has not ended and has none gets one fetch of its `Link`, or else of an article in its `Sources` that is about that
+  event alone, **even when the row is otherwise skipped as fresh**. Write only `Image`, plus `Link` when that is a
+  home page. If there is nothing usable, leave it blank.
 - **Organizer:** the presenting institution or promoter, when the source names one
   (ARCUB, a specific gallery, a festival's organizing body, Recomandata as curator).
   Skip if no source actually names one — don't infer the venue as the organizer.
