@@ -245,8 +245,9 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
   if (!best) return null
   const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
   const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
-  // Found as an album: its first track stands for it.
-  return work.length ? { track: best.whole ? work[0] : best.track, level: best.level, album, work } : null
+  // Found as an album: its first track stands for it, given the album Spotify's album-tracks list leaves out (26 December
+  // 2026: without it, every album found this way read as not found, Under the Skin among them).
+  return work.length ? { track: best.whole ? { ...work[0], album: best.track.album } : best.track, level: best.level, album, work } : null
 }
 
 /**

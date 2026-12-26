@@ -5246,3 +5246,35 @@
 /* One rule above a work, not two (26 December 2026): on the stage the work's own heavy rule marks the start, so the
    hairline between works goes; the space stays. */
 :global(:root[data-look="stage"]) .item + .item { border-top: 0; padding-top: var(--space-md); }
+
+/* The movements of a work while it plays (26 December 2026): those already heard fade back, the one sounding sits
+   on a soft field with a rule in the accent, so the eye finds it at once. */
+:global(:root[data-look="stage"]) .movementPast { opacity: 0.45; transition: opacity 0.6s ease; }
+@media (hover: hover) { :global(:root[data-look="stage"]) .movementPast:hover { opacity: 0.8; } }
+:global(:root[data-look="stage"]) .movementNow {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  padding: var(--space-sm);
+  margin-inline: calc(-1 * var(--space-sm));
+  transition: background 0.4s ease;
+}
+/* The field needs no rule above it, nor the movement after it. */
+:global(:root[data-look="stage"]) .movements li.movementNow, :global(:root[data-look="stage"]) .movements li.movementNow + li { border-top-color: transparent; }
+@media (prefers-reduced-motion: reduce) { :global(:root[data-look="stage"]) .movementPast, :global(:root[data-look="stage"]) .movementNow { transition: none; } }
+
+/* While a movement plays, the head of Listen along (title, album, drawing, controls) stays at the top and the movements
+   scroll beneath it (26 December 2026, the owner's ask). Not on a screen too short to leave the list room. */
+@media (min-height: 560px) {
+  :global(:root[data-look="stage"]) .listenHead[data-pinned] {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--color-bg);
+    padding-bottom: var(--space-sm);
+    box-shadow: 0 10px 14px -12px rgb(0 0 0 / 0.45);
+  }
+}
+:global(:root[data-look="stage"]) .movements li.movementsEarlier { opacity: 0.6; }
+:global(:root[data-look="stage"]) .movementsEarlier .textButton { margin: 0; font-size: 0.9rem; }
+

@@ -161,6 +161,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   // The compact player at the foot appears once the Play row has scrolled out of sight.
   const barRef = useRef<HTMLDivElement>(null)
   const [barOut, setBarOut] = useState(false)
+  // More than three movements already played fold into one line, opened on a tap (26 December 2026, the owner's ask).
+  const [earlierOpen, setEarlierOpen] = useState(false)
   useEffect(() => {
     const el = barRef.current
     if (!el || typeof IntersectionObserver === 'undefined') return
@@ -188,9 +190,16 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   useEffect(() => {
     const before = shownIndex.current
     shownIndex.current = nowAt
-    if (nowAt === null || before === null || before === nowAt || Date.now() - touchedAt.current < 8000) return
-    // The movement sounding is the guide's block near the top: brought back into view, only as far as needed.
-    document.querySelector('[data-now-card]')?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' })
+    if (nowAt === null || before === nowAt || Date.now() - touchedAt.current < 8000) return
+    // The movement sounding is kept in view, in the middle of the screen (26 December 2026, the owner's ask): as each
+    // one begins, and once when the page opens on one already playing, unless the listener has just moved the page.
+    const el = document.querySelector('[data-now-card]')
+    if (!el) { shownIndex.current = before; return }
+    const behavior = before === null ? 'auto' : scrollMotion()
+    // With the head pinned, just under it; otherwise in the middle of the screen.
+    const head = document.querySelector<HTMLElement>('[data-pinned]')
+    if (head && getComputedStyle(head).position === 'sticky') window.scrollBy({ top: el.getBoundingClientRect().top - head.offsetHeight - 12, behavior })
+    else el.scrollIntoView({ behavior, block: 'center' })
   }, [nowAt])
 
   // The last movement has just ended: the work is heard — said at once, and "how did it land" opens,
@@ -342,6 +351,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
 
   const started = () => { void journey.markListening(played, 'play-started', programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }
   const nowIndex = playback.at?.index ?? null
+  const pinned = drawn && nowIndex !== null
+  const folded = look === 'stage' && nowIndex !== null && nowIndex > 3 && !earlierOpen
   // The guide's movement (roadmap 2): the one sounding, or paused on, or — once Spotify has let go — where it was
   // left. Its note, what to listen for in it and the way to ask about it stand together under the player; the
   // list below keeps every movement, this one marked by name only.
@@ -366,6 +377,9 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       />
       {/* Spotify's icon at the composer line's right end, the page's top right (16 December 2026, the owner's ask),
           wherever the cover shows; it and the cover open the work in Spotify. */}
+      {/* While a movement of this work plays, the stage look keeps all this (title, album, drawing, controls) fixed at
+          the top, and the movements scroll beneath it (26 December 2026, the owner's ask). */}
+      <div className={s.listenHead} data-pinned={pinned ? '' : undefined}>
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop} ${s.labelRow}`}>
         <ComposerLink name={item.proposed.composer} />
         {sp?.imageUrl && !focus && <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
@@ -432,6 +446,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
             </>
           )}
       </div>
+      </div>
       {landedLine && heardOpen && !saidSomething && (
         <p className={s.landedLine} role="status">
           Heard.{' '}
@@ -479,11 +494,22 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {titled.length > 1 && !(focus && cardIndex !== null) && (
         <ol className={s.movements}>
           {titled.map((m, i) => {
+            if (folded && i < nowIndex!) {
+              return i === 0 ? (
+                <li key="earlier" className={s.movementsEarlier}>
+                  <button type="button" className={s.textButton} onClick={() => setEarlierOpen(true)} aria-expanded="false">
+                    {`Played: ${titled[0].numeral}–${titled[nowIndex! - 1].numeral}`}
+                  </button>
+                </li>
+              ) : null
+            }
             const now = nowIndex === i
+            // Already played in this work: faded back, so the one sounding leads (26 December 2026).
+            const past = nowIndex !== null && i < nowIndex
             // The list shows only outside focus, where no block above repeats a movement: the one sounding (or
             // left) opens here, with its progress, note and points; it is what scrolls into view as movements change.
             return (
-              <li key={`${i}-${m.title}`} data-movement={i} data-now-card={cardIndex === i ? '' : undefined} className={now ? s.movementNow : undefined} aria-current={now ? 'true' : undefined}>
+              <li key={`${i}-${m.title}`} data-movement={i} data-now-card={cardIndex === i ? '' : undefined} className={now ? s.movementNow : past ? s.movementPast : undefined} aria-current={now ? 'true' : undefined}>
                 <span className={s.movementLine}>
                   <span className={s.movementNumeral}>{m.numeral}.</span>
                   <span className={s.movementName}>
