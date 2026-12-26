@@ -106,3 +106,32 @@ describe('an album as the work is never a single (Once Upon a Time in the West, 
     expect(out.recording.spotify?.trackIds).toHaveLength(13)
   })
 })
+
+describe('an album named with its translation in brackets (26 December 2026)', () => {
+  const p = { composer: 'Ennio Morricone', work: 'Once Upon a Time in the West', album: "C'era una volta il West (Once Upon a Time in the West)", soloists: [] } as unknown as ProposedRecording
+  it('agrees with the Italian title billed alone, and with the English one', () => {
+    expect(albumAgrees(p.album!, "C'era una volta il West")).toBe('strong')
+    expect(albumAgrees(p.album!, 'Once Upon a Time in the West')).toBe('strong')
+    expect(albumAgrees(p.album!, 'Once Upon a Time in America')).toBe('none')
+  })
+  it('is searched by the title outside the brackets', () => {
+    expect(albumQueries(p)[0]).toBe('morricone c era una volta il west')
+  })
+  it('finds Morricone’s own album, billed in Italian', async () => {
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 16 } as never)
+    const own = { id: 'cera', uri: 'spotify:album:cera', name: "C'era una volta il West", artists: [{ name: 'Ennio Morricone' }], album_type: 'album', total_tracks: 12 }
+    const spotify = {
+      connected: true,
+      searchAlbums: async (q: string) => (q.includes('volta') ? [own] : []),
+      searchTracks: async () => [],
+      album: async () => own,
+      albumTracks: async () => Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, uri: `u${i}`, name: `Cue ${i + 1}`, track_number: i + 1, disc_number: 1, duration_ms: 200_000, artists: [{ name: 'Ennio Morricone' }] })),
+    }
+    const out = await verifyRecording(repo, spotify as never, 'r', p, 'now')
+    expect(out.recording.verification).toBe('verified')
+    expect(out.recording.spotify?.trackIds).toHaveLength(12)
+  })
+})
