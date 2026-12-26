@@ -50,7 +50,7 @@ export function playedBy(p: ProposedRecording, r: Recording | undefined): { cred
  * Matches the listener confirmed before this matcher are re-read within their album, once. 14: a run that
  * stopped at one movement under Spotify's own title (Concert Românesc as "Romanian Concerto") takes the rest.
  */
-const RUN_REREAD_FROM = 14
+const RUN_REREAD_FROM = 16
 
 /**
  * Should the matcher look (again)? Never looked; or decided by an older,
@@ -214,34 +214,43 @@ async function findWork(spotify: SpotifyClient, proposed: ProposedRecording, rej
  * Strong when its title agrees and the composer is credited; probable otherwise (a compilation, a
  * re-recording credited to another artist), held for the listener to say.
  */
+/**
+ * An album as the work is an album, never a single (26 December 2026: one-track releases titled exactly "Once Upon a
+ * Time in the West", credited to Morricone, came before the score's own album). Unknown counts as whole.
+ */
+function wholeAlbum(a: { album_type?: string; total_tracks?: number }): boolean {
+  return a.album_type !== 'single' && (a.total_tracks === undefined || a.total_tracks >= 3)
+}
+
 async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>): Promise<Found | null> {
-  const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable'; whole?: true }>()
+  const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable'; whole?: true; tracks?: number }>()
   // The album searched as an album first (December 2026): Once Upon a Time in the West's track results were all
   // compilations of its theme, so the original soundtrack was never among them, and a song from another record stood in.
   if (typeof spotify.searchAlbums === 'function') {
     for (const q of albumQueries(proposed).filter((x) => !x.startsWith('album:'))) {
       for (const a of await spotify.searchAlbums(q).catch(() => [])) {
-        if (rejected.has(a.id)) continue
+        if (rejected.has(a.id) || !wholeAlbum(a)) continue
         const probe: SpotifyTrackLike = { id: '', uri: '', name: '', artists: a.artists, album: { id: a.id, name: a.name, release_date: a.release_date, artists: a.artists } }
         const level = matchAlbum(probe, proposed)
         if (level === 'none') continue
         const had = byAlbum.get(a.id)
-        if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(a.id, { track: probe, level, whole: true })
+        if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(a.id, { track: probe, level, whole: true, tracks: a.total_tracks })
       }
       if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
     }
   }
   for (const q of [...byAlbum.values()].some((x) => x.level === 'strong') ? [] : albumQueries(proposed)) {
     for (const t of await spotify.searchTracks(q)) {
-      if (!t.album || rejected.has(t.album.id)) continue
+      if (!t.album || rejected.has(t.album.id) || !wholeAlbum(t.album)) continue
       const level = matchAlbum(t, proposed)
       if (level === 'none') continue
       const had = byAlbum.get(t.album.id)
-      if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(t.album.id, { track: t, level })
+      if (!had || (had.level === 'probable' && level === 'strong')) byAlbum.set(t.album.id, { track: t, level, tracks: t.album.total_tracks })
     }
     if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
   }
-  const best = [...byAlbum.values()].sort((a, b) => (a.level === b.level ? 0 : a.level === 'strong' ? -1 : 1))[0]
+  // The strongest, then the fullest: a score's own album before a reissue of its theme.
+  const best = [...byAlbum.values()].sort((a, b) => (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))[0]
   if (!best) return null
   const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
   const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))
@@ -266,7 +275,9 @@ async function rereadRun(repo: Repo, spotify: SpotifyClient, recording: Recordin
   const tracks = await spotify.albumTracks(ref.albumId)
   const held = new Set(ref.trackIds)
   const inRun = tracks.filter((t) => held.has(t.id) || Boolean(t.linked_from?.id && held.has(t.linked_from.id)))
-  const anchor = bestTrack(inRun, proposed)?.track ?? bestTrack(tracks, proposed)?.track
+  // The listener confirmed this run: a track of it is the anchor even when no title names the curator's work
+  // (Spotify's "Ligeti: Romanian Concerto: I. Andantino" for "Concert Românesc", 26 December 2026).
+  const anchor = bestTrack(inRun, proposed)?.track ?? inRun[0] ?? bestTrack(tracks, proposed)?.track
   const settled = await settledMeanwhile(repo, recording)
   if (settled) return settled
   const album = await repo.albums.get(ref.albumId)

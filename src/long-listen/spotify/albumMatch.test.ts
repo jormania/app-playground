@@ -83,3 +83,26 @@ describe('an album as the work, searched as an album (Once Upon a Time in the We
     expect(out.recording.checkedWith).toBe(MATCHER_VERSION)
   })
 })
+
+describe('an album as the work is never a single (Once Upon a Time in the West, 26 December 2026)', () => {
+  it('passes over one-track releases titled the same, and takes the score’s own album', async () => {
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 15 } as never)
+    const single = (id: string, who: string) => ({ id, uri: `spotify:album:${id}`, name: 'Once Upon a Time in the West', artists: [{ name: 'Ennio Morricone' }, { name: who }], album_type: 'single', total_tracks: 1 })
+    const ost = { id: 'ost', uri: 'spotify:album:ost', name: 'Once Upon a Time in The West (Original Soundtrack Track) - Remastered', artists: [{ name: 'Ennio Morricone' }], album_type: 'album', total_tracks: 13 }
+    const tracksOf = (id: string) => (id === 'ost' ? Array.from({ length: 13 }, (_, i) => ({ id: `o${i}`, uri: `u${i}`, name: `Cue ${i + 1}`, track_number: i + 1, disc_number: 1, duration_ms: 200_000, artists: [{ name: 'Ennio Morricone' }] })) : [{ id: `${id}1`, uri: 'x', name: 'Once Upon a Time in the West', track_number: 1, disc_number: 1, duration_ms: 200_000, artists: [{ name: 'Ennio Morricone' }] }])
+    const spotify = {
+      connected: true,
+      searchAlbums: async () => [single('s1', 'Raphaela Gromes'), single('s2', 'Isabelle Metwalli'), ost],
+      searchTracks: async () => [],
+      album: async (id: string) => (id === 'ost' ? ost : single(id, '')),
+      albumTracks: async (id: string) => tracksOf(id),
+    }
+    const p = { composer: 'Ennio Morricone', work: 'Once Upon a Time in the West', album: 'Once Upon a Time in the West', soloists: [] } as unknown as ProposedRecording
+    const out = await verifyRecording(repo, spotify as never, 'r', p, 'now')
+    expect(out.recording.spotify?.albumId).toBe('ost')
+    expect(out.recording.spotify?.trackIds).toHaveLength(13)
+  })
+})
