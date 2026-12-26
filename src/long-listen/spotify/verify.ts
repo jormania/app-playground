@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, albumQueries, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, albumQueries, albumSearchQueries, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -227,7 +227,7 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
   // The album searched as an album first (December 2026): Once Upon a Time in the West's track results were all
   // compilations of its theme, so the original soundtrack was never among them, and a song from another record stood in.
   if (typeof spotify.searchAlbums === 'function') {
-    for (const q of albumQueries(proposed).filter((x) => !x.startsWith('album:'))) {
+    for (const q of albumSearchQueries(proposed)) {
       for (const a of await spotify.searchAlbums(q).catch(() => [])) {
         if (rejected.has(a.id) || !wholeAlbum(a)) continue
         const probe: SpotifyTrackLike = { id: '', uri: '', name: '', artists: a.artists, album: { id: a.id, name: a.name, release_date: a.release_date, artists: a.artists } }
@@ -239,7 +239,7 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
       if ([...byAlbum.values()].some((x) => x.level === 'strong')) break
     }
   }
-  for (const q of [...byAlbum.values()].some((x) => x.level === 'strong') ? [] : albumQueries(proposed)) {
+  for (const q of [...byAlbum.values()].some((x) => x.level === 'strong') ? [] : [...new Set([...albumSearchQueries(proposed), ...albumQueries(proposed)])]) {
     for (const t of await spotify.searchTracks(q)) {
       if (!t.album || rejected.has(t.album.id) || !wholeAlbum(t.album)) continue
       const level = matchAlbum(t, proposed)
