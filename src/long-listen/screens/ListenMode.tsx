@@ -16,7 +16,6 @@ import { PerformerLine, insteadLine, performerLine } from '../components/Credits
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
 import { AlbumCover, SpotifyCorner } from '../components/AlbumCover'
 import { workEnded } from '../spotify/workGuard'
-import { readJson, writeJson } from '../../shared/storage'
 import { onHeardRecorded } from '../app/HeardWitness'
 import { ListenBar } from '../components/ListenBar'
 import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
@@ -37,6 +36,7 @@ import { Gloss } from '../components/Gloss'
 import { Dictated } from '../components/Dictated'
 import s from '../styles/editorial.module.css'
 import { ScoreMark } from '../components/ScoreMark'
+import { useLook } from '../app/look'
 import { useTitle } from '../app/title'
 import { BackLink } from '../components/BackLink'
 import { inLanguage } from '../domain/types'
@@ -51,7 +51,6 @@ import { inLanguage } from '../domain/types'
  * itself. "Heard" asks how it landed in place. The way on is the programme's:
  * back up to it, as a printed programme is turned back to (8 December 2026).
  */
-const FOCUS_KEY = 'long-listen:listen-focus'
 
 export function ListenModeScreen({ programmeId, itemId }: { programmeId: string; itemId: string }) {
   const { repo, spotify, journey, bump, settings } = useServices()
@@ -155,8 +154,9 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const live = useLiveProgress(player.np, sp0?.trackIds)
 
   // Focus: only the music — the movement sounding, its note, what to listen for, the controls. Per device.
-  const [focus, setFocus] = useState(() => readJson<boolean>(FOCUS_KEY, false))
-  const toggleFocus = () => { setFocus((f) => { writeJson(FOCUS_KEY, !f); return !f }) }
+  // A setting now (Settings → The app), off by default; the button on the page is gone (26 December 2026, the owner's ask).
+  const focus = settings.justTheMusic
+  const look = useLook()
 
   // The compact player at the foot appears once the Play row has scrolled out of sight.
   const barRef = useRef<HTMLDivElement>(null)
@@ -261,6 +261,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   if (!data) return <Waiting>Opening the listening view…</Waiting>
   const { programme, item, recording, credit, standIn, notes, subject } = data
   const sp = isConfirmed(recording) ? recording.spotify : undefined
+  // The stage's drawing shows where the music is, so the bar under it would say it twice: the time alone then.
+  const drawn = Boolean(sp) && !focus && look === 'stage'
   // What is marked, and reacted to, is the recording that plays — a stand-in's own, where it stands in.
   const played = { recordingId: recording?.id ?? item.recordingId, workId: item.workId }
   // This recording's own movements, as its album divides them — named as a programme names them.
@@ -361,8 +363,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       <BackLink
         to={programmeBackHref(programme.id)}
         label={programme.title}
-        // Focus: only the music, for the phone on the armrest. Remembered on this device.
-        aside={<button type="button" className={`${s.textButton} ${s.quietButton} ${focus ? s.focusOn : ''}`} aria-pressed={focus} onClick={toggleFocus} title={focus ? 'Back to the notes, questions and everything else' : 'Only the music: the movements and what to listen for; while it plays, the movement sounding'}>{focus ? 'Show everything' : 'Just the music'}</button>}
       />
       {/* Spotify's icon at the composer line's right end, the page's top right (16 December 2026, the owner's ask),
           wherever the cover shows; it and the cover open the work in Spotify. */}
@@ -412,6 +412,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
               steps={playback.at && sp.trackIds.length > 1 ? (control) => <MovementSteps wide playback={playback} index={playback.at!.index} count={sp.trackIds.length} onPlayed={started}>{control}</MovementSteps> : undefined}
               twin
               status="below"
+              time={drawn && live ? `${clock(live.progressMs)} of ${clock(live.durationMs)}${titled.length > 1 && live.index === titled.length - 1 ? ' · last movement' : ''}` : undefined}
             />
           : (
             // Not confirmed on Spotify (or Spotify not connected): the same search as the programme offers, so it can still be heard.
@@ -495,7 +496,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
                   {movementLength(sp?.trackDurationsMs, i) && <span className={s.movementLength}>{movementLength(sp?.trackDurationsMs, i)}</span>}
                 </span>
                 {/* Where in the movement it is: a hairline and a clock, carried by the clock between readings. */}
-                {now && live && live.index === i && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
+                {now && live && live.index === i && !drawn && <MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} last={i === titled.length - 1} />}
                 {/* The companion's note opens as Spotify reaches the movement (2026-12-03: notes for every movement
                     before Play read as a wall, and the owner wants them to unfold with the music). Only with no
                     Spotify to reach them do they all stand, outside focus. */}
@@ -514,7 +515,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       )}
 
       {/* A work in one track: its place, under the bar. */}
-      {titled.length <= 1 && live && <p className={s.mtSm}><MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} /></p>}
+      {titled.length <= 1 && live && !drawn && <p className={s.mtSm}><MovementProgress progressMs={live.progressMs} durationMs={live.durationMs} /></p>}
       {titled.length <= 1 && notes[0] && (playback.at || leftIndex !== null || (!spotify.connected && !focus)) && <p className={s.movementNote}><Gloss text={notes[0]} /></p>}
 
       {!inLine && (() => {

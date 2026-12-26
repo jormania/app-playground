@@ -146,8 +146,12 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       "Le Fabuleux destin d'Amélie Poulain" read as "damelie", so an album named
  *       "Amélie" was never found), and French, Italian and Spanish soundtrack billing
  *       ("Bande originale du film", "Colonna sonora originale") is billing.
+ *  14 — a matched track that titles the work its own way ("Romanian Concerto: I. Andantino" for
+ *       "Concert Românesc") takes its movements by its own title, not just the one track.
+ *       An album as the work is searched as an album first (Once Upon a Time in the West: its
+ *       track results were all compilations of the theme, and the original was never found).
  */
-export const MATCHER_VERSION = 13
+export const MATCHER_VERSION = 14
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -608,7 +612,18 @@ export function workTracks(albumTracks: SpotifyTrackLike[], matched: SpotifyTrac
     }
   }
   const fits = (t: SpotifyTrackLike) => workOverlap(workTitle, t.name) >= 0.99 || Boolean(p && catalogueIdentifies(p, t.name))
-  if (!fits(ordered[at])) return movementRun(ordered, at) ?? [matched]
+  if (!fits(ordered[at])) {
+    // The matched track titles the work its own way ("Romanian Concerto: I. Andantino" for the curator's
+    // "Concert Românesc", December 2026): its movements are the tracks that carry that title, read as the work.
+    const own = workPart(ordered[at].name).replace(/[\s:–—-]+$/, '')
+    // Never when the proposal is that one movement ("the Adagietto"): then the track alone is the work.
+    const oneMovement = Boolean(p) && workOverlap(p!.work, movementTitle(ordered[at].name)) > 0
+    if (own && own !== ordered[at].name && !oneMovement && workOverlap(own, ordered[at].name) >= 0.99) {
+      const run = workTracks(albumTracks, matched, own, p && { ...p, work: own })
+      if (run.length > 1) return run
+    }
+    return movementRun(ordered, at) ?? [matched]
+  }
   // A neighbour with the same title can still be another work: Grieg's and Schumann's piano
   // concertos are both "in A minor" on one album, Brahms's and Tchaikovsky's violin concertos
   // both "in D". A different number of the matched track's own scheme (Op. 54 beside Op. 16),

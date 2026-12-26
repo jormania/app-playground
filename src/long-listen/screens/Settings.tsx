@@ -159,6 +159,12 @@ export function SettingsScreen() {
               <SegmentedControl size="sm" className={s.compactTrack} label="Look" value={settings.look} onChange={(v) => updateSettings({ look: v as Look })}
                 options={[{ value: 'stage', label: 'Stage' }, { value: 'classic', label: 'Classic' }]} />
             </Setting>
+            <Switch
+              label="Listen along: just the music"
+              hint="Only the movement playing, the controls and what to listen for. No cover, drawing, notes or questions. Off, Listen along shows everything."
+              checked={settings.justTheMusic}
+              onChange={(v) => updateSettings({ justTheMusic: v })}
+            />
             <Setting label="Text size">
               <SegmentedControl size="sm" className={s.compactTrack} label="Text size" value={settings.textSize} onChange={(v) => updateSettings({ textSize: v as 'standard' | 'large' })}
                 options={[{ value: 'standard', label: 'Standard' }, { value: 'large', label: 'Larger' }]} />
