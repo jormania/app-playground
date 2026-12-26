@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from 'react'
 import { ConfirmModal, Field, SegmentedControl } from '../../ds'
 import { useLoad, useServices } from '../app/services'
 import { beginSignIn, redirectUriFor, renewBy } from '../spotify/auth'
+import { standingPlaylist } from '../spotify/standing'
 import { canonicalTimeZone, isValidTimeZone } from '../domain/week'
 import { DEFAULT_PREFERENCES, type ListenerPreferences } from '../domain/types'
 import type { Look, ThemeChoice } from '../app/settings'
@@ -235,6 +236,29 @@ function renewalDue(at: number | undefined): at is number {
   return at !== undefined && at - Date.now() < 14 * 24 * 3600_000
 }
 
+/** Play through one playlist, so a single step in Spotify keeps this listening out of its recommendations. */
+function StandingPlaylist() {
+  const { settings, updateSettings, spotify } = useServices()
+  const held = standingPlaylist()
+  return (
+    <>
+      <Switch
+        label="Keep this listening out of Spotify’s recommendations"
+        hint={settings.standingPlaylist
+          ? 'Play goes through one private playlist, “The Long Listen”, refilled each time. Exclude it once in Spotify (its ⋯ menu, “Exclude from your taste profile”) and Discover Weekly no longer learns from what you play here.'
+          : 'Off, works play as they are, and Spotify learns from them like anything else you play.'}
+        checked={settings.standingPlaylist}
+        onChange={(v) => updateSettings({ standingPlaylist: v })}
+      />
+      {settings.standingPlaylist && (spotify.hasScope('playlist-modify-private')
+        ? (held
+            ? <p className={s.settingText}><a href={held.url} target="_blank" rel="noreferrer">Open “The Long Listen” in Spotify ↗</a> to exclude it.</p>
+            : <p className={s.settingText}>The playlist is made the first time you press Play.</p>)
+        : <p className={s.settingWarn}>Reconnect Spotify (above) to let the app keep its playlist.</p>)}
+    </>
+  )
+}
+
 function SpotifySection() {
   const { settings, updateSettings, spotify, testSpotify, bump } = useServices()
   const [result, setResult] = useState<Result>(null)
@@ -290,6 +314,7 @@ function SpotifySection() {
             </>}
       </div>
       <ResultLine r={result} />
+      {spotify.connected && <StandingPlaylist />}
       <Steps>
         <p>It needs a Spotify app of your own: at developer.spotify.com → Dashboard → Create app, add this redirect URI, tick “Web API”, and paste the app’s Client ID above.</p>
         <p className={s.codeBox}>{redirectUriFor()}</p>
