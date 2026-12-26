@@ -13,7 +13,7 @@ import { applyDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, pauseIfSounding, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
-import { PerformerLine, insteadLine, performerLine } from '../components/Credits'
+import { PerformerLine, performerLine } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
 import { AlbumCover, SpotifyCorner } from '../components/AlbumCover'
 import { workEnded } from '../spotify/workGuard'
@@ -411,7 +411,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         </>
       )}
       {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
-      {insteadLine(data.instead) && !focus && <p className={s.note}>{insteadLine(data.instead)}</p>}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}
       {standIn && !focus && <p className={s.note}>On Spotify in place of the curator’s choice ({creditLine(item.proposed)}), which Spotify doesn’t carry.</p>}
 

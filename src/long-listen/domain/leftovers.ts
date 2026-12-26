@@ -4,6 +4,8 @@ import { heardAs, nowhereToPlay, standInsOf } from './standIns'
 
 export interface StillWaiting {
   workId: string
+  /** The work's place in its programme, to land on it (`workAnchor`). */
+  itemId: string
   composer: string
   work: string
   programmeId: string
@@ -33,7 +35,7 @@ export function stillWaiting(programmes: Programme[], events: ListeningEvent[], 
       if (met.has(i.workId) || seen.has(i.workId)) continue
       if (nowhereToPlay(heardAs(i, p.id, standIns), recordings)) continue
       seen.add(i.workId)
-      out.push({ workId: i.workId, composer: i.proposed.composer, work: i.proposed.work, programmeId: p.id, weekKey: p.weekKey })
+      out.push({ workId: i.workId, itemId: i.id, composer: i.proposed.composer, work: i.proposed.work, programmeId: p.id, weekKey: p.weekKey })
     }
   }
   return out

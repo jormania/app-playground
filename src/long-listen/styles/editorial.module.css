@@ -5313,3 +5313,15 @@
 :global(:root[data-look="stage"]) .weekRow > :last-child { grid-column: 2; grid-row: 2; justify-self: end; margin-bottom: var(--space-xs); }
 :global(:root[data-look="stage"]) .weekNumber { color: var(--color-accent); font-weight: 600; }
 
+/* Where next's works not yet heard: a short list, each on its line (26 December 2026). */
+.waitingList { list-style: none; margin: 0 0 var(--space-sm); padding: 0; display: grid; gap: var(--space-2xs); }
+
+/* The masthead's icons a size down (26 December 2026, the owner's ask: five of them pressed on the name): 34px,
+   their drawings 16px; the tap still lands, the name gets its room back. */
+:global(:root[data-look="stage"]) .mastRight { gap: 3px; }
+:global(:root[data-look="stage"]) .iconLink { width: 34px; height: 34px; }
+:global(:root[data-look="stage"]) .iconLink svg { width: 16px; height: 16px; }
+
+/* The icons centred over the room switch beneath them (26 December 2026, the owner's ask). */
+:global(:root[data-look="stage"]) .mastRight { justify-self: center; }
+:global(:root[data-look="stage"]) .weekRow > :last-child { justify-self: center; }

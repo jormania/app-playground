@@ -66,3 +66,18 @@ describe('who plays what plays (asCredited)', () => {
     expect(asCredited(CHANG, [])).toEqual({ credit: CHANG, instead: [] })
   })
 })
+
+describe('a surname is not a person (26 December 2026)', () => {
+  it('shows the Fischer Spotify credits, not the curator\'s', () => {
+    const p = { composer: 'Béla Bartók', work: 'Romanian Folk Dances', conductor: 'Iván Fischer', orchestra: 'Budapest Festival Orchestra', soloists: [] }
+    const { credit, instead } = asCredited(p, ['Béla Bartók', 'Hungarian State Symphony Orchestra', 'Ádám Fischer'])
+    expect(credit.conductor).toBe('Ádám Fischer')
+    expect(credit.orchestra).toBe('Hungarian State Symphony Orchestra')
+    expect(instead).toContainEqual({ proposed: 'Iván Fischer', credited: 'Ádám Fischer' })
+  })
+  it('keeps the curator\'s name when Spotify credits the same person', () => {
+    const p = { composer: 'Béla Bartók', work: 'Concerto for Orchestra', conductor: 'Iván Fischer', orchestra: 'Budapest Festival Orchestra', soloists: [] }
+    expect(asCredited(p, ['Iván Fischer', 'Budapest Festival Orchestra']).credit.conductor).toBe('Iván Fischer')
+    expect(asCredited(p, ['Ivan Fischer', 'Budapest Festival Orchestra']).credit.conductor).toBe('Iván Fischer')
+  })
+})

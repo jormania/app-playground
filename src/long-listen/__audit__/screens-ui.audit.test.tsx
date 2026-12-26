@@ -208,7 +208,7 @@ describe('marking what was heard', () => {
 })
 
 describe('a recording confirmed with other performers than proposed (December 2026)', () => {
-  it('the listening view names who plays, and says whom the curator proposed', async () => {
+  it('the listening view names who plays, and no longer says whom the curator proposed (26 December 2026)', async () => {
     const repo = new Repo(memoryStore())
     const p = await chosenWeek(repo, plain())
     const item = p.sections[0].items[0]
@@ -219,8 +219,8 @@ describe('a recording confirmed with other performers than proposed (December 20
     await repo.recordings.put({ ...r, verification: 'verified', spotify: { albumId: 'a', albumName: 'A', albumUri: 'u', artistNames: names, trackIds: ['t1'], trackUris: ['spotify:track:t1'], trackNames: ['I'], confidence: 'probable', confirmedByListener: 'x', matchedAt: 'x' } })
     window.location.hash = `#/listen/${p.id}/${item.id}`
     render(<App repo={repo} curator={plain()} />)
-    expect(await screen.findByText(new RegExp(`The curator proposed ${item.proposed.conductor}; Spotify credits ${stranger}`), {}, { timeout: 4000 })).toBeTruthy()
-    expect(screen.getAllByText(stranger).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(stranger, {}, { timeout: 4000 })).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/The curator proposed/)).toBeNull()
   }, 15000)
 })
 
