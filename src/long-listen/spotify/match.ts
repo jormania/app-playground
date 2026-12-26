@@ -158,7 +158,7 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 18
+export const MATCHER_VERSION = 19
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -895,6 +895,29 @@ export function albumAgrees(proposed: string, billed: string): MatchLevel {
     if (levels.includes('probable')) return 'probable'
   }
   return albumAgreesWhole(proposed, billed)
+}
+
+/**
+ * Which of several agreeing albums is the curator's, lowest first: billed by the title as written before the
+ * translation in its brackets, the composer billed first on it before anyone else, then the fewest words besides.
+ * Spotify bills a dozen albums "Once Upon a Time in the West" — covers, compilations — and Morricone's own
+ * "C'era una volta il West" (26 December 2026: matcher 18 took the fullest, a 32-track compilation of westerns).
+ */
+export function albumRank(p: ProposedRecording, name: string, artists: { name: string }[] = []): number {
+  if (!p.album) return 9
+  const outside = p.album.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').trim() || p.album
+  const inside = /[([]([^)\]]+)[)\]]/.exec(p.album)?.[1]?.trim()
+  const asWritten = albumAgreesWhole(outside, name)
+  const title = asWritten === 'strong' ? 0 : inside && albumAgreesWhole(inside, name) === 'strong' ? 2 : asWritten === 'probable' ? 4 : 6
+  const first = artists[0]?.name
+  const composerFirst = first !== undefined && nameKey(surname(first)) === nameKey(surname(p.composer))
+  return title + (composerFirst ? 0 : 1)
+}
+
+/** A compilation of themes from several films ("… (From \"The Good, the Bad and the Ugly\")"), never one score's album. */
+export function isThemeCompilation(trackNames: string[]): boolean {
+  const films = new Set(trackNames.map((n) => /\(from\s+["“'‘]([^"”'’]+)/i.exec(n)?.[1]?.trim().toLowerCase()).filter(Boolean))
+  return films.size >= 3
 }
 
 function albumAgreesWhole(proposed: string, billed: string): MatchLevel {
