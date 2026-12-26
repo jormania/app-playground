@@ -1,7 +1,9 @@
 import { ExternalLink, Pause, Play } from 'lucide-react'
 import { useServices } from '../app/services'
 import { armWork, assumeStart, playbackLine, type Playback } from '../app/playback'
+import { useState } from 'react'
 import { openUrl } from '../spotify/client'
+import { standingIsNew, standingPlaylist, standingSeen, standingUrlFor } from '../spotify/standing'
 import { clock } from '../domain/programmeStyle'
 import s from '../styles/editorial.module.css'
 
@@ -24,13 +26,26 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
   /** The link's name when its content doesn't say it (the album's cover). */
   label?: string
 }) {
+  const { spotify, settings, repo } = useServices()
+  const own = openUrl('track', trackIds[0])
   function opened() {
     if (trackIds.length === 1) assumeStart(trackIds, durationMs)
     armWork(trackIds, durationsMs)
     onOpened?.()
   }
+  // Through the standing playlist when it's on (spotify/standing.ts), so what's played from Spotify itself stays
+  // out of its recommendations too: filled first (a moment at most), then opened; the work's own track if it can't be.
+  const through = spotify.connected && settings?.standingPlaylist === true
+  function click(e: React.MouseEvent<HTMLAnchorElement>) {
+    opened()
+    if (!through) return
+    e.preventDefault()
+    void standingUrlFor(spotify, trackIds.map((id) => `spotify:track:${id}`), true, repo).then((url) => {
+      window.open(url ?? own, '_blank', 'noopener,noreferrer')
+    })
+  }
   return (
-    <a className={className ?? s.listenAlt} href={openUrl('track', trackIds[0])} target="_blank" rel="noopener noreferrer" onClick={opened} aria-label={label} title={label}>
+    <a className={className ?? s.listenAlt} href={own} target="_blank" rel="noopener noreferrer" onClick={click} aria-label={label} title={label}>
       {children ?? <>open in Spotify<ExternalLink size={14} strokeWidth={1.6} aria-hidden="true" /></>}
     </a>
   )
@@ -147,7 +162,24 @@ export function ListenBar({ trackIds, durationsMs, durationMs, playback, onStart
       )}
       {p.cantFollow && <p className={s.note}>Reconnect Spotify in Settings so the app can follow what’s playing.</p>}
       {p.noDevice && <DeviceChoice playback={p} />}
+      {spotify.connected && <StandingNudge />}
     </>
+  )
+}
+
+/** Once, after the standing playlist is first made here: the one step in Spotify that makes it worth having. */
+function StandingNudge() {
+  const { settings } = useServices()
+  const [, seen] = useState(0)
+  const made = standingPlaylist()
+  if (!settings?.standingPlaylist || !made || !standingIsNew()) return null
+  const done = () => { standingSeen(); seen((n) => n + 1) }
+  return (
+    <p className={`${s.note} ${s.leftLine}`}>
+      Made “The Long Listen” in Spotify.{' '}
+      <a href={made.url} target="_blank" rel="noopener noreferrer" onClick={done}>Exclude it once from your taste profile ↗</a>{' '}
+      <button type="button" className={`${s.textButton} ${s.inlineButton}`} onClick={done}>Done</button>
+    </p>
   )
 }
 

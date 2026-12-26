@@ -56,7 +56,7 @@ type Rows = Record<string, unknown>
 export function journeyKey(records: Rows): string {
   const rows = Object.keys(records).sort().flatMap((k): unknown[] => {
     const v = records[k] as Rows
-    if (k.startsWith(`${PREFIX}mark:notion:`) || k.startsWith(`${PREFIX}mark:standin:`) || k.startsWith(`${PREFIX}album:`)) return []
+    if (k.startsWith(`${PREFIX}mark:notion:`) || k.startsWith(`${PREFIX}mark:standin:`) || k.startsWith(`${PREFIX}mark:spotify:`) || k.startsWith(`${PREFIX}album:`)) return []
     if (k.startsWith(`${PREFIX}notion:`)) return [[k, v.pageId]]
     if (k.startsWith(`${PREFIX}recording:`)) {
       const confirmed = Boolean((v.spotify as Rows | undefined)?.confirmedByListener)

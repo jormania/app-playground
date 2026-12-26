@@ -70,3 +70,39 @@ describe('the standing playlist', () => {
     await expect(playThrough(g.client, ['a'], 0, 0, undefined, true)).rejects.toThrow('Open Spotify')
   })
 })
+
+describe('the standing playlist across devices, and the line about it', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('is kept in the journey, and a device with none refills the one the backup carries', async () => {
+    const { Repo, memoryStore } = await import('../store/repo')
+    const { STANDING_MARK } = await import('./standing')
+    const repo = new Repo(memoryStore())
+    const f = fake()
+    await playThrough(f.client, ['a'], 0, 0, undefined, true, repo)
+    expect((await repo.marks.get(STANDING_MARK))?.value).toMatchObject({ id: 'pl1' })
+    localStorage.clear()
+    const g = fake()
+    await playThrough(g.client, ['b'], 0, 0, undefined, true, repo)
+    expect(g.writes).toEqual([{ id: 'pl1', uris: ['b'] }])
+  })
+
+  it('is new once made, and no longer once seen', async () => {
+    const { standingIsNew, standingSeen } = await import('./standing')
+    const f = fake()
+    expect(standingIsNew()).toBe(false)
+    await playThrough(f.client, ['a'], 0, 0, undefined, true)
+    expect(standingIsNew()).toBe(true)
+    standingSeen()
+    await playThrough(f.client, ['b'], 0, 0, undefined, true)
+    expect(standingIsNew()).toBe(false)
+  })
+
+  it('gives "open in Spotify" the filled playlist, or nothing when off or it can’t be made', async () => {
+    const { standingUrlFor } = await import('./standing')
+    expect(await standingUrlFor(fake().client, ['a'], true)).toBe('u/pl1')
+    localStorage.clear()
+    expect(await standingUrlFor(fake().client, ['a'], false)).toBeNull()
+    expect(await standingUrlFor(fake({ writeFails: () => true }).client, ['a'], true)).toBeNull()
+  })
+})
