@@ -5,7 +5,7 @@ import App from '../App'
 import { Repo, memoryStore } from '../store/repo'
 import { demoCurator } from '../dev/demoCurator'
 import { fakeNotion } from '../../shared/fakeNotion'
-import { keepCopy } from '../notion/copy'
+import { keepCopy, setDeviceFor } from '../notion/copy'
 
 const PAGE = 'a'.repeat(32)
 let N: ReturnType<typeof fakeNotion>
@@ -25,6 +25,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 it('a new device is offered the copy, and restores it after a question', async () => {
   const phone = new Repo(memoryStore())
+  // Another device: its own id, not this browser's.
+  setDeviceFor(phone, 'phone')
   await phone.weeks.put({ weekKey: '2026-W51', startsOn: '2026-12-14', endsOn: '2026-12-20', createdAt: '2026-12-14T00:00:00Z', optionIds: [], setAsideProgrammeIds: [], promptVersion: '1' } as never)
   await keepCopy(N.call, N.files, phone, PAGE, 'journal')
   N.writes.length = 0

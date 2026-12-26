@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Repo, memoryStore } from '../store/repo'
-import { CopyElsewhere, copyState, forgetOpened, journeyKey, keepCopy, readCopy } from './copy'
+import { CopyElsewhere, copyState, forgetOpened, journeyKey, keepCopy, readCopy, setDeviceFor } from './copy'
 import { fakeNotion } from '../../shared/fakeNotion'
 import { sideRoomPage, syncToNotion } from './mirror'
 
 let N: ReturnType<typeof fakeNotion>
 beforeEach(() => { N = fakeNotion(); forgetOpened() })
-const device = () => new Repo(memoryStore())
+let devices = 0
+const device = () => { const r = new Repo(memoryStore()); setDeviceFor(r, `dev${++devices}`); return r }
 const week = (repo: Repo, weekKey: string) => repo.weeks.put({ weekKey, startsOn: '', endsOn: '', createdAt: '2026-12-01T00:00:00Z', optionIds: [], setAsideProgrammeIds: [], promptVersion: '1' } as never)
 const theme = (repo: Repo, id: string) => repo.themes.put({ id, title: id, summary: '', firstIntroduced: '2026-W50', explorationIds: [], openQuestions: [], adjacentTopics: [], nextDirections: [], updatedAt: '2026-12-01T00:00:00Z' } as never)
 const save = (repo: Repo, takeOver = false) => { N.tick(); return keepCopy(N.call, N.files, repo, 'NB', 'journal', { takeOver }) }
@@ -173,5 +174,40 @@ describe('a matcher re-checking recordings by itself (26 December 2026: Under th
     await other.importAll((await phone.exportAll()))
     await rec(other, 'not-found')
     expect((await copyState(N.call, other, 'NB', N.files)).kind).toBe('ours')
+  })
+})
+
+describe('one device alone is never held (26 December 2026: the warning on the owner’s only phone)', () => {
+  const untag = () => {
+    const last = N.copies().at(-1) as { file: { caption: { plain_text?: string; text?: { content: string } }[] } }
+    last.file.caption = last.file.caption.map((r) => ({ ...r, plain_text: undefined, text: { content: (r.plain_text ?? r.text?.content ?? '').replace(/ · from \S+$/, '').replace(/ · j2-\S+$/, ' · 9-old') } }))
+  }
+
+  it('a copy this device saved is its own, whatever changed since and whatever it remembers', async () => {
+    const phone = device()
+    await week(phone, '2026-W51')
+    await save(phone)
+    await theme(phone, 'listened-since')
+    await phone.marks.delete('notion:copy')
+    expect(await kind(phone)).toBe('ours')
+    await expect(save(phone)).resolves.toBe(true)
+  })
+
+  it('a copy saved before copies named their device is this one’s when it holds as many weeks', async () => {
+    const phone = device()
+    await week(phone, '2026-W51')
+    await save(phone)
+    untag()
+    await theme(phone, 'listened-since')
+    await phone.marks.delete('notion:copy')
+    expect(await kind(phone)).toBe('ours')
+  })
+
+  it('still holds a new device that has nothing yet', async () => {
+    const phone = device()
+    await week(phone, '2026-W51')
+    await save(phone)
+    untag()
+    expect(await kind(device())).toBe('elsewhere')
   })
 })
