@@ -17,10 +17,9 @@ export interface MentorPrompt {
   user: string;
 }
 
-import { extractAnthropicText, MODEL_SONNET, noThinking } from '../../shared/anthropic';
+import { extractAnthropicText, MODEL_SONNET, noThinking, requestAnthropic } from '../../shared/anthropic';
 import { usage } from './usage';
 
-const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages';
 // A real Socratic driver needs range and judgement, so this defaults higher than
 // a mere witness would. It is the user's own key, called at most a few times a day.
 const MENTOR_MODEL = MODEL_SONNET;
@@ -354,26 +353,17 @@ export async function requestMentor(
   fetchImpl: typeof fetch = fetch,
 ): Promise<string> {
   if (!apiKey.trim()) throw new Error('Add your Anthropic key in Settings to wake the mentor.');
-  const res = await fetchImpl(ANTHROPIC_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey.trim(),
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: MENTOR_MODEL,
-      max_tokens: 512,
-      // Sonnet rejects temperature/top_p/top_k with a 400, so we steer tone
-      // through the system prompt only. Thinking is kept off deliberately: the
-      // mentor's reply is short and bounded, and adaptive thinking (the default
-      // when omitted) would spend the token budget before the visible answer.
-      ...noThinking(MENTOR_MODEL),
-      system: prompt.system,
-      messages: [{ role: 'user', content: prompt.user }],
-    }),
-  });
+  const res = await requestAnthropic(apiKey.trim(), {
+    model: MENTOR_MODEL,
+    max_tokens: 512,
+    // Sonnet rejects temperature/top_p/top_k with a 400, so we steer tone
+    // through the system prompt only. Thinking is kept off deliberately: the
+    // mentor's reply is short and bounded, and adaptive thinking (the default
+    // when omitted) would spend the token budget before the visible answer.
+    ...noThinking(MENTOR_MODEL),
+    system: prompt.system,
+    messages: [{ role: 'user', content: prompt.user }],
+  }, { fetchImpl });
   if (!res.ok) throw new Error(friendlyMentorError(res.status));
   // By block type, not position: a reply may open with a thinking block.
   const reply = await res.json();

@@ -208,7 +208,10 @@ describe('requestMentor', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
     const headers = (init?.headers ?? {}) as Record<string, string>;
+    expect(init?.method).toBe('POST');
     expect(headers['x-api-key']).toBe('sk-ant-123');
+    expect(headers['anthropic-version']).toBe('2023-06-01');
+    expect(headers['content-type']).toBe('application/json');
     expect(headers['anthropic-dangerous-direct-browser-access']).toBe('true');
     const body = JSON.parse((init?.body as string) ?? '{}');
     expect(body.system).toBe('S');
