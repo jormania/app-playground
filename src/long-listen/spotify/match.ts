@@ -155,8 +155,10 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *  16 — an album as the work is never a single, and the fullest of equal matches wins (Once Upon a Time
  *       in the West's one-track releases); a run the listener confirmed is re-read from its own track
  *       when no title names the curator's work ("Ligeti: Romanian Concerto" for "Concert Românesc").
+ *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
+ *       the West)") agrees with either title billed alone.
  */
-export const MATCHER_VERSION = 16
+export const MATCHER_VERSION = 17
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -884,6 +886,18 @@ const albumWords = (s: string): string[] => fold(s.replace(/['’‘`]/g, ' ')).
  * Edition"); "probable" when every word is there among others (a compilation, a "Live at…"); else "none".
  */
 export function albumAgrees(proposed: string, billed: string): MatchLevel {
+  // "C'era una volta il West (Once Upon a Time in the West)": a title and its translation in brackets. Either one,
+  // billed alone, is the album (26 December 2026: the score's own album is billed in Italian alone on Spotify).
+  const [outside, inside] = [proposed.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').trim(), /[([]([^)\]]+)[)\]]/.exec(proposed)?.[1]?.trim()]
+  if (outside && outside !== proposed.trim()) {
+    const levels = [outside, inside].filter((x): x is string => Boolean(x)).map((x) => albumAgreesWhole(x, billed))
+    if (levels.includes('strong')) return 'strong'
+    if (levels.includes('probable')) return 'probable'
+  }
+  return albumAgreesWhole(proposed, billed)
+}
+
+function albumAgreesWhole(proposed: string, billed: string): MatchLevel {
   const want = albumWords(proposed).filter((w) => !ALBUM_EXTRA.has(w))
   if (!want.length) return 'none'
   const have = albumWords(billed)
@@ -914,7 +928,9 @@ export function matchAlbum(track: SpotifyTrackLike, p: ProposedRecording): Match
 export function albumQueries(p: ProposedRecording): string[] {
   if (!p.album) return []
   // Searched by the words that name it, not its billing: "Arrival (Original Motion Picture Soundtrack)" is "arrival".
-  const named = albumWords(p.album).filter((w) => !ALBUM_EXTRA.has(w))
-  const title = (named.length ? named : albumWords(p.album)).slice(0, 6).join(' ')
+  // A title and its translation in brackets: searched by the title outside them.
+  const outside = p.album.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').trim() || p.album
+  const named = albumWords(outside).filter((w) => !ALBUM_EXTRA.has(w))
+  const title = (named.length ? named : albumWords(outside)).slice(0, 6).join(' ')
   return [...new Set([`${surname(p.composer)} ${title}`.trim(), `album:${title} ${surname(p.composer)}`.trim(), title].filter(Boolean))]
 }
