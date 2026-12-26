@@ -40,11 +40,11 @@ function build(...names) {
 }
 
 const { kindFor: swKindFor } = build('kindFor')
-const { notifiableChanges: swNotifiableChanges } = build('kindFor', 'notifiableChanges')
+const { notifiableChanges: swNotifiableChanges } = build('kindFor', 'productionId', 'notifiableChanges')
 const { notifyTitle: swNotifyTitle } = build('notifyTitle')
 const { notifyBody: swNotifyBody } = build('seatsNote', 'notifyBody')
 const { isQuietHours: swIsQuietHours } = build('isQuietHours')
-const { nextSnapshot: swNextSnapshot } = build('toSnapshotMap', 'answeredVenues', 'nextSnapshot')
+const { nextSnapshot: swNextSnapshot } = build('productionId', 'toSnapshotMap', 'answeredVenues', 'nextSnapshot')
 
 describe('service worker mirrors notify.js', () => {
   it('has the notification half wired up at all', () => {
@@ -72,6 +72,18 @@ describe('service worker mirrors notify.js', () => {
     ]
     const kinds = ['tickets-opened', 'sold-out', 'new-event']
     expect(swNotifiableChanges(before, events, kinds)).toEqual(notifiableChanges(before, events, kinds))
+  })
+
+  it('both leave out what is hidden, and another evening of a film already showing', () => {
+    const before = { a: { ticketState: 'open', production: 'cinema::sirât' } }
+    const events = [
+      { key: 'b', title: 'Sirât', venue: 'Cinema', ticketState: 'open' },
+      { key: 'c', title: 'Paper Tiger', venue: 'Cinema', ticketState: 'open' },
+      { key: 'd', title: 'Hidden one', venue: 'Odeon', ticketState: 'open' },
+    ]
+    const args = [before, events, ['new-event'], { hidden: ['odeon::hidden one'], venues: [{ name: 'Cinema', category: 'movie' }] }]
+    expect(notifiableChanges(...args).map((c) => c.title)).toEqual(['Paper Tiger'])
+    expect(swNotifiableChanges(...args)).toEqual(notifiableChanges(...args))
   })
 
   it('notifyTitle and notifyBody agree, single and grouped', () => {
@@ -130,7 +142,7 @@ describe('nextSnapshot — the bug the pure helpers could not catch', () => {
     const events = [{ key: 'exc:a', venue: 'Excelsior', ticketState: 'none' }]
     const venues = [{ venue: 'Excelsior', status: 'ok' }, { venue: 'Filarmonica', status: 'throttled' }]
     const after = nextSnapshot(before, events, venues)
-    expect(after['fil:b']).toEqual({ ticketState: 'none', venue: 'Filarmonica' })
+    expect(after['fil:b']).toEqual({ ticketState: 'none', venue: 'Filarmonica', production: expect.any(String) })
   })
 
   it('so a ticket opening across that gap is still tickets-opened, not a swallowed new-event', () => {
@@ -173,7 +185,7 @@ describe('nextSnapshot — the bug the pure helpers could not catch', () => {
 
   it('treats a first-ever run as the baseline, with nothing to carry', () => {
     expect(nextSnapshot(null, [{ key: 'a', venue: 'V', ticketState: 'open' }], scanned()))
-      .toEqual({ a: { ticketState: 'open', venue: 'V' } })
+      .toEqual({ a: { ticketState: 'open', venue: 'V', production: expect.any(String) } })
   })
 
   it('agrees with the worker’s own copy', () => {

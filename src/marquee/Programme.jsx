@@ -231,9 +231,9 @@ export default function Programme({
         awaited.length > 0 ? null : <p className="empty">{emptyMessage(venueFilter, scan.venues ?? [], search, statusFilter)}</p>
       ) : flat && view === 'posters' ? show(open(all), null) : days.filter((d) => !flat || open(d.productions).length).map(({ date, productions, also = [] }) => (
         <section key={date} id={domIdForDay(date)} data-day={date} className={flat ? 'day day--flat' : 'day'}>
-          {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} listed={new Set(productions.filter((p) => p.savedAll).map((p) => p.savedId))} counts={{ radar: radarByDay.get(date) }} context={context} />}
+          {!flat && <DayHead title={formatDay(date)} date={date} plans={plans.get(date)} listed={new Set([...productions, ...(also ?? [])].filter((p) => p.savedAll).flatMap((p) => p.savedIds ?? []))} counts={{ radar: radarByDay.get(date) }} context={context} />}
           {show(open(productions), flat ? null : date)}
-          {!flat && keptFold(kept(productions), date)}
+          {!flat && keptFold([...kept(productions), ...kept(also ?? [])], date)}
           {!flat && <AlsoOn day={date} productions={open(also)} {...row} />}
         </section>
       ))}

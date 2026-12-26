@@ -181,6 +181,8 @@ export function annotateSaved(productions, index) {
       savedCount: rows.length,
       // Which row to open: the soonest night of this run that is there.
       savedId: rows.filter((row) => !row.date || dates.has(row.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]?.id ?? null,
+      // Every one of its rows, for a day's heading not to name again what its list has.
+      savedIds: rows.map((row) => row.id),
       // "Saved" means a night of THIS run is in Wanderlist, or a row with no
       // date at all (nothing to say it is another night). A row on a date the
       // run doesn't list is another showing — usually one you've been to — and

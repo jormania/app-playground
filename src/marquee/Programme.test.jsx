@@ -436,6 +436,17 @@ describe('Programme — a run on a later date', () => {
   });
 });
 
+describe('Programme — a kept run on a later date', () => {
+  it('is in that day’s fold, and its plan isn’t named in the heading as well', () => {
+    const [run] = toProductions([event({ key: 'a' }), event({ key: 'b', date: '2026-09-24' })]).map((p) => ({ ...p, saved: true, savedAll: true, savedId: 'r1', savedIds: ['r1', 'r2'] }));
+    const plans = new Map([['2026-09-24', [{ id: 'r2', name: 'Tomcat', going: false }]]]);
+    render(<Programme {...baseProps} plans={plans} isFolded={(p) => p.savedAll}
+      days={[{ date: '2026-09-23', productions: [run] }, { date: '2026-09-24', productions: [], also: [run] }]} />);
+    expect(screen.getAllByText('1 already in Wanderlist')).toHaveLength(2);
+    expect(screen.getAllByText('Tomcat')).toHaveLength(2);
+  });
+});
+
 describe('Programme — what is already in Wanderlist', () => {
   const make = (over) => toProductions([event({ key: 'a', title: 'Hamlet' }), event({ key: 'b', title: 'Tomcat', ...over })])
     .map((p) => (p.title === 'Tomcat' ? { ...p, saved: true, savedAll: true } : p));

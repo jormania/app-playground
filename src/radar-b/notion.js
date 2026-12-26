@@ -197,6 +197,8 @@ export function fromFindingsPage(page) {
     signals: multi(p.Tags).filter((t) => ['free', 'ticketed', 'outdoor'].includes(t)),
     cost: number(p.Cost),
     link: url(p.Link),
+    // Only a picture by its address: Notion's own files go by a link that lapses within the hour.
+    image: p.Photo?.files?.[0]?.external?.url ?? null,
     sources: [{ name: 'Wanderlist', url: page.url ?? null, date: dateStart(p['Date Added']), kind: 'saved' }],
     confidence: 'reported',
     checked: dateStart(p['Date Added']),

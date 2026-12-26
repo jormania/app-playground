@@ -24,6 +24,11 @@ describe('mergeHidden', () => {
     expect(out.push).toEqual([ID])
     expect(out.told).toEqual(['teatrul act::piaf'])
   })
+  it('goes by what was pressed here while Notion was being read', () => {
+    const stale = [venue('Piaf')]
+    const out = mergeHidden({ [ID]: 'ignored' }, [ID, 'teatrul act::piaf'].slice(0, 1), stale, new Set([ID, 'teatrul act::piaf']))
+    expect(out).toEqual({ triage: { [ID]: 'ignored' }, told: [ID], push: [] })
+  })
   it('leaves everything alone in a database without the column', () => {
     expect(mergeHidden({ [ID]: 'ignored' }, [ID], [venue(null)])).toEqual({ triage: { [ID]: 'ignored' }, told: [ID], push: [] })
   })
@@ -61,7 +66,7 @@ describe('in Notion', () => {
     return render(<App />)
   }
   const hidden = () => Object.keys(JSON.parse(localStorage.getItem('marquee_triage') ?? '{}'))
-  const told = () => JSON.parse(localStorage.getItem('marquee_hidden_told') ?? '[]')
+  const told = () => JSON.parse(localStorage.getItem('marquee_hidden_told') ?? 'null')?.ids ?? []
 
   it('a show hidden on one device is hidden on the next, and one brought back there comes back here', async () => {
     column = ''
@@ -84,10 +89,31 @@ describe('in Notion', () => {
     await waitFor(() => expect(screen.getAllByText('De Profundis').length).toBeGreaterThan(0))
   })
 
+  it('what was hidden elsewhere meanwhile is hidden when you come back to the app', async () => {
+    column = ''
+    device()
+    await waitFor(() => expect(localStorage.getItem('marquee_hidden_told')).toBeTruthy())
+    column = 'Piaf'
+    const later = Date.now() + 61_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(hidden()).toEqual(['teatrul act::piaf']))
+    vi.restoreAllMocks()
+  })
+
+  it('another database is sent everything, not believed to have forgotten it', async () => {
+    column = ''
+    localStorage.setItem('marquee_triage', JSON.stringify({ [ID]: 'ignored' }))
+    localStorage.setItem('marquee_hidden_told', JSON.stringify({ of: 'another:one', ids: [ID] }))
+    device()
+    await waitFor(() => expect(column).toBe('De Profundis'))
+    expect(hidden()).toEqual([ID])
+  })
+
   it('Hide and Undo both reach the row', async () => {
     column = ''
     device()
-    await waitFor(() => expect(localStorage.getItem('marquee_hidden_told')).toBe('[]'))
+    await waitFor(() => expect(localStorage.getItem('marquee_hidden_told')).toBeTruthy())
     fireEvent.click((await screen.findAllByText('De Profundis'))[0])
     fireEvent.click(await screen.findByRole('button', { name: /hide/i }))
     await waitFor(() => expect(column).toBe('De Profundis'))

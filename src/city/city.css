@@ -407,7 +407,7 @@ button.ct-picture:focus-visible { outline: var(--ct-ring); outline-offset: 2px; 
 .ct-two .ct-over { left: var(--ct-side); right: var(--ct-edge); z-index: 25; border-left: 1px solid var(--color-border); animation: none; }
 .ct-two .ct-over__in { padding-left: 32px; padding-right: 8px; }
 .ct-two .ct-pager { left: calc(var(--ct-side) + 1px); right: var(--ct-edge); z-index: 26; padding-left: 24px; padding-right: 8px; }
-.ct-over--none { display: flex; align-items: center; justify-content: center; }
+.ct-over--none { overscroll-behavior: auto; display: flex; align-items: center; justify-content: center; }
 .ct-over--none p { margin: 0; padding: 0 32px; font-size: 0.9375rem; color: var(--color-faint); }
 
 /* ── Settings, and the panel that rises from the foot ──────────────────── */

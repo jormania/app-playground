@@ -5342,3 +5342,14 @@ what is skipped, has anything noted as paid (0 included) or has a ticket on file
   matches only on a day in common; of several alike, the one on that day wins.
 - **A keep takes the picture along** (`pictureProps`, `src/shared/findings.js`), as an address in Wanderlist's Photo. A
   ticket seller's stock picture is left out, and a row Notion refuses for its picture goes in without it.
+
+### What the audit after it changed (2026-12-26)
+
+- Coming back to the app after a minute reads the venues and Wanderlist again, as the other two do: hides, watches and keeps
+  made elsewhere. What was pressed here while Notion was being read wins over its answer (`pressed`).
+- A hidden show is out of "What changed", the evening email and the phone's notifications too. Notifications also leave out
+  another evening of a film already showing, as the list and the email do.
+- A kept run is in the fold of each day it plays, not only its first, so no day is left with a bare heading.
+- What Notion was told of hides is kept with its database: connecting another sends them all.
+- Wanderlist opens the item, not the picture, when the picture came with the keep (`borrowed`); your own photo still opens.
+- On a wide screen the empty panel beside the list no longer holds the mouse wheel.

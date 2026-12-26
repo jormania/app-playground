@@ -44,7 +44,7 @@ import { mergeHidden, rowFor } from './hidden.js'
 import { getClient, loadTriage, saveTriage, loadToldHidden, saveToldHidden, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist, loadCache, saveCache } from './store.js'
 import { FACET, FACETS, applyFacet, facetById, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
-import { writeNotifyPrefs, writeNotifyVenues, registerPeriodicSync, previewFromQuery } from './notify.js'
+import { writeNotifyHidden, writeNotifyPrefs, writeNotifyVenues, registerPeriodicSync, previewFromQuery } from './notify.js'
 
 const VIEWS = [
   { id: 'cards', label: 'Cards', Icon: CardsIcon },
@@ -160,7 +160,10 @@ export default function App() {
   // A watch is on this device at once and in Notion a moment later, one write at a time. One that didn't
   // get there is sent when the app next opens; one that couldn't be called off comes back, and says so.
   const watchWrites = useRef(Promise.resolve())
+  /** What was watched or hidden here while Notion was being read: its answer is older than those. */
+  const pressed = useRef(new Set())
   const tellNotion = useRef((c, list, id, entry, before) => {
+    pressed.current.add(id)
     const venue = list.find((v) => v.name === (entry ?? before)?.venue && v.watching != null)
     if (c.mode !== 'live' || !venue) return
     const put = (value) => {
@@ -182,6 +185,7 @@ export default function App() {
   // `{ [id]: title | null }`, all of one venue.
   const tellHidden = useRef((c, list, changes) => {
     const ids = Object.keys(changes)
+    ids.forEach((id) => pressed.current.add(id))
     const row = rowFor(list, ids[0] ?? '')
     if (c.mode !== 'live' || !row) return
     watchWrites.current = watchWrites.current.then(() => c.setHidden(row.id, changes)).then(
@@ -203,16 +207,22 @@ export default function App() {
     setLoading(true)
     setError(null)
     try {
+      // What is on its way to Notion first, or the answer would be without it.
+      await watchWrites.current
+      pressed.current = new Set()
       const list = await c.listVenues()
+      const since = pressed.current
       setVenues(list)
       saveCache({ venues: list })
       setVenuesLoaded(true)
       if (c.mode === 'live') {
-        const { list: watches, push } = mergeWatches(loadWatchlist(), list)
+        const here = loadWatchlist()
+        const { list: watches, push } = mergeWatches(here, list)
+        for (const id of since) { if (here[id]) watches[id] = here[id]; else delete watches[id] }
         saveWatchlist(watches)
         setWatchlistState(watches)
-        push.forEach((id) => { tellNotion.current(c, list, id, watches[id]) })
-        const hid = mergeHidden(loadTriage(), loadToldHidden(), list)
+        push.filter((id) => !since.has(id)).forEach((id) => { tellNotion.current(c, list, id, watches[id]) })
+        const hid = mergeHidden(loadTriage(), loadToldHidden(), list, since)
         saveTriage(hid.triage)
         saveToldHidden(hid.told)
         setTriageState(hid.triage)
@@ -252,6 +262,19 @@ export default function App() {
 
   useEffect(() => { load(client) }, [client, load])
   useEffect(() => { loadFindings(client) }, [client, loadFindings])
+  // Back in front after a minute away: what was kept, hidden or watched elsewhere meanwhile, as the other
+  // two apps do. The venues' own pages are read only by Check.
+  useEffect(() => {
+    let last = Date.now()
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return
+      last = Date.now()
+      load(client)
+      loadFindings(client)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [client, load, loadFindings])
 
   // Theme. "system" clears the attribute entirely so the stylesheet's own
   // prefers-color-scheme block takes over — and keeps following the OS when it
@@ -294,6 +317,7 @@ export default function App() {
   useEffect(() => {
     if (venuesLoaded) writeNotifyVenues(venues)
   }, [venues, venuesLoaded])
+  useEffect(() => { writeNotifyHidden(triage) }, [triage])
 
   // Resume periodic sync on load if it was already granted — permission and a
   // service-worker registration both survive a reload, but the actual
@@ -736,7 +760,7 @@ export default function App() {
   }, [client.mode, venueUrlsKey, scan?.scannedAt])
 
   // See changes.js's undismissedChanges for what this filters and why.
-  const visibleChanges = useMemo(() => undismissedChanges(scan?.changes, dismissedKeys), [scan, dismissedKeys])
+  const visibleChanges = useMemo(() => undismissedChanges(scan?.changes, dismissedKeys).filter((c) => triage[c.production] !== TRIAGE.IGNORED), [scan, dismissedKeys, triage])
   // Distinct from "this scan found nothing new" (scan.changes itself empty,
   // which Changes.jsx already renders its own message for) — this is "there
   // WAS something, and all of it is already dismissed", the case that used to

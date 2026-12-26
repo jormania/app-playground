@@ -106,8 +106,8 @@ describe('queryActiveVenues', () => {
 
     const venues = await queryActiveVenues('token', 'db1')
     expect(venues).toEqual([
-      { id: 'a', name: 'Venue A', url: 'https://example.com/a', adapter: 'jsonld', config: null, category: 'concert', watching: ['venue a::de profundis', 'venue a::ab12'] },
-      { id: 'b', name: 'Venue B', url: 'https://example.com/b', adapter: 'jsonld', config: null, category: 'concert', watching: [] },
+      { id: 'a', name: 'Venue A', url: 'https://example.com/a', adapter: 'jsonld', config: null, category: 'concert', watching: ['venue a::de profundis', 'venue a::ab12'], hidden: [] },
+      { id: 'b', name: 'Venue B', url: 'https://example.com/b', adapter: 'jsonld', config: null, category: 'concert', watching: [], hidden: [] },
     ])
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     // Only Status=active rows, matching the app's own pause/resume.
@@ -249,6 +249,17 @@ describe('runScheduledCheck', () => {
     const second = await runScheduledCheck(now)
     expect(second.changes).toHaveLength(1)
     expect(second.changes[0]).toMatchObject({ kind: CHANGE.TICKETS_OPENED, title: 'Solaris', venue: 'Venue' })
+    vi.unstubAllGlobals()
+  })
+
+  it('says nothing about a show hidden in the app', async () => {
+    const now = new Date('2026-08-26T09:00:00Z')
+    const row = venueRow('v1', 'Venue', 'https://example.com/venue')
+    row.properties.Hidden = { rich_text: [{ plain_text: 'Solaris' }] }
+    vi.stubGlobal('fetch', mockFetch([row], eventPage('Solaris', 5, now, false)))
+    await runScheduledCheck(now)
+    vi.stubGlobal('fetch', mockFetch([row], eventPage('Solaris', 5, now, true)))
+    expect((await runScheduledCheck(now)).changes).toEqual([])
     vi.unstubAllGlobals()
   })
 

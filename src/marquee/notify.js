@@ -18,13 +18,14 @@ import {
   registerPeriodicSync as sharedRegisterPeriodicSync,
   unregisterPeriodicSync as sharedUnregisterPeriodicSync,
 } from '../shared/notify/periodicSync'
-import { scanPayload } from './programme.js'
+import { productionId, scanPayload } from './programme.js'
 import { formatSeatsLeft, seatsAreScarce } from './format.js'
 
 export const REMINDERS_DB = 'marquee-reminders'
 export const REMINDERS_STORE = 'kv'
 export const VENUES_KEY = 'venues'
 export const PREFS_KEY = 'prefs'
+export const HIDDEN_KEY = 'hidden'
 export const TAG = 'marquee-reminders'
 
 // Six hours: a floor the browser is free to widen, not a promise (Periodic
@@ -85,6 +86,11 @@ export async function writeNotifyVenues(venues) {
   await kv.set(VENUES_KEY, scanPayload(venues))
 }
 
+/** The shows you hid: nothing about them is worth a buzz. */
+export async function writeNotifyHidden(triage) {
+  await kv.set(HIDDEN_KEY, Object.keys(triage ?? {}))
+}
+
 /** Both halves, for a caller that has genuinely loaded both. */
 export async function writeNotifyState(venues, prefs) {
   await writeNotifyVenues(venues)
@@ -121,12 +127,18 @@ export function kindFor(before, after) {
   return null
 }
 
-/** Every event whose change is one the caller actually wants notified about. */
-export function notifiableChanges(beforeMap, events, kinds) {
+/** Every event whose change is one the caller actually wants notified about: nothing of a show you hid, and
+ *  no further evening of a film the cinema was already showing (`withoutRepeats` in changes.js). */
+export function notifiableChanges(beforeMap, events, kinds, { hidden = [], venues = [] } = {}) {
   const allow = new Set(kinds)
+  const cinemas = venues.filter((v) => v.category === 'movie').map((v) => v.name)
+  const showing = new Set(Object.values(beforeMap ?? {}).map((e) => e.production).filter(Boolean))
   const out = []
   for (const e of events ?? []) {
+    const id = productionId(e)
+    if (hidden.includes(id)) continue
     const kind = kindFor(beforeMap?.[e.key], e)
+    if (kind === 'new-event' && cinemas.includes(e.venue) && showing.has(id)) continue
     if (kind && allow.has(kind)) out.push({ kind, key: e.key, title: e.title, venue: e.venue, seatsLeft: e.seatsLeft ?? null, seatsTotal: e.seatsTotal ?? null })
   }
   return out
@@ -138,7 +150,7 @@ export function notifiableChanges(beforeMap, events, kinds) {
  *  for the same reason. */
 export function toSnapshotMap(events) {
   const map = {}
-  for (const e of events ?? []) map[e.key] = { ticketState: e.ticketState, venue: e.venue }
+  for (const e of events ?? []) map[e.key] = { ticketState: e.ticketState, venue: e.venue, production: productionId(e) }
   return map
 }
 

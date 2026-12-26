@@ -97,9 +97,13 @@ export function loadTriage() {
   return out
 }
 export function saveTriage(triage) { writeJson(TRIAGE_KEY, triage ?? {}) }
-/** The hidden shows Notion has been told of (hidden.js). */
-export function loadToldHidden() { const ids = readJson(TOLD_KEY, []); return Array.isArray(ids) ? ids : [] }
-export function saveToldHidden(ids) { writeJson(TOLD_KEY, [...new Set(ids)]) }
+/** The hidden shows Notion has been told of (hidden.js), kept with the database that was told: another
+ *  one knows of none, and must be sent them all rather than be believed that they were brought back. */
+export function loadToldHidden() {
+  const kept = readJson(TOLD_KEY, null)
+  return kept && kept.of === cacheOf() && Array.isArray(kept.ids) ? kept.ids : []
+}
+export function saveToldHidden(ids) { writeJson(TOLD_KEY, { of: cacheOf(), ids: [...new Set(ids)] }) }
 
 /**
  * Productions you asked to be told about if they come back — the sold-out

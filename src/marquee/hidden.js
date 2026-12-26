@@ -28,12 +28,14 @@ export function hiddenLines(venue, shows) {
   }).join('\n')
 }
 
-/** This browser's hidden shows and Notion's, made one: `{ triage, told, push }`, `push` being the ids to send. */
-export function mergeHidden(local, told, venues) {
+/** This browser's hidden shows and Notion's, made one: `{ triage, told, push }`, `push` being the ids to send.
+ *  `since` holds what was pressed here while Notion was being read: about those its answer is already old. */
+export function mergeHidden(local, told, venues, since = new Set()) {
   const rows = (venues ?? []).filter((v) => v.hidden != null)
   if (!rows.length) return { triage: local, told, push: [] }
   const theirs = Object.assign({}, ...rows.map((v) => parseHidden(v.name, v.hidden)))
   const triage = Object.fromEntries(Object.keys(theirs).map((id) => [id, TRIAGE.IGNORED]))
+  for (const id of since) { if (local[id]) triage[id] = local[id]; else delete triage[id] }
   const push = []
   for (const id of Object.keys(local)) {
     if (triage[id]) continue
@@ -42,5 +44,6 @@ export function mergeHidden(local, told, venues) {
     triage[id] = local[id]
     if (row) push.push(id)
   }
-  return { triage, told: Object.keys(theirs), push }
+  const known = (id) => (since.has(id) ? told.includes(id) : id in theirs)
+  return { triage, told: [...new Set([...Object.keys(theirs), ...told])].filter(known), push }
 }

@@ -66,7 +66,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onTo
   const go = () => { haptic(); onToggleGoing(e) }
   const attend = () => { haptic(); onToggleAttended(e) }
   const from = CITY[source?.via]
-  // Your own photo, or the picture Radar-B or Marquee has for the same event.
+  // Its own photo or picture, or the one Radar-B or Marquee has for the same event.
   const picture = e.photo?.url ?? sameEvent(others, { title: e.name, venue: place?.name || e.place, dates: [e.plannedDate, e.dateExpiring].filter(Boolean) })?.image
   const facts = [
     e.category && <span key="c" className="word kind">{categoryGlyph(e.category)}{e.category}</span>,
@@ -96,7 +96,7 @@ function EntryRow({ e, day, today, onOpen, onToggleAttended, onToggleGoing, onTo
             // One ticket has an obvious target; more than one is a list to choose from.
             onClick={() => { haptic(); if (e.tickets.length > 1) onTickets(e); else openTickets(e, onOpen) }}><TicketIcon /></button>
         )}
-        cover={<Cover src={picture} kind={e.category} label="Open photo" onOpen={e.photo ? () => { haptic(); onPhoto(e.photo.url) } : undefined} />}
+        cover={<Cover src={picture} kind={e.category} label="Open photo" onOpen={e.photo && !e.photo.borrowed ? () => { haptic(); onPhoto(e.photo.url) } : undefined} />}
         yes={!ask && !ahead && <Yes kind="done" on={e.attended} onClick={attend} label={e.attended ? 'Mark as not attended' : 'Mark attended'} />}
         right={ahead ? { label: e.going ? '↺ Still deciding' : '✓ Going', run: go } : { label: e.attended ? '↺ Not attended' : '✓ Attended', run: attend }}
         left={{ label: e.attended ? 'Date' : 'Plan', run: () => { haptic(); onPlan?.(e) } }}

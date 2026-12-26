@@ -35,6 +35,8 @@ function mapVenueRow(page) {
     config: plain(p['Adapter Config']),
     category: select(p['Category Default']),
     watching: watchedIds(plain(p.Name), plain(p.Watching)),
+    // Hidden in the app (src/marquee/hidden.js): the same lines, so the same reader.
+    hidden: watchedIds(plain(p.Name), plain(p.Hidden)),
   }
 }
 

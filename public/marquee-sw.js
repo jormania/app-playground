@@ -13,7 +13,7 @@ importScripts('/shared-sw-core.js', '/shared-notify-idb.js');
 self.sharedSwCore({ cache: 'marquee-cache-v1', prefix: 'marquee-cache-' });
 
 const REMINDERS_DB = 'marquee-reminders', REMINDERS_STORE = 'kv';
-const VENUES_KEY = 'venues', PREFS_KEY = 'prefs', SNAPSHOT_KEY = 'snapshot';
+const VENUES_KEY = 'venues', PREFS_KEY = 'prefs', SNAPSHOT_KEY = 'snapshot', HIDDEN_KEY = 'hidden';
 const SCAN_URL = '/api/marquee-scan';
 const APP_URL = '/marquee-react.html';
 
@@ -34,12 +34,21 @@ function kindFor(before, after) {
   return null;
 }
 
-function notifiableChanges(beforeMap, events, kinds) {
+function productionId(e) { return (e.venue + '::' + (e.productionKey || e.title)).toLowerCase(); }
+
+function notifiableChanges(beforeMap, events, kinds, opts) {
+  var hidden = (opts && opts.hidden) || [];
+  var cinemas = ((opts && opts.venues) || []).filter(function (v) { return v.category === 'movie'; }).map(function (v) { return v.name; });
+  var showing = {};
+  Object.keys(beforeMap || {}).forEach(function (k) { if (beforeMap[k].production) showing[beforeMap[k].production] = true; });
   var allow = {};
   kinds.forEach(function (k) { allow[k] = true; });
   var out = [];
   events.forEach(function (e) {
+    var id = productionId(e);
+    if (hidden.indexOf(id) !== -1) return;
     var kind = kindFor(beforeMap ? beforeMap[e.key] : undefined, e);
+    if (kind === 'new-event' && cinemas.indexOf(e.venue) !== -1 && showing[id]) return;
     if (kind && allow[kind]) out.push({ kind: kind, key: e.key, title: e.title, venue: e.venue, seatsLeft: e.seatsLeft == null ? null : e.seatsLeft, seatsTotal: e.seatsTotal == null ? null : e.seatsTotal });
   });
   return out;
@@ -80,7 +89,7 @@ function notifyBody(changes) {
 
 function toSnapshotMap(events) {
   var map = {};
-  events.forEach(function (e) { map[e.key] = { ticketState: e.ticketState, venue: e.venue }; });
+  events.forEach(function (e) { map[e.key] = { ticketState: e.ticketState, venue: e.venue, production: productionId(e) }; });
   return map;
 }
 
@@ -137,7 +146,7 @@ function showChangeNotification(changes) {
 // snapshot rather than a half-updated one — a slow check costs a delay,
 // never a wrong notification.
 function runNotifyCheck() {
-  return Promise.all([get(VENUES_KEY), get(PREFS_KEY), get(SNAPSHOT_KEY)]).then(function (v) {
+  return Promise.all([get(VENUES_KEY), get(PREFS_KEY), get(SNAPSHOT_KEY), get(HIDDEN_KEY)]).then(function (v) {
     var venues = v[0], prefs = v[1], snapshot = v[2];
     if (!prefs || !prefs.enabled || !venues || !venues.length) return;
 
@@ -167,7 +176,7 @@ function runNotifyCheck() {
       // notification reporting the whole programme would be noise, not news.
       if (!snapshot) return set(SNAPSHOT_KEY, after);
 
-      var changes = notifiableChanges(snapshot, data.events, prefs.kinds || ['tickets-opened']);
+      var changes = notifiableChanges(snapshot, data.events, prefs.kinds || ['tickets-opened'], { hidden: v[3], venues: venues });
 
       var written = set(SNAPSHOT_KEY, after);
       return changes.length > 0 ? written.then(function () { return showChangeNotification(changes); }) : written;

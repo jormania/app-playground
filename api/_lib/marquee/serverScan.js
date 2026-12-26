@@ -266,7 +266,10 @@ export async function runScheduledCheck(now = new Date(), {
   const { changes: found } = diff(previous, current, { now, watching: active.flatMap((v) => v.watching ?? []) })
   // Each line of the email leads to where that night is sold, or to its page.
   const byKey = new Map(events.map((e) => [e.key, e]))
+  // A show hidden in the app is not news here either.
+  const hidden = new Set(active.flatMap((v) => v.hidden ?? []))
   const changes = withoutRepeats(found, previous, active)
+    .filter((c) => !hidden.has(c.production))
     .map((c) => ({ ...c, link: byKey.get(c.key)?.ticketsUrl || byKey.get(c.key)?.link || null }))
   await kvSet(SNAPSHOT_KEY, current)
 

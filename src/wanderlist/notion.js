@@ -91,7 +91,8 @@ function toPhoto(files) {
   if (!f) return null
   const url = f.file?.url ?? f.external?.url ?? null
   if (!url) return null
-  return { url, name: f.name ?? null }
+  // Kept with the event by Radar-B or Marquee, by its web address, and not a photo you put there.
+  return { url, name: f.name ?? null, ...(f.external ? { borrowed: true } : {}) }
 }
 
 // Tickets is Files & media, multi-valued. `fileUploadId`, when present, is the durable
