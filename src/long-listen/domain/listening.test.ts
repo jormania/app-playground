@@ -48,11 +48,12 @@ describe('feedback', () => {
 })
 
 describe('shownState', () => {
-  it('reads a reaction with no mark as heard, and leaves every mark as it is', async () => {
+  it('reads a reaction, with no mark or after a start, as heard, and leaves a skip and a heard as they are', async () => {
     const { shownState } = await import('./listening')
     expect(shownState('not-started', 'loved')).toBe('heard')
     expect(shownState('not-started')).toBe('not-started')
-    expect(shownState('listening', 'loved')).toBe('listening')
+    expect(shownState('listening', 'loved')).toBe('heard')
+    expect(shownState('listening')).toBe('listening')
     expect(shownState('skipped', 'not-for-me')).toBe('skipped')
   })
 })

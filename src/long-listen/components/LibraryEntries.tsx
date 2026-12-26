@@ -49,7 +49,7 @@ export function LibraryWorks({ works }: { works: LibraryWorkEntry[] }) {
           {recordings.map(({ recordingId, rec, proposed, state, said, programmeId, programmeTitle, note }) => (
             <li key={recordingId} className={s.libraryRec}>
               {/* Who played it; then, on one row, where you stand with it, where to hear it and where it came from. */}
-              <Credits r={proposed} />
+              <Credits r={proposed} composer={proposed.composer} />
               <span className={s.tagRow}>
                 {/* Where you stand with it — said only once there is something to say. */}
                 <StateTag state={state} />

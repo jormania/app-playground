@@ -95,3 +95,19 @@ describe('the ℗ line, short', () => {
     expect(shortPhonographic(undefined)).toBeUndefined()
   })
 })
+
+describe('the composer, not named again as the one who plays', () => {
+  it('leaves the composer out of a line of names, and keeps whoever else plays', async () => {
+    const { performerLine } = await import('./Credits')
+    expect(performerLine({ soloists: [], orchestra: 'Nils Frahm' }, ' · ', 'Nils Frahm')).toBe('')
+    expect(performerLine({ soloists: [{ name: 'Alice Sara Ott' }], orchestra: 'Ólafur Arnalds' }, ', ', 'Ólafur Arnalds')).toBe('Alice Sara Ott')
+    expect(performerLine({ soloists: [], conductor: 'Neville Marriner', orchestra: 'Academy of St Martin in the Fields' }, ' · ', 'Edward Elgar')).toBe('Neville Marriner · Academy of St Martin in the Fields')
+  })
+
+  it('keeps a role that says something, and drops only a bare band credit', async () => {
+    const { programmeCreditRows } = await import('./Credits')
+    expect(programmeCreditRows({ soloists: [], orchestra: 'Max Richter' }, 'Max Richter')).toEqual([])
+    expect(programmeCreditRows({ soloists: [{ name: 'Nils Frahm', instrument: 'piano' }] }, 'Nils Frahm')).toEqual([['Nils Frahm', 'piano']])
+    expect(programmeCreditRows({ soloists: [], conductor: 'Ennio Morricone', orchestra: 'Unione Musicisti di Roma' }, 'Ennio Morricone')).toEqual([['Unione Musicisti di Roma', ''], ['Ennio Morricone', 'conductor']])
+  })
+})

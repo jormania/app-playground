@@ -168,7 +168,7 @@ export function JournalScreen() {
     <ul className={`${s.concertWorkList} ${s.listenedList}`}>
       {xs.map(({ key: k, item, state, played, said }) => {
         // Commas inside the line: it already sits after a " · ".
-        const who = performerLine(played, ', ')
+        const who = performerLine(played, ', ', item.proposed.composer)
         return (
           <li key={k}>
             <a href={href({ name: 'composer', composer: item.proposed.composer })} className={s.composerLink}>{displaySurname(item.proposed.composer)}</a>, <em>{curly(item.proposed.work)}</em>
@@ -218,7 +218,8 @@ export function JournalScreen() {
             {choice.kind === 'path' ? `Took a path from the week of ${weekFromKey(choice.fromWeek).label}` : 'A sitting for tonight'}
           </p>
         )}
-        <ShapeStrip marks={shape} />
+        {/* The marks sum a week up where nothing else does: folded, or the week under way. An open week's list says it. */}
+        {(folded || current) && <ShapeStrip marks={shape} />}
       </>
     )
     // What was heard and said first; what else was offered last, in a line. The week under way stops at its head: This week has the rest.

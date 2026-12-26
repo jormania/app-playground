@@ -19,19 +19,21 @@ export function PerformerName({ name }: { name: string }) {
  * English Chamber Orchestra · Pierre Boulez *conductor*" — so a soloist and a conductor are never two bare
  * names to guess between (the listening view, December 2026).
  */
-export function PerformerLine({ r, className, roles = false, bareConductor = false }: {
+export function PerformerLine({ r, className, roles = false, bareConductor = false, composer }: {
   r: Performers
   className?: string
+  /** Whose work it is: not named again as a band (`sameAs`). */
+  composer?: string
   roles?: boolean
   /** The conductor without the word "conductor": Listen along only, where the line is kept short (15 December 2026, the owner's call). */
   bareConductor?: boolean
 }) {
   if (roles) {
-    const rows = programmeCreditRows(r).map(([name, role]): [string, string] => [name, bareConductor && role === 'conductor' ? '' : role])
+    const rows = programmeCreditRows(r, composer).map(([name, role]): [string, string] => [name, bareConductor && role === 'conductor' ? '' : role])
     if (!rows.length) return null
     return <p className={className}>{rows.map(([name, role], i) => <span key={i}>{i > 0 && ' · '}<PerformerName name={name} />{role && <> <em className={s.programmeRole}>{role}</em></>}</span>)}</p>
   }
-  const rows = creditRows(r)
+  const rows = creditRows(r, composer)
   if (!rows.length) return null
   return <p className={className}>{rows.map(([, name], i) => <span key={i}>{i > 0 && ' · '}<PerformerName name={name} /></span>)}</p>
 }
@@ -73,8 +75,20 @@ function directingSoloist(r: Performers): string | undefined {
   return r.soloists.find((x) => fold(x.name) === c)?.name
 }
 
+/**
+ * The composer named again as the one who plays (26 December 2026, the owner's ask): "Arnalds, *…And They Have
+ * Escaped…* · Ólafur Arnalds". In the side room the composer often is the performer. A plain line of names leaves
+ * them out; a line with roles keeps a role that says something ("Nils Frahm *piano*", "Ennio Morricone *conductor*")
+ * and leaves out only a bare band credit.
+ */
+const sameAs = (name: string, composer?: string): boolean => Boolean(composer) && fold(name) === fold(composer!)
+
 /** The performers in reading order — conductor, soloists, orchestra or ensemble — each with its role. */
-export function creditRows(r: Performers): [role: string, name: string][] {
+export function creditRows(r: Performers, composer?: string): [role: string, name: string][] {
+  return creditRowsAll(r).filter(([role, name]) => !((role === 'orchestra' || role === 'ensemble') && sameAs(name, composer)))
+}
+
+function creditRowsAll(r: Performers): [role: string, name: string][] {
   const directs = directingSoloist(r)
   return [
     ...(r.conductor && !directs ? [['conductor', r.conductor] as [string, string]] : []),
@@ -88,8 +102,8 @@ export function creditRows(r: Performers): [role: string, name: string][] {
 }
 
 /** Who played, as one line of names in reading order ("Pierre Monteux · London Symphony Orchestra"): `sep` where the line sits among other dots. */
-export function performerLine(r: Performers, sep = ' · '): string {
-  return creditRows(r).map(([, name]) => name).join(sep)
+export function performerLine(r: Performers, sep = ' · ', composer?: string): string {
+  return creditRowsAll(r).map(([, name]) => name).filter((name) => !sameAs(name, composer)).join(sep)
 }
 
 /**
@@ -100,9 +114,11 @@ export function performerLine(r: Performers, sep = ' · '): string {
  * Takes the type size of where it sits (`className`); `after` adds a trailing
  * note, such as a duration.
  */
-export function Credits({ r, className, after, empty, programme }: { r: Performers; className?: string; after?: React.ReactNode; empty?: string; programme?: boolean }) {
-  if (programme) return <ProgrammeCredits r={r} className={className} empty={empty} />
-  const rows = creditRows(r)
+export function Credits({ r, className, after, empty, programme, composer }: { r: Performers; className?: string; after?: React.ReactNode; empty?: string; programme?: boolean; composer?: string }) {
+  if (programme) return <ProgrammeCredits r={r} className={className} empty={empty} composer={composer} />
+  const rows = creditRows(r, composer)
+  // The composer alone, left out: nothing to say, rather than "not named".
+  if (!rows.length && creditRowsAll(r).length) empty = undefined
   if (!rows.length && !empty && !after) return null
   return (
     <p className={className ? `${s.credits} ${className}` : s.credits}>
@@ -122,7 +138,11 @@ export function Credits({ r, className, after, empty, programme }: { r: Performe
  * word; it is one. For the two pages that are programmes — a week's works and
  * a concert — while lists elsewhere keep the compact line above.
  */
-export function programmeCreditRows(r: Performers): [name: string, role: string][] {
+export function programmeCreditRows(r: Performers, composer?: string): [name: string, role: string][] {
+  return programmeCreditRowsAll(r).filter(([name, role]) => role || !sameAs(name, composer))
+}
+
+function programmeCreditRowsAll(r: Performers): [name: string, role: string][] {
   const directs = directingSoloist(r)
   return [
     // "Trevor Pinnock *harpsichord and director*": one line for one person, as a printed programme sets it.
@@ -133,9 +153,9 @@ export function programmeCreditRows(r: Performers): [name: string, role: string]
   ]
 }
 
-function ProgrammeCredits({ r, className, empty }: { r: Performers; className?: string; empty?: string }) {
-  const rows = programmeCreditRows(r)
-  if (!rows.length && !empty) return null
+function ProgrammeCredits({ r, className, empty, composer }: { r: Performers; className?: string; empty?: string; composer?: string }) {
+  const rows = programmeCreditRows(r, composer)
+  if (!rows.length && (!empty || programmeCreditRowsAll(r).length)) return null
   return (
     <p className={className ? `${s.programmeCredits} ${className}` : s.programmeCredits}>
       {rows.map(([name, role], i) => (

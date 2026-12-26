@@ -148,7 +148,7 @@ export function RecordingBlock({
   }
 
   // Who plays what plays: Spotify's credits once a recording is confirmed, the curator's before.
-  const credits = <Credits r={by.credit} className={s.credit} empty="Performers not named" programme />
+  const credits = <Credits r={by.credit} className={s.credit} empty="Performers not named" programme composer={proposed.composer} />
   const opens = sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined
   // The sleeve (15 December 2026, the owner's choice Q): a 104px cover with the text fitted to it, so the album's
   // title loses the composer it repeats ("Brahms: Symphony No. 3" under Brahms's work) and the ℗ line its legal form.
