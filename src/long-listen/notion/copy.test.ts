@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Repo, memoryStore } from '../store/repo'
-import { CopyElsewhere, copyState, journeyKey, keepCopy, readCopy } from './copy'
+import { CopyElsewhere, copyState, forgetOpened, journeyKey, keepCopy, readCopy } from './copy'
 import { fakeNotion } from '../../shared/fakeNotion'
 import { sideRoomPage, syncToNotion } from './mirror'
 
 let N: ReturnType<typeof fakeNotion>
-beforeEach(() => { N = fakeNotion() })
+beforeEach(() => { N = fakeNotion(); forgetOpened() })
 const device = () => new Repo(memoryStore())
 const week = (repo: Repo, weekKey: string) => repo.weeks.put({ weekKey, startsOn: '', endsOn: '', createdAt: '2026-12-01T00:00:00Z', optionIds: [], setAsideProgrammeIds: [], promptVersion: '1' } as never)
 const theme = (repo: Repo, id: string) => repo.themes.put({ id, title: id, summary: '', firstIntroduced: '2026-W50', explorationIds: [], openQuestions: [], adjacentTopics: [], nextDirections: [], updatedAt: '2026-12-01T00:00:00Z' } as never)
@@ -134,5 +134,44 @@ describe('the journey kept in Notion', () => {
     const fresh = device()
     const got = await readCopy(N.call, N.files, fresh, await sideRoomPage(N.call, 'NB', fresh), 'side')
     expect((got.data as { room?: string }).room).toBe('side')
+  })
+})
+
+describe('a matcher re-checking recordings by itself (26 December 2026: Under the Skin, Ligeti)', () => {
+  const rec = (repo: Repo, verification: string, albumId?: string) => repo.recordings.put({ id: 'r1', workId: 'w1', soloistIds: [], character: [], verification, ...(albumId ? { albumId, spotify: { albumId } } : {}) } as never)
+
+  it('is no change to the journey', async () => {
+    const phone = device()
+    await week(phone, '2026-W51'); await rec(phone, 'verified', 'a1')
+    const key = journeyKey((await phone.exportAll()).records)
+    await rec(phone, 'not-found')
+    await phone.marks.put({ id: 'standin:none:r1:15', at: 'now' })
+    expect(journeyKey((await phone.exportAll()).records)).toBe(key)
+  })
+
+  it('never holds one device because another re-checked first', async () => {
+    const phone = device()
+    await week(phone, '2026-W51'); await rec(phone, 'verified', 'a1')
+    await save(phone)
+    const laptop = device()
+    await bring(laptop)
+    // The laptop's matcher finds the album gone and saves; the phone's never did.
+    await rec(laptop, 'not-found')
+    await theme(laptop, 'x'); await save(laptop); await laptop.themes.delete('x'); await save(laptop)
+    expect(await kind(phone)).toBe('ours')
+    await expect(save(phone)).resolves.toBe(false)
+  })
+
+  it('reads a copy saved under the old fingerprint as this journey when only the matcher differs', async () => {
+    const phone = device()
+    await week(phone, '2026-W51'); await rec(phone, 'verified', 'a1')
+    await save(phone)
+    // Saved before the change: its caption carries the old fingerprint.
+    const last = N.copies().at(-1) as { file: { caption: { plain_text?: string; text?: { content: string } }[] } }
+    last.file.caption = last.file.caption.map((r) => ({ ...r, plain_text: undefined, text: { content: (r.plain_text ?? r.text?.content ?? '').replace(/ · j2-\S+$/, ' · 0-old') } }))
+    const other = device()
+    await other.importAll((await phone.exportAll()))
+    await rec(other, 'not-found')
+    expect((await copyState(N.call, other, 'NB', N.files)).kind).toBe('ours')
   })
 })
