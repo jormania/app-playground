@@ -169,7 +169,7 @@ function Shell() {
         {/* A row of its own, the masthead's whole width: beside the controls (and the way back to the work playing) it wrapped. */}
         {/* Each room counts its own weeks from its own first (its own store, app/room.ts). */}
         <div className={s.weekRow}>
-          <p className={s.weekLine}>{first && weekNumber ? `Week ${weekNumber} · ` : ''}<span title={week.label}>{weekShortLabel(week)}</span></p>
+          <p className={s.weekLine}>{first && weekNumber ? <><span className={s.weekNumber}>{`Week ${weekNumber}`}</span>{' · '}</> : ''}<span title={week.label}>{weekShortLabel(week)}</span></p>
           <RoomSwitch />
         </div>
         {/* The listening view is one quiet screen: the sections step back, and

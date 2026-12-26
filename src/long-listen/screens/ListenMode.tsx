@@ -297,7 +297,8 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   const movementNow = nowIndexOf(playback.at?.index ?? leftIndex, byNumeral ? numerals : null)
   const work = data.work
   // One line of facts under the title, and the performers on one line: what it is, at a glance.
-  const facts = [work?.form ? work.form.charAt(0).toUpperCase() + work.form.slice(1) : '', work?.composed ?? '', movementCount > 1 ? `${movementCount} movements` : '', primeMinutes(sp?.durationMs) ?? ''].filter(Boolean).join(' · ')
+  // An album as the work counts its tracks, not movements (26 December 2026).
+  const facts = [work?.form ? work.form.charAt(0).toUpperCase() + work.form.slice(1) : '', work?.composed ?? '', movementCount > 1 ? `${movementCount} ${item.proposed.album ? 'tracks' : 'movements'}` : '', primeMinutes(sp?.durationMs) ?? ''].filter(Boolean).join(' · ')
   const performers = performerLine(credit, ' · ', item.proposed.composer)
   // What to listen for, tied to the movement sounding where the curator said which (programmes from 14 October 2026).
   const forAt = listenForAt(item.listenForAt, item.listenFor.length, movementCount, item.listenFor)

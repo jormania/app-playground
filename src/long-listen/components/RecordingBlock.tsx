@@ -154,7 +154,9 @@ export function RecordingBlock({
   // The sleeve (15 December 2026, the owner's choice Q): a 104px cover with the text fitted to it, so the album's
   // title loses the composer it repeats ("Brahms: Symphony No. 3" under Brahms's work) and the ℗ line its legal form.
   const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shortPhonographic(shown.phonographic)?.replace(/^℗ /, '')) : ''
-  const albumTitle = shown ? withoutComposer(shown.albumName, proposed.composer) : ''
+  // Said once (26 December 2026): an album that only repeats the work's title (Harmonielehre on Harmonielehre, Felt
+  // (Special Edition) on Felt) isn't named again under it; one that says more (From Sleep, a coupling) still is.
+  const albumTitle = shown ? albumTitleBeside(shown.albumName, proposed.work, proposed.composer) : ''
   const coverImg = shown?.imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={shown.imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
   const corner = shown && (head || label) ? <SpotifyCorner albumId={shown.albumId} open={opens} /> : null
   // The cover opens at full size; Spotify's icon in the corner opens the work (26 December 2026).
@@ -186,10 +188,13 @@ export function RecordingBlock({
             {cover}
             <div className={s.sleeveText}>
               {credits}
-              <p className={s.sleeveAlbum}>
-                <span className={s.albumName}>{albumTitle}</span>
-                {facts && <><br />{facts}</>}
-              </p>
+              {(albumTitle || facts) && (
+                <p className={s.sleeveAlbum}>
+                  {albumTitle && <span className={s.albumName}>{albumTitle}</span>}
+                  {albumTitle && facts && <br />}
+                  {facts}
+                </p>
+              )}
             </div>
           </div>
         </>
@@ -285,6 +290,18 @@ export function RecordingBlock({
       )}
     </div>
   )
+}
+
+const bare = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  .replace(/\s*[([][^)\]]*[)\]]/g, ' ')
+  .replace(/\b(special|deluxe|expanded|anniversary|remastered|remaster|edition|version|original motion picture soundtrack|original soundtrack|soundtrack|ost)\b/g, ' ')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** The album's title as the sleeve shows it under a work: without the composer, and nothing when it only repeats the work. */
+export function albumTitleBeside(albumName: string, work: string, composer: string): string {
+  const title = withoutComposer(albumName, composer)
+  const a = bare(title)
+  return a && a === bare(work) ? '' : title
 }
 
 /** "Brahms: Symphony No. 3; Alto Rhapsody" under Brahms's own work → "Symphony No. 3; Alto Rhapsody". */

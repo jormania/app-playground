@@ -85,7 +85,19 @@ const sameAs = (name: string, composer?: string): boolean => Boolean(composer) &
 
 /** The performers in reading order — conductor, soloists, orchestra or ensemble — each with its role. */
 export function creditRows(r: Performers, composer?: string): [role: string, name: string][] {
-  return creditRowsAll(r).filter(([role, name]) => !((role === 'orchestra' || role === 'ensemble') && sameAs(name, composer)))
+  const alone = composerAlone(r, composer)
+  return creditRowsAll(r).filter(([role, name]) => !(sameAs(name, composer) && (alone || role === 'orchestra' || role === 'ensemble' || role === 'soloist')))
+}
+
+/**
+ * The composer is the only one playing: an album of their own (Arnalds, Frahm), where naming them again as "piano
+ * soloist" under their own name says nothing (26 December 2026). A composer at the piano with an orchestra is still
+ * named, with the instrument.
+ */
+function composerAlone(r: Performers, composer?: string): boolean {
+  if (!composer) return false
+  const names = creditRowsAll(r).map(([, name]) => name)
+  return names.length > 0 && names.every((n) => sameAs(n, composer))
 }
 
 function creditRowsAll(r: Performers): [role: string, name: string][] {
@@ -139,7 +151,8 @@ export function Credits({ r, className, after, empty, programme, composer }: { r
  * a concert — while lists elsewhere keep the compact line above.
  */
 export function programmeCreditRows(r: Performers, composer?: string): [name: string, role: string][] {
-  return programmeCreditRowsAll(r).filter(([name, role]) => role || !sameAs(name, composer))
+  const alone = composerAlone(r, composer)
+  return programmeCreditRowsAll(r).filter(([name, role]) => !(sameAs(name, composer) && (alone || !role || role === 'soloist')))
 }
 
 function programmeCreditRowsAll(r: Performers): [name: string, role: string][] {

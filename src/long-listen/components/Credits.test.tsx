@@ -104,10 +104,16 @@ describe('the composer, not named again as the one who plays', () => {
     expect(performerLine({ soloists: [], conductor: 'Neville Marriner', orchestra: 'Academy of St Martin in the Fields' }, ' · ', 'Edward Elgar')).toBe('Neville Marriner · Academy of St Martin in the Fields')
   })
 
-  it('keeps a role that says something, and drops only a bare band credit', async () => {
-    const { programmeCreditRows } = await import('./Credits')
+  it('keeps a role that says something beside others, and drops the composer alone or as a bare soloist (26 December 2026)', async () => {
+    const { programmeCreditRows, creditRows } = await import('./Credits')
     expect(programmeCreditRows({ soloists: [], orchestra: 'Max Richter' }, 'Max Richter')).toEqual([])
-    expect(programmeCreditRows({ soloists: [{ name: 'Nils Frahm', instrument: 'piano' }] }, 'Nils Frahm')).toEqual([['Nils Frahm', 'piano']])
+    // An album of their own: the composer alone at the piano is not named again.
+    expect(programmeCreditRows({ soloists: [{ name: 'Nils Frahm', instrument: 'piano' }] }, 'Nils Frahm')).toEqual([])
+    expect(creditRows({ soloists: [{ name: 'Ólafur Arnalds', instrument: 'piano' }] }, 'Ólafur Arnalds')).toEqual([])
+    // A bare "soloist" says nothing; the composer at the piano with an orchestra still does.
+    expect(programmeCreditRows({ soloists: [{ name: 'Ólafur Arnalds' }], orchestra: 'Iceland Symphony Orchestra' }, 'Ólafur Arnalds')).toEqual([['Iceland Symphony Orchestra', '']])
+    expect(programmeCreditRows({ soloists: [{ name: 'Sergei Rachmaninoff', instrument: 'piano' }], orchestra: 'Philadelphia Orchestra' }, 'Sergei Rachmaninoff'))
+      .toEqual([['Sergei Rachmaninoff', 'piano'], ['Philadelphia Orchestra', '']])
     expect(programmeCreditRows({ soloists: [], conductor: 'Ennio Morricone', orchestra: 'Unione Musicisti di Roma' }, 'Ennio Morricone')).toEqual([['Unione Musicisti di Roma', ''], ['Ennio Morricone', 'conductor']])
   })
 })

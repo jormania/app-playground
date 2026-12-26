@@ -72,3 +72,16 @@ describe('a confirmed recording’s cover', () => {
     expect(container.textContent).toContain('Not this recording?')
   })
 })
+
+describe('an album that only repeats the work (26 December 2026)', () => {
+  it('is not named again; one that says more still is', async () => {
+    const { albumTitleBeside } = await import('./RecordingBlock')
+    expect(albumTitleBeside('Harmonielehre', 'Harmonielehre', 'John Adams')).toBe('')
+    expect(albumTitleBeside('Arvo Pärt: Te Deum', 'Te Deum', 'Arvo Pärt')).toBe('')
+    expect(albumTitleBeside('Felt (Special Edition)', 'Felt', 'Nils Frahm')).toBe('')
+    expect(albumTitleBeside('Joker (Original Motion Picture Soundtrack)', 'Joker', 'Hildur Guðnadóttir')).toBe('')
+    expect(albumTitleBeside('From Sleep', 'Sleep', 'Max Richter')).toBe('From Sleep')
+    expect(albumTitleBeside('Substrata 2', 'Substrata', 'Biosphere')).toBe('Substrata 2')
+    expect(albumTitleBeside('Brahms: Symphony No. 3; Alto Rhapsody', 'Symphony No. 3 in F major', 'Johannes Brahms')).toBe('Symphony No. 3; Alto Rhapsody')
+  })
+})
