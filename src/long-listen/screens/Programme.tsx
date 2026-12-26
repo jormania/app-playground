@@ -582,7 +582,6 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
   const player = usePlayerState()
   const { settings, week } = useServices()
   const rows = b.programme.sections.flatMap((section) => section.items.filter(shown).map((item) => ({ item, section })))
-  const longest = Math.max(0, ...rows.map(({ item }) => lengthMs(b, item) ?? 0))
   // The part's numeral, counted as the page counts its parts: only those with a work shown.
   const parts = b.programme.sections.filter((section) => section.items.some(shown)).map((section) => section.id)
   const partNo = (id: string) => parts.indexOf(id) + 1
@@ -637,8 +636,6 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
           // When it was written (the curator's date for the work) and how long it runs, where known.
           const meta = [b.works.get(item.workId)?.composed?.trim(), primeMinutes(durationOf(b, item) ?? (item.usualMinutes ? item.usualMinutes * 60000 : undefined))].filter(Boolean).join(' · ')
           const at = clock?.starts.get(item.id)
-          // The stage look's bar under each line: the work's length beside the week's longest.
-          const barShare = longest > 0 ? (lengthMs(b, item) ?? 0) / longest : 0
           return (
             <li key={item.id} aria-current={now ? 'true' : undefined}>
               {n === breakAt && <p className={s.interval}>Interval{clock?.interval != null ? ` · ${clockWords(clock.interval)}` : ''} · {INTERVAL_MINUTES} minutes</p>}
@@ -650,7 +647,6 @@ function RunningOrder({ b, shown, clock, spotifyNote, isCurrent, weekly }: { b: 
                   <span className={s.roWork}>{curly(item.proposed.work)}</span>
                   {(meta || at != null) && <span className={s.roMeta}>{at != null && <span className={s.roClock}>{clockWords(at)}</span>}{at != null && meta ? ' · ' : ''}{meta}</span>}
                   {b.ifTime.has(item.id) && <span className={s.roIfTime}>if there’s time</span>}
-                  {barShare > 0 && <span className={s.roBar} aria-hidden="true"><span style={{ width: `${Math.round(barShare * 100)}%` }} /></span>}
                 </span>
                 <span className={s.roSide}>
                   {now
