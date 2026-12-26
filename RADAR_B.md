@@ -1574,3 +1574,12 @@ anything here. This app's own part is `palette.css` (honey and ink) and `radar-b
   "Date expiring" when Radar has none. The fold's line says how many kept ones close in under two weeks.
 - "Started earlier today" is not folded: it is already apart. Previous and next on an event's page stay within the
   fold, or within the list.
+
+## 35. The skill learns from hides (2026-12-26)
+
+`recommend-in-bucharest` Step 1d reads `Dismissed` here and Attended, Skipped and still open in Wanderlist, in two
+grouped queries because Notion's SQL allowance is small. Attended is the only strong like, Skipped is neutral until it
+repeats, and a hide that is also in Wanderlist is tidying up: of 12 such hides first taken for "already seen", 11 were
+Skipped. Five or more hidden or skipped with none attended takes `recommended` off a venue or a narrow type; the event is
+still written. Nothing is excluded by it: the digest may suggest one venue, and Gabriel decides. The app changed in
+nothing, and still owns `Dismissed`.

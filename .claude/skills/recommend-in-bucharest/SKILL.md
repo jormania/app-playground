@@ -173,6 +173,81 @@ license to second-guess every exclusion.
 
 ---
 
+## Step 1d — What became of earlier picks (unconditional, read before Step 2)
+
+Gabriel's own request (2026-12-26). Radar-B records what he hides and Wanderlist records what he
+kept, went to or skipped. This step reads both, so the search and the ranking follow what he does
+and not only the lists in Step 3. **It is read-only**: never write to either database here.
+
+**Exactly two queries**, issued together with Step 1c's. Notion's SQL allowance is small and shared
+by everything connected to the workspace (about ten queries emptied it on 2026-12-26), and Step 3b's
+`Key` lookup must still have some left:
+
+```sql
+SELECT Category, COUNT(*) AS total, SUM(CASE WHEN Dismissed = '__YES__' THEN 1 ELSE 0 END) AS hidden,
+  GROUP_CONCAT(CASE WHEN Dismissed = '__YES__' AND NOT ("date:When:end" IS NULL
+    AND substr("date:When:start", 1, 10) = substr("date:Dismissed At:start", 1, 10))
+    THEN Name || ' @ ' || Venue END, ' | ') AS hides
+FROM "collection://48cbd3d9-4f27-4792-ac03-cbe646d7aa48"
+WHERE "date:When:start" >= date('now', '-6 months') GROUP BY Category
+```
+
+```sql
+SELECT Category,
+  GROUP_CONCAT(CASE WHEN Attended = '__YES__' THEN Name || ' @ ' || COALESCE(Place, '') END, ' | ') AS attended,
+  GROUP_CONCAT(CASE WHEN Skipped = '__YES__' THEN Name || ' @ ' || COALESCE(Place, '') END, ' | ') AS skipped,
+  GROUP_CONCAT(CASE WHEN Attended <> '__YES__' AND Skipped <> '__YES__' THEN Name || ' @ ' || COALESCE(Place, '') END, ' | ') AS still_open
+FROM "collection://b78c25e5-e152-4031-adf7-34950d211d7f"
+WHERE createdTime >= date('now', '-6 months') GROUP BY Category
+```
+
+If one is refused for its syntax, retry it once as a plain `SELECT` of the same columns. If the
+allowance is used up, or a read fails, **carry on without this step** and say so in Step 5's
+closing block. Never let it stop a run or cost the `Key` lookup.
+
+### What each answer means
+
+| In Notion | Read it as |
+|---|---|
+| Wanderlist, **Attended** | The only strong sign that he likes something. |
+| Wanderlist, still open | He is interested. |
+| Wanderlist, **Skipped** | He was interested and didn't go, perhaps for lack of time. Neutral for one event; it counts against a type or venue only when it repeats. |
+| Radar, hidden, and not in Wanderlist | A mild no. |
+| Radar, hidden, and also in Wanderlist | Tidying up. Go by Wanderlist alone; never count it twice. |
+| Hidden on the day of a one-off event | Perhaps only "not tonight". The first query already leaves these out. |
+
+Match the two lists by place and title, ignoring case, diacritics and rewording. The same event
+entered several times counts once.
+
+### When it is a pattern
+
+A venue, or a recognisable type of event, has a **poor record** when it has **five or more** hidden or
+skipped and **none attended**. Anything less is chance; ignore it. Name the type as narrowly as the
+titles support: "historical exhibitions at Palatul Suțu", never "exhibitions". A whole
+`Category` is never a pattern, since exhibitions are the core of this digest and also what he hides most.
+
+### What to do with it
+
+- **Good record** (attended, or several still open): search there more thoroughly in Step 2, with
+  the venue's own page and the act's or artist's name, and look for others like it. Venues Step 1c
+  excludes stay excluded: what he liked at one says what he likes, not where to look.
+- **Poor record:** still written to Radar, but without `recommended` (and without `mainstream`,
+  unless it is). In the digest it comes after everything else, and only if there is room.
+- **Never leave an event out because of this step.** It changes order and effort. Only Step 3's
+  lists exclude, and only Gabriel adds to them.
+- **An exception stays `recommended`** when a source states a fact that makes it unlike the rest of
+  its pattern. Say which fact in `Summary`.
+- The rules for book launches, theatre and "Always exclude" come first; this step changes none of them.
+- **Keep one or two picks from outside his usual pattern** in every digest, chosen on merit. A
+  digest that only repeats what he already does stops finding anything.
+- **Suggest, don't decide.** When a **venue** has a poor record, Step 5 may ask whether to exclude it:
+  one venue per run, the clearest case, and never one listed below. If he says yes, add it to
+  "Always exclude" in this file; if no, add it below.
+
+Venues he was asked about and wants to keep: *none yet*.
+
+---
+
 ## Step 2 — Fetch and parse all sources
 
 **Reuse, don't re-fetch.** On a weekend-mode run where Step 1a or 1b already
@@ -378,6 +453,9 @@ Not a filtering criterion — never exclude an event based on price, never flag 
 ### Filtering philosophy
 Gabriel's taste leans fringe, textural, non-obvious. When choosing between a safe mainstream pick and a smaller interesting one, go with the smaller interesting one. Specificity over completeness.
 
+Then order what is left by Step 1d: what resembles things he went to comes first, what has a poor
+record comes last.
+
 ---
 
 ## Step 3b — Deduplication and enrichment
@@ -518,7 +596,7 @@ the other.
 | `Area` | select | Neighbourhood, lowercase, from the existing options (`centru`, `centru vechi`, `cotroceni`, `armeneasca`, `bucurestii noi`, …, `altundeva`). |
 | `Category` | select | **Wanderlist's vocabulary, verbatim** — the same backtick label the digest will carry (`art`, `concert`, `play`, `movie`, `culture`, `event`, `venue`, `discovery`, `idea`). |
 | `Summary` | rich text | 2–3 sentences: what it is, why it's worth going. **Never blank.** |
-| `Signals` | multi-select | From `recommended`, `free`, `ticketed`, `family`, `outdoor`, `new-venue`, `recurring`, `long-run`, `sold-out`, `mainstream`. Map the digest's own flags: 💚 → `free`, 📋 → `ticketed`, 🔁 → `recurring`, 📍 NEW VENUE → `new-venue`. Set `recommended` for anything you'd put above "De știut", and `mainstream` for anything you'd put *in* "De știut" — the two are mutually exclusive. |
+| `Signals` | multi-select | From `recommended`, `free`, `ticketed`, `family`, `outdoor`, `new-venue`, `recurring`, `long-run`, `sold-out`, `mainstream`. Map the digest's own flags: 💚 → `free`, 📋 → `ticketed`, 🔁 → `recurring`, 📍 NEW VENUE → `new-venue`. Set `recommended` for anything you'd put above "De știut", except what Step 1d says has a poor record, which gets neither; and `mainstream` for anything you'd put *in* "De știut" — the two are mutually exclusive. |
 | `Cost` | number | Lei, only if stated (Step 3b). Never alongside `free`. Never guessed. |
 | `Link` | url | The event's **own** page, from Step 3b's enrichment pass. The roundup article is a fallback, not the target. |
 | `Tickets` | url | Only when the ticket link differs from `Link`. |
@@ -603,6 +681,7 @@ Format: day-by-day, chronological within each day. **Number every event sequenti
 ---
 📡 [N] evenimente în Radar ([C] noi, [U] actualizate).
 📚 [L] lansări de carte ([Lr] literare, [Ln] în „De știut").
+🧭 [Loc]: [A] din [B] ascunse sau sărite, niciunul văzut. Îl excludem? *(doar când Step 1d propune unul)*
 💡 Spune numărul sau titlul prescurtat și adăugăm în Wanderlist.
 ```
 
@@ -620,7 +699,11 @@ add one line before 💡 saying which: e.g. `⚠️ Buletin, B365 nu au fost cit
   rule sorted them. Zero is a legitimate answer in a quiet week; a missing line
   means Step 2's book-launch sweep didn't run.
 
-A digest missing either line, or carrying a suspiciously round guessed number, is an
+- `🧭` — optional: at most one venue, with real counts from Step 1d. Leave the line out when there is
+  nothing to suggest. If Step 1d could not be read, write instead `🧭 Istoricul din Notion nu a putut
+  fi citit — ordinea nu ține cont de el.`
+
+A digest missing the `📡` or `📚` line, or carrying a suspiciously round guessed number, is an
 incomplete run.
 
 **Flags:**
