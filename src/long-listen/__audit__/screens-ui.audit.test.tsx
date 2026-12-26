@@ -131,6 +131,23 @@ describe('marking what was heard', () => {
     expect(screen.queryByText('Two ways with the sea.')).toBeNull()
   }, 15000)
 
+  it('marks a work Spotify has no recording of in the running order, and leaves unchecked ones alone', async () => {
+    const repo = new Repo(memoryStore())
+    const p = await chosenWeek(repo, plain())
+    const [first, second] = p.sections.flatMap((x) => x.items)
+    const r = await repo.recordings.require(first.recordingId)
+    await repo.recordings.put({ ...r, verification: 'not-found', checkedWith: 99 })
+    window.location.hash = `#/p/${p.id}`
+    render(<App repo={repo} curator={plain()} />)
+    const tag = await screen.findByText('not on Spotify', undefined, { timeout: 4000 })
+    const row = tag.closest('button') as HTMLElement
+    expect(row.textContent).toContain(first.proposed.work)
+    expect(row.className).toMatch(/roOff/)
+    expect(screen.getAllByText('not on Spotify')).toHaveLength(1)
+    const other = [...document.querySelectorAll('button')].find((x) => x.textContent?.includes(second.proposed.work) && /roRow/.test(x.className))!
+    expect(other.className).not.toMatch(/roOff/)
+  }, 15000)
+
   it('without Spotify, says once for the page that recordings can’t be confirmed — not under every work', async () => {
     const repo = new Repo(memoryStore())
     const p = await chosenWeek(repo, plain())
