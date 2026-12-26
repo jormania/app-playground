@@ -52,8 +52,8 @@ export function ConcertsScreen() {
   const early = data.filter((c) => c.date > today)
   return (
     <div>
-      {/* The card you came from names the page (26 December 2026): the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>Concerts</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>What you heard live</h1>
       <div className={s.actions}>
         <a className={s.primaryButton} href={href({ name: 'concert', id: 'new' })}>Add a concert</a>
       </div>

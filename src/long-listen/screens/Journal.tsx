@@ -280,8 +280,8 @@ export function JournalScreen() {
 
   return (
     <div className={s.recordPage}>
-      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>The weeks so far</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>The weeks so far</h1>
 
       {/* Beyond the weeks, in the main hall: concerts (app/room.ts). Stats has the masthead's icon (26 December 2026). */}
       {room === 'journal' && (

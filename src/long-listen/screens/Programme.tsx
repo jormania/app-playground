@@ -1384,12 +1384,6 @@ function ResourcesView({ b, searching, onSearch }: { b: Bundle; searching: boole
 /** Starting points for three new directions: how the rest of the week should feel, as "This week, differently" says it. */
 const DIRECTION_STARTS = ['shorter', 'quieter', 'wider', 'more familiar', 'somewhere new']
 
-/** A different direction's folded line: what is on offer already, then the three new. */
-function directionsLine(others: number, leftOpen: number): string {
-  const have = [others ? `${others} ${others === 1 ? 'other' : 'others'} this week` : '', leftOpen ? `${leftOpen} left open` : ''].filter(Boolean)
-  return have.length ? `${have.join(', ')}, or three new` : 'three new, for the rest of the week'
-}
-
 function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: boolean }) {
   const { journey, bump, say, curatorReady, week, settings } = useServices()
   const p = b.programme
@@ -1551,9 +1545,40 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
 
         <SittingCard folded joinsThread from={p.sitting ? p : undefined} busy={busy !== null && busy !== 'sitting'} onMaking={(on) => setBusy(on ? 'sitting' : null)} keyHint={false} />
 
+      </div>
+
+    </div>
+  )
+
+  // Another direction, one section (26 December 2026, the owner's ask): the week's other two in sight, then a work
+  // left from earlier weeks, then three new or one left open, folded. Before, the cards and the line sat loose
+  // between More music and To the curator.
+  const another = (
+    <div key="another">
+      <h3 className={s.groupLabel}>Another direction</h3>
+      {/* The week's other directions in sight, not behind a fold: the most interesting thing here. */}
+      {b.otherOptions.length > 0 && (
+        <>
+          <ul className={s.dirCards} aria-label="This week’s other directions">
+            {b.otherOptions.map((o) => (
+              <li key={o.id} className={s.dirCard}>
+                <h4 className={s.nextOption}>{o.title}</h4>
+                {o.form && o.form !== 'theme' && <p className={s.faint}>{WEEK_FORMS[o.form]}</p>}
+                <p className={s.quiet}>{o.pitch}</p>
+                <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void take(o)} disabled={held}>
+                  {busy === o.id ? 'The curator is building it…' : 'Take this direction instead'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {/* Works from earlier weeks never begun (domain/leftovers.ts): one more way on. */}
+      {!p.sitting && <StillWaitingLine where="whereNext" />}
+      <div className={s.twistyRun}>
         <Twisty
-          label={b.otherOptions.length ? 'Other directions' : 'A different direction'}
-          value={b.otherOptions.length ? (b.openPaths.length ? `three new, or ${b.openPaths.length} left open` : 'three new, for the rest of the week') : directionsLine(0, b.openPaths.length)}
+          label="Three new directions"
+          value={b.openPaths.length ? `or ${b.openPaths.length} left open` : 'for the rest of the week'}
           open={asking || b.openPaths.some((o) => o.id === busy)}
         >
           <p className={s.quiet}>Take another direction for the rest of the week. This programme stays in your journal as it is; only what you’ve heard of it counts towards its thread.</p>
@@ -1570,27 +1595,6 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           )}
         </Twisty>
       </div>
-
-      {/* The week's other directions in sight, not behind a fold: the most interesting thing here. */}
-      {b.otherOptions.length > 0 && (
-        <>
-          <p className={s.dirCardsHead}>Or one of this week’s other {b.otherOptions.length === 1 ? 'direction' : 'directions'}</p>
-          <ul className={s.dirCards} aria-label="This week’s other directions">
-            {b.otherOptions.map((o) => (
-              <li key={o.id} className={s.dirCard}>
-                <h4 className={s.nextOption}>{o.title}</h4>
-                {o.form && o.form !== 'theme' && <p className={s.faint}>{WEEK_FORMS[o.form]}</p>}
-                <p className={s.quiet}>{o.pitch}</p>
-                <button className={`${s.outlineButton} ${s.smallButton}`} onClick={() => void take(o)} disabled={held}>
-                  {busy === o.id ? 'The curator is building it…' : 'Take this direction instead'}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {/* Works from earlier weeks never begun (domain/leftovers.ts): one more way on, here rather than at the top. */}
-      {!p.sitting && <StillWaitingLine where="whereNext" />}
     </div>
   )
 
@@ -1623,7 +1627,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
         {lead && <p className={s.sectionGuide}>{lead}</p>}
       </header>
       {!curatorReady && <NeedsKey to="ask the curator for any of these" />}
-      {moment.kind === 'closing' ? [toCurator, moreMusic] : [moreMusic, toCurator]}
+      {moment.kind === 'closing' ? [toCurator, moreMusic, another] : [moreMusic, another, toCurator]}
     </section>
   )
 }

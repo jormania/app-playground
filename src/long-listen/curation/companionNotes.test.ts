@@ -32,9 +32,9 @@ describe('the curator’s notes laid under the album’s tracks', () => {
     expect(alignNotes(['Track one', 'Track two', 'Track three'], [m('', 'Prelude', 'p'), m('', 'Fugue', 'f')])).toEqual(['', '', ''])
   })
 
-  it('a single track takes a single note, never a whole set of them', () => {
+  it('a single track takes a single note, never a whole set of them: the opening part’s (26 December 2026)', () => {
     expect(alignNotes(['Tapiola, Op. 112'], [m('', 'Tapiola', 't')])).toEqual(['t'])
-    expect(alignNotes(['La mer'], [m('I', 'De l’aube à midi', 'a'), m('II', 'Jeux de vagues', 'b')])).toEqual([''])
+    expect(alignNotes(['La mer'], [m('I', 'De l’aube à midi', 'a'), m('II', 'Jeux de vagues', 'b')])).toEqual(['a'])
   })
 })
 
@@ -44,5 +44,16 @@ describe('the movement sounding, as the curator is told of it', () => {
     expect(movementNumeral('II. Jeux de vagues')).toBe('II')
     expect(movementNumeral('Daphnis et Chloé: Lever du jour')).toBeUndefined()
     expect(movementNumeral(undefined)).toBeUndefined()
+  })
+})
+
+describe('a work written about in parts that Spotify keeps as one track (26 December 2026)', () => {
+  it('shows the opening part’s note rather than none', () => {
+    const written = [
+      { numeral: '', title: 'Theme (Enigma)', note: 'The theme, hesitant, in the strings.' },
+      { numeral: 'I', title: 'C.A.E.', note: 'Warm and tender.' },
+      { numeral: '', title: 'Finale (E.D.U.)', note: 'Organ and full orchestra.' },
+    ]
+    expect(alignNotes(['Enigma Variations, Op. 36'], written)).toEqual(['The theme, hesitant, in the strings.'])
   })
 })

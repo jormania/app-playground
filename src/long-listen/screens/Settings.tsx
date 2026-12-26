@@ -127,8 +127,8 @@ export function SettingsScreen() {
   const side = room === 'side'
   return (
     <div>
-      {/* The masthead's icon names the page, and the room is the switch's (26 December 2026, the owner's ask): no title over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>Settings</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>How it works for you</h1>
 
       <SettingsLayout
         notion={(

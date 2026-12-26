@@ -36,8 +36,8 @@ export function LibraryScreen() {
 
   return (
     <div className={s.recordPage}>
-      {/* The tab above names the page (26 December 2026, the owner's ask): no eyebrow, title or dek over the content; the heading stays for screen readers. */}
-      <h1 className={s.visuallyHidden}>Everything met so far</h1>
+      {/* One line in the display type saying what the page is for (26 December 2026, the owner's ask): never the tab's own name, no eyebrow over it, no explanation under it. */}
+      <h1 className={s.pageTitle}>Everything met so far</h1>
       {/* Nothing to search until something has been met. */}
       {data.length > 0 && (
         <>

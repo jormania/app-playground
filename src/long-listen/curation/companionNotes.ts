@@ -66,7 +66,10 @@ function titleIn(title: string, rest: string): boolean {
 export function alignNotes(trackNames: string[], written: WrittenMovement[]): string[] {
   const notes = written.filter((w) => w.note.trim())
   if (!trackNames.length || !notes.length) return trackNames.map(() => '')
-  if (trackNames.length === 1) return [notes.length === 1 ? notes[0].note : '']
+  // One track for a work written about in parts (an album that keeps the Enigma Variations' theme, fourteen
+  // variations and finale as one track): the opening part's note, where the music starts, rather than none at all
+  // for half an hour (26 December 2026).
+  if (trackNames.length === 1) return [notes[0].note]
   const byNumeral = new Map(notes.filter((w) => w.numeral).map((w) => [w.numeral.toUpperCase().replace(/\.$/, ''), w.note]))
   const out = rests(trackNames).map((rest) => {
     const found = numeralsOf(rest).map((n) => byNumeral.get(n)).filter((n): n is string => Boolean(n))
