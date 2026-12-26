@@ -105,9 +105,28 @@ export function ScoreMark({ seed, parts, progress, states, labels, height = 56, 
       </svg>
       {labels?.length ? (
         <div className={s.scoreLabels}>
-          {labels.map((l, i) => starts[i] != null && <span key={i} style={{ left: `${(starts[i] / width) * 100}%` }}>{l}</span>)}
+          {shownLabels(labels, starts).map((i) => <span key={i} style={{ left: `${(starts[i]! / width) * 100}%` }}>{labels[i]}</span>)}
         </div>
       ) : null}
     </div>
   )
+}
+
+/**
+ * The numerals that fit: one too close to the last shown is left out, so two never run together ("VIIIX" for VIII
+ * and IX on a phone, 26 December 2026). Measured on the narrowest column, about a pixel a unit, a numeral's letter
+ * about 7.5 px; the first and the last always show.
+ */
+export function shownLabels(labels: readonly string[], starts: readonly (number | null | undefined)[]): number[] {
+  const out: number[] = []
+  const room = (l: string) => l.length * 7.5 + 8
+  for (let i = 0; i < labels.length; i++) {
+    const at = starts[i]
+    if (at == null) continue
+    const prev = out[out.length - 1]
+    if (prev === undefined || at - starts[prev]! >= room(labels[prev])) { out.push(i); continue }
+    // The last numeral says how many there are: it takes the place of the one before it.
+    if (i === labels.length - 1 && out.length > 1) { out.pop(); const before = out[out.length - 1]; if (at - starts[before]! >= room(labels[before])) out.push(i) }
+  }
+  return out
 }

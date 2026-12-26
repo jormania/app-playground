@@ -150,8 +150,10 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       "Concert Românesc") takes its movements by its own title, not just the one track.
  *       An album as the work is searched as an album first (Once Upon a Time in the West: its
  *       track results were all compilations of the theme, and the original was never found).
+ *  15 — the same, mended: an album found as an album kept its album on the track that stands for
+ *       it (14 marked every such album not found, Under the Skin among them); looked at again.
  */
-export const MATCHER_VERSION = 14
+export const MATCHER_VERSION = 15
 
 /**
  * The curator often adds a version note in brackets — "(original piano

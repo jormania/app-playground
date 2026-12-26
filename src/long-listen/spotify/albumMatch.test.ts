@@ -47,7 +47,8 @@ describe('an album as the work, searched as an album (Once Upon a Time in the We
     await repo.recordings.put({ id: 'r1', workId: 'w', soloistIds: [], character: [], verification: 'unchecked' } as never)
     const ost = { id: 'ost', uri: 'spotify:album:ost', name: 'Once Upon a Time in The West (Original Soundtrack Track) - Remastered', artists: [{ name: 'Ennio Morricone' }], release_date: '1968' }
     const compilation = { id: 'cmp', name: 'Paradiso', artists: [{ name: 'Hayley Westenra' }, { name: 'Ennio Morricone' }] }
-    const ostTracks = ['Once Upon a Time in the West', 'As a Judgement', 'Farewell to Cheyenne', 'The Transgression'].map((name, i) => ({ id: `o${i}`, uri: `spotify:track:o${i}`, name, track_number: i + 1, disc_number: 1, duration_ms: 10 * 60_000, artists: [{ name: 'Ennio Morricone' }], album: ost }))
+    const ostTracks = ['Once Upon a Time in the West', 'As a Judgement', 'Farewell to Cheyenne', 'The Transgression'].map((name, i) => ({ id: `o${i}`, uri: `spotify:track:o${i}`, name, track_number: i + 1, disc_number: 1, duration_ms: 10 * 60_000, artists: [{ name: 'Ennio Morricone' }] }))
+    // Spotify's album-tracks list gives no album on its tracks (the 26 December 2026 regression rested on one).
     const spotify = {
       connected: true,
       searchAlbums: vi.fn(async () => [ost]),
@@ -60,5 +61,25 @@ describe('an album as the work, searched as an album (Once Upon a Time in the We
     expect(out.recording.spotify?.albumId).toBe('ost')
     expect(out.recording.spotify?.trackIds).toEqual(['o0', 'o1', 'o2', 'o3'])
     expect(spotify.searchTracks).not.toHaveBeenCalled()
+    expect(out.recording.verification).not.toBe('not-found')
+  })
+
+  it('mends an album marked not found by matcher 14 (Under the Skin, 26 December 2026)', async () => {
+    const { verifyRecording, needsLook } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const { MATCHER_VERSION } = await import('./match')
+    const repo = new Repo(memoryStore())
+    const lost = { id: 'r2', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 14 }
+    await repo.recordings.put(lost as never)
+    expect(needsLook(lost as never)).toBe(true)
+    const uts = { id: 'uts', uri: 'spotify:album:uts', name: 'Under the Skin (Original Motion Picture Soundtrack)', artists: [{ name: 'Mica Levi' }], release_date: '2014' }
+    const tracks = ['Creation', 'Lipstick to Void', 'Andrew Void'].map((name, i) => ({ id: `u${i}`, uri: `spotify:track:u${i}`, name, track_number: i + 1, disc_number: 1, duration_ms: 3 * 60_000, artists: [{ name: 'Mica Levi' }] }))
+    const spotify = { connected: true, searchAlbums: vi.fn(async () => [uts]), searchTracks: vi.fn(async () => []), album: vi.fn(async () => uts), albumTracks: vi.fn(async () => tracks) }
+    const p = { composer: 'Mica Levi', work: 'Under the Skin', album: 'Under the Skin', soloists: [{ name: 'Mica Levi', instrument: 'viola' }] } as unknown as ProposedRecording
+    const out = await verifyRecording(repo, spotify as never, 'r2', p, 'now')
+    expect(out.recording.verification).not.toBe('not-found')
+    expect(out.recording.spotify?.albumId).toBe('uts')
+    expect(out.recording.spotify?.trackIds).toEqual(['u0', 'u1', 'u2'])
+    expect(out.recording.checkedWith).toBe(MATCHER_VERSION)
   })
 })
