@@ -50,7 +50,7 @@ import { useFollow } from '../app/follow'
 import { ShapeNextWeek } from '../components/ShapeNextWeek'
 import { shapeOpen, whereNextMoment } from '../domain/shaping'
 import { AskForm } from '../components/AskForm'
-import { StillWaitingLine } from '../components/StillWaitingLine'
+import { StillWaitingFold, useStillWaiting } from '../components/StillWaitingLine'
 import s from '../styles/editorial.module.css'
 import { useTitle } from '../app/title'
 import { whenWords } from '../domain/going'
@@ -1399,6 +1399,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
   const [wish, setWish] = useState('')
   const [moreSize, setMoreSize] = useState<'half' | 'full'>('half')
   const [directionWish, setDirectionWish] = useState('')
+  const stillWaitingWorks = useStillWaiting()
   // "More of this theme" lists what was made for the theme — not the week's sittings, which have their own line at the top.
   const themeMore = b.extensions.filter((x) => !x.sitting)
   // Starting points for more of the theme, from this programme itself: further into one of its composers, or around it.
@@ -1581,13 +1582,11 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
           </ul>
         </>
       )}
-      {/* Works from earlier weeks never begun (domain/leftovers.ts): one more way on. */}
-      {!p.sitting && <StillWaitingLine where="whereNext" />}
       <div className={s.twistyRun}>
         <Twisty
           label="Three new directions"
-          value={b.openPaths.length ? `or ${b.openPaths.length} left open` : 'for the rest of the week'}
-          open={asking || b.openPaths.some((o) => o.id === busy)}
+          value="for the rest of the week"
+          open={asking}
         >
           <p className={s.quiet}>Take another direction for the rest of the week. This programme stays in your journal as it is; only what you’ve heard of it counts towards its thread.</p>
           <AskForm id="direction-wish" label="What are you in the mood for?" speakLabel="Speak what you’re in the mood for" placeholder="What are you in the mood for? (optional)" value={directionWish} onChange={setDirectionWish} starts={DIRECTION_STARTS.map((w) => ({ value: w, label: w }))} startsLabel="Directions start from" disabled={busy !== null} onSubmit={() => { if (!held) void newDirections() }}>
@@ -1595,16 +1594,29 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
               <button type="submit" className={s.outlineButton} disabled={held}>{asking ? 'The curator is finding three…' : 'Ask for three new directions'}</button>
             </HintedAction>
           </AskForm>
-          {/* Left open: directions from earlier weeks, a way to another direction like the rest of this fold. */}
-          {b.openPaths.length > 0 && (
-            <ChoiceGroup heading="Left open" description="Directions from earlier weeks, offered and not taken. Any of them can be this week’s instead.">
-              <OpenPaths paths={b.openPaths} nowKey={week.key} busy={busy !== null && !b.openPaths.some((o) => o.id === busy)} onTaking={setBusy} keyHint={false} />
-            </ChoiceGroup>
-          )}
         </Twisty>
       </div>
     </div>
   )
+
+  // From earlier weeks, a section of its own (26 December 2026, the owner's ask): the directions left open and the
+  // works never begun, each a folded row; there only when something is left.
+  const leftOpen = b.openPaths
+  const waitingWorks = p.sitting ? [] : stillWaitingWorks
+  const earlier = leftOpen.length || waitingWorks.length ? (
+    <div key="earlier">
+      <h3 className={s.groupLabel}>From earlier weeks</h3>
+      <div className={s.twistyRun}>
+        {leftOpen.length > 0 && (
+          <Twisty label="Directions left open" value={`${leftOpen.length} from earlier weeks`} open={leftOpen.some((o) => o.id === busy)}>
+            <p className={s.quiet}>Offered and not taken. Any of them can be this week’s instead.</p>
+            <OpenPaths paths={leftOpen} nowKey={week.key} busy={busy !== null && !leftOpen.some((o) => o.id === busy)} onTaking={setBusy} keyHint={false} />
+          </Twisty>
+        )}
+        <StillWaitingFold works={waitingWorks} />
+      </div>
+    </div>
+  ) : null
 
   const toCurator = (
     <div key="curator">
@@ -1635,7 +1647,7 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
         {lead && <p className={s.sectionGuide}>{lead}</p>}
       </header>
       {!curatorReady && <NeedsKey to="ask the curator for any of these" />}
-      {moment.kind === 'closing' ? [toCurator, moreMusic, another] : [moreMusic, another, toCurator]}
+      {moment.kind === 'closing' ? [toCurator, moreMusic, another, earlier] : [moreMusic, another, earlier, toCurator]}
     </section>
   )
 }

@@ -859,6 +859,20 @@ export function asCredited(p: ProposedRecording, artistNames: string[]): { credi
     if (conductorMissing) instead.push({ proposed: p.conductor! })
   }
 
+  // A surname is not a person (26 December 2026: the curator's Iván Fischer kept on an album Spotify credits to his
+  // brother Ádám): one credited under the same surname with another first initial is shown as Spotify names them.
+  const sameSurname = (name: string) => artistNames.find((a) => a !== name && personCredited(name, one(a)) && nameKey(surname(a)) === nameKey(surname(name)))
+  const initial = (name: string) => fold(name).trim().charAt(0)
+  const differs = (name: string, a: string) => name.trim().includes(' ') && a.trim().includes(' ') && initial(name) !== initial(a)
+  if (credit.conductor) {
+    const a = sameSurname(credit.conductor)
+    if (a && differs(credit.conductor, a)) { instead.push({ proposed: credit.conductor, credited: a }); credit.conductor = a }
+  }
+  for (const s of credit.soloists) {
+    const a = sameSurname(s.name)
+    if (a && differs(s.name, a)) { instead.push({ proposed: s.name, credited: a }); s.name = a }
+  }
+
   for (const key of ['orchestra', 'ensemble'] as const) {
     const name = p[key]
     if (!name || orchestraCredited(name, credits)) continue
