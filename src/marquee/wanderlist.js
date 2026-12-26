@@ -9,7 +9,8 @@
 // row saved from Marquee and one typed into Wanderlist are identical by
 // construction rather than by careful copying.
 
-import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine, splitPlannedStart } from '../shared/findings.js'
+import { isStock } from '../city/Cover.jsx'
+import { pictureProps, toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine, splitPlannedStart } from '../shared/findings.js'
 
 export { FINDINGS_CATEGORIES, FINDINGS_TAGS }
 
@@ -114,6 +115,7 @@ export function toDraft(showing, { venue, production } = {}) {
     name: showing.title,
     description: describe(showing, production),
     link: showing.ticketsUrl || showing.link || null,
+    picture: [showing.image, production?.image].find((src) => src && !isStock(src)) ?? null,
     category,
     place: placeFor(at),
     placeUrl: mapUrlFor(at),
@@ -160,6 +162,6 @@ export function fromFindingsRow(page) {
 export function toFindingsPage(draft, findingsDatabaseId) {
   return {
     parent: { database_id: findingsDatabaseId },
-    properties: toFindingsProps(draft),
+    properties: { ...toFindingsProps(draft), ...pictureProps(draft.picture) },
   }
 }

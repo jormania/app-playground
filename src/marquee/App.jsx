@@ -40,7 +40,8 @@ import { summarize, wasRead, changeSignature, undismissedChanges } from './chang
 import { runScan, loadLastScan, testSource, loadVenueHealth } from './scanClient.js'
 import { handCheckNote, localDay } from './venueHealth.js'
 import { mergeWatches } from './watch.js'
-import { getClient, loadTriage, saveTriage, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist, loadCache, saveCache } from './store.js'
+import { mergeHidden, rowFor } from './hidden.js'
+import { getClient, loadTriage, saveTriage, loadToldHidden, saveToldHidden, loadPrefs, savePrefs, loadDismissedChanges, saveDismissedChanges, loadWatchlist, saveWatchlist, loadCache, saveCache } from './store.js'
 import { FACET, FACETS, applyFacet, facetById, hidesFor } from './facets.js'
 import { formatDay } from './format.js'
 import { writeNotifyPrefs, writeNotifyVenues, registerPeriodicSync, previewFromQuery } from './notify.js'
@@ -177,6 +178,27 @@ export default function App() {
     )
   })
 
+  // Hidden shows go the same way, in the same line, since both write to the venue's row. `changes` is
+  // `{ [id]: title | null }`, all of one venue.
+  const tellHidden = useRef((c, list, changes) => {
+    const ids = Object.keys(changes)
+    const row = rowFor(list, ids[0] ?? '')
+    if (c.mode !== 'live' || !row) return
+    watchWrites.current = watchWrites.current.then(() => c.setHidden(row.id, changes)).then(
+      () => saveToldHidden([...loadToldHidden().filter((id) => !ids.includes(id)), ...ids.filter((id) => changes[id] !== null)]),
+      () => {
+        // One hidden is sent when the app next opens. One brought back that Notion still hides would be
+        // hidden again by then, so it says so now.
+        const back = ids.filter((id) => changes[id] === null && loadToldHidden().includes(id) && !loadTriage()[id])
+        if (!back.length) return
+        const next = { ...loadTriage(), ...Object.fromEntries(back.map((id) => [id, TRIAGE.IGNORED])) }
+        saveTriage(next)
+        setTriageState(next)
+        pushToast({ message: 'Couldn’t reach Notion, so it is still hidden. Try again in a moment.' })
+      },
+    )
+  })
+
   const load = useCallback(async (c) => {
     setLoading(true)
     setError(null)
@@ -190,6 +212,14 @@ export default function App() {
         saveWatchlist(watches)
         setWatchlistState(watches)
         push.forEach((id) => { tellNotion.current(c, list, id, watches[id]) })
+        const hid = mergeHidden(loadTriage(), loadToldHidden(), list)
+        saveTriage(hid.triage)
+        saveToldHidden(hid.told)
+        setTriageState(hid.triage)
+        const titles = new Map(toProductions(loadLastScan()?.events).map((p) => [p.id, p.title]))
+        const byRow = new Map()
+        for (const id of hid.push) byRow.set(rowFor(list, id).id, { ...byRow.get(rowFor(list, id).id), [id]: titles.get(id) ?? '' })
+        byRow.forEach((changes) => tellHidden.current(c, list, changes))
       }
     } catch (err) {
       setError(err?.message || 'Could not load your venues.')
@@ -455,7 +485,7 @@ export default function App() {
     if (!scan) return
     publish('marquee', productions.filter((p) => triage[p.id] !== TRIAGE.IGNORED).map((p) => ({
       id: p.id, title: p.title, venue: p.venue, dates: p.showings.map((s) => s.date), time: p.showings[0]?.time ?? null,
-      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut, kept: Boolean(p.savedAll), image: p.image ?? null,
+      kind: categoryFor(p, venueCategory), soldOut: p.allSoldOut, kept: Boolean(p.savedAll), image: p.image ?? null, byDay: Boolean(p.productionKey),
     })), { demo })
   }, [scan, productions, triage, venueCategory, demo])
 
@@ -733,7 +763,8 @@ export default function App() {
     ignored: productions.filter((p) => triage[p.id] === TRIAGE.IGNORED).length,
   }), [productions, triage])
 
-  function setTriage(id, state) {
+  function setTriage({ id, title }, state) {
+    tellHidden.current(client, venues, { [id]: state ? title : null })
     setTriageState((current) => {
       const next = { ...current }
       if (state) next[id] = state
@@ -748,14 +779,14 @@ export default function App() {
   function handleIgnore(production) {
     const was = triage[production.id] ?? null
     const ignoring = was !== TRIAGE.IGNORED
-    setTriage(production.id, ignoring ? TRIAGE.IGNORED : null)
+    setTriage(production, ignoring ? TRIAGE.IGNORED : null)
     if (ignoring) setOpenId(null)
     pushToast({
       message: ignoring
         ? `Hidden: “${production.title}”.`
         : `“${production.title}” is back in the programme.`,
       actionLabel: 'Undo',
-      onAction: () => setTriage(production.id, was),
+      onAction: () => setTriage(production, was),
     })
   }
 

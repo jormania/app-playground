@@ -9,10 +9,11 @@
 // trash keeps it recoverable, the row's notes survive a mistake, and the app
 // never has to implement an undo of its own.
 
-import { fromVenuePage, toVenueProps, statusProps, scanResultProps, watchingProps } from './notion.js'
+import { fromVenuePage, toVenueProps, statusProps, scanResultProps, watchingProps, hiddenProps } from './notion.js'
 import { parseWatches, watchLines } from './watch.js'
+import { hiddenLines, parseHidden } from './hidden.js'
 import { toFindingsPage, fromFindingsRow } from './wanderlist.js'
-import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
+import { addFinding, FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
 import { PROXY_URL } from '../shared/notionClient.ts'
@@ -93,6 +94,14 @@ export function createNotionClient(token, { venuesDatabaseId = VENUES_DATABASE_I
       return fromVenuePage(await call(`pages/${id}`, 'PATCH', { properties: watchingProps(watchLines(venue.name, Object.entries(watches))) }))
     },
 
+    /** Hide shows on a venue's row, or bring them back: `{ [showId]: title | null }`. Read again first, as above. */
+    async setHidden(id, changes) {
+      const venue = fromVenuePage(await call(`pages/${id}`, 'GET'))
+      const shows = { ...parseHidden(venue.name, venue.hidden), ...changes }
+      const left = Object.fromEntries(Object.entries(shows).filter(([, title]) => title !== null))
+      return fromVenuePage(await call(`pages/${id}`, 'PATCH', { properties: hiddenProps(hiddenLines(venue.name, left)) }))
+    },
+
     async recordScan(id, { checkedAt, result }) {
       const page = await call(`pages/${id}`, 'PATCH', { properties: scanResultProps({ checkedAt, result }) })
       return fromVenuePage(page)
@@ -121,7 +130,7 @@ export function createNotionClient(token, { venuesDatabaseId = VENUES_DATABASE_I
     /** The keep handoff: a new row in Wanderlist's Findings, and nothing of it
      *  kept here. */
     async saveToWanderlist(draft) {
-      const page = await call('pages', 'POST', toFindingsPage(draft, findingsDatabaseId))
+      const page = await addFinding(call, toFindingsPage(draft, findingsDatabaseId))
       return { id: page.id, url: page.url ?? null }
     },
 

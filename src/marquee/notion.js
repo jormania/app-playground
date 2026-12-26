@@ -38,6 +38,7 @@ export const PROP = {
   lastResult: 'Last Result',
   notes: 'Notes',
   watching: 'Watching',
+  hidden: 'Hidden',
 }
 
 /** Notion's responses carry `plain_text`; the request shape this module writes
@@ -84,6 +85,7 @@ export function fromVenuePage(page) {
     lastResult: plain(p[PROP.lastResult]),
     notes: plain(p[PROP.notes]),
     watching: p[PROP.watching] ? plain(p[PROP.watching]) ?? '' : null,
+    hidden: p[PROP.hidden] ? plain(p[PROP.hidden]) ?? '' : null,
   })
 }
 
@@ -107,11 +109,11 @@ export function toVenueProps(venue) {
   }
 }
 
-/** The Watching column alone (watch.js). `toVenueProps` leaves it out, so editing a venue can't call off a watch. */
-export function watchingProps(text) {
-  const chunks = String(text ?? '').match(/[\s\S]{1,2000}/g) ?? []
-  return { [PROP.watching]: { rich_text: chunks.map((content) => ({ type: 'text', text: { content } })) } }
-}
+const longText = (text) => ({ rich_text: (String(text ?? '').match(/[\s\S]{1,2000}/g) ?? []).map((content) => ({ type: 'text', text: { content } })) })
+/** The Watching column alone (watch.js), and Hidden (hidden.js). `toVenueProps` leaves both out, so editing a
+ *  venue can't call off a watch or bring back a hidden show. */
+export const watchingProps = (text) => ({ [PROP.watching]: longText(text) })
+export const hiddenProps = (text) => ({ [PROP.hidden]: longText(text) })
 
 /** The narrow patch a pause/resume needs — one column, so a toggle can never
  *  damage the rest of the row. */

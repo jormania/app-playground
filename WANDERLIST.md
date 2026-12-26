@@ -539,8 +539,8 @@ place, so Back still returns to the list in one step. Shared with Radar-B:
   little and most could not be tapped. The dashed line joins the planned items of a day, and a group with
   none has no line and no room kept for one.
 - **Theme** is light, dark or as the phone, shared with the other two; the palette is this app's own.
-- **Pictures in the list** (2026-12-23): your photo, or the one Radar-B or Marquee has for the same event
-  (`ledger.js`, never written to Notion), or a tile. Plan (Change date, once there is one),
+- **Pictures in the list** (2026-12-23): the item's Photo, or the one Radar-B or Marquee has for the same event
+  (`ledger.js`), or a tile. Since 2026-12-26 what is kept in either app arrives with its picture as the Photo. Plan (Change date, once there is one),
   Going (with a day still to come) and Attended are at the foot of the page: see "The buttons on an item".
 - An item says when it is also in Marquee or on Radar-B. The rest is in `src/city/CLAUDE.md`.
 

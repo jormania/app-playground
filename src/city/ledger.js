@@ -7,7 +7,8 @@ import { foldText } from '../shared/text'
  * nothing depends on it: without it the apps simply say less about each other. Wanderlist writes
  * none, since the other two read its Notion database themselves.
  *
- * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, kept, soldOut, by, image }`. `demo` keeps sample
+ * `items`: `{ id, title, venue, dates: ['YYYY-MM-DD'], time, kind, good, kept, soldOut, by, image, byDay }`. `byDay`: its title names a
+ * kind of evening and not a show ("Concert simfonic"), so only the day tells one from the next. `demo` keeps sample
  * data from being counted beside real data.
  */
 const KEY = (app) => `city:${app}`
@@ -59,15 +60,17 @@ const within = (a, b) => a === b || (Math.min(a.length, b.length) >= 8 && (` ${a
 /**
  * The same event in the other app, or null. Strict, since a wrong match is worse than none: the
  * titles agree (or one holds the other whole) and so do the venues; a missing venue on either side
- * needs the same title and a day in common.
+ * needs the same title and a day in common. Of several alike, the one on that day; a `byDay` one only then.
  */
 export function sameEvent(items, { title, venue, dates = [] }) {
   const t = plain(title), v = plain(venue)
   if (!t) return null
-  return items.find((i) => {
+  const onDay = (i) => i.dates.some((d) => dates.includes(d))
+  const alike = items.filter((i) => {
     const it = plain(i.title), iv = plain(i.venue)
     if (!within(t, it)) return false
     if (v && iv) return v.includes(iv) || iv.includes(v)
-    return t === it && i.dates.some((d) => dates.includes(d))
-  }) ?? null
+    return t === it && onDay(i)
+  })
+  return alike.find(onDay) ?? alike.find((i) => !i.byDay) ?? null
 }

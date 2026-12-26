@@ -36,6 +36,7 @@ describe('fromVenuePage', () => {
       lastResult: '1 event',
       notes: null,
       watching: null,
+      hidden: null,
     })
   })
 

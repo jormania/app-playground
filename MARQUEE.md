@@ -459,6 +459,7 @@ removing a venue archives the page rather than flagging it.
 | `Area` | select | Neighbourhood. |
 | `Address` | text | So a saved finding drops its map pin first try. |
 | `Watching` | text | The sold-out shows watched here, one a line (§9.116). Written by the watch button only; editing a venue leaves it alone. Optional: without the column, watches stay on the device. |
+| `Hidden` | text | The shows hidden here, one a line (§9.120). Written by Hide only. Optional: without the column, hides stay on the device. |
 | `Last Checked` / `Last Result` | date / text | Written by a scan and by nothing else — editing a venue cannot blank its history. |
 | `Notes` | text | |
 
@@ -5330,3 +5331,14 @@ what is skipped, has anything noted as paid (0 included) or has a ticket on file
 - "What changed" opens the fold a run is in before scrolling to it (`reveal`), "more this day, shown in full above" included.
 - Fixed on the way: the kinds and venues showed totals during a search instead of what it found; a day named a plan
   just above the same show; Clear in the filter sheet left Escape doing nothing.
+
+## 9.120 Hidden everywhere, and the right evening (2026-12-26)
+
+- **Hides are in Notion**, in `Hidden` on the venue's row, a title a line (`hidden.js`, on the pattern of Watching, §9.116).
+  Notion decides about what it has been told of (`marquee_hidden_told`), so a show brought back on one device comes back
+  on the others; one hidden offline is sent when the app next opens. Hides made before this are sent the same way.
+- **"Concert simfonic" is matched by its day.** `sameEvent` took the first of the same title and hall, so Wanderlist could
+  give 21 January the picture and link of the 14th. A production with a `productionKey` goes in the ledger as `byDay` and
+  matches only on a day in common; of several alike, the one on that day wins.
+- **A keep takes the picture along** (`pictureProps`, `src/shared/findings.js`), as an address in Wanderlist's Photo. A
+  ticket seller's stock picture is left out, and a row Notion refuses for its picture goes in without it.

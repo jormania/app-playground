@@ -215,6 +215,7 @@ closing block. Never let it stop a run or cost the `Key` lookup.
 | Wanderlist, **Skipped** | He was interested and didn't go, perhaps for lack of time. Neutral for one event; it counts against a type or venue only when it repeats. |
 | Radar, hidden, and not in Wanderlist | A mild no. |
 | Radar, hidden, and also in Wanderlist | Tidying up. Go by Wanderlist alone; never count it twice. |
+| Skipped in one place, **Attended** in another | He went. One film at two cinemas (*Wildwood*, 2026) is one like and no skip; ignore the skipped row. |
 | Hidden on the day of a one-off event | Perhaps only "not tonight". The first query already leaves these out. |
 
 Match the two lists by place and title, ignoring case, diacritics and rewording. The same event
@@ -356,7 +357,7 @@ Build a unified event pool. Deduplicate — same event cited by multiple sources
   - *Secondary:* electronic/club nights at venues like Control, Guesthouse, Quantic — include if the act is noteworthy, not as filler
 - **Performance in hybrid/alternative spaces** (performance art, not plays: see "Theatre" below): Control, Guesthouse, Cărturești, galleries, residences, site-specific
 - **Book launches, author signings, literary events** — see "Book launches" below
-  for the split between literary launches (always in, recommended) and the rest
+  for the split between literary launches (always in, in the main digest) and the rest
   (always written, but grouped under „De știut")
 - **Cultural and social conferences** (art, urbanism, design, philosophy, social topics — not business)
 - **Street fairs and open-air markets with cultural character** (Street Delivery, Bazar Cotroceni-style)
@@ -407,7 +408,7 @@ other source) is **written to Radar**. The taste filter decides only *where* it
 sits, never *whether* it survives. Gabriel's own call (2026-11-13): keep the
 literary ones, show the rest at the bottom.
 
-- **Literary → main digest, `recommended`.** Fiction, poetry, drama, essays,
+- **Literary → main digest**, `recommended` only within the limit in "What `recommended` is for". Fiction, poetry, drama, essays,
   literary non-fiction and memoir by writers, translations, history, philosophy,
   art, architecture and urbanism, criticism, small-press and independent
   publishers, zines and artist books, literary magazines (e.g. *Martor*).
@@ -458,6 +459,21 @@ like a complete one. The 2026-11-08 run was 32 of 35 rows Zile și Nopți-only a
 reported nothing unusual.
 Never pad with events you would otherwise exclude — quality is still the filter;
 **breadth of search** is what changes, not the bar.
+
+### What `recommended` is for
+**About one in three of the rows this run adds, never more than half in a small run.** By 26 December 2026 it was
+on 328 of 463 rows, so it ranked nothing, and Gabriel hid *more* of those (36%) than of the rest (26%).
+Passing the filter earns a place in Radar; `recommended` is for what you would tell him not to miss.
+
+Choose at the end, over the whole pool, by comparing. In this order:
+1. it resembles what he **attended** (Step 1d), or
+2. it won't come again: one night, a last weekend, an artist rarely here, or
+3. a source with taste singled it out (Curatorial, Recomandata, Scena9) and says why.
+
+**`Summary` must say the reason** in its own words, as a fact. If the only reason is "it's a good
+exhibition" or "it's an always-include type", leave the signal off. The other rows get neither
+`recommended` nor `mainstream`: that is the normal state of a good event. Leave the signal of rows already in Radar as it is,
+except where Step 1d says otherwise.
 
 ### Price
 Not a filtering criterion — never exclude an event based on price, never flag price as a reason to skip.
@@ -620,7 +636,7 @@ the other.
 | `Area` | select | Neighbourhood, lowercase, from the existing options (`centru`, `centru vechi`, `cotroceni`, `armeneasca`, `bucurestii noi`, …, `altundeva`). |
 | `Category` | select | **Wanderlist's vocabulary, verbatim** — the same backtick label the digest will carry (`art`, `concert`, `play`, `movie`, `culture`, `event`, `venue`, `discovery`, `idea`). |
 | `Summary` | rich text | 2–3 sentences: what it is, why it's worth going. **Never blank.** |
-| `Signals` | multi-select | From `recommended`, `free`, `ticketed`, `family`, `outdoor`, `new-venue`, `recurring`, `long-run`, `sold-out`, `mainstream`. Map the digest's own flags: 💚 → `free`, 📋 → `ticketed`, 🔁 → `recurring`, 📍 NEW VENUE → `new-venue`. Set `recommended` for anything you'd put above "De știut", except what Step 1d says has a poor record, which gets neither; and `mainstream` for anything you'd put *in* "De știut" — the two are mutually exclusive. |
+| `Signals` | multi-select | From `recommended`, `free`, `ticketed`, `family`, `outdoor`, `new-venue`, `recurring`, `long-run`, `sold-out`, `mainstream`. Map the digest's own flags: 💚 → `free`, 📋 → `ticketed`, 🔁 → `recurring`, 📍 NEW VENUE → `new-venue`. Set `recommended` only by Step 3's "What `recommended` is for" (about one in three), and `mainstream` for anything you'd put *in* "De știut" — the two are mutually exclusive. |
 | `Cost` | number | Lei, only if stated (Step 3b). Never alongside `free`. Never guessed. |
 | `Link` | url | The event's **own** page, from Step 3b's enrichment pass. The roundup article is a fallback, not the target. |
 | `Tickets` | url | Only when the ticket link differs from `Link`. |
@@ -788,6 +804,7 @@ After the digest:
 | **Attended** | false implicit |
 | **Going** | false implicit — Gabriel confirmă explicit |
 | **Tags** | `free` dacă 💚, `ticketed` dacă 📋; altele după caz |
+| **Photo** | `Image` from the Radar row, as a plain URL, când există |
 | **Link** | Direct event URL found during Step 3b's enrichment pass — the event's own page/ticket link, falling back to the cited article only if no direct link was found |
 
 **Link** is distinct from **Map** (the address/map-link url field) — Link is the event/source URL, Map is the location link. Never leave Link blank if any URL was surfaced during research.

@@ -50,6 +50,8 @@ export function normalizeVenue(raw = {}) {
     notes: raw.notes ?? null,
     // The shows watched here, as Notion has them (watch.js). Null where the database has no such column.
     watching: raw.watching ?? null,
+    // The ones hidden here (hidden.js), likewise.
+    hidden: raw.hidden ?? null,
   }
 }
 

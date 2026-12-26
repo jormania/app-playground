@@ -11,7 +11,8 @@
 // row looks like, used by both apps — a saved-from-Radar-B row and a saved-in-
 // Wanderlist row are byte-identical by construction, not by careful copying.
 
-import { toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine } from '../shared/findings.js'
+import { isStock } from '../city/Cover.jsx'
+import { pictureProps, toFindingsProps, FINDINGS_CATEGORIES, FINDINGS_TAGS, withSourceLine } from '../shared/findings.js'
 import { signalsFor } from './signals.js'
 import { fold, titleSimilarity } from './dedupe.js'
 import { spanOf, formatTime, bucharestDayKey } from './dates.js'
@@ -144,6 +145,7 @@ export function toDraft(event, now = new Date()) {
     // here is the honest answer rather than a wrong one. Still editable in the
     // draft before anything is written.
     link: event.tickets || event.link || '',
+    picture: event.image && !isStock(event.image) ? event.image : null,
     category: FINDINGS_CATEGORIES.includes(event.category) ? event.category : 'event',
     place: placeFor(event) ?? '',
     placeUrl: mapUrlFor(event) ?? '',
@@ -204,5 +206,5 @@ function descriptionFallback(event) {
 /** The Notion create body. The properties come from the SHARED schema module —
  *  see this file's header for why that matters. */
 export function toFindingsPage(draft, databaseId) {
-  return { parent: { database_id: databaseId }, properties: toFindingsProps(draft) }
+  return { parent: { database_id: databaseId }, properties: { ...toFindingsProps(draft), ...pictureProps(draft.picture) } }
 }

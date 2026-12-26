@@ -1583,3 +1583,9 @@ repeats, and a hide that is also in Wanderlist is tidying up: of 12 such hides f
 Skipped. Five or more hidden or skipped with none attended takes `recommended` off a narrow type, or off a venue where that
 is also at least half of what Radar listed there; the event is still written. Palatul Suțu was excluded this way, on his word. Nothing is excluded by it: the digest may suggest one venue, and Gabriel decides. The app changed in
 nothing, and still owns `Dismissed`.
+
+## 36. A keep takes the picture along (2026-12-26)
+
+The Wanderlist row starts with the event's `Image` as its Photo, by address. Wanderlist used only to borrow it from what
+Radar-B last left on the device. In the skill, `recommended` is now for about one new row in three, with the reason in
+`Summary`, and a film skipped at one cinema and seen at another counts as seen.

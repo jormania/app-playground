@@ -111,7 +111,8 @@ export const isClosed = (e) => Boolean(e?.attended || e?.skipped)
  * `skipped` and `paid` are written only when the entry has them: a new row has neither, and a copy of the
  * database made before those columns existed would refuse the whole write.
  * Photo and Tickets are deliberately absent — they're file properties, written out
- * of band through the upload endpoints rather than through this payload.
+ * of band through the upload endpoints rather than through this payload. A new row can start
+ * with a picture by its address: `pictureProps`.
  */
 export function toFindingsProps(entry) {
   const e = entry || {}
@@ -134,6 +135,22 @@ export function toFindingsProps(entry) {
     'Date Added': { date: e.dateAdded ? { start: e.dateAdded } : null },
     'Date Expiring': { date: e.dateExpiring ? { start: e.dateExpiring } : null },
     'Planned Date': { date: e.plannedDate ? { start: combinePlannedStart(e.plannedDate, e.plannedTime) } : null },
+  }
+}
+
+/** The Photo of a new row, by its web address: the event's own picture, kept with it so that it doesn't
+ *  depend on what Radar-B or Marquee still has on this device. Nothing for anything Notion would refuse. */
+export function pictureProps(url) {
+  const at = String(url ?? '').trim()
+  return /^https:\/\/\S+$/i.test(at) && at.length <= 2000 ? { Photo: { files: [{ type: 'external', name: 'Picture', external: { url: at } }] } } : {}
+}
+
+/** Adds the row. If Notion won't have the picture, the row goes in without it: that is no reason to lose it. */
+export async function addFinding(call, page) {
+  try { return await call('pages', 'POST', page) } catch (err) {
+    if (!page.properties.Photo || !/\bphoto\b|\bexternal\b/i.test(err?.message ?? '')) throw err
+    const { Photo: _, ...properties } = page.properties
+    return call('pages', 'POST', { ...page, properties })
   }
 }
 

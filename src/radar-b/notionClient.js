@@ -16,7 +16,7 @@
 
 import { fromRadarPage, fromFindingsPage, parseSuggestedPage, dismissalProps } from './notion.js'
 import { toFindingsPage } from './wanderlist.js'
-import { FINDINGS_DATABASE_ID } from '../shared/findings.js'
+import { addFinding, FINDINGS_DATABASE_ID } from '../shared/findings.js'
 // The relay call itself is shared (R-003); this module keeps its own database
 // ids, mappers and client shape. PROXY_URL is re-exported so the API is unchanged.
 import { PROXY_URL } from '../shared/notionClient.ts'
@@ -158,7 +158,7 @@ export function createNotionClient(token, {
     },
 
     async saveToWanderlist(draft) {
-      const page = await call('pages', 'POST', toFindingsPage(draft, findingsDatabaseId))
+      const page = await addFinding(call, toFindingsPage(draft, findingsDatabaseId))
       return fromFindingsPage(page)
     },
 

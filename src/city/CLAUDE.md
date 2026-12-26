@@ -26,6 +26,7 @@ keeps**, and the first two feed the third. They read as sisters. Only these thre
   button is the yes again. Marquee's nights and Wanderlist's stop are the only additions.
 - `useDays` + `WeekStrip`: sections carry `data-day`; the marker follows the scroll and a tap goes there.
   A day's bar is measured against the fullest day of its week; in Wanderlist's blue, a ring is a day with a plan and a filled circle one you are going on (`plans.js`), the same in all three, beside a plan's name under a day and in Wanderlist's own list too. Something only kept in Wanderlist has no circle. A day with only a plan is in the list too, so a mark always leads somewhere.
+- `sameEvent` needs the day where the title is only a kind of evening (`byDay`, "Concert simfonic").
 - `KeptFold`: Radar-B and Marquee list what is still to be decided on, and put what is in Wanderlist under one
   line of its day. Every number leaves it out; a search folds nothing. `reveal` opens the fold a row is in
   before scrolling to it. `DayHead`'s `listed` keeps a plan from being named twice.

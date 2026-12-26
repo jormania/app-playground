@@ -16,6 +16,7 @@ const VENUES_DB_KEY = 'marquee_venues_db'
 const FINDINGS_DB_KEY = 'marquee_findings_db'
 const PREFS_KEY = 'marquee_prefs'
 const TRIAGE_KEY = 'marquee_triage'
+const TOLD_KEY = 'marquee_hidden_told'
 const DISMISSED_CHANGES_KEY = 'marquee_dismissed_changes'
 const WATCHLIST_KEY = 'marquee_watchlist'
 const CACHE_KEY = 'marquee_cache'
@@ -79,9 +80,8 @@ export function saveCache(patch) {
 
 /** Per-production triage — which is now ONLY about ignoring.
  *
- *  Local on purpose: ignoring a film is a mood, not a record, and belongs in the
- *  browser you formed the opinion in rather than in a Notion row someone has to
- *  tidy.
+ *  This is the browser's copy; Notion has the same list on the venues' own rows (hidden.js), so
+ *  your other devices know of it. It was local on purpose until 2026-12-26.
  *
  *  "Saved" used to live here too, and was wrong in three directions: a row added
  *  from Wanderlist never showed here, a row deleted there stayed flagged forever,
@@ -97,6 +97,9 @@ export function loadTriage() {
   return out
 }
 export function saveTriage(triage) { writeJson(TRIAGE_KEY, triage ?? {}) }
+/** The hidden shows Notion has been told of (hidden.js). */
+export function loadToldHidden() { const ids = readJson(TOLD_KEY, []); return Array.isArray(ids) ? ids : [] }
+export function saveToldHidden(ids) { writeJson(TOLD_KEY, [...new Set(ids)]) }
 
 /**
  * Productions you asked to be told about if they come back — the sold-out

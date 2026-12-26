@@ -7,8 +7,8 @@
 // check reads the same lines (api/_lib/marquee/serverVenues.js), so change the format in both or neither.
 // The browser keeps a copy (store.js): it is what the screen draws, and it holds anything not sent yet.
 
-const clean = (s) => String(s ?? '').replace(/[│\s]+/g, ' ').trim()
-const idOf = (venue, key) => `${venue}::${key}`.toLowerCase()
+export const clean = (s) => String(s ?? '').replace(/[│\s]+/g, ' ').trim()
+export const idOf = (venue, key) => `${venue}::${key}`.toLowerCase()
 
 /** The column's text for one venue's watches, `[[id, entry]]`. */
 export function watchLines(venue, watches) {
