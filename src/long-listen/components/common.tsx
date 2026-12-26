@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { Gloss } from './Gloss'
 import { CuratorUnavailable } from '../curation/api'
-import { useServices } from '../app/services'
 import { SpotifyUnavailable } from '../spotify/client'
 import { NotFound } from '../store/repo'
 import { href } from '../app/router'
@@ -40,26 +38,6 @@ export function NeedsKey({ to = 'ask the curator' }: { to?: string }) {
   return <p className={s.needsKey}>Add your Anthropic key in <a href="#/settings">Settings</a> to {to}.</p>
 }
 
-/**
- * "Check now": recent Spotify listening read in on request — one button, one
- * set of words, wherever it is offered (the Journal, Settings).
- */
-export function SpotifyCheckButton({ className, label = 'Check now' }: { className?: string; label?: string }) {
-  const { syncSpotify, say } = useServices()
-  const [checking, setChecking] = useState(false)
-  async function check() {
-    setChecking(true)
-    try {
-      const n = await syncSpotify()
-      say(n ? 'Picked up your recent Spotify listening.' : 'Nothing new from Spotify.')
-    } catch (e) {
-      say(messageOf(e), 'danger')
-    } finally {
-      setChecking(false)
-    }
-  }
-  return <button className={className ?? s.textButton} onClick={() => void check()} disabled={checking}>{checking ? 'Checking…' : label}</button>
-}
 
 /** Something a listener can read. Never a stack trace, never an upstream body. */
 export function messageOf(e: unknown): string {

@@ -166,7 +166,6 @@ const SCORES_ON_THEIR_OWN: ProgrammeResponse = {
   removedRepeats: 0, promptVersion: 'demo', model: 'demo',
 }
 
-export const DEMO_RECORDINGS = { COLOUR, AFTER_THE_WAR, MADE_IN_THE_ROOM, SCORES_ON_THEIR_OWN }
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
