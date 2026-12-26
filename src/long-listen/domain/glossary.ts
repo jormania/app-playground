@@ -25,25 +25,31 @@ export const TERM_GROUPS = {
     'theme and variations', 'symphonic poem', 'tone poem', 'concerto grosso', 'sinfonia concertante', 'divertimento', 'serenade',
     'overture', 'prelude', 'intermezzo', 'nocturne', 'rhapsody', 'cantata', 'oratorio', 'requiem', 'song cycle', 'ballade',
     'toccata', 'fantasia', 'waltz', 'ländler', 'siciliano', 'barcarolle', 'habanera', 'bolero', 'polonaise', 'mazurka', 'tarantella',
+    'sinfonia', 'concert overture', 'chorale prelude', 'pastorale', 'allemande', 'courante', 'sarabande', 'gavotte', 'gigue', 'polka',
+    'doina', 'hora',
   ],
   structure: [
     'exposition', 'recapitulation', 'coda', 'codetta', 'cadenza', 'cadence', 'second subject', 'first subject',
     'leitmotif', 'motif', 'idée fixe', 'cyclic form', 'ostinato', 'pedal point', 'ground bass', 'cantus firmus', 'chorale',
+    'stretto', 'countersubject', 'inversion', 'retrograde',
   ],
   harmony: [
     'counterpoint', 'polyphony', 'homophony', 'canonic', 'modulation', 'chromaticism', 'dissonance', 'consonance', 'atonal', 'atonality',
     'twelve-tone', 'serialism', 'tonality', 'major key', 'minor key', 'pentatonic', 'whole-tone',
-    'polytonality', 'tone cluster', 'microtonal', 'spectralism', 'minimalism', 'neoclassicism', 'impressionism',
+    'polytonality', 'bitonality', 'tone cluster', 'microtonal', 'quarter-tone', 'spectralism', 'minimalism', 'neoclassicism', 'impressionism',
+    'chromatic', 'diatonic', 'modal', 'octatonic', 'tritone', 'tristan chord', 'heterophony', 'klangfarbenmelodie', 'parlando rubato',
     'hemiola', 'syncopation', 'polyrhythm', 'rubato', 'appoggiatura', 'tremolo', 'trill', 'glissando', 'portamento',
   ],
   tempo: [
     'adagio', 'andante', 'allegro', 'presto', 'largo', 'lento', 'moderato', 'allegretto', 'vivace', 'accelerando', 'ritardando',
     'crescendo', 'diminuendo', 'decrescendo', 'sforzando', 'pianissimo', 'fortissimo', 'tutti', 'ritornello', 'sostenuto', 'staccato', 'legato',
+    'andantino', 'larghetto', 'maestoso', 'agitato', 'cantabile', 'espressivo', 'dolce', 'morendo', 'rallentando', 'stringendo',
   ],
   orchestra: [
     'pizzicato', 'col legno', 'sul ponticello', 'sul tasto', 'con sordino', 'divisi', 'double stops', 'arpeggio',
     'stopped horn', 'flutter-tongue', 'cor anglais', 'english horn', 'contrabassoon', 'bass clarinet', 'celesta', 'glockenspiel', 'timpani',
     'double bass', 'ondes martenot', 'continuo', 'basso continuo', 'obbligato', 'concertino', 'ripieno', 'orchestration',
+    'harmonics', 'cimbalom', 'tam-tam', 'vibraphone', 'xylophone', 'harpsichord', 'wagner tuba', 'natural horn',
   ],
   performance: [
     'period instruments', 'historically informed', 'vibrato', 'timbre',

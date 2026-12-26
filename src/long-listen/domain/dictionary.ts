@@ -89,13 +89,13 @@ const MORE: Partial<Record<WordKind, Record<string, string>>> = {
     'unison': 'Several instruments or voices playing the same notes at the same pitch, or in octaves. A unison passage sounds bare and strong.',
     'fermata': 'A pause sign over a note or rest: hold it longer than written, at the performer’s discretion. Listen for the music suspended in mid-air.',
     'da capo': '“From the beginning”: an instruction to repeat the opening section. A da capo aria returns to its first part, often decorated the second time.',
-    'harmonics': 'High, pure, whistling notes produced on a string instrument by touching the string lightly at certain points instead of pressing it down.',
     'overtones': 'The fainter higher pitches sounding inside any musical note above its main pitch. Their balance is what gives each instrument its colour.',
     'drone': 'A note or chord held continuously beneath the music, like the sound of bagpipes. It gives a sense of stillness or of folk music.',
     'sequence': 'The same short phrase repeated several times, each time starting a step higher or lower. Listen for the music climbing or descending in stages.',
     'programme music': 'Instrumental music that tells a story or depicts a scene, often named in its title or explained in a note: symphonic poems are the classic case.',
     'absolute music': 'Instrumental music with no story or picture behind it, meant to be heard for its own sake: symphonies, sonatas and quartets usually are.',
     'arrangement': 'A piece adapted for different forces from the original, such as a piano work orchestrated, as Ravel did with Mussorgsky’s Pictures at an Exhibition.',
+    'fanfare': 'A short, bright flourish for brass, often with drums, to announce or celebrate. Listen for calls built on a few open notes.',
     'premiere': 'The first public performance of a work. Some, like The Rite of Spring in 1913, are famous in their own right.',
   },
   forms: {
@@ -152,6 +152,8 @@ const MORE: Partial<Record<WordKind, Record<string, string>>> = {
     'chamber orchestra': 'A small orchestra of about fifteen to forty players, suited to music from before Beethoven or to lighter, transparent textures.',
     'symphony orchestra': 'A full orchestra of around seventy to a hundred players, with strings, woodwind, brass and percussion. Philharmonic means the same.',
     'section': 'A group of the same or related instruments, such as the cellos or the brass, which plays and rehearses as a team.',
+    'saxophone': 'A single-reed instrument made of brass, invented by Adolphe Sax in the 1840s, an occasional guest in the orchestra. Listen for it in Bizet, Ravel’s Boléro and Rachmaninov’s Symphonic Dances.',
+    'organ': 'A keyboard instrument that sounds by wind through pipes, the largest instrument there is, sometimes joined to the orchestra, as in Saint-Saëns’s Third Symphony. Listen for a sound that can be held without end.',
     'bow': 'The stick strung with horsehair that string players draw across the strings. How it is used (near the bridge, on the fingerboard, bouncing) changes the sound.',
   },
   performance: {
