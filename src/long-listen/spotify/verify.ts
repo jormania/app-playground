@@ -3,7 +3,7 @@ import { displaySurname, newId } from '../domain/identity'
 import { listeningState } from '../domain/listening'
 import { heardAs, standInsOf } from '../domain/standIns'
 import type { Repo } from '../store/repo'
-import { MATCHER_VERSION, albumQueries, albumRank, albumSearchQueries, isThemeCompilation, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
+import { MATCHER_VERSION, albumQueries, albumRank, albumSearchQueries, coverOfTranslation, isThemeCompilation, matchAlbum, arrangementFits, asCredited, type CreditedInstead, bestTrack, arrangerOf, catalogueAgrees, selectionOf, setTitle, catalogueContradicts, isCredited, isExcerpt, keyContradicts, matchTrack, movementTitles, namesAnotherWork, numerals, searchQueries, workOverlap, workTracks, type SpotifyTrackLike } from './match'
 import { SpotifyAuthError } from './auth'
 import { SpotifyUnavailable, type RecentPlay, type SpotifyAlbum, type SpotifyClient } from './client'
 import { forgetPlaceBefore } from '../app/place'
@@ -253,7 +253,7 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
   // The curator's album first (albumRank: the title as written, the composer billed first), then the strongest, then
   // the fullest: a score's own album before a reissue of its theme. A compilation of several films' themes is passed by.
   const rank = (x: { track: SpotifyTrackLike }) => albumRank(proposed, x.track.album!.name, x.track.album!.artists ?? x.track.artists)
-  const ranked = [...byAlbum.values()].sort((a, b) => rank(a) - rank(b) || (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))
+  const ranked = [...byAlbum.values()].filter((x) => !coverOfTranslation(proposed, x.track.album!.name, x.track.album!.artists ?? x.track.artists)).sort((a, b) => rank(a) - rank(b) || (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))
   for (const best of ranked.slice(0, 4)) {
     const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
     const work = [...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0))

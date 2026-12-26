@@ -76,3 +76,34 @@ describe('among the albums Spotify bills "Once Upon a Time in the West"', () => 
     expect(isThemeCompilation(['Farewell Cheyenne (From "Once Upon a Time in the West")', 'Man with a Harmonica (From "Once Upon a Time in the West")', 'Jill’s Theme'])).toBe(false)
   })
 })
+
+describe('when Spotify’s search never returns the composer’s own album', () => {
+  it('takes no cover billed with the English title — not found, rather than the wrong record', async () => {
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'verified', checkedWith: 18 } as never)
+    const covers = [
+      { id: 'cello', name: 'Once Upon a Time in the West', album_type: 'album', total_tracks: 16, artists: [{ name: 'Ennio Morricone' }, { name: 'Raphaela Gromes' }, { name: 'Julian Riem' }] },
+      { id: 'solisti', name: 'Once Upon a Time in the West', album_type: 'album', total_tracks: 20, artists: [{ name: 'Solisti e Orchestre del Cinema Italiano' }] },
+    ]
+    const c = { connected: true, searchAlbums: async () => covers, searchTracks: async () => [], album: async (id: string) => covers.find((a) => a.id === id), albumTracks: async () => tracks }
+    const out = await verifyRecording(repo, c as never, 'r', p, 'now')
+    expect(out.recording.verification).toBe('not-found')
+  })
+
+  it('still takes an album billed only in English when the curator named it so', async () => {
+    const { coverOfTranslation } = await import('./match')
+    expect(coverOfTranslation({ ...p, album: 'Once Upon a Time in the West' }, 'Once Upon a Time in the West', [{ name: 'Ennio Morricone' }, { name: 'Edda Dell’Orso' }])).toBe(false)
+    expect(coverOfTranslation(p, "C'era una volta il West", [{ name: 'Ennio Morricone' }, { name: 'Edda Dell’Orso' }])).toBe(false)
+    expect(coverOfTranslation(p, 'Once Upon a Time in the West', [{ name: 'Ennio Morricone' }])).toBe(false)
+  })
+})
+
+it('leaves an album whose brackets only bill it alone (the side room’s own: Joker, Under the Skin, Amélie)', async () => {
+  const { coverOfTranslation } = await import('./match')
+  const q = (album: string, composer: string) => ({ ...p, album, composer })
+  expect(coverOfTranslation(q('Joker (Original Motion Picture Soundtrack)', 'Hildur Guðnadóttir'), 'Joker (Original Motion Picture Soundtrack)', [{ name: 'Hildur Guðnadóttir' }, { name: 'Sam Slater' }])).toBe(false)
+  expect(coverOfTranslation(q('Under the Skin (Original Motion Picture Soundtrack)', 'Mica Levi'), 'Under the Skin', [{ name: 'Mica Levi' }])).toBe(false)
+  expect(coverOfTranslation(q('Amélie (Bande originale du film)', 'Yann Tiersen'), "Le fabuleux destin d'Amélie Poulain", [{ name: 'Yann Tiersen' }])).toBe(false)
+})
