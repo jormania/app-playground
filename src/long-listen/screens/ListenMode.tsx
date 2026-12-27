@@ -25,7 +25,7 @@ import { ListenBar } from '../components/ListenBar'
 import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
 import { isConfirmed, playedBy } from '../spotify/verify'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf } from '../components/common'
-import { albumTitleBeside, spotifyQuery } from '../components/RecordingBlock'
+import { spotifyQuery } from '../components/RecordingBlock'
 import { playbackOf, searchUrl } from '../spotify/client'
 import { askedMark } from '../domain/landed'
 import { heardAs, standInPlayersOf, standInsOf } from '../domain/standIns'
@@ -426,7 +426,6 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           label={<ComposerLink name={item.proposed.composer} />}
           corner={<SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
           credits={<Credits r={credit} className={s.credit} empty="Performers not named" programme composer={item.proposed.composer} />}
-          albumTitle={albumTitleBeside(sp.albumName, item.proposed.work, item.proposed.composer)}
           facts={albumFacts(undefined, sp.releaseDate?.slice(0, 4), shortPhonographic(sp.phonographic)?.replace(/^℗ /, ''))}
         />
       ) : (
