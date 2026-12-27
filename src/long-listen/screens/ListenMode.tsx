@@ -15,7 +15,7 @@ import { applyDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, pauseIfSounding, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
-import { Credits, PerformerLine, performerLine } from '../components/Credits'
+import { Credits, PerformerLine, albumFacts, performerLine, shortPhonographic } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
 import { SpotifyCorner } from '../components/AlbumCover'
 import { Sleeve } from '../components/Sleeve'
@@ -427,7 +427,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           corner={<SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
           credits={<Credits r={credit} className={s.credit} empty="Performers not named" programme composer={item.proposed.composer} />}
           albumTitle={albumTitleBeside(sp.albumName, item.proposed.work, item.proposed.composer)}
-          facts=""
+          facts={albumFacts(undefined, sp.releaseDate?.slice(0, 4), shortPhonographic(sp.phonographic)?.replace(/^℗ /, ''))}
         />
       ) : (
         performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />
