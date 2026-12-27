@@ -56,8 +56,9 @@ const can = (spotify: SpotifyClient) => typeof spotify.hasScope === 'function' &
 /** The playlist holding exactly these tracks, made or refilled; null when it can't be. */
 export async function fillStanding(spotify: SpotifyClient, uris: string[], repo?: Repo): Promise<Standing | null> {
   if (!uris.length || !can(spotify)) return null
+  // Always written, even when this device last filled it with these same tracks (27 December 2026): another device,
+  // or Spotify itself, may have refilled it since, and a copy kept here would then play the wrong work. One PUT.
   const known = await held(repo)
-  if (known && known.uris.join() === uris.join()) return known
   const write = async (id?: string) => {
     const made = await spotify.writePlaylist(STANDING_NAME, DESCRIPTION, uris, id, async (m) => { writeJson(STANDING_NEW_KEY, true); await keep(m, [], repo) })
     await keep(made, uris, repo)
@@ -80,8 +81,10 @@ export async function playThrough(spotify: SpotifyClient, uris: string[], from: 
   try {
     await spotify.play(uris, from, positionMs, deviceId, `spotify:playlist:${standing.id}`)
   } catch (e) {
-    // No device or no Premium is the listener's to fix, with or without the playlist.
-    if (e instanceof SpotifyUnavailable && (e.reason === 'no-device' || e.reason === 'premium' || e.reason === 'signed-out')) throw e
+    // No Premium, or signed out, is the listener's to fix, with or without the playlist.
+    if (e instanceof SpotifyUnavailable && (e.reason === 'premium' || e.reason === 'signed-out')) throw e
+    // Anything else (Spotify still serving the playlist's old contents, so the track asked for isn't in it, which it
+    // answers with a 404 that reads like "no device") is tried once with the tracks themselves; their error is the one said.
     await spotify.play(uris, from, positionMs, deviceId)
   }
 }

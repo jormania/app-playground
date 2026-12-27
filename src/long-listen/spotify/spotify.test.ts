@@ -471,6 +471,16 @@ describe('the client', () => {
     expect(JSON.parse(String(calls.find(([u]) => u.endsWith('me/player/play'))![1].body)).offset).toEqual({ position: 2 })
   })
 
+  it('names the movement by its track when playing from a playlist, never by its place', async () => {
+    const s = memStorage()
+    s.setItem('long-listen:spotify', JSON.stringify({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000, scope: '' }))
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    const c = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, s)
+    await c.play(['spotify:track:1', 'spotify:track:2'], 1, 65000, undefined, 'spotify:playlist:pl')
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    expect(JSON.parse(String(calls.find(([u]) => u.endsWith('me/player/play'))![1].body))).toEqual({ context_uri: 'spotify:playlist:pl', offset: { uri: 'spotify:track:2' }, position_ms: 65000 })
+  })
+
   it('names a device as you would say it', () => {
     expect(shortDevice('LG native TV OLED55G42LW', 'TV')).toBe('LG TV')
     expect(shortDevice('Galaxy S24', 'Smartphone')).toBe('Galaxy S24')
