@@ -26,7 +26,7 @@ describe('ApiSpend', () => {
     expect(text).toContain('About $2.10 this month')
     expect(text).toContain('Finds 1 requestabout $2.00')
     expect(text).toContain('Not sorted 1 request')
-    expect(text).toContain('Sonnet 5.5')
+    expect(text).toContain('Sonnet 5.6')
     expect(text).toContain('May 2025')
     expect(text).toContain('An estimate, counted on this device.')
   })

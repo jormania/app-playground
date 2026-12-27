@@ -9,9 +9,18 @@ describe('models', () => {
     for (const id of ids) expect(() => noThinking(id)).not.toThrow()
   })
 
-  it('turns thinking off on Haiku 5.5 and sends between_tools to Sonnet 5.5', () => {
+  it('turns thinking off on Haiku 5.5 and keeps Sonnet 5.6 to adaptive at low effort', () => {
     expect(noThinking(MODEL_HAIKU)).toEqual({ thinking: { type: 'disabled' } })
-    expect(noThinking(MODEL_SONNET)).toEqual({ thinking: { type: 'between_tools' } })
+    expect(noThinking(MODEL_SONNET)).toEqual({ thinking: { type: 'adaptive' }, output_config: { effort: 'low' } })
+  })
+
+  // Sonnet 5.6 takes only adaptive thinking: between_tools and disabled are a 400.
+  it('sends Sonnet 5.6 neither between_tools nor disabled', () => {
+    expect(['between_tools', 'disabled']).not.toContain(noThinking(MODEL_SONNET).thinking.type)
+  })
+
+  it('still prices Sonnet 5.5, so spending already logged under it keeps its cost', () => {
+    expect(models.PRICES['claude-sonnet-5-5']).toEqual(models.PRICES[MODEL_SONNET])
   })
 
   it('refuses a model it has no entry for rather than guessing', () => {
@@ -20,7 +29,7 @@ describe('models', () => {
 
   it('hands out a copy, so a caller editing its body cannot change the next one', () => {
     noThinking(MODEL_SONNET).thinking.type = 'disabled'
-    expect(noThinking(MODEL_SONNET)).toEqual({ thinking: { type: 'between_tools' } })
+    expect(noThinking(MODEL_SONNET).thinking).toEqual({ type: 'adaptive' })
   })
 
   // `disabled` is a 400 on Sonnet 5.5 (and Opus 5.5), but Haiku 5.5 accepts it at

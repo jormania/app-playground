@@ -47,7 +47,7 @@ describe('the key, and the call to Anthropic', () => {
     expect(url).toBe('https://api.anthropic.com/v1/messages')
     expect(init.headers['x-api-key']).toBe(KEY)
     expect(init.headers['anthropic-dangerous-direct-browser-access']).toBe('true')
-    expect(JSON.parse(init.body).max_tokens).toBeLessThanOrEqual(16)
+    expect(JSON.parse(init.body).max_tokens).toBeLessThanOrEqual(256)
   })
 
   it('turns every failure into words a listener can read', async () => {
@@ -334,10 +334,17 @@ describe('the request shape', () => {
     expect(body.model).toMatch(/^claude-sonnet-/)
     expect(body).not.toHaveProperty('fallbacks')
     expect(resourcesBody('x').output_config.format).toBeUndefined()
-    expect(pingBody().max_tokens).toBe(16)
+    expect(pingBody().max_tokens).toBe(256)
   })
 
   it('versions every prompt', () => {
     for (const p of Object.values(PROMPTS)) expect(p.version).toMatch(new RegExp(`^${p.id}@\\d{4}-\\d{2}-\\d{2}\\.\\d+$`))
+  })
+})
+
+describe('Sonnet 5.6 (27 December 2026)', () => {
+  it('reads an answer that could not keep to the schema as a failure to try again', async () => {
+    const { curator } = fakeSend([{ stop_reason: 'schema_enforcement_failed', content: [] }])
+    await expect(curator.call('explain', { item: {} })).rejects.toMatchObject({ code: 'failed' })
   })
 })

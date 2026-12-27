@@ -352,15 +352,17 @@ describe('Settings component', () => {
     })
     fireEvent.click(screen.getByText('AI Curation'))
     act(() => { saveClaudeKey('sk-ant-test-key') })
-    fireEvent.change(screen.getByDisplayValue('Claude Haiku (Fast)'), { target: { value: 'claude-sonnet-5-5' } })
+    fireEvent.change(screen.getByDisplayValue('Claude Haiku (Fast)'), { target: { value: 'claude-sonnet-5-6' } })
     fireEvent.click(screen.getByText('Start Curation'))
 
     await waitFor(() => expect(onToast).toHaveBeenCalled())
     expect(storedDict().sort()).toEqual(['alien', 'orbit'])
-    // Sonnet 5.5 400s on `disabled`; its no-thinking setting is `between_tools`.
+    // Sonnet 5.6 takes only adaptive thinking; its lowest is low effort, with room for it.
     const body = JSON.parse(global.fetch.mock.calls.at(-1)[1].body)
-    expect(body.model).toBe('claude-sonnet-5-5')
-    expect(body.thinking).toEqual({ type: 'between_tools' })
+    expect(body.model).toBe('claude-sonnet-5-6')
+    expect(body.thinking).toEqual({ type: 'adaptive' })
+    expect(body.output_config).toEqual({ effort: 'low' })
+    expect(body.max_tokens).toBeGreaterThanOrEqual(1024 + 2048)
   })
 
   it('sends the curation request to the proxy with the four Anthropic headers and an abort signal', async () => {
