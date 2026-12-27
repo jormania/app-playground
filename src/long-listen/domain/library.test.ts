@@ -197,6 +197,11 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
     expect(titles(viewLibrary(entries, 'recent'))).toEqual(['Prélude à l’après-midi d’un faune', 'Jeux', 'La mer'])
   })
 
+  it('Heard puts the latest heard first (27 December 2026)', () => {
+    const two = libraryEntries({ ...base, events: [{ ...event('r-boulez', 'heard'), at: '2026-12-01T20:00:00Z' }, { ...event('r-rattle', 'heard'), at: '2026-12-20T20:00:00Z' }, { ...event('r-karajan', 'heard'), at: '2026-11-01T20:00:00Z' }] }, opts)
+    expect(titles(viewLibrary(two, 'heard'))).toEqual(['Jeux', 'La mer', 'Prélude à l’après-midi d’un faune'])
+  })
+
   it('Recent puts a work just played first, though it was offered weeks ago (27 December 2026)', () => {
     const now = libraryEntries({ ...base, events: [...base.events, { ...event('r-boulez', 'play-started'), at: '2026-12-27T20:00:00Z', source: 'app' }] }, opts)
     expect(titles(viewLibrary(now, 'recent'))[0]).toBe('La mer')
@@ -212,9 +217,9 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
   it('Still to hear keeps a work begun and paused, first, until it is heard or skipped (27 December 2026)', () => {
     const paused = libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'listening')] }, opts)
     expect(titles(viewLibrary(paused, 'tohear'))).toEqual(['La mer', 'Prélude à l’après-midi d’un faune'])
-    // Two begun: newest offered first, whichever was played last.
+    // Two begun: the one played last first, though offered earlier (as Recent goes).
     const two = libraryEntries({ ...base, events: [...base.events, event('r-karajan', 'listening', '2026-10-20T10:00:00Z'), event('r-boulez', 'listening', '2026-10-25T10:00:00Z')] }, opts)
-    expect(titles(viewLibrary(two, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune', 'La mer'])
+    expect(titles(viewLibrary(two, 'tohear'))).toEqual(['La mer', 'Prélude à l’après-midi d’un faune'])
     // Begun works lead even past an unbegun one by the same composer, offered later.
     const lead = viewLibrary(libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'listening')] }, opts), 'tohear')
     expect(lead[0].works.map((w) => w.work.title)).toEqual(['La mer'])
