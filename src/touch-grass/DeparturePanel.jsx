@@ -3,7 +3,7 @@ import LoadingLine from './LoadingLine.jsx'
 import { useWorld } from './world.jsx'
 import ThresholdFill from './ThresholdFill.jsx'
 import { describeSetting, describeMoments, settingKey, timeoutSignal } from './engine.js'
-import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../shared/anthropic'
+import { extractAnthropicText, MODEL_HAIKU, noThinking, requestAnthropic } from '../shared/anthropic'
 import { usage } from './usage.js'
 
 const FALLBACKS = [
@@ -98,16 +98,7 @@ export async function fetchThreshold(apiKey, ctx, mode) {
   const lens = ` This time, lean fresh — invite: ${rand(INVITE_ANGLES)}; tagline: ${rand(TAGLINE_FLAVOURS)}.`
     + (mode === 'tonight' ? ` Reading: dwell on ${rand(TONIGHT_FACETS)}.`
       : mode === 'almanac' ? ` Reading: foreground ${rand(ALMANAC_SENSES)}.` : '')
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    signal: timeoutSignal(),
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
+  const res = await requestAnthropic(apiKey, {
       model: MODEL_HAIKU,
       max_tokens: 160,
       ...noThinking(MODEL_HAIKU),
@@ -120,8 +111,7 @@ Everything MUST fit the real time of day stated below. At night never invoke the
         role: 'user',
         content: `Compose for right now. ${describeSetting(ctx)}${(ctx.moments && ctx.moments.length) ? ` Today is ${describeMoments(ctx.moments)} — you may nod to it.` : ''} Let the hour above guide the imagery — the light by day, the moon and dark by night.${lens}`,
       }],
-    }),
-  })
+    }, { signal: timeoutSignal() })
   if (!res.ok) throw new Error(`API ${res.status}`)
   const data = await res.json()
   usage.recordUsage(MODEL_HAIKU, data?.usage, new Date(), 'threshold')
