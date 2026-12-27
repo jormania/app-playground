@@ -60,7 +60,7 @@ export function LibraryScreen() {
         // Not in "recent": the order is time there, and letters would only interrupt it.
         const newLetter = view !== 'recent' && view !== 'tohear' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
         return (
-          <section key={e.composer} className={s.journalWeek}>
+          <section key={`${e.composer}-${i}`} className={s.journalWeek}>
             {newLetter && <p className={s.indexLetter} aria-hidden="true">{letter}</p>}
             <h2 className={s.h2}><ComposerLink name={e.composer} /></h2>
             <LibraryWorks works={e.works} />
