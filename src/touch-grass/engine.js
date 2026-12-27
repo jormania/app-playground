@@ -1,5 +1,5 @@
 import { getTimeOfDay, getSeason } from './context.js'
-import { extractAnthropicText, MODEL_HAIKU, noThinking } from '../shared/anthropic'
+import { extractAnthropicText, MODEL_HAIKU, noThinking, requestAnthropic } from '../shared/anthropic'
 import { usage } from './usage.js'
 
 const DISCOVERIES = {
@@ -229,16 +229,7 @@ async function fetchDiscovery(tier, durationMinutes, apiKey, ctx = {}) {
   const form = FORMS[Math.floor(Math.random() * FORMS.length)]
   const recent = Array.isArray(ctx.recent) ? ctx.recent.filter(Boolean).slice(0, 8) : []
   const avoid = recent.length ? ` Do not repeat or echo any of these recent finds, in subject, object, or wording: ${recent.join('; ')}.` : ''
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    signal: timeoutSignal(),
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
+  const res = await requestAnthropic(apiKey, {
       model: MODEL_HAIKU,
       max_tokens: 130,
       ...noThinking(MODEL_HAIKU),
@@ -250,8 +241,7 @@ async function fetchDiscovery(tier, durationMinutes, apiKey, ctx = {}) {
           content: `Conjure a ${tier} find. The walker was outside for ${formatDuration(durationMinutes)}. ${describeSetting(ctx)} Let the setting — the hour, season, weather and sky — seep into its mood.${(ctx.moments && ctx.moments.length) ? `\n\nToday is a rare moment: ${describeMoments(ctx.moments)}. Let it strongly shape the find, like an omen of the day.` : ''}\n\nAnchor the imagery in ${anchor}, and let it take the form of ${form}. Reach for something you would not usually choose; surprise me.${avoid}\n\nTier guide (escalating strangeness):\n- common: a small wrongness, a quiet omen — the world tilting half a degree.\n- uncommon: an esoteric object or sign, clearly impossible, humming with hidden meaning.\n- rare: a divinatory apparition that bends sense — the veil thinning, something looking back.\n- legendary: a cosmic, mythic revelation — vast, ancient, indifferent; the kind of thing that rearranges you.`,
         },
       ],
-    }),
-  })
+    }, { signal: timeoutSignal() })
 
   if (!res.ok) throw new Error(`API ${res.status}`)
 
