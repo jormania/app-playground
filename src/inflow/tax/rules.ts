@@ -26,6 +26,20 @@
  *    1 Sep 2025 (art. 310 Cod fiscal). Standard VAT rate 21% from 1 Aug 2025.
  *  - HG 146/2026 raised the minimum wage to 4,325 lei from 1 Jul 2026; ANAF's
  *    2026 table still computes the thresholds on 4,050 lei, so that is used.
+ *
+ * 2027 (read 2026-12-27, drafted for the owner to confirm):
+ *  - The thresholds are counted in the minimum wage in force on 1 January of the
+ *    income year — which is why ANAF's 2026 table uses 4,050 lei although 4,325
+ *    applied from July. On 1 January 2027 that is 4,325 lei (HG 146/2026); no
+ *    decision moves it earlier. The Ministry of Labour's draft HG (18 Dec 2026,
+ *    agreed in the tripartite council on 16 Dec) raises it to 4,600 lei from
+ *    1 Jul 2027, so it does not change the 2027 base either way.
+ *    https://mmuncii.gov.ro/wp-content/uploads/2026/12/HG-Sal-minim-2027.pdf
+ *  - No adopted change for 2027 was found to the rates, the CAS/CASS levels,
+ *    dividend tax, the micro rate or threshold, or VAT; those carry over from
+ *    RO-2026. Checked against secondary sources only (kontto.ro, 23 Dec 2026);
+ *    confirm against ANAF's 2027 Declarația unică guidance once published, and
+ *    ship any correction as RO-2027.1.
  */
 
 export interface Ruleset {
@@ -57,6 +71,15 @@ const SOURCES_2026 = [
   'Legea 239/2025 — CASS ceiling 72 minimum wages',
   'Legea 141/2025 — dividend tax 16%',
   'OUG 156/2024, OUG 89/2025 — micro 1%, €100,000',
+  'OG 22/2025 — VAT exemption threshold 395,000 lei',
+]
+
+const SOURCES_2027 = [
+  'HG 146/2026 — minimum wage 4,325 lei, in force on 1 Jan 2027',
+  'Ministry of Labour draft HG (18.12.2026) — 4,600 lei from 1 Jul 2027, not the 2027 base',
+  'Legea 239/2025 — CASS ceiling 72 minimum wages',
+  'Legea 141/2025 — dividend tax 16%',
+  'OUG 89/2025 — micro 1%, €100,000',
   'OG 22/2025 — VAT exemption threshold 395,000 lei',
 ]
 
@@ -101,6 +124,24 @@ export const RULESETS: Ruleset[] = [
     vatThresholdRon: 395_000,
     vatRate: 0.21,
     sources: SOURCES_2026,
+  },
+  {
+    id: 'RO-2027',
+    year: 2027,
+    minWage: 4325,
+    incomeTaxRate: 0.10,
+    casRate: 0.25,
+    cassRate: 0.10,
+    casLevels: [12, 24],
+    cassMinWages: 6,
+    cassMaxWages: 72,
+    dividendCassBands: [6, 12, 24],
+    dividendTaxRate: 0.16,
+    microRate: 0.01,
+    microThresholdEur: 100_000,
+    vatThresholdRon: 395_000,
+    vatRate: 0.21,
+    sources: SOURCES_2027,
   },
 ]
 
