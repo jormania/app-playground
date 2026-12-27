@@ -305,7 +305,9 @@ export class SpotifyClient {
     const res = await this.request(`me/player/play${on ? `?${on}` : ''}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...(contextUri ? { context_uri: contextUri } : { uris: trackUris }), offset: { position: from }, position_ms: Math.max(0, Math.round(positionMs)) }),
+      // From a playlist, the movement is named by its track, not its place: a playlist Spotify hasn't yet refreshed
+      // refuses it (and the caller plays the tracks instead) rather than starting another work at that place.
+      body: JSON.stringify({ ...(contextUri ? { context_uri: contextUri, offset: trackUris[from] ? { uri: trackUris[from] } : { position: from } } : { uris: trackUris, offset: { position: from } }), position_ms: Math.max(0, Math.round(positionMs)) }),
     })
     if (res.status === 404) throw new SpotifyUnavailable('no-device', 'Open Spotify on a device first, then try again.')
     if (res.status === 403 && await premiumRequired(res)) throw new SpotifyUnavailable('premium', PREMIUM)

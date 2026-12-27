@@ -38,12 +38,12 @@ describe('the standing playlist', () => {
     expect(standingPlaylist()).toMatchObject({ id: 'pl1', uris: ['a', 'b', 'c'] })
   })
 
-  it('is refilled for another work, never made twice, and left alone for the same one', async () => {
+  it('is refilled for every Play, the same work too, and never made twice', async () => {
     const f = fake()
     await playThrough(f.client, ['a'], 0, 0, undefined, true)
     await playThrough(f.client, ['x', 'y'], 0, 0, undefined, true)
     await playThrough(f.client, ['x', 'y'], 1, 0, undefined, true)
-    expect(f.writes).toEqual([{ id: undefined, uris: ['a'] }, { id: 'pl1', uris: ['x', 'y'] }])
+    expect(f.writes).toEqual([{ id: undefined, uris: ['a'] }, { id: 'pl1', uris: ['x', 'y'] }, { id: 'pl1', uris: ['x', 'y'] }])
     expect(f.plays.map((p) => p.context)).toEqual(['spotify:playlist:pl1', 'spotify:playlist:pl1', 'spotify:playlist:pl1'])
   })
 
@@ -68,6 +68,22 @@ describe('the standing playlist', () => {
     expect(f.plays).toEqual([{ uris: ['a'], from: 0, context: undefined }])
     const g = fake({ playFails: () => new SpotifyUnavailable('no-device', 'Open Spotify') })
     await expect(playThrough(g.client, ['a'], 0, 0, undefined, true)).rejects.toThrow('Open Spotify')
+  })
+
+  it('tries the tracks when the playlist answers "not found" (not yet refreshed), and says Premium as it is', async () => {
+    const f = fake({ playFails: (c) => (c ? new SpotifyUnavailable('no-device', 'x') : null) })
+    await playThrough(f.client, ['a', 'b'], 1, 5000, undefined, true)
+    expect(f.plays).toEqual([{ uris: ['a', 'b'], from: 1, context: undefined }])
+    const g = fake({ playFails: (c) => (c ? new SpotifyUnavailable('premium', 'Premium') : null) })
+    await expect(playThrough(g.client, ['a'], 0, 0, undefined, true)).rejects.toThrow('Premium')
+    expect(g.plays).toEqual([])
+  })
+
+  it('is refilled when another device filled it since, so the work asked for plays', async () => {
+    localStorage.setItem(STANDING_KEY, JSON.stringify({ id: 'pl9', url: 'u', uris: ['a', 'b'] }))
+    const f = fake()
+    await playThrough(f.client, ['a', 'b'], 0, 0, undefined, true)
+    expect(f.writes).toEqual([{ id: 'pl9', uris: ['a', 'b'] }])
   })
 })
 
