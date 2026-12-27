@@ -105,6 +105,27 @@ export function assumeStart(trackIds: string[] | undefined, durationMs: number |
   if (trackIds?.length === 1 && durationMs) witness.assumeStart(trackIds[0], durationMs, Date.now())
 }
 
+/**
+ * Spotify's icon pressed (27 December 2026, the owner's ask): the work starts playing as Spotify opens, in place of
+ * whatever was on, so the app shows it playing on the way back. Already playing: left as it is. Paused within it:
+ * carried on. Otherwise from where it was left, else from the top, through the standing playlist when that's on.
+ * Quietly nothing when no device is active yet: Spotify opens on the work, and its own Play starts it.
+ */
+export function startOnOpen(spotify: SpotifyClient, trackIds: string[], repo?: Parameters<typeof playThrough>[6]): void {
+  if (!spotify.connected || !trackIds.length) return
+  const watch = watchFor(spotify)
+  const at = setAsideAt(trackIds) !== null ? null : positionOf(watch.current.np, trackIds)
+  if (at?.playing) return
+  const left = at ? null : savedPlace(trackIds)
+  const from = at?.index ?? left?.index ?? 0
+  const start = at
+    ? spotify.resume()
+    : (takeBack(trackIds), playThrough(spotify, trackIds.map((id) => `spotify:track:${id}`), from, left?.progressMs ?? 0, undefined, loadSettings().standingPlaylist, repo))
+  void start
+    .then(() => watch.expect((np) => (at && np ? { ...np, isPlaying: true } : { trackId: trackIds[from], trackName: '', isPlaying: true, progressMs: left?.progressMs ?? 0, durationMs: 0, deviceName: np?.deviceName })))
+    .catch(() => undefined)
+}
+
 /** One watch per Spotify client, however many components ask. */
 const watches = new WeakMap<SpotifyClient, PlayerWatch>()
 function watchFor(spotify: SpotifyClient): PlayerWatch {
