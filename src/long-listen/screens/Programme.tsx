@@ -1393,7 +1393,7 @@ export function noChoice(why: string): boolean {
 }
 
 function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: boolean }) {
-  const { journey, bump, say, curatorReady, week, settings } = useServices()
+  const { journey, bump, say, curatorReady, week, settings, room } = useServices()
   const p = b.programme
   const rootId = p.extends ?? p.id
   const [wish, setWish] = useState('')
@@ -1629,8 +1629,8 @@ function WhereNext({ b, isCurrent, own }: { b: Bundle; isCurrent: boolean; own: 
         {shaping ? (
           <ShapeNextWeek />
         ) : (
-          <Twisty label="A wish for next week" value="a composer, a mood, a question">
-            <p className={s.quiet}>Plant an idea for the next three directions — a composer, a mood, a question. It’s read once, when next week’s directions are written. Once most of this week is heard, you can shape next week here.</p>
+          <Twisty label="A wish for next week" value={`${room === 'back' ? 'a band' : 'a composer'}, a mood, a question`}>
+            <p className={s.quiet}>Plant an idea for the next three directions — {room === 'back' ? 'a band' : 'a composer'}, a mood, a question. It’s read once, when next week’s directions are written. Once most of this week is heard, you can shape next week here.</p>
             <WishForNextWeek />
           </Twisty>
         )}

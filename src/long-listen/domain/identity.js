@@ -182,7 +182,13 @@ const SHOWN_AS = [
   [/^(wilhelm friedemann|w f) bach$/, 'W. F. Bach'],
 ]
 
+// Whole names, not surnames (the back room, app/room.ts): a band is named as on its sleeve, never "Twins" for
+// Cocteau Twins or "Division" for Joy Division, and an artist by the name they record under. Set by the room.
+let wholeNames = false
+export function nameWhole(on) { wholeNames = Boolean(on) }
+
 export function displaySurname(name) {
+  if (wholeNames) return String(name ?? '').split(/\s+\/\s+/)[0].trim()
   // The composer of "A / B" (a work and its orchestrator) is A, as surname() reads it.
   const lead = fold(String(name ?? '').split(/\s+\/\s+/)[0])
   const known = SHOWN_AS.find(([re]) => re.test(lead))

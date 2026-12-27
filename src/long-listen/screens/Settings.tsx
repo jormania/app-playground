@@ -163,7 +163,7 @@ export function SettingsScreen() {
             </Setting>
             <Switch
               label="Listen along: just the music"
-              hint="Only the movement playing, the controls and what to listen for. No cover, drawing, notes or questions. Off, Listen along shows everything."
+              hint={`Only the ${room === 'journal' ? 'movement' : 'track'} playing, the controls and what to listen for. No cover, drawing, notes or questions. Off, Listen along shows everything.`}
               checked={settings.justTheMusic}
               onChange={(v) => updateSettings({ justTheMusic: v })}
             />

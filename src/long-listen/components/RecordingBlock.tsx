@@ -55,7 +55,7 @@ export function RecordingBlock({
   /** The programme's Listen along: beside Play on its row, its note sharing a line with "Not this recording?". */
   listenAlong?: { href: string; playable: boolean }
 }) {
-  const { spotify, repo, bump, say } = useServices()
+  const { spotify, repo, bump, say, room } = useServices()
   const [busy, setBusy] = useState(false)
   const query = spotifyQuery(proposed)
   const sp = isConfirmed(recording) ? recording.spotify : undefined
@@ -219,7 +219,7 @@ export function RecordingBlock({
         // Even a strong match can be the same performers in another decade.
         <p className={`${s.note} ${s.flush}`}>{doubt}</p>
       ) : null}
-      <Traits label="The playing" words={character ?? recording?.character} plain />
+      <Traits label={room === 'back' ? 'The sound' : 'The playing'} words={character ?? recording?.character} plain />
 
       {sp ? (
         <ListenBar
