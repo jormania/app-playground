@@ -396,7 +396,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* While a movement of this work plays, the stage look keeps all this (title, album, drawing, controls) fixed at
           the top, and the movements scroll beneath it (26 December 2026, the owner's ask). */}
       <div className={s.listenHead} data-pinned={pinned ? '' : undefined}>
-      <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop} ${s.labelRow}`}>
+      <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop} ${s.labelRow}${sp?.imageUrl && !focus ? ` ${s.composerOverSleeve}` : ''}`}>
         <ComposerLink name={item.proposed.composer} />
         {sp?.imageUrl && !focus && <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
       </p>
@@ -409,6 +409,12 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         <div className={s.album}>
           <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} />
           <div className={s.listenCredits}>
+            {/* In the stage look the composer and Spotify's icon head the credits, beside the cover, rather than a
+                line of their own above the title (27 December 2026, the owner's ask): the page opens on the title. */}
+            <p className={`${s.composer} ${s.labelRow} ${s.creditsComposer}`}>
+              <ComposerLink name={item.proposed.composer} />
+              <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
+            </p>
             {facts && <p className={s.listenFacts}>{facts}</p>}
             {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
           </div>
