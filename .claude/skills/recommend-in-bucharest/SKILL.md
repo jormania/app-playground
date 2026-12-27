@@ -60,6 +60,7 @@ After retrieving all available sources:
 - Replace the entire content of the **Suggested events** Notion page with a `## DD luna YYYY` section containing a table of article links + a Zile și Nopți highlights block
 - **Update Notion as soon as at least 1 article source is confirmed** — no need to wait for all four. Mark missing sources with ⏳ nepublicat încă as a placeholder row in the table
 - Zile și Nopți is always fetched and always included regardless of article availability
+- **Keep the page's last line**, `Runda galeriilor: …`: it says which galleries come next (Step 2, "Gallery round")
 
 #### Step 1b — Placeholder re-check (Friday/Saturday only)
 A table that's "current" for the weekend can still be carrying ⏳ nepublicat încă rows from earlier in the week — Buletin and HotNews in particular tend to post late Thursday or Friday, so a page built Thursday night may still be missing them by the time Friday or Saturday's run happens. Rather than accepting stale placeholders for the rest of the weekend, re-check them:
@@ -78,7 +79,8 @@ Use **both** Notion and web search — always combine them:
 2. Also fetch Zile și Nopți directly (`zilesinopti.ro/evenimente-bucuresti-weekend/`) — always.
 3. Additionally search online for events covering the current day, rest of the week, and the approaching weekend. Use the same 8 sources plus general cultural search (gallery openings, cinema listings, club nights, etc.).
 4. Merge all three streams — Notion articles + Zile și Nopți + web search — into a single event pool before filtering and producing the digest.
-5. Do not update Notion in weekday mode unless it is clearly empty or stale.
+5. Do not update Notion in weekday mode unless it is clearly empty or stale. The one exception is the
+   `Runda galeriilor: …` line at its end (Step 2, "Gallery round").
 
 ---
 
@@ -303,7 +305,7 @@ their events always show, first. Roundups rarely carry them, so go and look:
   Dorobanți 39): `hartgallery.ro/en/exhibitions/` and `hartgallery.ro/en/`. Also
   `artrabbit.com/organisations/hart-gallery-bucharest`.
 - **Both:** the newest issue in `cstoenescu.substack.com/archive` ("Contemporary Art Events - Bucharest",
-  weekly), which lists free gallery shows with dates and hours. Read the rest of it as a normal source too.
+  weekly), which lists free gallery shows with dates and hours. The gallery round below reads the rest of it.
 - If these give nothing for one of them, make one web search with its name and the month.
 
 Take exhibitions, openings, talks, guided visits, launches and performances, on now or announced, including
@@ -312,6 +314,61 @@ show has closed: write one only with an end date still ahead, or a source from t
 says it is on. "HEARTH / Casa Kerim" is a different place.
 
 Why this exists: on 2026-12-27 Radar still lacked *Iarna* (Ștefan Câlția, Posibilă, open since 4 December).
+
+**Gallery round — once a week, and small** (Gabriel, 2026-12-27). Galleries rarely reach the roundups, so
+read a few at the source. He does **not** want Radar to become a gallery app: that day exhibitions were 30% of
+all its rows but 33 of the 55 still ahead, and he had hidden 18 of those 33. So:
+
+- **At most one round in seven days.** If the page's `Runda galeriilor` line (below) is under seven days old, skip all
+  of this.
+- **At most three new shows written per round**, newsletter and sites together: the ones that best match what
+  he attended (Step 1d), or that close soonest. Leave the rest out; they come back next time if still open.
+- They don't count toward the 20 rows of "No volume ceiling", and are never used to fill a short run.
+- Do it **last**, after every other kind of event has been searched.
+
+The round has two parts:
+
+1. **The newsletter, whole.** The newest issue in `cstoenescu.substack.com/archive` covers about thirty
+   spaces, with dates, hours and addresses. Every show in it still open is a candidate for the three. It skips weeks (none
+   between 7 and 27 December 2026): if the newest is over two weeks old, use it only for shows whose stated
+   end date is still ahead.
+2. **One group of galleries, on their own sites**, in rotation, so three rounds cover them all:
+
+| Group | Galleries (site, or address where the site is unknown) |
+|---|---|
+| **A** | Ivan (`ivangallery.com`) · Catinca Tabacaru (`catincatabacaru.com`) · Mobius (`mobius-gallery.com`) · Galeria Romană (`galeriaromana.ro`) · /SAC, its Berthelot, Malmaison and Mincu spaces (`sacbucharest.squarespace.com`) · Atelierele Malmaison (`atelierelemalmaison.ro`) · Anaid (`anaidartgallery.com`) · Kulterra (`kulterra.art`) · s.l.s.r.l. (`slsrl.com`) · Galateea (`galateeagallery.com`) |
+| **B** | Gaep (`gaepgallery.com`) · Anca Poterașu (`ancapoterasu.com`) · AnnArt (`annartgallery.ro`) · Laborna (`laborna.ro`) · Salonul de proiecte (`salonuldeproiecte.ro`) · Elite (`eliteart-gallery.com`) · 2/3 Galeria (Str. Franceză 4) · Vila Catena (Str. Radu Calomfirescu 15) · Rezidența9 (Str. I.L. Caragiale 32) · Pharmakon (Str. Armenească 14) · Atelier 35 (Str. Șelari 13) |
+| **C** | Jecza (`jeczagallery.com`) · Jecza și Olaru (`jeczasiolaru.com`) · ARSMONITOR (`arsmonitor.ro`) · artwill (`artwill.com`) · EVA Foundation (`evafoundation.art`) · Sandwich Neurohope (`sandwichgallery.ro`) · STRATA (`strata-gallery.com`) · CAV Multimedia and the other UAP galleries (`uap.ro/galeriile-uap/`) · ETAJ (Str. George Enescu 43) · SCÂNTEIA+ (Casa Presei Libere) · Atelier 030202 (Str. Sfânta Vineri 11) · NON art space (Str. Semilunei 8) |
+
+- **Whose turn:** the last line of the **Suggested events** page says it: `Runda galeriilor: B · 2026-12-27`.
+  Take the next letter (after C comes A), and write the line back with today's date once the group has been
+  read. No line means start with A. This one line is updated in weekday mode too, and Step 1a keeps it when it
+  replaces the page. If the page can't be read, skip the round and say so in the
+  digest's `🖼️` line.
+- **Fetch the group in one batch.** For a gallery with an address only, or whose site fails, make one web
+  search with its name and the month, and move on. Never try to get past a page that checks for a human.
+- **On now or announced, with a date.** A site's "current" page is often old: write a show only if its end
+  date is ahead, or it opened in the last three months and no end is given (`Confidence: reported`).
+- What is found goes through Step 3 like anything else: no automatic `recommended`, unlike H'art and Posibilă.
+  "Always exclude" still wins, so whatever is at Combinatul Fondului Plastic stays out, in the
+  newsletter as well: Nicodim, Sector 1, Suprainfinit, IOMO, SOLO, Sandwich CFP, Gloriæ, Senat.
+- A gallery that has closed or moved: say so in the digest's `🖼️` line, so this table can be corrected.
+  `artweek.ro/venues` lists the city's spaces, if one needs replacing.
+
+**Romanian Art Week** (`artweek.ro`, first held 17–25 October 2026; Gabriel, 2026-12-27). Its programme page is
+empty outside the season.
+
+- **From 1 September until the week is over, every run** opens `artweek.ro/program`. If it has no dates yet, make
+  one web search for "Romanian Art Week" and the year. Never assume last year's dates.
+- **Once the dates are published**, write one row for the week itself (`Romanian Art Week [an]`, first to last
+  day, `recommended`), and mention it under „Pe radar" until it starts.
+- **From seven days before it opens until it ends**, read the whole Bucharest programme on every run: openings,
+  talks, guided tours, studio visits, parties. It also runs in other cities; leave those out. The gallery
+  round pauses during the week itself, since the programme covers the same places.
+- **Label every row** with the source line `Romanian Art Week │ https://artweek.ro/program │ YYYY-MM-DD`, also
+  when another source had the event first. Radar-B's search looks at source names, so "art week" finds them all.
+- They go through Step 3 as usual, "Always exclude" included, and **at most ten rows for the whole week**: first what
+  happens once (talks, tours, openings, open studios, parties), then exhibitions that aren't in Radar yet.
 
 **No Facebook sweep, and no Instagram sweep either.** Facebook event pages
 reliably fail to fetch (login wall, even when public) and search-engine coverage
@@ -460,7 +517,8 @@ literary ones, show the rest at the bottom.
   venue's adapter reads, so it normally stays in.
 
 ### No volume ceiling
-There is **no cap per source and no cap per article.** If Buletin's roundup names
+There is **no cap per source and no cap per article**, except for the gallery round and Romanian Art Week
+(Step 2). If Buletin's roundup names
 eighteen things worth going to, all eighteen are candidates. An earlier run returned
 only ~10 events in total, which is a collection failure rather than an accurate
 picture of the city — even a slow August week has more than that once galleries
@@ -476,7 +534,7 @@ each; a range's top end gets read as a ceiling. Stop collecting when the sweeps
 are done, not when a count is reached.
 
 If a run yields fewer than 15, treat that as a signal you have not finished
-collecting: go back for the gallery / institute sweeps before writing.
+collecting: go back for concerts, film, talks, walks, launches and the institutes before writing.
 
 **Never use theatre to reach either number.** Fill a short pool from exhibitions, film,
 music, talks, launches and walks; if those are exhausted, write fewer and say so in Step 5.
@@ -753,7 +811,7 @@ Format: day-by-day, chronological within each day, after anything from "Always f
 ---
 📡 [N] evenimente în Radar ([C] noi, [U] actualizate).
 📚 [L] lansări de carte ([Lr] literare, [Ln] în „De știut").
-🖼️ H'art: [titlu / nimic anunțat / necitit] · Galeria Posibilă: [titlu / nimic anunțat / necitit]
+🖼️ H'art: [titlu / nimic anunțat / necitit] · Galeria Posibilă: [titlu / nimic anunțat / necitit] · Runda [A/B/C]: [n] galerii citite din [m], [k] din cel mult 3 expoziții noi *(sau: runda următoare pe DD luna)*
 🧭 [Loc]: [A] din [B] ascunse sau sărite, niciunul văzut. Îl excludem? *(doar când Step 1d propune unul)*
 💡 Spune numărul sau titlul prescurtat și adăugăm în Wanderlist.
 ```
@@ -773,7 +831,8 @@ add one line before 💡 saying which: e.g. `⚠️ Buletin, B365 nu au fost cit
   means Step 2's book-launch sweep didn't run.
 
 - `🖼️` — the two galleries of "Always first", every run: what each has on, or `nimic anunțat`, or `necitit` if its
-  pages could not be read. A missing line means the sweep didn't run.
+  pages could not be read. Then the gallery round: which group, how many of its galleries could be read, and how
+  many new shows came from it and the newsletter. A missing line means the sweeps didn't run.
 
 - `🧭` — optional: at most one venue, with real counts from Step 1d. Leave the line out when there is
   nothing to suggest. If Step 1d could not be read, write instead `🧭 Istoricul din Notion nu a putut
@@ -812,6 +871,8 @@ Radar-only signal.
 
 **Depth:** 12–20 events covering the current day through Sunday, plus the
 „De știut" book launches and the two galleries of "Always first", which sit outside that count. Prioritise Thursday evening and Friday/Saturday. Sunday is lighter.
+**Exhibitions are at most a third of the numbered events**, the two galleries aside: a show open for months can
+wait for a later digest, a concert on Friday can't.
 
 **Times, addresses, prices, links:** already resolved in Step 3b's enrichment pass —
 reuse those results here rather than re-deriving them. The `(via sursă)` tag's URL is

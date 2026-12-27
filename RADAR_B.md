@@ -1598,3 +1598,15 @@ His own call. `favourites.js` names the two, matched on venue or organizer; they
 has the same two under "Always first": it checks both galleries on every run, writes everything they have on, and keeps
 them out of the `recommended` count and the poor-record rule. Change the list in both places. Radar had missed *Iarna*
 (Ștefan Câlția, Posibilă, from 4 December) for three weeks because no source it read carried it.
+
+## 38. The galleries in rotation, and Art Week (2026-12-27)
+
+The skill had no list of galleries, only a rule to look for them, which is how *Iarna* went unseen. Once a
+week it now reads the "Contemporary Art Events - Bucharest" newsletter, and one of three groups of about eleven
+galleries on their own sites, and writes **at most three** shows from both. The cap is Gabriel's concern: exhibitions were
+30% of all rows but 33 of the 55 still ahead, since they stay on for months, and he had hidden 18 of those 33. In the
+digest they are at most a third. Whose turn it is stands in the last line of the Suggested events page (`Runda galeriilor: B ·
+2026-12-27`), which the app ignores. Combinatul Fondului Plastic stays excluded, and with it eight galleries.
+
+Romanian Art Week is looked for from 1 September, and its programme is read on every run from a week before it opens,
+for at most ten rows. Its events carry it as a source, so searching "art week" in the app finds them; nothing had to change in the app.
