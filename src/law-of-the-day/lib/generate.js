@@ -110,7 +110,7 @@ export async function generateFresh(apiKey, law, laws, { fetchImpl, signal } = {
       const payload = await res.json()
       // Before any check: a refused or rejected draft is paid for too.
       usage.recordUsage(MODEL, payload?.usage, new Date(), 'scenario')
-      if (payload?.stop_reason === 'refusal' || payload?.stop_reason === 'max_tokens') return null
+      if (payload?.stop_reason === 'refusal' || payload?.stop_reason === 'max_tokens' || payload?.stop_reason === 'schema_enforcement_failed') return null
       const text = extractAnthropicText(payload)
       let candidate = null
       try { candidate = JSON.parse(text) } catch { /* treated as a rejected draft below */ }

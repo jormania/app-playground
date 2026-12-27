@@ -9,7 +9,10 @@ import { noThinking } from '../../shared/anthropic'
 export function curationRequest({ model, wordCount, theme = '', exclusions = '' }) {
   // ~6 tokens/word covers the quotes, comma, and occasional multi-token word with
   // headroom; a fixed 4096 ceiling risked truncating the largest allowed requests.
-  const maxTokens = Math.min(8192, Math.max(1024, Math.round(wordCount * 6) + 200))
+  // Sonnet 5.6 can't turn thinking off (only low effort, through noThinking), and
+  // thinking counts against max_tokens, so it gets 2,048 more for that; Haiku's is off.
+  const thinkingRoom = model.includes('haiku') ? 0 : 2048
+  const maxTokens = Math.min(8192, Math.max(1024, Math.round(wordCount * 6) + 200)) + thinkingRoom
   return {
     model,
     max_tokens: maxTokens,

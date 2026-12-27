@@ -114,7 +114,8 @@ export function resourcesBody(userContent, priorTurns = []) {
 export function pingBody() {
   return {
     model: MODEL,
-    max_tokens: 16,
+    // Sonnet 5.6 may think a little even at its lowest setting, and that counts here.
+    max_tokens: 256,
     ...noThinking(MODEL),
     messages: [{ role: 'user', content: 'Reply with the single word: ready' }],
   }
@@ -171,6 +172,8 @@ async function structured(send, op, userContent) {
   const message = await send(curatorBody(op, userContent))
   if (message.stop_reason === 'refusal') throw new CuratorUnavailable('declined', friendly('declined'))
   if (message.stop_reason === 'max_tokens') throw new CuratorUnavailable('failed', 'The curator ran out of room. Try again.')
+  // Sonnet 5.6's own word for an answer that couldn't keep to the schema.
+  if (message.stop_reason === 'schema_enforcement_failed') throw new CuratorUnavailable('failed', 'The curator returned something unreadable. Try again.')
   const text = textOf(message)
   try {
     return { output: JSON.parse(text), text }

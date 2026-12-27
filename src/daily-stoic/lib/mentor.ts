@@ -355,11 +355,12 @@ export async function requestMentor(
   if (!apiKey.trim()) throw new Error('Add your Anthropic key in Settings to wake the mentor.');
   const res = await requestAnthropic(apiKey.trim(), {
     model: MENTOR_MODEL,
-    max_tokens: 512,
+    // Room for the reply and for the little thinking Sonnet 5.6 may still do:
+    // it takes only adaptive thinking, kept as low as it goes (noThinking), and
+    // thinking counts against max_tokens. Only what is written is paid for.
+    max_tokens: 2048,
     // Sonnet rejects temperature/top_p/top_k with a 400, so we steer tone
-    // through the system prompt only. Thinking is kept off deliberately: the
-    // mentor's reply is short and bounded, and adaptive thinking (the default
-    // when omitted) would spend the token budget before the visible answer.
+    // through the system prompt only.
     ...noThinking(MENTOR_MODEL),
     system: prompt.system,
     messages: [{ role: 'user', content: prompt.user }],

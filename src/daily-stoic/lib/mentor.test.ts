@@ -229,9 +229,10 @@ describe('requestMentor', () => {
     const out = await requestMentor('k', { system: 's', user: 'u' }, fetchMock as unknown as typeof fetch);
     expect(out).toBe('Begin.');
     const body = JSON.parse((fetchMock.mock.calls[0][1]?.body as string) ?? '{}');
-    expect(body.model).toBe('claude-sonnet-5-5');
-    // `disabled` is a 400 on Sonnet 5.5.
-    expect(body.thinking).toEqual({ type: 'between_tools' });
+    expect(body.model).toBe('claude-sonnet-5-6');
+    // Sonnet 5.6 takes only adaptive thinking: `disabled` and `between_tools` are a 400.
+    expect(body.thinking).toEqual({ type: 'adaptive' });
+    expect(body.output_config).toEqual({ effort: 'low' });
     expect(body).not.toHaveProperty('temperature');
   });
 
