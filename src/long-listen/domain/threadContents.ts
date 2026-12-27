@@ -3,6 +3,7 @@ import { listeningState } from './listening'
 import { displaySurname } from './identity'
 import { groupByComposer } from './composerGroups'
 import { heardAs } from './standIns'
+import { albumRoom, currentRoom } from '../app/room'
 
 /** A programme a thread has had, and whether its visit was set aside (a direction changed away from). */
 export interface HeldProgramme {
@@ -107,7 +108,8 @@ export function threadContents(
   const who = names.length <= 3 ? andList(names) : `${names.slice(0, 3).join(', ')} and others`
   const lo = Math.min(...years)
   const hi = Math.max(...years)
-  const when = years.length ? (lo === hi ? `, written in ${lo}` : `, written between ${lo} and ${hi}`) : ''
+  const verb = albumRoom(currentRoom()) ? 'made' : 'written'
+  const when = years.length ? (lo === hi ? `, ${verb} in ${lo}` : `, ${verb} between ${lo} and ${hi}`) : ''
   // The words a work's own state uses (Not started · Started · Heard), said of the thread's works together.
   const where = heard === 0 ? 'not started'
     : heard === workIds.length ? 'all heard'

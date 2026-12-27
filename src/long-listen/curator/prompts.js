@@ -129,6 +129,8 @@ When you write about one work here, for its notes, the listening companion or a 
 - Its parts are tracks, not movements. Speak of the one sounding by its title; a numeral alone means nothing on an album.
 - The band or the artist is both the composer and the performer: name them once. Where the instructions below say not to name or describe the players, that holds for anyone else on the record; the band and its members may still be named.
 
+A sitting shaped "young-old" here is one band or artist, an early record and a late one, never a composer.
+
 For a band's or an artist's page (its portrait): "lifespan" is the years the band has been active, or the artist's own career ("1979–1997", "since 1993"), never a birth and a death for a band; who they are means who made the records and where they came from, and what the music sounds like means their records, not "orchestral music".
 
 ${SHARED}`

@@ -43,8 +43,7 @@ export const BACK_TERM_GROUPS = {
 export const BACK_SHARED_TERMS: Readonly<Record<string, 'journal' | 'side'>> = {
   'reverb': 'side', 'tape delay': 'side', 'drone': 'side', 'overdubbing': 'side', 'multitracking': 'side', 'sampler': 'side',
   'sequencer': 'side', 'synthesiser': 'side', 'mellotron': 'side', 'vocoder': 'side', 'tape loop': 'side', 'field recording': 'side',
-  'click track': 'side',
-  'harmonics': 'journal', 'coda': 'journal', 'ostinato': 'journal', 'syncopation': 'journal', 'polyrhythm': 'journal', 'modal': 'journal',
+  'harmonics': 'journal', 'ostinato': 'journal', 'syncopation': 'journal', 'polyrhythm': 'journal', 'modal': 'journal',
   'pentatonic': 'journal', 'dissonance': 'journal', 'tritone': 'journal',
 }
 
@@ -94,6 +93,8 @@ export const BACK_DEFINITIONS_EN: Record<string, string> = {
   'crooning': 'A soft, close, intimate way of singing made possible by the microphone, the voice low and smooth rather than projected. Listen for a voice that seems to be singing into your ear.',
   'a cappella': 'Singing with no instruments at all. Listen for the voices carrying the harmony and the rhythm on their own.',
   'counter-melody': 'A second melody set against the main one, heard at the same time. Listen for a line in the bass, the strings or a second voice that has a tune of its own.',
+  'coda': 'A closing section added after a song has said its last verse or chorus, often on new music of its own. Listen for the song changing course just as it seems to be over.',
+  'click track': 'A metronome heard only by the band through headphones while recording, holding every take to one tempo. Listen for a song that never speeds up or drags, for better or worse.',
   'outro': 'The closing section of a song, after its last verse or chorus: a fade, a long instrumental passage, a coda. Listen for the song unwinding, or refusing to end.',
   'key change': 'A move of the whole song into a new key, often near its end, raising or darkening it in one step. Listen for the floor shifting under a familiar melody.',
   'odd time signature': 'A metre other than the usual four or three beats to the bar, such as five or seven, so the rhythm limps or lurches. Listen for a pattern that comes round a beat early or late, never quite where the body expects.',

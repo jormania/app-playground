@@ -336,7 +336,7 @@ function Leanings({ x }: { x: Stats }) {
           <ul className={t.lines}>{x.performers.slice(0, 6).map((p) => <li key={p.key}><PerformerName name={p.label} /> <span className={s.faint}>{p.role === 'orchestra' || p.role === 'ensemble' ? '' : `${p.role} · `}{count(p.works, 'work')}{p.said > 0 && `, ${p.warm} of ${p.said} landed`}</span></li>)}</ul>
         </>
       )}
-      {x.character.length > 0 && <><h3 className={t.head}>The playing that suits you</h3><p className={t.words}>{x.character.map((c) => c.word).join(' · ')}</p><p className={s.faint}>The curator’s words for recordings you loved or liked, the most frequent first.</p></>}
+      {x.character.length > 0 && <><h3 className={t.head}>{room === 'back' ? 'The sound that suits you' : 'The playing that suits you'}</h3><p className={t.words}>{x.character.map((c) => c.word).join(' · ')}</p><p className={s.faint}>The curator’s words for recordings you loved or liked, the most frequent first.</p></>}
       {x.noticing.length > 0 && <><h3 className={t.head}>What you keep noticing</h3><p className={t.words}>{x.noticing.map((c) => `${c.word} (${c.count})`).join(' · ')}</p><p className={s.faint}>From your own notes.</p></>}
     </Part>
   )

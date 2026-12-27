@@ -1,4 +1,5 @@
 import { readJson, writeJson } from '../../shared/storage'
+import { nameWhole } from '../domain/identity'
 
 /**
  * The rooms of The Long Listen (LONG_LISTEN_ROADMAP.md, "The side room"): the orchestral
@@ -69,6 +70,7 @@ export function savedRoom(): Room {
 }
 
 let current: Room = savedRoom()
+nameWhole(current === 'back')
 
 /** The room the app is in now. Read when a key is named, so every draft and place lands in its room. */
 export function currentRoom(): Room {
@@ -78,6 +80,7 @@ export function currentRoom(): Room {
 /** Into a room: remembered on the device, and every key named after this is that room's. */
 export function enterRoom(room: Room): void {
   current = room
+  nameWhole(room === 'back')
   writeJson(ROOM_KEY, room)
 }
 

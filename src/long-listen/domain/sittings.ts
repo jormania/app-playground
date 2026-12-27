@@ -27,7 +27,8 @@ export const SITTING_SHAPES: { shape: SittingShape; label: string; line: string 
 export function sittingShapesFor(side: boolean, back = false): typeof SITTING_SHAPES {
   if (!side) return SITTING_SHAPES
   return SITTING_SHAPES.filter((x) => x.shape !== 'concert' && x.shape !== 'two-ways')
-    .map((x) => (x.shape === 'one-work' ? { ...x, label: back ? 'one record whole' : 'one work whole', line: back ? 'One album, whole, with a short way in.' : 'One album or score, whole, with a short way in.' } : x))
+    .map((x) => (x.shape === 'one-work' ? { ...x, label: back ? 'one record whole' : 'one work whole', line: back ? 'One album, whole, with a short way in.' : 'One album or score, whole, with a short way in.' }
+      : x.shape === 'young-old' && back ? { ...x, label: 'one band, early and late', line: 'An early record and a late one by the same band or artist.' } : x))
 }
 
 /** How long a sitting runs, in minutes: an older one said only its hours. */

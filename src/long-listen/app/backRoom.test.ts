@@ -123,9 +123,12 @@ describe('the back room’s words', () => {
     const words = allWords('back')
     expect(words.every((w) => w.definition)).toBe(true)
     expect(filtersIn('back').map((f) => f.label)).toEqual(['Sound', 'Studio', 'Song', 'Scenes'])
-    // A shared term reads the other book's one definition: reverb is the side room's, a coda the main hall's.
+    // A shared term reads the other book's one definition: reverb is the side room's, an ostinato the main hall's.
     expect(bakedDefinition('reverb', 'en', 'back')).toBe(bakedDefinition('reverb', 'en', 'side'))
-    expect(bakedDefinition('coda', 'en', 'back')).toBe(bakedDefinition('coda', 'en', 'journal'))
+    expect(bakedDefinition('ostinato', 'en', 'back')).toBe(bakedDefinition('ostinato', 'en', 'journal'))
+    // A coda and a click track are said in the back room's own terms: a song, a band, never a movement or a film.
+    expect(bakedDefinition('coda', 'en', 'back')).toMatch(/song/)
+    expect(bakedDefinition('click track', 'en', 'back')).not.toMatch(/picture|film/)
   })
 
   it('underlines its words only in its own room', () => {
@@ -199,5 +202,15 @@ describe('the back room’s library', () => {
     expect(['Joy Division', 'The Cure', 'Cocteau Twins'].map(filingLetter)).toEqual(['J', 'C', 'C'])
     enterRoom('journal')
     expect(filingLetter('Antonín Dvořák')).toBe('D')
+  })
+})
+
+describe('the back room names a band whole', () => {
+  it('never cuts a band to its last word, and the main hall keeps its surnames', async () => {
+    const { displaySurname } = await import('../domain/identity')
+    enterRoom('back')
+    expect(['Cocteau Twins', 'Joy Division', 'The Cure', 'Kate Bush'].map(displaySurname)).toEqual(['Cocteau Twins', 'Joy Division', 'The Cure', 'Kate Bush'])
+    enterRoom('journal')
+    expect(displaySurname('Antonín Dvořák')).toBe('Dvořák')
   })
 })

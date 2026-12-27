@@ -24,4 +24,6 @@ export declare function creditLine(r: RecordingLike): string
 export declare function surname(name: string): string
 export declare function nameKey(word: string): string
 export declare function displaySurname(name: string): string
+/** Whole names, not surnames, from displaySurname: the back room's bands and artists. */
+export declare function nameWhole(on: boolean): void
 export declare function newId(prefix: string): string
