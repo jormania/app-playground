@@ -11,6 +11,7 @@ import { RULESETS } from './rules'
 const FROZEN = {
   'RO-2025': { year: 2025, minWage: 4050, incomeTaxRate: 0.1, casRate: 0.25, cassRate: 0.1, casLevels: [12, 24], cassMinWages: 6, cassMaxWages: 60, dividendCassBands: [6, 12, 24], dividendTaxRate: 0.1, microRate: 0.01, microThresholdEur: 250000, vatThresholdRon: 395000, vatRate: 0.21 },
   'RO-2026': { year: 2026, minWage: 4050, incomeTaxRate: 0.1, casRate: 0.25, cassRate: 0.1, casLevels: [12, 24], cassMinWages: 6, cassMaxWages: 72, dividendCassBands: [6, 12, 24], dividendTaxRate: 0.16, microRate: 0.01, microThresholdEur: 100000, vatThresholdRon: 395000, vatRate: 0.21 },
+  'RO-2027': { year: 2027, minWage: 4325, incomeTaxRate: 0.1, casRate: 0.25, cassRate: 0.1, casLevels: [12, 24], cassMinWages: 6, cassMaxWages: 72, dividendCassBands: [6, 12, 24], dividendTaxRate: 0.16, microRate: 0.01, microThresholdEur: 100000, vatThresholdRon: 395000, vatRate: 0.21 },
 }
 
 describe('published rulesets are frozen', () => {

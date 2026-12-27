@@ -29,9 +29,18 @@ describe('rulesets', () => {
   })
 
   it('stand in the nearest year, flagged provisional, when a year has none', () => {
-    expect(rulesFor(2027)).toEqual({ rules: R2026, provisional: true })
+    expect(rulesFor(2028)).toEqual({ rules: rulesFor(2027).rules, provisional: true })
     expect(rulesFor(2020).provisional).toBe(true)
     expect(rulesFor(2026).provisional).toBe(false)
+    expect(rulesFor(2027).provisional).toBe(false)
+  })
+
+  it('counts 2027 in the 4,325 lei minimum wage: CAS from 51,900, CASS capped at 311,400', () => {
+    const r = rulesFor(2027).rules
+    expect(r.minWage).toBe(4325)
+    expect(casFor(51_899, r, base).amount).toBe(0)
+    expect(casFor(51_900, r, base).amount).toBeGreaterThan(0)
+    expect(cassFor(1_000_000, r, base).amount).toBe(31_140)
   })
 })
 
