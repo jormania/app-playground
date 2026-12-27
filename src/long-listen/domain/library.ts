@@ -1,7 +1,7 @@
 import type { Comparison, Concert, Feedback, ListeningEvent, ListeningState, Programme, ProposedRecording, Reaction, Recording, ThemeExploration, WeekRecord, Work } from './types'
 import { displaySurname, fold } from './identity'
 import { groupByComposer } from './composerGroups'
-import { listeningState, shownState } from './listening'
+import { listeningState, shownState, when } from './listening'
 import { feedbackOnAny, heardAs, itemFeedback, nowhereToPlay, standInPlayersOf, standInsOf } from './standIns'
 import type { LibraryEntry, LibraryWork } from './librarySearch'
 import { currentRoom } from '../app/room'
@@ -24,6 +24,8 @@ export interface LibraryRecording {
   note?: string
   /** When it was first met, for the order within a work. */
   at: string
+  /** When it last played or was marked (heard, begun, skipped), for *Recent*; absent if never touched. */
+  lastPlayed?: string
   /** Spotify lacks every recording it could play through (domain/standIns.ts): never *Still to hear*. */
   nowhere?: boolean
   /** The week of the programme it came from: *Still to hear* gathers the earlier weeks', as This week counts them. */
@@ -122,7 +124,10 @@ export function libraryEntries(input: LibraryInput, opts: { hideSkipped: boolean
   for (const w of works) {
     const mine = rows
       .filter((r) => r.workId === w.id)
-      .map((r) => ({ ...r, state: listeningState(events, r.ids)}))
+      .map((r) => {
+        const touched = events.filter((e) => r.ids.includes(e.recordingId)).map(when).sort().pop()
+        return { ...r, state: listeningState(events, r.ids), ...(touched ? { lastPlayed: touched } : {}) }
+      })
       .filter((r) => !opts.hideSkipped || r.state !== 'skipped')
       .sort((a, b) => a.at.localeCompare(b.at) || Number(b.fromItem) - Number(a.fromItem))
     const live = liveFor.get(w.id) ?? []
@@ -238,7 +243,9 @@ export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisW
       .filter((e) => e.works.length > 0)
       .sort((a, b) => order(a.works[0], b.works[0]))
   }
-  const lastMet = (w: LibraryWorkEntry) => [...w.recordings.map((r) => r.at), ...w.live.map((c) => c.date)].sort().pop() ?? ''
+  // Met is offered, played or marked, or heard live: a work played tonight from an earlier week leads (27 December
+  // 2026, the owner's ask: *Recent* went by when a work was offered, so what was just heard from Still to hear sat low).
+  const lastMet = (w: LibraryWorkEntry) => [...w.recordings.flatMap((r) => [r.at, r.lastPlayed ?? '']), ...w.live.map((c) => c.date)].sort().pop() ?? ''
   return entries
     .map((e) => ({ ...e, works: [...e.works].sort((a, b) => lastMet(b).localeCompare(lastMet(a))) }))
     .sort((a, b) => lastMet(b.works[0]).localeCompare(lastMet(a.works[0])))
