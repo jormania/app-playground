@@ -15,7 +15,7 @@ import { primeMinutes } from '../domain/programmeStyle'
 import { Traits } from './Traits'
 import s from '../styles/editorial.module.css'
 import { ConfirmModal } from '../../ds'
-import { albumFacts } from './Credits'
+import { albumFacts, shortPhonographic } from './Credits'
 
 /** What to search Spotify for, by hand: the surname as written ("Strauss", not "II"), the work, and who leads it. */
 export function spotifyQuery(p: ProposedRecording): string {
@@ -62,6 +62,7 @@ export function RecordingBlock({
   const near = recording?.verification === 'unconfirmed' ? recording.spotify : undefined
   const shown = sp ?? near
   const by = playedBy(proposed, recording)
+  const year = shown?.releaseDate?.slice(0, 4)
   const playback = usePlayback(sp?.trackUris, sp?.trackIds, sp?.trackDurationsMs)
 
   async function check() {
@@ -152,7 +153,7 @@ export function RecordingBlock({
   const opens = sp ? { trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs, onOpened: () => onOpened?.('opened') } : undefined
   // The sleeve (15 December 2026, the owner's choice Q): a 104px cover with the text fitted to it, so the album's
   // title loses the composer it repeats ("Brahms: Symphony No. 3" under Brahms's work) and the ℗ line its legal form.
-  const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), undefined, undefined) : ''
+  const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shortPhonographic(shown.phonographic)?.replace(/^℗ /, '')) : ''
   // Said once (26 December 2026): an album that only repeats the work's title (Harmonielehre on Harmonielehre, Felt
   // (Special Edition) on Felt) isn't named again under it; one that says more (From Sleep, a coupling) still is.
   const albumTitle = shown ? albumTitleBeside(shown.albumName, proposed.work, proposed.composer) : ''
