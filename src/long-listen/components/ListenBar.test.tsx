@@ -5,7 +5,7 @@ import { cleanup, render } from '@testing-library/react'
 const svc = vi.hoisted(() => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {}, settings: undefined as { standingPlaylist?: boolean } | undefined }))
 vi.mock('../app/services', () => ({ useServices: () => svc }))
 const line = { now: '' }
-vi.mock('../app/playback', () => ({ playbackLine: () => line.now, armWork: () => {}, assumeStart: () => {} }))
+vi.mock('../app/playback', () => ({ playbackLine: () => line.now, armWork: () => {}, assumeStart: () => {}, startOnOpen: () => {} }))
 const { ListenBar } = await import('./ListenBar')
 
 afterEach(cleanup)

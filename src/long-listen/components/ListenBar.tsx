@@ -1,9 +1,9 @@
 import { Pause, Play } from 'lucide-react'
 import { useServices } from '../app/services'
-import { armWork, assumeStart, playbackLine, type Playback } from '../app/playback'
+import { armWork, assumeStart, playbackLine, startOnOpen, type Playback } from '../app/playback'
 import { useState } from 'react'
 import { openUrl } from '../spotify/client'
-import { fillStanding, standingIsNew, standingPlaylist, standingSeen } from '../spotify/standing'
+import { standingIsNew, standingPlaylist, standingSeen } from '../spotify/standing'
 import { clock } from '../domain/programmeStyle'
 import s from '../styles/editorial.module.css'
 
@@ -40,7 +40,8 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
     if (trackIds.length === 1) assumeStart(trackIds, durationMs)
     armWork(trackIds, durationsMs)
     onOpened?.()
-    if (through) void fillStanding(spotify, trackIds.map((id) => `spotify:track:${id}`), repo).catch(() => null)
+    // And the work starts there, in place of whatever was on (27 December 2026): the playlist is filled on the way.
+    startOnOpen(spotify, trackIds, repo)
   }
   return (
     // With nothing inside, Spotify's own icon is the link, as on the programme's sleeve (26 December 2026: no

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ProposedRecording, Recording } from '../domain/types'
 
 vi.mock('../app/services', () => ({ useServices: () => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {} }) }))
-vi.mock('../app/playback', () => ({ usePlayback: () => ({ devices: [] }), playbackLine: () => '', armWork: () => {}, assumeStart: () => {} }))
+vi.mock('../app/playback', () => ({ usePlayback: () => ({ devices: [] }), playbackLine: () => '', armWork: () => {}, assumeStart: () => {}, startOnOpen: () => {} }))
 const { RecordingBlock } = await import('./RecordingBlock')
 
 afterEach(cleanup)
