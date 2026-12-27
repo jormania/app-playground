@@ -197,6 +197,11 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
     expect(titles(viewLibrary(entries, 'recent'))).toEqual(['Prélude à l’après-midi d’un faune', 'Jeux', 'La mer'])
   })
 
+  it('Recent puts a work just played first, though it was offered weeks ago (27 December 2026)', () => {
+    const now = libraryEntries({ ...base, events: [...base.events, { ...event('r-boulez', 'play-started'), at: '2026-12-27T20:00:00Z', source: 'app' }] }, opts)
+    expect(titles(viewLibrary(now, 'recent'))[0]).toBe('La mer')
+  })
+
   it('Still to hear keeps the works offered and not begun, the latest offered first (December 2026)', () => {
     expect(titles(viewLibrary(entries, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune', 'La mer'])
     // Given the week, only what earlier weeks left: a work on this week's programme isn't left behind.
