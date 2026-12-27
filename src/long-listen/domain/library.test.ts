@@ -207,9 +207,9 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
   it('Still to hear keeps a work begun and paused, first, until it is heard or skipped (27 December 2026)', () => {
     const paused = libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'listening')] }, opts)
     expect(titles(viewLibrary(paused, 'tohear'))).toEqual(['La mer', 'Prélude à l’après-midi d’un faune'])
-    // Two begun: the one played last leads, whichever was offered later.
+    // Two begun: newest offered first, whichever was played last.
     const two = libraryEntries({ ...base, events: [...base.events, event('r-karajan', 'listening', '2026-10-20T10:00:00Z'), event('r-boulez', 'listening', '2026-10-25T10:00:00Z')] }, opts)
-    expect(titles(viewLibrary(two, 'tohear'))).toEqual(['La mer', 'Prélude à l’après-midi d’un faune'])
+    expect(titles(viewLibrary(two, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune', 'La mer'])
     // Begun works lead even past an unbegun one by the same composer, offered later.
     const lead = viewLibrary(libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'listening')] }, opts), 'tohear')
     expect(lead[0].works.map((w) => w.work.title)).toEqual(['La mer'])
