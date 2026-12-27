@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 
-vi.mock('../app/services', () => ({ useServices: () => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {} }) }))
+const svc = vi.hoisted(() => ({ spotify: { connected: true }, repo: {}, bump: () => {}, say: () => {}, settings: undefined as { standingPlaylist?: boolean } | undefined }))
+vi.mock('../app/services', () => ({ useServices: () => svc }))
 const line = { now: '' }
 vi.mock('../app/playback', () => ({ playbackLine: () => line.now, armWork: () => {}, assumeStart: () => {} }))
 const { ListenBar } = await import('./ListenBar')
@@ -48,5 +49,21 @@ describe('where it plays and the time, on one row', () => {
     expect(row.children[0].textContent).toBe('Playing on LG TV')
     expect(row.children[1].textContent).toBe('1:05 of 3:01')
     expect(row.children[1].className).toMatch(/playbackTime/)
+  })
+})
+
+describe('opening Spotify at the tap', () => {
+  it('links straight to the standing playlist this device has, so nothing waits on a request before it opens', async () => {
+    const { OpenInSpotify } = await import('./ListenBar')
+    const { STANDING_KEY } = await import('../spotify/standing')
+    localStorage.setItem(STANDING_KEY, JSON.stringify({ id: 'pl9', url: 'https://open.spotify.com/playlist/pl9', uris: [] }))
+    svc.settings = { standingPlaylist: true }
+    const { container } = render(<OpenInSpotify trackIds={['t1']} />)
+    expect(container.querySelector('a')!.getAttribute('href')).toBe('https://open.spotify.com/playlist/pl9')
+    svc.settings = undefined
+    cleanup()
+    const plain = render(<OpenInSpotify trackIds={['t1']} />)
+    expect(plain.container.querySelector('a')!.getAttribute('href')).toBe('https://open.spotify.com/track/t1')
+    localStorage.removeItem(STANDING_KEY)
   })
 })

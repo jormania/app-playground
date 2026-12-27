@@ -207,7 +207,7 @@ export const LIBRARY_VIEWS: { value: LibraryView; label: string }[] = [
  * The Library seen three ways. *Everything*: as filed, A–Z. *Heard*: only the
  * works heard — through a recording, or live — so what was only offered stops
  * crowding out what was listened to. *Still to hear*: the works offered in
- * earlier weeks (given `thisWeek`) and not yet begun, newest first — about a third of each week's works were left
+ * earlier weeks (given `thisWeek`) and not yet heard or skipped, the ones begun first, then newest first — about a third of each week's works were left
  * there when the week turned (December 2026), and nothing gathered them.
  * *Recent*: composers and their works by when they were last met, newest first.
  */
@@ -221,13 +221,17 @@ export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisW
   if (view === 'tohear') {
     // Not begun in any recording, not heard live, not set aside as skipped: still waiting — from an earlier
     // week. A work on this week's programme is on This week, not left behind (domain/leftovers.ts counts the same).
-    const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started') && !w.recordings.every((r) => r.nowhere)
+    // Begun and left unfinished stays here too (27 December 2026, the owner's ask): played from this list and
+    // paused, a work vanished from it and was hard to find again. Started works lead, then the newest offered.
+    const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started' || r.state === 'listening') && !w.recordings.every((r) => r.nowhere)
       && !(thisWeek && w.recordings.some((r) => r.weekKey !== undefined && r.weekKey >= thisWeek))
+    const begun = (w: LibraryWorkEntry) => (w.recordings.some((r) => r.state === 'listening') ? '1' : '0')
     const offered = (w: LibraryWorkEntry) => w.recordings.map((r) => r.at).sort().pop() ?? ''
+    const order = (a: LibraryWorkEntry, b: LibraryWorkEntry) => begun(b).localeCompare(begun(a)) || offered(b).localeCompare(offered(a))
     return entries
-      .map((e) => ({ ...e, works: e.works.filter(waiting).sort((a, b) => offered(b).localeCompare(offered(a))) }))
+      .map((e) => ({ ...e, works: e.works.filter(waiting).sort(order) }))
       .filter((e) => e.works.length > 0)
-      .sort((a, b) => offered(b.works[0]).localeCompare(offered(a.works[0])))
+      .sort((a, b) => order(a.works[0], b.works[0]))
   }
   const lastMet = (w: LibraryWorkEntry) => [...w.recordings.map((r) => r.at), ...w.live.map((c) => c.date)].sort().pop() ?? ''
   return entries

@@ -1195,10 +1195,11 @@ function ProgrammeTools({ b, showLength, onPlate = false }: { b: Bundle; showLen
   async function savePlaylist() {
     setSaving(true)
     try {
-      const mark = await saveProgrammePlaylist(repo, spotify, b.programme.id, week.label, { hideSkipped: settings.hideSkipped })
+      await saveProgrammePlaylist(repo, spotify, b.programme.id, week.label, { hideSkipped: settings.hideSkipped })
       bump()
-      say('Saved to your Spotify as a private playlist. It keeps itself up to date from here.', 'success')
-      window.open(mark.url, '_blank', 'noopener')
+      // Not opened by itself after the save (27 December 2026): a phone's browser blocks a window opened once a
+      // request has come back. Spotify's icon on the plate opens it now, at a tap.
+      say('Saved to your Spotify as a private playlist, kept up to date from here. Spotify’s icon opens it.', 'success')
     } catch (e) {
       say(e instanceof Error && !('reason' in e) ? e.message : messageOf(e), 'danger')
     } finally {

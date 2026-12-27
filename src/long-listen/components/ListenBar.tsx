@@ -3,7 +3,7 @@ import { useServices } from '../app/services'
 import { armWork, assumeStart, playbackLine, type Playback } from '../app/playback'
 import { useState } from 'react'
 import { openUrl } from '../spotify/client'
-import { standingIsNew, standingPlaylist, standingSeen, standingUrlFor } from '../spotify/standing'
+import { fillStanding, standingIsNew, standingPlaylist, standingSeen } from '../spotify/standing'
 import { clock } from '../domain/programmeStyle'
 import s from '../styles/editorial.module.css'
 
@@ -27,22 +27,20 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
   label?: string
 }) {
   const { spotify, settings, repo } = useServices()
-  const own = openUrl('track', trackIds[0])
-  function opened() {
+  // Through the standing playlist when it's on (spotify/standing.ts), so what's played from Spotify itself stays
+  // out of its recommendations too. The link opens at the tap, never after a wait (27 December 2026): a phone's
+  // browser blocks a window opened once a request has come back, silently, and the icon did nothing in Listen
+  // along. So it goes straight to the playlist this device already has, refilled with the work as Spotify opens
+  // (a fill takes a moment; Spotify reads the playlist when it shows it); with none yet, to the work's own track,
+  // and the playlist is made for next time.
+  const through = spotify.connected && settings?.standingPlaylist === true
+  const standing = through ? standingPlaylist() : null
+  const own = standing?.url ?? openUrl('track', trackIds[0])
+  function click() {
     if (trackIds.length === 1) assumeStart(trackIds, durationMs)
     armWork(trackIds, durationsMs)
     onOpened?.()
-  }
-  // Through the standing playlist when it's on (spotify/standing.ts), so what's played from Spotify itself stays
-  // out of its recommendations too: filled first (a moment at most), then opened; the work's own track if it can't be.
-  const through = spotify.connected && settings?.standingPlaylist === true
-  function click(e: React.MouseEvent<HTMLAnchorElement>) {
-    opened()
-    if (!through) return
-    e.preventDefault()
-    void standingUrlFor(spotify, trackIds.map((id) => `spotify:track:${id}`), true, repo).then((url) => {
-      window.open(url ?? own, '_blank', 'noopener,noreferrer')
-    })
+    if (through) void fillStanding(spotify, trackIds.map((id) => `spotify:track:${id}`), repo).catch(() => null)
   }
   return (
     // With nothing inside, Spotify's own icon is the link, as on the programme's sleeve (26 December 2026: no
