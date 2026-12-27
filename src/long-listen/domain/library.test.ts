@@ -204,6 +204,13 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
     expect(titles(viewLibrary(weekly, 'tohear', '2026-W43'))).toEqual(['La mer'])
   })
 
+  it('Still to hear keeps a work begun and paused, first, until it is heard or skipped (27 December 2026)', () => {
+    const paused = libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'listening')] }, opts)
+    expect(titles(viewLibrary(paused, 'tohear'))).toEqual(['La mer', 'Prélude à l’après-midi d’un faune'])
+    const done = libraryEntries({ ...base, events: [...base.events, event('r-boulez', 'heard')] }, opts)
+    expect(titles(viewLibrary(done, 'tohear'))).toEqual(['Prélude à l’après-midi d’un faune'])
+  })
+
   it('search finds a work by what was said of it, and by the programme it came from', () => {
     expect(titles(searchLibrary(entries, 'tennis'))).toEqual(['Jeux'])
     expect(titles(searchLibrary(entries, 'loved'))).toEqual(['Jeux'])
