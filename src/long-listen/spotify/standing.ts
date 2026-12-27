@@ -1,5 +1,5 @@
 import { readJson, removeJson, writeJson } from '../../shared/storage'
-import { SpotifyUnavailable, type SpotifyClient } from './client'
+import { PlaylistGone, SpotifyUnavailable, type SpotifyClient } from './client'
 import type { Repo } from '../store/repo'
 
 /**
@@ -53,8 +53,20 @@ async function keep(made: { id: string; url: string }, uris: string[], repo?: Re
 
 const can = (spotify: SpotifyClient) => typeof spotify.hasScope === 'function' && spotify.hasScope('playlist-modify-private') && typeof spotify.writePlaylist === 'function'
 
+/**
+ * One fill at a time (27 December 2026): two at once on a device with no playlist yet (the icon and Play, or two
+ * quick taps) would each make one, and the listener found two in Spotify.
+ */
+let filling: Promise<unknown> = Promise.resolve()
+
 /** The playlist holding exactly these tracks, made or refilled; null when it can't be. */
-export async function fillStanding(spotify: SpotifyClient, uris: string[], repo?: Repo): Promise<Standing | null> {
+export function fillStanding(spotify: SpotifyClient, uris: string[], repo?: Repo): Promise<Standing | null> {
+  const run = filling.then(() => fill(spotify, uris, repo), () => fill(spotify, uris, repo))
+  filling = run.catch(() => undefined)
+  return run
+}
+
+async function fill(spotify: SpotifyClient, uris: string[], repo?: Repo): Promise<Standing | null> {
   if (!uris.length || !can(spotify)) return null
   // Always written, even when this device last filled it with these same tracks (27 December 2026): another device,
   // or Spotify itself, may have refilled it since, and a copy kept here would then play the wrong work. One PUT.
@@ -66,9 +78,10 @@ export async function fillStanding(spotify: SpotifyClient, uris: string[], repo?
   }
   try {
     return await write(known?.id)
-  } catch {
-    if (!known) return null
-    // Deleted in Spotify, or no longer this account's: made afresh, once.
+  } catch (e) {
+    // Made afresh, once, only when Spotify says the playlist is gone (deleted, or not this account's). Offline, a
+    // 429 or a hiccup leaves it be: a new one then would leave the listener two (27 December 2026).
+    if (!known || !(e instanceof PlaylistGone)) return null
     removeJson(STANDING_KEY)
     try { return await write() } catch { return null }
   }

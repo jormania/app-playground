@@ -26,7 +26,7 @@ import { isLookingFor, onLookingChange, standInPass } from '../spotify/standInPa
 import { ifThereIsTime, usualWorksReached } from '../domain/pace'
 import { resourcesByWork } from '../domain/resourceWorks'
 import { setAsideProgrammes } from '../domain/library'
-import { aboutDuration, isConfirmed, keepPlaylistCurrent, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
+import { aboutDuration, isConfirmed, keepPlaylistCurrent, playedBy, saveProgrammePlaylist, spotifyCandidates, needsLook, verifyProgramme, type PlaylistMark } from '../spotify/verify'
 import { onPlayerReading, pauseIfSounding, positionOf, usePlayerState } from '../app/playback'
 import { playbackOf } from '../spotify/client'
 import { useOnline } from '../../shared/useOnline'
@@ -56,7 +56,7 @@ import { useTitle } from '../app/title'
 import { whenWords } from '../domain/going'
 import { passing } from '../curation/api'
 import { WEEK_FORMS, inLanguage } from '../domain/types'
-import { displaySurname } from '../domain/identity'
+import { creditLine, displaySurname } from '../domain/identity'
 import { ScoreMark } from '../components/ScoreMark'
 
 interface Bundle {
@@ -881,11 +881,18 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
       {standInShown && standIn && <StandInView c={standIn} b={b} itemId={item.id} listenAlong={listenAlong} />}
       {/* Read once: open the first time, then one line that still says who and why. */}
       {/* About the curator's recording: while a stand-in plays in its place, the stand-in's own framing speaks instead. */}
-      {item.whyThisRecording && !standInShown && !noChoice(item.whyThisRecording) && (
-        <Twisty label="Why this recording" value={item.whyThisRecording} preview readOnce={`why-recording:${pid}:${item.id}`}>
-          <p>{item.whyThisRecording}</p>
-        </Twisty>
-      )}
+      {/* When Spotify credits other performers than the curator named, the reason was written for the curator's
+          choice, not for what plays (27 December 2026 audit: "Järvi's Paris reading" over the Scottish orchestra):
+          said so in its name and its first words. */}
+      {item.whyThisRecording && !standInShown && !noChoice(item.whyThisRecording) && (() => {
+        const other = recording ? playedBy(item.proposed, recording).instead.length > 0 : false
+        return (
+          <Twisty label={other ? 'Why the curator’s choice' : 'Why this recording'} value={item.whyThisRecording} preview readOnce={`why-recording:${pid}:${item.id}`}>
+            {other && <p className={s.faint}>Written for {creditLine(item.proposed)}, not the recording Spotify plays.</p>}
+            <p>{item.whyThisRecording}</p>
+          </Twisty>
+        )
+      })()}
       </section>
 
       {/* One "Listen for": the work's list, or — only where it has none — the one thing the curator wrote

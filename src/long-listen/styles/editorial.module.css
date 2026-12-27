@@ -5450,3 +5450,9 @@
 .pageTitle + .visuallyHidden + * { margin-top: 0; }
 /* A search field is inline by default, so its margin never collapsed into the title's: the Library's sat 48px down. */
 .search { display: block; }
+/* While a work plays and the head is pinned, it keeps what is needed to follow it (the title, the cover, who plays,
+   the player) and lets the work's facts and the album's line go, so the movements keep their room (27 December 2026
+   audit: the shared sleeve made the pinned head near half the screen). At rest the page shows them all. */
+:global(:root[data-look="stage"]) [data-pinned] .listenFacts,
+:global(:root[data-look="stage"]) [data-pinned] .sleeveAlbum { display: none; }
+:global(:root[data-look="stage"]) [data-pinned] .sleeveText { min-height: 0; }

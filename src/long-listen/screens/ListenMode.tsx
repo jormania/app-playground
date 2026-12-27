@@ -209,13 +209,31 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     // One movement before it shows, the one just played, and then the one sounding with its whole note (27 December
     // 2026, the owner's ask: two earlier ones left the note cut off). Just under the pinned head when there is one,
     // else at the top of the screen. If even that would cut the note off, the one sounding starts there itself.
-    const head = document.querySelector<HTMLElement>('[data-pinned]')
-    const top = head && getComputedStyle(head).position === 'sticky' ? head.offsetHeight + 8 : 8
-    const prev = el.previousElementSibling
-    const lift = prev ? el.getBoundingClientRect().top - prev.getBoundingClientRect().top : 0
-    const fits = top + lift + el.getBoundingClientRect().height <= window.innerHeight
-    const anchor = prev && fits ? prev : el
-    window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior })
+    const place = (how: ScrollBehavior) => {
+      const head = document.querySelector<HTMLElement>('[data-pinned]')
+      const top = head && getComputedStyle(head).position === 'sticky' ? head.offsetHeight + 8 : 8
+      const prev = el.previousElementSibling
+      const lift = prev ? el.getBoundingClientRect().top - prev.getBoundingClientRect().top : 0
+      const fits = top + lift + el.getBoundingClientRect().height <= window.innerHeight
+      const anchor = prev && fits ? prev : el
+      window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: how })
+    }
+    place(behavior)
+    // The note can arrive a moment later and lengthen the card past the screen's foot: placed again as it grows, for
+    // a few seconds, unless the listener has moved the page since (27 December 2026 audit).
+    if (typeof ResizeObserver === 'undefined') return
+    const placedAt = Date.now()
+    let lastHeight = el.getBoundingClientRect().height
+    const watch = new ResizeObserver(() => {
+      const h = el.getBoundingClientRect().height
+      if (Math.abs(h - lastHeight) < 24) return
+      lastHeight = h
+      if (touchedAt.current > placedAt) { watch.disconnect(); return }
+      place('auto')
+    })
+    watch.observe(el)
+    const stop = setTimeout(() => watch.disconnect(), 5000)
+    return () => { clearTimeout(stop); watch.disconnect() }
   }, [nowAt])
 
   // The last movement has just ended: the work is heard — said at once, and "how did it land" opens,

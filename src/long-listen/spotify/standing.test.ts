@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { playThrough, standingPlaylist, STANDING_KEY } from './standing'
-import { SpotifyUnavailable } from './client'
+import { PlaylistGone, SpotifyUnavailable } from './client'
 
 type Call = { uris: string[]; from: number; context?: string }
 function fake(opts: { scope?: boolean; writeFails?: (id?: string) => boolean; playFails?: (context?: string) => Error | null } = {}) {
@@ -14,7 +14,7 @@ function fake(opts: { scope?: boolean; writeFails?: (id?: string) => boolean; pl
       hasScope: () => opts.scope !== false,
       writePlaylist: async (_n: string, _d: string, uris: string[], id?: string, onCreated?: (m: { id: string; url: string }) => unknown) => {
         writes.push({ id, uris })
-        if (opts.writeFails?.(id)) throw new Error('nope')
+        if (opts.writeFails?.(id)) throw id ? new PlaylistGone('gone') : new Error('nope')
         const made = id ? { id, url: `u/${id}` } : { id: `pl${++n}`, url: `u/pl${n}` }
         if (!id) await onCreated?.(made)
         return made
@@ -52,6 +52,18 @@ describe('the standing playlist', () => {
     const f = fake({ writeFails: (id) => id === 'gone' })
     await playThrough(f.client, ['a'], 0, 0, undefined, true)
     expect(f.plays[0].context).toBe('spotify:playlist:pl1')
+  })
+
+  it('is never made twice: not for a hiccup, nor for two fills at once', async () => {
+    localStorage.setItem(STANDING_KEY, JSON.stringify({ id: 'pl9', url: 'u', uris: [] }))
+    const hiccup = fake()
+    ;(hiccup.client as { writePlaylist: unknown }).writePlaylist = async () => { throw new SpotifyUnavailable('busy', 'slow down') }
+    await playThrough(hiccup.client, ['a'], 0, 0, undefined, true)
+    expect(standingPlaylist()?.id).toBe('pl9')
+    localStorage.clear()
+    const f = fake()
+    await Promise.all([playThrough(f.client, ['a'], 0, 0, undefined, true), playThrough(f.client, ['b'], 0, 0, undefined, true)])
+    expect(f.writes.filter((w) => w.id === undefined)).toHaveLength(1)
   })
 
   it('plays the tracks as they are when off, without permission, or when the playlist fails', async () => {
