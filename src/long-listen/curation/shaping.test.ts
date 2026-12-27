@@ -178,7 +178,7 @@ describe('shaping, audited', () => {
     const j = journey(c.client)
     let shape = await j.sketchNextWeek()
     expect(staleSlots(shape, undefined)).toEqual([])
-    shape = await j.nudgeSketch('curious', 'more choral')
+    await j.nudgeSketch('curious', 'more choral')
     shape = await j.setShape({ where: 'new' })
     // The nudged one is the listener's own work: never out of date.
     expect(staleSlots(shape, undefined)).toEqual(['immersive'])

@@ -2621,7 +2621,9 @@ makes four. Its repaint is `applyTheme('system')`, the Law-of-the-Day shape.
 leaves out `src/long-listen/notion/mirror.ts:6`. And `storage.ts` gains
 `src/long-listen/app/settings.ts`. Fold these into the same pass.
 
-## R-039 — Turn ESLint 10's two new recommended rules back on · `refactor` · `open`
+## R-039 — Turn ESLint 10's two new recommended rules back on · `refactor` · `done 2026-12-27`
+
+**Done 2026-12-27, in one pass rather than one app per run:** by then only 25 hits were left, each a one- or two-token edit. Dead initial values (`let x = default` overwritten on every path) became `let x`; the 8 caught-and-rethrown errors got `{ cause }`. The two `'off'` lines and their comment are gone from `eslint.config.js`.
 
 *Renumbered and moved on the Friday read, 2026-10-09.* R-008's eslint run (#126)
 filed this as **R-036**, an id #120 had already given to the `useWakeLock` test

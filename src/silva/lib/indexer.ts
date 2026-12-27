@@ -73,7 +73,6 @@ export async function indexThings(
       // is a real, reportable problem rather than one awkward passage.
       if (!modelReady) {
         vector = await embed(thing.body)
-        modelReady = true
       } else {
         try {
           vector = await embed(thing.body)

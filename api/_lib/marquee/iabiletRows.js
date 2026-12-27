@@ -135,7 +135,7 @@ export function listingBlocks(html, { now = new Date(), base = 'https://www.iabi
     const title = textOf((whitelabel ? WL_TITLE : VENUE_TITLE).exec(row)?.[1] ?? '')
     if (!title) continue
 
-    let startDate = null
+    let startDate
     let endDate = null
     if (whitelabel) {
       const line = textOf(WL_DATE_LINE.exec(row)?.[1] ?? '')

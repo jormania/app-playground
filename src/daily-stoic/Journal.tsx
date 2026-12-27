@@ -313,7 +313,7 @@ export default function Journal({
       setFateInput('');
     } else {
       const texts = selectedWorries.map(w => w.text.trim());
-      let listStr = '';
+      let listStr: string;
       if (texts.length === 1) {
         listStr = texts[0].toLowerCase();
       } else if (texts.length === 2) {
@@ -373,14 +373,14 @@ export default function Journal({
         setSenecaQ3(savedQ3);
         const savedIntentions = localStorage.getItem(localIntentionsKey) || '';
         const savedMoodVal = localStorage.getItem(localMoodKey) || '';
-        let savedTags: string[] = [];
+        let savedTags: string[];
         try {
           savedTags = JSON.parse(localStorage.getItem(localTagsKey) || '[]');
         } catch {
           savedTags = [];
         }
 
-        let savedPassionsVal: string[] = [];
+        let savedPassionsVal: string[];
         try {
           savedPassionsVal = JSON.parse(localStorage.getItem(localPassionsKey) || '[]');
         } catch {
@@ -565,13 +565,13 @@ export default function Journal({
         const localFateBackup = localStorage.getItem(localFateKey) || '';
         const localIntentionsBackup = localStorage.getItem(localIntentionsKey) || '';
         const localMoodBackup = localStorage.getItem(localMoodKey) || '';
-        let localTagsBackup: string[] = [];
+        let localTagsBackup: string[];
         try {
           localTagsBackup = JSON.parse(localStorage.getItem(localTagsKey) || '[]');
         } catch {
           localTagsBackup = [];
         }
-        let localPassionsBackup: string[] = [];
+        let localPassionsBackup: string[];
         try {
           localPassionsBackup = JSON.parse(localStorage.getItem(localPassionsKey) || '[]');
         } catch {

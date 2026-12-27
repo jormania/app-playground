@@ -188,7 +188,7 @@ async function fetchNotion(path, method = 'POST', body = null) {
   }
   // A platform error page (e.g. a 504 from the host) isn't JSON; reading it
   // as JSON used to surface "Unexpected token <" as the sync failure reason.
-  let data = {}
+  let data
   try {
     if (typeof res.text === 'function') {
       const text = await res.text()

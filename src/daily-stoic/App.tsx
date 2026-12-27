@@ -191,14 +191,14 @@ export default function App() {
       const val = localStorage.getItem(`daily-stoic:reflection-${i}`);
       const fateVal = localStorage.getItem(`daily-stoic:fate-input-${i}`);
       const favVal = localStorage.getItem(`daily-stoic:favorite-${i}`) === 'true';
-      let tagsVal: string[] = [];
+      let tagsVal: string[];
       try {
         tagsVal = JSON.parse(localStorage.getItem(`daily-stoic:acceptance-tags-${i}`) || '[]');
       } catch {
         tagsVal = [];
       }
       
-      let passionsVal: string[] = [];
+      let passionsVal: string[];
       try {
         passionsVal = JSON.parse(localStorage.getItem(`daily-stoic:passions-${i}`) || '[]');
       } catch {
@@ -326,7 +326,7 @@ export default function App() {
       window.dispatchEvent(new Event('daily-stoic:settings-updated'));
       triggerHaptic('success');
     } catch (e: any) {
-      throw new Error(e.message || e);
+      throw new Error(e.message || e, { cause: e });
     }
   }, [token, databaseId, loadLocalStorageStreak, updateReminderIDB]);
 
