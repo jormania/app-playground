@@ -2126,7 +2126,9 @@ only, a refused id skipped, the 200 ms wait between requests, a 502. Mode preced
 the `{}` fallback, the delay) each turned a test red. Handler untouched. All nine handlers
 now have a test.
 
-## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `open` — **not agent-executable, see below**
+## R-024 — Delete the 41 spent `claude/*` branches · `refactor` · `done 2026-12-27`
+
+**Done 2026-12-27, at Gabriel's word:** `prune-claude-branches.yml` run as a dry run, then with `delete` (run 52163207022). By then 48 branches met the rule (every pull request merged); all 48 were deleted, none refused, and 19 were kept: no pull request, an unmerged one, or on the protect list. Run it again the same way whenever the list grows.
 
 **Impact:** none visible. A branch list someone can read.
 
