@@ -200,12 +200,11 @@ export function setAsideProgrammes(
   return setAside
 }
 
-export type LibraryView = 'all' | 'heard' | 'tohear' | 'recent'
+export type LibraryView = 'all' | 'heard' | 'tohear'
 export const LIBRARY_VIEWS: { value: LibraryView; label: string }[] = [
   { value: 'all', label: 'Everything' },
   { value: 'heard', label: 'Heard' },
   { value: 'tohear', label: 'Still to hear' },
-  { value: 'recent', label: 'Recent' },
 ]
 
 /**
@@ -214,7 +213,7 @@ export const LIBRARY_VIEWS: { value: LibraryView; label: string }[] = [
  * crowding out what was listened to. *Still to hear*: the works offered in
  * earlier weeks (given `thisWeek`) and not yet heard or skipped, the ones begun first, then newest first — about a third of each week's works were left
  * there when the week turned (December 2026), and nothing gathered them.
- * *Recent*: composers and their works by when they were last met, newest first.
+ * *Recent* went (27 December 2026, the owner's choice): Heard and Still to hear, both by time, held what it showed.
  */
 export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisWeek?: string): LibraryComposer[] {
   if (view === 'all') return entries
@@ -226,34 +225,26 @@ export function viewLibrary(entries: LibraryComposer[], view: LibraryView, thisW
       .filter((e) => e.works.length > 0)
       .sort((a, b) => lastHeard(b.works[0]).localeCompare(lastHeard(a.works[0])))
   }
-  if (view === 'tohear') {
-    // Not begun in any recording, not heard live, not set aside as skipped: still waiting — from an earlier
-    // week. A work on this week's programme is on This week, not left behind (domain/leftovers.ts counts the same).
-    // Begun and left unfinished stays here too (27 December 2026, the owner's ask): played from this list and
-    // paused, a work vanished from it and was hard to find again. Started works lead, then the newest offered.
-    const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started' || r.state === 'listening') && !w.recordings.every((r) => r.nowhere)
-      && !(thisWeek && w.recordings.some((r) => r.weekKey !== undefined && r.weekKey >= thisWeek))
-    // The begun ones first, then the rest (27 December 2026, the owner's choice).
-    const begun = (w: LibraryWorkEntry) => w.recordings.some((r) => r.state === 'listening')
-    // As Recent goes (27 December 2026, the owner's choice): the latest of offered and last played, so the work just
-    // paused leads; a work never begun has only its offered date.
-    const offered = (w: LibraryWorkEntry) => w.recordings.flatMap((r) => [r.at, r.lastPlayed ?? '']).sort().pop() ?? ''
-    const order = (a: LibraryWorkEntry, b: LibraryWorkEntry) => Number(begun(b)) - Number(begun(a)) || offered(b).localeCompare(offered(a))
-    // A composer with a work begun and another not is shown twice, so nothing unbegun sits above a work begun.
-    return entries
-      .flatMap((e) => {
-        const ws = e.works.filter(waiting)
-        return [{ ...e, works: ws.filter((w) => begun(w)).sort(order) }, { ...e, works: ws.filter((w) => !begun(w)).sort(order) }]
-      })
-      .filter((e) => e.works.length > 0)
-      .sort((a, b) => order(a.works[0], b.works[0]))
-  }
-  // Met is offered, played or marked, or heard live: a work played tonight from an earlier week leads (27 December
-  // 2026, the owner's ask: *Recent* went by when a work was offered, so what was just heard from Still to hear sat low).
-  const lastMet = (w: LibraryWorkEntry) => [...w.recordings.flatMap((r) => [r.at, r.lastPlayed ?? '']), ...w.live.map((c) => c.date)].sort().pop() ?? ''
+  // Still to hear. Not begun in any recording, not heard live, not set aside as skipped: still waiting — from an earlier
+  // week. A work on this week's programme is on This week, not left behind (domain/leftovers.ts counts the same).
+  // Begun and left unfinished stays here too (27 December 2026, the owner's ask): played from this list and
+  // paused, a work vanished from it and was hard to find again. Started works lead, then the newest offered.
+  const waiting = (w: LibraryWorkEntry) => w.live.length === 0 && w.recordings.length > 0 && w.recordings.every((r) => r.state === 'not-started' || r.state === 'listening') && !w.recordings.every((r) => r.nowhere)
+    && !(thisWeek && w.recordings.some((r) => r.weekKey !== undefined && r.weekKey >= thisWeek))
+  // The begun ones first, then the rest (27 December 2026, the owner's choice).
+  const begun = (w: LibraryWorkEntry) => w.recordings.some((r) => r.state === 'listening')
+  // The latest of offered and last played (27 December 2026, the owner's choice), so the work just
+  // paused leads; a work never begun has only its offered date.
+  const offered = (w: LibraryWorkEntry) => w.recordings.flatMap((r) => [r.at, r.lastPlayed ?? '']).sort().pop() ?? ''
+  const order = (a: LibraryWorkEntry, b: LibraryWorkEntry) => Number(begun(b)) - Number(begun(a)) || offered(b).localeCompare(offered(a))
+  // A composer with a work begun and another not is shown twice, so nothing unbegun sits above a work begun.
   return entries
-    .map((e) => ({ ...e, works: [...e.works].sort((a, b) => lastMet(b).localeCompare(lastMet(a))) }))
-    .sort((a, b) => lastMet(b.works[0]).localeCompare(lastMet(a.works[0])))
+    .flatMap((e) => {
+      const ws = e.works.filter(waiting)
+      return [{ ...e, works: ws.filter((w) => begun(w)).sort(order) }, { ...e, works: ws.filter((w) => !begun(w)).sort(order) }]
+    })
+    .filter((e) => e.works.length > 0)
+    .sort((a, b) => order(a.works[0], b.works[0]))
 }
 
 /**

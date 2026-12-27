@@ -26,7 +26,7 @@ export function LibraryScreen() {
   const [q, setQ] = useKept('library-search', 'tab')
   const { data, error, retry } = useLoad(() => loadLibrary(repo, settings), [settings.hideSkipped, settings.timeZone])
 
-  // Four ways to look: everything met (A–Z), what was heard (A–Z), what is still to hear (newest first), or the most recently met first.
+  // Three ways to look: everything met (A–Z), what was heard (latest first), what is still to hear (begun first, then newest).
   const [viewKept, setView] = useKept('library-view', 'tab')
   const view: LibraryView = LIBRARY_VIEWS.some((v) => v.value === viewKept) ? (viewKept as LibraryView) : 'all'
   const shown = useMemo(() => (data ? viewLibrary(searchLibrary(data, q), view, week.key) : []), [data, q, view, week.key])
@@ -57,7 +57,7 @@ export function LibraryScreen() {
         : shown.map((e, i) => {
         // A card catalogue's guide letter wherever the surnames move on to a new one.
         const letter = filingLetter(e.composer)
-        // Only in Everything: Heard, Recent and Still to hear go by time, and letters would only interrupt it.
+        // Only in Everything: Heard and Still to hear go by time, and letters would only interrupt it.
         const newLetter = view === 'all' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
         return (
           <section key={`${e.composer}-${i}`} className={s.journalWeek}>
