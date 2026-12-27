@@ -3227,7 +3227,9 @@ is about keeping that gate on a supported compiler.
 the lint gate on an unsupported pair. Unblock by setting this back to `open`
 once a `typescript-eslint` release covers 7.x, and bump the two together.
 
-## R-066 — InFlow has no 2027 tax ruleset, and 2027 starts in a week · `modernise` · `open` — **not agent-executable**
+## R-066 — InFlow has no 2027 tax ruleset, and 2027 starts in a week · `modernise` · `done 2026-12-27`
+
+**Done 2026-12-27 (#440, confirmed by the owner):** `RO-2027` in `src/inflow/tax/rules.ts`, counted in the 4,325 lei minimum wage in force on 1 January 2027 (HG 146/2026; the draft 4,600 lei starts 1 July). Every other figure carries over from RO-2026. Frozen in `frozen.test.ts`. If ANAF's 2027 guidance or an earlier raise changes a figure, ship `RO-2027.1`, never an edit.
 
 **Impact:** from 1 January the reserve InFlow sets aside on each new payment is worked out on 2026's figures, and a stored reserve is never recomputed (INFLOW.md).
 
