@@ -281,11 +281,28 @@ const bare = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
   .replace(/\b(special|deluxe|expanded|anniversary|remastered|remaster|edition|version|original motion picture soundtrack|original soundtrack|soundtrack|ost)\b/g, ' ')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/** The album's title as the sleeve shows it under a work: without the composer, and nothing when it only repeats the work. */
+/**
+ * Words a label puts on a sleeve that say nothing of what is on it (27 December 2026, the owner's ask: "Orchestral
+ * Music" over Bartók's Romanian Folk Dances). A title made only of these, the composer's names and numbers is left out.
+ */
+const GENERIC = new Set(('orchestral orchestra symphonic symphonies music musik musique works werke oeuvres opere ' +
+  'piano chamber choral vocal instrumental sacred concertos overtures pieces compositions recordings classics classical ' +
+  'complete selected famous popular favourite favorite favourites favorites best greatest great hits essential essentials ' +
+  'collection anthology portrait masterpieces masterworks highlights gold ultimate legendary album the of a an and for by ' +
+  'in from his her vol volume volumes part cd disc set').split(' '))
+
+function generic(title: string, composer: string): boolean {
+  const names = new Set(bare(composer).split(' '))
+  const words = bare(title).split(' ').filter(Boolean)
+  return words.length > 0 && words.every((w) => GENERIC.has(w) || names.has(w) || /^\d+$/.test(w) || /^[ivxlc]+$/.test(w))
+}
+
+/** The album's title as the sleeve shows it under a work: without the composer, and nothing when it only repeats the
+ *  work or says nothing of what is on it ("Orchestral Music", "Greatest Hits"). */
 export function albumTitleBeside(albumName: string, work: string, composer: string): string {
   const title = withoutComposer(albumName, composer)
   const a = bare(title)
-  return a && a === bare(work) ? '' : title
+  return a && (a === bare(work) || generic(title, composer)) ? '' : title
 }
 
 /** "Brahms: Symphony No. 3; Alto Rhapsody" under Brahms's own work → "Symphony No. 3; Alto Rhapsody". */
