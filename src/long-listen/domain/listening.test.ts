@@ -66,3 +66,23 @@ describe('the same words, once', () => {
     expect(itemFeedback(all, ['r'], 'w').notes).toEqual(['The build-up', 'Another thing'])
   })
 })
+
+describe('heard, then begun again and left halfway (27 December 2026, the owner’s scenario)', () => {
+  // Heard through, a word given; weeks later played again from the app and paused partway, with Spotify's
+  // history adding its own partial play. The work stays heard everywhere that reads its state.
+  const events = [
+    ev('2026-11-01T20:00:00Z', 'play-started', 'app'),
+    ev('2026-11-01T20:40:00Z', 'heard', 'app'),
+    ev('2026-12-20T21:00:00Z', 'play-started', 'app'),
+    ev('2026-12-20T21:10:00Z', 'listening', 'app'),
+    ev('2026-12-20T21:12:00Z', 'partial', 'spotify-recent'),
+  ]
+  it('is still heard, and was heard once', () => {
+    expect(listeningState(events, 'r1')).toBe('heard')
+    expect(timesHeard(events, 'r1')).toBe(1)
+  })
+  it('read with a stand-in that was the one replayed, it is still heard', () => {
+    const replay = events.slice(2).map((e) => ({ ...e, recordingId: 'r2' }))
+    expect(listeningState([...events.slice(0, 2), ...replay], ['r1', 'r2'])).toBe('heard')
+  })
+})
