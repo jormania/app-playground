@@ -5425,3 +5425,15 @@
 :global(:root[data-look="stage"]) .listenStage .playButton,
 :global(:root[data-look="stage"]) .listenStage .listenAlong { min-height: 42px; }
 :global(:root[data-look="stage"]) .listenStage .moveStepsWide .stepButton { height: 42px; }
+
+/* Listen along, more room again (27 December 2026, the owner's ask): a smaller title; the composer and Spotify's icon
+   at the head of the credits beside the cover instead of a line above the title; a slimmer Now card. Stage only:
+   Classic keeps the composer above the title, and never shows the credits' copy of it. */
+.creditsComposer { display: none; }
+:global(:root:not([data-look="stage"])) .listenCredits > .creditsComposer:first-child + * { text-box: trim-start cap alphabetic; }
+:global(:root[data-look="stage"]) .creditsComposer { display: flex; margin: 0; }
+:global(:root[data-look="stage"]) .composerOverSleeve { height: 0; margin: 0; padding: 0; overflow: hidden; visibility: hidden; }
+:global(:root[data-look="stage"]) .listenMode .title { font-size: clamp(1.9rem, 7.6vw, 2.45rem); line-height: 1.04; }
+:global(:root[data-look="stage"]) .listenMode .composerOverSleeve + .title { margin-top: var(--space-2xs); }
+:global(:root[data-look="stage"]) .listenCredits:has(.creditsComposer) { gap: 4px; }
+:global(:root[data-look="stage"]) .nowCard { padding: var(--space-sm) var(--space-md); }
