@@ -355,7 +355,7 @@ export default async function handler(req, res) {
   // a test send always includes it so you can see the whole email.
   const nudgeIdeas = isTest || zonedWeekday(now, TIMEZONE) === IDEA_NUDGE_WEEKDAY
 
-  let items = []
+  let items
   let ideas = []
   try {
     const dueRows = await queryNotion(dbId, token, {

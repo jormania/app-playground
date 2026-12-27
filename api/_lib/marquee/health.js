@@ -138,7 +138,7 @@ export function jsRendered(pages) {
     if (!body) continue
     const embed = EMBED_SCRIPT.exec(body)
     if (embed) {
-      let host = null
+      let host
       try { host = new URL(embed[1].replace(/&amp;/g, '&'), page.url || 'https://example.invalid/').hostname } catch { host = null }
       return { host }
     }

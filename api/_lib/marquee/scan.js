@@ -747,7 +747,7 @@ export async function scanVenue(venue, {
     // if it ever does, since this hop runs inside Wanderlist's evening cron too.
     const asked = new Set()
     for (let round = 0; round < MAX_ENRICH_ROUNDS; round++) {
-      let extra = []
+      let extra
       try { extra = adapter.enrich(pages, { venue, now, round }) ?? [] } catch { extra = [] }
       // An adapter that answers the same way every round (excelsior's enrich
       // reads the detail pages it was given and has no idea a second round

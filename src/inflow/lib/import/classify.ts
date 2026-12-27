@@ -302,8 +302,8 @@ export function classify(rows: { tx: BankTx; parent: string | null }[], ctx: Cla
       const near = <T extends { date: string; amount: number; currency: string; importMeta?: { fp?: string } | null }>(xs: T[]) =>
         xs.filter((x) => (!x.importMeta || !x.importMeta.fp) && x.currency === tx.currency && Math.abs(x.amount - tx.amount) < EPS && Math.abs(dayDiff(x.date, tx.date)) <= NEAR_DAYS)
           .sort((a, b) => Math.abs(dayDiff(a.date, tx.date)) - Math.abs(dayDiff(b.date, tx.date)))
-      let cands: Candidate[] = []
-      let sameDayName = false
+      let cands: Candidate[]
+      let sameDayName: boolean
       if (tx.direction === 'in') {
         const rs = near(received)
         cands = rs.map((r) => ({ kind: 'record' as const, id: r.id, label: recordLabel(r, data), date: r.date, amount: r.amount }))

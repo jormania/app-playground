@@ -33,15 +33,15 @@ async function callClaude(apiKey, { system, message, maxTokens, op }) {
     }, { signal: controller.signal });
   } catch (e) {
     if (e.name === 'AbortError') {
-      throw new Error('The AI took too long to respond. Please try again.');
+      throw new Error('The AI took too long to respond. Please try again.', { cause: e });
     }
-    throw new Error(`Could not reach the AI service: ${e.message}`);
+    throw new Error(`Could not reach the AI service: ${e.message}`, { cause: e });
   } finally {
     clearTimeout(timer);
   }
 
   if (!res.ok) {
-    let errText = '';
+    let errText;
     try {
       const errJson = await res.json();
       errText = errJson.error?.message || res.statusText;

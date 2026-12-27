@@ -97,7 +97,7 @@ export function normalizeDictionary(dictionary) {
 let customListCache = { raw: null, parsed: null }
 
 function getCustomList() {
-  let raw = null
+  let raw
   try {
     raw = typeof localStorage !== 'undefined' && localStorage ? localStorage.getItem(CUSTOM_DICT_KEY) : null
   } catch (_e) {

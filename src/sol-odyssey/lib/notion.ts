@@ -546,6 +546,7 @@ export async function writeCommitment(
     if (/Commitment/i.test(message) && /(does not exist|is not a property|property)/i.test(message)) {
       throw new Error(
         'Add a “Commitment” text property to your Odysseys database in Notion to save your safety line.',
+        { cause: err },
       )
     }
     throw err

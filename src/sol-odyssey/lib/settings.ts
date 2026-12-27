@@ -104,7 +104,7 @@ export function loadSettings(explicit?: StorageLike): Settings {
   const shared = explicit ? {} : { anthropicKey: claudeKey('sol-odyssey') }
   const store = storage(explicit)
   if (!store) return { ...EMPTY_SETTINGS }
-  let raw: string | null = null
+  let raw: string | null
   try {
     raw = store.getItem(STORAGE_KEY)
   } catch {

@@ -383,12 +383,12 @@ export default function App() {
           if (photoAction?.type === 'set') saved = await client.attachPhoto(saved.id, { ref: photoAction.ref, name: photoAction.name })
           else if (photoAction?.type === 'remove') saved = await client.removePhoto(saved.id)
         } catch (err) {
-          throw new Error(`“${entry.name}” is saved, but the photo ${photoAction.type === 'set' ? 'was uploaded and not attached' : 'wasn’t removed'} (${err.message || 'Notion error'}). Press Save again to retry.`)
+          throw new Error(`“${entry.name}” is saved, but the photo ${photoAction.type === 'set' ? 'was uploaded and not attached' : 'wasn’t removed'} (${err.message || 'Notion error'}). Press Save again to retry.`, { cause: err })
         }
         try {
           if (ticketsAction) saved = await client.setTickets(saved.id, ticketsAction.files)
         } catch (err) {
-          throw new Error(`“${entry.name}” is saved${photoAction ? ' with its photo' : ''}, but the tickets weren’t updated (${err.message || 'Notion error'}). Press Save again to retry.`)
+          throw new Error(`“${entry.name}” is saved${photoAction ? ' with its photo' : ''}, but the tickets weren’t updated (${err.message || 'Notion error'}). Press Save again to retry.`, { cause: err })
         }
       }
       editorDirtyRef.current = false
