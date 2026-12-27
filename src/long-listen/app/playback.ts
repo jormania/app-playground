@@ -111,19 +111,40 @@ export function assumeStart(trackIds: string[] | undefined, durationMs: number |
  * carried on. Otherwise from where it was left, else from the top, through the standing playlist when that's on.
  * Quietly nothing when no device is active yet: Spotify opens on the work, and its own Play starts it.
  */
-export function startOnOpen(spotify: SpotifyClient, trackIds: string[], repo?: Parameters<typeof playThrough>[6]): void {
-  if (!spotify.connected || !trackIds.length) return
+export function startOnOpen(spotify: SpotifyClient, trackIds: string[], repo?: Parameters<typeof playThrough>[6], wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<void> {
+  if (!spotify.connected || !trackIds.length) return Promise.resolve()
   const watch = watchFor(spotify)
-  const at = setAsideAt(trackIds) !== null ? null : positionOf(watch.current.np, trackIds)
-  if (at?.playing) return
-  const left = at ? null : savedPlace(trackIds)
-  const from = at?.index ?? left?.index ?? 0
-  const start = at
-    ? spotify.resume()
-    : (takeBack(trackIds), playThrough(spotify, trackIds.map((id) => `spotify:track:${id}`), from, left?.progressMs ?? 0, undefined, loadSettings().standingPlaylist, repo))
-  void start
-    .then(() => watch.expect((np) => (at && np ? { ...np, isPlaying: true } : { trackId: trackIds[from], trackName: '', isPlaying: true, progressMs: left?.progressMs ?? 0, durationMs: 0, deviceName: np?.deviceName })))
-    .catch(() => undefined)
+  const uris = trackIds.map((id) => `spotify:track:${id}`)
+  const go = async () => {
+    // What is on now, read afresh (27 December 2026 audit): the watch's last reading may be minutes old when no screen
+    // was following Spotify, and acting on it could leave another piece playing or resume something else.
+    const np = await spotify.nowPlaying().catch(() => watch.current.np)
+    const at = setAsideAt(trackIds) !== null ? null : positionOf(np, trackIds)
+    if (at?.playing) return
+    // Paused within it: started again at that very place, by its track, never a bare "resume", which carries on
+    // whatever Spotify holds. Else where it was left on this device, else from the top.
+    const left = at ? { index: at.index, progressMs: np?.progressMs ?? 0 } : savedPlace(trackIds)
+    const from = left?.index ?? 0
+    const pos = left?.progressMs ?? 0
+    takeBack(trackIds)
+    const on = loadSettings().standingPlaylist
+    try {
+      await playThrough(spotify, uris, from, pos, undefined, on, repo)
+    } catch (e) {
+      if (!(e instanceof SpotifyUnavailable) || e.reason !== 'no-device' || typeof spotify.devices !== 'function') throw e
+      // No device active, as when Spotify was closed: the app it is opening becomes one in a few seconds. Played
+      // there by name once it shows, if it is plainly the one (active, the only phone, or the only device).
+      for (const ms of [2500, 3500, 5000]) {
+        await wait(ms)
+        const list = (await spotify.devices().catch(() => [])).filter((d) => d.id && !d.restricted)
+        const phones = list.filter((d) => d.type === 'Smartphone')
+        const pick = list.find((d) => d.active) ?? (phones.length === 1 ? phones[0] : list.length === 1 ? list[0] : undefined)
+        if (pick?.id) { await playThrough(spotify, uris, from, pos, pick.id, on, repo); break }
+      }
+    }
+    watch.expect((now) => ({ trackId: trackIds[from], trackName: '', isPlaying: true, progressMs: pos, durationMs: 0, deviceName: now?.deviceName }))
+  }
+  return go().catch(() => undefined)
 }
 
 /** One watch per Spotify client, however many components ask. */
@@ -201,7 +222,7 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsKey])
 
-  async function run(command: () => Promise<void>, expect: Parameters<PlayerWatch['expect']>[0]): Promise<boolean> {
+  async function run(command: () => Promise<void>, expect: Parameters<PlayerWatch['expect']>[0], starts = true): Promise<boolean> {
     setNoDevice(false)
     setBusy(true)
     try {
@@ -209,12 +230,22 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
       watch.expect(expect)
       return true
     } catch (e) {
+      if (e instanceof SpotifyUnavailable && e.reason === 'no-device' && !starts) return false
       if (e instanceof SpotifyUnavailable && e.reason === 'no-device') {
+        // Nothing active: perhaps a TV or speaker with Spotify open but idle. One such device is plainly the one meant,
+        // and is played on at once (27 December 2026 audit); several are offered by name.
+        const list = (await spotify.devices().catch(() => [])).filter((d) => d.id && !d.restricted)
+        if (list.length === 1) {
+          const { from, positionMs } = lastPlay.current
+          try {
+            await playThrough(spotify, trackUris ?? [], from, positionMs, list[0].id, loadSettings().standingPlaylist, repo)
+            armWork(trackIds, durationsMs)
+            watch.expect(() => ({ trackId: trackIds?.[from] ?? '', trackName: '', isPlaying: true, progressMs: positionMs, durationMs: 0, deviceName: shortDevice(list[0].name, list[0].type) ?? list[0].name }))
+            return true
+          } catch { /* offered by name below */ }
+        }
         setNoDevice(true)
-        // Nothing active: perhaps a TV or speaker with Spotify open but idle — offer those by name.
-        spotify.devices()
-          .then((list) => setDevices(list.filter((d) => d.id && !d.restricted).map((d) => ({ id: d.id!, name: shortDevice(d.name, d.type) ?? d.name }))))
-          .catch(() => setDevices([]))
+        setDevices(list.map((d) => ({ id: d.id!, name: shortDevice(d.name, d.type) ?? d.name })))
       } else say(messageOf(e), 'danger')
       return false
     } finally {
@@ -247,7 +278,8 @@ export function usePlayback(trackUris: string[] | undefined, trackIds: string[] 
         () => ({ trackId: trackIds?.[from] ?? '', trackName: '', isPlaying: true, progressMs: positionMs, durationMs: 0, deviceName: name }),
       )
     },
-    pause: async () => { await run(() => spotify.pause(), (np) => np && { ...np, isPlaying: false }) },
+    // A pause with nothing active has nothing to stop: never answered by starting something elsewhere.
+    pause: async () => { await run(() => spotify.pause(), (np) => np && { ...np, isPlaying: false }, false) },
     resume: async () => {
       // Where it is paused, so a device chosen after "no device" carries on from there rather than from the top.
       if (at) lastPlay.current = { from: at.index, positionMs: state.np?.progressMs ?? 0 }
