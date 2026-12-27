@@ -15,16 +15,17 @@ import { applyDusk } from '../app/theme'
 import { onPlayerReading, onWorkRanOn, pauseIfSounding, usePlayback, usePlayerState } from '../app/playback'
 import { MiniPlayer, MovementProgress, MovementSteps, ThenLine, movementLength, useLiveProgress } from '../components/ListenParts'
 import { clock, listenForAt, movementTitles, primeMinutes, roman, romanValue, curly } from '../domain/programmeStyle'
-import { PerformerLine, performerLine } from '../components/Credits'
+import { Credits, PerformerLine, albumFacts, performerLine, shortPhonographic } from '../components/Credits'
 import { movementNumeral, noteSubject } from '../curation/companionNotes'
-import { AlbumCover, SpotifyCorner } from '../components/AlbumCover'
+import { SpotifyCorner } from '../components/AlbumCover'
+import { Sleeve } from '../components/Sleeve'
 import { workEnded } from '../spotify/workGuard'
 import { onHeardRecorded } from '../app/HeardWitness'
 import { ListenBar } from '../components/ListenBar'
 import { FeedbackPanel, workTargets } from '../components/FeedbackPanel'
 import { isConfirmed, playedBy } from '../spotify/verify'
 import { CharCount, MAX_ASK, NeedsKey, Paragraphs, Problem, Waiting, messageOf } from '../components/common'
-import { spotifyQuery } from '../components/RecordingBlock'
+import { albumTitleBeside, spotifyQuery } from '../components/RecordingBlock'
 import { playbackOf, searchUrl } from '../spotify/client'
 import { askedMark } from '../domain/landed'
 import { heardAs, standInPlayersOf, standInsOf } from '../domain/standIns'
@@ -205,19 +206,16 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
     const el = document.querySelector('[data-now-card]')
     if (!el) { shownIndex.current = before; return }
     const behavior = before === null ? 'auto' : scrollMotion()
-    // With the head pinned, the list starts just under it at "Played" (or the first movement), then the last two
-    // played, the one sounding and the next (the owner's screenshot, 26 December 2026). If the one sounding would then
-    // fall below the screen (a long note), it starts under the head instead. Otherwise in the middle of the screen.
+    // One movement before it shows, the one just played, and then the one sounding with its whole note (27 December
+    // 2026, the owner's ask: two earlier ones left the note cut off). Just under the pinned head when there is one,
+    // else at the top of the screen. If even that would cut the note off, the one sounding starts there itself.
     const head = document.querySelector<HTMLElement>('[data-pinned]')
-    if (head && getComputedStyle(head).position === 'sticky') {
-      const top = head.offsetHeight + 8
-      let from: Element = el
-      for (let k = 0; k < 3 && from.previousElementSibling; k++) from = from.previousElementSibling
-      const lift = el.getBoundingClientRect().top - from.getBoundingClientRect().top
-      const anchor = top + lift + Math.min(el.getBoundingClientRect().height, 140) > window.innerHeight ? el : from
-      window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior })
-    }
-    else el.scrollIntoView({ behavior, block: 'center' })
+    const top = head && getComputedStyle(head).position === 'sticky' ? head.offsetHeight + 8 : 8
+    const prev = el.previousElementSibling
+    const lift = prev ? el.getBoundingClientRect().top - prev.getBoundingClientRect().top : 0
+    const fits = top + lift + el.getBoundingClientRect().height <= window.innerHeight
+    const anchor = prev && fits ? prev : el
+    window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior })
   }, [nowAt])
 
   // The last movement has just ended: the work is heard — said at once, and "how did it land" opens,
@@ -396,34 +394,25 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
       {/* While a movement of this work plays, the stage look keeps all this (title, album, drawing, controls) fixed at
           the top, and the movements scroll beneath it (26 December 2026, the owner's ask). */}
       <div className={s.listenHead} data-pinned={pinned ? '' : undefined}>
+      {/* With the sleeve, the composer heads it beside the cover (components/Sleeve.tsx), the same as the programme's
+          recording card: the page opens on the title. Without it (Just the music, or no recording), above the title. */}
       <p id={LISTEN_ANCHOR} className={`${s.composer} ${s.listenTop} ${s.labelRow}${sp?.imageUrl && !focus ? ` ${s.composerOverSleeve}` : ''}`}>
         <ComposerLink name={item.proposed.composer} />
-        {sp?.imageUrl && !focus && <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
       </p>
       <h1 className={s.title}>{curly(item.proposed.work)}</h1>
-      {/* What it is and who plays it, one line each: the facts at a glance, not a block to read. */}
-      {/* The cover beside the credits, as a sleeve beside its notes, the same as the programme's recording card
-          (14 December 2026, the owner's choice): the page opens on the title. Not in Just the music. With Spotify's
-          icon at the row's top right, which opens the work in Spotify; the cover opens at full size (components/AlbumCover.tsx). */}
+      {/* What the work is (its form, years, movements and length), under its title as on the programme. */}
+      {facts && <p className={s.listenFacts}>{facts}</p>}
       {sp?.imageUrl && !focus ? (
-        <div className={s.album}>
-          <AlbumCover imageUrl={sp.imageUrl} alt={`The album: ${sp.albumName}`} />
-          <div className={s.listenCredits}>
-            {/* In the stage look the composer and Spotify's icon head the credits, beside the cover, rather than a
-                line of their own above the title (27 December 2026, the owner's ask): the page opens on the title. */}
-            <p className={`${s.composer} ${s.labelRow} ${s.creditsComposer}`}>
-              <ComposerLink name={item.proposed.composer} />
-              <SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />
-            </p>
-            {facts && <p className={s.listenFacts}>{facts}</p>}
-            {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
-          </div>
-        </div>
+        <Sleeve
+          imageUrl={sp.imageUrl} albumName={sp.albumName}
+          label={<ComposerLink name={item.proposed.composer} />}
+          corner={<SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
+          credits={<Credits r={credit} className={s.credit} empty="Performers not named" programme composer={item.proposed.composer} />}
+          albumTitle={albumTitleBeside(sp.albumName, item.proposed.work, item.proposed.composer)}
+          facts={albumFacts(undefined, sp.releaseDate?.slice(0, 4), shortPhonographic(sp.phonographic)?.replace(/^℗ /, ''))}
+        />
       ) : (
-        <>
-          {facts && <p className={s.listenFacts}>{facts}</p>}
-          {performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />}
-        </>
+        performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />
       )}
       {/* Spotify credits other performers than the curator proposed: said once, under the names that play. */}
       {data.earlier && !focus && <EarlierLine earlier={data.earlier} credit={data.earlierCredit} today={isoDateIn(new Date(), settings.timeZone)} />}

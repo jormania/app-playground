@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { CoverZoom } from './CoverZoom'
 import type { ProposedRecording, Recording } from '../domain/types'
 import { openUrl, searchUrl } from '../spotify/client'
 import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
@@ -7,6 +6,7 @@ import { useServices } from '../app/services'
 import { messageOf } from './common'
 import { ListenBar } from './ListenBar'
 import { SpotifyCorner } from './AlbumCover'
+import { Sleeve } from './Sleeve'
 import { Headphones } from 'lucide-react'
 import { playbackLine, usePlayback } from '../app/playback'
 import { Credits, insteadLine, performerLine } from '../components/Credits'
@@ -157,10 +157,7 @@ export function RecordingBlock({
   // Said once (26 December 2026): an album that only repeats the work's title (Harmonielehre on Harmonielehre, Felt
   // (Special Edition) on Felt) isn't named again under it; one that says more (From Sleep, a coupling) still is.
   const albumTitle = shown ? albumTitleBeside(shown.albumName, proposed.work, proposed.composer) : ''
-  const coverImg = shown?.imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={shown.imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
   const corner = shown && (head || label) ? <SpotifyCorner albumId={shown.albumId} open={opens} /> : null
-  // The cover opens at full size; Spotify's icon in the corner opens the work (26 December 2026).
-  const cover = coverImg && shown?.imageUrl ? <CoverZoom imageUrl={shown.imageUrl} alt={`The album: ${shown.albumName}`}>{coverImg}</CoverZoom> : coverImg
   // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
   const doubt = !undo && sp && !sp.confirmedByListener
     ? <button className={`${s.textButton} ${s.quietButton}`} onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Looking again…' : 'Not this recording?'}</button>
@@ -176,29 +173,16 @@ export function RecordingBlock({
       {/* Spotify's icon at the right end of the heading line (16 December 2026, the owner's ask: top right, out of
           the way; it replaced a bar with Spotify's full logo and "Open Spotify" under the sleeve). It opens what
           the cover opens; for a near match, the album. */}
-      {head
+      {/* Beside the cover (components/Sleeve.tsx) when there is one, the same as Listen along; above the names when not. */}
+      {!shown && (head
         ? <p className={s.workPartHead}>{head}{corner}</p>
-        : label && <div className={`${s.label} ${s.labelRow}`}>{label}{corner}</div>}
+        : label && <div className={`${s.label} ${s.labelRow}`}>{label}{corner}</div>)}
       {/* Names beside the sleeve, as a programme sets them (15 December 2026, the owner's choice): the cover, and
           under the names the album's line with "open in" Spotify, are one way into Spotify; the names keep their
           own links to the performers' pages. Nothing over the artwork (Spotify's guidelines). */}
-      {shown ? (
-        <>
-          <div className={s.sleeve}>
-            {cover}
-            <div className={s.sleeveText}>
-              {credits}
-              {(albumTitle || facts) && (
-                <p className={s.sleeveAlbum}>
-                  {albumTitle && <span className={s.albumName}>{albumTitle}</span>}
-                  {albumTitle && facts && <br />}
-                  {facts}
-                </p>
-              )}
-            </div>
-          </div>
-        </>
-      ) : credits}
+      {shown
+        ? <Sleeve imageUrl={shown.imageUrl} albumName={shown.albumName} label={head ?? label} corner={corner} credits={credits} albumTitle={albumTitle} facts={facts} />
+        : credits}
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
       <ConfirmModal
         isOpen={asking}

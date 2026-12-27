@@ -1,22 +1,6 @@
 import { OpenInSpotify } from './ListenBar'
 import { SpotifyMark } from './SpotifyMark'
-import { CoverZoom } from './CoverZoom'
 import s from '../styles/editorial.module.css'
-
-/**
- * An album's cover beside its credits, in Listen along (the programme's sleeve
- * sets its own, components/RecordingBlock.tsx). Tapping it shows it at full size
- * (26 December 2026); Spotify's icon at the row's top right (SpotifyCorner) is the
- * one way into Spotify. Nothing is laid over the artwork, which Spotify's
- * guidelines forbid.
- */
-export function AlbumCover({ imageUrl, alt }: { imageUrl: string; alt: string }) {
-  return (
-    <CoverZoom imageUrl={imageUrl} alt={alt} className={s.coverColumn}>
-      <img className={s.cover} src={imageUrl} alt="" loading="lazy" width={80} height={80} />
-    </CoverZoom>
-  )
-}
 
 /**
  * Spotify's icon at the top right of the cover's row, on the programme's sleeve

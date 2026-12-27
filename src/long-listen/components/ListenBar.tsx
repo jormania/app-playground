@@ -41,7 +41,7 @@ export function OpenInSpotify({ trackIds, durationMs, durationsMs, onOpened, cla
     armWork(trackIds, durationsMs)
     onOpened?.()
     // And the work starts there, in place of whatever was on (27 December 2026): the playlist is filled on the way.
-    startOnOpen(spotify, trackIds, repo)
+    void startOnOpen(spotify, trackIds, repo)
   }
   return (
     // With nothing inside, Spotify's own icon is the link, as on the programme's sleeve (26 December 2026: no

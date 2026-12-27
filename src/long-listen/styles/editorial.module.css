@@ -5437,3 +5437,16 @@
 :global(:root[data-look="stage"]) .listenMode .composerOverSleeve + .title { margin-top: var(--space-2xs); }
 :global(:root[data-look="stage"]) .listenCredits:has(.creditsComposer) { gap: 4px; }
 :global(:root[data-look="stage"]) .nowCard { padding: var(--space-sm) var(--space-md); }
+
+/* One sleeve for the programme and Listen along (27 December 2026, components/Sleeve.tsx): its first line, in small
+   capitals with Spotify's icon at its right end, is "The recording" or the composer. Listen along's composer line
+   above the title gives way to it, in both looks. */
+.sleeveLabel { margin: 0; text-box: trim-start cap alphabetic; }
+.composerOverSleeve { display: none; }
+
+/* The same room under every page's title (27 December 2026, the owner's report: the Library's search sat far lower
+   than the Notebook's first card): the title's own margin is the only gap, whatever comes first beneath it. */
+.pageTitle + *,
+.pageTitle + .visuallyHidden + * { margin-top: 0; }
+/* A search field is inline by default, so its margin never collapsed into the title's: the Library's sat 48px down. */
+.search { display: block; }
