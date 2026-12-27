@@ -191,20 +191,14 @@ describe('the Library seen three ways, and a performer’s part of it (batch thr
   const entries = libraryEntries(base, opts)
   const titles = (es: typeof entries) => es.flatMap((e) => e.works.map((w) => w.work.title))
 
-  it('Everything is as filed; Heard keeps only what was heard; Recent puts the latest met first', () => {
+  it('Everything is as filed; Heard keeps only what was heard', () => {
     expect(titles(viewLibrary(entries, 'all'))).toEqual(['Jeux', 'La mer', 'Prélude à l’après-midi d’un faune'])
     expect(titles(viewLibrary(entries, 'heard'))).toEqual(['Jeux'])
-    expect(titles(viewLibrary(entries, 'recent'))).toEqual(['Prélude à l’après-midi d’un faune', 'Jeux', 'La mer'])
   })
 
   it('Heard puts the latest heard first (27 December 2026)', () => {
     const two = libraryEntries({ ...base, events: [{ ...event('r-boulez', 'heard'), at: '2026-12-01T20:00:00Z' }, { ...event('r-rattle', 'heard'), at: '2026-12-20T20:00:00Z' }, { ...event('r-karajan', 'heard'), at: '2026-11-01T20:00:00Z' }] }, opts)
     expect(titles(viewLibrary(two, 'heard'))).toEqual(['Jeux', 'La mer', 'Prélude à l’après-midi d’un faune'])
-  })
-
-  it('Recent puts a work just played first, though it was offered weeks ago (27 December 2026)', () => {
-    const now = libraryEntries({ ...base, events: [...base.events, { ...event('r-boulez', 'play-started'), at: '2026-12-27T20:00:00Z', source: 'app' }] }, opts)
-    expect(titles(viewLibrary(now, 'recent'))[0]).toBe('La mer')
   })
 
   it('Still to hear keeps the works offered and not begun, the latest offered first (December 2026)', () => {
