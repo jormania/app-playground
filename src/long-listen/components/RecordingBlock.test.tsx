@@ -57,13 +57,6 @@ describe('a confirmed recording’s cover', () => {
     expect(getByRole('link', { name: 'Pierre Boulez' }).getAttribute('href')).toContain('performer')
   })
 
-  it('drops the composer the album title repeats', async () => {
-    const { withoutComposer } = await import('./RecordingBlock')
-    expect(withoutComposer('Brahms: Symphony No. 3; Alto Rhapsody', 'Johannes Brahms')).toBe('Symphony No. 3; Alto Rhapsody')
-    expect(withoutComposer('Dvorak: Symphony Nos. 8 & 9', 'Antonín Dvořák')).toBe('Symphony Nos. 8 & 9')
-    expect(withoutComposer('Felt (Special Edition)', 'Nils Frahm')).toBe('Felt (Special Edition)')
-    expect(withoutComposer('Mahler: Das Lied von der Erde', 'Johannes Brahms')).toBe('Mahler: Das Lied von der Erde')
-  })
 
   it('sets Listen along beside Play, its short note beside "Not this recording?"', () => {
     const { container, getByRole } = render(<RecordingBlock proposed={debussy} recording={confirmed} listenAlong={{ href: '#/listen/x', playable: true }} />)
@@ -73,25 +66,3 @@ describe('a confirmed recording’s cover', () => {
   })
 })
 
-describe('an album that only repeats the work (26 December 2026)', () => {
-  it('is not named again; one that says more still is', async () => {
-    const { albumTitleBeside } = await import('./RecordingBlock')
-    expect(albumTitleBeside('Harmonielehre', 'Harmonielehre', 'John Adams')).toBe('')
-    expect(albumTitleBeside('Arvo Pärt: Te Deum', 'Te Deum', 'Arvo Pärt')).toBe('')
-    // A title that says nothing of what is on the disc goes too; one that names what else is on it stays.
-    expect(albumTitleBeside('Orchestral Music', 'Romanian Folk Dances', 'Béla Bartók')).toBe('')
-    expect(albumTitleBeside('Bartók: Orchestral Works, Vol. 2', 'Romanian Folk Dances', 'Béla Bartók')).toBe('')
-    expect(albumTitleBeside('The Essential Bartók', 'Romanian Folk Dances', 'Béla Bartók')).toBe('')
-    expect(albumTitleBeside('Greatest Hits', 'Song', 'Talking Heads')).toBe('')
-    expect(albumTitleBeside('Dance Suite, Hungarian Pictures, Romanian Folk Dances', 'Romanian Folk Dances', 'Béla Bartók')).toBe('Dance Suite, Hungarian Pictures, Romanian Folk Dances')
-    expect(albumTitleBeside('Symphony No. 3; Alto Rhapsody', 'Symphony No. 4', 'Johannes Brahms')).toBe('Symphony No. 3; Alto Rhapsody')
-    expect(albumTitleBeside('Music for 18 Musicians', 'Music for 18 Musicians', 'Steve Reich')).toBe('')
-    expect(albumTitleBeside('Music for Airports', 'Ambient 1', 'Brian Eno')).toBe('Music for Airports')
-    expect(albumTitleBeside('Symphony No. 5', 'Symphony No. 7', 'Ludwig van Beethoven')).toBe('Symphony No. 5')
-    expect(albumTitleBeside('Felt (Special Edition)', 'Felt', 'Nils Frahm')).toBe('')
-    expect(albumTitleBeside('Joker (Original Motion Picture Soundtrack)', 'Joker', 'Hildur Guðnadóttir')).toBe('')
-    expect(albumTitleBeside('From Sleep', 'Sleep', 'Max Richter')).toBe('From Sleep')
-    expect(albumTitleBeside('Substrata 2', 'Substrata', 'Biosphere')).toBe('Substrata 2')
-    expect(albumTitleBeside('Brahms: Symphony No. 3; Alto Rhapsody', 'Symphony No. 3 in F major', 'Johannes Brahms')).toBe('Symphony No. 3; Alto Rhapsody')
-  })
-})

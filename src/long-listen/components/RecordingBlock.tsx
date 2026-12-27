@@ -156,7 +156,6 @@ export function RecordingBlock({
   const facts = shown ? albumFacts(durationAbove ? undefined : primeMinutes(shown.durationMs), year, shortPhonographic(shown.phonographic)?.replace(/^℗ /, '')) : ''
   // Said once (26 December 2026): an album that only repeats the work's title (Harmonielehre on Harmonielehre, Felt
   // (Special Edition) on Felt) isn't named again under it; one that says more (From Sleep, a coupling) still is.
-  const albumTitle = shown ? albumTitleBeside(shown.albumName, proposed.work, proposed.composer) : ''
   const corner = shown && (head || label) ? <SpotifyCorner albumId={shown.albumId} open={opens} /> : null
   // The doubt about this recording: on Listen along's note line where there is one, else under the sleeve.
   const doubt = !undo && sp && !sp.confirmedByListener
@@ -181,7 +180,7 @@ export function RecordingBlock({
           under the names the album's line with "open in" Spotify, are one way into Spotify; the names keep their
           own links to the performers' pages. Nothing over the artwork (Spotify's guidelines). */}
       {shown
-        ? <Sleeve imageUrl={shown.imageUrl} albumName={shown.albumName} label={head ?? label} corner={corner} credits={credits} albumTitle={albumTitle} facts={facts} />
+        ? <Sleeve imageUrl={shown.imageUrl} albumName={shown.albumName} label={head ?? label} corner={corner} credits={credits} facts={facts} />
         : credits}
       {/* Asked as every doubt in the app is asked (a path taken over this week's, a concert removed). */}
       <ConfirmModal
@@ -276,41 +275,3 @@ export function RecordingBlock({
   )
 }
 
-const bare = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  .replace(/\s*[([][^)\]]*[)\]]/g, ' ')
-  .replace(/\b(special|deluxe|expanded|anniversary|remastered|remaster|edition|version|original motion picture soundtrack|original soundtrack|soundtrack|ost)\b/g, ' ')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-
-/**
- * Words a label puts on a sleeve that say nothing of what is on it (27 December 2026, the owner's ask: "Orchestral
- * Music" over Bartók's Romanian Folk Dances). A title made only of these, the composer's names and numbers is left out.
- */
-const GENERIC = new Set(('orchestral orchestra symphonic symphonies music musik musique works werke oeuvres opere ' +
-  'piano chamber choral vocal instrumental sacred concertos overtures pieces compositions recordings classics classical ' +
-  'complete selected famous popular favourite favorite favourites favorites best greatest great hits essential essentials ' +
-  'collection anthology portrait masterpieces masterworks highlights gold ultimate legendary album the of a an and for by ' +
-  'in from his her vol volume volumes part cd disc set').split(' '))
-
-function generic(title: string, composer: string): boolean {
-  const names = new Set(bare(composer).split(' '))
-  const words = bare(title).split(' ').filter(Boolean)
-  return words.length > 0 && words.every((w) => GENERIC.has(w) || names.has(w) || /^\d+$/.test(w) || /^[ivxlc]+$/.test(w))
-}
-
-/** The album's title as the sleeve shows it under a work: without the composer, and nothing when it only repeats the
- *  work or says nothing of what is on it ("Orchestral Music", "Greatest Hits"). */
-export function albumTitleBeside(albumName: string, work: string, composer: string): string {
-  const title = withoutComposer(albumName, composer)
-  const a = bare(title)
-  return a && (a === bare(work) || generic(title, composer)) ? '' : title
-}
-
-/** "Brahms: Symphony No. 3; Alto Rhapsody" under Brahms's own work → "Symphony No. 3; Alto Rhapsody". */
-export function withoutComposer(albumName: string, composer: string): string {
-  const surname = displaySurname(composer)
-  const m = /^([^:]{1,40}):\s+(.+)$/.exec(albumName)
-  if (!m || !surname) return albumName
-  const lead = m[1].normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const want = surname.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  return lead.split(/[\s,&/]+/).includes(want) || lead === want ? m[2] : albumName
-}
