@@ -1383,6 +1383,7 @@ another day.
 
 | term | weight | why |
 |---|---|---|
+| H’art, Galeria Posibilă | −300 | his two galleries lead, whatever else is said (§37) |
 | not recommended | +100 | the editorial pick leads its day |
 | mainstream ("De știut") | +15 | broad appeal, easy to skip |
 | confidence `uncertain` | +40 | a title and a date in an article |
@@ -1589,3 +1590,11 @@ nothing, and still owns `Dismissed`.
 The Wanderlist row starts with the event's `Image` as its Photo, by address. Wanderlist used only to borrow it from what
 Radar-B last left on the device. In the skill, `recommended` is now for about one new row in three, with the reason in
 `Summary`, and a film skipped at one cinema and seen at another counts as seen.
+
+## 37. H’art and Galeria Posibilă always lead (2026-12-27)
+
+His own call. `favourites.js` names the two, matched on venue or organizer; they come first in their day and first under
+"Oricând", by closing date between themselves. Hiding one and keeping one in Wanderlist work as for any event. The skill
+has the same two under "Always first": it checks both galleries on every run, writes everything they have on, and keeps
+them out of the `recommended` count and the poor-record rule. Change the list in both places. Radar had missed *Iarna*
+(Ștefan Câlția, Posibilă, from 4 December) for three weeks because no source it read carried it.

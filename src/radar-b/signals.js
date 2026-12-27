@@ -5,6 +5,7 @@
 // detail view — and a card with no badge at all is the normal case, not a failure.
 
 import { isLongRun, isRunningNow, stalenessDays, daysLeft, CLOSING_SOON_DAYS, bucharestParts } from './dates.js'
+import { isFavourite } from './favourites.js'
 
 /** Display order = priority order. The first two a card qualifies for are the two
  *  it shows, so this list is the entire "which badge matters more" policy. */
@@ -62,6 +63,7 @@ export function freshness(event, now = new Date()) {
  * of its day is ordering, not a penalty: its hour is simply unknown.
  *
  *   term                     weight   why
+ *   H’art, Galeria Posibilă   −300   his two galleries lead, whatever else is said (favourites.js)
  *   not recommended           +100   the editorial pick leads its day
  *   mainstream ("De știut")    +15   broad-appeal, easy to skip — sinks, stays
  *   confidence: uncertain      +40   a title and a date in an article
@@ -78,6 +80,7 @@ export function freshness(event, now = new Date()) {
  * one closing tomorrow (94): editorial judgement first, urgency second.
  */
 export const RANK_WEIGHTS = {
+  favourite: -300, // outweighs every penalty below together
   notRecommended: 100,
   mainstream: 15,
   uncertain: 40,
@@ -90,7 +93,7 @@ export const RANK_WEIGHTS = {
 export function rank(event, now = new Date()) {
   const W = RANK_WEIGHTS
   const sigs = new Set(signalsFor(event))
-  let score = 0
+  let score = isFavourite(event) ? W.favourite : 0
   if (!sigs.has('recommended')) score += W.notRecommended
   // The digest's own "De știut" grouping — safe, broad-appeal, easy to skip.
   // `recommended` floats an event to the top of its day; this is the mirror

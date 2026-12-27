@@ -254,7 +254,8 @@ titles support: "street fairs", never "exhibitions". A whole
   one venue per run, the clearest case, and never one listed below. If he says yes, add it to
   "Always exclude" in this file; if no, add it below.
 
-Venues he was asked about and wants to keep: *none yet*.
+Venues he wants to keep, never suggested for exclusion and never given a poor record: **H'art** and
+**Galeria Posibilă** (Step 3, "Always first").
 
 ---
 
@@ -292,6 +293,25 @@ Verona (13 Nov) and *Înțelepciunea conflictului* (Nemira, Sala Luceafărul,
 12 Nov), which Gabriel then found on his own. All four were on Zile și Nopți.
 The category page is one fetch and about ten launches; it is cheap enough to read
 in full every time.
+
+**H'art and Galeria Posibilă sweep — mandatory, every run, both modes.** Gabriel's own call (2026-12-27):
+their events always show, first. Roundups rarely carry them, so go and look:
+
+- **Galeria Posibilă** (Strada Popa Petre 6): `posibila.ro/despre/` names the current show with its dates and
+  hours, and `posibila.ro/` has the news. Also `artrabbit.com/organisations/galeria-posibilă`.
+- **H'art** (Calea Plevnei 137C, corp B, etaj 2, by appointment; some shows are at Casa Maria Lahovary, Calea
+  Dorobanți 39): `hartgallery.ro/en/exhibitions/` and `hartgallery.ro/en/`. Also
+  `artrabbit.com/organisations/hart-gallery-bucharest`.
+- **Both:** the newest issue in `cstoenescu.substack.com/archive` ("Contemporary Art Events - Bucharest",
+  weekly), which lists free gallery shows with dates and hours. Read the rest of it as a normal source too.
+- If these give nothing for one of them, make one web search with its name and the month.
+
+Take exhibitions, openings, talks, guided visits, launches and performances, on now or announced, including
+what they put on at another address or at a fair in Bucharest. H'art's "currently on view" stays up after a
+show has closed: write one only with an end date still ahead, or a source from the last month that
+says it is on. "HEARTH / Casa Kerim" is a different place.
+
+Why this exists: on 2026-12-27 Radar still lacked *Iarna* (Ștefan Câlția, Posibilă, open since 4 December).
 
 **No Facebook sweep, and no Instagram sweep either.** Facebook event pages
 reliably fail to fetch (login wall, even when public) and search-engine coverage
@@ -348,6 +368,18 @@ Build a unified event pool. Deduplicate — same event cited by multiple sources
 - **Online-only events** — livestreams, webinars, virtual screenings, anything with no
   physical Bucharest venue to walk into. A hybrid event that's in-person **and**
   streamed stays included.
+
+### Always first — H'art and Galeria Posibilă
+Everything Step 2's sweep of the two finds is **written to Radar and put in the digest, on every run while it
+is on**, even if an earlier digest had it and even on a full weekend. Taste, volume and Step 1d don't apply. Only
+the online-only rule does, and a row he has hidden (`Dismissed`) stays hidden and out of the digest.
+
+- Always `recommended`, never `mainstream`, and **not counted** in the one-in-three of "What `recommended` is
+  for". `Summary` still says what the show is.
+- First in its day in the digest. A running show goes under the first day it is open.
+- Put the gallery in `Venue`, or in `Organizer` when it is held elsewhere: Radar-B finds them by those two
+  columns and puts them first (`src/radar-b/favourites.js` has the same two names).
+- Say closed days and "by appointment" in `Summary`.
 
 ### Always include (high priority)
 - **Contemporary and experimental art exhibitions** — this is the core
@@ -473,7 +505,7 @@ Choose at the end, over the whole pool, by comparing. In this order:
 **`Summary` must say the reason** in its own words, as a fact. If the only reason is "it's a good
 exhibition" or "it's an always-include type", leave the signal off. The other rows get neither
 `recommended` nor `mainstream`: that is the normal state of a good event. Leave the signal of rows already in Radar as it is,
-except where Step 1d says otherwise.
+except where Step 1d or "Always first" says otherwise.
 
 ### Price
 Not a filtering criterion — never exclude an event based on price, never flag price as a reason to skip.
@@ -695,7 +727,7 @@ the other.
 
 ## Step 5 — Produce the digest
 
-Format: day-by-day, chronological within each day. **Number every event sequentially** across the full digest (1, 2, 3… not restarting per day) so Gabriel can reference by number for Wanderlist intake.
+Format: day-by-day, chronological within each day, after anything from "Always first" (Step 3). **Number every event sequentially** across the full digest (1, 2, 3… not restarting per day) so Gabriel can reference by number for Wanderlist intake.
 
 ```
 ## Ce se întâmplă în București — [Joi DD – Duminică DD luna YYYY]
@@ -721,6 +753,7 @@ Format: day-by-day, chronological within each day. **Number every event sequenti
 ---
 📡 [N] evenimente în Radar ([C] noi, [U] actualizate).
 📚 [L] lansări de carte ([Lr] literare, [Ln] în „De știut").
+🖼️ H'art: [titlu / nimic anunțat / necitit] · Galeria Posibilă: [titlu / nimic anunțat / necitit]
 🧭 [Loc]: [A] din [B] ascunse sau sărite, niciunul văzut. Îl excludem? *(doar când Step 1d propune unul)*
 💡 Spune numărul sau titlul prescurtat și adăugăm în Wanderlist.
 ```
@@ -739,11 +772,14 @@ add one line before 💡 saying which: e.g. `⚠️ Buletin, B365 nu au fost cit
   rule sorted them. Zero is a legitimate answer in a quiet week; a missing line
   means Step 2's book-launch sweep didn't run.
 
+- `🖼️` — the two galleries of "Always first", every run: what each has on, or `nimic anunțat`, or `necitit` if its
+  pages could not be read. A missing line means the sweep didn't run.
+
 - `🧭` — optional: at most one venue, with real counts from Step 1d. Leave the line out when there is
   nothing to suggest. If Step 1d could not be read, write instead `🧭 Istoricul din Notion nu a putut
   fi citit — ordinea nu ține cont de el.`
 
-A digest missing the `📡` or `📚` line, or carrying a suspiciously round guessed number, is an
+A digest missing the `📡`, `📚` or `🖼️` line, or carrying a suspiciously round guessed number, is an
 incomplete run.
 
 **Flags:**
@@ -775,7 +811,7 @@ Radar-only signal.
 - Loc/spațiu în sine → `venue`
 
 **Depth:** 12–20 events covering the current day through Sunday, plus the
-„De știut" book launches, which sit outside that count. Prioritise Thursday evening and Friday/Saturday. Sunday is lighter.
+„De știut" book launches and the two galleries of "Always first", which sit outside that count. Prioritise Thursday evening and Friday/Saturday. Sunday is lighter.
 
 **Times, addresses, prices, links:** already resolved in Step 3b's enrichment pass —
 reuse those results here rather than re-deriving them. The `(via sursă)` tag's URL is

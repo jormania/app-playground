@@ -5,6 +5,7 @@ import { isClosed } from '../shared/findings.js'
 import { fold } from './dedupe.js'
 import { addDays, formatTime, lensesFor, isRunningNow, isPast, hasStarted, closesIn, dayKey, spanOf, startOfDay } from './dates.js'
 import { signalsFor, sortForStream } from './signals.js'
+import { isFavourite } from './favourites.js'
 import { isIdea, isNonEvent } from './model.js'
 
 export const VIEWS = ['ahead', 'running', 'new']
@@ -126,9 +127,13 @@ export function countsInView(event, view, now, ctx = {}) {
   return inView(event, view, now, ctx) && !hasStarted(event, now)
 }
 
-/** What is on for a while: the one that closes first, first. No known end goes last. */
-const byClosing = (list, now) => sortForStream(list, now)
-  .map((e) => [e, closesIn(e, now) ?? Infinity]).sort((a, b) => (a[1] === b[1] ? 0 : a[1] - b[1])).map(([e]) => e)
+/** What is on for a while: the galleries that always lead, then the one that closes first. No known end
+ *  goes last. */
+const byClosing = (list, now) => {
+  const soonest = sortForStream(list, now)
+    .map((e) => [e, closesIn(e, now) ?? Infinity]).sort((a, b) => (a[1] === b[1] ? 0 : a[1] - b[1])).map(([e]) => e)
+  return [...soonest.filter(isFavourite), ...soonest.filter((e) => !isFavourite(e))]
+}
 
 /** The full home pipeline: dismissed out, view + filters applied, ranked, grouped
  *  by day. Long runs are pulled out of the day groups into their own section —
