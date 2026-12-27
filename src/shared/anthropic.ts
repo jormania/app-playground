@@ -6,10 +6,9 @@
  * `anthropic-dangerous-direct-browser-access` header, no server, nothing
  * stored.
  *
- * Promoted from six apps hand-rolling this fetch call — fit-check/lib/tagging,
- * lexi5, where-it-went/lib/aiParser, sol-odyssey/lib/companion,
- * daily-stoic/lib/mentor, touch-grass/engine — once Silva became the seventh.
- * KeyPath (keypath/app/ai.ts) uses it too.
+ * Promoted from six apps that each hand-wrote this fetch call (fit-check,
+ * lexi5, where-it-went, sol-odyssey, daily-stoic, touch-grass), once Silva
+ * became the seventh; all of them, and KeyPath, now call `requestAnthropic`.
  * Each app keeps its own prompt building, response parsing and user-facing
  * error copy; only the request itself (endpoint, headers, model ids) moved
  * here, so every app's existing tests still assert their own behaviour.
