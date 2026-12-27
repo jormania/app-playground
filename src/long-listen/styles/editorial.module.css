@@ -5404,3 +5404,12 @@
 .weekNumber { white-space: nowrap; }
 .weekSep { display: none; }
 
+
+/* The masthead tightened (27 December 2026, the owner's ask): no empty band between the room switch and the tabs.
+   The switch and the week row lose their bottom margins and the tab row its top padding; the tabs keep their
+   36px height to tap. Stage only: Classic keeps its spacing. */
+:global(:root[data-look="stage"]) .masthead { padding-top: 12px; }
+:global(:root[data-look="stage"]) .weekRow { margin-bottom: 0; }
+:global(:root[data-look="stage"]) .weekRow .roomSwitch,
+:global(:root[data-look="stage"]) .mastRight .roomSwitch { margin-bottom: 0; }
+:global(:root[data-look="stage"]) .nav { padding-top: 0; }
