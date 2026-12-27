@@ -3,8 +3,10 @@
 import { putSpend, readSpend, thisDevice } from '../../shared/spendLog'
 import { saveFile, dayStamp } from '../../shared/backup'
 import { readJson, writeJson } from '../../shared/storage'
+import { splitPageUsage } from '../../touch-grass/usage'
+import { monthKey } from '../../shared/apiUsage'
 import { LEDGERS } from './ledgers'
-import { CHECKS_APP, undatedRows } from './spending'
+import { CHECKS_APP, rowsIn, total, undatedRows } from './spending'
 
 /** Written by .github/workflows/ai-models.yml after each run, on a branch of its own so it never deploys. */
 export const CHECKS_URL = 'https://raw.githubusercontent.com/jormania/app-playground/spend-log/checks.json'
@@ -34,6 +36,7 @@ function cleanUndated(r) {
 
 /** Everything known on this device: `{ rows, devices, me }`. */
 export async function loadSpending(ledgers = LEDGERS) {
+  splitPageUsage()
   const me = thisDevice()
   const devices = { [me.id]: me.name, [GITHUB]: 'GitHub' }
   const records = []
@@ -47,6 +50,15 @@ export async function loadSpending(ledgers = LEDGERS) {
     }
   }
   return { me, devices, rows: [...records, ...undatedRows(ledgers, records, me.id), ...others.filter((r) => r.device !== me.id)] }
+}
+
+/**
+ * This month's spending as the page counts it: every device whose record is here and the GitHub
+ * check, not only this device's ledgers. The header's coins show it, so they agree with the page.
+ */
+export async function monthSpent() {
+  const { rows } = await loadSpending()
+  return total(rowsIn(rows, { kind: 'month', month: monthKey() })).dollars
 }
 
 /** Fetch what the GitHub check has spent and keep it. True if there was an answer; offline, the last copy stays. */

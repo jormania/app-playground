@@ -11,6 +11,7 @@ import { IconArrowLeft } from './icons'
 import { Widening } from './Widening'
 import { NotionSetup } from './NotionSetup'
 import { Glance, Scope, Shared } from './Glance'
+import { ONE_LOOK } from '../lib/glance'
 import styles from './Spending.module.css'
 import own from './AllApps.module.css'
 
@@ -53,7 +54,7 @@ function Look({ onDone }) {
         <SegmentedControl size="sm" label="Light or dark, in every app" options={PICTURED} value={differ.length ? '' : mode} onChange={(m) => void choose(m)} />
       </div>
       <p className={styles.note} role="status">{said ?? (differ.length ? `Now most follow “${MODES.find((m) => m.value === mode).label}”, and ${list(differ)} ${differ.length === 1 ? 'differs' : 'differ'}.` : '')}</p>
-      <p className={styles.note}>KeyPath always follows the phone. Click Deck, Touch Grass, Yoru and Kettlebell have one look.</p>
+      <p className={styles.note}>KeyPath always follows the phone. {list(ONE_LOOK)} {ONE_LOOK.length === 1 ? 'has' : 'have'} one look.</p>
     </section>
   )
 }

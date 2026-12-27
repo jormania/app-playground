@@ -57,9 +57,15 @@ describe('the reports', () => {
 
   it('forecasts from whole days only, and not before there are three', () => {
     expect(forecast([row(20), row(21)], NOW)).toBeNull()
-    // A cent a day from the 15th to the 21st; nine days left after today.
+    // A cent a day from the 15th to the 21st; today still to come at that pace, and nine days after it.
     const rows = [15, 16, 17, 18, 19, 20, 21].map((d) => row(d))
-    expect(forecast(rows, NOW).dollars).toBeCloseTo(0.07 + 0.09)
+    expect(forecast(rows, NOW).dollars).toBeCloseTo(0.07 + 0.01 + 0.09)
+  })
+
+  it('counts today as what it has cost so far when that is more than the pace', () => {
+    const rows = [15, 16, 17, 18, 19, 20, 21].map((d) => row(d))
+    const today = [{ ...row(22), dollars: 0.05 }]
+    expect(forecast([...rows, ...today], NOW).dollars).toBeCloseTo(0.07 + 0.05 + 0.09)
   })
 
   it('compares with the stretch before only when the log covers it', () => {

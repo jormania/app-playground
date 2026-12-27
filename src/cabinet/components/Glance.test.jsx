@@ -5,7 +5,8 @@ import { APPS } from '../../apps-registry.js'
 import { saveClaudeKey, saveOwnClaudeKey } from '../../shared/claudeKey'
 import { saveSharedNotionToken } from '../../shared/notionShared'
 import { PARTS } from '../lib/allBackups'
-import { NOTHING, SHARED_DATABASES, glance } from '../lib/glance'
+import { NOTHING, ONE_LOOK, SHARED_DATABASES, glance } from '../lib/glance'
+import { THEMED } from '../lib/appThemes'
 import { Glance, Scope, Shared } from './Glance'
 
 const page = 'a'.repeat(32)
@@ -93,4 +94,16 @@ it('lists what is shared, and what the backup holds', () => {
   expect(screen.getByText('Findings database').nextSibling.textContent).toBe('Marquee, Radar-B and Wanderlist')
   expect(screen.getByText('Claude key').nextSibling.textContent).toMatch(/^Daily Stoic, Fit Check, KeyPath/)
   expect(screen.getByText(/In the backup/).parentElement.textContent).toMatch(/The Long Listen \(all three rooms\)/)
+})
+
+it('names every Long Listen room in its backup line', () => {
+  for (const room of PARTS.filter((p) => p.id.startsWith('long-listen'))) expect(row('long-listen').backup.text).toContain(room.what)
+})
+
+it('says which apps have one look from the registry, so a new one is named', () => {
+  expect(ONE_LOOK.length).toBeGreaterThan(0)
+  for (const title of ONE_LOOK) {
+    expect(APPS.find((a) => a.title === title).joins.theme).toBe(false)
+    expect(THEMED.map((t) => t.title)).not.toContain(title)
+  }
 })

@@ -96,6 +96,13 @@ where you left it.
 - **Claims it won't make.** No forecast before three whole logged days; no comparison with an
   earlier stretch the log doesn't cover; no "unusual day" without a week of days to be unusual
   against. All of it is an estimate at list prices: the Console has the bill.
+- **The forecast** is this month so far, plus the rest of today and every day after it at the
+  last whole days' pace (today counts as what it has cost if that is already more).
+- **The coins' figure** on the front of the Cabinet is the page's own month total, GitHub check
+  and other devices included; this device's ledgers stand in only while that loads.
+- **The static Touch Grass page** keeps its monthly total under `touch-grass-page:usage`. Until
+  2026-12-28 it shared `touch-grass:usage` with the React Touch Grass, and each read the other's
+  month as its own; both move a leftover total across on load (`src/touch-grass/usage.js`).
 
 ## All my apps
 

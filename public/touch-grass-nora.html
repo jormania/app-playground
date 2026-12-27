@@ -794,7 +794,7 @@ function doCollection(from){
   show('s-collection');
 }
 
-/* ── what it has cost: counted from the usage Anthropic returns, at Sonnet 5.5's list price
+/* ── what it has cost: counted from the usage Anthropic returns, at Sonnet's list price
    (src/shared/models.js; ApiSpend.test.tsx keeps the two alike). ── */
 var PRICE={input:2,output:10}, SPEND_KEY='touch-grass-nora-backup'.replace('-backup','')+':usage';
 function monthOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
@@ -826,7 +826,7 @@ function showSpend(){
   el.innerHTML='<h3>Spending</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
     +(m?spendRow('Finds',{requests:Number(m.requests),dollars:Number(m.dollars)}):'')
     +(before.length?'<details><summary>Earlier months</summary>'+before.map(function(k){return spendRow(new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),{requests:Number(all[k].requests),dollars:Number(all[k].dollars)});}).join('')+spendRow('All of it',sum)+'</details>':'')
-    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Sonnet 5.5, at list prices. This is an estimate; the actual bill is in the Anthropic Console.</p>';
+    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, at Sonnet’s list prices. This is an estimate; the actual bill is in the Anthropic Console.</p>';
 }
 
 /* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */

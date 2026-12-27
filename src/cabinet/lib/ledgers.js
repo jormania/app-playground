@@ -9,7 +9,7 @@ import { usage as lexi5 } from '../../lexi5/lib/usage'
 import { usage as longListen } from '../../long-listen/app/usage'
 import { usage as silva } from '../../silva/lib/usage'
 import { usage as sol } from '../../sol-odyssey/lib/usage'
-import { usage as touchGrass } from '../../touch-grass/usage'
+import { PAGE_KEY as TOUCH_GRASS_PAGE, splitPageUsage, usage as touchGrass } from '../../touch-grass/usage'
 import { usage as whereItWent } from '../../where-it-went/lib/usage'
 import { monthKey } from '../../shared/apiUsage'
 import { MODEL_SONNET } from '../../shared/models.js'
@@ -17,10 +17,11 @@ import { readJson } from '../../shared/storage'
 
 const MONTH = /^\d{4}-\d{2}$/
 
-// The static Touch Grass pages keep one plain total a month: { requests, dollars }.
-function staticLedger(app) {
+// The static Touch Grass pages keep one plain total a month: { requests, dollars }. The first
+// page's key isn't `touch-grass:usage`, which is the React app's ledger (src/touch-grass/usage.js).
+function staticLedger(app, key = `${app}:usage`) {
   const read = () => {
-    const all = readJson(`${app}:usage`, {})
+    const all = readJson(key, {})
     return all && typeof all === 'object' ? all : {}
   }
   return {
@@ -43,9 +44,11 @@ function staticLedger(app) {
 
 export const LEDGERS = [
   dailyStoic, fitCheck, keypath, law, lexi5, longListen, silva, sol, touchGrass, whereItWent,
-  staticLedger('touch-grass'), staticLedger('touch-grass-vio'), staticLedger('touch-grass-nora'),
+  staticLedger('touch-grass', TOUCH_GRASS_PAGE), staticLedger('touch-grass-vio'), staticLedger('touch-grass-nora'),
 ]
 
 /** What this device has spent this month, from the ledgers alone: quick enough for the front of the Cabinet. */
-export const spentThisMonth = (ledgers = LEDGERS) =>
-  ledgers.reduce((sum, l) => sum + l.usageSummary(monthKey()).dollars, 0)
+export function spentThisMonth(ledgers = LEDGERS) {
+  splitPageUsage()
+  return ledgers.reduce((sum, l) => sum + l.usageSummary(monthKey()).dollars, 0)
+}

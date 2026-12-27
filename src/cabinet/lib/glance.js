@@ -49,12 +49,15 @@ function claudeOf({ src, joins }) {
 
 const LOOK = { light: 'Light now.', dark: 'Dark now.', system: 'Follows the phone.' }
 
+const SOURCES = new Set(APPS.map((a) => a.src).filter(Boolean))
+
 /** One row for each app that keeps, shares or can be set anything. */
 export function glance() {
   const states = new Map(connectionsNow(CONNECTIONS, sharedNotionToken()).map((c) => [c.app.id, c.state]))
   const parts = inBackup()
   return APPS.filter(joined).sort(byTitle).map((app) => {
-    const mine = parts.filter((p) => p.id === app.src || p.id === `${app.src}-side`)
+    // An app's own part, and any of its rooms (The Long Listen's side and back rooms).
+    const mine = parts.filter((p) => p.id === app.src || (p.id.startsWith(`${app.src}-`) && !SOURCES.has(p.id)))
     const kept = app.joins.data.includes('device')
     const theme = THEMED.find((t) => t.title === app.title)
     const notion = notionOf(app, states)
@@ -83,5 +86,8 @@ export function sharedNow(rows = glance()) {
     { what: 'On the server', who: 'Wanderlist’s reminder settings, Click Deck’s last price check and Marquee’s record of its venues' },
   ]
 }
+/** Apps with no light/dark setting of their own, by title: KeyPath follows the phone, the rest have one look. */
+export const ONE_LOOK = APPS.filter((a) => a.joins && !a.joins.theme && a.src !== 'keypath').map((a) => a.title).sort()
+
 /** Neither keeps, shares nor sets anything. */
 export const NOTHING = APPS.filter((a) => !joined(a) && !a.title.startsWith('Touch Grass')).map((a) => a.title).sort()

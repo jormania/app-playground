@@ -157,7 +157,10 @@ export function forecast(rows, now = Date.now()) {
   const from = addDays(today, -whole)
   const pace = total(rows.filter((r) => r.t !== null && r.t >= from && r.t < today)).dollars / whole
   const daysLeft = Math.round((monthStart(nextMonth(month)) - addDays(today, 1)) / DAY)
-  return { dollars: total(rowsIn(rows, { kind: 'month', month }, now)).dollars + pace * daysLeft, pace, end: addDays(monthStart(nextMonth(month)), -1), days: whole }
+  // Today isn't over: it counts as a day at the pace, or as what it has cost already if that is more.
+  const spent = total(rowsIn(rows, { kind: 'month', month }, now)).dollars
+  const todaySoFar = total(rows.filter((r) => r.t !== null && r.t >= today && r.t < addDays(today, 1))).dollars
+  return { dollars: spent + Math.max(0, pace - todaySoFar) + pace * daysLeft, pace, end: addDays(monthStart(nextMonth(month)), -1), days: whole }
 }
 
 /** The same stretch before this one, for a week or 30 days; null unless the log covers all of it. */

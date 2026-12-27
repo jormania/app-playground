@@ -11,7 +11,7 @@ export const COPIED = ['daily-stoic', 'law-of-the-day', 'lexi5', 'long-listen', 
 
 /** InFlow not switched to Notion on this device keeps its data here, whatever the list says (as buildDevice asks it). */
 export const inflowIsHere = () => loadSettings().mode === 'device'
-/** The Long Listen not connected on this device: its two rooms are only here. */
+/** The Long Listen not connected on this device: its three rooms are only here. */
 export const listenIsHere = () => { const s = loadListen(); return !(s.notionToken.trim() && parseNotionId(s.notionPage)) }
 /** Whether an app that copies itself to Notion does so on this device. */
 export const copies = (id) => {

@@ -24,12 +24,13 @@ const PAGES = {
 }
 const pageInHash = () => { const p = window.location.hash.slice(1); return Object.hasOwn(PAGES, p) ? p : null }
 
-/** This month on this device, for the coins' label, and whether it is past 80% of the budget set on the page. */
-function spendingNow() {
-  const spent = spentThisMonth()
+/** This month, for the coins' label, and whether it is past 80% of the budget set on the page. */
+function withBudget(spent) {
   const budget = readJson('cabinet:spendingBudget', null)
   return { spent, near: typeof budget === 'number' && budget > 0 && spent >= budget * 0.8 }
 }
+/** At once, from this device's ledgers. `monthSpent` then gives the page's own figure, which also counts the GitHub check and other devices' restored records. */
+const spendingNow = () => withBudget(spentThisMonth())
 
 // The Cabinet lists every app that has a `kind` — the Vite+React PWAs
 // (kind: "react-vite") plus the hand-authored legacy HTML apps
@@ -93,12 +94,17 @@ export default function App() {
   const searchRef = useRef(null)
   const [page, setPage] = useState(pageInHash)
   const [spending, setSpending] = useState(spendingNow)
+  const refreshSpending = useCallback(() => {
+    setSpending(spendingNow())
+    void import('./lib/spendingData').then((m) => m.monthSpent()).then((spent) => setSpending(withBudget(spent))).catch(() => {})
+  }, [])
+  useEffect(() => { refreshSpending() }, [refreshSpending])
   const scrollWas = useRef(0)
   const openPage = (name) => { scrollWas.current = window.scrollY; setPage(name) }
   const closePage = useCallback(() => {
     setPage(null)
-    setSpending(spendingNow())
-  }, [])
+    refreshSpending()
+  }, [refreshSpending])
   // A link to a page (#all) has done its work once it is open. Dropped before useBackToClose adds its
   // entry, or going back would land on the link again and the next reload reopen the page.
   useEffect(() => {
@@ -170,7 +176,7 @@ export default function App() {
     function refresh() {
       setOrder(reconcileOrder(loadOrder()))
       setLastOpened(loadLastOpened())
-      setSpending(spendingNow())
+      refreshSpending()
       refreshInstalledByManifest()
     }
     function onVisibility() {
@@ -187,7 +193,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pageshow', onPageShow)
     }
-  }, [])
+  }, [refreshSpending])
 
 
 

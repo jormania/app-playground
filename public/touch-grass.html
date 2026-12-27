@@ -797,11 +797,14 @@ function doCollection(from){
   show('s-collection');
 }
 
-/* ── what it has cost: counted from the usage Anthropic returns, at Sonnet 5.5's list price
+/* ── what it has cost: counted from the usage Anthropic returns, at Sonnet's list price
    (src/shared/models.js; ApiSpend.test.tsx keeps the two alike). ── */
-var PRICE={input:2,output:10}, SPEND_KEY='touch-grass-backup'.replace('-backup','')+':usage';
+var PRICE={input:2,output:10}, SPEND_KEY='touch-grass-page:usage', OLD_SPEND_KEY='touch-grass:usage';
 function monthOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function readSpend(){try{return JSON.parse(lsGet(SPEND_KEY))||{};}catch(e){return {};}}
+// Until 2026-12-28 this page kept its totals under OLD_SPEND_KEY, the React Touch Grass's own ledger,
+// and each read the other's month as its own (src/touch-grass/usage.js). Move any left there, once.
+(function movePageSpend(){try{var all=JSON.parse(lsGet(OLD_SPEND_KEY));if(!all||typeof all!=='object')return;var page=readSpend(),moved=false;Object.keys(all).forEach(function(k){var m=all[k];if(!m||typeof m!=='object'||!('requests' in m||'dollars' in m))return;var p=page[k]||{};page[k]={requests:(Number(p.requests)||0)+(Number(m.requests)||0),dollars:(Number(p.dollars)||0)+(Number(m.dollars)||0)};delete m.requests;delete m.dollars;if(!Object.keys(m).length)delete all[k];moved=true;});if(moved){lsSet(SPEND_KEY,JSON.stringify(page));lsSet(OLD_SPEND_KEY,JSON.stringify(all));}}catch(e){}})();
 function countSpend(u){
   var all=readSpend(), k=monthOf(new Date()), m=all[k]||{requests:0,dollars:0};
   var cost=(((u&&u.input_tokens)||0)*PRICE.input+((u&&u.output_tokens)||0)*PRICE.output)/1e6;
@@ -829,7 +832,7 @@ function showSpend(){
   el.innerHTML='<h3>Spending</h3><p class="big">'+(m?'<b>'+big[0].toUpperCase()+big.slice(1)+'</b> this month':'Nothing spent this month.')+'</p>'
     +(m?spendRow('Finds',{requests:Number(m.requests),dollars:Number(m.dollars)}):'')
     +(before.length?'<details><summary>Earlier months</summary>'+before.map(function(k){return spendRow(new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),{requests:Number(all[k].requests),dollars:Number(all[k].dollars)});}).join('')+spendRow('All of it',sum)+'</details>':'')
-    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, Sonnet 5.5, at list prices. This is an estimate; the actual bill is in the Anthropic Console.</p>';
+    +'<p style="margin-top:8px;">Counted on this device from 22 December 2026, at Sonnet’s list prices. This is an estimate; the actual bill is in the Anthropic Console.</p>';
 }
 
 /* ── backup: the finds and the walks as one file, never the API key. Restoring only adds. ── */
