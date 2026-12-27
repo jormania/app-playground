@@ -430,7 +430,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
         {/* The stage look's drawing of the work, with where the music is (components/ScoreMark.tsx). Not in Just the
             music, which keeps to the essentials (25 December 2026, the owner's ask). */}
         {sp && !focus && (
-          <ScoreMark seed={item.workId} className={s.listenScore}
+          <ScoreMark seed={item.workId} className={s.listenScore} height={34}
             parts={titled.length > 1 ? titled.map((m, i) => ({ title: m.title, ms: sp.trackDurationsMs?.[i] ?? null })) : [{ title: item.proposed.work, ms: sp.durationMs ?? null }]}
             labels={titled.length > 1 ? titled.map((m) => m.numeral) : undefined}
             progress={workProgress(sp.trackDurationsMs, live)} />
