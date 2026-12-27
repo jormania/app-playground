@@ -50,15 +50,15 @@ export function LibraryScreen() {
       {data.length === 0 && <Empty link={{ href: href({ name: 'week' }), label: 'This week' }}>{room !== 'journal' ? 'Nothing yet. Each work you’re offered is filed here.' : 'Nothing yet. Each work you’re offered, and each concert you keep, is filed here.'}</Empty>}
       {data.length > 0 && shown.length === 0 && <p className={s.quiet}>{q.trim() ? <>Nothing here matches “{q}”{view === 'heard' ? ' among what you’ve heard' : view === 'tohear' ? ' among what’s still to hear' : ''}.</> : view === 'tohear' ? 'Nothing left waiting: every work offered has been begun.' : 'Nothing heard yet — what you hear is filed here as you go.'}</p>}
 
-      {look === 'stage' && view !== 'recent' && view !== 'tohear'
+      {look === 'stage' && view === 'all'
         // On the stage the letter is a section of its own, its mark in the margin as the Journal's weeks and the
         // Notebook's parts are (MarginSection, 26 December 2026); the composers filed under it sit beside it.
         ? <ComposerIndex entries={shown} />
         : shown.map((e, i) => {
         // A card catalogue's guide letter wherever the surnames move on to a new one.
         const letter = filingLetter(e.composer)
-        // Not in "recent": the order is time there, and letters would only interrupt it.
-        const newLetter = view !== 'recent' && view !== 'tohear' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
+        // Only in Everything: Heard, Recent and Still to hear go by time, and letters would only interrupt it.
+        const newLetter = view === 'all' && (i === 0 || filingLetter(shown[i - 1].composer) !== letter)
         return (
           <section key={`${e.composer}-${i}`} className={s.journalWeek}>
             {newLetter && <p className={s.indexLetter} aria-hidden="true">{letter}</p>}
