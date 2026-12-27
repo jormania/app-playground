@@ -42,7 +42,7 @@ export function LibraryScreen() {
       {data.length > 0 && (
         <>
           <label className={s.visuallyHidden} htmlFor="lib-q">Search the library</label>
-          <input id="lib-q" className={s.search} type="search" placeholder="A composer, a work, a conductor, what you said…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="lib-q" className={s.search} type="search" placeholder={room === 'back' ? 'A band, a record, a producer, what you said…' : room === 'side' ? 'A composer, an album, a player, what you said…' : 'A composer, a work, a conductor, what you said…'} value={q} onChange={(e) => setQ(e.target.value)} />
           <ChoiceChips mode="one" label="What the library shows" options={LIBRARY_VIEWS} value={view} onChange={(v) => setView(v === 'all' ? '' : v)} />
         </>
       )}

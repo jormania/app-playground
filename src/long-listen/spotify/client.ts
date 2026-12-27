@@ -10,6 +10,9 @@ import type { SpotifyTrackLike } from './match'
  */
 const API = 'https://api.spotify.com/v1/'
 
+/** A playlist the app keeps that Spotify no longer lets it fill: deleted, or not this account's (404, 403). */
+export class PlaylistGone extends Error {}
+
 export class SpotifyUnavailable extends Error {
   constructor(readonly reason: 'signed-out' | 'busy' | 'offline' | 'failed' | 'no-device' | 'premium', message: string, readonly retryAfterMs?: number) {
     super(message)
@@ -277,6 +280,7 @@ export class SpotifyClient {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ uris: uris.slice(0, 100) }),
     })
+    if (id && (first.status === 404 || first.status === 403)) throw new PlaylistGone('The playlist is gone.')
     if (!first.ok) throw new SpotifyUnavailable('failed', 'Spotify couldn’t fill the playlist.')
     for (let i = 100; i < uris.length; i += 100) {
       const more = await this.request(`playlists/${playlistId}/items`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uris: uris.slice(i, i + 100) }) })
