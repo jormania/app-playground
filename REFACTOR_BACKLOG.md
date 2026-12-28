@@ -2685,7 +2685,7 @@ global `Audio`. Reset the module between tests (`vi.resetModules()`), since
 `sharedAudio` is module state. `src/shared/theme.test.ts` is the house style for
 a hook test.
 
-## P-005 — An unknown media-session action can take Tempo's or Yoru's player down · `qol` · `open`
+## P-005 — An unknown media-session action can take Tempo's or Yoru's player down · `qol` · `done 2026-12-28`
 
 Approved 2026-11-24, placed straight after R-040, whose test it extends.
 

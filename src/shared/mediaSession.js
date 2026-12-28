@@ -43,6 +43,16 @@ function getSilentAudio() {
   return sharedAudio
 }
 
+// A browser throws a TypeError for an action it does not know (`stop` is newer than
+// the other four). That control is then simply absent; the rest still get set.
+function setHandler(action, handler) {
+  try {
+    navigator.mediaSession.setActionHandler(action, handler)
+  } catch {
+    // unsupported action: leave it out
+  }
+}
+
 // `actions`: { play, pause, stop, nexttrack, previoustrack } — each optional;
 // an action left out is unset (passed `null`), so the OS hides/disables that
 // control rather than showing a dead button.
@@ -62,18 +72,18 @@ export function useMediaSession({ active, title, artist, album, status, actions 
   useEffect(() => {
     if (!active || !supported) return undefined
 
-    navigator.mediaSession.setActionHandler('play', play ?? null)
-    navigator.mediaSession.setActionHandler('pause', pause ?? null)
-    navigator.mediaSession.setActionHandler('stop', stop ?? null)
-    navigator.mediaSession.setActionHandler('nexttrack', nexttrack ?? null)
-    navigator.mediaSession.setActionHandler('previoustrack', previoustrack ?? null)
+    setHandler('play', play ?? null)
+    setHandler('pause', pause ?? null)
+    setHandler('stop', stop ?? null)
+    setHandler('nexttrack', nexttrack ?? null)
+    setHandler('previoustrack', previoustrack ?? null)
 
     return () => {
-      navigator.mediaSession.setActionHandler('play', null)
-      navigator.mediaSession.setActionHandler('pause', null)
-      navigator.mediaSession.setActionHandler('stop', null)
-      navigator.mediaSession.setActionHandler('nexttrack', null)
-      navigator.mediaSession.setActionHandler('previoustrack', null)
+      setHandler('play', null)
+      setHandler('pause', null)
+      setHandler('stop', null)
+      setHandler('nexttrack', null)
+      setHandler('previoustrack', null)
     }
   }, [active, supported, play, pause, stop, nexttrack, previoustrack])
 
