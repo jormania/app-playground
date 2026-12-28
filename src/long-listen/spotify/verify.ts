@@ -289,14 +289,21 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
     // 46 minutes, and a 39-track box set, both titled "NEU!"; the fuller won and the box set's 1986 tracks played under
     // a note about Hallogallo. The tie goes to the length nearer the curator's; with no length given, to one disc's
     // worth over a box set.
+    // The year the curator gave decides first (28 December 2026, the owner's ask), then the length: Spotify dates a
+    // reissue by the reissue, so a year is a tie-break between equals, never a reason to refuse an album.
     const tied = top.slice(i + 1).filter((x) => rank(x) === rank(top[i]) && x.level === top[i].level)
     const minutes = (f: Found) => minutesOf(f.work)
-    if (!tied.length || (!usualMinutes && minutes(found) <= ONE_DISC_MINUTES)) return found
-    const off = (f: Found) => usualMinutes ? Math.abs(minutes(f) - usualMinutes) : minutes(f) <= ONE_DISC_MINUTES ? 0 : minutes(f)
+    const wantYear = Number(/\b(1[89]\d\d|20\d\d)\b/.exec(proposed.year ?? '')?.[1]) || 0
+    if (!tied.length || (!wantYear && !usualMinutes && minutes(found) <= ONE_DISC_MINUTES)) return found
+    const yearOff = (f: Found) => {
+      const y = Number(f.album.release_date?.slice(0, 4)) || 0
+      return wantYear && y ? Math.abs(y - wantYear) : 0
+    }
+    const lengthOff = (f: Found) => usualMinutes ? Math.abs(minutes(f) - usualMinutes) : minutes(f) <= ONE_DISC_MINUTES ? 0 : minutes(f)
     let nearest = found
     for (const other of tied) {
       const f = await open(other)
-      if (f && off(f) < off(nearest)) nearest = f
+      if (f && (yearOff(f) - yearOff(nearest) || lengthOff(f) - lengthOff(nearest)) < 0) nearest = f
     }
     return nearest
   }
