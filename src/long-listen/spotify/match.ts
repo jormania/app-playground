@@ -159,8 +159,9 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       the West)") agrees with either title billed alone.
  *  23 — of albums alike in title, maker and strength, the one nearer the curator's length, not the fuller
  *       (NEU!'s 1972 debut, not the 39-track box set also titled "NEU!").
+ *  24 — a number closing an album's title is another record ("NEU! '86", "NEU! 2" are not "NEU!").
  */
-export const MATCHER_VERSION = 23
+export const MATCHER_VERSION = 24
 
 /**
  * The curator often adds a version note in brackets — "(original piano
@@ -977,6 +978,12 @@ function albumAgreesWhole(proposed: string, billed: string): MatchLevel {
   const opensFrom = (words: string[]) => words[0] === 'from'
   if (opensFrom(albumWords(proposed)) !== opensFrom(have)) return 'none'
   if (!want.every((w) => have.includes(numerals(w)) || have.includes(w))) return 'none'
+  // A number closing the title is another record of the same name (28 December 2026): "NEU! '86", "NEU! 2" and
+  // "NEU! 75" are not "NEU!", and '86, forty-five minutes long, played for the 1972 debut. A year in brackets or
+  // after a dash ("(2009 Remaster)", "- 2011 Remaster") is billing, and stays ignored, as do numbers inside a title.
+  const closing = (s: string) => albumWords(s.replace(/\s+[-–—]\s.*$/, '').replace(/\s*[([].*$/, '')).at(-1)
+  const last = closing(billed)
+  if (last && /^\d+$/.test(last) && !albumWords(proposed).includes(last)) return 'none'
   const extra = have.filter((w) => !want.includes(w) && !ALBUM_EXTRA.has(w) && !/^\d+$/.test(w))
   return extra.length ? 'probable' : 'strong'
 }

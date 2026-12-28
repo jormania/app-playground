@@ -70,3 +70,58 @@ describe('never a box set (28 December 2026)', () => {
     expect(out.recording.spotify?.albumId).toBe('3nox')
   })
 })
+
+describe('another record of the same name (28 December 2026)', () => {
+  // As Spotify lists NEU!'s albums: "NEU! '86" (13 tracks, 44½ minutes) played for the 1972 debut under matcher 23.
+  it('is never "NEU!" when its title closes on a number', async () => {
+    const { matchAlbum } = await import('./match')
+    const probe = (name: string) => ({ id: '', uri: '', name: '', artists: neu, album: { id: 'x', name, artists: neu } })
+    expect(matchAlbum(probe("NEU! '86") as never, p)).toBe('none')
+    expect(matchAlbum(probe('NEU! 2') as never, p)).toBe('none')
+    expect(matchAlbum(probe('NEU! 75') as never, p)).toBe('none')
+    expect(matchAlbum(probe('NEU!') as never, p)).toBe('strong')
+  })
+
+  it('keeps a year in brackets or after a dash as billing, and a number the curator gave', async () => {
+    const { matchAlbum } = await import('./match')
+    const probe = (name: string, artists = neu) => ({ id: '', uri: '', name: '', artists, album: { id: 'x', name, artists } })
+    expect(matchAlbum(probe('NEU! (2001 Remaster)') as never, p)).not.toBe('none')
+    expect(matchAlbum(probe('NEU! - 2001 Remaster') as never, p)).not.toBe('none')
+    expect(matchAlbum(probe('NEU! 2') as never, { ...p, work: 'NEU! 2', album: 'NEU! 2' })).toBe('strong')
+    const eno = [{ name: 'Brian Eno' }]
+    const airports = { composer: 'Brian Eno', work: 'Ambient 1: Music for Airports', ensemble: 'Brian Eno', soloists: [], album: 'Ambient 1: Music for Airports' }
+    expect(matchAlbum(probe('Ambient 1: Music For Airports', eno) as never, airports)).toBe('strong')
+    const reich = [{ name: 'Steve Reich' }]
+    const eighteen = { composer: 'Steve Reich', work: 'Music for 18 Musicians', ensemble: 'Steve Reich and Musicians', soloists: [], album: 'Music for 18 Musicians' }
+    expect(matchAlbum(probe('Music for 18 Musicians', reich) as never, eighteen)).not.toBe('none')
+  })
+})
+
+describe('NEU! with NEU! \'86 beside it (28 December 2026)', () => {
+  it('takes the debut, not \'86, though both run about forty-five minutes', async () => {
+    const e86 = { id: '5RBz', name: "NEU! '86", album_type: 'album', total_tracks: 13, uri: 'spotify:album:5RBz', artists: neu }
+    const e86Tracks = boxTracks.slice(0, 13).map((t, i) => ({ ...t, id: `e${i}`, duration_ms: [33826, 305946, 194226, 313626, 330093, 151466, 292786, 311306, 237666, 61333, 221573, 102933, 115120][i] }))
+    const c = { ...client, searchAlbums: async () => [e86, debut, box], album: async (id: string) => ({ '5RBz': e86, '3nox': debut, '7m6S': box } as Record<string, unknown>)[id], albumTracks: async (id: string) => ({ '5RBz': e86Tracks, '3nox': debutTracks, '7m6S': boxTracks } as Record<string, unknown>)[id] }
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'verified', checkedWith: 23, spotify: { albumId: '5RBz', trackIds: e86Tracks.map((t) => t.id) } } as never)
+    await repo.programmes.put({ id: 'p', sections: [{ items: [{ id: 'i', recordingId: 'r', workId: 'w', proposed: p, usualMinutes: 45 }] }] } as never)
+    const out = await verifyRecording(repo, c as never, 'r', p, 'now')
+    expect(out.recording.spotify?.albumId).toBe('3nox')
+  })
+})
+
+describe('the curator’s year, between equals (28 December 2026)', () => {
+  it('takes the album released nearer the year the curator gave, before the length', async () => {
+    const a = { ...debut, id: 'a', release_date: '2010-03-01' }
+    const b = { ...debut, id: 'b', release_date: '1972-01-01' }
+    const c = { ...client, searchAlbums: async () => [a, b], album: async (id: string) => (id === 'a' ? a : b), albumTracks: async (id: string) => debutTracks.map((t) => ({ ...t, id: `${id}${t.id}` })) }
+    const { verifyRecording } = await import('./verify')
+    const { Repo, memoryStore } = await import('../store/repo')
+    const repo = new Repo(memoryStore())
+    await repo.recordings.put({ id: 'r', workId: 'w', soloistIds: [], character: [], verification: 'not-found', checkedWith: 23 } as never)
+    const out = await verifyRecording(repo, c as never, 'r', p, 'now')
+    expect(out.recording.spotify?.albumId).toBe('b')
+  })
+})
