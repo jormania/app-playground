@@ -274,9 +274,10 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
     const work = albumOwnTracks([...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0)), best.track.album!.name, proposed.album ?? '')
     if (!work.length || isThemeCompilation(work.map((t) => t.name))) return null
     // Never a box set (28 December 2026, the owner's word): one billed as one, unless the curator named it so, or one
-    // past a disc's worth and past half again the curator's length, whatever it is titled ("NEU!", 39 tracks).
+    // far past a disc and twice the curator's length, whatever it is titled ("NEU!", 39 tracks, three hours). An
+    // extended edition's few bonus tracks stay within it ("Nova + 4 (Extended Version)").
     if (BOX_SET.test(best.track.album!.name) && !BOX_SET.test(proposed.album ?? '')) return null
-    if (minutesOf(work) > Math.max(ONE_DISC_MINUTES, (usualMinutes ?? 0) * 1.5)) return null
+    if (minutesOf(work) > Math.max(ONE_DISC_MINUTES * 1.25, (usualMinutes ?? 0) * 2)) return null
     // Found as an album: its first track stands for it, given the album Spotify's album-tracks list leaves out (26 December
     // 2026: without it, every album found this way read as not found, Under the Skin among them).
     return { track: best.whole ? { ...work[0], album: best.track.album } : best.track, level: best.level, album, work }

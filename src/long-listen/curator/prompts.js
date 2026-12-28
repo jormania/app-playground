@@ -11,11 +11,21 @@
 // explicable after the prompt changes. Bump the version whenever the prompt's
 // meaning changes, not for typo fixes.
 //
-import { BREADTH, FAMILIARITY, LEVELS, TIME } from '../domain/exploration'
+import { BREADTH, FAMILIARITY, LEVELS, TIME, familiarityIn } from '../domain/exploration'
 
 const TIME_GUIDE = Object.entries(TIME).map(([k, v]) => `${k} ≈ ${v.words}, ${v.works[0]}–${v.works[1]} works`).join('; ') + '.'
 const BREADTH_GUIDE = LEVELS.map((l) => `${l} ${BREADTH[l].words}`).join('; ') + '.'
 const FAMILIARITY_GUIDE = LEVELS.map((l) => `${l} ${FAMILIARITY[l].words}`).join('; ') + '.'
+/** The back room's own words for the scale, as its Settings shows them (28 December 2026). */
+const BACK_FAMILIARITY_GUIDE = LEVELS.map((l) => `${l} ${familiarityIn('back')[l].words}`).join('; ') + '.'
+
+/**
+ * What "well known" means in a room whose music has no concert repertoire to measure by (28 December 2026, the
+ * owner's word: at 3 of 5 the side room's ambient and post-minimal weeks and the back room's ran rare, its film
+ * scores did not, the film's own fame holding them to the middle). The scale is read against the music's own
+ * landmarks, and its middle is held as a count, not a mood.
+ */
+const ROOM_FAMILIARITY = (landmarks) => `How well known the music is (preferences.familiarity) is measured against this music's own landmarks, not against the concert hall and not against what the general public has heard: ${landmarks} At 1, a week is made of them. At 2, mostly them. At 3, the middle, hold the balance as a count: in each programme about half the works are landmarks of this kind and the rest less familiar, and the less familiar are records that are out there and talked about, not the edge of the edge. Discovery at 3 is meeting a landmark for the first time as often as finding a side road. At 4, mostly the less familiar, with a landmark or two to steer by. At 5, the far end. Your own wish to surprise never moves the week past the setting.`
 
 // The schemas are deliberately plain (types, enums, required, no
 // additionalProperties) — structured outputs guarantee the shape, and the
@@ -73,7 +83,9 @@ What belongs here:
 
 What doesn't: trailer music, sound design, scores that are only orchestral wallpaper, anything made mainly to sit under something else; songs and records by bands and songwriters (rock, post-punk, shoegaze, art pop), which are the listener's back room's, even an instrumental record by a band; and jazz and dance music, which are neither room's. The works the back room has programmed come in "backRoom" (when present): don't hand those back. Fame is not the test either way: a famous score can belong, an obscure one can fail. When you're unsure, leave it out.
 
-Range across countries, decades and labels. The well-known names are the least of this music, not its centre: go where the listener wouldn't think to look, and rarely to the same composer twice in a few weeks.
+Range across countries, decades and labels, and rarely to the same composer twice in a few weeks.
+
+${ROOM_FAMILIARITY("a landmark is a record or score that anyone who follows this music knows by name, the ones its histories and its best-of lists keep returning to, in every strand of it and not only in film, where a film's fame already does that work. In ambient, post-minimal and electro-acoustic music the landmarks are as many and as clear as in film scores: the records a strand is known by, and the composers' best-known albums, not their least heard. These words set a level; they are not a list.")}
 
 The border with the journal: music written to be played in a concert, by an orchestra or ensemble, belongs to the orchestral journal, even by composers who also appear here. Decide by the work, never by the composer. The works the journal has programmed come in "otherRoom": don't hand those back.
 
@@ -114,7 +126,11 @@ What doesn't:
 
 The borders with the other rooms. A composer writing for a record or a film, an ambient or post-minimal work, belongs to the side room, even with a voice in it; a band's or a songwriter's record belongs here, even one without words. Decide by who made it and how, never by the genre's name. The works the side room has programmed come in "otherRoom": never hand one back. Orchestral music is the main hall's, whoever wrote it.
 
-Range across decades, from the roots before punk to this year, and across countries: not only Britain and America, but Germany, France, Iceland, Japan, Eastern Europe and further. Rarely the same band twice in a few weeks.
+Range across decades, from the roots before punk to this year, and across countries: not only Britain and America, but Germany, France, Iceland, Japan, Eastern Europe and further. Rarely the same band twice in a few weeks. The range is reach, not rarity: a record from Germany or Japan can be a landmark too.
+
+In this room the familiarity scale reads: ${BACK_FAMILIARITY_GUIDE} Where the instructions below give other words for it, these are the room's.
+
+${ROOM_FAMILIARITY("a landmark is a record that anyone who follows this music knows by name: the records a sound is known by, the ones its histories and its best-of lists keep returning to, and a band's best-known record rather than its least heard. The newer half of the room counts too: a recent record that many listeners of this music have already met is a landmark of its own time. These words set a level; they are not a list.")}
 
 The work here is an album, an EP, or, now and then, a single that stands as a record of its own outside any album: name it as the work, give its title in "album" as Spotify bills it, and its tracks are the movements. The "composer" is the band or the artist exactly as the record is billed, its whole name, "The" included where the sleeve has it; leave the conductor and orchestra empty, and the soloists too unless a guest is part of what the record is. Give the original album in its original running order: never a box set, an anthology, a compilation, a best-of, a live album or a deluxe reissue's bonus discs when the album itself is there, even where a box set shares the album's title; the notes, the times and what plays all follow the album you name, and "year" is the year it first came out; say in whyThisRecording when you chose a remaster or another edition, and why. When the original album is the only one, leave whyThisRecording "". No work here runs longer than eighty minutes: a longer double album is never offered whole or cut short without a word; give one named disc or side of it as the work, its minutes that part's, and say in whyThisRecording which part and why, or choose something else.
 
@@ -175,7 +191,7 @@ const READING = `Reading what the listener said (recentListening, the thread's r
 
 export const THEMES = {
   id: 'themes',
-  version: 'themes@2026-12-26.1',
+  version: 'themes@2026-12-28.1',
   // Low since 2026-10-26 (LONG_LISTEN.md §37): thinking is billed as output, at
   // Sonnet's dearest rate. Raise it again if the directions thin out.
   effort: 'low',
@@ -227,7 +243,7 @@ Vary the SHAPE of a week, not only its subject. Each option has a form:
 - "many-ways": one work heard in several recordings — only when preferences.pairs is true.
 Not every week needs an unusual shape, but across the three, aim for at least two different forms, and don't repeat the shape of the listener's last week (context.recentWeeks) unless it's the point. A form changes what the variety rules mean: in a dialogue, more than two works by each of its two composers is right; elsewhere the usual rules stand.
 
-Balance across the three: familiarity, discovery, continuity, contrast, depth. Use what you know of the listener. At least one option should open new ground. Where an earlier thread has a natural next step, one option may return to it — never more than two — and a return must name its new route (angle) and say in continuityNote, in one or two sentences, how it continues from before ("We first explored … six weeks ago. This time …"). Paths not taken in earlier weeks (context.openPaths) stay open on their own: the listener can take any of them at any time, so don't offer one again as one of this week's three, under its own title or reworded. Not taking a path is not rejecting it; it is simply still there. One may come back only along a clearly different route (another angle, another form, other works at its heart), and then under a new title.
+Balance across the three: familiarity, discovery, continuity, contrast, depth. Use what you know of the listener. At least one option should open new ground. Every one of the three keeps to preferences.familiarity, the adventurous one included: it is adventurous in its idea, its shape or its ground, never by reaching for less-known music than the setting asks for. Where an earlier thread has a natural next step, one option may return to it — never more than two — and a return must name its new route (angle) and say in continuityNote, in one or two sentences, how it continues from before ("We first explored … six weeks ago. This time …"). Paths not taken in earlier weeks (context.openPaths) stay open on their own: the listener can take any of them at any time, so don't offer one again as one of this week's three, under its own title or reworded. Not taking a path is not rejecting it; it is simply still there. One may come back only along a clearly different route (another angle, another form, other works at its heart), and then under a new title.
 
 ${READING}
 lovedBefore lists works they loved longer ago than recentListening reaches. It is there so that old loves aren't forgotten, not to be served from: at most ONE of the three directions may set out from something they loved, there or in recentListening, and the other two owe it nothing. The adventurous one never does. Only context.requestedNext, their own words, asks for more than that.
@@ -282,7 +298,7 @@ const perspectiveSchema = {
 
 export const PROGRAMME = {
   id: 'programme',
-  version: 'programme@2026-12-28.1',
+  version: 'programme@2026-12-28.2',
   // Low since 2026-10-26, for the same reason as themes: see LONG_LISTEN.md §37.
   effort: 'low',
   maxTokens: 32000,

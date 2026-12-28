@@ -214,3 +214,27 @@ describe('the back room names a band whole', () => {
     expect(displaySurname('Antonín Dvořák')).toBe('Dvořák')
   })
 })
+
+describe('the middle of the familiarity scale, held in the side and back rooms (28 December 2026)', () => {
+  it('measures "well known" against each room’s own landmarks, and holds 3 as about half', () => {
+    for (const brief of [SIDE_VOICE, BACK_VOICE]) {
+      expect(brief).toMatch(/this music's own landmarks/)
+      expect(brief).toMatch(/At 3, the middle, hold the balance as a count: in each programme about half the works are landmarks/)
+      expect(brief).toMatch(/Your own wish to surprise never moves the week past the setting/)
+    }
+  })
+
+  it('drops the side room’s pull away from the well known', () => {
+    expect(SIDE_VOICE).not.toMatch(/the least of this music/)
+    expect(SIDE_VOICE).not.toMatch(/where the listener wouldn't think to look/)
+  })
+
+  it('gives the back room its own words for the scale', () => {
+    expect(BACK_VOICE).toMatch(/In this room the familiarity scale reads: 1 the records a sound is built on/)
+    expect(BACK_VOICE).toMatch(/never a collector’s rarity/)
+  })
+
+  it('leaves the main hall’s brief as it was', () => {
+    expect(VOICE).not.toMatch(/own landmarks/)
+  })
+})
