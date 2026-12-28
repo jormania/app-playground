@@ -8,6 +8,23 @@ import { albumTier, better, encodings, fingerprint, formatOf, lowestKbps, source
 import type { Found, FoundAlbum } from './scan'
 
 export const albumKey = (a: { artist: string; title: string }) => sameKey(a.artist, a.title)
+type Called = { artist: string; title: string; year?: string; category?: string }
+/**
+ * The same album under another artist. A soundtrack goes by its composer on a job and by the film or a
+ * collection's name on the player, because its folder says so; and "A, B" is one time "A & B" and one time "A".
+ */
+export function sameAlbum(a: Called, b: Called): boolean {
+  if (albumKey(a) === albumKey(b)) return true
+  if (!sameKey(a.title) || sameKey(a.title) !== sameKey(b.title) || (a.year && b.year && a.year !== b.year)) return false
+  if (a.category === 'OST' || b.category === 'OST') return true
+  const [x, y] = [sameKey(a.artist), sameKey(b.artist)]
+  return !!x && !!y && (x.includes(y) || y.includes(x))
+}
+/** The same recordings, whatever folders and tags call them now: as many tracks, each as long as it was. Few tracks must also have the same names. */
+export function sameMusic(a: { tracks: Track[] }, b: { tracks: Track[] }): boolean {
+  return a.tracks.length > 0 && a.tracks.length === b.tracks.length
+    && a.tracks.every((t, i) => Math.abs(t.secs - b.tracks[i].secs) <= 1 && (a.tracks.length >= 4 || sameKey(t.title) === sameKey(b.tracks[i].title)))
+}
 /** Without LAME's setting: an older reading didn't know it, and knowing it is no change to the album. */
 const lines = (a: { tracks: Track[] }) => linesOf(a.tracks.map(({ v: _v, ...t }) => t))
 /** What Notion would say of it. An album that came from there has no file names or exact sizes, and is still the same album. */
@@ -18,6 +35,8 @@ const music = (a: FoundAlbum | Album) => hash([lines(a), a.missing])
 const names = (a: { artist: string; title: string }) => [a.artist, a.title].filter(Boolean).join(', ')
 const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
 
+const above = (folder: string) => folder.split('/').slice(0, -1).join(' / ')
+const moved = (was: { folder: string }, now: { folder: string }) => (above(was.folder) === above(now.folder) ? 'folder renamed' : `moved to ${above(now.folder) || 'the top folder'}`)
 /** How an album differs from what it was, in the words of the reading's report. */
 function difference(was: Album, now: FoundAlbum): string {
   const [a, b] = [formatOf(was.tracks), formatOf(now.tracks)]
@@ -25,7 +44,7 @@ function difference(was: Album, now: FoundAlbum): string {
   if ((now.unread?.length ?? 0) > (was.unread?.length ?? 0)) return 'has files that can’t be read'
   const n = now.tracks.length - was.tracks.length
   if (n) return `${Math.abs(n)} ${Math.abs(n) === 1 ? 'track' : 'tracks'} ${n > 0 ? 'more' : 'fewer'}`
-  if (was.folder !== now.folder) return 'moved to another folder'
+  if (was.folder !== now.folder) return moved(was, now)
   const untitled = (a: { tracks: Track[] }) => lines({ tracks: a.tracks.map((t) => ({ ...t, title: '' })) })
   if (untitled(was) !== untitled(now)) return 'files replaced'
   return 'tags or cover changed'
@@ -52,26 +71,31 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
   const byFolder = new Map(lib.albums.map((a) => [folderKey(a.folder), a]))
   const claimed = new Set<string>()
   const here = new Set(found.albums.map((a) => folderKey(a.folder)))
-  // A folder renamed is the same album: found by its name among those whose folder is no longer there.
-  const homeless = new Map(lib.albums.filter((a) => !here.has(folderKey(a.folder))).map((a) => [albumKey(a), a]))
+  const damaged = new Set(found.damaged?.map(folderKey))
+  // A folder that was moved or renamed is the same album: found by name, or by its music, among those whose folder is no longer there.
+  const homeless = lib.albums.filter((a) => !here.has(folderKey(a.folder)) && !damaged.has(folderKey(a.folder))).sort((a, b) => Number(!!a.gone) - Number(!!b.gone))
+  const owner = new Map<string, Album>()
+  const claim = (f: FoundAlbum, a: Album | undefined) => { if (a && !claimed.has(a.id)) { claimed.add(a.id); owner.set(f.folder, a) } }
+  for (const f of found.albums) claim(f, byFolder.get(folderKey(f.folder)))
+  for (const like of [(a: Album, f: FoundAlbum) => albumKey(a) === albumKey(f), sameMusic, sameAlbum]) {
+    for (const f of found.albums) if (!owner.has(f.folder)) claim(f, homeless.find((a) => !claimed.has(a.id) && like(a, f)))
+  }
   const reading: Reading = { at: at.toISOString(), bytes: found.bytes, added: [], changed: [], gone: [], unreadable: found.unreadable }
   const ids = new Set(lib.albums.map((a) => a.id))
   const next: Album[] = found.albums.map((f) => {
-    const old = byFolder.get(folderKey(f.folder)) ?? homeless.get(albumKey(f))
-    if (!old || claimed.has(old.id)) {
+    const old = owner.get(f.folder)
+    if (!old) {
       let id = `a${hash(f.folder)}`
       while (ids.has(id)) id += 'x'
       ids.add(id)
       reading.added.push(f.folder)
       return made(f, id, day)
     }
-    claimed.add(old.id)
     const { album, same } = renew(old, f, day, lib.rules)
     if (old.gone) reading.added.push(f.folder)
     else if (!same) reading.changed.push({ folder: f.folder, what: difference(old, f) })
     return album
   })
-  const damaged = new Set(found.damaged?.map(folderKey))
   for (const a of lib.albums) {
     if (claimed.has(a.id)) continue
     // Its folder is there and nothing in it can be read. That is not the same as gone.
@@ -79,7 +103,7 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
     if (!a.gone) reading.gone.push(a.folder)
     next.push(a.gone ? a : { ...a, gone: day, unsent: { ...a.unsent, facts: true } })
   }
-  const todos = settle(reworded(lib.todos, lib.albums, next), next, day)
+  const todos = settle(reworded(followed(lib.todos, lib.albums, next), lib.albums, next), next, day, lib.albums)
   return { library: { ...lib, albums: next, todos, reading, rules: RULES, past: remember(lib, { albums: next, todos }, reading) }, reading }
 }
 
@@ -103,7 +127,7 @@ function remember(before: Library, now: Pick<Library, 'albums' | 'todos'>, r: Re
 export function mergeAlbum(lib: Library, id: string, f: FoundAlbum, at: Date): Library {
   const day = dayOf(at)
   const albums = lib.albums.map((a) => (a.id === id ? renew(a, f, day, RULES).album : a))
-  return { ...lib, albums, todos: settle(reworded(lib.todos, lib.albums, albums), albums, day) }
+  return { ...lib, albums, todos: settle(reworded(lib.todos, lib.albums, albums), albums, day, lib.albums) }
 }
 
 /** What the catalogue answered, and the questions it settles. */
@@ -124,14 +148,45 @@ function reworded(todos: Todo[], before: Album[], after: Album[]): Todo[] {
   })
 }
 
+/** A job goes where its album goes: the skill is told the folder. */
+function followed(todos: Todo[], before: Album[], after: Album[]): Todo[] {
+  const now = new Map(after.map((a) => [a.id, a.folder]))
+  const to = new Map(before.flatMap((a) => { const f = now.get(a.id); return f && f !== a.folder ? [[folderKey(a.folder), f] as const] : [] }))
+  return to.size ? todos.map((t) => { const f = t.folder && t.state !== 'done' && to.get(folderKey(t.folder)); return f ? { ...t, folder: f, unsent: true } : t }) : todos
+}
+
+/**
+ * An album that is said to have left, while the same music came in elsewhere on or after that day: it was moved, and an
+ * earlier version of the app took it for two. They become one again, with your note and what you marked fine.
+ */
+export function reunite(lib: Library): Library {
+  const pairs = lib.albums.flatMap((a) => {
+    const now = a.gone && !a.dropped && lib.albums.find((b) => !b.gone && !b.dropped && b.firstSeen >= a.gone! && sameMusic(a, b) && (sameAlbum(a, b) || sameKey(a.title) === sameKey(b.title)))
+    return now ? [{ a, now }] : []
+  })
+  if (!pairs.length) return lib
+  const albums = lib.albums.map((x): Album => {
+    if (pairs.some((p) => p.a.id === x.id)) return { ...x, dropped: true }
+    const was = pairs.find((p) => p.now.id === x.id)?.a
+    return was ? { ...x, note: x.note || was.note, fine: [...new Set([...x.fine, ...was.fine])], firstSeen: was.firstSeen < x.firstSeen ? was.firstSeen : x.firstSeen, published: x.published ?? was.published, unsent: { ...x.unsent, facts: true, note: true } } : x
+  })
+  const [came, left] = [new Map(pairs.map((p) => [p.now.folder, p])), new Set(pairs.map((p) => p.a.folder))]
+  const r = lib.reading
+  const reading = r && { ...r, gone: r.gone.filter((f) => !left.has(f)), added: r.added.filter((f) => !came.has(f)), changed: [...r.changed, ...r.added.flatMap((f) => { const p = came.get(f); return p ? [{ folder: f, what: moved(p.a, p.now) }] : [] })] }
+  const past = lib.past?.map((x) => pairs.reduce((e, { a, now }) => (e.gone.includes(names(a)) && e.added.includes(names(now))
+    ? { ...e, gone: e.gone.filter((n) => n !== names(a)), added: e.added.filter((n) => n !== names(now)), changed: [...e.changed, { name: names(now), what: moved(a, now) }] } : e), x))
+  const todos = lib.todos.map((t) => { const p = t.state !== 'done' && pairs.find((q) => q.a.folder === t.folder); return p ? { ...t, folder: p.now.folder, unsent: true as const } : t })
+  return { ...lib, albums, todos, reading, ...(past ? { past } : {}) }
+}
+
 /** More than a fifth of the player gone at once is a wrong card or a bad cable more often than a clear-out. */
 export const looksWrong = (r: Reading, known: number) => r.gone.length > 5 && r.gone.length > known * 0.2
 
 /** The album a to-do is about: by its folder, or by name when it was asked for before it was there. */
-export function albumFor(t: Pick<Todo, 'folder' | 'artist' | 'title'>, albums: Album[]): Album | undefined {
+export function albumFor(t: Called & { folder: string }, albums: Album[]): Album | undefined {
   if (t.folder) { const f = folderKey(t.folder); const a = albums.find((x) => folderKey(x.folder) === f); if (a) return a }
   const k = albumKey(t)
-  return albums.find((a) => !a.gone && albumKey(a) === k) ?? albums.find((a) => albumKey(a) === k)
+  return albums.find((a) => !a.gone && albumKey(a) === k) ?? (t.title ? albums.find((a) => !a.gone && sameAlbum(t, a)) : undefined) ?? albums.find((a) => albumKey(a) === k)
 }
 
 /** Shorter than published, not merely short. */
@@ -143,8 +198,13 @@ const tierIn = (was: string): { tier: Tier; kbps: number; hurt: boolean } | null
   return m && (TIERS as readonly string[]).includes(m[1]) ? { tier: m[1] as Tier, kbps: Number(m[2]), hurt: !!m[3] } : null
 }
 
-/** What the player now shows to be done is ticked off, with what it became. Nobody has to report back. */
-export function settle(todos: Todo[], albums: Album[], day: string): Todo[] {
+const NONE = new Set<string>()
+const untidy = (a: Album) => openTroubles(a, NONE).some((c) => c.id === 'tags' || c.id === 'cover')
+/** Names or a cover put right: a trouble that is gone, another name, or files written since it was asked for. What nobody can see is yours to tick off. */
+const corrected = (t: Todo, was: Album | undefined, a: Album) => !untidy(a) && !!was
+  && (untidy(was) || names(was) !== names(a) || was.year !== a.year || lines(was) !== lines(a) || (!!a.filesFrom && a.filesFrom !== was.filesFrom && a.filesFrom >= t.added))
+/** What the player now shows to be done is ticked off, with what it became. Nobody has to report back. `before`: the albums as they were. */
+export function settle(todos: Todo[], albums: Album[], day: string, before: Album[] = []): Todo[] {
   const done = (t: Todo, result: string): Todo => ({ ...t, state: 'done', doneOn: day, result, unsent: true })
   return todos.map((t) => {
     if (t.state === 'done' || t.dropped) return t
@@ -155,7 +215,7 @@ export function settle(todos: Todo[], albums: Album[], day: string): Todo[] {
     if (!a || a.gone) return t
     if (t.kind === 'add') return done(t, `On the player: ${formatOf(a.tracks)}`)
     if (t.kind === 'fill') return absent(a).length || a.unread?.length || (tracksIn(t.was) !== null && a.tracks.length <= tracksIn(t.was)!) ? t : done(t, `All ${a.tracks.length} tracks there`)
-    if (t.kind === 'tags') return a.tagTrouble.length ? t : done(t, 'Tags agree')
+    if (t.kind === 'tags') return corrected(t, before.find((x) => x.id === a.id), a) ? done(t, 'Corrected') : t
     // Asked for only because variable MP3 used to count as a mix.
     if (/^(\d+ × MP3 (\d+|variable)(, |$))+$/.test(t.detail) && t.detail.includes('variable') && sources(a.tracks).length < 2) return done(t, 'Good as it is: variable MP3')
     const was = tierIn(t.was)

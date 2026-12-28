@@ -7,7 +7,7 @@ import { brief } from './brief'
 import { absent, checklist, openTroubles, shortOnes, twiceOver } from './checks'
 import { find, NO_FILTER, asFilter } from './find'
 import { linesOf, tracksFrom } from './lines'
-import { mergeAlbum, mergePublished, mergeReading, settle, wasOf } from './merge'
+import { mergeAlbum, mergePublished, mergeReading, reunite, sameAlbum, settle, wasOf } from './merge'
 import { askPublished, fit, publishedFrom, publishedLines } from './published'
 import { albumTier } from './quality'
 import { largest, room, spares } from './room'
@@ -240,6 +240,68 @@ describe('is the player connected', () => {
   it('is passed on to the skill', () => {
     expect(brief([])).toContain('The player is connected.')
     expect(brief([], true)).toContain('ask me to connect it')
+  })
+})
+
+describe('an album that was moved', () => {
+  const [OLD, NEW] = ['OST/Glass City Night Edition', 'OST/Glass City Collection/2003 - Glass City Night Edition']
+  const score = (folder: string, o = {}) => album(folder, 'Vera Lund', 'Glass City Night Edition', '2003', 5, o)
+  const job = (o: Partial<Todo>): Todo => ({ id: 't', kind: 'add', state: 'ready', artist: '', title: '', year: '', category: 'OST', folder: '', source: '', detail: '', was: '', added: '2026-12-28', doneOn: null, result: '', ...o })
+
+  it('is the same album in another place, though its folder gives it another artist', async () => {
+    const one = await read([...score(OLD, { kbps: 128 }), ...harbour()])
+    const lib = { ...one, albums: one.albums.map((a) => (a.folder === OLD ? { ...a, note: 'From the attic', fine: ['low' as const] } : a)), todos: [job({ kind: 'replace', folder: OLD, was: wasOf(at(one, OLD)), title: 'Glass City Night Edition', artist: 'Vera Lund' })] }
+    const { library, reading } = mergeReading(lib, await scanPlayer([...score(NEW, { kbps: 128 }), ...harbour()], {}), day('2027-01-05'))
+    expect(reading).toMatchObject({ added: [], gone: [], changed: [{ folder: NEW, what: 'moved to OST / Glass City Collection' }] })
+    expect(library.albums).toHaveLength(2)
+    expect(at(library, NEW)).toMatchObject({ id: at(one, OLD).id, artist: 'Glass City Collection', gone: null, note: 'From the attic', fine: ['low'], firstSeen: '2026-12-28' })
+    // And its job knows where it is now.
+    expect(library.todos[0]).toMatchObject({ state: 'ready', folder: NEW })
+    expect(library.past?.[0]).toMatchObject({ gone: [], changed: [{ what: 'moved to OST / Glass City Collection' }] })
+  })
+  it('becomes one again where it had been taken for two', async () => {
+    const one = await read(score(OLD))
+    const two = await read(score(NEW))
+    const [left, came] = [{ ...at(one, OLD), gone: '2026-12-28', note: 'From the attic', notionId: 'r1' }, { ...at(two, NEW), notionId: 'r2' }]
+    const lib: Library = { ...one, albums: [left, came], reading: { at: '2026-12-28T20:00:00.000Z', bytes: 1, added: [NEW], changed: [], gone: [OLD], unreadable: [] }, past: [{ at: '2026-12-28T20:00:00.000Z', albums: 1, bytes: 1, added: ['Glass City Collection, Glass City Night Edition'], changed: [], gone: ['Vera Lund, Glass City Night Edition'], done: [] }] }
+    const whole = reunite(lib)
+    expect(whole.albums).toMatchObject([{ dropped: true }, { note: 'From the attic', gone: null }])
+    expect(whole.reading).toMatchObject({ added: [], gone: [], changed: [{ folder: NEW, what: 'moved to OST / Glass City Collection' }] })
+    expect(whole.past![0]).toMatchObject({ added: [], gone: [], changed: [{ name: 'Glass City Collection, Glass City Night Edition' }] })
+    expect(reunite(whole)).toBe(whole)
+    // One that left long before the other came, or is other music, stays as it is.
+    expect(reunite({ ...lib, albums: [left, { ...came, firstSeen: '2026-12-01' }] }).albums[0].dropped).toBeUndefined()
+    expect(reunite({ ...lib, albums: [left, { ...came, tracks: came.tracks.map((t) => ({ ...t, secs: t.secs + 9 })) }] }).albums[0].dropped).toBeUndefined()
+  })
+  it('that was asked for by its composer is found under the film', async () => {
+    const lib = await read(score(NEW))
+    const [done] = settle([job({ artist: 'Vera Lund, Bo Ek', title: 'Glass City Night Edition (Prime Original Series Soundtrack)', year: '2003' })], lib.albums, '2026-12-28')
+    expect(done).toMatchObject({ state: 'done', result: 'On the player: MP3 320' })
+    expect(sameAlbum({ artist: 'Ann Lee', title: 'Low', year: '2001', category: 'Album' }, { artist: 'Cy', title: 'Low', year: '2001', category: 'Album' })).toBe(false)
+    expect(sameAlbum({ artist: 'Vera Lund, Bo Ek', title: 'Low', year: '2001' }, { artist: 'Vera Lund', title: 'Low', year: '2001' })).toBe(true)
+    // And new files of it are measured against that copy.
+    const [again] = (await readArrivals(score('new', { album: 'Glass City Night Edition (Original Motion Picture Soundtrack)' }))).arrivals
+    expect(compare({ ...again, artist: 'Vera Lund' }, lib.albums).verdict).toBe('same')
+  })
+})
+
+describe('a job to correct names or a cover', () => {
+  it('is done when the cover is there, not before', async () => {
+    const bare = await read(harbour(4, { cover: false }))
+    const a = at(bare, HARBOUR)
+    const t: Todo = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' }
+    expect(t.kind).toBe('tags')
+    const still = await read(harbour(4, { cover: false }), { ...bare, todos: [t] }, '2026-12-29')
+    expect(still.todos[0].state).toBe('ready')
+    expect((await read(harbour(4), still, '2026-12-30')).todos[0]).toMatchObject({ state: 'done', result: 'Corrected' })
+  })
+  it('about something only you can see waits for a change', async () => {
+    const lib = await read(harbour())
+    const a = at(lib, HARBOUR)
+    const t: Todo = { ...todoFor(a, checklist(a).slice(0, 1).map((c) => ({ ...c, id: 'tags' as const }))), kind: 'tags', detail: 'The third title is wrong', id: 't', added: '2026-12-28', doneOn: null, result: '' }
+    const same = await read(harbour(), { ...lib, todos: [t] }, '2026-12-29')
+    expect(same.todos[0].state).toBe('ready')
+    expect((await read(harbour(4, { each: (no: number) => (no === 3 ? { title: 'Rain' } : {}) }), same, '2026-12-30')).todos[0].state).toBe('done')
   })
 })
 

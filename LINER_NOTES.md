@@ -22,7 +22,7 @@ guide `public/liner-notes-guide.html`.
    What was heard is put away as it goes, so a reading that was stopped carries on. `app/connected.ts` looks every few seconds whether the player is there, where the browser may look without asking, and a green or red dot in the top bar says so on every screen. With permission already given it reads by itself on opening, once a visit, and never asks anything then.
 2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
 3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
-4. **Check the Music folder** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not, and whether it fits (`fits`). If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named.
+4. **Check the Music folder** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not, and whether it fits (`fits`). If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named. Those that pass go on the list with one button (`passing`).
 5. **Copy for the skill** (`lib/brief.ts`): one message with every decision in it.
 6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
    that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
@@ -85,6 +85,14 @@ says so when one has the wrong type):
 A reading owns the facts; *Note*, *Marked fine* and to-dos are the person's and can be changed in Notion too. What is
 changed here and not yet sent wins over what is there. A row Notion refuses is named in Settings and the rest goes on. Another page in Settings
 means everything is sent there anew (`elsewhere`), and the old page is left as it was.
+
+An album whose folder is gone is looked for elsewhere before it counts as gone (`mergeReading`): by name, by its music (`sameMusic`: as many tracks,
+each as long), then as the same title and year under another artist (`sameAlbum`; a soundtrack's artist is whatever its folder says). It keeps its
+row, note and dates, and its jobs follow it. `reunite` puts back together the ones an earlier version took for two.
+
+One tab sends at a time (`oneTab`, a browser lock): two open tabs once sent every new job twice within the same second. Before it
+sends, a tab takes in what the other has kept (`catchUp`). A row that a query leaves out is asked for by itself before it is taken for deleted,
+because Notion's index runs a little behind (`late`). Two open jobs that say the same word for word become one (`oneEach`), the same one on every device, and so does an album with two rows (`oneRowEach`).
 
 Live page: Dev → App Databases → Liner Notes. A new column goes in the Starter Template on the same day.
 

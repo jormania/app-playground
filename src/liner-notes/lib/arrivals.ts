@@ -1,7 +1,7 @@
 import type { Album, Category, Kind, Track } from '../domain'
 import { yearOf, type Picture } from './audio'
 import { absent as holes, checklist, clock, type Check } from './checks'
-import { albumFor } from './merge'
+import { albumFor, albumKey } from './merge'
 import { isCategory, sameKey } from './names'
 import { albumTier, better, formatOf, meanKbps } from './quality'
 import { albumFolder, hearAll, tagTrouble, tracksOf, type Hearing } from './scan'
@@ -88,7 +88,7 @@ const sameTrack = (a: Track, b: Track) => sameKey(a.title) === sameKey(b.title) 
 /** An arrival against the checklist and against the player. */
 export function compare(a: Arrival, albums: Album[]): Comparison {
   const here = albums.filter((x) => !x.gone)
-  const p = albumFor({ folder: '', artist: a.artist, title: a.title }, here) ?? here.find((x) => sameKey(x.title) === sameKey(a.title) && x.tracks.some((t) => a.tracks.some((n) => sameTrack(t, n)))) ?? null
+  const p = albumFor({ folder: '', artist: a.artist, title: a.title, year: a.originalYear || a.year, category: a.category }, here) ?? here.find((x) => sameKey(x.title) === sameKey(a.title) && x.tracks.some((t) => a.tracks.some((n) => sameTrack(t, n)))) ?? null
   const checks: Check[] = checklist(a).filter((c) => c.id !== 'twice')
   if (!a.title || !a.artist || !a.year) {
     const no = [!a.artist && 'artist', !a.title && 'title', !a.year && 'year'].filter(Boolean).join(', ')
@@ -124,6 +124,20 @@ export const adds = (a: Arrival, onPlayer: Album | null, kind: Kind): number => 
   const n = a.tracks.reduce((s, t) => s + t.bytes, 0)
   if (!onPlayer || kind === 'add') return n
   return kind === 'fill' ? a.tracks.filter((t) => !onPlayer.tracks.some((p) => sameTrack(p, t))).reduce((s, t) => s + t.bytes, 0) : n - onPlayer.bytes
+}
+export const isNamed = (a: Arrival) => !!a.title.trim() && !!a.artist.trim() && /^\d{4}$/.test(a.year)
+/**
+ * Those that can go on the list together, without another look: new or better, nothing wrong, and room for all.
+ * Which year to file it under, and which of two copies of one album, is for a person to say.
+ */
+export function passing<T extends { a: Arrival; c: Comparison; bytes: number }>(xs: T[], free: number): T[] {
+  let left = free
+  return xs.filter(({ a, c, bytes }) => {
+    const twin = xs.some((x) => x.a !== a && albumKey(x.a) === albumKey(a))
+    if (!isNamed(a) || twin || c.verdict === 'same' || c.verdict === 'worse' || c.checks.some((x) => x.state === 'bad' || (x.id === 'named' && x.state !== 'ok')) || bytes > left) return false
+    left -= Math.max(0, bytes)
+    return true
+  })
 }
 /** Will it go on? `free` is what is left once everything already on the list from here is on it. */
 export function fits(bytes: number, free: number): Check {

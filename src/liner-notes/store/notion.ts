@@ -83,10 +83,43 @@ async function rows({ call }: Link, id: string): Promise<Page[]> {
   return out
 }
 
-export interface Pulled { albums: { album: Album; coverUrl: string }[]; todos: Todo[] }
-export async function pull(link: Link, ids: Ids, today = dayOf(new Date())): Promise<Pulled> {
+/** `twins`: rows that say again what another says, to be thrown away. */
+export interface Pulled { albums: { album: Album; coverUrl: string }[]; todos: Todo[]; twins: string[] }
+/** More than this missing at once was cleared out on purpose, and isn't asked about one by one. */
+const ASK_AFTER = 20
+/** A query answers from an index that runs a little behind: a row written a second ago may not be in it. Before one is taken for deleted, it is asked for itself. */
+async function late({ call }: Link, there: Page[], held: string[]): Promise<Page[]> {
+  const seen = new Set(there.map((p) => p.id))
+  const lost = held.filter((id) => !seen.has(id))
+  if (lost.length > ASK_AFTER) return []
+  const out: Page[] = []
+  for (const id of lost) {
+    const p = await call<Page>({ path: `pages/${id}`, method: 'GET' }).catch((e) => { if (itsOwnFault(e)) return null; throw e })
+    if (p && !p.archived && !p.in_trash) out.push(p)
+  }
+  return out
+}
+export async function pull(link: Link, ids: Ids, today = dayOf(new Date()), held?: Library): Promise<Pulled> {
   const [a, t] = [await rows(link, ids.albums), await rows(link, ids.todos)]
-  return { albums: a.flatMap((p) => { const x = albumFromPage(p); return x ? [x] : [] }), todos: t.map((p) => todoFromPage(p, today)) }
+  const known = (xs: { notionId?: string }[]) => xs.flatMap((x) => (x.notionId ? [x.notionId] : []))
+  if (held) { a.push(...await late(link, a, known(held.albums))); t.push(...await late(link, t, known(held.todos))) }
+  const { stay, twins } = oneRowEach(a.flatMap((p) => { const x = albumFromPage(p); return x ? [x] : [] }))
+  return { albums: stay, todos: t.map((p) => todoFromPage(p, today)), twins }
+}
+/** One album in two rows, from when two tabs could send at the same moment. What a person wrote, then a cover, says which stays, and every device picks the same one. */
+function oneRowEach(all: Pulled['albums']): { stay: Pulled['albums']; twins: string[] } {
+  const by = new Map<string, Pulled['albums']>()
+  for (const x of all) { const k = `${x.album.id} ${folderKey(x.album.folder)}`; by.set(k, [...(by.get(k) ?? []), x]) }
+  const own = (x: Album) => (x.note || x.fine.length ? hash([x.note, [...x.fine].sort()]) : '')
+  const weight = (x: Pulled['albums'][number]) => `${own(x.album) ? 0 : 1}${x.coverUrl ? 0 : 1}${x.album.notionId}`
+  const twins = [...by.values()].flatMap((xs) => {
+    const [first, ...rest] = [...xs].sort((a, b) => weight(a).localeCompare(weight(b)))
+    return first.album.id ? rest.filter((x) => !own(x.album) || own(x.album) === own(first.album)).map((x) => x.album.notionId!) : []
+  })
+  return { stay: all.filter((x) => !twins.includes(x.album.notionId!)), twins }
+}
+export async function discard({ call }: Link, rows_: string[]): Promise<void> {
+  for (const id of rows_) await call({ path: `pages/${id}`, method: 'PATCH', body: { archived: true } }).catch((e) => { if (!itsOwnFault(e)) throw e })
 }
 
 const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
@@ -94,7 +127,7 @@ const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
  * What Notion holds, brought into what is here. Your note and what you marked fine follow Notion unless
  * they were changed here since; what an album *is* follows the later reading of the player.
  */
-export function absorb(lib: Library, { albums, todos }: Pulled): Library {
+export function absorb(lib: Library, { albums, todos }: Pick<Pulled, 'albums' | 'todos'>): Library {
   const row = new Map(albums.map((x) => [x.album.notionId!, x.album]))
   const byFolder = new Map([...albums].reverse().map((x) => [folderKey(x.album.folder), x.album]))
   const used = new Set<string>()
@@ -128,8 +161,24 @@ export function absorb(lib: Library, { albums, todos }: Pulled): Library {
     return [t.unsent || t.dropped ? { ...t, notionId: r.notionId } : { ...r, id: t.id }]
   }).filter((t) => !(t.dropped && !t.notionId))
   const mineIds = new Set(kept.map((t) => t.id))
-  const news = [...there.values()].map((t) => (t.id && !mineIds.has(t.id) ? t : { ...t, id: `t${hash(t.notionId)}`, unsent: true as const }))
-  return { ...lib, albums: [...mine, ...fresh], todos: [...kept, ...news] }
+  // Two rows can carry the same App ID: the second gets one of its own.
+  const news = [...there.values()].map((t) => {
+    const own = t.id && !mineIds.has(t.id) ? t : { ...t, id: `t${hash(t.notionId)}`, unsent: true as const }
+    mineIds.add(own.id)
+    return own
+  })
+  return { ...lib, albums: [...mine, ...fresh], todos: oneEach([...kept, ...news]) }
+}
+/**
+ * The same open job in two rows, word for word: two tabs once sent it at the same moment. One stays and the
+ * other's row goes to Notion's trash. Every device picks the same one, or each would throw out the other's.
+ */
+function oneEach(todos: Todo[]): Todo[] {
+  const words = (t: Todo) => hash([t.kind, t.state, t.artist, t.title, t.year, t.category, t.folder, t.source, t.detail])
+  const stays = new Map<string, string>()
+  const open = (t: Todo) => !!t.notionId && !t.dropped && t.state !== 'done'
+  for (const t of todos) if (open(t)) { const k = words(t); const had = stays.get(k); if (!had || t.notionId! < had) stays.set(k, t.notionId!) }
+  return todos.map((t) => (open(t) && stays.get(words(t)) !== t.notionId ? { ...t, dropped: true as const } : t))
 }
 
 /** Another Notion page than the one these were sent to: nothing is known of it yet, so everything is sent. */

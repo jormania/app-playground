@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
-import { ArrowLeft, FolderSearch } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, FolderSearch, ListPlus } from 'lucide-react'
 import { ChoiceChips, Field } from '../../ds'
 import { useNotes, type Edit } from '../app/state'
 import { Checklist, EveryFile, FolderButton } from '../components/bits'
 import { Groove } from '../components/Groove'
 import { CATEGORIES, type Category, type Todo } from '../domain'
-import { adds, compare, fits, VERDICT, type Arrival } from '../lib/arrivals'
+import { adds, compare, fits, isNamed, passing, VERDICT, type Arrival, type Comparison } from '../lib/arrivals'
 import { KIND } from '../lib/brief'
 import { missingWords } from '../lib/checks'
 import { wasOf } from '../lib/merge'
+import type { NewTodo } from '../lib/suggest'
 import { formatOf } from '../lib/quality'
 import { room } from '../lib/room'
 import { canRemember } from '../lib/source'
@@ -17,9 +18,22 @@ import { totalSecs } from '../lib/scan'
 import { SoundTest, useSoundTest } from './AlbumPage'
 import styles from '../styles/ui.module.css'
 
+/** What the skill is told about a release that has been looked at. */
+function jobFor(a: Arrival, c: Comparison): NewTodo {
+  const p = c.onPlayer
+  const wrong = c.checks.filter((x) => x.state === 'bad').map((x) => x.detail)
+  return {
+    kind: c.kind, state: 'ready', artist: a.artist.trim(), title: a.title.trim(), year: p?.year || a.year, category: p?.category ?? a.category, folder: p?.folder ?? '', source: a.source, was: p ? wasOf(p) : '',
+    detail: [c.kind === 'fill' && p ? missingWords(p) : '', wrong.length ? `Checked and still wanted: ${wrong.join('. ')}` : ''].filter(Boolean).join('. '),
+  }
+}
+
 /** New music, checked before it goes anywhere. */
 export function NewFiles({ back }: { back: () => void }) {
-  const { newFiles, checkNew, clearNew, reading, stopReading, showing, lib, settings } = useNotes()
+  const { newFiles, checkNew, clearNew, reading, stopReading, showing, lib, settings, addTodos } = useNotes()
+  // Found out by its sound: not as good as it says, so it isn't added with the rest.
+  const [dull, setDull] = useState<string[]>([])
+  const heard = useCallback((id: string, bad: boolean) => setDull((d) => (d.includes(id) === bad ? d : bad ? [...d, id] : d.filter((x) => x !== id))), [])
   const plain = showing === 'mine' && !canRemember()
   // What is on the list from here will take its room before the next one does.
   const onList = (a: Arrival) => lib.todos.find((t) => t.state !== 'done' && t.source === a.source && (t.title === a.title.trim() || (t.folder && t.folder === compare(a, lib.albums).onPlayer?.folder)))
@@ -28,6 +42,9 @@ export function NewFiles({ back }: { back: () => void }) {
   const open = weighed.filter((x) => !x.asked)
   const wanted = open.filter((x) => x.c.verdict !== 'same' && x.c.verdict !== 'worse').reduce((s, x) => s + x.bytes, 0)
   const ready = lib.todos.filter((t) => t.state === 'ready').length
+  const good = passing(open.filter((x) => !dull.includes(x.a.id)), free)
+  const rest = open.length - good.length
+  const handOver = ready > 0 && newFiles && <p className={styles.next}>{plural(ready, 'job')} ready. <a href="#/todo">See the to-do list and hand it to the skill</a></p>
   const button = (label: string, className: string) => <FolderButton className={className} disabled={!!reading} onFiles={(f) => void checkNew(f)} onPick={plain ? undefined : () => void checkNew()}><FolderSearch size={18} aria-hidden /> {label}</FolderButton>
   return (
     <>
@@ -41,29 +58,34 @@ export function NewFiles({ back }: { back: () => void }) {
       {newFiles?.player === null && <p className={styles.quiet}>The player couldn’t be read just now, so this compares with its last reading. If something was put right since, connect it and check again.</p>}
       {newFiles && !newFiles.arrivals.length && <p className={styles.empty}>Nothing new in there. Albums already filed under Album, OST or Classical are left out.</p>}
       {open.length > 1 && wanted > 0 && <p className={wanted > free ? styles.warn : styles.quiet}>{wanted > free ? `All of it won’t fit: it needs ${gb(wanted)}, and about ${gb(Math.max(0, free))} is free.` : `All that is new or better here needs ${gb(wanted)}. About ${gb(free)} is free.`}{wanted > free && <> <a href="#/space">Make room</a></>}</p>}
-      {weighed.map((x) => <Release key={x.a.id} arrival={x.a} bytes={x.bytes} free={free} asked={x.asked} />)}
+      {good.length > 1 && !reading && (
+        <div className={styles.handover}>
+          <button type="button" className={styles.main} onClick={() => addTodos(good.map((x) => jobFor(x.a, x.c)))}><ListPlus size={18} aria-hidden /> {rest ? `Put the ${good.length} that pass on the to-do list` : good.length === 2 ? 'Put both on the to-do list' : `Put all ${good.length} on the to-do list`}</button>
+          <p className={styles.quiet}>{list(good.map((x) => `${x.a.title.trim()}${x.c.onPlayer ? '' : ` (goes in ${x.a.category})`}`))}.{rest ? ` The other ${rest === 1 ? 'one needs' : `${rest} need`} you to decide, below.` : ''}</p>
+        </div>
+      )}
+      {weighed.length > 1 && !open.length && handOver}
+      {weighed.map((x) => <Release key={x.a.id} arrival={x.a} bytes={x.bytes} free={free} asked={x.asked} heard={heard} />)}
       {showing === 'mine' && !plain && !reading && newFiles?.arrivals.some((a) => a.missing.length) && <EveryFile onFiles={(f) => void checkNew(f)} />}
       {!!newFiles?.unreadable.length && <section className={styles.section}><h2>Couldn’t be read</h2><p className={styles.quiet}>Damaged, or still being written. Try again when the download has finished.</p><ul className={styles.files}>{newFiles.unreadable.map((f) => <li key={f}>{f}</li>)}</ul></section>}
-      {ready > 0 && newFiles && <p className={styles.next}>{plural(ready, 'job')} ready. <a href="#/todo">See the to-do list and hand it to the skill</a></p>}
+      {!(weighed.length > 1 && !open.length) && handOver}
     </>
   )
 }
 
-function Release({ arrival: a, bytes, free, asked }: { arrival: Arrival; bytes: number; free: number; asked?: Todo }) {
+function Release({ arrival: a, bytes, free, asked, heard }: { arrival: Arrival; bytes: number; free: number; asked?: Todo; heard: (id: string, bad: boolean) => void }) {
   const { lib, addTodo, dropTodo, editNew, toast } = useNotes()
   const set = (p: Edit) => editNew(a.id, p)
   const compared = useMemo(() => compare(a, lib.albums), [a, lib.albums])
   const c = { ...compared, checks: asked ? compared.checks : [...compared.checks, fits(bytes, free)] }
   const sound = useSoundTest()
-  const bad = c.checks.filter((x) => x.state === 'bad').length + (typeof sound.state === 'object' && sound.state.state === 'bad' ? 1 : 0)
+  const dull = typeof sound.state === 'object' && sound.state.state === 'bad'
+  useEffect(() => heard(a.id, dull), [heard, a.id, dull])
+  const bad = c.checks.filter((x) => x.state === 'bad').length + (dull ? 1 : 0)
   const look = c.checks.filter((x) => x.state === 'look').length
-  const named = a.title.trim() && a.artist.trim() && /^\d{4}$/.test(a.year)
+  const named = isNamed(a)
   const add = () => {
-    const p = c.onPlayer
-    addTodo({
-      kind: c.kind, state: 'ready', artist: a.artist.trim(), title: a.title.trim(), year: p?.year || a.year, category: p?.category ?? a.category, folder: p?.folder ?? '', source: a.source, was: p ? wasOf(p) : '',
-      detail: [c.kind === 'fill' && p ? missingWords(p) : '', c.checks.some((x) => x.state === 'bad' && x.id !== 'room') ? `Checked and still wanted: ${c.checks.filter((x) => x.state === 'bad' && x.id !== 'room').map((x) => x.detail).join('. ')}` : ''].filter(Boolean).join('. '),
-    })
+    addTodo(jobFor(a, compared))
     toast('Added to your to-do list, ready for the skill')
   }
   return (

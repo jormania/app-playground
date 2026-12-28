@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Album, type Library, type Todo } from '../domain'
 import { album, fileAt, mp3 } from './audio/fixtures/make'
-import { compare, readArrivals } from './arrivals'
+import { compare, passing, readArrivals } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
 import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
@@ -124,7 +124,7 @@ describe('the next reading', () => {
   it('says what is new, better and gone, and keeps your note and dates', async () => {
     const one = await read([...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3, { kbps: 128 }), ...album('OST/2004 - Night Train', 'Bo', 'Night Train', '2004', 2)])
     const lib = { ...one.library, albums: one.library.albums.map((a) => ({ ...a, note: 'From the attic', fine: ['low' as const], unsent: undefined })) }
-    const two = await read([...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3), ...album('Album/Cy/2020 - Fresh', 'Cy', 'Fresh', '2020', 2)], lib, '2027-01-05')
+    const two = await read([...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3), ...album('Album/Cy/2020 - Fresh', 'Cy', 'Fresh', '2020', 3)], lib, '2027-01-05')
     expect(two.reading).toMatchObject({ added: ['Album/Cy/2020 - Fresh'], changed: [{ folder: HARBOUR, what: 'MP3 128 is now MP3 320' }], gone: ['OST/2004 - Night Train'] })
     expect(at(two.library, HARBOUR)).toMatchObject({ note: 'From the attic', fine: [], firstSeen: '2026-12-28', lastSeen: '2027-01-05', unsent: { facts: true, note: true, cover: true } })
     expect(at(two.library, 'OST/2004 - Night Train').gone).toBe('2027-01-05')
@@ -179,6 +179,16 @@ describe('new music, before it goes on', () => {
   const arrive = async (files: SourceFile[], albums: Album[]) => { const { arrivals } = await readArrivals(files); return arrivals.map((a) => ({ a, c: compare(a, albums) })) }
   const state = (c: ReturnType<typeof compare>, id: string) => c.checks.find((x) => x.id === id)?.state
 
+  it('lets those that pass go on the list together', async () => {
+    const { library } = await read(album('Album/Vera Lund/1998 - Choirboys', 'Vera Lund', 'Choirboys', '1998', 3, { kbps: 128 }))
+    const found = (await readArrivals([
+      ...album('one', 'Ann Lee', 'New One', '2001', 3), ...album('two', 'Bo', 'New Two', '2002', 3), ...album('better', 'Vera Lund', 'Choirboys', '1998', 3),
+      ...album('low', 'Cy', 'Low', '2003', 3, { kbps: 128 }), ...album('twin a', 'Di', 'Twin', '2004', 3), ...album('twin b', 'Di', 'Twin', '2004', 3), ...album('no year', 'Ed', 'Yearless', '', 3),
+    ])).arrivals.map((a) => ({ a, c: compare(a, library.albums), bytes: 10 }))
+    const names = (free: number) => passing(found, free).map((x) => x.a.source).sort()
+    expect(names(1000)).toEqual(['better', 'one', 'two'])
+    expect(names(25)).toHaveLength(2)
+  })
   it('tells a new album from a better copy, a worse one and the missing tracks', async () => {
     const low = await player({ kbps: 128 })
     const holes = await player({ skip: [2] })

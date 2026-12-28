@@ -123,7 +123,7 @@ export function demoPublished(a: Pick<Album, 'title' | 'folder' | 'tracks'>, on:
   return { on, id: '0', tracks: more ? [...list, { disc: 1, no: list.length + 1, title: 'Harbour Lights Out', secs: 297 }] : list }
 }
 
-/** What is in the demo's music folder: a better copy, a worse one, and a new one with something wrong. */
+/** What is in the demo's music folder: a better copy, a worse one, a new one with something wrong and one with nothing. */
 export function demoArrivals(): Arrival[] {
   const make = (source: string, row: Row, o: Partial<Arrival> = {}): Arrival => { const a = made(row); return { id: source, source, artist: a.artist, title: a.title, year: a.year, originalYear: '', category: a.category, tracks: a.tracks, missing: a.missing, tagTrouble: a.tagTrouble, hasCover: a.hasCover, files: [], ...o } }
   const same = (row: Row, folder: string): Partial<Arrival> => ({ tracks: tracksOf(folder, row[2], row[3], row[4]) })
@@ -133,5 +133,6 @@ export function demoArrivals(): Arrival[] {
     make('Choirboys FLAC', choir, same(choir, choir[0])),
     make('Hollis Ferriter - Meridian', ['Album/Hollis Ferriter/2023 - Meridian', 'Ambient', '320', 7, { cut: 5 }], { originalYear: '2021' }),
     make('ordinary thunder', thunder, same(thunder, thunder[0])),
+    make('Hollis Ferriter - Low Lamps', ['Album/Hollis Ferriter/2024 - Low Lamps', 'Ambient', '320', 8]),
   ]
 }

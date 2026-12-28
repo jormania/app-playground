@@ -6,7 +6,7 @@ import { linesOf, tracksFrom } from '../lib/lines'
 import { mergeReading } from '../lib/merge'
 import { scanPlayer } from '../lib/scan'
 import { notion } from './fixtures/fakeNotion'
-import { absorb, countUnsent, elsewhere, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link } from './notion'
+import { absorb, countUnsent, discard, elsewhere, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link } from './notion'
 
 let N: ReturnType<typeof notion>
 let ids: Ids
@@ -18,7 +18,8 @@ function device(lib: Library) {
     lib,
     change: (fn: (l: Library) => Library) => { d.lib = fn(d.lib) },
     sync: async () => {
-      const got = await pull(N.link, ids, '2026-12-28')
+      const got = await pull(N.link, ids, '2026-12-28', d.lib)
+      await discard(N.link, got.twins)
       d.change((l) => absorb(l, got))
       return push(N.link, ids, {
         library: () => d.lib,
@@ -175,6 +176,42 @@ describe('sync', () => {
     await d.sync()
     expect(d.lib.todos).toEqual([])
     expect(N.rows(/To do/)).toEqual([])
+  })
+  it('leaves one of two rows that say the same, and every device keeps the same one', async () => {
+    const [laptop, phone] = [device({ ...EMPTY, todos: [todo(), todo({ id: 't2', title: 'Other' })] }), device(EMPTY)]
+    await laptop.sync()
+    // Another tab sent the first at the same moment.
+    const all = N.rows(/To do/)
+    all.push({ ...structuredClone(all[0]), id: 'row999' })
+    await phone.sync(); await laptop.sync(); await phone.sync(); await laptop.sync()
+    expect(all.map((r) => r.id)).toEqual(['row3', 'row4'])
+    for (const d of [laptop, phone]) expect(d.lib.todos.map((t) => t.title)).toEqual(['Fresh', 'Other'])
+    // Not the same words, or one of them done: two jobs.
+    const other = device({ ...EMPTY, todos: [todo({ id: 'a', detail: 'the 2015 one' }), todo({ id: 'b' }), todo({ id: 'c', state: 'done', doneOn: '2026-12-20' })] })
+    await other.sync(); await other.sync()
+    expect(other.lib.todos.filter((t) => t.title === 'Fresh')).toHaveLength(4 - 1)
+  })
+  it('throws away the second row of an album, and keeps the one with your words', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    await d.sync()
+    const all = N.rows(/Albums/)
+    const [a, b] = all.map((r) => r.id)
+    all.push({ ...structuredClone(all[0]), id: 'row998' }, { ...structuredClone(all[1]), id: 'row999' })
+    all[3].properties.Note = { rich_text: [{ plain_text: 'From the attic', text: { content: 'From the attic' } }] }
+    await d.sync(); await d.sync()
+    expect(all.map((r) => r.id)).toEqual([a, 'row999'])
+    expect(b).not.toBe('row999')
+    expect(d.lib.albums).toHaveLength(2)
+    expect(d.lib.albums[1]).toMatchObject({ note: 'From the attic', notionId: 'row999' })
+  })
+  it('does not take a row for deleted because the index is behind', async () => {
+    const d = device({ ...(await read(EMPTY, files(), '2026-12-28')), todos: [todo()] })
+    await d.sync()
+    for (const r of [...N.rows(/To do/), ...N.rows(/Albums/)]) N.behind.add(r.id)
+    const n = N.rows(/Albums/).length
+    await d.sync()
+    expect([d.lib.todos.length, N.rows(/To do/).length, N.rows(/Albums/).length]).toEqual([1, 1, n])
+    expect(countUnsent(d.lib)).toBe(0)
   })
   it('sent to another page, starts there from nothing and loses nothing here', async () => {
     const d = device({ ...(await read(EMPTY, files(), '2026-12-28')), todos: [todo()] })

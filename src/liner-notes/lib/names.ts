@@ -4,7 +4,7 @@ import { CATEGORIES, type Category } from '../domain'
 /** For "is this the same album": no accents, case, punctuation, or "(Original Soundtrack)" and its like. */
 export function sameKey(...parts: string[]): string {
   return parts.map((p) => foldText(p)
-    .replace(/[([](original (motion picture |game |television )?(soundtrack|score)|ost|deluxe( edition)?|remaster(ed)?( \d{4})?|\d{4} remaster(ed)?|expanded( edition)?|bonus tracks?( version)?)[)\]]/g, '')
+    .replace(/[([]([^()[\]]*\b(soundtrack|score)|(music|songs) (from|inspired)[^()[\]]*|ost|deluxe( edition)?|remaster(ed)?( \d{4})?|\d{4} remaster(ed)?|expanded( edition)?|bonus tracks?( version)?)[)\]]/g, '')
     .replace(/^the /, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '')).join('|')
 }
 

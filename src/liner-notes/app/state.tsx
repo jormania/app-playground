@@ -10,7 +10,7 @@ import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
 import { alreadyFiled, readArrivals, type Arrival } from '../lib/arrivals'
 import { absent, checklist, twiceOver, TROUBLE } from '../lib/checks'
-import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, settle, sortedOut } from '../lib/merge'
+import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, reunite, settle, sortedOut } from '../lib/merge'
 import { useConnected } from './connected'
 import { askPublished, Busy, type Asking } from '../lib/published'
 import type { NewTodo } from '../lib/suggest'
@@ -18,7 +18,7 @@ import { plural } from '../lib/words'
 import { scanPlayer, Unplugged, type Found, type HeardBefore, type Progress } from '../lib/scan'
 import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile, type There } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { elsewhere, absorb, countUnsent, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
+import { absorb, countUnsent, discard, elsewhere, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 
 export type Showing = 'demo' | 'mine'
@@ -109,6 +109,11 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
+/** Two tabs with the app open would both send what is new, and Notion would have it twice. The second waits, and finds it sent. */
+async function oneTab(fn: () => Promise<void>): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('liner-notes:sync', fn)
+  else await fn()
+}
 
 export function NotesProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
@@ -142,8 +147,19 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
 
   /* ── the library ─────────────────────────────────────────────────────── */
   const channel = useRef<BroadcastChannel | null>(null)
+  const made = useRef(0)
+  /** What is kept, with what another tab has put there: its word of it may still be on the way. */
+  const catchUp = useCallback(async () => {
+    for (let n = -1; n !== made.current;) {
+      n = made.current
+      // Written back as it is, so that it waits for the changes still being written.
+      const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
+      if (showingRef.current !== 'mine') return
+      if (n === made.current) { libRef.current = l; setLib(l) }
+    }
+  }, [store])
   const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
-    if (where === showingRef.current) { libRef.current = fn(libRef.current); setLib(libRef.current) }
+    if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
     try {
       await store.update<Library>(keyOf(where), (l) => fn(l ?? EMPTY))
       channel.current?.postMessage('changed')
@@ -158,8 +174,9 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     setLib(libRef.current)
     setShowing(s)
     setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
+    if (s === 'mine' && reunite(libRef.current) !== libRef.current) await change(reunite, s)
     setReady(true)
-  }, [store])
+  }, [store, change])
   useEffect(() => {
     let here = true
     void (async () => {
@@ -196,16 +213,18 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     if (syncing.current) { again.current = true; return }
     syncing.current = true
     const mine = (fn: (l: Library) => Library) => change(fn, 'mine')
-    try {
+    try { await oneTab(async () => {
       do {
         again.current = false
+        await catchUp()
         setSync((s) => ({ state: 'busy', refused: s.refused }))
         if (known.current?.link !== link) known.current = { link, ...(await setUp(link)) }
         const { ids } = known.current
         const was = await store.get<string>(SENT_TO)
         if (was && was !== link.page) await mine(elsewhere)
         if (was !== link.page) await store.set(SENT_TO, link.page)
-        const got = await pull(link, ids)
+        const got = await pull(link, ids, undefined, libRef.current)
+        await discard(link, got.twins)
         const said = readSaid(known.current.said)
         await mine((l) => ({ ...absorb(l, got), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
         for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
@@ -227,11 +246,12 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         }
         setSync({ state: 'idle', refused })
       } while (again.current)
+    })
     } catch (e) {
       known.current = null
       setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
     } finally { syncing.current = false }
-  }, [linked, link, change, store])
+  }, [linked, link, change, store, catchUp])
 
   const unsent = useMemo(() => countUnsent(lib), [lib])
   useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])

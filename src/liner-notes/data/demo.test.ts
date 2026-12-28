@@ -19,7 +19,7 @@ describe('the demo', () => {
     expect(reading.changed).toHaveLength(2)
     expect(openTroubles(library.albums.find((a) => a.title === 'Afterimage')!, new Set()).map((c) => c.id)).toEqual(['missing'])
   })
-  it('has new files of three kinds', () => {
-    expect(demoArrivals().map((a) => compare(a, lib.albums).verdict)).toEqual(['better', 'new', 'worse'])
+  it('has new files of every kind', () => {
+    expect(demoArrivals().map((a) => compare(a, lib.albums).verdict)).toEqual(['better', 'new', 'worse', 'new'])
   })
 })

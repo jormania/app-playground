@@ -3,9 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStore, type KeyValueStore } from '../shared/kvStore'
 import App from './App'
+import { EMPTY } from './domain'
 import { album } from './lib/audio/fixtures/make'
 import type { SourceFile } from './lib/source'
 import { notion } from './store/fixtures/fakeNotion'
+import { setUp } from './store/notion'
 
 // jsdom has no canvas and never finishes loading a picture.
 vi.mock('../shared/photo', async (original) => ({ ...(await original<object>()), resizePhoto: async (b: Blob) => b }))
@@ -98,6 +100,22 @@ describe('what is typed', () => {
     await go('#/player')
     await go('#/new')
     expect(screen.getByRole('region', { name: 'Meridian Two' })).toBeTruthy()
+  })
+})
+describe('new albums that pass', () => {
+  it('go on the list with one button, and the rest is left for you', async () => {
+    await open()
+    press('Use my own')
+    await go('#/new')
+    await choose(/Check the Music folder/, await picked('Music', [...album('a', 'Ann Lee', 'New One', '2001', 3), ...album('b', 'Bo', 'New Two', '2002', 3), ...album('c', 'Cy', 'Low', '2003', 3, { kbps: 128 })]))
+    press(await screen.findByRole('button', { name: 'Put the 2 that pass on the to-do list' }).then((b) => b.textContent!.trim()))
+    expect(screen.queryByRole('button', { name: /that pass|Put both/ })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Low' })).getByRole('button', { name: 'Add it to the player anyway' })).toBeTruthy()
+    await go('#/todo')
+    press('Copy for the skill')
+    await waitFor(() => expect(copied).toContain('Add Ann Lee, New One (2001)'))
+    expect(copied).toContain('Add Bo, New Two (2002)')
+    expect(copied).not.toContain('Low')
   })
 })
 describe('several at once', () => {
@@ -211,6 +229,21 @@ describe('your own player', () => {
 
 describe('with Notion', () => {
   beforeEach(() => localStorage.setItem('liner-notes:showing', '"mine"'))
+  it('open in two tabs, a job is sent once', async () => {
+    // The browser's own lock, which jsdom doesn't have: one at a time, in order.
+    let last: Promise<unknown> = Promise.resolve()
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_: string, fn: () => Promise<void>) => (last = last.then(fn, fn)) } })
+    try {
+      const N = notion()
+      const slow = { ...N.link, call: (async (c: never) => { await new Promise((r) => setTimeout(r, 15)); return N.link.call(c) }) as typeof N.link.call }
+      await setUp(N.link)
+      const store = memoryStore({ library: { ...EMPTY, todos: [{ id: 't1', kind: 'question', state: 'ready', artist: '', title: '', year: '', category: '', folder: '', source: '', detail: 'Which are FLAC?', was: '', added: '2026-12-28', doneOn: null, result: '', unsent: true }] } })
+      render(<><App store={store} now={now} link={slow} /><App store={store} now={now} link={slow} /></>)
+      await waitFor(() => expect(N.calls.filter((c) => c.endsWith('/query')).length).toBeGreaterThanOrEqual(4), { timeout: 5000 })
+      await waitFor(() => expect(N.rows(/To do/)).toHaveLength(1))
+      expect(N.calls.filter((c) => c === 'POST pages')).toHaveLength(1)
+    } finally { Reflect.deleteProperty(navigator, 'locks') }
+  })
   it('a reading here is the library on another device, and moves whole to another page', async () => {
     const N = notion()
     const here = memoryStore()
