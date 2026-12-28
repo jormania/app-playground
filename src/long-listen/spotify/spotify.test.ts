@@ -715,3 +715,52 @@ describe('Spotify’s “slow down” (28 December 2026)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 })
+
+describe('Spotify’s long hold (28 December 2026)', () => {
+  const signedIn = () => {
+    const s = memStorage()
+    s.setItem('long-listen:spotify', JSON.stringify({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000, scope: '' }))
+    return s
+  }
+
+  it('is kept, and nothing is sent to Spotify while it lasts, even from a new page', async () => {
+    const s = signedIn()
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 429, headers: { 'Retry-After': '7200' } }))
+    const c = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, s, async () => {})
+    await expect(c.searchTracks('nova')).rejects.toMatchObject({ reason: 'busy', message: expect.stringMatching(/asked the app to wait until/) })
+    expect(c.heldUntil).toBeGreaterThan(Date.now() + 7000_000)
+    const again = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, s, async () => {})
+    await expect(again.searchTracks('nova')).rejects.toMatchObject({ reason: 'busy' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('is over once its time has passed', () => {
+    const s = signedIn()
+    s.setItem('long-listen:spotify-hold', String(Date.now() - 1000))
+    expect(new SpotifyClient(() => 'client', vi.fn() as unknown as typeof fetch, s).heldUntil).toBe(0)
+  })
+})
+
+describe('the older weeks’ re-check, gently (28 December 2026)', () => {
+  it('looks up at most its share a start, one at a time, and leaves the rest for the next', async () => {
+    const { verifyEverything } = await import('./verify')
+    const repo = new Repo(memoryStore())
+    for (const [id, week] of [['a', '2026-W45'], ['b', '2026-W44'], ['c', '2026-W43']]) {
+      const r = { ...rec, id: `rec-${id}`, verification: 'unchecked' as const }
+      await repo.recordings.put(r)
+      await repo.programmes.put({ id, weekKey: week, createdAt: 'x', comparisonIds: [], sections: [{ id: 's', role: 'start', heading: 'H', items: [{ id: 'i', workId: rec.workId, recordingId: r.id, proposed, why: '', whyThisRecording: '', listenFor: [] }] }] } as never)
+    }
+    const spotify = fakeSpotify([t('m1', 'La mer, L. 109: I. De l’aube à midi sur la mer', 1)])
+    expect(await verifyEverything(repo, spotify, undefined, 2, 0)).toBe(2)
+    expect(await repo.marks.get(`sweep:${MATCHER_VERSION}`)).toBeUndefined()
+    expect(await verifyEverything(repo, spotify, undefined, 2, 0)).toBe(1)
+  })
+
+  it('does not start while Spotify holds the app', async () => {
+    const { verifyEverything } = await import('./verify')
+    const spotify = fakeSpotify([])
+    Object.defineProperty(spotify, 'heldUntil', { value: Date.now() + 60_000 })
+    expect(await verifyEverything(new Repo(memoryStore()), spotify)).toBe(0)
+    expect(spotify.searchTracks).not.toHaveBeenCalled()
+  })
+})

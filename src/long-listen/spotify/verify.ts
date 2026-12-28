@@ -790,6 +790,7 @@ export async function verifyProgramme(
 /** `verifyProgramme`, saying also whether it stopped on a problem every other lookup would share. */
 async function programmePass(
   repo: Repo, spotify: SpotifyClient, programmeId: string, onEach: (() => void) | undefined, concurrency: number,
+  gentle?: { pauseMs: number; budget: { left: number } },
 ): Promise<{ done: number; stopped: boolean }> {
   if (!spotify.connected) return { done: 0, stopped: true }
   const p = await repo.programmes.require(programmeId)
@@ -807,10 +808,13 @@ async function programmePass(
   let failed = false
   const worker = async () => {
     for (let job = queue.shift(); job && !failed; job = queue.shift()) {
+      if (gentle && gentle.budget.left <= 0) { failed = true; break }
       try {
+        if (gentle) gentle.budget.left--
         await verifyOne(repo, spotify, job.rid, job.proposed)
         done++
         onEach?.()
+        if (gentle) await new Promise((r) => setTimeout(r, gentle.pauseMs))
       } catch (e) {
         // Signed out, offline or throttled: every other lookup would fail the
         // same way, so the pass stops; the buttons stay, nothing is lost.
@@ -832,14 +836,23 @@ async function programmePass(
  * first sign-in, connection or rate-limit problem, as `verifyProgramme` does, and carries on next time. Once
  * nothing is left to look at under this matcher, it is noted and not run again until the matcher changes.
  */
-export async function verifyEverything(repo: Repo, spotify: SpotifyClient, onEach?: () => void): Promise<number> {
-  if (!spotify.connected) return 0
+/**
+ * The older weeks' re-check goes gently (28 December 2026): one lookup at a time, a pause between, and at most
+ * SWEEP_PER_START a start. Four matcher changes in a day had swept every programme of all three rooms at full
+ * speed, beside a new week's own lookups, and Spotify put the app on hold.
+ */
+export const SWEEP_PER_START = 24
+const SWEEP_PAUSE_MS = 1500
+
+export async function verifyEverything(repo: Repo, spotify: SpotifyClient, onEach?: () => void, perStart = SWEEP_PER_START, pauseMs = SWEEP_PAUSE_MS): Promise<number> {
+  if (!spotify.connected || spotify.heldUntil) return 0
+  const gentle = { pauseMs, budget: { left: perStart } }
   const doneKey = `sweep:${MATCHER_VERSION}`
   if (await repo.marks.get(doneKey)) return 0
   const programmes = (await repo.programmes.all()).sort((a, b) => b.weekKey.localeCompare(a.weekKey) || b.createdAt.localeCompare(a.createdAt))
   let done = 0
   for (const p of programmes) {
-    const pass = await programmePass(repo, spotify, p.id, onEach, 2)
+    const pass = await programmePass(repo, spotify, p.id, onEach, 1, gentle)
     done += pass.done
     // Signed out, offline or throttled: every later programme would fail the same way, and asking again
     // while throttled only prolongs it. The rest waits for the next start.
