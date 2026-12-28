@@ -57,7 +57,7 @@ unless one is too low (`sources` in `lib/quality.ts`). Without a Xing or VBRI he
 When a check changes its mind, raise `RULES` in `merge.ts` so that Notion is told; when files are measured better, `HEARING` in `scan.ts`.
 
 **Published lists.** Of an album's many editions the one that asks for the least speaks, a track of another name in the same place is another version and not a hole,
-and no sure match means no claim: a false alarm is worse here than a silence. One question a second is their rule. The skill looks lengths up too (`music.py lengths`), and where a short track is
+and no sure match means no claim: a false alarm is worse here than a silence. One question a second is their rule. The skill's script does the same, and where a short track is
 as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
 at its next sync, and the reading after ticks the to-do off (`settle`).
 
@@ -92,18 +92,16 @@ barcode (the player, a bar an album) and the groove (an album, a bar a track). O
 
 ## For the skill
 
-The brief works without the skill knowing the app. The skill (a plugin on the owner's account) has a section much like this
-under "The player", so that it can also start from the list itself:
+The skill is a plugin on the owner's account, not in this repo. Since 2026-12-28 its script does all the work on files, for the
+whole list at once: `music.py jobs <file>` previews, `go` carries out and picks up after a pulled cable, `undo` puts it all back.
 
-> **Liner Notes.** Gabriel's app that reads the player and keeps the list of what to do. A message that says "my decisions
-> from Liner Notes" is settled: artist, title, year, category and folder are not to be asked again. If Gabriel says "do what is
-> in Liner Notes" with no list, read the Notion database "Liner Notes — To do", rows with Status "Ready for the skill".
-> Questions about what is on the player (what is under 192, what has missing tracks) can be answered from "Liner Notes — Albums",
-> whose description says when the player was last read; if that is older than the last change, look at the player.
-> A file name with broken characters is flagged under "Tag trouble"; put the name and the title tag right.
-> Check a short or missing track against the published track list before calling it a fault. Where the length is right, add
-> "Very short" to the row's Marked fine.
-> Write nothing else to either database: the app's next reading ticks off what was done.
+- **`jobs` reads the message of *Copy for the skill* as it is.** The verbs in `KIND` and the lines written by `line` in
+  `lib/brief.ts` are what it looks for: change their wording there and in the script's `from_app` together.
+- **The script judges by the app's rules**, ported to Python: `quality.ts`, `checks.ts`, the readers and the sound test in `lib/audio/`,
+  and `published.ts`. Change a rule in both, or the two will disagree about the same album.
+- Asked to "do what's in Liner Notes" with no list, the skill reads "Liner Notes — To do", Status "Ready for the skill". It answers
+  questions about the player from "Liner Notes — Albums", so renaming a column there is a change to the skill too.
+- It writes one thing to Notion: "Very short" in *Marked fine*, where the published length agrees.
 
 ## Tests
 

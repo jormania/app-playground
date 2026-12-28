@@ -31,6 +31,7 @@ const line = (t: Todo): string => {
 /**
  * What to paste to the skill. It carries every decision already made, so the skill has nothing to ask and
  * nothing to scan that was scanned here; and it reports nowhere, because the next reading sees what was done.
+ * The skill's script reads these lines as they are: a change of wording is a change there too (LINER_NOTES.md, "For the skill").
  */
 export function brief(todos: Todo[], away = false): string {
   const jobs = todos.filter((t) => t.state === 'ready' && !t.dropped)
