@@ -32,6 +32,20 @@ describe('what a file says about itself', () => {
     expect(sound.secs).toBeCloseTo(6, 0)
     expect(tags).toMatchObject({ title: 'Café', artist: 'Ann', album: 'Harbour', date: '1999' })
   })
+  it('hears that a file without a header is variable, however quietly it opens', async () => {
+    const RATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+    const frames = (n: number, rate: (i: number) => number) => new Blob(Array.from({ length: n }, (_, i) => {
+      const f = new Uint8Array(Math.floor((144000 * rate(i)) / 44100))
+      f.set([0xff, 0xfb, RATES.indexOf(rate(i)) << 4, 0])
+      return f
+    }))
+    const secs = (6000 * 1152) / 44100
+    const { sound } = await readAudio(frames(6000, (i) => (i < 200 ? 32 : i % 2 ? 256 : 224)), 'a.mp3')
+    expect(sound.vbr).toBe(true)
+    expect(Math.abs(sound.kbps - 234)).toBeLessThan(12)
+    expect(Math.abs(sound.secs - secs)).toBeLessThan(secs * 0.05)
+    expect((await readAudio(frames(6000, () => 192), 'a.mp3')).sound).toMatchObject({ kbps: 192, vbr: false })
+  })
   it('reads a FLAC, its depth and rate, and its picture', async () => {
     const { codec, sound, tags, cover } = await read('cover.flac')
     expect(codec).toBe('flac')

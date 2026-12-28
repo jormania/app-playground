@@ -4,8 +4,11 @@ import { broken, DISC, fromFolder, hidesFile, numberFromFile, sameKey, titleFrom
 import type { SourceFile } from './source'
 
 /** What one file said, kept so that the next reading only opens files that changed. */
-export interface Heard { bytes: number; mtime: number; codec: 'mp3' | 'flac'; sound: Sound; tags: Tags }
+export interface Heard { bytes: number; mtime: number; codec: 'mp3' | 'flac'; sound: Sound; tags: Tags; /** Which `HEARING` measured it. */ by?: number }
 export type HeardBefore = Record<string, Heard>
+
+/** Raise it when files are measured better. 2: a variable MP3 without a header is listened to in several places. */
+const HEARING = 2
 
 /** An album as a reading finds it: everything but what only you or time can say. */
 export type FoundAlbum = Omit<Album, 'id' | 'firstSeen' | 'lastSeen' | 'gone' | 'note' | 'fine' | 'notionId' | 'unsent'>
@@ -41,12 +44,14 @@ export async function hearAll(files: SourceFile[], before: HeardBefore, onProgre
         const file = await f.open()
         const at = { bytes: file.size, mtime: file.lastModified }
         const again = () => readAudio(file, f.path)
-        if (old && old.bytes === at.bytes && old.mtime === at.mtime) {
+        // Only a constant MP3 could have been measured wrongly before.
+        const sure = old && (old.by === HEARING || old.codec === 'flac' || old.sound.vbr)
+        if (sure && old.bytes === at.bytes && old.mtime === at.mtime) {
           heard[f.path] = old
           if (old.tags.picture) covers.set(f.path, async () => (await again()).cover?.() ?? null)
         } else {
           const { codec, sound, tags, cover } = await again()
-          heard[f.path] = { ...at, codec, sound, tags }
+          heard[f.path] = { ...at, codec, sound, tags, by: HEARING }
           if (cover) covers.set(f.path, cover)
         }
       } catch (e) {

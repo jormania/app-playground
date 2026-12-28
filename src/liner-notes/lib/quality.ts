@@ -28,15 +28,25 @@ export function encodings(tracks: Track[]): { name: string; n: number }[] {
   for (const t of tracks) by.set(encodingOf(t), (by.get(encodingOf(t)) ?? 0) + 1)
   return [...by].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n)
 }
+/**
+ * What an album is really made of. A variable MP3 differs from track to track by design, and an encoder may leave a
+ * loud track at a constant 320: good ones are never a mix with other MP3s. Beside FLAC every MP3 counts.
+ */
+export function sources(tracks: Track[]): { name: string; n: number }[] {
+  if (tracks.some((t) => t.codec === 'flac')) return encodings(tracks)
+  const rest = tracks.filter((t) => !t.vbr || tierOf(t) === 'low')
+  return encodings(rest.length ? rest : tracks)
+}
 export const meanKbps = (tracks: Track[]) => {
   const secs = tracks.reduce((s, t) => s + t.secs, 0)
   return secs ? Math.round(tracks.reduce((s, t) => s + t.kbps * t.secs, 0) / secs) : 0
 }
 export const lowestKbps = (tracks: Track[]) => (tracks.length ? Math.min(...tracks.map((t) => t.kbps)) : 0)
-/** One line for an album: "MP3 320", "MP3 variable, about 238", "FLAC 16/44.1", "Mixed: MP3 320, MP3 128". */
+/** One line for an album: "MP3 320", "MP3 variable, about 238", "MP3 320 and variable, about 260", "FLAC 16/44.1", "Mixed: MP3 320, MP3 128". */
 export function formatOf(tracks: Track[]): string {
   const all = encodings(tracks)
   if (!all.length) return ''
+  if (all.length > 1 && sources(tracks).length < 2) return `${all.find((e) => e.name !== 'MP3 variable')!.name} and variable, about ${meanKbps(tracks)}`
   if (all.length > 1) return `Mixed: ${all.slice(0, 3).map((e) => e.name).join(', ')}`
   return all[0].name === 'MP3 variable' ? `MP3 variable, about ${meanKbps(tracks)}` : all[0].name
 }

@@ -44,6 +44,10 @@ of a Japanese album were called missing, and the last one wasn't even missed. An
 file* reads that way, and their names are flagged under Tags. Later quick readings can't see them either, so `stillHidden` keeps them until
 something visible takes their place or everything is read again.
 
+**Variable MP3** (the owner, 2026-12-28) is not a mix: tracks at different averages, or next to a constant 320, are left alone
+unless one is too low (`sources` in `lib/quality.ts`). Without a Xing or VBRI header the rate is taken from twelve places in the file.
+When a check changes its mind, raise `RULES` in `merge.ts` so that Notion is told; when files are measured better, `HEARING` in `scan.ts`.
+
 **Published lengths.** The app looks nothing up. The skill does (`music.py lengths`, against MusicBrainz), and where a short track is
 as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
 at its next sync, and the reading after ticks the to-do off (`settle`).

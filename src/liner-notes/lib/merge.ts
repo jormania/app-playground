@@ -3,7 +3,7 @@ import { LENGTHS, openTroubles, SHORT_SECS, twiceOver } from './checks'
 import { hash } from '../../shared/notionFiles'
 import { linesOf } from './lines'
 import { sameKey } from './names'
-import { albumTier, better, fingerprint, formatOf, lowestKbps, TIERS, type Tier } from './quality'
+import { albumTier, better, encodings, fingerprint, formatOf, lowestKbps, sources, TIERS, type Tier } from './quality'
 import type { Found, FoundAlbum } from './scan'
 
 export const albumKey = (a: { artist: string; title: string }) => sameKey(a.artist, a.title)
@@ -25,6 +25,8 @@ function difference(was: Album, now: FoundAlbum): string {
   return 'tags or cover changed'
 }
 
+/** Raise it when a check changes its mind: the albums it may concern are then sent to Notion again, where the old verdict stands. 2: good variable MP3 isn't mixed. */
+const RULES = 2
 /** Put a reading into the library: what is new, changed or gone, with your notes and dates kept. */
 export function mergeReading(lib: Library, found: Found, at: Date): { library: Library; reading: Reading } {
   const day = dayOf(at)
@@ -46,19 +48,20 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
     }
     claimed.add(old.id)
     const same = facts(old) === facts(f) && !old.gone
+    const rejudged = lib.rules !== RULES && encodings(f.tracks).length > 1
     if (old.gone) reading.added.push(f.folder)
     else if (!same) reading.changed.push({ folder: f.folder, what: difference(old, f) })
     // What was marked fine was this copy's trouble, not the next one's.
     const sameMusic = music(old) === music(f)
     // An unchanged album isn't sent again only for the date: Notion's page says when the player was read.
-    return { ...old, ...f, lastSeen: day, gone: null, dropped: undefined, fine: sameMusic ? old.fine : [], unsent: same ? old.unsent : { ...old.unsent, facts: true, ...(sameMusic || !old.fine.length ? {} : { note: true as const }), ...(f.hasCover ? { cover: true as const } : {}) } }
+    return { ...old, ...f, lastSeen: day, gone: null, dropped: undefined, fine: sameMusic ? old.fine : [], unsent: same ? (rejudged ? { ...old.unsent, facts: true } : old.unsent) : { ...old.unsent, facts: true, ...(sameMusic || !old.fine.length ? {} : { note: true as const }), ...(f.hasCover ? { cover: true as const } : {}) } }
   })
   for (const a of lib.albums) {
     if (claimed.has(a.id)) continue
     if (!a.gone) reading.gone.push(a.folder)
     next.push(a.gone ? a : { ...a, gone: day, unsent: { ...a.unsent, facts: true } })
   }
-  return { library: { albums: next, todos: settle(lib.todos, next, day), reading }, reading }
+  return { library: { albums: next, todos: settle(lib.todos, next, day), reading, rules: RULES }, reading }
 }
 
 /** More than a fifth of the player gone at once is a wrong card or a bad cable more often than a clear-out. */
@@ -91,6 +94,8 @@ export function settle(todos: Todo[], albums: Album[], day: string): Todo[] {
     if (t.kind === 'add') return done(t, `On the player: ${formatOf(a.tracks)}`)
     if (t.kind === 'fill') return a.missing.length || (tracksIn(t.was) !== null && a.tracks.length <= tracksIn(t.was)!) ? t : done(t, `All ${a.tracks.length} tracks there`)
     if (t.kind === 'tags') return a.tagTrouble.length ? t : done(t, 'Tags agree')
+    // Asked for only because variable MP3 used to count as a mix.
+    if (/^(\d+ × MP3 (\d+|variable)(, |$))+$/.test(t.detail) && t.detail.includes('variable') && sources(a.tracks).length < 2) return done(t, 'Good as it is: variable MP3')
     const was = tierIn(t.was)
     const now = albumTier(a)
     const improved = was && (better(now, was.tier) || (now === was.tier && now !== 'lossless' && lowestKbps(a.tracks) > was.kbps + 16))

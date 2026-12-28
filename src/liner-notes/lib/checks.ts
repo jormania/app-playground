@@ -1,6 +1,6 @@
 import type { Album, Track, Trouble } from '../domain'
 import { albumKey } from './merge'
-import { clock, encodings, tierOf } from './quality'
+import { clock, encodingOf, formatOf, sources, tierOf } from './quality'
 
 export { clock }
 
@@ -23,7 +23,7 @@ export const TROUBLE: Record<Trouble, { label: string; state: 'bad' | 'look'; fi
   missing: { label: 'Every track there', state: 'bad', filter: 'Missing tracks', what: 'Numbers skipped, or fewer than the tags promise' },
   cut: { label: 'No track cut off', state: 'bad', filter: 'Cut off', what: 'The file stops before its own stated length' },
   short: { label: 'No suspiciously short track', state: 'look', filter: 'Very short', what: `Under ${SHORT_SECS} seconds: most are interludes. The skill can check the published length` },
-  mixed: { label: 'One encoding throughout', state: 'look', filter: 'Mixed quality', what: 'Tracks from different sources' },
+  mixed: { label: 'Even quality throughout', state: 'look', filter: 'Mixed quality', what: 'Different fixed bitrates, or MP3 among FLAC. Good variable MP3 is fine' },
   tags: { label: 'Tags complete and agreeing', state: 'look', filter: 'Tags', what: 'The player may split it up or show no name' },
   cover: { label: 'Has a cover', state: 'look', filter: 'No cover', what: 'No picture inside the files or beside them' },
   twice: { label: 'On the player once', state: 'look', filter: 'Twice', what: 'The same album in two folders' },
@@ -43,10 +43,10 @@ export function troublesOf(a: Checked, twice = false): Partial<Record<Trouble, {
   if (cut.length) out.cut = { detail: some(cut, (t) => `${called(t)} stops at ${clock(t.secs)} of ${clock(t.cutFrom!)}`), files: cut.map((t) => t.file) }
   const short = a.tracks.filter((t) => !t.cutFrom && t.secs < SHORT_SECS)
   if (short.length) out.short = { detail: some(short, (t) => `${called(t)}, ${clock(t.secs)}`), files: short.map((t) => t.file) }
-  const kinds = encodings(a.tracks)
+  const kinds = sources(a.tracks)
   if (kinds.length > 1) {
     const usual = kinds[0].name
-    out.mixed = { detail: kinds.map((k) => `${k.n} × ${k.name}`).join(', '), files: a.tracks.filter((t) => encodings([t])[0].name !== usual).map((t) => t.file) }
+    out.mixed = { detail: kinds.map((k) => `${k.n} × ${k.name}`).join(', '), files: a.tracks.filter((t) => encodingOf(t) !== usual && kinds.some((k) => k.name === encodingOf(t))).map((t) => t.file) }
   }
   if (a.tagTrouble.length) out.tags = { detail: a.tagTrouble.join('. ') }
   if (!a.hasCover) out.cover = { detail: 'No picture found' }
@@ -60,7 +60,7 @@ const PASSED: Record<Trouble, (a: Checked) => string> = {
   missing: (a) => count(a.tracks.length, 'track'),
   cut: () => 'Each as long as it says',
   short: () => 'None',
-  mixed: (a) => encodings(a.tracks)[0]?.name ?? '',
+  mixed: (a) => formatOf(a.tracks),
   tags: () => 'Titles, numbers and names agree',
   cover: () => 'Yes',
   twice: () => 'Yes',

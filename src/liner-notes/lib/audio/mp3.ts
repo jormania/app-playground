@@ -11,6 +11,9 @@ export interface Sound {
 }
 /** Less than this short of the promise is padding or a tagger's rounding. */
 export const CUT_SECS = 2
+/** Where and how much to listen to a file without a header. */
+const PLACES = 12
+const PIECE = 16 * 1024
 
 const RATES_1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
 const RATES_2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
@@ -75,12 +78,26 @@ export async function readMp3(src: Bytes, start: number, tail = 0): Promise<Soun
     const secs = (frames * f.samples) / f.hz
     if (secs) return { secs, kbps: Math.round((u32(b, i + 36 + 10) * 8) / secs / 1000), vbr: true, hz: f.hz, bits: null }
   }
-  // No header: walk the frames in hand. All of one rate is a constant file; otherwise their mean stands for the rest.
-  let at = i
+  // No header: listen in places. A variable file opens quietly, so its first half second says little about the rest.
+  const from0 = base + i
   let n = 0
   let sum = 0
   let varies = false
-  for (let g = frameAt(b, at); g; g = frameAt(b, at)) { n++; sum += g.kbps; varies ||= g.kbps !== f.kbps; at += g.bytes; if (at + 4 > b.length) break }
-  const kbps = Math.round(sum / n)
+  const walk = (p: Uint8Array, from: number) => {
+    const rates: number[] = []
+    let bytes = 0
+    for (let at = from, g = frameAt(p, at); g && g.hz === f.hz; g = frameAt(p, at)) { rates.push(g.kbps); bytes += g.bytes; at += g.bytes; if (at + 4 > p.length) break }
+    if (rates.length < 3) return // Too few to be sure these are frames.
+    // Bytes over time, not a mean of rates: a stretch of so many bytes holds more frames where the rate is low.
+    n += rates.length; sum += bytes; varies ||= rates.some((r) => r !== f.kbps)
+  }
+  // The opening is one place among many, not a twelfth of the file.
+  if (audio <= PLACES * PIECE) walk(await src.at(from0, audio), 0)
+  else for (let k = 0; k < PLACES; k++) {
+    const p = await src.at(Math.floor(from0 + (audio - PIECE) * ((k + 0.5) / PLACES)), PIECE)
+    const from = firstFrame(p)
+    if (from >= 0) walk(p, from)
+  }
+  const kbps = varies ? Math.round((sum * 8 * f.hz) / (n * f.samples) / 1000) : f.kbps
   return { secs: (audio * 8) / (kbps * 1000), kbps, vbr: varies, hz: f.hz, bits: null }
 }

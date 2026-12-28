@@ -107,5 +107,7 @@ export interface Library {
   reading: Reading | null
   /** The last one Notion knows of, when that was made on another. */
   elsewhere?: { at: string; bytes: number }
+  /** The `RULES` the last reading was judged by. */
+  rules?: number
 }
 export const EMPTY: Library = { albums: [], todos: [], reading: null }

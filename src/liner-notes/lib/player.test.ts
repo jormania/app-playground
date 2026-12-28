@@ -8,6 +8,7 @@ import { openTroubles, twiceOver } from './checks'
 import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
 import { todoFor } from './suggest'
 import { broken, fromFolder, hidesFile, sameKey } from './names'
+import { formatOf } from './quality'
 import { scanPlayer } from './scan'
 import { fromList, notThePlayer, type SourceFile } from './source'
 
@@ -83,6 +84,39 @@ describe('a reading of the player', () => {
     expect(library.albums).toHaveLength(1)
     expect(reading.unreadable).toHaveLength(1)
     expect(reading.unreadable[0]).toContain('03 - Broken.mp3')
+  })
+})
+
+describe('variable MP3', () => {
+  const made = async (each: [number, boolean][]) => { const a = (await read(album(HARBOUR, 'Ann Lee', 'Harbour', '1999', each.length))).library.albums[0]; return { ...a, tracks: a.tracks.map((t, i) => ({ ...t, kbps: each[i][0], vbr: each[i][1] })) } }
+  const open = (a: Album) => openTroubles(a, new Set()).map((c) => c.id)
+
+  it('is no mix, by itself or beside a constant one', async () => {
+    const own = await made([[245, true], [190, true], [221, true]])
+    const beside = await made([[245, true], [320, false], [221, true]])
+    expect([open(own), open(beside)]).toEqual([[], []])
+    expect(formatOf(own.tracks)).toMatch(/^MP3 variable, about 2\d\d$/)
+    expect(formatOf(beside.tracks)).toMatch(/^MP3 320 and variable, about 2\d\d$/)
+  })
+  it('still leaves a real mix and a poor file to be seen', async () => {
+    const mix = await made([[245, true], [320, false], [320, false], [192, false]])
+    expect(openTroubles(mix, new Set())).toMatchObject([{ id: 'mixed', detail: '2 × MP3 320, 1 × MP3 192', files: ['04 - Song 4.mp3'] }])
+    expect(open(await made([[245, true], [90, true]]))).toEqual(['low'])
+    const flac = await made([[245, true], [900, false]])
+    expect(open({ ...flac, tracks: flac.tracks.map((t, i) => (i ? { ...t, codec: 'flac' as const, bits: 16 } : t)) })).toEqual(['mixed'])
+  })
+  it('takes the old verdict back: the job goes, and Notion is told once', async () => {
+    const files = album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3)
+    const found = await scanPlayer(files, {})
+    found.albums[0].tracks = found.albums[0].tracks.map((t, i) => ({ ...t, kbps: i ? 245 : 320, vbr: i > 0 }))
+    const old = mergeReading(EMPTY, found, day('2026-12-28')).library
+    const lib: Library = { albums: old.albums.map((a) => ({ ...a, unsent: undefined })), reading: null, todos: [
+      { ...todo({ kind: 'replace', folder: HARBOUR }), state: 'looking', detail: '2 × MP3 variable, 1 × MP3 320', was: wasOf(old.albums[0]) },
+      { ...todo({ kind: 'replace', folder: HARBOUR }), state: 'looking', detail: 'I want the FLAC', was: wasOf(old.albums[0]) }] }
+    const next = mergeReading(lib, found, day('2026-12-29')).library
+    expect(next.albums[0].unsent).toMatchObject({ facts: true })
+    expect(next.todos.map((t) => t.state)).toEqual(['done', 'looking'])
+    expect(mergeReading({ ...next, albums: next.albums.map((a) => ({ ...a, unsent: undefined })) }, found, day('2026-12-30')).library.albums[0].unsent).toBeUndefined()
   })
 })
 
