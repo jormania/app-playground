@@ -5,8 +5,9 @@ import { album, fileAt, mp3 } from './audio/fixtures/make'
 import { compare, readArrivals } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
-import { looksWrong, mergeReading, settle, wasOf } from './merge'
-import { fromFolder, sameKey } from './names'
+import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
+import { todoFor } from './suggest'
+import { broken, fromFolder, hidesFile, sameKey } from './names'
 import { scanPlayer } from './scan'
 import { fromList, notThePlayer, type SourceFile } from './source'
 
@@ -130,6 +131,12 @@ describe('what was asked for and is now there', () => {
     expect(run(about(good, { kind: 'remove' }), [good])).toEqual(['ready', ''])
     expect(run(about(good, { kind: 'remove' }), [{ ...good, gone: '2027-01-05' }])).toEqual(['done', 'Off the player'])
     expect(run(about(good, { kind: 'ask' }), [good])).toEqual(['ready', ''])
+    // Short tracks are asked about before a new copy is looked for, and the question goes once they are marked fine.
+    const brief_ = { ...good, tracks: [{ ...good.tracks[0], secs: 12 }, ...good.tracks.slice(1)] }
+    const asked = { ...about(brief_, {}), ...todoFor(brief_, openTroubles(brief_, new Set())) }
+    expect(asked).toMatchObject({ kind: 'ask', state: 'ready', detail: expect.stringMatching(/^Check the published track lengths: .*0:12$/) })
+    expect(run(asked, [brief_])).toEqual(['ready', ''])
+    expect(run(asked, [{ ...brief_, fine: ['short'] }])).toEqual(['done', 'As long as they should be'])
   })
 })
 
@@ -192,5 +199,48 @@ describe('the folder that was picked', () => {
     expect(notThePlayer(fromList([f('MUSIC/Album/A/1.mp3')]))).toBeNull()
     expect(notThePlayer(fromList([f('Pictures/a.jpg')]))).toContain('doesn’t look like the player')
     expect(notThePlayer({ name: 'Album', files: [] })).toContain('only its Album folder')
+  })
+})
+
+describe('what was put right in between', () => {
+  it('names a job that is done and an album that is in order, whoever did it', async () => {
+    const REEDS = 'Album/Ann Lee/2002 - Reeds'
+    const player = (kbps: number, skip: number[]) => [...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3, { kbps }), ...album(REEDS, 'Ann Lee', 'Reeds', '2002', 4, { skip })]
+    const first = (await read(player(128, [2]))).library
+    const low = first.albums.find((a) => a.folder === HARBOUR)!
+    const before = { ...first, todos: [todo({ kind: 'replace', folder: HARBOUR, title: 'Harbour', artist: 'Ann Lee', was: wasOf(low) })] }
+    expect(sortedOut(before, (await read(player(128, [2]), before)).library)).toEqual([])
+    // Only one of the two was ever on the list.
+    expect(sortedOut(before, (await read(player(320, []), before)).library)).toEqual(['Harbour', 'Reeds'])
+  })
+})
+
+describe('files Chrome hides', () => {
+  const C = 'Album/Ann Lee/2004 - Dots'
+  const tag = (n: number, title: string) => ({ title, artist: 'Ann Lee', albumArtist: 'Ann Lee', album: 'Dots', year: '2004', track: String(n), cover: true, secs: 60 + n })
+  const plain = [1, 2, 4].map((n) => fileAt(`${C}/0${n} - Song ${n}.mp3`, mp3(tag(n, `Song ${n}`))))
+  const odd = [3, 5].map((n) => fileAt(`${C}/0${n} - to\u0081c ${n}.mp3`, mp3(tag(n, `to\u0081c ${n}`))))
+  const quick = async (files: SourceFile[], heard: Parameters<typeof scanPlayer>[1]) => scanPlayer(files, heard, undefined, undefined, false)
+
+  it('knows them by their names, and leaves real letters alone', () => {
+    expect(['to\u0081c.mp3', 'a\u200bb.mp3', 'a\u00adb.mp3'].every(hidesFile)).toBe(true)
+    expect(['Ștefan’s Room….mp3', '山と海.mp3', 'می\u200cخواهم.mp3', 'a~b %.mp3'].some(hidesFile)).toBe(false)
+    expect([broken('to\u0081c'), broken('one\ntwo'), broken('…'), broken(undefined)]).toEqual([true, false, false, false])
+  })
+  it('flags them when everything is read, and keeps them through a quick reading', async () => {
+    const first = await quick(plain, {})
+    expect(first.albums[0].missing).toEqual(['3'])
+    const all = await scanPlayer([...plain, ...odd], first.heard)
+    expect(all.albums[0]).toMatchObject({ missing: [], tagTrouble: ['Broken characters in the tags of 2 of 5 tracks', 'Broken characters in 2 file names: track 3, track 5'] })
+    const later = await quick(plain, all.heard)
+    expect(later.albums).toEqual(all.albums)
+    expect((await quick(plain, later.heard)).albums).toEqual(all.albums)
+  })
+  it('lets them go once they are renamed, retagged, taken off, or the card is another', async () => {
+    const { heard } = await scanPlayer([...plain, ...odd], {})
+    const renamed = [fileAt(`${C}/03 - to….mp3`, mp3(tag(3, 'to…'))), fileAt(`${C}/05 - to… 5.mp3`, mp3(tag(5, 'to… 5')))]
+    expect((await quick([...plain, ...renamed], heard)).albums[0]).toMatchObject({ missing: [], tagTrouble: [], tracks: { length: 5 } })
+    expect((await scanPlayer(plain, heard)).albums[0].tracks).toHaveLength(3)
+    expect((await quick(album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 2), heard)).albums).toHaveLength(1)
   })
 })

@@ -9,7 +9,8 @@ import { useOnline } from '../../shared/useOnline'
 import { buildDemo, demoArrivals, demoFound } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
 import { alreadyFiled, readArrivals, type Arrival } from '../lib/arrivals'
-import { dayOf, looksWrong, mergeReading } from '../lib/merge'
+import { dayOf, looksWrong, mergeReading, sortedOut } from '../lib/merge'
+import { plural } from '../lib/words'
 import { scanPlayer, type Found, type HeardBefore, type Progress } from '../lib/scan'
 import { canRemember, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
@@ -21,13 +22,16 @@ const DEMO = 'demo-library'
 /** The Notion page this library was last sent to. */
 const SENT_TO = 'sent-to'
 const HEARD = 'heard'
+/** Set once every file has been read, the ones Chrome hides included. */
+const SAW_ALL = 'saw-all'
 /** What `reading.name` says while the pictures are taken in, after the last file. */
 export const COVERS = 'covers'
 const cover = (id: string) => `cover:${id}`
 const keyOf = (s: Showing) => (s === 'demo' ? DEMO : LIBRARY)
 
 export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number }
-export interface NewFiles { arrivals: Arrival[]; unreadable: string[] }
+/** `player`: what a reading of the player on the way found settled, or null when it couldn't be read just then. */
+export interface NewFiles { arrivals: Arrival[]; unreadable: string[]; player?: string[] | null }
 
 interface Notes {
   lib: Library
@@ -41,6 +45,8 @@ interface Notes {
   readPlayer: (files?: FileList) => Promise<void>
   /** Another folder than last time. */
   pickPlayer: () => Promise<void>
+  /** Has every file been read once, so that none can be hidden without our knowing? */
+  sawAll: boolean
   reading: Progress | null
   stopReading: () => void
   /** The files of an album, while the player that was read is still open in this visit. */
@@ -87,6 +93,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const libRef = useRef(lib)
   const [ready, setReady] = useState(false)
   const [reading, setReading] = useState<Progress | null>(null)
+  const [sawAll, setSawAll] = useState(true)
   const [newFiles, setNewFiles] = useState<NewFiles | null>(null)
   const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
   const [ask, question] = useConfirm()
@@ -117,6 +124,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     libRef.current = l ?? EMPTY
     setLib(libRef.current)
     setShowing(s)
+    setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
     setReady(true)
   }, [store])
   useEffect(() => {
@@ -231,8 +239,18 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     await change((l) => mergeReading(l, found, new Date(r.at)).library, where)
     const n = found.albums.length
     const news = r.added.length + r.changed.length + r.gone.length
-    toast(news ? `${n} albums read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, r.gone.length && `${r.gone.length} gone`].filter(Boolean).join(', ')}.` : `${n} albums read. Nothing has changed.`)
+    toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, r.gone.length && `${r.gone.length} gone`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing has changed.`)
   }, [ask, change, keepCovers, toast])
+
+  const readFrom = useCallback(async (p: Picked, signal: AbortSignal) => {
+    if (p.handle) await store.set('handle:player', p.handle).catch(() => {})
+    const found = await scanPlayer(p.files, (await store.get<HeardBefore>(HEARD)) ?? {}, setReading, signal, !p.handle)
+    open.current = new Map(found.albums.map((a) => [a.folder, p.files.filter((f) => f.path.startsWith(`${a.folder}/`))]))
+    if (showingRef.current !== 'mine') return
+    await takeIn(found, 'mine')
+    await store.set(HEARD, found.heard)
+    if (!p.handle) { await store.set(SAW_ALL, true); setSawAll(true) }
+  }, [store, takeIn])
 
   const read = useCallback(async (get: () => Promise<Picked | null>) => {
     if (abort.current) return
@@ -250,16 +268,11 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (!p) return
       const no = notThePlayer(p)
       if (no) { toast({ message: no, tone: 'danger' }); return }
-      if (p.handle) await store.set('handle:player', p.handle).catch(() => {})
-      const found = await scanPlayer(p.files, (await store.get<HeardBefore>(HEARD)) ?? {}, setReading, stop.signal)
-      open.current = new Map(found.albums.map((a) => [a.folder, p.files.filter((f) => f.path.startsWith(`${a.folder}/`))]))
-      if (showingRef.current !== where) return
-      await takeIn(found, where)
-      await store.set(HEARD, found.heard)
+      await readFrom(p, stop.signal)
     } catch (e) {
       if (!stop.signal.aborted) toast({ message: `The player couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
-  }, [given, store, takeIn, toast])
+  }, [given, readFrom, takeIn, toast])
 
   const remembered = useCallback(async (which: 'player' | 'music', skip?: (n: string) => boolean): Promise<Picked | null> => {
     const h = await store.get<FileSystemDirectoryHandle>(`handle:${which}`).catch(() => undefined)
@@ -280,11 +293,22 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (!p) return
       setReading({ done: 0, total: 0, name: '' })
       if (p.handle) await store.set('handle:music', p.handle).catch(() => {})
-      setNewFiles(await readArrivals(p.files, setReading, stop.signal))
+      const found = await readArrivals(p.files, setReading, stop.signal)
+      // The player too, if it is plugged in: what was put right since, by you or the skill, should not still be asked for.
+      const h = await store.get<FileSystemDirectoryHandle>('handle:player').catch(() => undefined)
+      const there = h ? await reopen(h) : null
+      let player: NewFiles['player'] = h ? null : undefined
+      if (there && !notThePlayer(there)) {
+        const before = libRef.current
+        const at = before.reading?.at
+        await readFrom(there, stop.signal)
+        if (libRef.current.reading?.at !== at) player = sortedOut(before, libRef.current)
+      }
+      setNewFiles({ ...found, player })
     } catch (e) {
       if (!stop.signal.aborted) toast({ message: `That folder couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
-  }, [remembered, store, toast])
+  }, [readFrom, remembered, store, toast])
   const clearNew = useCallback(() => { setNewFiles(null); void store.del('handle:music') }, [store])
 
   /* ── what you change ─────────────────────────────────────────────────── */
@@ -335,7 +359,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   // What is only waiting to be taken out of Notion is no longer on any screen.
   const shown = useMemo<Library>(() => ({ ...lib, albums: lib.albums.filter((a) => !a.dropped), todos: lib.todos.filter((t) => !t.dropped) }), [lib])
   const value: Notes = {
-    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, reading, stopReading, filesOf, newFiles, checkNew, clearNew,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew,
     setNote, setFine, forget, saveTodo, addTodo, dropTodo, coverOf, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

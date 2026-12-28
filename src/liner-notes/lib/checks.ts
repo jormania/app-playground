@@ -15,12 +15,14 @@ export interface Check { id: string; label: string; state: State; detail: string
 
 /** Interludes are short too, so this is a question and not a verdict. */
 export const SHORT_SECS = 20
+/** What a to-do about short tracks opens with: most are meant to be short, so the published length is asked for before a new copy is. */
+export const LENGTHS = 'Check the published track lengths'
 
 export const TROUBLE: Record<Trouble, { label: string; state: 'bad' | 'look'; filter: string; what: string }> = {
   low: { label: 'Bitrate', state: 'bad', filter: 'Low bitrate', what: 'Below 192 kbps' },
   missing: { label: 'Every track there', state: 'bad', filter: 'Missing tracks', what: 'Numbers skipped, or fewer than the tags promise' },
   cut: { label: 'No track cut off', state: 'bad', filter: 'Cut off', what: 'The file stops before its own stated length' },
-  short: { label: 'No suspiciously short track', state: 'look', filter: 'Very short', what: `Under ${SHORT_SECS} seconds: an interlude, or a bad file` },
+  short: { label: 'No suspiciously short track', state: 'look', filter: 'Very short', what: `Under ${SHORT_SECS} seconds: most are interludes. The skill can check the published length` },
   mixed: { label: 'One encoding throughout', state: 'look', filter: 'Mixed quality', what: 'Tracks from different sources' },
   tags: { label: 'Tags complete and agreeing', state: 'look', filter: 'Tags', what: 'The player may split it up or show no name' },
   cover: { label: 'Has a cover', state: 'look', filter: 'No cover', what: 'No picture inside the files or beside them' },

@@ -1,6 +1,6 @@
 import type { Album, Category, Track } from '../domain'
 import { isAudio, numberOf, readAudio, yearOf, type Picture, type Sound, type Tags } from './audio'
-import { DISC, fromFolder, numberFromFile, titleFromFile } from './names'
+import { broken, DISC, fromFolder, hidesFile, numberFromFile, sameKey, titleFromFile } from './names'
 import type { SourceFile } from './source'
 
 /** What one file said, kept so that the next reading only opens files that changed. */
@@ -61,6 +61,26 @@ export async function hearAll(files: SourceFile[], before: HeardBefore, onProgre
   return { heard, unreadable: unreadable.sort(), covers }
 }
 
+/**
+ * Files that an earlier reading of everything found, and that this one couldn't see (`hidesFile`). They are kept
+ * as they were, unless their place on the player is gone or something visible has taken it: the same file under a
+ * better name, or the same number of the same album.
+ */
+export function stillHidden(files: SourceFile[], before: HeardBefore, heard: HeardBefore): HeardBefore {
+  const there = new Set(files.map((f) => f.path))
+  const lost = Object.keys(before).filter((p) => hidesFile(p) && !there.has(p))
+  if (!lost.length) return {}
+  const marks = (p: string, h: Heard) => {
+    const { disc, track, album } = h.tags
+    const no = `${numberOf(disc).no ?? 1}-${numberOf(track).no ?? numberFromFile(p)}`
+    return [`${h.bytes}, ${h.sound.secs}`, `${albumFolder(p)}/${no}`, ...(album ? [`${sameKey(album)}|${no}`] : [])]
+  }
+  const taken = new Set(Object.entries(heard).flatMap(([p, h]) => marks(p, h)))
+  // The nearest folder above it that can be seen has to be there: another card has none of this.
+  const standing = (p: string) => { const parts = p.split('/'); const at = parts.slice(0, parts.findIndex(hidesFile)).join('/'); return files.some((f) => f.path.startsWith(at ? `${at}/` : '')) }
+  return Object.fromEntries(lost.filter((p) => standing(p) && !marks(p, before[p]).some((m) => taken.has(m))).map((p) => [p, before[p]]))
+}
+
 /** The tracks of one folder, in playing order, and the numbers that aren't there. */
 export function tracksOf(folder: string, paths: string[], heard: HeardBefore): { tracks: Track[]; missing: string[] } {
   const totals = new Map<number, number>()
@@ -102,6 +122,10 @@ export function tagTrouble(paths: string[], heard: HeardBefore): string[] {
   say(n('album'), 'an album name')
   say(n('title'), 'a title')
   say(n('track'), 'a track number')
+  const bad = tags.filter((t) => broken(t.title) || broken(t.artist) || broken(t.album)).length
+  if (bad) out.push(`Broken characters in the tags of ${bad} of ${tags.length} tracks`)
+  const odd = paths.filter(hidesFile)
+  if (odd.length) out.push(`Broken characters in ${odd.length === 1 ? 'a file name' : `${odd.length} file names`}: ${odd.slice(0, 6).map((p) => { const no = numberOf(heard[p].tags.track).no ?? numberFromFile(p); return no ? `track ${no}` : titleFromFile(p) }).join(', ')}${odd.length > 6 ? ' and more' : ''}`)
   const albums = distinct(tags.map((t) => t.album))
   if (albums.length > 1) out.push(`${albums.length} album names: ${albums.slice(0, 3).join(' / ')}`)
   const owners = distinct(tags.map((t) => t.albumArtist))
@@ -113,9 +137,10 @@ export function tagTrouble(paths: string[], heard: HeardBefore): string[] {
 
 const COVER = /^(cover|folder|front|album|albumart.*)\.(jpe?g|png|webp)$/i
 
-/** The player, read: every folder with music in it becomes an album. */
-export async function scanPlayer(files: SourceFile[], before: HeardBefore, onProgress?: (p: Progress) => void, signal?: AbortSignal): Promise<Found> {
+/** The player, read: every folder with music in it becomes an album. `all` when `files` can't have left any out. */
+export async function scanPlayer(files: SourceFile[], before: HeardBefore, onProgress?: (p: Progress) => void, signal?: AbortSignal, all = true): Promise<Found> {
   const { heard, unreadable, covers } = await hearAll(files, before, onProgress, signal)
+  if (!all) Object.assign(heard, stillHidden(files, before, heard))
   const folders = new Map<string, string[]>()
   for (const p of Object.keys(heard).sort()) { const f = albumFolder(p); folders.set(f, [...(folders.get(f) ?? []), p]) }
   const loose = files.filter((f) => !isAudio(f.path))
@@ -144,7 +169,7 @@ export async function scanPlayer(files: SourceFile[], before: HeardBefore, onPro
       year: said.year || distinct(tags.map((t) => yearOf(t.date)))[0] || '',
       genre: distinct(tags.flatMap((t) => t.genre?.split('; ') ?? [])).slice(0, 3).join('; '),
       tracks, missing, tagTrouble: tagTrouble(paths, heard),
-      hasCover: !!inside || !!file,
+      hasCover: !!inside || !!file || tags.some((t) => t.picture),
       bytes: paths.reduce((s, p) => s + heard[p].bytes, 0) + beside.reduce((s, f) => s + (weigh.get(f.path) ?? 0), 0),
     })
   }

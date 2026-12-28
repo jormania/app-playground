@@ -39,7 +39,8 @@ export function brief(todos: Todo[]): string {
     '',
     ...jobs.map((t, i) => `${i + 1}. ${line(t)}`),
     '',
-    'Copy new music to the player as well as filing it on the laptop. Tell me in one line each what was done and what wasn’t. Don’t update Notion: Liner Notes reads the player afterwards and ticks off what it finds.',
+    'Before you call a track too short or missing, check it against the published track list and say where you looked.',
+    'Copy new music to the player as well as filing it on the laptop. Tell me in one line each what was done and what wasn’t. Don’t update Notion, except to mark “Very short” fine where the published length agrees: Liner Notes reads the player afterwards and ticks off what it finds.',
   ].join('\n')
 }
 /** For a phone, on the way to finding music: what is still to be found, and in what quality. */

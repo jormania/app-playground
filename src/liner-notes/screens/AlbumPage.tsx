@@ -2,18 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, ExternalLink } from 'lucide-react'
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
-import { Checklist, Sticker } from '../components/bits'
+import { Checklist, EveryFile, Sticker } from '../components/bits'
 import { Groove } from '../components/Groove'
 import { Sleeve } from '../components/Sleeve'
 import { TodoForm } from '../components/TodoForm'
-import type { Album, Kind, Todo } from '../domain'
+import type { Album, Todo } from '../domain'
 import { listen, sample, say, type Ceiling } from '../lib/audio/ceiling'
 import { checklist, clock, openTroubles, SHORT_SECS, twiceOver } from '../lib/checks'
 import { KIND } from '../lib/brief'
 import { askedFor } from '../lib/find'
 import { formatOf, lowestKbps, meanKbps, tierOf } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
-import type { SourceFile } from '../lib/source'
+import { canRemember, type SourceFile } from '../lib/source'
 import { todoAbout, todoFor, type NewTodo } from '../lib/suggest'
 import { dayWords, gb, hours, plural } from '../lib/words'
 import type { Track } from '../domain'
@@ -43,7 +43,7 @@ export function SoundTest({ test, go }: { test: ReturnType<typeof useSoundTest>[
 }
 
 export function AlbumPage({ album: a, back }: { album: Album; back: () => void }) {
-  const { lib, today, setNote, setFine, forget, filesOf, settings, showing } = useNotes()
+  const { lib, today, setNote, setFine, forget, filesOf, settings, showing, readPlayer, reading } = useNotes()
   const [form, setForm] = useState<NewTodo | Todo | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
@@ -55,7 +55,6 @@ export function AlbumPage({ album: a, back }: { album: Album; back: () => void }
   const files = filesOf(a)
   const discs = new Set(a.tracks.map((t) => t.disc)).size > 1
   const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && !x.gone && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
-  const also = [{ kind: 'replace', label: 'Find a better copy' }, ...(a.missing.length ? [{ kind: 'fill' as const, label: 'Find the missing tracks' }] : []), { kind: 'tags', label: 'Fix tags or cover' }, { kind: 'remove', label: 'Take it off' }].filter((x) => !asked.some((t) => t.kind === x.kind)) as { kind: Kind; label: string }[]
   return (
     <article className={styles.album}>
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
@@ -81,8 +80,9 @@ export function AlbumPage({ album: a, back }: { album: Album; back: () => void }
           {files.length > 0 && showing === 'mine' && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => files.find((f) => f.path === `${a.folder}/${t.file}`))} />}
           {asked.length > 0
             ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on the list{t.state === 'looking' ? ', files still to find' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
-            : open.length > 0 && <div className={styles.actions}><button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Put it on the list</button></div>}
-          <div className={styles.also}>{also.map((x) => <button key={x.kind} type="button" className={styles.small} onClick={() => setForm(todoAbout(a, x.kind, x.kind === 'fill' ? `Tracks ${a.missing.join(', ')}` : ''))}>{x.label}</button>)}</div>
+            : <div className={styles.actions}>{open.length > 0
+              ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Put it on the list</button>
+              : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Change something</button>}</div>}
         </section>
       )}
 
@@ -99,6 +99,7 @@ export function AlbumPage({ album: a, back }: { album: Album; back: () => void }
           ))}
         </ol>
         {a.missing.length > 0 && <p className={styles.warn}>Not there: {a.missing.length === 1 ? 'track' : 'tracks'} {a.missing.join(', ')}.</p>}
+        {a.missing.length > 0 && !a.gone && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
         <p className={styles.quiet}>{a.tracks.every((t) => t.codec === 'flac') ? 'Bits and kHz.' : `Kilobits a second${a.tracks.some((t) => t.vbr && t.codec === 'mp3') ? ', ~ for an average' : ''}. Lowest ${lowestKbps(a.tracks)}, average ${meanKbps(a.tracks)}.`}</p>
       </section>
 

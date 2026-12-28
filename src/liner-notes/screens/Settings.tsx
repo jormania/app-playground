@@ -5,6 +5,7 @@ import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
 import { SettingsLayout } from '../../shared/SettingsLayout'
 import { useNotes } from '../app/state'
+import { EveryFile } from '../components/bits'
 import type { ThemeChoice } from '../app/theme'
 import { backupSource } from '../store/backup'
 import { linkTo, look } from '../store/notion'
@@ -19,7 +20,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
 }
 
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickPlayer } = useNotes()
+  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickPlayer, readPlayer } = useNotes()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   return (
@@ -74,6 +75,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
             {CARDS.map((c) => <option key={c} value={c}>{c} GB</option>)}
           </SelectField>
           {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>The drive has another letter now? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
+          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome hides files whose names have broken characters in them, and doesn’t say so. This reads those too. It may ask to “upload” them: nothing leaves this computer.</EveryFile>}
         </section>
       </SettingsLayout>
     </div>

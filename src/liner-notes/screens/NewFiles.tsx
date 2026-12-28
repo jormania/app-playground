@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, FolderSearch } from 'lucide-react'
 import { ChoiceChips, Field } from '../../ds'
 import { useNotes } from '../app/state'
-import { Checklist, FolderButton } from '../components/bits'
+import { Checklist, EveryFile, FolderButton } from '../components/bits'
 import { Groove } from '../components/Groove'
 import { CATEGORIES, type Category } from '../domain'
 import { arrivalKey, compare, VERDICT, type Arrival } from '../lib/arrivals'
@@ -10,7 +10,7 @@ import { KIND } from '../lib/brief'
 import { wasOf } from '../lib/merge'
 import { formatOf } from '../lib/quality'
 import { canRemember } from '../lib/source'
-import { hours, plural } from '../lib/words'
+import { hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { SoundTest, useSoundTest } from './AlbumPage'
 import styles from '../styles/ui.module.css'
@@ -29,8 +29,11 @@ export function NewFiles({ back }: { back: () => void }) {
       {reading
         ? <p className={styles.quiet} role="status">{reading.total ? `${reading.done} of ${plural(reading.total, 'file')}` : 'Looking at the folders'} <button type="button" className={styles.link} onClick={stopReading}>Stop</button></p>
         : <div className={styles.actions}>{button(newFiles ? 'Check again' : 'Check the music folder', newFiles ? styles.plain : styles.main)}{newFiles && showing === 'mine' && <button type="button" className={styles.link} onClick={clearNew}>Another folder</button>}</div>}
+      {newFiles?.player && <p className={newFiles.player.length ? styles.done : styles.quiet}>{newFiles.player.length ? `The player was read too. Sorted out since last time: ${list(newFiles.player)}.` : 'The player was read too, so this compares with what is on it now.'}</p>}
+      {newFiles?.player === null && <p className={styles.quiet}>The player couldn’t be read just now, so this compares with its last reading. If something was put right since, connect it and check again.</p>}
       {newFiles && !newFiles.arrivals.length && <p className={styles.empty}>Nothing new in there. Albums already filed under Album, OST or Classical are left out.</p>}
       {newFiles?.arrivals.map((a) => <Release key={arrivalKey(a)} arrival={a} />)}
+      {showing === 'mine' && !plain && !reading && newFiles?.arrivals.some((a) => a.missing.length) && <EveryFile onFiles={(f) => void checkNew(f)} />}
       {!!newFiles?.unreadable.length && <section className={styles.section}><h2>Couldn’t be read</h2><p className={styles.quiet}>Damaged, or still being written. Try again when the download has finished.</p><ul className={styles.files}>{newFiles.unreadable.map((f) => <li key={f}>{f}</li>)}</ul></section>}
       {ready > 0 && newFiles && <p className={styles.next}>{plural(ready, 'job')} ready. <a href="#/todo">On to the list, to hand it to the skill</a></p>}
     </>

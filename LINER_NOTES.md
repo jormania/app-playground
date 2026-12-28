@@ -20,7 +20,7 @@ guide `public/liner-notes-guide.html`.
    What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
 2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album.
 3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
-4. **Check new files** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not.
+4. **Check new files** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not. If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named.
 5. **Copy for the skill** (`lib/brief.ts`): one message with every decision in it.
 6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
    that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
@@ -32,11 +32,21 @@ guide `public/liner-notes-guide.html`.
 | Low bitrate | under 192 kbps; variable under 144 on average (a V2 is about 190, a V4 about 165) |
 | Missing tracks | a gap in the numbers, or fewer than "of N" says |
 | Cut off | the length in the file's own header (Xing/Info/VBRI, FLAC STREAMINFO) is longer than what is there |
-| Very short | under 20 seconds |
+| Very short | under 20 seconds. A question, never a fault: its to-do is *Check the published track lengths*, not *Better copy* |
 | Mixed quality, Tags, No cover, Twice | questions, never "wrong" |
 | The sound test | decodes three tracks of middling length and looks for the pitch where the treble ends (`lib/audio/ceiling.ts`). A wall under 18.5 kHz is an encoder's; a slope is quiet or old music and says nothing |
 
 192 is the owner's floor, and it is the skill's too: change it in both. An album is as good as its worst track.
+
+**Files Chrome hides** (found on the owner's player, 2026-12-28). A folder given with `showDirectoryPicker` is listed without
+the files whose names hold a control or format character (`hidesFile` in `lib/names.ts`), and nothing says so: three tracks
+of a Japanese album were called missing, and the last one wasn't even missed. An `<input webkitdirectory>` lists them, so *Read every
+file* reads that way, and their names are flagged under Tags. Later quick readings can't see them either, so `stillHidden` keeps them until
+something visible takes their place or everything is read again.
+
+**Published lengths.** The app looks nothing up. The skill does (`music.py lengths`, against MusicBrainz), and where a short track is
+as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
+at its next sync, and the reading after ticks the to-do off (`settle`).
 
 **Limits, all of them told in the guide:** reading needs Chrome or Edge on a computer to remember the drive (elsewhere a
 folder is chosen each time, and a phone shows what Notion has); a browser can't ask for free space, so it is the card's size less the files;
@@ -69,15 +79,18 @@ barcode (the player, a bar an album) and the groove (an album, a bar a track). O
 
 ## For the skill
 
-The brief works without the skill knowing the app. These lines, added to the skill under "The player", would let it also
-start from the list itself:
+The brief works without the skill knowing the app. The skill (a plugin on the owner's account) has a section much like this
+under "The player", so that it can also start from the list itself:
 
 > **Liner Notes.** Gabriel's app that reads the player and keeps the list of what to do. A message that says "my decisions
 > from Liner Notes" is settled: artist, title, year, category and folder are not to be asked again. If Gabriel says "do what is
 > in Liner Notes" with no list, read the Notion database "Liner Notes — To do", rows with Status "Ready for the skill".
 > Questions about what is on the player (what is under 192, what has missing tracks) can be answered from "Liner Notes — Albums",
 > whose description says when the player was last read; if that is older than the last change, look at the player.
-> Never write to either database: the app's next reading ticks off what was done.
+> A file name with broken characters is flagged under "Tag trouble"; put the name and the title tag right.
+> Check a short or missing track against the published track list before calling it a fault. Where the length is right, add
+> "Very short" to the row's Marked fine.
+> Write nothing else to either database: the app's next reading ticks off what was done.
 
 ## Tests
 

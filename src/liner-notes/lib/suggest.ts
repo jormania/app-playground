@@ -1,10 +1,10 @@
 import type { Album, Category, Kind, Todo, TodoState, Trouble } from '../domain'
-import type { AlbumCheck } from './checks'
+import { LENGTHS, type AlbumCheck } from './checks'
 import { wasOf } from './merge'
 
 export type NewTodo = Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>
 /** What puts each trouble right. */
-export const REMEDY: Record<Trouble, Kind> = { low: 'replace', missing: 'fill', cut: 'replace', short: 'replace', mixed: 'replace', tags: 'tags', cover: 'tags', twice: 'remove' }
+export const REMEDY: Record<Trouble, Kind> = { low: 'replace', missing: 'fill', cut: 'replace', short: 'ask', mixed: 'replace', tags: 'tags', cover: 'tags', twice: 'remove' }
 /** Taking off and fixing tags need no new files, so nothing is waited for. */
 export const needsFiles = (k: Kind) => k === 'add' || k === 'replace' || k === 'fill'
 export const firstState = (k: Kind): TodoState => (needsFiles(k) ? 'looking' : 'ready')
@@ -14,8 +14,8 @@ export function todoAbout(a: Album, kind: Kind, detail = ''): NewTodo {
 }
 /** One to-do that answers what is wrong: the worst of it says what kind, all of it is written down. */
 export function todoFor(a: Album, open: AlbumCheck[]): NewTodo {
-  const worst = open.find((c) => c.state === 'bad') ?? open[0]
+  const worst = open.find((c) => c.state === 'bad') ?? open.find((c) => c.id !== 'short') ?? open[0]
   const kind = open.some((c) => c.id === 'low' || c.id === 'cut') ? 'replace' : REMEDY[worst.id]
-  return todoAbout(a, kind, open.filter((c) => REMEDY[c.id] === kind || c.state === 'bad').map((c) => c.detail).join('. '))
+  return todoAbout(a, kind, open.filter((c) => REMEDY[c.id] === kind || c.state === 'bad' || c.id === 'short').map((c) => (c.id === 'short' ? `${LENGTHS}: ${c.detail}` : c.detail)).join('. '))
 }
 export const blank = (category: Category | '' = 'Album'): NewTodo => ({ kind: 'add', state: 'looking', artist: '', title: '', year: '', category, folder: '', source: '', detail: '', was: '' })

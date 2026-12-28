@@ -1,4 +1,5 @@
 import type { Album, Library, Reading, Todo, Track } from '../domain'
+import { LENGTHS, openTroubles, SHORT_SECS, twiceOver } from './checks'
 import { hash } from '../../shared/notionFiles'
 import { linesOf } from './lines'
 import { sameKey } from './names'
@@ -81,8 +82,10 @@ const tierIn = (was: string): { tier: Tier; kbps: number } | null => {
 export function settle(todos: Todo[], albums: Album[], day: string): Todo[] {
   const done = (t: Todo, result: string): Todo => ({ ...t, state: 'done', doneOn: day, result, unsent: true })
   return todos.map((t) => {
-    if (t.state === 'done' || t.dropped || t.kind === 'ask') return t
+    if (t.state === 'done' || t.dropped) return t
     const a = albumFor(t, albums)
+    // Of the questions, only this one answers itself: the skill marks the album fine once it has looked the lengths up.
+    if (t.kind === 'ask') return a && !a.gone && t.folder && t.detail.startsWith(LENGTHS) && (a.fine.includes('short') || !a.tracks.some((x) => x.secs < SHORT_SECS)) ? done(t, 'As long as they should be') : t
     if (t.kind === 'remove') return a && !a.gone ? t : done(t, 'Off the player')
     if (!a || a.gone) return t
     if (t.kind === 'add') return done(t, `On the player: ${formatOf(a.tracks)}`)
@@ -93,6 +96,16 @@ export function settle(todos: Todo[], albums: Album[], day: string): Todo[] {
     const improved = was && (better(now, was.tier) || (now === was.tier && now !== 'lossless' && lowestKbps(a.tracks) > was.kbps + 16))
     return improved ? done(t, `Now ${formatOf(a.tracks)}`) : t
   })
+}
+/** What asked for something before a reading and no longer does, by title: jobs ticked off, and albums now in order. */
+export function sortedOut(before: Library, after: Library): string[] {
+  const open = (l: Library) => { const twice = twiceOver(l.albums); return new Set(l.albums.filter((a) => openTroubles(a, twice).length).map((a) => a.id)) }
+  const [was, now] = [open(before), open(after)]
+  const waiting = new Set(before.todos.filter((t) => t.state !== 'done').map((t) => t.id))
+  return [...new Set([
+    ...after.todos.filter((t) => t.state === 'done' && waiting.has(t.id)).map((t) => t.title || t.artist),
+    ...after.albums.filter((a) => !a.gone && was.has(a.id) && !now.has(a.id)).map((a) => a.title),
+  ])]
 }
 const tracksIn = (was: string): number | null => { const m = /, (\d+) tracks?\b/.exec(was); return m ? Number(m[1]) : null }
 
