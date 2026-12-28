@@ -37,15 +37,13 @@ export function ReadButton({ main = true }: { main?: boolean }) {
   return <FolderButton className={main ? styles.main : styles.plain} onFiles={(f) => void readPlayer(f)} onPick={plain ? undefined : () => void readPlayer()}><Disc3 size={18} aria-hidden /> Read the player</FolderButton>
 }
 
-/** Whether the player is there, where the browser can know. */
+/** In the top bar, on every screen: is the player plugged in? Said only where the browser can know. The words differ too, for whoever doesn't tell red from green. */
 export function Connected() {
-  const { there, askThere, reading } = useNotes()
-  if (!there || reading) return null
-  return (
-    <p className={styles.there} data-there={there} role="status">
-      {there === 'here' ? 'The player is connected.' : there === 'away' ? 'The player isn’t connected.' : <button type="button" className={styles.link} onClick={() => void askThere()}>Is the player connected?</button>}
-    </p>
-  )
+  const { there, askThere } = useNotes()
+  if (!there) return null
+  if (there === 'unsure') return <button type="button" className={styles.there} data-there="unsure" title="Let Chrome look whether the player is connected" onClick={() => void askThere()}>Player?</button>
+  const says = there === 'here' ? 'The player is connected' : 'The player isn’t connected'
+  return <span className={styles.there} data-there={there} role="status" title={says}><span aria-hidden="true">{there === 'here' ? 'Player' : 'No player'}</span><span className={styles.unseen}>{says}</span></span>
 }
 
 function Row({ album, says, checks, onOpen, onAdd }: { album: Album; says: string; checks: AlbumCheck[]; onOpen: () => void; onAdd?: () => void }) {
@@ -96,7 +94,6 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
         <ReadButton main={!phone} />
         <a className={styles.plain} href="#/new"><FolderSearch size={18} aria-hidden /> Check the Music folder</a>
       </div>
-      <Connected />
       <p className={styles.quiet}>{last ? `Last read ${dayWords(dayOf(new Date(last.at)), today)}.` : 'Not read yet.'} {(lib.past?.length ?? 0) > 0 && <><a href="#/history">History</a>. </>}{sync.state === 'idle' && !unsent ? `Notion has all ${plural(lib.albums.length, 'album')}.` : ''}</p>
       {!sawAll && !reading && !phone && <EveryFile onFiles={(f) => void readPlayer(f)}>Not every file may be here: Chrome hides those with broken characters in their names. It’s worth looking once.</EveryFile>}
       <BackupReminder app="liner-notes" source={source} worth={showing === 'mine' && lib.albums.length > 0 && sync.state === 'off'} what="what is on your player, your notes and the list" />

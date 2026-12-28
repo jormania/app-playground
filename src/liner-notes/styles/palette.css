@@ -9,6 +9,8 @@
    - The one colour, the orange of a price sticker, has one meaning: this needs
      you. Low bitrate, missing, cut off, something to look at. It is never
      decoration and never an ordinary button.
+   - Green and red are for one dot, in the top bar: the player is connected, or it isn't.
+     The owner asked for them. Nothing else may use them.
    - A button that does something is ink.
    - The covers are the only other colour on the page, so nothing competes with
      them: hairlines and space, no tinted boxes, no gradients, square corners.
@@ -48,6 +50,10 @@
   /* The sticker: its fill, and the ink on it. Text of the same meaning is --color-warning. */
   --sticker:    #ff5a1f;
   --on-sticker: #141414;
+
+  /* The player's dot: connected, and not. */
+  --plug-in:  #1a8a3c;
+  --plug-out: #d11f2f;
 
   /* Quality, best first. Low is the sticker. */
   --q-lossless: #141414;
@@ -93,6 +99,9 @@
 
   --sticker:    #ff6a33;
   --on-sticker: #121212;
+
+  --plug-in:  #3ecf6b;
+  --plug-out: #ff4d57;
 
   --q-lossless: #f2f2f2;
   --q-top:      #a6a6a6;

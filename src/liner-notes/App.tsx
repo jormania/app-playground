@@ -20,7 +20,7 @@ import { AlbumPage } from './screens/AlbumPage'
 import { Albums, type Layout } from './screens/Albums'
 import { History } from './screens/History'
 import { NewFiles } from './screens/NewFiles'
-import { Player } from './screens/Player'
+import { Connected, Player } from './screens/Player'
 import { Settings } from './screens/Settings'
 import { Space } from './screens/Space'
 import { Todos } from './screens/Todos'
@@ -69,6 +69,7 @@ function Shell() {
       <header className={styles.header}>
         <div>
           <a href="#/player" className={styles.brand} aria-label="Liner Notes, to the player"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M2 4h3v16H2zM6.5 4H8v16H6.5zM9.5 4h4v16h-4zM15 4h1v16h-1zM20.5 4H22v16h-1.5z" /><path fill="var(--sticker)" d="M17.5 4H19v18.5h-1.5z" /></svg>Liner Notes</a>
+          <Connected />
           {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag}>{sync.state === 'busy' ? (sync.total ? `Saving to Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? 'Notion: not reached' : 'Notion'}</a>}
           <GuideLink href="/liner-notes-guide.html" className={styles.icon} />
         </div>
