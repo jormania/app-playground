@@ -83,6 +83,8 @@ async function get(from: Catalogue, path: string, params: Record<string, string>
       const said = res.ok ? await res.json() : null
       // Deezer says "too many" (4) and "busy" (700) with a 200.
       if (said && !said.error) return said
+      // And "nothing here" (800), of an edition it lists and doesn't have.
+      if (said?.error.code === 800) return {}
       status = !said ? res.status : [4, 700].includes(said.error.code) ? 429 : 400
     } catch (e) { if (signal?.aborted) throw e }
     if (status && status !== 503 && status !== 429 && status < 500) throw new Error(`${from.name} didn’t understand the question.`)

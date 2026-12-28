@@ -1,5 +1,5 @@
 import type { Album, Library, PastReading, Published, Reading, Todo, Track } from '../domain'
-import { absent, LENGTHS, openTroubles, shortOnes, twiceOver } from './checks'
+import { absent, LENGTHS, missingWords, NAMED, openTroubles, shortOnes, twiceOver } from './checks'
 import { hash } from '../../shared/notionFiles'
 import { linesOf } from './lines'
 import { stillFits } from './published'
@@ -79,7 +79,7 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
     if (!a.gone) reading.gone.push(a.folder)
     next.push(a.gone ? a : { ...a, gone: day, unsent: { ...a.unsent, facts: true } })
   }
-  const todos = settle(lib.todos, next, day)
+  const todos = settle(reworded(lib.todos, lib.albums, next), next, day)
   return { library: { ...lib, albums: next, todos, reading, rules: RULES, past: remember(lib, { albums: next, todos }, reading) }, reading }
 }
 
@@ -103,13 +103,25 @@ function remember(before: Library, now: Pick<Library, 'albums' | 'todos'>, r: Re
 export function mergeAlbum(lib: Library, id: string, f: FoundAlbum, at: Date): Library {
   const day = dayOf(at)
   const albums = lib.albums.map((a) => (a.id === id ? renew(a, f, day, RULES).album : a))
-  return { ...lib, albums, todos: settle(lib.todos, albums, day) }
+  return { ...lib, albums, todos: settle(reworded(lib.todos, lib.albums, albums), albums, day) }
 }
 
 /** What the catalogue answered, and the questions it settles. */
 export function mergePublished(lib: Library, id: string, published: Published, at: Date): Library {
   const albums = lib.albums.map((a) => (a.id === id ? { ...a, published, unsent: { ...a.unsent, facts: true as const } } : a))
-  return { ...lib, albums, todos: settle(lib.todos, albums, dayOf(at)) }
+  return { ...lib, albums, todos: settle(reworded(lib.todos, lib.albums, albums), albums, dayOf(at)) }
+}
+
+/** A job names the tracks that weren't there when it was written. Once their names are known, or one of them has come, it says so; your own words around it stay. */
+function reworded(todos: Todo[], before: Album[], after: Album[]): Todo[] {
+  return todos.map((t) => {
+    if (t.state === 'done' || t.dropped || !t.folder || !t.detail) return t
+    const now = albumFor(t, after)
+    const was = now && before.find((x) => x.id === now.id)
+    const words = now && missingWords(now)
+    const old = was && words && [missingWords(was), missingWords(was, NAMED)].find((w) => w && w !== words && t.detail.includes(w))
+    return old ? { ...t, detail: t.detail.replace(old, () => words), unsent: true } : t
+  })
 }
 
 /** More than a fifth of the player gone at once is a wrong card or a bad cable more often than a clear-out. */

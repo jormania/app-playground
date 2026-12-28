@@ -1,5 +1,5 @@
 import type { Album, Category, Kind, Todo, TodoState, Trouble } from '../domain'
-import { LENGTHS, shortOnes, type AlbumCheck } from './checks'
+import { LENGTHS, missingWords, shortOnes, type AlbumCheck } from './checks'
 import { wasOf } from './merge'
 
 export type NewTodo = Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>
@@ -20,6 +20,6 @@ export function todoFor(a: Album, open: AlbumCheck[]): NewTodo {
   // Short against the published list: nothing is left to look up, only a whole copy to find.
   const proven = open.some((c) => c.id === 'short') && shortOnes(a).every((x) => x.published)
   const kind = open.some((c) => c.id === 'low' || c.id === 'cut' || c.id === 'unread') || (proven && worst.id === 'short') ? 'replace' : REMEDY[worst.id]
-  return todoAbout(a, kind, open.filter((c) => REMEDY[c.id] === kind || c.state === 'bad' || c.id === 'short').map((c) => (c.id === 'short' && !proven ? `${LENGTHS}: ${c.detail}` : c.detail)).join('. '))
+  return todoAbout(a, kind, open.filter((c) => REMEDY[c.id] === kind || c.state === 'bad' || c.id === 'short').map((c) => (c.id === 'short' && !proven ? `${LENGTHS}: ${c.detail}` : c.id === 'missing' ? missingWords(a) : c.detail)).join('. '))
 }
 export const blank = (category: Category | '' = 'Album'): NewTodo => ({ kind: 'add', state: 'looking', artist: '', title: '', year: '', category, folder: '', source: '', detail: '', was: '' })

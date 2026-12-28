@@ -71,6 +71,23 @@ describe('what the published list knows', () => {
     expect(flags(at(after, HARBOUR))).toEqual([])
     expect(after.todos[0].state).toBe('done')
   })
+  it('names every missing track on the job, also when the names are found later', async () => {
+    let lib = await read(harbour(14, { skip: [3, 6] }))
+    const before = at(lib, HARBOUR)
+    expect(absent(before)).toMatchObject([{ key: '3', disc: 1, no: 3 }, { key: '6', disc: 1, no: 6 }])
+    const job = { ...todoFor(before, openTroubles(before, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' } as Todo
+    expect(job.detail).toBe('Tracks 3, 6 not there')
+    lib = mergePublished({ ...lib, todos: [{ ...job, state: 'ready', detail: `${job.detail}. Ask Ann` }] }, before.id, list(14), day('2026-12-28'))
+    expect(lib.todos[0]).toMatchObject({ detail: 'Tracks 3 “Song 3” (1:03), 6 “Song 6” (1:06) not there. Ask Ann', unsent: true })
+    expect(brief(lib.todos)).toContain('   note: Tracks 3 “Song 3” (1:03), 6 “Song 6” (1:06) not there. Ask Ann')
+    // One of them comes: the job asks for the other.
+    lib = await read(harbour(14, { skip: [6] }), lib, '2026-12-29')
+    expect(lib.todos[0]).toMatchObject({ state: 'ready', detail: 'Track 6 “Song 6” (1:06) not there. Ask Ann' })
+    // Ten of them: the checklist stops at eight, the job doesn't.
+    const many = at(await read(harbour(14, { skip: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11] })), HARBOUR)
+    expect(checklist(many).find((c) => c.id === 'missing')!.detail).toContain('and 2 more')
+    expect(todoFor(many, openTroubles(many, new Set())).detail).toBe('Tracks 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 not there')
+  })
   it('a track far shorter than published needs another copy, and a whole one settles it', async () => {
     const short = await read(harbour(3, { each: (i: number) => (i === 2 ? { secs: 9 } : {}) }))
     const lib = mergePublished(short, at(short, HARBOUR).id, list(3), day('2026-12-28'))

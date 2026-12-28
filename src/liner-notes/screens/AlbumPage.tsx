@@ -76,7 +76,10 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
     return () => window.removeEventListener('keydown', on)
   }, [])
   const older = a.filesFrom && a.filesFrom < a.firstSeen && a.firstSeen === firstDayOf(lib.albums)
-  const discs = new Set(a.tracks.map((t) => t.disc)).size > 1
+  const discs = new Set([...a.tracks, ...gaps].map((t) => t.disc)).size > 1
+  // What isn't there stands where it would be, by name once a published list is known.
+  const rows = !gaps.length ? a.tracks : [...a.tracks, ...gaps].sort((x, y) => x.disc - y.disc || (x.no ?? 999) - (y.no ?? 999))
+  const toName = gaps.length > 0 && !list && !a.gone
   const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && !x.gone && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
   return (
     <article className={styles.album}>
@@ -130,7 +133,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
               : `Asked ${dayWords(list.on, today)}: no published track list surely fits this album.`}</p>}
             {looking
               ? <p className={styles.quiet} role="status">Looking it up… <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
-              : <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Compare again' : 'Compare with the published track list'}</button>}
+              : !toName && <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Compare again' : 'Compare with the published track list'}</button>}
           </div>
           {other.length > 0 && <p className={styles.quiet}>The other one is in {other.join(', ')}.</p>}
           {files.length > 0 && showing === 'mine' && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => files.find((f) => f.path === `${a.folder}/${t.file}`))} />}
@@ -145,16 +148,23 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
       <section className={styles.section}>
         <h2>Tracks</h2>
         <ol className={styles.tracks}>
-          {a.tracks.map((t) => (
+          {rows.map((t) => ('key' in t ? (
+            <li key={`gap ${t.key}`} data-absent>
+              <span>{discs && `${t.disc}-`}{t.no}</span>
+              <span>{t.title ?? 'Name not known'}</span>
+              <span>{t.secs ? clock(t.secs) : ''}</span>
+              <span>missing</span>
+            </li>
+          ) : (
             <li key={t.file} data-chosen={chosen === t.file || undefined} data-flag={flagged.has(t.file) || undefined}>
               <span>{discs && `${t.disc}-`}{t.no ?? '–'}</span>
               <span>{t.title}{t.cutFrom && <em>Cut off: should be {clock(t.cutFrom)}</em>}{short.has(t.file) && !a.fine.includes('short') && <em>{short.get(t.file) ? `Published at ${clock(short.get(t.file)!)}` : 'Very short'}</em>}</span>
               <span>{clock(t.secs)}</span>
               <span data-low={tierOf(t) === 'low' || undefined}>{t.codec === 'flac' ? `${t.bits}/${Math.round(t.hz / 100) / 10}` : `${t.vbr ? '~' : ''}${t.kbps}`}</span>
             </li>
-          ))}
+          )))}
         </ol>
-        {gaps.length > 0 && <p className={styles.warn}>Not there: {gaps.some((g) => g.title) ? gaps.map((g) => `${g.key} ${g.title ?? ''}${g.secs ? ` (${clock(g.secs)})` : ''}`).join(', ') : `${gaps.length === 1 ? 'track' : 'tracks'} ${gaps.map((g) => g.key).join(', ')}`}.</p>}
+        {toName && !looking && <button type="button" className={styles.small} onClick={() => void lookUp([a])}>{gaps.length === 1 ? 'Find its name' : 'Find their names'}</button>}
         {!!a.unread?.length && <p className={styles.warn}>There, but can’t be read: {a.unread.join(', ')}.</p>}
         {gaps.length > 0 && !a.gone && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
         <p className={styles.quiet}>{a.tracks.every((t) => t.codec === 'flac') ? 'Bits and kHz.' : `Kilobits a second${a.tracks.some((t) => t.vbr && t.codec === 'mp3') ? ', ~ for an average' : ''}. Lowest ${lowestKbps(a.tracks)}, average ${meanKbps(a.tracks)}.`}</p>

@@ -101,7 +101,7 @@ export function buildDemo(now = new Date()): Library {
   })
   const todos: Todo[] = [
     about(at('The Long Row'), { id: 'demo-1', kind: 'replace', state: 'ready', source: 'Cold Orchard - The Long Row (FLAC)' }),
-    about(at('Glasshouse'), { id: 'demo-2', kind: 'fill', state: 'ready', source: 'glasshouse missing', detail: 'Tracks 4 and 9' }),
+    about(at('Glasshouse'), { id: 'demo-2', kind: 'fill', state: 'ready', source: 'glasshouse missing', detail: 'Tracks 4, 9 not there' }),
     { ...about(at('Fold'), { id: 'demo-3', kind: 'add', state: 'ready', source: 'Tessera - Afterimage' }), title: 'Afterimage', year: '2005', folder: '', was: '' },
     about(at('Choirboys'), { id: 'demo-4', kind: 'replace', state: 'looking', detail: 'The 2015 remaster if there is one' }),
     { ...about(at('Kaleidos'), { id: 'demo-5', kind: 'add', state: 'done', doneOn: dayOf(ago(now, 4)), result: 'On the player: MP3 variable, about 244' }), added: dayOf(ago(now, 9)) },

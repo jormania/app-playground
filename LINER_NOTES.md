@@ -62,6 +62,7 @@ Deezer is asked first since 2026-12-28, three albums at a time: MusicBrainz turn
 Deezer lets no other site's page read its answers, so two rewrites in `vercel.json` pass them on (no serverless function); `vite.config.js` does it in development. MusicBrainz is the second try, for a single album only (`deep`). The skill's script does the same, and where a short track is
 as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
 at its next sync, and the reading after ticks the to-do off (`settle`).
+A missing track stands in the album's track list by name (`absent`), and a job names every one of them (`missingWords`). A job written before the names were known is reworded when they are, and when one of the tracks comes (`reworded` in `merge.ts`); the words around it stay.
 
 **Limits, all of them told in the guide:** reading needs Chrome or Edge on a computer to remember the drive (elsewhere a
 folder is chosen each time, and a phone shows what Notion has); a browser can't ask for free space, so it is the card's size less the files;
@@ -103,6 +104,7 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
   and `published.ts`. Change a rule in both, or the two will disagree about the same album.
 - Asked to "do what's in Liner Notes" with no list, the skill reads "Liner Notes — To do", Status "Ready for the skill". It answers
   questions about the player from "Liner Notes — Albums", so renaming a column there is a change to the skill too.
+- For missing tracks it reads `Tracks 4 “Title” (3:28), 9 “Title” (4:01) not there` in the note (`wanted`) and finds the files by name and length. That wording is `missingWords` in `checks.ts`.
 - It writes one thing to Notion: "Very short" in *Marked fine*, where the published length agrees.
 
 ## Tests

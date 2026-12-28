@@ -7,7 +7,7 @@ import { Groove } from '../components/Groove'
 import { CATEGORIES, type Category, type Todo } from '../domain'
 import { adds, compare, fits, VERDICT, type Arrival } from '../lib/arrivals'
 import { KIND } from '../lib/brief'
-import { absent } from '../lib/checks'
+import { missingWords } from '../lib/checks'
 import { wasOf } from '../lib/merge'
 import { formatOf } from '../lib/quality'
 import { room } from '../lib/room'
@@ -62,7 +62,7 @@ function Release({ arrival: a, bytes, free, asked }: { arrival: Arrival; bytes: 
     const p = c.onPlayer
     addTodo({
       kind: c.kind, state: 'ready', artist: a.artist.trim(), title: a.title.trim(), year: p?.year || a.year, category: p?.category ?? a.category, folder: p?.folder ?? '', source: a.source, was: p ? wasOf(p) : '',
-      detail: [c.kind === 'fill' && p ? `Tracks ${absent(p).map((m) => m.key).join(', ')}` : '', c.checks.some((x) => x.state === 'bad' && x.id !== 'room') ? `Checked and still wanted: ${c.checks.filter((x) => x.state === 'bad' && x.id !== 'room').map((x) => x.detail).join('. ')}` : ''].filter(Boolean).join('. '),
+      detail: [c.kind === 'fill' && p ? missingWords(p) : '', c.checks.some((x) => x.state === 'bad' && x.id !== 'room') ? `Checked and still wanted: ${c.checks.filter((x) => x.state === 'bad' && x.id !== 'room').map((x) => x.detail).join('. ')}` : ''].filter(Boolean).join('. '),
     })
     toast('Added to your to-do list, ready for the skill')
   }

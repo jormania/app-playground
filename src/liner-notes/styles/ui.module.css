@@ -229,6 +229,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .tracks li > span:nth-child(n + 3) { text-align: right; font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
 .tracks li > span[data-low] { color: var(--color-warning); font-weight: 700; }
 .tracks em { display: block; font-size: var(--text-sm); font-style: normal; font-weight: 600; color: var(--color-warning); }
+.tracks li[data-absent] > span:nth-child(n) { color: var(--color-warning); font-weight: 600; }
 .tracks li[data-flag] { box-shadow: -10px 0 0 var(--color-bg), -13px 0 0 var(--sticker); }
 .tracks li[data-chosen] { background: var(--color-surface-2); }
 .section > div:has(.note), .section > .note { width: 100%; }

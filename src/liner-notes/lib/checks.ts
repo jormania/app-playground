@@ -43,19 +43,28 @@ type Checked = Pick<Album, 'tracks' | 'missing' | 'tagTrouble' | 'hasCover' | 'u
  * What isn't there. The published list knows better than the numbers do: it sees a missing last track, and an
  * edition that never had a number 7. Without one, it is the gaps.
  */
-export function absent(a: Pick<Album, 'tracks' | 'missing' | 'unread' | 'published'>): { key: string; title?: string; secs?: number }[] {
-  if (!a.published?.id) return a.missing.map((key) => ({ key }))
+export interface Gap { key: string; disc: number; no: number; title?: string; secs?: number }
+export function absent(a: Pick<Album, 'tracks' | 'missing' | 'unread' | 'published'>): Gap[] {
+  if (!a.published?.id) return a.missing.map((key) => { const [no, disc = a.tracks[0]?.disc ?? 1] = key.split('-').map(Number).reverse(); return { key, disc, no } })
   // A file that can't be read is there, whatever it is called.
   const dumb = new Set((a.unread ?? []).map(numberFromFile))
   return fit(a.tracks, a.published.tracks).missing.filter((m) => !dumb.has(m.no))
 }
+/** "Tracks 4 “Harbour” (3:28), 9 “Rain” (4:01) not there". On a to-do it names every one, and the skill's script finds the files by it (LINER_NOTES.md, "For the skill"). */
+export function missingWords(a: Pick<Album, 'tracks' | 'missing' | 'unread' | 'published'>, most = Infinity): string {
+  const gaps = absent(a)
+  if (!gaps.length) return ''
+  const one = (m: Gap) => `${m.key}${m.title ? ` “${m.title}”${m.secs ? ` (${clock(m.secs)})` : ''}` : ''}`
+  return `${gaps.length === 1 ? 'Track' : 'Tracks'} ${gaps.slice(0, most).map(one).join(', ')}${gaps.length > most ? ` and ${gaps.length - most} more` : ''} not there`
+}
+/** As many as the checklist names. The track list below it has them all. */
+export const NAMED = 8
 export function troublesOf(a: Checked, twice = false): Partial<Record<Trouble, { detail: string; files?: string[] }>> {
   const out: ReturnType<typeof troublesOf> = {}
   const low = a.tracks.filter((t) => tierOf(t) === 'low')
   if (low.length) out.low = { detail: `${low.length === a.tracks.length ? 'Every track' : count(low.length, 'track')} at ${lowRange(low)} kbps`, files: low.map((t) => t.file) }
-  const gaps = absent(a)
-  const gap = (m: (typeof gaps)[number]) => `${m.key}${m.title ? ` “${m.title}”${m.secs ? ` (${clock(m.secs)})` : ''}` : ''}`
-  if (gaps.length) out.missing = { detail: `${gaps.length === 1 ? 'Track' : 'Tracks'} ${gaps.slice(0, 8).map(gap).join(', ')}${gaps.length > 8 ? ` and ${gaps.length - 8} more` : ''} not there` }
+  const gone = missingWords(a, NAMED)
+  if (gone) out.missing = { detail: gone }
   if (a.unread?.length) out.unread = { detail: `${a.unread.slice(0, 4).map((f) => { const no = numberFromFile(f); return no ? `Track ${no}, ${titleFromFile(f)}` : f }).join('; ')}${a.unread.length > 4 ? `; and ${a.unread.length - 4} more` : ''}: there, but can’t be read` }
   const cut = a.tracks.filter((t) => t.cutFrom)
   if (cut.length) out.cut = { detail: some(cut, (t) => `${called(t)} stops at ${clock(t.secs)} of ${clock(t.cutFrom!)}`), files: cut.map((t) => t.file) }
