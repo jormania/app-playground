@@ -4682,6 +4682,19 @@
   --plate-ink: #e2f0ef;
   --plate-soft: #8ccbd2;
 }
+/* The side room's leaf (28 December 2026, the owner's choice): two opposite corners round, two cut, on every
+   card, plate, chip and button. The main hall is round, the back room square; this is the room between them,
+   something grown with one hard, electronic edge. Each value is a border-radius shorthand of two, top-left and
+   bottom-right first, and every use of these tokens is a plain border-radius, so the pair reads as the leaf. */
+:global(:root[data-look="stage"][data-line="side"]) {
+  --stage-radius: 26px 5px;
+  --radius-lg: 24px 5px;
+  --card-radius-18: 20px 4px;
+  --card-radius-16: 18px 4px;
+  --card-radius-14: 16px 3px;
+  --card-radius-12: 14px 3px;
+  --radius-pill: 16px 4px;
+}
 /* The back room (26 December 2026, release eight): a record sleeve, not a programme. Its display type is the
    grotesque the labels use, heavy, tight and upright; its corners are cut, not rounded; its plate is printed
    in black over a riso dot. Classic takes its colours alone. */
