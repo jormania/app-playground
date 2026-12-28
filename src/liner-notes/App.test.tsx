@@ -3,8 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStore, type KeyValueStore } from '../shared/kvStore'
 import App from './App'
-import { EMPTY } from './domain'
+import { EMPTY, type Library } from './domain'
 import { album } from './lib/audio/fixtures/make'
+import { mergeReading } from './lib/merge'
+import { scanPlayer } from './lib/scan'
 import type { SourceFile } from './lib/source'
 import { notion } from './store/fixtures/fakeNotion'
 import { setUp } from './store/notion'
@@ -268,6 +270,20 @@ describe('with Notion', () => {
       await waitFor(() => expect(N.rows(/To do/)).toHaveLength(1))
       expect(N.calls.filter((c) => c === 'POST pages')).toHaveLength(1)
     } finally { Reflect.deleteProperty(navigator, 'locks') }
+  })
+  it('an album that moved between two devices’ readings is one album after a sync', async () => {
+    const N = notion()
+    const read = async (folder: string) => mergeReading(EMPTY, await scanPlayer(album(folder, 'Vera Lund', 'Glass City', '2003', 5), {}), now()).library
+    const [old, moved] = [await read('OST/Glass City'), await read('OST/Glass City Collection/2003 - Glass City')]
+    render(<App store={memoryStore({ library: { ...old, albums: old.albums.map((a) => ({ ...a, gone: '2026-12-28', note: 'From the attic' })) } })} now={now} link={N.link} />)
+    await waitFor(() => expect(N.rows(/Albums/)).toHaveLength(1), { timeout: 5000 })
+    cleanup()
+    const store = memoryStore({ library: moved })
+    render(<App store={store} now={now} link={N.link} />)
+    await waitFor(async () => {
+      expect(N.rows(/Albums/).map((r) => JSON.stringify(r.properties.Folder))).toEqual([expect.stringContaining('Glass City Collection')])
+      expect((await store.get<Library>('library'))!.albums).toMatchObject([{ gone: null, note: 'From the attic' }])
+    }, { timeout: 5000 })
   })
   it('a reading here is the library on another device, and moves whole to another page', async () => {
     const N = notion()

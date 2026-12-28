@@ -226,7 +226,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         const got = await pull(link, ids, undefined, libRef.current)
         await discard(link, got.twins)
         const said = readSaid(known.current.said)
-        await mine((l) => ({ ...absorb(l, got), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
+        // Two devices can each have seen one half of an album that moved.
+        await mine((l) => ({ ...reunite(absorb(l, got)), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
         for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
         // Another library may have been opened meanwhile: what is sent is read from where it is kept.
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
