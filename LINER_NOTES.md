@@ -108,7 +108,8 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 
 - **`jobs` reads the message of *Copy for the skill* as it is.** The verbs in `KIND` and the lines written by `line` in
   `lib/brief.ts` are what it looks for: change their wording there and in the script's `from_app` together.
-- **The script judges by the app's rules**, ported to Python: `quality.ts`, `checks.ts`, the readers and the sound test in `lib/audio/`,
+- An *Add* carries `artist:` and `album:` on lines of their own, since the files' tags may say something else and the name can't be taken apart again. A note is one line, however it was typed.
+- **The script judges by the app's rules**, ported to Python: `quality.ts`, `checks.ts`, `sameKey` in `names.ts`, the readers and the sound test in `lib/audio/`,
   and `published.ts`. Change a rule in both, or the two will disagree about the same album.
 - Asked to "do what's in Liner Notes" with no list, the skill reads "Liner Notes — To do", Status "Ready for the skill". It answers
   questions about the player from "Liner Notes — Albums", so renaming a column there is a change to the skill too.

@@ -17,9 +17,18 @@ export function lookFor(t: Pick<Todo, 'kind' | 'was'>): string {
   return 'FLAC, or MP3 at 320. 192 will do, 128 and 160 won’t'
 }
 
-const line = (t: Todo): string => {
+/** The script reads one line at a time, so a note of several becomes one. */
+const flat = (s: string) => s.trim().replace(/\s*\n\s*/g, (gap, at: number, all: string) => (/[.,;:!?]/.test(all[at - 1] ?? '') || /\p{Ll}/u.test(all[at + gap.length] ?? '') ? ' ' : '. '))
+
+const line = (x: Todo): string => {
+  const t = { ...x, detail: flat(x.detail) }
   const out = [`${KIND[t.kind].verb}${t.kind === 'ask' ? ':' : ''} ${nameOf(t)}${t.year ? ` (${t.year})` : ''}`]
-  if (t.kind === 'add') out.push(`category: ${t.category || 'ask me'}`)
+  if (t.kind === 'add') {
+    // Settled here, so said apart: the name above can't be taken apart again, and the files' own tags may say something else.
+    if (!t.folder && t.artist) out.push(`artist: ${t.artist}`)
+    if (!t.folder && t.title) out.push(`album: ${t.title}`)
+    out.push(`category: ${t.category || 'ask me'}`)
+  }
   if (t.kind === 'add' && t.folder && !t.source) out.push('its files: in “Music - removed from player” on the laptop if they came off through you, otherwise ask me')
   else if (t.source) out.push(`new files: "${t.source}" in the music folder`)
   else if (t.kind === 'add' || t.kind === 'replace' || t.kind === 'fill') out.push('new files: in the music folder')

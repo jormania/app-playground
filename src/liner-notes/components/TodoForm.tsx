@@ -4,12 +4,15 @@ import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
 import { CATEGORIES, KINDS, type Category, type Kind, type Todo } from '../domain'
 import { KIND } from '../lib/brief'
+import { albumFor } from '../lib/merge'
+import { sameKey } from '../lib/names'
+import { formatOf } from '../lib/quality'
 import { firstState, needsFiles, type NewTodo } from '../lib/suggest'
 import styles from '../styles/ui.module.css'
 
 /** Something to be done to the player, new or already on the list. */
 export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: () => void }) {
-  const { addTodo, saveTodo, dropTodo, toast } = useNotes()
+  const { lib, addTodo, saveTodo, dropTodo, toast } = useNotes()
   const [t, setT] = useState(start)
   const [leaving, setLeaving] = useState(false)
   const old = 'id' in start
@@ -25,6 +28,9 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   // Only words are worth a question: a choice is made again in a second.
   const typed = (['artist', 'title', 'year', 'detail', 'source'] as const).some((k) => t[k].trim() !== start[k].trim() && t[k].trim() !== '')
     || (old && start.detail.trim() !== '' && !t.detail.trim())
+  // Typed by hand, it may be there already, or be on the list already. Said, not forbidden.
+  const there = !about && t.kind === 'add' && t.title.trim() ? albumFor(t, lib.albums.filter((a) => !a.gone)) : undefined
+  const listed = !about && t.kind !== 'ask' && t.title.trim() ? lib.todos.some((x) => x.id !== (start as Todo).id && x.state !== 'done' && x.kind !== 'ask' && sameKey(x.artist, x.title) === sameKey(t.artist, t.title)) : false
   /** Back, Escape, the scrim and Cancel. False tells Back to stay. */
   const leave = () => { if (typed) { setLeaving(true); return false } onClose(); return undefined }
   const save = () => {
@@ -49,6 +55,7 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
               <Field label="Album" value={t.title} autoComplete="off" onChange={(e) => set({ title: e.target.value })} />
               <Field label="Year" value={t.year} inputMode="numeric" maxLength={4} autoComplete="off" error={yearOk ? undefined : 'Four digits'} onChange={(e) => set({ year: e.target.value.trim() })} />
             </div>
+            {(there || listed) && <p className={styles.quiet} role="status">{there ? `On the player already, in ${formatOf(there.tracks)}. For a better copy, open that album and choose Replace.` : 'This album is on your to-do list already.'}</p>}
             <ChoiceGroup heading="Which folder on the player">
               <ChoiceChips mode="one" label="Which folder on the player" value={t.category || 'Album'} onChange={(c: Category) => set({ category: c })} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
             </ChoiceGroup>

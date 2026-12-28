@@ -54,6 +54,7 @@ describe('the demo', () => {
     press(/Check the Music folder/)
     const choir = await screen.findByRole('region', { name: 'Choirboys' })
     expect(words(choir)).toContain('Better than the player’s copy')
+    expect(words(choir)).toContain('All 12 checks passed')
     expect(words(choir)).toContain('It passes.')
     press('Replace the player’s copy', choir)
     expect(words(screen.getByRole('region', { name: 'Ordinary Thunder' }))).toContain('Worse than the player’s copy')
@@ -90,6 +91,30 @@ describe('what is typed', () => {
     expect(await screen.findByText('Leave without saving?')).toBeTruthy()
     press('Keep writing')
     expect((screen.getByLabelText(/Artist, or/) as HTMLInputElement).value).toBe('Cy')
+  })
+  it('is told when the album is on the player, or on the list, already', async () => {
+    await open()
+    await go('#/todo')
+    press('Add a job')
+    const type = (artist: string, title: string) => { fireEvent.change(screen.getByLabelText(/Artist, or/), { target: { value: artist } }); fireEvent.change(screen.getByLabelText('Album'), { target: { value: title } }) }
+    type('Vera Lund', 'Choirboys')
+    expect(screen.getByText(/On the player already, in MP3 128/)).toBeTruthy()
+    type('Tessera', 'Afterimage')
+    expect(screen.getByText('This album is on your to-do list already.')).toBeTruthy()
+    type('Tessera', 'Nothing Like It')
+    expect(screen.queryByText(/already/)).toBeNull()
+  })
+  it('and done is cleared at once, and comes back at once', async () => {
+    await open()
+    press('Read the player')
+    await waitFor(() => expect(words(screen.getByText(/^Done, and ticked off:/))).toContain('Afterimage'))
+    await go('#/todo')
+    const before = within(screen.getByRole('region', { name: 'Done' })).getAllByRole('listitem').length
+    expect(before).toBeGreaterThan(1)
+    press(`Clear all ${before}`)
+    expect(screen.queryByRole('region', { name: 'Done' })).toBeNull()
+    press('Undo')
+    expect(within(screen.getByRole('region', { name: 'Done' })).getAllByRole('listitem')).toHaveLength(before)
   })
   it('over a new release stays while you look elsewhere', async () => {
     await open()

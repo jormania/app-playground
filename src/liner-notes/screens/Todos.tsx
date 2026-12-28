@@ -28,7 +28,7 @@ export function Todos() {
       <button type="button" className={styles.todoMain} onClick={() => setForm(t)}>
         <small>{KIND[t.kind].label}</small>
         <b>{nameOf(t)}{t.year && ` (${t.year})`}</b>
-        {t.was && t.kind !== 'remove' && <span>Now {t.was.replace(/ \([^)]*\)$/, '')}</span>}
+        {t.was && t.kind !== 'remove' && <span>{t.kind === 'add' ? 'Was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}</span>}
         {t.detail && nameOf(t) !== t.detail && <span>{t.detail}</span>}
         {t.state === 'looking' && <span>Look for {lookFor(t)}.</span>}
         {t.state === 'ready' && t.source && <span className={styles.path}>In “{t.source}”</span>}
@@ -77,11 +77,14 @@ export function Todos() {
               <li key={t.id}>
                 <span><b>{nameOf(t)}</b> <span>{KIND[t.kind].label}, {dayWords(t.doneOn ?? t.added, today)}. {t.result}</span></span>
                 <button type="button" className={styles.link} aria-label={`Clear ${nameOf(t)} from this list`} onClick={() => dropTodo(t)}>Clear</button>
-                {t.result === 'Ticked by hand' && <button type="button" className={styles.link} onClick={() => saveTodo({ ...t, state: needsFiles(t.kind) ? 'looking' : 'ready', doneOn: null, result: '' })}>Not done yet</button>}
+                {t.result === 'Ticked by hand' && <button type="button" className={styles.link} onClick={() => saveTodo({ ...t, state: needsFiles(t.kind) && !t.source && !(t.kind === 'add' && t.folder) ? 'looking' : 'ready', doneOn: null, result: '' })}>Not done yet</button>}
               </li>
             ))}
           </ul>
-          {done.length > 6 && <button type="button" className={styles.link} onClick={() => setAllDone((x) => !x)}>{allDone ? 'Show fewer' : `Show all ${done.length}`}</button>}
+          <div className={styles.actions}>
+            {done.length > 6 && <button type="button" className={styles.link} onClick={() => setAllDone((x) => !x)}>{allDone ? 'Show fewer' : `Show all ${done.length}`}</button>}
+            {done.length > 1 && <button type="button" className={styles.link} onClick={() => dropTodo(done)}>Clear all {done.length}</button>}
+          </div>
         </section>
       )}
       {form && <TodoForm start={form} onClose={() => setForm(null)} />}

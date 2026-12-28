@@ -84,7 +84,7 @@ interface Notes {
   forget: (a: Album) => void
   saveTodo: (t: Todo) => void
   addTodo: (t: Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>) => Todo
-  dropTodo: (t: Todo) => void
+  dropTodo: (t: Todo | Todo[]) => void
   /** Several at once, with one Undo. */
   addTodos: (ts: NewTodo[]) => void
   coverOf: (a: Album) => Promise<string | null>
@@ -544,10 +544,15 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     void change((l) => ({ ...l, todos: [...l.todos, ...made] }))
     toast({ message: made.length === 1 ? 'Added to your to-do list' : `${made.length} added to your to-do list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.flatMap((t) => (!ids.has(t.id) ? [t] : t.notionId ? [{ ...t, dropped: true as const }] : [])) })) })
   }, [change, toast])
-  const dropTodo = useCallback((t: Todo) => {
+  const dropTodo = useCallback((which: Todo | Todo[]) => {
     // Only marked: its row in Notion goes at the next sync, and Undo takes the mark off.
-    void change((l) => ({ ...l, todos: l.todos.map((x) => (x.id === t.id ? { ...x, dropped: true } : x)) }))
-    toast({ message: 'Deleted from your to-do list. The player isn’t touched', actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...x, dropped: undefined, unsent: true } : x)) : [...l.todos, { ...t, notionId: undefined, dropped: undefined, unsent: true }] })) })
+    const ts = new Map([which].flat().map((t) => [t.id, t]))
+    void change((l) => ({ ...l, todos: l.todos.map((x) => (ts.has(x.id) ? { ...x, dropped: true } : x)) }))
+    const back = (l: Library): Library => {
+      const still = new Set(l.todos.map((x) => x.id))
+      return { ...l, todos: [...l.todos.map((x): Todo => (ts.has(x.id) ? { ...x, dropped: undefined, unsent: true } : x)), ...[...ts.values()].filter((t) => !still.has(t.id)).map((t): Todo => ({ ...t, notionId: undefined, dropped: undefined, unsent: true }))] }
+    }
+    toast({ message: ts.size > 1 ? `${ts.size} cleared from your to-do list` : 'Deleted from your to-do list. The player isn’t touched', actionLabel: 'Undo', onAction: () => void change(back) })
   }, [change, toast])
 
   const coverOf = useCallback(async (a: Album): Promise<string | null> => {

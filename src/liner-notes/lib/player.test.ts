@@ -224,12 +224,12 @@ describe('the words for the skill', () => {
   it('carries every decision, and nothing that isn’t ready', () => {
     const text = brief([
       todo({ source: 'dl/harbour' }),
-      todo({ kind: 'replace', title: 'Low', folder: 'Album/Ann Lee/2001 - Low', was: 'MP3 128, 3 tracks (low, 128)', detail: 'The 2015 remaster' }),
+      todo({ kind: 'replace', title: 'Low', folder: 'Album/Ann Lee/2001 - Low', was: 'MP3 128, 3 tracks (low, 128)', detail: "The 2015 remaster\n\n From Bo" }),
       todo({ state: 'looking', title: 'Not yet' }),
       todo({ kind: 'remove', title: 'Off', folder: 'Album/Ann Lee/2002 - Off', was: 'MP3 320, 3 tracks (top, 320)', dropped: true }),
     ])
-    expect(text).toContain('1. Add Ann Lee, Harbour (1999)\n   category: Album\n   new files: "dl/harbour" in the music folder')
-    expect(text).toContain('2. Replace Ann Lee, Low (1999)\n   new files: in the music folder\n   on the player: "Album/Ann Lee/2001 - Low", now MP3 128, 3 tracks\n   note: The 2015 remaster')
+    expect(text).toContain('1. Add Ann Lee, Harbour (1999)\n   artist: Ann Lee\n   album: Harbour\n   category: Album\n   new files: "dl/harbour" in the music folder')
+    expect(text).toContain('2. Replace Ann Lee, Low (1999)\n   new files: in the music folder\n   on the player: "Album/Ann Lee/2001 - Low", now MP3 128, 3 tracks\n   note: The 2015 remaster. From Bo')
     expect(text).not.toMatch(/Not yet|Off/)
     expect(shoppingList([todo({ state: 'looking' })])).toBe('Ann Lee, Harbour (1999): Look for FLAC, or MP3 at 320. 192 will do, 128 and 160 won’t.')
   })
