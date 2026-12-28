@@ -51,15 +51,25 @@ export interface NowPlaying {
   volumePercent?: number
 }
 
+/** The longest one request waits out Spotify's 429s before saying so. */
+const MAX_WAIT_MS = 30_000
+
 export class SpotifyClient {
   private tokens: SpotifyTokens | null
   private refreshing: Promise<void> | null = null
   private signedOutListeners = new Set<(message: string) => void>()
+  /**
+   * Spotify's "slow down" (429), held for every request on this client (28 December 2026): a programme's lookups
+   * run three at a time beside the re-check of older weeks, and the first 429 stopped the pass, leaving most of a
+   * week unlooked-up. Now every request waits out Spotify's Retry-After together, and the one refused is sent again.
+   */
+  private pausedUntil = 0
 
   constructor(
     private readonly clientId: () => string,
     private readonly fetchImpl: typeof fetch = (...a) => fetch(...a),
     private readonly storage: Storage = localStorage,
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {
     this.tokens = loadTokens(storage)
   }
@@ -133,7 +143,9 @@ export class SpotifyClient {
     return this.tokens.accessToken
   }
 
-  private async request(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
+  private async request(path: string, init: RequestInit = {}, retried = false, waited = 0): Promise<Response> {
+    const hold = this.pausedUntil - Date.now()
+    if (hold > 0) await this.sleep(hold)
     let res: Response
     let sent: string | undefined
     try {
@@ -147,10 +159,17 @@ export class SpotifyClient {
       // Expired only if it is still the token that was refused: a 401 arriving after another request
       // already refreshed would otherwise force a second refresh, spending the new refresh token.
       if (this.tokens.accessToken === sent) this.tokens = { ...this.tokens, expiresAt: 0 }
-      return this.request(path, init, true)
+      return this.request(path, init, true, waited)
     }
     if (res.status === 429) {
       const after = Number(res.headers?.get?.('Retry-After'))
+      // A short wait is waited out, by every request together, up to half a minute in all for this one; a long one
+      // (Spotify's hour-long holds) is said, and the pass picks up at the next open, as before.
+      const ms = Number.isFinite(after) && after > 0 ? after * 1000 : 2000
+      if (ms <= MAX_WAIT_MS && waited + ms <= MAX_WAIT_MS) {
+        this.pausedUntil = Math.max(this.pausedUntil, Date.now() + ms)
+        return this.request(path, init, retried, waited + ms)
+      }
       throw new SpotifyUnavailable('busy', 'Spotify asked us to slow down. Try again in a little while.', Number.isFinite(after) && after > 0 ? after * 1000 : undefined)
     }
     return res

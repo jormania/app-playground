@@ -125,3 +125,14 @@ describe('the curator’s year, between equals (28 December 2026)', () => {
     expect(out.recording.spotify?.albumId).toBe('b')
   })
 })
+
+describe('bonus tracks are not another record (28 December 2026)', () => {
+  it('takes "Nova + 4 (Extended Version)" for Nova, and still refuses "NEU! \'86"', async () => {
+    const { matchAlbum } = await import('./match')
+    const hirose = [{ name: 'Yutaka Hirose' }]
+    const nova = { composer: 'Yutaka Hirose', work: 'Nova', ensemble: 'Yutaka Hirose', soloists: [], album: 'Nova' }
+    const probe = (name: string, artists = hirose) => ({ id: '', uri: '', name: '', artists, album: { id: 'x', name, artists } })
+    expect(matchAlbum(probe('Nova + 4 (Extended Version)') as never, nova)).not.toBe('none')
+    expect(matchAlbum(probe("NEU! '86", neu) as never, p)).toBe('none')
+  })
+})

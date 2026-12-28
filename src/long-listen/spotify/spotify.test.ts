@@ -682,3 +682,36 @@ describe('every programme looked at again when the matcher changes (December 202
     expect(sameRelease(first, on('b', []))).toBe(false)
   })
 })
+
+describe('Spotify’s “slow down” (28 December 2026)', () => {
+  const signedIn = () => {
+    const s = memStorage()
+    s.setItem('long-listen:spotify', JSON.stringify({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000, scope: '' }))
+    return s
+  }
+  const slowDown = (after: string) => new Response('{}', { status: 429, headers: { 'Retry-After': after } })
+
+  it('waits a short Retry-After out and sends the request again', async () => {
+    let n = 0
+    const fetchMock = vi.fn(async () => (n++ === 0 ? slowDown('3') : new Response(JSON.stringify({ tracks: { items: [] } }))))
+    const slept: number[] = []
+    const c = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, signedIn(), async (ms) => { slept.push(ms) })
+    await expect(c.searchTracks('nova')).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(slept[0]).toBeGreaterThan(2000)
+  })
+
+  it('says so when Spotify asks for a long wait', async () => {
+    const fetchMock = vi.fn(async () => slowDown('3600'))
+    const c = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, signedIn(), async () => {})
+    await expect(c.searchTracks('nova')).rejects.toMatchObject({ reason: 'busy' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up after half a minute of short waits', async () => {
+    const fetchMock = vi.fn(async () => slowDown('10'))
+    const c = new SpotifyClient(() => 'client', fetchMock as unknown as typeof fetch, signedIn(), async () => {})
+    await expect(c.searchTracks('nova')).rejects.toMatchObject({ reason: 'busy' })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+})
