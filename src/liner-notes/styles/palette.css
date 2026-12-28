@@ -1,0 +1,113 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Liner Notes — the app's own palette.
+
+   The look: the back of a record sleeve. White card, black ink, small print set
+   narrow, a barcode. Nothing here has a colour except one.
+
+   - Quality is told by depth of ink: lossless is the blackest, 192 the palest.
+     In the dark the card is black and the best is the whitest.
+   - The one colour, the orange of a price sticker, has one meaning: this needs
+     you. Low bitrate, missing, cut off, something to look at. It is never
+     decoration and never an ordinary button.
+   - A button that does something is ink.
+   - The covers are the only other colour on the page, so nothing competes with
+     them: hairlines and space, no tinted boxes, no gradients, square corners.
+   - Two drawings are this app's own: the player as a barcode, a bar an album
+     (components/Barcode.tsx), and an album as a groove, a bar a track
+     (components/Groove.tsx).
+
+   Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults.
+   Held by palette.test.ts.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --font-display: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-sans:    'Instrument Sans Variable', system-ui, sans-serif;
+
+  --color-bg:        #f3f3f3;
+  --color-bg-sunken: #e9e9e9;
+  --color-surface:   #ffffff;
+  --color-surface-2: #ececec;
+  --color-border:    #d6d6d6;
+  --color-border-2:  #858585;
+
+  --color-ink:   #141414;
+  --color-muted: #474747;
+  --color-faint: #636363;
+
+  --color-accent:       #141414;
+  --color-accent-hover: #3a3a3a;
+  --color-on-accent:    #ffffff;
+  --color-success:      #141414;
+  --color-warning:      #b0390a;
+  --color-danger:       #b0390a;
+  --color-on-danger:    #ffffff;
+  --color-ring:  #141414;
+  --color-scrim: rgba(20, 20, 20, 0.5);
+
+  /* The sticker: its fill, and the ink on it. Text of the same meaning is --color-warning. */
+  --sticker:    #ff5a1f;
+  --on-sticker: #141414;
+
+  /* Quality, best first. Low is the sticker. */
+  --q-lossless: #141414;
+  --q-top:      #595959;
+  --q-fair:     #8c8c8c;
+
+  /* A sleeve drawn where there is no picture: card, print, second print. */
+  --sleeve-card:  #ffffff;
+  --sleeve-ink:   #1c1c1c;
+  --sleeve-half:  #b9b9b9;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+
+  --segment-on-bg: var(--color-ink);
+  --segment-on-ink: var(--color-surface);
+
+  --toast-offset: calc(64px + env(safe-area-inset-bottom));
+}
+
+:root[data-theme="dark"] {
+  --color-bg:        #121212;
+  --color-bg-sunken: #0b0b0b;
+  --color-surface:   #1b1b1b;
+  --color-surface-2: #242424;
+  --color-border:    #333333;
+  --color-border-2:  #7a7a7a;
+
+  --color-ink:   #f2f2f2;
+  --color-muted: #bdbdbd;
+  --color-faint: #9b9b9b;
+
+  --color-accent:       #f2f2f2;
+  --color-accent-hover: #cfcfcf;
+  --color-on-accent:    #121212;
+  --color-success:      #f2f2f2;
+  --color-warning:      #ff8a5c;
+  --color-danger:       #ff8a5c;
+  --color-on-danger:    #121212;
+  --color-ring:  #f2f2f2;
+  --color-scrim: rgba(0, 0, 0, 0.7);
+
+  --sticker:    #ff6a33;
+  --on-sticker: #121212;
+
+  --q-lossless: #f2f2f2;
+  --q-top:      #a6a6a6;
+  --q-fair:     #6f6f6f;
+
+  --sleeve-card:  #262626;
+  --sleeve-ink:   #e8e8e8;
+  --sleeve-half:  #6a6a6a;
+}
+
+html { background: var(--color-bg); }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}

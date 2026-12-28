@@ -121,6 +121,8 @@ export const CONNECTIONS = [
   { id: 'loom', title: 'Loom', links: [db('threads', 'Threads', { builtIn: '0798789cc792422b9cac6206bee0ff1d' }), db('settings', 'Settings page', { optional: true, page: true })], ...separate('loom_token', { threads: 'loom_database', settings: 'loom_config_page' }), queued: queuedUnder('loom_outbox:') },
   copied('law-of-the-day', 'Law of the Day'),
   copied('lexi5', 'Lexi5'),
+  // It joins what is here with what is there, so it can be ticked for you.
+  { id: 'liner-notes', title: 'Liner Notes', links: [db('page', 'Liner Notes page', { page: true })], ...inside('liner-notes:settings', 'notionToken', { page: 'notionPage' }), queued: async () => (await import('../../liner-notes/store/backup.ts')).unsentHere() },
   { id: 'long-listen', title: 'The Long Listen', links: [db('notebook', 'Notebook page', { page: true })], ...inside('long-listen:settings', 'notionToken', { notebook: 'notionPage' }), data: 'On a new device, connect it, then open it: its Settings offer to restore each room’s copy from Notion. Until then it writes nothing there.' },
   { id: 'marquee', title: 'Marquee', links: [db('venues', 'Watched Venues', { builtIn: '7c2ed57e41b74660868f014e9965ff19' }), db('findings', 'Findings', { builtIn: FINDINGS })], ...separate('marquee_token', { venues: 'marquee_venues_db', findings: 'marquee_findings_db' }, { json: true }) },
   copied('mat-days', 'Mat Days'),

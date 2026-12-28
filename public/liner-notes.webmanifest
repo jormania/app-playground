@@ -1,0 +1,67 @@
+{
+  "name": "Liner Notes",
+  "short_name": "Liner Notes",
+  "description": "What is on the music player: every album with its bitrate, what is missing or cut off, and what is still to be done.",
+  "id": "/liner-notes-react.html",
+  "start_url": "/liner-notes-react.html",
+  "scope": "/liner-notes-react.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f3f3",
+  "theme_color": "#f3f3f3",
+  "icons": [
+    {
+      "src": "/coneofcold-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coneofcold-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coneofcold-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Albums",
+      "url": "/liner-notes-react.html#/albums",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "To do",
+      "url": "/liner-notes-react.html#/todo",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Check new files",
+      "url": "/liner-notes-react.html#/new",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

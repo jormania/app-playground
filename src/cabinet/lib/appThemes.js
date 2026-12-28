@@ -78,7 +78,8 @@ const matDays = {
   },
 }
 const jsonWord = (key) => ({ get: () => known(readJson(key, null)), set: (mode) => writeJson(key, mode === 'system' ? null : mode) })
-const longListen = { get: () => known(readJson('long-listen:theme', 'system')), set: (mode) => writeJson('long-listen:theme', mode) }
+/** The word itself as JSON, "system" included. */
+const jsonMode = (key) => ({ get: () => known(readJson(key, 'system')), set: (mode) => writeJson(key, mode) })
 
 export const THEMED = [
   { title: 'Daily Stoic', ...word('daily-stoic:theme') },
@@ -87,6 +88,7 @@ export const THEMED = [
   { title: 'Journal of Delights', ...palettes('jod_theme', SOLARIZED_PAIRS, 'solarized-dark') },
   { title: 'Law of the Day', ...word('lawofday:theme') },
   { title: 'Lexi5', ...field('lexi5_config', { blank: true }) },
+  { title: 'Liner Notes', ...jsonMode('liner-notes:theme') },
   { title: 'Loom', ...palettes('loom:theme', LOOM_PAIRS, 'twilight') },
   { title: 'Marquee', ...field('marquee_prefs') },
   { title: 'Mat Days', ...matDays },
@@ -94,7 +96,7 @@ export const THEMED = [
   { title: 'Silva', ...jsonWord('silva:theme') },
   { title: 'Sol Odyssey', ...palettes('sol-odyssey:theme', SOL_PAIRS, 'indigo-light') },
   { title: 'Tempo', ...word('tempo:theme', 'light') },
-  { title: 'The Long Listen', ...longListen },
+  { title: 'The Long Listen', ...jsonMode('long-listen:theme') },
   { title: 'Wanderlist', ...palettes('wanderlist_theme', WANDERLIST_PAIRS, 'atlas-day') },
   { title: 'WhereItWent', ...whereItWent },
 ]

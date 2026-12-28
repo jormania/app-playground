@@ -118,7 +118,7 @@ for all of them at once (the owner's ask, 2026-12-23: it had grown with no clear
 - **What they share**: the same the other way round, each shared thing and the apps on it.
 - **Notion** ([`components/NotionSetup.jsx`](src/cabinet/components/NotionSetup.jsx),
   [`lib/notionSetup.js`](src/cabinet/lib/notionSetup.js); the owner's ask, 2026-12-23): one token for
-  the sixteen apps that use Notion. It is tried on every app's databases first, and only the apps
+  the seventeen apps that use Notion. It is tried on every app's databases first, and only the apps
   ticked are changed. As with light and dark, it *writes* each app's own stored token and links, so an
   app is on the Cabinet's connection while its token is that one, and on its own once someone enters
   another in its Settings; that one is never ticked again unasked. Moving an app keeps its databases,
@@ -137,7 +137,8 @@ for all of them at once (the owner's ask, 2026-12-23: it had grown with no clear
   works and is the one kept here: `GET /api/notion?mode=server-tokens` (`api/_lib/serverTokens.js`),
   which never returns a token or a database id.
 - **What counts as only here** ([`lib/whereKept.js`](src/cabinet/lib/whereKept.js)): InFlow counts as Notion's though it can do
-  either, unless it isn't using Notion on this device. The Long Listen, Daily Stoic, Law of the Day, Lexi5 and Mat Days
+  either, unless it isn't using Notion on this device. Liner Notes works from the device and has every album and
+  to-do in Notion once connected. The Long Listen, Daily Stoic, Law of the Day, Lexi5 and Mat Days
   work from the device and keep a full copy in Notion once connected. They stay in the backup as well, since a copy
   is made only while the app is open.
 - **In Notion** the databases are under Dev → App Databases, one page per app with its databases and its Backup page
