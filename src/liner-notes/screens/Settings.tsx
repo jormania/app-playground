@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { SegmentedControl, SelectField } from '../../ds'
+import { SegmentedControl, SelectField, SettingsToggle } from '../../ds'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
@@ -74,6 +74,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <SelectField label="Memory card" hint="For the free space, which a browser can’t ask a drive for." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>
             {CARDS.map((c) => <option key={c} value={c}>{c} GB</option>)}
           </SelectField>
+          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Read it when I open the app" hint="If it is connected and Chrome may read it without asking: choose “Allow on every visit” when it asks." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
           {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>The drive has another letter now? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
           {showing === 'mine' && 'showDirectoryPicker' in globalThis && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome hides files whose names have broken characters in them, and doesn’t say so. This reads those too. It may ask to “upload” them: nothing leaves this computer.</EveryFile>}
         </section>

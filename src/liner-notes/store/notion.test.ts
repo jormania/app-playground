@@ -119,6 +119,25 @@ describe('sync', () => {
     expect(countUnsent(one.lib)).toBe(0)
     expect(N.rows(/Albums/)).toHaveLength(2)
   })
+  it('carries the published list, the files’ age and the damaged ones, and the later answer stands', async () => {
+    const list = (on: string, n: number) => ({ on, id: '00000000-0000-4000-8000-000000000001', tracks: Array.from({ length: n }, (_, i) => ({ disc: 1, no: i + 1, title: `Song ${i + 1}`, secs: 61 + i })) })
+    const one = device(await read(EMPTY, files(), '2026-12-28'))
+    one.change((l) => ({ ...l, albums: l.albums.map((a) => (a.folder === HARBOUR ? { ...a, published: list('2026-12-28', 4), unread: ['04 - Song 4.mp3'], filesFrom: '2024-05-06' } : a)) }))
+    await one.sync()
+    const two = device(EMPTY)
+    await two.sync()
+    const there = () => two.lib.albums.find((a) => a.folder === HARBOUR)!
+    expect(there()).toMatchObject({ published: list('2026-12-28', 4), unread: ['04 - Song 4.mp3'], filesFrom: '2024-05-06' })
+    two.change((l) => ({ ...l, albums: l.albums.map((a) => (a.folder === HARBOUR ? { ...a, published: list('2026-12-30', 5), unsent: { ...a.unsent, facts: true as const } } : a)) }))
+    await one.sync()
+    await two.sync()
+    await one.sync()
+    expect(one.lib.albums.find((a) => a.folder === HARBOUR)!.published).toEqual(list('2026-12-30', 5))
+    expect([countUnsent(one.lib), countUnsent(two.lib)]).toEqual([0, 0])
+    N.calls.length = 0
+    await one.sync()
+    expect(N.calls.filter((c) => !c.endsWith('/query'))).toEqual([])
+  })
   it('adopts a row that is already there instead of making a second', async () => {
     const one = device(await read(EMPTY, files(), '2026-12-28'))
     await one.sync()

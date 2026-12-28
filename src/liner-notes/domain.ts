@@ -18,16 +18,28 @@ export interface Track {
   /** FLAC only: MP3 has no bit depth. */
   bits: number | null
   bytes: number
+  /** LAME's own setting for a variable file, 0 the best to 9: says more than an average, which quiet music keeps low. */
+  v?: number
   /** The length its own header promises, when the file stops well before it: cut off. */
   cutFrom?: number
 }
 
 /** What a check can find wrong with an album (lib/checks.ts). */
-export const TROUBLES = ['low', 'missing', 'cut', 'short', 'mixed', 'tags', 'cover', 'twice'] as const
+export const TROUBLES = ['low', 'missing', 'unread', 'cut', 'short', 'mixed', 'tags', 'cover', 'twice'] as const
 export type Trouble = (typeof TROUBLES)[number]
 
 /** What changed here and Notion hasn't been told. Facts come from a reading; the note and what is marked fine, from you. */
 export interface Unsent { facts?: true; note?: true; cover?: true }
+
+/** An album's track list as MusicBrainz has it. Kept whole, so what is missing is worked out afresh after every reading. */
+export interface Published {
+  /** Day it was asked for. */
+  on: string
+  /** The release's id there; empty when none could be matched for sure, and then nothing is claimed. */
+  id: string
+  /** `secs` is 0 where they don't know. */
+  tracks: { disc: number; no: number; title: string; secs: number }[]
+}
 
 export interface Album {
   id: string
@@ -41,6 +53,9 @@ export interface Album {
   tracks: Track[]
   /** Track numbers that should be there and aren't, "7" or "2-07". */
   missing: string[]
+  /** Files that are there and can't be read, inside the album's folder. */
+  unread?: string[]
+  published?: Published
   /** What the tags say that would make a player show it wrong; empty when they agree. */
   tagTrouble: string[]
   hasCover: boolean
@@ -49,6 +64,8 @@ export interface Album {
   /** Day it was first seen on the player, and the last reading that found it. */
   firstSeen: string
   lastSeen: string
+  /** The day most of its files are from. For what was already there at the first reading it is the only sign of age. */
+  filesFrom?: string
   /** Day a reading no longer found it. Its row is kept. */
   gone: string | null
   note: string
@@ -100,6 +117,9 @@ export interface Reading {
   unreadable: string[]
 }
 
+/** One reading that found something different, by name: albums come and go, and this stays readable. */
+export interface PastReading { at: string; albums: number; bytes: number; /** The first one: everything was new. */ first?: true; added: string[]; changed: { name: string; what: string }[]; gone: string[]; done: string[] }
+
 export interface Library {
   albums: Album[]
   todos: Todo[]
@@ -109,5 +129,7 @@ export interface Library {
   elsewhere?: { at: string; bytes: number }
   /** The `RULES` the last reading was judged by. */
   rules?: number
+  /** Earlier readings, the newest first. On this device only. */
+  past?: PastReading[]
 }
 export const EMPTY: Library = { albums: [], todos: [], reading: null }

@@ -13,7 +13,7 @@ export const Sticker = ({ id, children }: { id: Trouble; children?: ReactNode })
 const ICON: Record<State, typeof Check> = { ok: Check, bad: TriangleAlert, look: HelpCircle, unknown: Minus }
 const SAID: Record<State, string> = { ok: 'Fine', bad: 'Wrong', look: 'Have a look', unknown: 'Not checked' }
 
-type Row = OneCheck & { fine?: boolean }
+type Row = OneCheck & { fine?: boolean; /** Said under it, when it has just been looked at again. */ after?: string }
 /** The checklist: every question with its answer. What needs you has room and comes first; what passed is one line each. */
 export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row) => ReactNode }) {
   const quiet = (c: Row) => c.state === 'ok' || !!c.fine
@@ -25,7 +25,7 @@ export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row)
         return (
           <li key={c.id} data-state={state}>
             <span className={styles.mark} role="img" aria-label={c.fine ? 'Marked fine' : SAID[state]}><Icon size={14} strokeWidth={2.4} aria-hidden /></span>
-            <span className={styles.what}><b>{c.label}</b> <span>{c.detail}{c.fine && '. You marked it fine.'}</span></span>
+            <span className={styles.what}><b>{c.label}</b> <span>{c.detail}{c.fine && '. You marked it fine.'}</span>{c.after && <span className={styles.after} role="status">{c.after}</span>}</span>
             {action?.(c)}
           </li>
         )

@@ -1,0 +1,187 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { EMPTY, type Album, type Library, type Todo } from '../domain'
+import { adds, compare, fits, readArrivals } from './arrivals'
+import { album } from './audio/fixtures/make'
+import { absent, checklist, openTroubles, shortOnes, twiceOver } from './checks'
+import { find, NO_FILTER, asFilter } from './find'
+import { linesOf, tracksFrom } from './lines'
+import { mergeAlbum, mergePublished, mergeReading, settle, wasOf } from './merge'
+import { askPublished, fit, publishedFrom, publishedLines } from './published'
+import { albumTier } from './quality'
+import { largest, room, spares } from './room'
+import { scanPlayer, Unplugged, type HeardBefore } from './scan'
+import type { SourceFile } from './source'
+import { todoFor } from './suggest'
+
+const day = (d: string) => new Date(`${d}T12:00:00`)
+const HARBOUR = 'Album/Ann Lee/1999 - Harbour'
+const LOW = 'Album/Ann Lee/2001 - Low'
+const read = async (files: SourceFile[], lib: Library = EMPTY, on = '2026-12-28') => mergeReading(lib, await scanPlayer(files, {}), day(on)).library
+const at = (lib: Library, folder: string) => lib.albums.find((a) => a.folder === folder)!
+const flags = (a: Album) => openTroubles(a, new Set()).map((c) => c.id)
+const harbour = (n = 4, o = {}) => album(HARBOUR, 'Ann Lee', 'Harbour', '1999', n, o)
+const damaged = (path: string): SourceFile => ({ path, open: async () => { throw new Error('A device error') }, size: async () => 1 })
+const list = (n: number, o: (no: number) => object = () => ({})) => ({ on: '2026-12-28', id: '00000000-0000-4000-8000-000000000001', tracks: Array.from({ length: n }, (_, i) => ({ disc: 1, no: i + 1, title: `Song ${i + 1}`, secs: 61 + i, ...o(i + 1) })) })
+
+describe('a cable pulled while reading', () => {
+  it('stops, believes nothing, and goes on from there the next time', async () => {
+    const files = [...harbour(9), ...album(LOW, 'Ann Lee', 'Low', '2001', 9)]
+    let opened = 0
+    const pulled = files.map((f): SourceFile => ({ ...f, open: async () => { if (++opened > 10) throw new Error('NotFoundError'); return f.open() } }))
+    let kept: HeardBefore = {}
+    const gone = await scanPlayer(pulled, {}, { alive: async () => false, keep: async (h) => { kept = h } }).catch((e) => e)
+    expect(gone).toBeInstanceOf(Unplugged)
+    expect(Object.keys(kept).length).toBeGreaterThanOrEqual(8)
+    expect(gone.done).toBe(Object.keys(kept).length)
+    const after = await scanPlayer(files, kept)
+    for (const p of Object.keys(kept)) expect(after.heard[p]).toBe(kept[p])
+    expect(after.albums.map((a) => a.tracks.length)).toEqual([9, 9])
+  })
+  it('a drive that is still there has a damaged file, which is not a missing one', async () => {
+    const files = harbour(5).map((f, i) => (i === 2 ? damaged(f.path) : f))
+    const a = at(mergeReading(EMPTY, await scanPlayer(files, {}, { alive: async () => true }), day('2026-12-28')).library, HARBOUR)
+    expect(a.missing).toEqual([])
+    expect(openTroubles(a, new Set()).map((c) => [c.id, c.label, c.detail])).toEqual([['unread', 'Files that can’t be read', 'Track 3, Song 3: there, but can’t be read']])
+    expect(todoFor(a, openTroubles(a, new Set())).kind).toBe('replace')
+  })
+  it('an album with nothing readable left is damaged, not gone', async () => {
+    const before = await read([...harbour(3), ...album(LOW, 'Ann Lee', 'Low', '2001', 3)])
+    const { library, reading } = mergeReading(before, await scanPlayer([...harbour(3), ...album(LOW, 'Ann Lee', 'Low', '2001', 3).map((f) => damaged(f.path))], {}), day('2026-12-29'))
+    expect(reading.gone).toEqual([])
+    expect(at(library, LOW).gone).toBeNull()
+    expect(flags(at(library, LOW))).toEqual(['unread'])
+  })
+})
+
+describe('what the published list knows', () => {
+  it('a missing last track, and that short tracks are meant to be short', async () => {
+    let lib = await read(harbour(4, { track: undefined, each: (i: number) => ({ track: String(i), ...(i === 2 ? { secs: 12 } : {}) }) }))
+    expect(flags(at(lib, HARBOUR))).toEqual(['short'])
+    lib = mergePublished(lib, at(lib, HARBOUR).id, list(5, (n) => (n === 2 ? { secs: 12 } : {})), day('2026-12-28'))
+    const a = at(lib, HARBOUR)
+    expect(absent(a)).toMatchObject([{ key: '5', title: 'Song 5' }])
+    expect(shortOnes(a)).toEqual([])
+    expect(flags(a)).toEqual(['missing'])
+    expect(checklist(a).find((c) => c.id === 'missing')!.detail).toBe('Track 5 “Song 5” (1:05) not there')
+    // The missing one arrives: the list still speaks for the album, and the job is done.
+    const job = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' } as Todo
+    const after = await read(harbour(5, { each: (i: number) => ({ track: String(i), ...(i === 2 ? { secs: 12 } : {}) }) }), { ...lib, todos: [job] }, '2026-12-29')
+    expect(flags(at(after, HARBOUR))).toEqual([])
+    expect(after.todos[0].state).toBe('done')
+  })
+  it('a track far shorter than published needs another copy, and a whole one settles it', async () => {
+    const short = await read(harbour(3, { each: (i: number) => (i === 2 ? { secs: 9 } : {}) }))
+    const lib = mergePublished(short, at(short, HARBOUR).id, list(3), day('2026-12-28'))
+    const a = at(lib, HARBOUR)
+    const job = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' } as Todo
+    expect([job.kind, job.detail]).toEqual(['replace', '2 Song 2, 0:09, published at 1:02'])
+    expect((await read(harbour(3), { ...lib, todos: [job] }, '2026-12-29')).todos[0].state).toBe('done')
+  })
+  it('never calls another version a hole', () => {
+    const t = (no: number, title: string, secs: number) => ({ file: `${no}`, disc: 1, no, title, secs, codec: 'mp3' as const, kbps: 320, vbr: false, hz: 44100, bits: null, bytes: 1 })
+    const f = fit([t(1, 'Song 1', 61), t(2, 'Song 2 (live)', 300), t(3, 'さくら', 63)], list(3).tracks)
+    expect(f.missing).toEqual([])
+  })
+  it('takes the edition that asks for the least, and none that isn’t the album', async () => {
+    const a = at(await read(harbour(4)), HARBOUR)
+    const media = (n: number, name = 'Song') => [{ position: 1, tracks: Array.from({ length: n }, (_, i) => ({ position: i + 1, title: `${name} ${i + 1}`, length: (61 + i) * 1000 })) }]
+    const ask = (releases: object[], by: Record<string, object[]>) => askPublished(a, '2026-12-28', { wait: async () => {}, fetch: (async (u: string) => new Response(JSON.stringify(/release\/\w/.test(u) ? { media: by[/release\/(\w+)/.exec(u)![1]] } : { releases }))) as unknown as typeof fetch })
+    const both = await ask([{ id: 'long', title: 'Harbour', 'track-count': 6 }, { id: 'plain', title: 'Harbour', 'track-count': 4 }], { long: media(6), plain: media(4) })
+    expect(both.id).toBe('plain')
+    expect(absent({ ...a, published: both })).toEqual([])
+    const other = await ask([{ id: 'other', title: 'Harbour', 'track-count': 4 }], { other: media(4, 'Nothing like it').map((m) => ({ ...m, tracks: m.tracks.map((x) => ({ ...x, length: 400000 })) })) })
+    expect(other).toEqual({ on: '2026-12-28', id: '', tracks: [] })
+  })
+  it('waits when the catalogue is busy, and says so when it stays so', async () => {
+    const a = at(await read(harbour(2)), HARBOUR)
+    let n = 0
+    const busy = (until: number) => askPublished(a, '2026-12-28', { wait: async () => {}, fetch: (async () => (++n < until ? new Response('', { status: 503 }) : new Response('{"releases":[]}'))) as unknown as typeof fetch })
+    expect((await busy(3)).id).toBe('')
+    n = 0
+    await expect(busy(Infinity)).rejects.toThrow('isn’t answering')
+  })
+  it('goes to Notion as text and back', () => {
+    const p = list(3, (n) => (n === 3 ? { secs: 0, title: 'One · Two' } : {}))
+    expect(publishedFrom(publishedLines(p, []))).toEqual(p)
+    const none = { on: '2026-12-28', id: '', tracks: [] }
+    expect(publishedFrom(publishedLines(none, []))).toEqual(none)
+    expect(publishedFrom('')).toBeUndefined()
+  })
+})
+
+describe('one album looked at again', () => {
+  it('loses the trouble that was put right, and nothing else moves', async () => {
+    const before = await read([...harbour(3, { kbps: 128 }), ...album(LOW, 'Ann Lee', 'Low', '2001', 3)], EMPTY, '2026-12-20')
+    const a = at(before, HARBOUR)
+    const job = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-20', doneOn: null, result: '' } as Todo
+    const found = await scanPlayer(harbour(3), {}, {}, false)
+    const after = mergeAlbum({ ...before, todos: [job] }, a.id, found.albums[0], day('2026-12-28'))
+    expect(flags(at(after, HARBOUR))).toEqual([])
+    expect(after.todos[0]).toMatchObject({ state: 'done', result: 'Now MP3 320' })
+    expect(at(after, LOW)).toBe(at(before, LOW))
+    expect(after.reading).toBe(before.reading)
+  })
+  it('a whole copy of a cut one is better, though its bitrate is the same', async () => {
+    const cut = at(await read(harbour(3, { each: (i: number) => (i === 2 ? { part: 0.4 } : {}) })), HARBOUR)
+    const job = { ...todoFor(cut, openTroubles(cut, new Set())), id: 't', added: '2026-12-20', doneOn: null, result: '' } as Todo
+    expect(wasOf(cut)).toMatch(/\(top, 320, cut\)$/)
+    expect(settle([job], [cut], '2026-12-28')[0].state).toBe('ready' === job.state ? 'ready' : 'looking')
+    expect(settle([job], (await read(harbour(3))).albums, '2026-12-28')[0].state).toBe('done')
+  })
+})
+
+describe('the history', () => {
+  it('keeps what each reading found different, and nothing of one that found nothing', async () => {
+    const one = await read(harbour(3, { kbps: 128 }), EMPTY, '2026-12-01')
+    const same = await read(harbour(3, { kbps: 128 }), one, '2026-12-02')
+    const two = await read([...harbour(3), ...album(LOW, 'Ann Lee', 'Low', '2001', 3)], same, '2026-12-03')
+    expect(two.past!.map((r) => [r.at.slice(0, 10), r.first ?? false, r.albums, r.added, r.changed])).toEqual([
+      ['2026-12-03', false, 2, ['Ann Lee, Low'], [{ name: 'Ann Lee, Harbour', what: 'MP3 128 is now MP3 320' }]],
+      ['2026-12-01', true, 1, [], []],
+    ])
+  })
+  it('a file date or LAME’s setting, known since, is no news', async () => {
+    const one = await read(harbour(3), EMPTY, '2026-12-01')
+    const old = { ...one, albums: one.albums.map(({ filesFrom: _f, ...a }) => ({ ...a, unsent: undefined })) }
+    const later = harbour(3).map((f) => ({ ...f, open: async () => { const x = await f.open(); return new File([x], x.name, { lastModified: Date.parse('2024-05-06T12:00:00') }) } }))
+    const { reading, library } = mergeReading(old, await scanPlayer(later, {}), day('2026-12-02'))
+    expect(reading.changed).toEqual([])
+    expect(library.albums[0]).toMatchObject({ filesFrom: '2024-05-06', unsent: { facts: true } })
+  })
+})
+
+describe('newest first', () => {
+  it('goes by the files’ dates for what was there at the first reading, and by arrival after it', () => {
+    const a = (id: string, firstSeen: string, filesFrom?: string) => ({ id, title: id, artist: 'A', year: '', genre: '', category: 'Album', note: '', tracks: [], missing: [], tagTrouble: [], hasCover: true, fine: [], gone: null, bytes: 0, folder: id, firstSeen, lastSeen: '', filesFrom }) as Album
+    const xs = [a('old', '2026-12-01', '2020-01-01'), a('newer', '2026-12-01', '2025-01-01'), a('came', '2026-12-10', '2019-01-01')]
+    expect(find(xs, { ...NO_FILTER, sort: 'new' }, new Set()).map((x) => x.id)).toEqual(['came', 'newer', 'old'])
+  })
+  it('a filter kept from another day is taken only as far as it makes sense', () => {
+    expect(asFilter({ query: 'x', tier: 'gold', trouble: 'cut', sort: 7 })).toEqual({ ...NO_FILTER, query: 'x', trouble: 'cut' })
+    expect(asFilter(null)).toEqual(NO_FILTER)
+  })
+})
+
+describe('quality and room', () => {
+  it('takes LAME at its word for quiet music', () => {
+    const t = (kbps: number, v?: number) => ({ tracks: [{ file: 'a', disc: 1, no: 1, title: 'A', secs: 60, codec: 'mp3' as const, kbps, vbr: true, hz: 44100, bits: null, bytes: 1, ...(v === undefined ? {} : { v }) }] })
+    expect([albumTier(t(110, 0)), albumTier(t(110, 4)), albumTier(t(110, 7)), albumTier(t(110))]).toEqual(['top', 'fair', 'low', 'low'])
+    expect(tracksFrom(linesOf(t(110, 2).tracks))[0]).toMatchObject({ kbps: 110, vbr: true, v: 2 })
+  })
+  it('says before it goes on the list whether it will fit, and a better copy counts only what it adds', async () => {
+    const lib = await read(harbour(4, { kbps: 128 }))
+    const { arrivals: [a] } = await readArrivals(album('new', 'Ann Lee', 'Harbour', '1999', 4))
+    const c = compare(a, lib.albums)
+    const n = adds(a, c.onPlayer, c.kind)
+    expect(n).toBe(a.tracks.reduce((s, t) => s + t.bytes, 0) - at(lib, HARBOUR).bytes)
+    expect([fits(2e9, 1e9), fits(1e9, 1.2e9), fits(1e9, 9e9), fits(-1, 0)].map((x) => x.state)).toEqual(['bad', 'look', 'ok', 'ok'])
+  })
+  it('keeps the better of two copies', async () => {
+    const lib = await read([...harbour(3, { kbps: 128 }), ...album('Album/Ann Lee/2009 - Harbour (Remastered)', 'Ann Lee', 'Harbour', '2009', 3)])
+    expect(twiceOver(lib.albums).size).toBe(2)
+    expect(spares(lib.albums).map((x) => x.goes.folder)).toEqual([HARBOUR])
+    expect(largest(lib.albums, 1)[0].folder).toContain('2009')
+    expect(room(lib, 64)).toMatchObject({ full: false, used: lib.reading!.bytes })
+  })
+})

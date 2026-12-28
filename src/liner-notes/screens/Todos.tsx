@@ -34,7 +34,7 @@ export function Todos() {
         {t.state === 'ready' && t.source && <span className={styles.path}>In “{t.source}”</span>}
       </button>
       {t.state === 'looking' && <button type="button" className={styles.small} onClick={() => { saveTodo({ ...t, state: 'ready' }); toast({ message: 'Ready for the skill', actionLabel: 'Undo', onAction: () => saveTodo(t) }) }}>I have it</button>}
-      {t.state === 'ready' && <button type="button" className={styles.link} onClick={() => finish(t)}>{t.kind === 'ask' ? 'Asked' : 'Tick off'}</button>}
+      {t.state === 'ready' && <button type="button" className={styles.small} onClick={() => finish(t)}>{t.kind === 'ask' ? 'Asked' : 'Tick off'}</button>}
     </li>
   )
   return (
@@ -42,7 +42,7 @@ export function Todos() {
       <h1 className={styles.title}>To do</h1>
       <div className={styles.actions}>
         <button type="button" className={styles.plain} onClick={() => setForm(blank())}><Plus size={18} aria-hidden /> Add something</button>
-        <a className={styles.plain} href="#/new">Check new files</a>
+        <a className={styles.plain} href="#/new">Check the Music folder</a>
       </div>
 
       <section className={styles.section} aria-labelledby="ready">

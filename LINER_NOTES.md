@@ -9,7 +9,7 @@ guide `public/liner-notes-guide.html`.
 - **The app reads; the skill works.** The app opens the player's drive in the browser, measures every file and says what
   is wrong. Copying, tagging and removing is the skill's: it makes backups, compares hashes and never overwrites. The app
   asks the browser for `mode: 'read'` and never for more. Keep it so.
-- **No tokens.** No model is called, so `joins.claude` is false. The only thing that costs is the conversation with the
+- **No tokens.** No model is called, so `joins.claude` is false. The one outside service is MusicBrainz, free and without a key, asked only when the button is pressed (`lib/published.ts`). The only thing that costs is the conversation with the
   skill, and the brief is written to keep it short.
 - **Managing files, nothing else.** No recommendations, ratings, playlists or listening history (the owner's words:
   "Nothing more").
@@ -18,9 +18,11 @@ guide `public/liner-notes-guide.html`.
 
 1. **Read the player** (`lib/scan.ts`, `lib/merge.ts`). The first reading opens each file; later ones open only what has another size or date.
    What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
-2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album.
+   When a file fails, the drive itself is asked whether it is still there (`alive`): a pulled cable stops the reading and changes nothing (`Unplugged`), a damaged file is `unread`, not missing.
+   What was heard is put away as it goes, so a reading that was stopped carries on. With permission already given it reads by itself on opening, once a visit, and never asks anything then.
+2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
 3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
-4. **Check new files** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not. If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named.
+4. **Check the Music folder** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not, and whether it fits (`fits`). If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named.
 5. **Copy for the skill** (`lib/brief.ts`): one message with every decision in it.
 6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
    that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
@@ -29,10 +31,11 @@ guide `public/liner-notes-guide.html`.
 
 | | Rule |
 |---|---|
-| Low bitrate | under 192 kbps; variable under 144 on average (a V2 is about 190, a V4 about 165) |
-| Missing tracks | a gap in the numbers, or fewer than "of N" says |
+| Low bitrate | under 192 kbps; variable under 144 on average (a V2 is about 190, a V4 about 165), unless LAME wrote its own setting: V0 to V4 pass however quiet the music |
+| Missing tracks | a gap in the numbers, or fewer than "of N" says. Where a published list is known, it alone decides (`absent`) |
+| Unreadable | the file is there and can't be opened |
 | Cut off | the length in the file's own header (Xing/Info/VBRI, FLAC STREAMINFO) is longer than what is there |
-| Very short | under 20 seconds. A question, never a fault: its to-do is *Check the published track lengths*, not *Better copy* |
+| Very short | under 20 seconds. A question, never a fault: its to-do is *Check the published track lengths*, not *Better copy*. With a published list it is answered: quiet if meant to be so, *Better copy* if less than half is there |
 | Mixed quality, Tags, No cover, Twice | questions, never "wrong" |
 | The sound test | decodes three tracks of middling length and looks for the pitch where the treble ends (`lib/audio/ceiling.ts`). A wall under 18.5 kHz is an encoder's; a slope is quiet or old music and says nothing |
 
@@ -48,7 +51,8 @@ something visible takes their place or everything is read again.
 unless one is too low (`sources` in `lib/quality.ts`). Without a Xing or VBRI header the rate is taken from twelve places in the file.
 When a check changes its mind, raise `RULES` in `merge.ts` so that Notion is told; when files are measured better, `HEARING` in `scan.ts`.
 
-**Published lengths.** The app looks nothing up. The skill does (`music.py lengths`, against MusicBrainz), and where a short track is
+**Published lists.** Of an album's many editions the one that asks for the least speaks, a track of another name in the same place is another version and not a hole,
+and no sure match means no claim: a false alarm is worse here than a silence. One question a second is their rule. The skill looks lengths up too (`music.py lengths`), and where a short track is
 as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
 at its next sync, and the reading after ticks the to-do off (`settle`).
 
@@ -60,7 +64,7 @@ MP3 and FLAC only.
 ## Data
 
 On the device in IndexedDB (`store/`), and in Notion when connected: `joins.data` is both. Settings, theme and the
-demo/own choice are `liner-notes:*` in localStorage. The demo (`data/demo.ts`) is invented, kept apart, and never sent.
+demo/own choice are `liner-notes:*` in localStorage; the filter and where each list was scrolled to last as long as the tab (`app/nav.ts`). The history of readings (`past`) is on the device and in its backup, not in Notion. The demo (`data/demo.ts`) is invented, kept apart, and never sent.
 
 **Two databases, found by name on one page** (`store/schema.ts` is the list of columns; the app adds a missing one and
 says so when one has the wrong type):

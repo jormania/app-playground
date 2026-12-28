@@ -80,34 +80,42 @@
   <li>Allow it to view the files. It asks for reading only, and never for permission to change anything.</li>
 </ol>
 <p>The first reading opens every file and takes a few minutes. After that it opens only what is new or changed. The browser remembers the drive, so next time one press is enough; if Windows gave it another letter, choose it again in Settings.</p>
+<p>If Chrome asks how long it may read the drive, choose <strong>Allow on every visit</strong>. The app then reads the player by itself when you open it with the player connected. Settings can switch that off.</p>
+<p>If the cable comes out or you press Stop, nothing in the app changes, and the next reading goes on from where that one stopped. <strong>History</strong>, under the two buttons, keeps what each reading found: what came, what went, what got better.</p>
 <p>The files are read in your browser. No music is uploaded, and no AI is involved, so reading costs nothing however often you do it.</p>
 <p>The barcode at the top is the whole player, a bar an album, in order of artist. A wide bar has many tracks. The stronger the ink, the better the copy: lossless first, then 320, then 192. Orange is below standard, and a bar that runs on below the others has something to look at. Slide along it to see which album is which.</p>
 
 <h2 id="checks">What it checks</h2>
 <dl>
-  <div><dt><span class="s bad">Low bitrate</span></dt><dd>A track below 192 kbps. A variable-rate file passes when it averages 144 or more, which is the same quality.</dd></div>
-  <div><dt><span class="s bad">Missing tracks</span></dt><dd>Numbers skipped, or fewer tracks than the tags say the album has.</dd></div>
+  <div><dt><span class="s bad">Low bitrate</span></dt><dd>A track below 192 kbps. A variable-rate file passes when it averages 144 or more. Quiet music can average less and still be a good copy, so where the file records the encoder’s quality setting, that decides.</dd></div>
+  <div><dt><span class="s bad">Missing tracks</span></dt><dd>Numbers skipped, or fewer tracks than the tags or the published track list say the album has.</dd></div>
+  <div><dt><span class="s bad">Unreadable</span></dt><dd>The file is there, but it is damaged and can’t be opened.</dd></div>
   <div><dt><span class="s bad">Cut off</span></dt><dd>The file stops before the length written at its start: a download or a copy that broke off.</dd></div>
-  <div><dt><span class="s">Very short</span></dt><dd>Under 20 seconds. Usually an interlude, so putting it on the list asks the skill to check the published length first. If it is right, the skill marks it fine in Notion and the sticker goes.</dd></div>
+  <div><dt><span class="s">Very short</span></dt><dd>Under 20 seconds. Usually an interlude. Compare the album with its published track list: if the track is meant to be that short, the sticker goes.</dd></div>
   <div><dt><span class="s">Mixed quality</span></dt><dd>Tracks at different fixed bitrates, or MP3 among FLAC. Good variable MP3 (VBR) is never flagged for varying.</dd></div>
   <div><dt><span class="s">Tags</span></dt><dd>A missing title, number, artist or album, or names that disagree. The player groups by tags, so it may split the album up.</dd></div>
   <div><dt><span class="s">No cover</span></dt><dd>No picture in the files or beside them.</dd></div>
   <div><dt><span class="s">Twice</span></dt><dd>The same album in two folders.</dd></div>
 </dl>
 <p>A filled sticker is wrong. An outlined one is a question only you can answer. If the answer is that it is meant to be so, press <strong>It’s fine</strong> on the album and it stays quiet.</p>
+<p>When you have put something right yourself, press <strong>Check again</strong> next to it, with the player connected. Only that album is read. If it is solved, the finding goes, and so does its job on the list.</p>
+<h3>Published track lists</h3>
+<p>Nothing on the player can tell that a last track is missing. <strong>Compare</strong>, on the first screen for all albums or on one album’s page, asks <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>, a free public catalogue. It sends the artist and title and nothing else, only when you press the button, and it uses no tokens. It takes a few seconds an album; stop whenever you like and go on later. Editions differ, so the one closest to yours is used, and an album without a sure match is left as it is.</p>
 <p>In an album’s groove each bar is a track: as long as it lasts, as tall as its bitrate. A dashed outline is music that isn’t there.</p>
 
 <h2 id="new">Adding new music</h2>
 <ol>
   <li>Put the files in your music folder, however they came.</li>
-  <li>Press <strong>Check new files</strong> and choose that folder. Albums already filed under Album, OST or Classical are left out. If the player is connected it is read too, so anything you or the skill put right in the meantime is ticked off.</li>
-  <li>Each release goes through the same checks, and is compared with the player: is it already there, does it have the same tracks at the same lengths, is it better.</li>
+  <li>Press <strong>Check the Music folder</strong> and choose that folder. Albums already filed under Album, OST or Classical are left out. If the player is connected it is read too, so anything you or the skill put right in the meantime is ticked off.</li>
+  <li>Each release goes through the same checks, and is compared with the player: is it already there, does it have the same tracks at the same lengths, is it better, will it fit.</li>
+  <li>If the tags have a name or year wrong, correct it there. Your corrections stay while you look at other pages, until you clear the list or close the app.</li>
   <li><strong>Test the sound</strong> decodes three tracks and looks at where the treble ends. A 320 or a FLAC that stops at 16 kHz was probably made from a 128.</li>
   <li>Put what passes on the list. It is then ready for the skill.</li>
 </ol>
 
 <h2 id="change">Swapping, removing, asking</h2>
 <p>Every album has one button that puts it on the list. The form asks what should happen, with the likely answer chosen: a better copy, missing tracks, tags or cover, taking it off, or a question. On the <strong>To do</strong> page you can also write down an album you don’t have yet, or a question about the collection.</p>
+<p>To put several albums on it at once, press <strong>Choose several</strong> above the album list, the icon with the ticks. If you have filtered by something that is wrong, they are all chosen already.</p>
 <p>What needs files waits under <strong>To find</strong>, with the format to look for; you can copy that as a shopping list. When you have them, press <strong>I have it</strong>.</p>
 
 <h2 id="skill">Handing over to the skill</h2>
@@ -140,7 +148,7 @@
 <ul>
   <li>Reading works on a computer, in Chrome or Edge. In other browsers you choose the folder each time. On a phone you see what the computer read.</li>
   <li>Chrome and Edge hide files whose names have broken characters in them, often from Japanese tags, and don’t say so. Their tracks look missing. <strong>Read every file</strong> (in Settings, on the first screen until you have done it once, and on an album with a gap) opens those too and flags their names. The browser may call it an upload; nothing leaves your computer.</li>
-  <li>A browser can’t ask a drive how full it is. The free space is the card’s size, from Settings, less the music and pictures found.</li>
+  <li>A browser can’t ask a drive how full it is. The free space is the card’s size, from Settings, less the music and pictures found. Press it on the first screen to see what could make room.</li>
   <li>A few old MP3s carry no length of their own. If one of those is cut off, only a short running time gives it away.</li>
   <li>The sound test is a strong hint, not proof. Quiet acoustic music, or an old recording, can honestly have little above 16 kHz.</li>
   <li>It reads MP3 and FLAC.</li>

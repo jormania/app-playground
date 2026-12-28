@@ -1,14 +1,18 @@
 import type { Album, Category, Kind, Track } from '../domain'
 import { yearOf, type Picture } from './audio'
-import { checklist, clock, type Check } from './checks'
-import { albumFor, albumKey } from './merge'
+import { absent as holes, checklist, clock, type Check } from './checks'
+import { albumFor } from './merge'
 import { isCategory, sameKey } from './names'
 import { albumTier, better, formatOf, meanKbps } from './quality'
-import { albumFolder, hearAll, tagTrouble, tracksOf, type Progress } from './scan'
+import { albumFolder, hearAll, tagTrouble, tracksOf, type Hearing } from './scan'
+import { NARROW } from './room'
 import type { SourceFile } from './source'
+import { gb } from './words'
 
 /** New music in the laptop's music folder, before it goes anywhere: one release each, as the skill's own script groups them. */
 export interface Arrival {
+  /** Its folder and album tag: the same release at the next check, whatever you wrote over its names. */
+  id: string
   /** The folder inside the music folder; '' for files lying loose in it. */
   source: string
   artist: string
@@ -21,6 +25,7 @@ export interface Arrival {
   missing: string[]
   tagTrouble: string[]
   hasCover: boolean
+  unread?: string[]
   files: SourceFile[]
   cover?: () => Promise<Picture | null>
 }
@@ -39,8 +44,8 @@ export function suggest(tags: { genre?: string; album?: string; conductor?: stri
 /** The folders already filed on the laptop are not new. */
 export const alreadyFiled = (name: string) => isCategory(name)
 
-export async function readArrivals(files: SourceFile[], onProgress?: (p: Progress) => void, signal?: AbortSignal): Promise<{ arrivals: Arrival[]; unreadable: string[] }> {
-  const { heard, unreadable, covers } = await hearAll(files, {}, onProgress, signal)
+export async function readArrivals(files: SourceFile[], how: Hearing = {}): Promise<{ arrivals: Arrival[]; unreadable: string[] }> {
+  const { heard, unreadable, lost, covers } = await hearAll(files, {}, how)
   const groups = new Map<string, string[]>()
   for (const p of Object.keys(heard).sort()) { const k = `${albumFolder(p)}\n${heard[p].tags.album ?? ''}`; groups.set(k, [...(groups.get(k) ?? []), p]) }
   const by = new Map(files.map((f) => [f.path, f]))
@@ -48,14 +53,18 @@ export async function readArrivals(files: SourceFile[], onProgress?: (p: Progres
     const source = key.split('\n')[0]
     const tags = paths.map((p) => heard[p].tags)
     const pictured = paths.find((p) => covers.has(p))
+    // A folder may hold two releases, and a file that can't be read doesn't say whose it is: then neither is told.
+    const alone = [...groups.keys()].filter((k) => k.split('\n')[0] === source).length === 1
+    const unread = alone ? lost.filter((p) => albumFolder(p) === source) : []
     return {
-      source,
+      id: key, source,
       artist: one(tags.map((t) => t.albumArtist)) || one(tags.map((t) => t.artist)),
       title: tags[0].album ?? '',
       year: one(tags.map((t) => yearOf(t.date))),
       originalYear: one(tags.map((t) => yearOf(t.originalDate))),
       category: suggest(tags),
-      ...tracksOf(source, paths, heard),
+      ...tracksOf(source, paths, heard, unread),
+      unread: unread.map((p) => (source ? p.slice(source.length + 1) : p)),
       tagTrouble: tagTrouble(paths, heard),
       hasCover: !!pictured || files.some((f) => albumFolder(f.path) === source && /\.(jpe?g|png|webp)$/i.test(f.path)),
       files: paths.map((p) => by.get(p)!),
@@ -83,19 +92,19 @@ export function compare(a: Arrival, albums: Album[]): Comparison {
   const checks: Check[] = checklist(a).filter((c) => c.id !== 'twice')
   if (!a.title || !a.artist || !a.year) {
     const no = [!a.artist && 'artist', !a.title && 'title', !a.year && 'year'].filter(Boolean).join(', ')
-    checks.push({ id: 'named', label: 'Artist, title and year', state: 'bad', detail: `The tags don’t give the ${no}. Fill it in below.` })
-  } else if (a.originalYear && a.originalYear !== a.year) checks.push({ id: 'named', label: 'Year of the first release', state: 'look', detail: `This edition is from ${a.year}, the first from ${a.originalYear}. The player’s folders use the first.` })
+    checks.push({ id: 'named', label: 'Artist, title or year missing', state: 'bad', detail: `The tags don’t give the ${no}. Fill it in below.` })
+  } else if (a.originalYear && a.originalYear !== a.year) checks.push({ id: 'named', label: 'Not the year of the first release', state: 'look', detail: `This edition is from ${a.year}, the first from ${a.originalYear}. The player’s folders use the first.` })
   if (!p) return { verdict: 'new', kind: 'add', onPlayer: null, checks }
 
   const absent = p.tracks.filter((t) => !a.tracks.some((n) => sameTrack(n, t)))
   const off = p.tracks.flatMap((t) => { const n = a.tracks.find((x) => sameTrack(x, t)); return n && Math.abs(n.secs - t.secs) > CLOSE_SECS ? [{ t, n }] : [] })
-  const fills = p.missing.length > 0 && a.tracks.some((n) => !p.tracks.some((t) => sameTrack(t, n)))
+  const fills = holes(p).length > 0 && a.tracks.some((n) => !p.tracks.some((t) => sameTrack(t, n)))
   checks.push({
-    id: 'whole', label: 'Has every track the player has', state: absent.length && !fills ? 'bad' : 'ok',
+    id: 'whole', label: absent.length && !fills ? 'Lacks tracks the player has' : 'Has every track the player has', state: absent.length && !fills ? 'bad' : 'ok',
     detail: absent.length ? (fills ? `Only the missing ones: the other ${absent.length} are on the player` : `Not here: ${absent.slice(0, 4).map((t) => t.title).join(', ')}${absent.length > 4 ? ` and ${absent.length - 4} more` : ''}`) : `All ${p.tracks.length}`,
   })
   checks.push({
-    id: 'lengths', label: 'Same lengths as on the player', state: off.length ? 'look' : 'ok',
+    id: 'lengths', label: off.length ? 'Lengths differ from the player’s' : 'Same lengths as on the player', state: off.length ? 'look' : 'ok',
     detail: off.length ? `${off.slice(0, 3).map(({ t, n }) => `${t.title}: ${clock(n.secs)} here, ${clock(t.secs)} there`).join('; ')}${off.length > 3 ? ` and ${off.length - 3} more` : ''}. Another version, or cut off.` : `Within ${CLOSE_SECS} seconds`,
     files: off.map(({ n }) => n.file),
   })
@@ -104,9 +113,21 @@ export function compare(a: Arrival, albums: Album[]): Comparison {
   const down = better(theirs, mine) || (mine === theirs && mine !== 'lossless' && meanKbps(p.tracks) > meanKbps(a.tracks) + 16)
   const verdict: Verdict = fills && absent.length ? 'fills' : up ? 'better' : fills ? 'fills' : down ? 'worse' : 'same'
   checks.push({
-    id: 'better', label: 'Better than what is there', state: verdict === 'better' || verdict === 'fills' ? 'ok' : verdict === 'same' ? 'look' : 'bad',
+    id: 'better', label: verdict === 'worse' ? 'Worse than what is there' : verdict === 'same' ? 'No better than what is there' : 'Better than what is there', state: verdict === 'better' || verdict === 'fills' ? 'ok' : verdict === 'same' ? 'look' : 'bad',
     detail: `${formatOf(a.tracks)} here, ${formatOf(p.tracks)} on the player`,
   })
   return { verdict, kind: verdict === 'fills' ? 'fill' : 'replace', onPlayer: p, checks }
 }
-export const arrivalKey = (a: Arrival) => `${a.source}\n${albumKey(a)}`
+
+/** What it adds to the player once it is in: a better copy takes the place of the old one. */
+export const adds = (a: Arrival, onPlayer: Album | null, kind: Kind): number => {
+  const n = a.tracks.reduce((s, t) => s + t.bytes, 0)
+  if (!onPlayer || kind === 'add') return n
+  return kind === 'fill' ? a.tracks.filter((t) => !onPlayer.tracks.some((p) => sameTrack(p, t))).reduce((s, t) => s + t.bytes, 0) : n - onPlayer.bytes
+}
+/** Will it go on? `free` is what is left once everything already on the list from here is on it. */
+export function fits(bytes: number, free: number): Check {
+  if (bytes <= 0) return { id: 'room', label: 'Fits on the player', state: 'ok', detail: 'Takes no more than what is there' }
+  const state = bytes > free ? 'bad' : bytes > free - NARROW ? 'look' : 'ok'
+  return { id: 'room', state, label: state === 'bad' ? 'Won’t fit on the player' : state === 'look' ? 'Only just fits on the player' : 'Fits on the player', detail: `Needs ${gb(bytes)}, about ${gb(Math.max(0, free))} free` }
+}

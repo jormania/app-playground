@@ -232,7 +232,7 @@ describe('the folder that was picked', () => {
     expect(fromList([f('Album/A/1.mp3')]).files[0].path).toBe('Album/A/1.mp3')
     expect(notThePlayer(fromList([f('MUSIC/Album/A/1.mp3')]))).toBeNull()
     expect(notThePlayer(fromList([f('Pictures/a.jpg')]))).toContain('doesn’t look like the player')
-    expect(notThePlayer({ name: 'Album', files: [] })).toContain('only its Album folder')
+    expect(notThePlayer({ name: 'Album', files: [], alive: async () => true })).toContain('only its Album folder')
   })
 })
 
@@ -254,7 +254,7 @@ describe('files Chrome hides', () => {
   const tag = (n: number, title: string) => ({ title, artist: 'Ann Lee', albumArtist: 'Ann Lee', album: 'Dots', year: '2004', track: String(n), cover: true, secs: 60 + n })
   const plain = [1, 2, 4].map((n) => fileAt(`${C}/0${n} - Song ${n}.mp3`, mp3(tag(n, `Song ${n}`))))
   const odd = [3, 5].map((n) => fileAt(`${C}/0${n} - to\u0081c ${n}.mp3`, mp3(tag(n, `to\u0081c ${n}`))))
-  const quick = async (files: SourceFile[], heard: Parameters<typeof scanPlayer>[1]) => scanPlayer(files, heard, undefined, undefined, false)
+  const quick = async (files: SourceFile[], heard: Parameters<typeof scanPlayer>[1]) => scanPlayer(files, heard, {}, false)
 
   it('knows them by their names, and leaves real letters alone', () => {
     expect(['to\u0081c.mp3', 'a\u200bb.mp3', 'a\u00adb.mp3'].every(hidesFile)).toBe(true)

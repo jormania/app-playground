@@ -8,6 +8,8 @@ export interface Sound {
   bits: number | null
   /** The length the header promises, when the file ends more than CUT_SECS before it. */
   cutFrom?: number
+  /** LAME's variable setting, 0 to 9, when it says so. */
+  v?: number
 }
 /** Less than this short of the promise is padding or a tagger's rounding. */
 export const CUT_SECS = 2
@@ -45,6 +47,18 @@ function firstFrame(b: Uint8Array): number {
   return -1
 }
 
+/**
+ * The "V0" of a variable file. After the frame count, the size and the seek table comes a quality number,
+ * 100 less ten times V less LAME's effort. Only LAME's own means that, and only by its variable methods.
+ */
+function lameSetting(b: Uint8Array, x: number, flags: number): number | undefined {
+  const at = x + 8 + (flags & 1 ? 4 : 0) + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0)
+  if (!(flags & 8) || at + 14 > b.length || ascii(b, at + 4, 4) !== 'LAME') return undefined
+  const method = b[at + 4 + 9] & 15
+  const said = u32(b, at)
+  return method >= 3 && method <= 5 && said > 0 && said <= 100 ? Math.floor((100 - said) / 10) : undefined
+}
+
 /** Length and bitrate of an MP3 whose sound starts at `start` (after its tag). */
 export async function readMp3(src: Bytes, start: number, tail = 0): Promise<Sound | null> {
   let base = start
@@ -70,7 +84,8 @@ export async function readMp3(src: Bytes, start: number, tail = 0): Promise<Soun
       const mean = Math.round(((bytes || audio) * 8) / secs / 1000)
       // The header counts the bytes that were written. Fewer here means the end never arrived.
       const there = bytes && audio < bytes ? (secs * audio) / bytes : secs
-      return { secs: there, kbps: vbr ? mean : next?.kbps ?? f.kbps, vbr, hz: f.hz, bits: null, ...(secs - there > CUT_SECS ? { cutFrom: secs } : {}) }
+      const v = vbr ? lameSetting(b, x, flags) : undefined
+      return { secs: there, kbps: vbr ? mean : next?.kbps ?? f.kbps, vbr, hz: f.hz, bits: null, ...(v === undefined ? {} : { v }), ...(secs - there > CUT_SECS ? { cutFrom: secs } : {}) }
     }
   }
   if (ascii(b, i + 36, 4) === 'VBRI') {

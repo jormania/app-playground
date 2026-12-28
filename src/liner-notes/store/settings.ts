@@ -14,18 +14,21 @@ export interface Settings {
   notionPage: string
   /** The player's card, as it is sold: 64. */
   cardGb: number
+  /** Read the player when the app opens, if it is connected and the browser needn't ask. */
+  autoRead: boolean
 }
 export const CARDS = [16, 32, 64, 128, 256, 512] as const
 /** A card of 64 GB holds about 62 once formatted, in the billions of bytes it is sold by. */
 export const roomOn = (cardGb: number) => cardGb * 0.968 * 1e9
 
-const DEFAULTS: Settings = { notionToken: '', notionPage: '', cardGb: 64 }
+const DEFAULTS: Settings = { notionToken: '', notionPage: '', cardGb: 64, autoRead: true }
 export function loadSettings(): Settings {
   const s = readJson<Partial<Settings>>(SETTINGS_KEY, {})
   return {
     notionToken: typeof s.notionToken === 'string' ? s.notionToken : '',
     notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '',
     cardGb: (CARDS as readonly number[]).includes(Number(s.cardGb)) ? Number(s.cardGb) : DEFAULTS.cardGb,
+    autoRead: s.autoRead !== false,
   }
 }
 /** Written over whatever is there, so a field another version (or the Cabinet) keeps stays. */

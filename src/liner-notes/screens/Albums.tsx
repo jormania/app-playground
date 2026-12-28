@@ -1,21 +1,54 @@
-import { useMemo } from 'react'
-import { Copy, LayoutGrid, List as ListIcon, Search, X } from 'lucide-react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Copy, LayoutGrid, List as ListIcon, ListChecks, Search, X } from 'lucide-react'
+import { ChoiceChips, Modal, ModalFooter } from '../../ds'
+import { useBackToClose } from '../../shared/useBackToClose'
+import { keepFor, recall } from '../app/nav'
 import { useNotes } from '../app/state'
 import { copyText, Sticker } from '../components/bits'
 import { Sleeve } from '../components/Sleeve'
 import { CATEGORIES, TROUBLES, type Album, type Category, type Trouble } from '../domain'
-import { openTroubles, twiceOver, TROUBLE } from '../lib/checks'
-import { find, NO_FILTER, songFound, SORTS, type Filter, type Sort } from '../lib/find'
+import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
+import { askedFor, find, NO_FILTER, songFound, SORTS, type Filter, type Sort } from '../lib/find'
 import { fingerprint, formatOf, TIER_LABEL, TIERS, type Tier } from '../lib/quality'
+import { todoAbout, todoFor } from '../lib/suggest'
 import { gb, plural } from '../lib/words'
 import styles from '../styles/ui.module.css'
 
 export type Layout = 'sleeves' | 'lines'
+/** Sleeves drawn at first, and with each stretch of scrolling: covers are taken from the disk as they come up. */
+const STRETCH = 60
+const shownBefore = () => { const n = recall('shown'); return typeof n === 'number' && n > STRETCH ? n : STRETCH }
+
 export function Albums({ filter, setFilter, layout, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
   const { lib, toast } = useNotes()
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
-  const shown = useMemo(() => find(lib.albums, filter, twice), [lib.albums, filter, twice])
-  const set = (p: Partial<Filter>) => setFilter({ ...filter, ...p })
+  // The box follows the fingers; the list follows when it can.
+  const asked = useDeferredValue(filter)
+  const shown = useMemo(() => find(lib.albums, asked, twice), [lib.albums, asked, twice])
+  const [many, setMany] = useState(shownBefore)
+  useEffect(() => { keepFor('shown', many) }, [many])
+  const set = (p: Partial<Filter>) => { setFilter({ ...filter, ...p }); setMany(STRETCH) }
+  const end = useRef<HTMLDivElement>(null)
+  const more = shown.length > many
+  useEffect(() => {
+    if (!more || !end.current) return undefined
+    if (typeof IntersectionObserver === 'undefined') { setMany(Infinity); return undefined }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setMany((n) => n + STRETCH) }, { rootMargin: '900px' })
+    io.observe(end.current)
+    return () => io.disconnect()
+  }, [more, many])
+
+  const [chosen, setChosen] = useState<Set<string> | null>(null)
+  const [deciding, setDeciding] = useState(false)
+  useBackToClose(!!chosen, () => setChosen(null))
+  const choosing = !!chosen
+  const press = useCallback((id: string) => {
+    if (!choosing) { open(id); return }
+    setChosen((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n })
+  }, [choosing, open])
+  // Only what is on the screen's list is ever acted on.
+  const picked = useMemo(() => (chosen ? shown.filter((a) => chosen.has(a.id)) : []), [chosen, shown])
+
   const left = lib.albums.filter((a) => a.gone).length
   const narrowed = !!(filter.query || filter.category || filter.tier || filter.trouble || filter.left)
   const has = new Set(lib.albums.filter((a) => !a.gone).map((a) => a.category))
@@ -47,28 +80,37 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
         {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>Left the player ({left})</button>}
       </div>
       <div className={styles.found}>
-        <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => setFilter({ ...NO_FILTER, sort: filter.sort })}>Show all</button></>}</p>
+        <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}>Show all</button></>}</p>
         <span>
+          {shown.length > 0 && !filter.left && <button type="button" className={styles.icon} aria-label="Choose several" title="Choose several" aria-pressed={choosing} onClick={() => setChosen(chosen ? null : new Set(filter.trouble ? shown.map((a) => a.id) : []))}><ListChecks size={18} aria-hidden /></button>}
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Copy this list as text" title="Copy this list as text" onClick={() => void copyList()}><Copy size={18} aria-hidden /></button>}
-          <button type="button" className={styles.icon} aria-label="As sleeves" aria-pressed={layout === 'sleeves'} onClick={() => setLayout('sleeves')}><LayoutGrid size={18} aria-hidden /></button>
-          <button type="button" className={styles.icon} aria-label="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
+          <button type="button" className={styles.icon} aria-label="As sleeves" title="As sleeves" aria-pressed={layout === 'sleeves'} onClick={() => setLayout('sleeves')}><LayoutGrid size={18} aria-hidden /></button>
+          <button type="button" className={styles.icon} aria-label="As a list" title="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
         </span>
       </div>
       {!shown.length && <p className={styles.empty}>{lib.albums.length ? 'Nothing on the player fits that.' : 'Nothing has been read yet. Start on the Player tab.'}</p>}
-      <ul className={layout === 'sleeves' ? styles.grid : styles.lines}>
-        {shown.map((a) => <Card key={a.id} a={a} twice={twice} query={filter.query} open={() => open(a.id)} />)}
+      <ul className={layout === 'sleeves' ? styles.grid : styles.lines} data-choosing={choosing || undefined}>
+        {shown.slice(0, many).map((a) => <Card key={a.id} a={a} troubles={openTroubles(a, twice)} song={asked.query ? songFound(a, asked.query) : null} press={press} chosen={chosen ? chosen.has(a.id) : undefined} />)}
       </ul>
+      {more && <div ref={end} className={styles.rest} aria-hidden="true" />}
+      {chosen && (
+        <div className={styles.picked} role="region" aria-label="Chosen albums">
+          <p role="status"><b>{picked.length}</b> chosen</p>
+          <button type="button" className={styles.link} onClick={() => setChosen(new Set(picked.length === shown.length ? [] : shown.map((a) => a.id)))}>{picked.length === shown.length ? 'None' : `All ${shown.length}`}</button>
+          <button type="button" className={styles.main} disabled={!picked.length} onClick={() => setDeciding(true)}>Put on the list</button>
+          <button type="button" className={styles.icon} aria-label="Stop choosing" onClick={() => setChosen(null)}><X size={20} aria-hidden /></button>
+        </div>
+      )}
+      {deciding && <Decide albums={picked} twice={twice} onClose={() => setDeciding(false)} onDone={() => { setDeciding(false); setChosen(null) }} />}
     </>
   )
 }
 
-function Card({ a, twice, query, open }: { a: Album; twice: Set<string>; query: string; open: () => void }) {
-  const troubles = openTroubles(a, twice)
-  const song = songFound(a, query)
+const Card = memo(function Card({ a, troubles, song, press, chosen }: { a: Album; troubles: AlbumCheck[]; song: string | null; press: (id: string) => void; chosen?: boolean }) {
   return (
-    <li>
-      <button type="button" onClick={open} data-gone={a.gone || undefined}>
-        <Sleeve album={a} />
+    <li data-album={a.id}>
+      <button type="button" onClick={() => press(a.id)} data-gone={a.gone || undefined} aria-pressed={chosen}>
+        <span className={styles.cover}><Sleeve album={a} />{chosen !== undefined && <i aria-hidden>{chosen && <Check size={18} strokeWidth={3} />}</i>}</span>
         <span className={styles.cardText}>
           <b>{a.title}</b>
           <span>{[a.artist, a.year].filter(Boolean).join(', ')}</span>
@@ -78,5 +120,34 @@ function Card({ a, twice, query, open }: { a: Album; twice: Set<string>; query: 
         </span>
       </button>
     </li>
+  )
+})
+
+type What = 'fix' | 'replace' | 'remove'
+/** What should happen to all of them. */
+function Decide({ albums, twice, onClose, onDone }: { albums: Album[]; twice: Set<string>; onClose: () => void; onDone: () => void }) {
+  const { lib, addTodos } = useNotes()
+  const free = albums.filter((a) => !askedFor(a, lib.todos).length)
+  const hurt = free.filter((a) => openTroubles(a, twice).length)
+  const [what, setWhat] = useState<What>(hurt.length ? 'fix' : 'replace')
+  const of = what === 'fix' ? hurt : free
+  const there = albums.length - free.length
+  const save = () => {
+    if (!of.length) return
+    addTodos(of.map((a) => (what === 'fix' ? todoFor(a, openTroubles(a, twice)) : todoAbout(a, what))))
+    onDone()
+  }
+  return (
+    <Modal open onClose={onClose} title={plural(albums.length, 'album')}>
+      <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
+        <ChoiceChips mode="one" label="What should happen to them" value={what} onChange={setWhat} options={[
+          { value: 'fix', label: 'Put right what is wrong', hint: 'For each its own: a better copy, the missing tracks, the tags.' },
+          { value: 'replace', label: 'Find better copies', hint: 'They wait on your shopping list.' },
+          { value: 'remove', label: 'Take them off', hint: 'They go to the laptop’s “removed” folder, never deleted.' },
+        ]} />
+        <p className={styles.quiet}>{of.length ? `${plural(of.length, 'job')} go${of.length === 1 ? 'es' : ''} on the list.` : what === 'fix' ? 'Nothing is wrong with these.' : 'All of these are on the list already.'}{there > 0 && of.length > 0 && ` ${there} ${there === 1 ? 'is' : 'are'} on it already and stay${there === 1 ? 's' : ''} as ${there === 1 ? 'it is' : 'they are'}.`}{what === 'fix' && free.length > hurt.length && hurt.length > 0 && ` ${free.length - hurt.length} ${free.length - hurt.length === 1 ? 'has' : 'have'} nothing wrong.`}</p>
+        <ModalFooter onCancel={onClose} onSave={save} saveLabel="Put on the list" />
+      </form>
+    </Modal>
   )
 }

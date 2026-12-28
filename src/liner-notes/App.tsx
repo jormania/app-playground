@@ -5,20 +5,24 @@
  * player: moving files is the music-library skill's work, and the list is how the two hand over.
  * LINER_NOTES.md has the whole of it.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AudioLines, Disc3, ListChecks, SlidersHorizontal } from 'lucide-react'
 import { ToastStack } from '../ds'
 import { GuideLink } from '../shared/GuideLink'
 import { readJson, writeJson } from '../shared/storage'
 import { NotesProvider, useNotes, type ProviderProps } from './app/state'
+import { albumHash, keepFor, recall, useRoute, useSettled, type Screen } from './app/nav'
 import { useTheme } from './app/theme'
 import { Ask } from './components/bits'
-import { NO_FILTER, type Filter } from './lib/find'
+import { twiceOver } from './lib/checks'
+import { asFilter, find, NO_FILTER, type Filter } from './lib/find'
 import { AlbumPage } from './screens/AlbumPage'
 import { Albums, type Layout } from './screens/Albums'
+import { History } from './screens/History'
 import { NewFiles } from './screens/NewFiles'
 import { Player } from './screens/Player'
 import { Settings } from './screens/Settings'
+import { Space } from './screens/Space'
 import { Todos } from './screens/Todos'
 import styles from './styles/ui.module.css'
 
@@ -26,44 +30,38 @@ const TABS = [
   { screen: 'player', label: 'Player', icon: Disc3 }, { screen: 'albums', label: 'Albums', icon: AudioLines },
   { screen: 'todo', label: 'To do', icon: ListChecks }, { screen: 'settings', label: 'Settings', icon: SlidersHorizontal },
 ] as const
-type Screen = (typeof TABS)[number]['screen'] | 'album' | 'new'
-const SCREENS: Screen[] = ['player', 'albums', 'todo', 'settings', 'album', 'new']
 const LAYOUT_KEY = 'liner-notes:layout'
-
-const parse = (hash: string): { screen: Screen; id: string } => { const [, s = '', id = ''] = hash.replace(/^#/, '').split('/'); return { screen: SCREENS.includes(s as Screen) ? (s as Screen) : 'player', id: decodeURIComponent(id) } }
+/** Which tab a page belongs to. */
+const TAB: Record<Screen, (typeof TABS)[number]['screen']> = { player: 'player', history: 'player', space: 'player', albums: 'albums', album: 'albums', todo: 'todo', new: 'todo', settings: 'settings' }
+const TITLE: Partial<Record<Screen, string>> = { new: 'New files', history: 'History', space: 'Space' }
 
 function Shell() {
   const { lib, ready, showing, show, sync, toasts } = useNotes()
-  const [route, setRoute] = useState(() => parse(location.hash))
+  const { route, go, swap, back, settle } = useRoute()
   const [theme, setTheme] = useTheme()
-  const [filter, setFilter] = useState<Filter>(NO_FILTER)
+  const [filter, setFilterState] = useState<Filter>(() => asFilter(recall('filter')))
+  const setFilter = useCallback((f: Filter) => { setFilterState(f); keepFor('filter', f) }, [])
   const [layout, setLayoutState] = useState<Layout>(() => (readJson<unknown>(LAYOUT_KEY, 'sleeves') === 'lines' ? 'lines' : 'sleeves'))
   const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
-  /** Where each list was, so Back from an album lands on the album. */
-  const place = useRef(new Map<string, number>())
-  const from = useRef(false)
-  useEffect(() => {
-    let was = location.hash
-    const on = () => {
-      const next = parse(location.hash)
-      const back = parse(was).screen === 'album' || parse(was).screen === 'new'
-      was = location.hash
-      setRoute(next)
-      requestAnimationFrame(() => window.scrollTo?.({ top: back ? place.current.get(next.screen) ?? 0 : 0 }))
-    }
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-  const go = useCallback((hash: string) => { place.current.set(parse(location.hash).screen, window.scrollY); from.current = true; location.hash = hash }, [])
-  const open = (id: string) => go(`#/album/${encodeURIComponent(id)}`)
-  const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/albums') }
-  // Back is the browser's, unless this page was opened straight at an album.
-  const back = () => { if (from.current) history.back(); else location.hash = '#/player' }
+  const open = useCallback((id: string) => go(albumHash(id)), [go])
+  const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/albums', true) }
 
   const album = route.screen === 'album' ? lib.albums.find((a) => a.id === route.id) : undefined
   const screen: Screen = route.screen === 'album' && ready && !album ? 'albums' : route.screen
-  const tab = screen === 'album' ? 'albums' : screen === 'new' ? 'todo' : screen
-  useEffect(() => { document.title = `${album?.title ?? (screen === 'new' ? 'New files' : TABS.find((t) => t.screen === tab)!.label)} · Liner Notes` }, [album, screen, tab])
+  const tab = TAB[screen]
+  // An album that isn't here any more: the address shouldn't go on naming it.
+  useEffect(() => { if (route.screen === 'album' && ready && !album) swap('#/albums') }, [route, ready, album, swap])
+  useSettled(route, ready, settle)
+  // The albums before and after, in the list as it is filtered; one that isn't in it has its place among all of them.
+  const beside = useMemo(() => {
+    if (!album) return null
+    const twice = twiceOver(lib.albums)
+    let of = find(lib.albums, filter, twice)
+    if (!of.includes(album)) of = find(lib.albums, { ...NO_FILTER, left: !!album.gone }, twice)
+    const i = of.indexOf(album)
+    return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
+  }, [album, lib.albums, filter])
+  useEffect(() => { document.title = `${album?.title ?? TITLE[screen] ?? (TABS.find((t) => t.screen === tab)!.label)} · Liner Notes` }, [album, screen, tab])
   const waiting = lib.todos.filter((t) => t.state !== 'done').length
 
   return (
@@ -80,10 +78,12 @@ function Shell() {
           <>
             {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is a demo player, invented. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/player' }}>Use my own</button></p>}
             {screen === 'player' && <Player open={open} browse={browse} />}
+            {screen === 'history' && <History back={() => back('#/player')} />}
+            {screen === 'space' && <Space back={() => back('#/player')} open={open} browse={browse} />}
             {screen === 'albums' && <Albums filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
-            {screen === 'album' && album && <AlbumPage key={album.id} album={album} back={back} />}
+            {screen === 'album' && album && <AlbumPage key={album.id} album={album} back={() => back('#/albums')} beside={beside!} step={(id) => swap(albumHash(id))} />}
             {screen === 'todo' && <Todos />}
-            {screen === 'new' && <NewFiles back={back} />}
+            {screen === 'new' && <NewFiles back={() => back('#/todo')} />}
             {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
           </>
         )}
@@ -91,7 +91,7 @@ function Shell() {
       <nav className={styles.tabs} aria-label="Sections">
         <div>
           {TABS.map(({ screen: s, label, icon: Icon }) => (
-            <a key={s} href={`#/${s}`} aria-current={tab === s ? 'page' : undefined} onClick={(e) => { from.current = true; if (screen === s) { e.preventDefault(); window.scrollTo?.({ top: 0, behavior: 'smooth' }) } }}>
+            <a key={s} href={`#/${s}`} aria-current={tab === s ? 'page' : undefined} onClick={(e) => { if (screen === s) { e.preventDefault(); window.scrollTo?.({ top: 0, behavior: 'smooth' }) } }}>
               <Icon size={21} strokeWidth={1.8} aria-hidden /><span>{label}{s === 'todo' && waiting > 0 && <b>{waiting}</b>}</span>
             </a>
           ))}

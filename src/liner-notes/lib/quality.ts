@@ -9,8 +9,11 @@ export const TIERS = ['lossless', 'top', 'fair', 'low'] as const
 export type Tier = (typeof TIERS)[number]
 export const TIER_LABEL: Record<Tier, string> = { lossless: 'Lossless', top: '320 and near it', fair: '192 and up', low: 'Below 192' }
 
-export function tierOf(t: Pick<Track, 'codec' | 'kbps' | 'vbr'>): Tier {
+/** V0 to V2 can't be told from the CD by ear and V4 is still sound; what they average says how busy the music is. */
+export function tierOf(t: Pick<Track, 'codec' | 'kbps' | 'vbr' | 'v'>): Tier {
   if (t.codec === 'flac') return 'lossless'
+  if (t.vbr && t.v !== undefined && t.v <= 2) return 'top'
+  if (t.vbr && t.v !== undefined && t.v <= 4) return t.kbps >= 220 ? 'top' : 'fair'
   if (t.kbps < (t.vbr ? VBR_FLOOR : FLOOR)) return 'low'
   // LAME's best variable setting averages about 245.
   return t.kbps >= (t.vbr ? 220 : 300) ? 'top' : 'fair'

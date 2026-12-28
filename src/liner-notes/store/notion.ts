@@ -2,6 +2,7 @@ import type { Album, Library, Todo, Trouble } from '../domain'
 import { children, FILES_VERSION, hash, pacedRelay, relayCaller, relayFiles, type NotionCall } from '../../shared/notionFiles'
 import { openTroubles, twiceOver } from '../lib/checks'
 import { dayOf } from '../lib/merge'
+import { later } from '../lib/published'
 import { albumFromPage, COLUMNS, DATABASES, define, factProps, noteProps, todoFromPage, todoProps, type Page, type Props, type Which } from './schema'
 
 /**
@@ -108,7 +109,11 @@ export function absorb(lib: Library, { albums, todos }: Pulled): Library {
     used.add(r.notionId!)
     if (a.dropped) return [a]
     const theirs = r.lastSeen > a.lastSeen || (r.gone && !a.gone && r.gone > a.lastSeen)
-    const out: Album = theirs ? { ...r, id: a.id, note: a.note, fine: a.fine, unsent: a.unsent?.note ? { note: true } : undefined } : { ...a, notionId: r.notionId }
+    // Either device may have asked the catalogue: the later answer stands, whoever read the player last.
+    const published = later(r.published, a.published)
+    const mineToTell = published === a.published && !!published && (r.published?.on !== published.on || r.published.id !== published.id)
+    const base: Album = theirs ? { ...r, id: a.id, note: a.note, fine: a.fine, unsent: a.unsent?.note ? { note: true } : undefined } : { ...a, notionId: r.notionId }
+    const out: Album = { ...base, published, ...(mineToTell ? { unsent: { ...base.unsent, facts: true as const } } : {}) }
     return [a.unsent?.note ? out : { ...out, note: r.note, fine: r.fine }]
   })
   const taken = new Set(mine.map((a) => a.id))
@@ -207,6 +212,6 @@ export function markAlbum(now: Album, notionId: string, sent: Album): Album {
   if (sent.unsent?.cover) delete left.cover
   return { ...now, notionId, unsent: Object.keys(left).length ? left : undefined }
 }
-const sameFacts = (a: Album, b: Album) => a.lastSeen === b.lastSeen && a.gone === b.gone && hash(a.tracks) === hash(b.tracks) && a.folder === b.folder
+const sameFacts = (a: Album, b: Album) => a.lastSeen === b.lastSeen && a.gone === b.gone && hash(a.tracks) === hash(b.tracks) && a.folder === b.folder && a.filesFrom === b.filesFrom && hash(a.published ?? 0) === hash(b.published ?? 0) && hash(a.unread ?? []) === hash(b.unread ?? [])
 const bare = (t: Todo) => hash({ ...t, unsent: 0, notionId: 0 })
 export const markTodo = (now: Todo, notionId: string, sent: Todo): Todo => ({ ...now, notionId, unsent: bare(now) === bare(sent) ? undefined : true })

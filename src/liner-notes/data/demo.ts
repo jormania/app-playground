@@ -1,4 +1,4 @@
-import type { Album, Category, Library, Todo, Track } from '../domain'
+import type { Album, Category, Library, Published, Todo, Track } from '../domain'
 import type { Arrival } from '../lib/arrivals'
 import { dayOf, mergeReading, wasOf } from '../lib/merge'
 import type { Found, FoundAlbum } from '../lib/scan'
@@ -112,9 +112,20 @@ export function buildDemo(now = new Date()): Library {
 /** The demo's player, as "Read the player" finds it. */
 export const demoFound = (): Found => found(LATER)
 
+/** What an invented catalogue says of an invented album. One has a last track that the player lacks, which only a published list can tell. */
+export function demoPublished(a: Pick<Album, 'title' | 'folder' | 'tracks'>, on: string): Published {
+  const row = [...ROWS, ...LATER].find((r) => r[0] === a.folder)
+  if (!row) return { on, id: '', tracks: [] }
+  const more = a.title === 'Breakwater' ? 1 : 0
+  const whole = tracksOf(row[0], row[2], row[3])
+  const here = new Map(a.tracks.map((t) => [t.no, t]))
+  const list = whole.map((t) => ({ disc: 1, no: t.no!, title: t.title, secs: (!here.get(t.no)?.cutFrom && here.get(t.no)?.secs) || t.secs }))
+  return { on, id: '00000000-0000-4000-8000-000000000000', tracks: more ? [...list, { disc: 1, no: list.length + 1, title: 'Harbour Lights Out', secs: 297 }] : list }
+}
+
 /** What is in the demo's music folder: a better copy, a worse one, and a new one with something wrong. */
 export function demoArrivals(): Arrival[] {
-  const make = (source: string, row: Row, o: Partial<Arrival> = {}): Arrival => { const a = made(row); return { source, artist: a.artist, title: a.title, year: a.year, originalYear: '', category: a.category, tracks: a.tracks, missing: a.missing, tagTrouble: a.tagTrouble, hasCover: a.hasCover, files: [], ...o } }
+  const make = (source: string, row: Row, o: Partial<Arrival> = {}): Arrival => { const a = made(row); return { id: source, source, artist: a.artist, title: a.title, year: a.year, originalYear: '', category: a.category, tracks: a.tracks, missing: a.missing, tagTrouble: a.tagTrouble, hasCover: a.hasCover, files: [], ...o } }
   const same = (row: Row, folder: string): Partial<Arrival> => ({ tracks: tracksOf(folder, row[2], row[3], row[4]) })
   const choir: Row = ['Album/Vera Lund/1998 - Choirboys', 'Singer-songwriter', 'f16', 12]
   const thunder: Row = ['Album/Marlow Vane/1995 - Ordinary Thunder', 'Indie rock', '128', 12]

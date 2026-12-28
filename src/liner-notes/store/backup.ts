@@ -1,7 +1,7 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
-import { EMPTY, type Album, type Library, type Todo } from '../domain'
+import { EMPTY, type Album, type Library, type PastReading, type Todo } from '../domain'
 import { countUnsent } from './notion'
 
 export const DB = 'liner-notes'
@@ -18,6 +18,14 @@ export const fileOf = (library: Library, now = new Date()): BackupFile | null =>
 const str = (x: unknown): x is string => typeof x === 'string'
 const isAlbum = (a: any): a is Album => a && str(a.id) && str(a.folder) && str(a.title) && Array.isArray(a.tracks) && Array.isArray(a.missing) && Array.isArray(a.tagTrouble) && Array.isArray(a.fine)
   && a.tracks.every((t: any) => t && str(t.title) && Number.isFinite(t.secs) && Number.isFinite(t.kbps))
+const words = (x: unknown): x is string[] => Array.isArray(x) && x.every(str)
+/** What came later than the first backups, and what an album does without when it is damaged. */
+const trimmed = (a: Album): Album => {
+  const { published: p, unread, filesFrom, ...rest } = a
+  const list = p && str(p.on) && str(p.id) && Array.isArray(p.tracks) && p.tracks.every((t) => t && str(t.title) && Number.isFinite(t.no) && Number.isFinite(t.disc) && (t.secs === null || Number.isFinite(t.secs)))
+  return { ...rest, ...(list ? { published: p } : {}), ...(words(unread) ? { unread } : {}), ...(str(filesFrom) ? { filesFrom } : {}) }
+}
+const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.albums) && Number.isFinite(r.bytes) && words(r.added) && words(r.gone) && words(r.done) && Array.isArray(r.changed) && r.changed.every((c: any) => c && str(c.name) && str(c.what))
 const isTodo = (t: any): t is Todo => t && str(t.id) && str(t.kind) && str(t.state) && str(t.title)
 
 export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { ok: false; error: string } {
@@ -32,7 +40,8 @@ export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { o
 /** Restored rows are sent to Notion again as they now are; the ones it has keep their row. */
 export const restored = ({ library }: BackupFile): Library => ({
   ...EMPTY, ...library,
-  albums: library.albums.map((a) => ({ ...a, unsent: { ...a.unsent, facts: true, note: true } })),
+  past: Array.isArray(library.past) ? library.past.filter(isPast) : undefined,
+  albums: library.albums.map(trimmed).map((a) => ({ ...a, unsent: { ...a.unsent, facts: true, note: true } })),
   todos: library.todos.map((t) => ({ ...t, unsent: true })),
 })
 export const announce = () => { if (typeof BroadcastChannel === 'undefined') return; const c = new BroadcastChannel(CHANNEL); c.postMessage('changed'); c.close() }

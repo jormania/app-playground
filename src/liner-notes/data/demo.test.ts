@@ -10,7 +10,7 @@ describe('the demo', () => {
   const lib = buildDemo(now)
   it('shows nearly every trouble there is', () => {
     const seen = new Set(lib.albums.flatMap((a) => openTroubles(a, twiceOver(lib.albums)).map((c) => c.id)))
-    expect(TROUBLES.filter((t) => !seen.has(t))).toEqual(['short', 'twice']) // short is there, marked fine
+    expect(TROUBLES.filter((t) => !seen.has(t))).toEqual(['unread', 'short', 'twice']) // short is there, marked fine
   })
   it('moves when it is read again: three things done, one new to look at', () => {
     const { library, reading } = mergeReading(lib, demoFound(), now)
