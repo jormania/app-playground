@@ -1,7 +1,8 @@
 /**
- * The track list an album was published with, from MusicBrainz: a free public catalogue that anyone may ask,
- * without a key and without a model. It is what tells a missing last track, which nothing on the player can,
- * and an interlude from a file cut off.
+ * The track list an album was published with, from Deezer: a free public catalogue that anyone may ask, without
+ * a key and without a model. It is what tells a missing last track, which nothing on the player can, and an
+ * interlude from a file cut off. MusicBrainz knows more editions and turned away four questions of five when it was
+ * measured (2026-12-28), so it is only the second try, for one album at a time.
  *
  * Only asked when the person presses the button. What is sent is the album's artist and title.
  * An album has many editions, so the claim is always the smallest one: the edition that fits best speaks.
@@ -9,19 +10,20 @@
 import type { Album, Published, Track } from '../domain'
 import { sameKey } from './names'
 
-const API = 'https://musicbrainz.org/ws/2/'
-/**
- * They ask for no more than one question a second, and turn many away when busy, whoever asks: two of three on a
- * bad evening. The next try has the same odds as the last, so it is worth trying often and not worth waiting long.
- */
-const PAUSES = [1100, 1500, 2000, 3000, 4000, 5000, 6000, 8000]
+/** Deezer lets no other site's page read its answers, so ours passes them on (`vercel.json`, `vite.config.js`). */
+const DEEZER = { name: 'Deezer', at: '/api/deezer/', pauses: [0, 500, 1500, 3000, 5000] }
+/** One question a second is their rule, and the next try has the same odds as the last. */
+const BRAINZ = { name: 'MusicBrainz', at: 'https://musicbrainz.org/ws/2/', pauses: [1100, 1500, 2000, 3000, 4000, 5000, 6000, 8000] }
+type Catalogue = typeof DEEZER
+/** A release's id says whose it is: Deezer's are numbers. */
+export const catalogueOf = (id: string) => (/^\d+$/.test(id) ? DEEZER : BRAINZ).name
 /** Not answering, however often it was asked. The album can be asked for later. */
 export class Busy extends Error {}
 /** Editions looked into, at most, for one album. */
 const EDITIONS = 4
 
 type Entry = Published['tracks'][number]
-export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal; /** Turned away, and trying again. */ onBusy?: () => void }
+export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal; /** One album, worth a second catalogue and a wait. */ deep?: boolean; /** Turned away, and trying again. */ onBusy?: () => void }
 
 const CLOSE = 5
 const near = (t: Track, p: Entry, by = CLOSE) => p.secs > 0 && Math.abs(t.secs - p.secs) <= by
@@ -69,20 +71,22 @@ const countOf = (r: Release) => r['track-count'] ?? r.media?.reduce((s, m) => s 
 const plain = (s: string) => s.replace(/[+\-!(){}[\]^"~*?:\\/&|]/g, ' ').replace(/\b(AND|OR|NOT)\b/g, (w) => w.toLowerCase()).replace(/\s+/g, ' ').trim()
 
 const aborted = (signal?: AbortSignal) => signal?.throwIfAborted()
-async function get(path: string, params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal, onBusy }: Asking): Promise<any> {
-  const url = `${API}${path}?${new URLSearchParams({ ...params, fmt: 'json' })}`
+async function get(from: Catalogue, path: string, params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal, onBusy }: Asking): Promise<any> {
+  const url = `${from.at}${path}?${new URLSearchParams(params)}`
   for (let i = 0; ; i++) {
     aborted(signal)
-    await wait(PAUSES[i])
+    if (from.pauses[i]) await wait(from.pauses[i])
     aborted(signal)
     let status = 0
     try {
       const res = await f(url, { signal, headers: { Accept: 'application/json' } })
-      if (res.ok) return await res.json()
-      status = res.status
+      const said = res.ok ? await res.json() : null
+      // Deezer says "too many" (4) and "busy" (700) with a 200.
+      if (said && !said.error) return said
+      status = !said ? res.status : [4, 700].includes(said.error.code) ? 429 : 400
     } catch (e) { if (signal?.aborted) throw e }
-    if (status && status !== 503 && status !== 429 && status < 500) throw new Error('MusicBrainz didn’t understand the question.')
-    if (i + 1 >= PAUSES.length) throw new Busy('MusicBrainz isn’t answering just now. Try again later: what was checked is kept.')
+    if (status && status !== 503 && status !== 429 && status < 500) throw new Error(`${from.name} didn’t understand the question.`)
+    if (i + 1 >= from.pauses.length) throw new Busy(`${from.name} isn’t answering just now. Try again later: what was compared is kept.`)
     onBusy?.()
   }
 }
@@ -92,7 +96,7 @@ const listOf = (r: Release): Entry[] => (r.media ?? []).flatMap((m, d) => (m.tra
 /** Which editions to look into: those as long as the player's copy, then the next longer, the commonest first. */
 export function worthALook(found: Release[], have: number, title: string): Release[] {
   const want = sameKey(title)
-  const named = found.filter((r) => { const k = sameKey(r.title ?? ''); return countOf(r) > 0 && (k === want || k.includes(want) || want.includes(k)) })
+  const named = found.filter((r) => { const k = sameKey(r.title ?? ''); return countOf(r) >= Math.ceil(have * 0.7) && (k === want || k.includes(want) || want.includes(k)) })
   const common = new Map<number, number>()
   for (const r of named) common.set(countOf(r), (common.get(countOf(r)) ?? 0) + 1)
   const exact = (r: Release) => (sameKey(r.title ?? '') === want ? 0 : 1)
@@ -104,30 +108,76 @@ export function worthALook(found: Release[], have: number, title: string): Relea
   return sorted.filter((r) => { const n = countOf(r); const k = taken.get(n) ?? 0; taken.set(n, k + 1); return k < (n === have ? 2 : 1) }).slice(0, EDITIONS)
 }
 
-/** Ask for one album. An empty id means that nothing there could be matched for sure. */
-export async function askPublished(a: Pick<Album, 'artist' | 'title' | 'tracks'>, day: string, how: Asking = {}): Promise<Published> {
-  const [artist, title] = [plain(a.artist), plain(a.title)]
-  const nothing: Published = { on: day, id: '', tracks: [] }
-  if (!title || !a.tracks.length) return nothing
-  const questions = [...(artist ? [`release:(${title}) AND artist:(${artist})`] : []), `release:(${[artist, title].filter(Boolean).join(' ')})`, ...(artist ? [`release:"${title}"`] : [])]
-  let best: { p: Published; bad: number } | null = null
-  for (const query of [...new Set(questions)]) {
-    const { releases = [] } = (await get('release', { query, limit: '100' }, how)) as { releases?: Release[] }
-    for (const r of worthALook(releases, a.tracks.length, a.title)) {
-      // A longer edition can only have more missing.
-      if (best && (countOf(r) - a.tracks.length) * 2 >= best.bad) continue
-      const tracks = listOf((await get(`release/${r.id}`, { inc: 'recordings' }, how)) as Release)
-      const f = fit(a.tracks, tracks)
-      if (!fits(a.tracks, f)) continue
-      const bad = f.missing.length * 2 + f.extra.length
-      if (!best || bad < best.bad) best = { p: { on: day, id: r.id, tracks }, bad }
-      if (!bad) return best.p
-    }
-    if (best) break
-  }
-  return best?.p ?? nothing
+/** Sold with more than the album had. */
+const LONGER = /deluxe|expanded|extended|anniversary|bonus|collector|legacy|special|complete|\b(edition|years|box|version)\b/i
+/** On such an edition, what comes after the album's own last track is an extra, and nobody misses it. */
+export function withoutExtras(name: string, a: Asked, list: Entry[]): Entry[] {
+  if (!longer(name, a)) return list
+  const own = new Set(fit(a.tracks, list).as.values())
+  return list.slice(0, list.reduce((last, p, i) => (own.has(p) ? i + 1 : last), 0))
 }
-export const pageOf = (id: string) => `https://musicbrainz.org/release/${id}`
+/** An album that is called "The Complete …" to begin with is no longer than itself. */
+const longer = (name: string, a: Asked) => LONGER.test(name) && !LONGER.test(a.title)
+
+type Kept = { p: Published; bad: number }
+/** The edition that asks for the least. One sold with extras speaks only when no plain one fits: with its own end cut off, it would hide a last track that is missing. */
+const least = async (a: Asked, day: string, found: Release[], tracksOf: (r: Release) => Promise<Entry[]>): Promise<Kept | null> => {
+  const more = (r: Release) => longer(r.title ?? '', a)
+  return await leastOf(a, day, found.filter((r) => !more(r)), tracksOf) ?? leastOf(a, day, found.filter(more), tracksOf)
+}
+async function leastOf(a: Asked, day: string, found: Release[], tracksOf: (r: Release) => Promise<Entry[]>): Promise<Kept | null> {
+  let best: Kept | null = null
+  for (const r of worthALook(found, a.tracks.length, a.title)) {
+    if (best && !best.bad) break
+    if (best && !longer(r.title ?? '', a) && (countOf(r) - a.tracks.length) * 2 >= best.bad) continue
+    const tracks = withoutExtras(r.title ?? '', a, await tracksOf(r))
+    const f = fit(a.tracks, tracks)
+    if (!fits(a.tracks, f)) continue
+    const bad = f.missing.length * 2 + f.extra.length
+    if (!best || bad < best.bad) best = { p: { on: day, id: r.id, tracks }, bad }
+  }
+  return best
+}
+
+type Asked = Pick<Album, 'artist' | 'title' | 'tracks'>
+async function askDeezer(a: Asked, day: string, how: Asking): Promise<Kept | null> {
+  const [artist, title] = [plain(a.artist), plain(a.title)]
+  const who = sameKey(a.artist)
+  for (const q of new Set([[artist, title].filter(Boolean).join(' '), title])) {
+    const { data = [] } = (await get(DEEZER, 'search/album', { q, limit: '50' }, how)) as { data?: { id: number; title: string; nb_tracks: number; artist?: { name?: string } }[] }
+    const found = data.map((x): Release => { const k = sameKey(x.artist?.name ?? ''); return { id: String(x.id), title: x.title, 'track-count': x.nb_tracks, status: who && k && (k.includes(who) || who.includes(k)) ? 'Official' : '' } })
+    const best = await least(a, day, found, async (r) => {
+      const { data: tracks = [] } = (await get(DEEZER, `album/${r.id}/tracks`, { limit: '500' }, how)) as { data?: { title: string; duration: number; track_position?: number; disk_number?: number }[] }
+      return tracks.map((t, i) => ({ disc: t.disk_number || 1, no: t.track_position || i + 1, title: t.title, secs: t.duration }))
+    })
+    if (best) return best
+  }
+  return null
+}
+
+async function askBrainz(a: Asked, day: string, how: Asking): Promise<Kept | null> {
+  const [artist, title] = [plain(a.artist), plain(a.title)]
+  for (const query of new Set([...(artist ? [`release:(${title}) AND artist:(${artist})`] : []), `release:(${[artist, title].filter(Boolean).join(' ')})`, ...(artist ? [`release:"${title}"`] : [])])) {
+    const { releases = [] } = (await get(BRAINZ, 'release', { query, limit: '100', fmt: 'json' }, how)) as { releases?: Release[] }
+    const best = await least(a, day, releases, async (r) => listOf((await get(BRAINZ, `release/${r.id}`, { inc: 'recordings', fmt: 'json' }, how)) as Release))
+    if (best) return best
+  }
+  return null
+}
+
+/** Ask for one album. An empty id means that nothing there could be matched for sure. */
+export async function askPublished(a: Asked, day: string, how: Asking = {}): Promise<Published> {
+  const nothing: Published = { on: day, id: '', tracks: [] }
+  if (!plain(a.title) || !a.tracks.length) return nothing
+  let silent: unknown = null
+  const first = await askDeezer(a, day, how).catch((e) => { if (!how.deep || !(e instanceof Busy)) throw e; silent = e; return null })
+  if (first || !how.deep) return first?.p ?? nothing
+  try { return (await askBrainz(a, day, how))?.p ?? (silent ? Promise.reject(silent) : nothing) } catch (e) {
+    if (e instanceof Busy && !silent) throw new Busy('Deezer doesn’t have this album, and MusicBrainz isn’t answering just now. Try again later.')
+    throw e
+  }
+}
+export const pageOf = (id: string) => (catalogueOf(id) === 'Deezer' ? `https://www.deezer.com/album/${id}` : `https://musicbrainz.org/release/${id}`)
 
 /** Is a list still the album's after its files changed? Another edition may have taken its place. */
 export const stillFits = (p: Published | undefined, before: Track[], now: Track[]): boolean => {
@@ -140,16 +190,16 @@ export const stillFits = (p: Published | undefined, before: Track[], now: Track[
 const at = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
 export function publishedLines(p: Published | undefined, tracks: Track[]): string {
   if (!p) return ''
-  if (!p.id) return `Not found on MusicBrainz · ${p.on}`
+  if (!p.id) return `Not found · ${p.on}`
   const { missing } = fit(tracks, p.tracks)
-  const head = `MusicBrainz ${p.id} · ${p.on} · ${missing.length ? `not on the player: ${missing.map((m) => `${m.key} ${m.title}`).join('; ')}` : 'all there'}`
+  const head = `${catalogueOf(p.id)} ${p.id} · ${p.on} · ${missing.length ? `not on the player: ${missing.map((m) => `${m.key} ${m.title}`).join('; ')}` : 'all there'}`
   return [head, ...p.tracks.map((t) => `${t.disc}-${String(t.no).padStart(2, '0')} · ${t.secs ? at(t.secs) : '?'} · ${t.title}`)].join('\n')
 }
 export function publishedFrom(text: string): Published | undefined {
   const [head = '', ...rest] = text.split('\n')
-  const none = /^Not found on MusicBrainz · (\d{4}-\d\d-\d\d)/.exec(head)
+  const none = /^Not found(?: on MusicBrainz)? · (\d{4}-\d\d-\d\d)/.exec(head)
   if (none) return { on: none[1], id: '', tracks: [] }
-  const m = /^MusicBrainz ([0-9a-f-]{36}) · (\d{4}-\d\d-\d\d)/.exec(head)
+  const m = /^(?:MusicBrainz|Deezer) ([0-9a-f-]{36}|\d+) · (\d{4}-\d\d-\d\d)/.exec(head)
   if (!m) return undefined
   const tracks = rest.flatMap((l) => { const t = /^(\d+)-(\d+) · (?:(\d+):(\d\d)|\?) · (.*)$/.exec(l); return t ? [{ disc: Number(t[1]), no: Number(t[2]), title: t[5], secs: t[3] ? Number(t[3]) * 60 + Number(t[4]) : 0 }] : [] })
   return tracks.length ? { on: m[2], id: m[1], tracks } : undefined

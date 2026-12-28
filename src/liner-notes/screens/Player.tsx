@@ -168,12 +168,12 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
             ? (
               <div className={styles.progress} role="status">
                 <div className={styles.track}><span style={{ transform: `scaleX(${looking.done / looking.total})` }} /></div>
-                <p><span>{looking.done} of {plural(looking.total, 'album')} compared{looking.left ? `, about ${Math.max(1, Math.round(looking.left / 60))} min to go` : ''}</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
-                <p className={styles.quiet}>{looking.busy ? `MusicBrainz is busy. Asking again about ${looking.name}…` : `Asking MusicBrainz about ${looking.name}…`}</p>
+                <p><span>{looking.done} of {plural(looking.total, 'album')} compared</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
+                <p className={styles.quiet}>{looking.busy ? `Deezer is busy. Asking again about ${looking.name}…` : `Asking Deezer about ${looking.name}…`}</p>
               </div>
             )
             : <button type="button" className={styles.small} onClick={() => void lookUp(unlisted)}><ListMusic size={16} aria-hidden /> Compare {plural(unlisted.length, 'album')}</button>}
-          <p className={styles.quiet}>{looking ? 'It answers about one album at a time, so this is slow. You can go on using the app, and what is compared is kept when you stop.' : `Finds a missing last track, and knows which short tracks are meant to be short. It asks MusicBrainz, a free public catalogue, for each album by artist and title${showing === 'mine' && unlisted.length > 5 ? `: about ${Math.max(1, Math.round((unlisted.length * 7) / 60))} min` : ''}. No tokens.`}</p>
+          {!looking && <p className={styles.quiet}>Finds a missing last track, and knows which short tracks are meant to be short. It asks Deezer, a free public catalogue, for each album by artist and title. No tokens, and no account needed.</p>}
         </section>
       )}
       <section className={styles.section} aria-labelledby="quality">

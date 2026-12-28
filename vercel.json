@@ -24,6 +24,14 @@
     {
       "source": "/api/anthropic-proxy/:match*",
       "destination": "https://api.anthropic.com/:match*"
+    },
+    {
+      "source": "/api/deezer/search/album",
+      "destination": "https://api.deezer.com/search/album"
+    },
+    {
+      "source": "/api/deezer/album/:id(\\d+)/tracks",
+      "destination": "https://api.deezer.com/album/:id/tracks"
     }
   ]
 }

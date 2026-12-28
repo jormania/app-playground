@@ -76,7 +76,7 @@ export const APPS = [
       "Reads tags, bitrates and lengths itself, in the browser, and by itself when the player is connected. Nothing is uploaded, nothing on the player is changed, and no AI is asked",
       "Nine checks on every album: low bitrate, missing tracks, damaged files, tracks cut off or very short, mixed quality, tags, cover, the same album twice",
       "Check again: put one thing right, look at only that album, and the finding goes when it is solved. Or mark it as fine",
-      "Compares albums with their published track lists on MusicBrainz when you ask, which finds a missing last track and leaves short interludes alone",
+      "Compares albums with their published track lists on Deezer when you ask, which finds a missing last track and leaves short interludes alone",
       "Checks the Music folder before anything goes on: whole, good enough, better than the copy already there, and does it fit. A sound test finds a 128 dressed up as a 320 or a FLAC",
       "A to-do list for the music-library skill: add, swap, fill gaps, take off, fix tags or ask, for one album or many at once. One button copies it as a message with every decision in it",
       "The next reading ticks off what was done and says what still needs you. A history keeps what came, went and got better; a cable pulled halfway changes nothing",

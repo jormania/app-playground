@@ -12,7 +12,7 @@ import { listen, sample, say, type Ceiling } from '../lib/audio/ceiling'
 import { absent, checklist, clock, openTroubles, shortOnes, twiceOver } from '../lib/checks'
 import { KIND } from '../lib/brief'
 import { askedFor, firstDayOf } from '../lib/find'
-import { fit, pageOf } from '../lib/published'
+import { catalogueOf, fit, pageOf } from '../lib/published'
 import { formatOf, lowestKbps, meanKbps, tierOf } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
 import { canRemember, type SourceFile } from '../lib/source'
@@ -126,10 +126,10 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
           }} />
           <div className={styles.listed}>
             {list && <p className={styles.quiet}>{list.id
-              ? <>Compared {dayWords(list.on, today)} with the <a href={pageOf(list.id)} target="_blank" rel="noopener noreferrer">published track list</a> on MusicBrainz: {plural(list.tracks.length, 'track')}{laid?.extra.length ? `. ${plural(laid.extra.length, 'track')} here ${laid.extra.length === 1 ? 'isn’t' : 'aren’t'} on it, so this may be another edition` : gaps.length ? '' : ', all here'}.</>
-              : `Asked ${dayWords(list.on, today)}: MusicBrainz has no track list that surely fits this album.`}</p>}
+              ? <>Compared {dayWords(list.on, today)} with the {list.id === '0' ? 'published track list' : <a href={pageOf(list.id)} target="_blank" rel="noopener noreferrer">published track list</a>} on {catalogueOf(list.id)}: {plural(list.tracks.length, 'track')}{laid?.extra.length ? `. ${plural(laid.extra.length, 'track')} here ${laid.extra.length === 1 ? 'isn’t' : 'aren’t'} on it, so this may be another edition` : gaps.length ? '' : ', all here'}.</>
+              : `Asked ${dayWords(list.on, today)}: no published track list surely fits this album.`}</p>}
             {looking
-              ? <p className={styles.quiet} role="status">Asking MusicBrainz… <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
+              ? <p className={styles.quiet} role="status">Looking it up… <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
               : <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Compare again' : 'Compare with the published track list'}</button>}
           </div>
           {other.length > 0 && <p className={styles.quiet}>The other one is in {other.join(', ')}.</p>}

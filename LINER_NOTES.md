@@ -9,7 +9,7 @@ guide `public/liner-notes-guide.html`.
 - **The app reads; the skill works.** The app opens the player's drive in the browser, measures every file and says what
   is wrong. Copying, tagging and removing is the skill's: it makes backups, compares hashes and never overwrites. The app
   asks the browser for `mode: 'read'` and never for more. Keep it so.
-- **No tokens.** No model is called, so `joins.claude` is false. The one outside service is MusicBrainz, free and without a key, asked only when the button is pressed (`lib/published.ts`). The only thing that costs is the conversation with the
+- **No tokens.** No model is called, so `joins.claude` is false. The one outside service is a public music catalogue, Deezer's and then MusicBrainz's, free and without a key, asked only when the button is pressed (`lib/published.ts`). The only thing that costs is the conversation with the
   skill, and the brief is written to keep it short.
 - **Managing files, nothing else.** No recommendations, ratings, playlists or listening history (the owner's words:
   "Nothing more").
@@ -57,7 +57,9 @@ unless one is too low (`sources` in `lib/quality.ts`). Without a Xing or VBRI he
 When a check changes its mind, raise `RULES` in `merge.ts` so that Notion is told; when files are measured better, `HEARING` in `scan.ts`.
 
 **Published lists.** Of an album's many editions the one that asks for the least speaks, a track of another name in the same place is another version and not a hole,
-and no sure match means no claim: a false alarm is worse here than a silence. One question a second is their rule. The skill's script does the same, and where a short track is
+and no sure match means no claim: a false alarm is worse here than a silence. On an edition sold as deluxe, anniversary and the like, what comes after the album's own last track is an extra and not missing (`withoutExtras`).
+Deezer is asked first since 2026-12-28, three albums at a time: MusicBrainz turned away four questions of five that evening and got nowhere with a whole player, where Deezer knew 27 of 30 test albums at their exact length in seven seconds.
+Deezer lets no other site's page read its answers, so two rewrites in `vercel.json` pass them on (no serverless function); `vite.config.js` does it in development. MusicBrainz is the second try, for a single album only (`deep`). The skill's script does the same, and where a short track is
 as long as published it adds "Very short" to the row's *Marked fine*, the one thing it writes to Notion. The app takes that over
 at its next sync, and the reading after ticks the to-do off (`settle`).
 

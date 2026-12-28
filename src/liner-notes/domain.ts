@@ -31,7 +31,7 @@ export type Trouble = (typeof TROUBLES)[number]
 /** What changed here and Notion hasn't been told. Facts come from a reading; the note and what is marked fine, from you. */
 export interface Unsent { facts?: true; note?: true; cover?: true }
 
-/** An album's track list as MusicBrainz has it. Kept whole, so what is missing is worked out afresh after every reading. */
+/** An album's track list as Deezer has it, or MusicBrainz. Kept whole, so what is missing is worked out afresh after every reading. */
 export interface Published {
   /** Day it was asked for. */
   on: string

@@ -30,6 +30,8 @@ const HEARD = 'heard'
 const SAW_ALL = 'saw-all'
 /** A reading this fresh isn't made again by itself. */
 const FRESH = 30 * 60_000
+/** Albums compared at a time: well inside the fifty questions in five seconds that Deezer allows. */
+const ASK_AT_ONCE = 3
 /** What `reading.name` says while the pictures are taken in, after the last file. */
 export const COVERS = 'covers'
 const cover = (id: string) => `cover:${id}`
@@ -72,9 +74,9 @@ interface Notes {
   recheck: (a: Album, trouble: Trouble) => Promise<Outcome | null>
   /** The finding being looked at, "album id trouble". */
   rechecking: string | null
-  /** Ask MusicBrainz for the track lists of these albums. */
+  /** Ask for the published track lists of these albums. */
   lookUp: (albums: Album[]) => Promise<void>
-  looking: { done: number; total: number; /** Being asked about now. */ name: string; /** The catalogue turns us away, and is asked again. */ busy: boolean; /** Seconds to go, once there is something to judge by. */ left: number | null } | null
+  looking: { done: number; total: number; /** Being asked about now. */ name: string; /** The catalogue turns us away, and is asked again. */ busy: boolean } | null
   stopLooking: () => void
   setNote: (id: string, note: string) => void
   setFine: (id: string, trouble: Trouble, fine: boolean) => void
@@ -386,10 +388,10 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   }, [])
 
   /* ── the published track lists ───────────────────────────────────────── */
-  const askFor = useCallback(async (a: Album, signal: AbortSignal, where: Showing, onBusy?: () => void) => {
+  const askFor = useCallback(async (a: Album, how: Asking, where: Showing) => {
     const day = dayOf(nowRef.current())
-    const published = where === 'demo' ? await new Promise<ReturnType<typeof demoPublished>>((r) => setTimeout(() => r(demoPublished(a, day)), given ? 0 : 90)) : await askPublished(a, day, { ...asking, signal, onBusy })
-    signal.throwIfAborted()
+    const published = where === 'demo' ? await new Promise<ReturnType<typeof demoPublished>>((r) => setTimeout(() => r(demoPublished(a, day)), given ? 0 : 90)) : await askPublished(a, day, { ...asking, ...how })
+    how.signal?.throwIfAborted()
     await change((l) => mergePublished(l, a.id, published, nowRef.current()), where)
   }, [asking, change, given])
   const lookUp = useCallback(async (albums: Album[]) => {
@@ -397,26 +399,34 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const stop = new AbortController()
     lookAbort.current = stop
     const where = showingRef.current
+    const alone = albums.length === 1
     let done = 0
-    const began = Date.now()
     const asked = new Set<string>()
+    const say = (name: string, busy = false) => setLooking({ done, total: albums.length, name, busy })
     try {
       // One that got no answer waits for a second round. Three in a row, and the catalogue is down rather than busy.
       let late: Album[] = []
       let inARow = 0
+      let down: unknown = null
       const round = async (list: Album[], last: boolean) => {
-        for (const a of list) {
-          const now_ = { done, total: albums.length, name: a.title, busy: false, left: done > 2 ? ((Date.now() - began) / 1000 / done) * (albums.length - done) : null }
-          setLooking(now_)
-          try { await askFor(a, stop.signal, where, () => setLooking({ ...now_, busy: true })) } catch (e) {
-            if (!(e instanceof Busy) || last || albums.length === 1 || ++inARow === 3) throw e
-            late.push(a)
-            continue
+        let next = 0
+        const one = async () => {
+          while (!down && next < list.length) {
+            const a = list[next++]
+            say(a.title)
+            try { await askFor(a, { signal: stop.signal, deep: alone, onBusy: () => say(a.title, true) }, where) } catch (e) {
+              if (!(e instanceof Busy) || last || alone || ++inARow === 3) { down ??= e; return }
+              late.push(a)
+              continue
+            }
+            inARow = 0
+            done += 1
+            asked.add(a.id)
+            if (!stop.signal.aborted) say(a.title)
           }
-          inARow = 0
-          done += 1
-          asked.add(a.id)
         }
+        await Promise.all(Array.from({ length: ASK_AT_ONCE }, one))
+        if (down) throw down
       }
       await round(albums, false)
       if (late.length) { const again = late; late = []; await round(again, true) }
@@ -426,7 +436,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (done && where === showingRef.current) {
         const now_ = libRef.current.albums.filter((a) => asked.has(a.id))
         const [none, holes] = [now_.filter((a) => !a.published?.id).length, now_.filter((a) => a.published?.id && absent(a).length)]
-        if (albums.length === 1) toast(none ? 'MusicBrainz has no list that fits this album.' : holes.length ? 'Compared. Something is missing.' : 'Compared. Every published track is there.')
+        if (alone) toast(none ? 'No published list fits this album.' : holes.length ? 'Compared. Something is missing.' : 'Compared. Every published track is there.')
         else toast(`${plural(done, 'album')} compared. ${holes.length ? `${holes.length} ${holes.length === 1 ? 'has' : 'have'} tracks missing` : 'No track is missing'}${none ? `, and for ${none} no list was found` : ''}.`)
       }
     }
@@ -483,7 +493,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       let asked = true
       const listed = !!left && (trouble === 'short' || trouble === 'missing')
       if (left && (trouble === 'short' || trouble === 'missing') && !libRef.current.albums.find((x) => x.id === a.id)?.published) {
-        try { await askFor(libRef.current.albums.find((x) => x.id === a.id)!, stop.signal, where); left = still() } catch (e) { if (stop.signal.aborted) throw e; asked = false }
+        try { await askFor(libRef.current.albums.find((x) => x.id === a.id)!, { signal: stop.signal, deep: true }, where); left = still() } catch (e) { if (stop.signal.aborted) throw e; asked = false }
       }
       if (!left) { toast(`“${TROUBLE[trouble].filter}” is solved for ${a.title}.${listed ? ' The published track list says it should be like this.' : ''}`); return { solved: true, said: '' } }
       return { solved: false, said: `Checked just now: still so.${asked ? '' : ' The published track list couldn’t be asked for.'}` }

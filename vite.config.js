@@ -443,6 +443,12 @@ export default defineConfig({
         target: 'https://api.anthropic.com',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/anthropic-proxy/, '')
+      },
+      // Liner Notes' track lists; in production, the two rewrites of vercel.json.
+      '/api/deezer': {
+        target: 'https://api.deezer.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/deezer/, '')
       }
     }
   },

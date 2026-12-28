@@ -120,7 +120,7 @@ export function demoPublished(a: Pick<Album, 'title' | 'folder' | 'tracks'>, on:
   const whole = tracksOf(row[0], row[2], row[3])
   const here = new Map(a.tracks.map((t) => [t.no, t]))
   const list = whole.map((t) => ({ disc: 1, no: t.no!, title: t.title, secs: (!here.get(t.no)?.cutFrom && here.get(t.no)?.secs) || t.secs }))
-  return { on, id: '00000000-0000-4000-8000-000000000000', tracks: more ? [...list, { disc: 1, no: list.length + 1, title: 'Harbour Lights Out', secs: 297 }] : list }
+  return { on, id: '0', tracks: more ? [...list, { disc: 1, no: list.length + 1, title: 'Harbour Lights Out', secs: 297 }] : list }
 }
 
 /** What is in the demo's music folder: a better copy, a worse one, and a new one with something wrong. */

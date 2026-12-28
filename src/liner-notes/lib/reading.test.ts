@@ -84,29 +84,54 @@ describe('what the published list knows', () => {
     const f = fit([t(1, 'Song 1', 61), t(2, 'Song 2 (live)', 300), t(3, 'さくら', 63)], list(3).tracks)
     expect(f.missing).toEqual([])
   })
+  type Said = { title: string; tracks: { title: string; duration: number; track_position: number; disk_number: number }[] }
+  const songs = (n: number, name = 'Song', secs = 61) => Array.from({ length: n }, (_, i) => ({ track_position: i + 1, disk_number: 1, title: `${name} ${i + 1}`, duration: secs + i }))
+  /** Both catalogues, answering from memory. `brainz`: null when it only says that it is busy. */
+  const catalogues = (deezer: Record<number, Said>, brainz: number | null = 0) => { const asked: string[] = []; return { asked, wait: async () => {}, fetch: (async (u: string) => {
+    asked.push(u)
+    if (!u.startsWith('/api/deezer/')) return brainz === null ? new Response('', { status: 503 }) : new Response(JSON.stringify(/release\/\w/.test(u) ? { media: [{ position: 1, tracks: songs(brainz).map((t) => ({ position: t.track_position, title: t.title, length: t.duration * 1000 })) }] } : { releases: brainz ? [{ id: 'b', title: 'Harbour', 'track-count': brainz }] : [] }))
+    const one = /album\/(\d+)\/tracks/.exec(u)
+    return new Response(JSON.stringify({ data: one ? deezer[Number(one[1])].tracks : Object.entries(deezer).map(([id, x]) => ({ id: Number(id), title: x.title, nb_tracks: x.tracks.length, artist: { name: 'Ann Lee' } })) }))
+  }) as unknown as typeof fetch } }
   it('takes the edition that asks for the least, and none that isn’t the album', async () => {
     const a = at(await read(harbour(4)), HARBOUR)
-    const media = (n: number, name = 'Song') => [{ position: 1, tracks: Array.from({ length: n }, (_, i) => ({ position: i + 1, title: `${name} ${i + 1}`, length: (61 + i) * 1000 })) }]
-    const ask = (releases: object[], by: Record<string, object[]>) => askPublished(a, '2026-12-28', { wait: async () => {}, fetch: (async (u: string) => new Response(JSON.stringify(/release\/\w/.test(u) ? { media: by[/release\/(\w+)/.exec(u)![1]] } : { releases }))) as unknown as typeof fetch })
-    const both = await ask([{ id: 'long', title: 'Harbour', 'track-count': 6 }, { id: 'plain', title: 'Harbour', 'track-count': 4 }], { long: media(6), plain: media(4) })
-    expect(both.id).toBe('plain')
+    const both = await askPublished(a, '2026-12-28', catalogues({ 7: { title: 'Harbour', tracks: songs(6) }, 8: { title: 'Harbour', tracks: songs(4) } }))
+    expect(both.id).toBe('8')
     expect(absent({ ...a, published: both })).toEqual([])
-    const other = await ask([{ id: 'other', title: 'Harbour', 'track-count': 4 }], { other: media(4, 'Nothing like it').map((m) => ({ ...m, tracks: m.tracks.map((x) => ({ ...x, length: 400000 })) })) })
-    expect(other).toEqual({ on: '2026-12-28', id: '', tracks: [] })
+    const how = catalogues({ 9: { title: 'Harbour', tracks: songs(4, 'Nothing like it', 400) } }, 4)
+    expect(await askPublished(a, '2026-12-28', how)).toEqual({ on: '2026-12-28', id: '', tracks: [] })
+    expect(how.asked.every((u) => u.startsWith('/api/deezer/'))).toBe(true)
+  })
+  it('misses the last track of the album, and not the extras of a deluxe edition', async () => {
+    const a = at(await read(harbour(4)), HARBOUR)
+    const from = async (title: string, n: number) => absent({ ...a, published: await askPublished(a, '2026-12-28', catalogues({ 7: { title, tracks: songs(n) } })) }).length
+    expect(await from('Harbour', 5)).toBe(1)
+    expect(await from('Harbour (Deluxe Edition)', 5)).toBe(0)
+    expect(await from('Harbour (20 Years)', 14)).toBe(0)
+    // Where both are sold, the plain one speaks.
+    const both = catalogues({ 7: { title: 'Harbour (Deluxe)', tracks: songs(9) }, 8: { title: 'Harbour', tracks: songs(5) } })
+    expect(absent({ ...a, published: await askPublished(a, '2026-12-28', both) })).toHaveLength(1)
+  })
+  it('asks the second catalogue about a single album only', async () => {
+    const a = at(await read(harbour(4)), HARBOUR)
+    expect((await askPublished(a, '2026-12-28', { ...catalogues({}, 4), deep: true })).id).toBe('b')
+    await expect(askPublished(a, '2026-12-28', { ...catalogues({}, null), deep: true })).rejects.toThrow('MusicBrainz isn’t answering')
   })
   it('waits when the catalogue is busy, and says so when it stays so', async () => {
     const a = at(await read(harbour(2)), HARBOUR)
     let n = 0
-    const busy = (until: number) => askPublished(a, '2026-12-28', { wait: async () => {}, fetch: (async () => (++n < until ? new Response('', { status: 503 }) : new Response('{"releases":[]}'))) as unknown as typeof fetch })
+    const busy = (until: number) => askPublished(a, '2026-12-28', { wait: async () => {}, fetch: (async () => new Response(JSON.stringify(++n < until ? { error: { code: 4 } } : { data: [] }))) as unknown as typeof fetch })
     expect((await busy(3)).id).toBe('')
     n = 0
-    await expect(busy(Infinity)).rejects.toThrow('isn’t answering')
+    await expect(busy(Infinity)).rejects.toThrow('Deezer isn’t answering')
   })
   it('goes to Notion as text and back', () => {
     const p = list(3, (n) => (n === 3 ? { secs: 0, title: 'One · Two' } : {}))
     expect(publishedFrom(publishedLines(p, []))).toEqual(p)
     const none = { on: '2026-12-28', id: '', tracks: [] }
     expect(publishedFrom(publishedLines(none, []))).toEqual(none)
+    expect(publishedFrom(publishedLines({ ...p, id: '302127' }, []))).toEqual({ ...p, id: '302127' })
+    expect(publishedFrom('Not found on MusicBrainz · 2026-12-28')).toEqual(none)
     expect(publishedFrom('')).toBeUndefined()
   })
 })
