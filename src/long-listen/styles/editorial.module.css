@@ -5456,6 +5456,9 @@
 :global(:root[data-look="stage"]) [data-pinned] .listenFacts,
 :global(:root[data-look="stage"]) [data-pinned] .sleeveAlbum { display: none; }
 :global(:root[data-look="stage"]) [data-pinned] .sleeveText { min-height: 0; }
+/* Where the work is the whole album (the side and back rooms) its year and label stay while it plays (28 December
+   2026, the owner's ask): nobody else is named beside the cover there, so the line costs the pinned head no height. */
+:global(:root[data-look="stage"]) [data-pinned] .sleeveWhole .sleeveAlbum { display: block; }
 /* The cover's button held to the top of the sleeve, level with the first line beside it: a button stretches to the
    row and centred the cover on the text, so it sat lower than the line with Spotify's icon (27 December 2026 audit). */
 .sleeve > .coverZoom { flex: none; align-self: flex-start; line-height: 0; padding: 0; }
