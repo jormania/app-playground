@@ -13,7 +13,7 @@ import { albumTier } from './quality'
 import { largest, room, spares } from './room'
 import { scanPlayer, Unplugged, type HeardBefore } from './scan'
 import { isThere, type SourceFile } from './source'
-import { todoFor } from './suggest'
+import { todoBack, todoFor } from './suggest'
 
 const day = (d: string) => new Date(`${d}T12:00:00`)
 const HARBOUR = 'Album/Ann Lee/1999 - Harbour'
@@ -198,5 +198,19 @@ describe('is the player connected', () => {
   it('is passed on to the skill', () => {
     expect(brief([])).toContain('The player is connected.')
     expect(brief([], true)).toContain('ask me to connect it')
+  })
+})
+
+describe('an album that was removed', () => {
+  it('can go back where it was, from the laptop, and is ticked off when it is there', async () => {
+    const lib = await read(harbour(3))
+    const a = { ...at(lib, HARBOUR), gone: '2026-12-28' }
+    const t: Todo = { ...todoBack(a), id: 't', added: '2026-12-28', doneOn: null, result: '' }
+    const said = brief([t])
+    expect(said).toContain('“Music - removed from player”')
+    expect(said).toContain(`where it was on the player: "${HARBOUR}"`)
+    expect(said).not.toContain('new files:')
+    expect(settle([t], [a], '2026-12-29')[0].state).toBe('ready')
+    expect(settle([t], [{ ...a, gone: null }], '2026-12-29')[0].state).toBe('done')
   })
 })

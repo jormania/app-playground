@@ -33,15 +33,15 @@ export function Todos() {
         {t.state === 'looking' && <span>Look for {lookFor(t)}.</span>}
         {t.state === 'ready' && t.source && <span className={styles.path}>In “{t.source}”</span>}
       </button>
-      {t.state === 'looking' && <button type="button" className={styles.small} onClick={() => { saveTodo({ ...t, state: 'ready' }); toast({ message: 'Ready for the skill', actionLabel: 'Undo', onAction: () => saveTodo(t) }) }}>I have it</button>}
-      {t.state === 'ready' && <button type="button" className={styles.small} onClick={() => finish(t)}>{t.kind === 'ask' ? 'Asked' : 'Tick off'}</button>}
+      {t.state === 'looking' && <button type="button" className={styles.small} onClick={() => { saveTodo({ ...t, state: 'ready' }); toast({ message: 'Ready for the skill', actionLabel: 'Undo', onAction: () => saveTodo(t) }) }}>I have the files</button>}
+      {t.state === 'ready' && <button type="button" className={styles.small} onClick={() => finish(t)}>Mark as done</button>}
     </li>
   )
   return (
     <>
       <h1 className={styles.title}>To do</h1>
       <div className={styles.actions}>
-        <button type="button" className={styles.plain} onClick={() => setForm(blank())}><Plus size={18} aria-hidden /> Add something</button>
+        <button type="button" className={styles.plain} onClick={() => setForm(blank())}><Plus size={18} aria-hidden /> Add a job</button>
         <a className={styles.plain} href="#/new">Check the Music folder</a>
       </div>
 
@@ -53,11 +53,11 @@ export function Todos() {
             <div className={styles.handover}>
               <button type="button" className={styles.main} onClick={() => void copy(brief(lib.todos, there === 'away'), there === 'away' ? 'Copied. The player isn’t connected: connect it before you paste this to Claude.' : 'Copied. Paste it to Claude, with the player connected.').then(setCopied)}><ClipboardCopy size={18} aria-hidden /> Copy for the skill</button>
               <Connected />
-              <p className={styles.quiet}>{copied ? 'Paste it to Claude where the music-library skill is. When it has finished, read the player: what was done is ticked off by itself.' : 'Copies these as one message with every decision in it. Copying costs nothing.'}</p>
+              <p className={styles.quiet}>{copied ? 'Paste it to Claude where the music-library skill is. When it has finished, read the player: what was done is ticked off by itself.' : 'Copies these as one message for you to paste to Claude. Nothing happens to the player until then.'}</p>
               {copied && <ReadButton main={false} />}
             </div>
           </>
-        ) : <p className={styles.quiet}>Nothing waits for it. Files you have go here, and so do albums to take off.</p>}
+        ) : <p className={styles.quiet}>Nothing waits for it. Files you have go here, and so do albums to remove from the player.</p>}
       </section>
 
       <section className={styles.section} aria-labelledby="looking">
@@ -77,8 +77,8 @@ export function Todos() {
             {(allDone ? done : done.slice(0, 6)).map((t) => (
               <li key={t.id}>
                 <span><b>{nameOf(t)}</b> <span>{KIND[t.kind].label}, {dayWords(t.doneOn ?? t.added, today)}. {t.result}</span></span>
-                <button type="button" className={styles.link} aria-label={`Remove ${nameOf(t)}`} onClick={() => dropTodo(t)}>Remove</button>
-                {t.result === 'Ticked by hand' && <button type="button" className={styles.link} onClick={() => saveTodo({ ...t, state: needsFiles(t.kind) ? 'looking' : 'ready', doneOn: null, result: '' })}>Not done</button>}
+                <button type="button" className={styles.link} aria-label={`Clear ${nameOf(t)} from this list`} onClick={() => dropTodo(t)}>Clear</button>
+                {t.result === 'Ticked by hand' && <button type="button" className={styles.link} onClick={() => saveTodo({ ...t, state: needsFiles(t.kind) ? 'looking' : 'ready', doneOn: null, result: '' })}>Not done yet</button>}
               </li>
             ))}
           </ul>

@@ -16,7 +16,7 @@ import { fit, pageOf } from '../lib/published'
 import { formatOf, lowestKbps, meanKbps, tierOf } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
 import { canRemember, type SourceFile } from '../lib/source'
-import { todoAbout, todoFor, type NewTodo } from '../lib/suggest'
+import { todoAbout, todoBack, todoFor, type NewTodo } from '../lib/suggest'
 import { dayWords, gb, hours, plural } from '../lib/words'
 import type { Track } from '../domain'
 import styles from '../styles/ui.module.css'
@@ -45,7 +45,7 @@ export function SoundTest({ test, go }: { test: ReturnType<typeof useSoundTest>[
 }
 
 export function AlbumPage({ album: a, back, beside, step }: { album: Album; back: () => void; beside: { at: number; of: number; before?: string; after?: string }; step: (id: string) => void }) {
-  const { lib, today, setNote, setFine, forget, filesOf, settings, showing, readPlayer, reading, recheck, rechecking, lookUp, looking, stopLooking } = useNotes()
+  const { lib, today, addTodos, setNote, setFine, forget, filesOf, settings, showing, readPlayer, reading, recheck, rechecking, lookUp, looking, stopLooking } = useNotes()
   const [said, setSaid] = useState<Partial<Record<Trouble, string>>>({})
   const [large, setLarge] = useState(false)
   const [form, setForm] = useState<NewTodo | Todo | null>(null)
@@ -100,6 +100,14 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
         </div>
       </header>
 
+      {a.gone && (
+        <section className={styles.section}>
+          <p className={styles.quiet}>The app still remembers it, with your note. If the skill removed it, its files are on your laptop in “Music - removed from player”.</p>
+          {asked.length > 0
+            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
+            : <div className={styles.actions}><button type="button" className={styles.plain} onClick={() => addTodos([todoBack(a)])}>Put it back on the player</button></div>}
+        </section>
+      )}
       <Groove album={{ ...a, missing: gaps.map((g) => g.key) }} tall={72} chosen={chosen} choose={setChosen} />
 
       {!a.gone && (
@@ -112,7 +120,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
             return (
               <span className={styles.acts}>
                 {!c.fine && canCheck && <button type="button" className={styles.small} disabled={!!rechecking || !!reading || !!looking} onClick={() => void again(id)}><RotateCw size={15} aria-hidden data-turning={now || undefined} /> {now ? 'Checking…' : 'Check again'}</button>}
-                <button type="button" className={styles.link} onClick={() => setFine(a.id, id, !c.fine)}>{c.fine ? 'Flag it again' : 'It’s fine'}</button>
+                <button type="button" className={styles.link} onClick={() => setFine(a.id, id, !c.fine)}>{c.fine ? 'Warn me again' : 'It’s fine, don’t warn me'}</button>
               </span>
             )
           }} />
@@ -127,10 +135,10 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
           {other.length > 0 && <p className={styles.quiet}>The other one is in {other.join(', ')}.</p>}
           {files.length > 0 && showing === 'mine' && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => files.find((f) => f.path === `${a.folder}/${t.file}`))} />}
           {asked.length > 0
-            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on the list{t.state === 'looking' ? ', files still to find' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
+            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list{t.state === 'looking' ? ', files still to find' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
             : <div className={styles.actions}>{open.length > 0
-              ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Put it on the list</button>
-              : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Change something</button>}</div>}
+              ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Choose how to fix it</button>
+              : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Replace, remove or correct it</button>}</div>}
         </section>
       )}
 
@@ -160,7 +168,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
       <footer className={styles.colophon}>
         <p>{a.folder}</p>
         {a.notionId && settings.notionToken && <p><a href={`https://www.notion.so/${a.notionId.replace(/-/g, '')}`} target="_blank" rel="noopener noreferrer">Its page in Notion <ExternalLink size={13} aria-hidden /></a></p>}
-        {a.gone && <p><button type="button" className={styles.link} onClick={() => { forget(a); back() }}>Forget this album</button></p>}
+        {a.gone && <p><button type="button" className={styles.link} onClick={() => { forget(a); back() }}>Delete it from the app’s records</button></p>}
       </footer>
       <Modal open={large} onClose={() => setLarge(false)} title={a.title} className={styles.poster}><Sleeve album={a} /></Modal>
       {form && <TodoForm start={form} onClose={() => setForm(null)} />}

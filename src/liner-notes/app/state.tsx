@@ -500,7 +500,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const setFine = useCallback((id: string, t: Trouble, fine: boolean) => album(id, (a) => ({ ...a, fine: fine ? [...a.fine.filter((x) => x !== t), t] : a.fine.filter((x) => x !== t), unsent: { ...a.unsent, note: true } })), [album])
   const forget = useCallback((a: Album) => {
     void change((l) => ({ ...l, albums: l.albums.map((x) => (x.id === a.id ? { ...x, dropped: true } : x)) }))
-    toast({ message: `${a.title} forgotten`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, albums: [...l.albums.filter((x) => x.id !== a.id), { ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } }] })) })
+    toast({ message: `${a.title} deleted from the app’s records`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, albums: [...l.albums.filter((x) => x.id !== a.id), { ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } }] })) })
   }, [change, toast])
   const saveTodo = useCallback((t: Todo) => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...t, notionId: x.notionId, unsent: true } : x)) : [...l.todos, { ...t, unsent: true }] })), [change])
   const addTodo = useCallback((t: Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>) => {
@@ -512,12 +512,12 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const made = ts.map((t): Todo => ({ ...t, id: `t${crypto.randomUUID().slice(0, 13)}`, added: dayOf(nowRef.current()), doneOn: null, result: '', unsent: true }))
     const ids = new Set(made.map((t) => t.id))
     void change((l) => ({ ...l, todos: [...l.todos, ...made] }))
-    toast({ message: made.length === 1 ? 'On the list' : `${made.length} put on the list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.flatMap((t) => (!ids.has(t.id) ? [t] : t.notionId ? [{ ...t, dropped: true as const }] : [])) })) })
+    toast({ message: made.length === 1 ? 'Added to your to-do list' : `${made.length} added to your to-do list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.flatMap((t) => (!ids.has(t.id) ? [t] : t.notionId ? [{ ...t, dropped: true as const }] : [])) })) })
   }, [change, toast])
   const dropTodo = useCallback((t: Todo) => {
     // Only marked: its row in Notion goes at the next sync, and Undo takes the mark off.
     void change((l) => ({ ...l, todos: l.todos.map((x) => (x.id === t.id ? { ...x, dropped: true } : x)) }))
-    toast({ message: 'Removed from the list', actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...x, dropped: undefined, unsent: true } : x)) : [...l.todos, { ...t, notionId: undefined, dropped: undefined, unsent: true }] })) })
+    toast({ message: 'Deleted from your to-do list. The player isn’t touched', actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...x, dropped: undefined, unsent: true } : x)) : [...l.todos, { ...t, notionId: undefined, dropped: undefined, unsent: true }] })) })
   }, [change, toast])
 
   const coverOf = useCallback(async (a: Album): Promise<string | null> => {

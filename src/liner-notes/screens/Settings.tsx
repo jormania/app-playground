@@ -50,13 +50,13 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
         }
         erase={
           <section className={styles.section}>
-            <h2>{showing === 'demo' ? 'Start the demo over' : 'Forget everything here'}</h2>
+            <h2>{showing === 'demo' ? 'Start the demo over' : 'Erase everything on this device'}</h2>
             <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back as it was.' : `Clears the albums, notes and list from this device. The player${on ? ' and Notion are' : ' is'} not touched.`}</p>
             <button type="button" className={styles.small} onClick={async () => {
-              if (showing === 'mine' && !(await ask({ title: 'Forget everything here?', message: on ? 'What Notion has comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Forget it', danger: true }))) return
+              if (showing === 'mine' && !(await ask({ title: 'Erase everything on this device?', message: on ? 'What Notion has comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Erase it', danger: true }))) return
               await erase()
               toast(showing === 'demo' ? 'The demo is as it was' : 'Cleared')
-            }}>{showing === 'demo' ? 'Reset the demo' : 'Forget it all'}</button>
+            }}>{showing === 'demo' ? 'Reset the demo' : 'Erase it all'}</button>
           </section>
         }
       >

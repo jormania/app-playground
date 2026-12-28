@@ -55,7 +55,7 @@ function Row({ album, says, checks, onOpen, onAdd }: { album: Album; says: strin
         <Sleeve album={album} />
         <span><b>{album.title}</b><span>{album.artist}{says && ` · ${says}`}</span>{checks.map((c) => <em key={c.id}>{c.detail}</em>)}</span>
       </button>
-      {onAdd && <button type="button" className={styles.small} onClick={onAdd}>Put on the list</button>}
+      {onAdd && <button type="button" className={styles.small} onClick={onAdd}>Add to the to-do list</button>}
     </li>
   )
 }
@@ -133,14 +133,14 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
             <>
               <div className={styles.callout}>
                 <p><b>{waiting.length === 1 ? 'One still needs something.' : `${waiting.length} still need something.`}</b></p>
-                {waiting.length > 1 && <button type="button" className={styles.small} onClick={() => put(waiting)}>Put all on the list</button>}
+                {waiting.length > 1 && <button type="button" className={styles.small} onClick={() => put(waiting)}>Add all to the to-do list</button>}
               </div>
               <ul className={styles.rows}>{waiting.map((x) => <Row key={x.a.id} album={x.a} says={x.says} checks={x.checks} onOpen={() => open(x.a.id)} onAdd={() => put([x])} />)}</ul>
             </>
           )}
           {calm.length > 0 && <ul className={styles.rows}>{calm.slice(0, 8).map((x) => <Row key={x.a.id} album={x.a} says={x.says} checks={[]} onOpen={() => open(x.a.id)} />)}</ul>}
           {calm.length > 8 && <button type="button" className={styles.link} onClick={() => browse({ sort: 'new' })}>And {calm.length - 8} more</button>}
-          {r.gone.length > 0 && <p className={styles.quiet}>No longer there: {list(r.gone.slice(0, 6).map((f) => by.get(f)?.title ?? f))}{r.gone.length > 6 && `, and ${r.gone.length - 6} more`}. <button type="button" className={styles.link} onClick={() => browse({ left: true })}>See what left</button></p>}
+          {r.gone.length > 0 && <p className={styles.quiet}>No longer there: {list(r.gone.slice(0, 6).map((f) => by.get(f)?.title ?? f))}{r.gone.length > 6 && `, and ${r.gone.length - 6} more`}. <button type="button" className={styles.link} onClick={() => browse({ left: true })}>See them</button></p>}
         </section>
       )}
       {!!r?.unreadable.length && (

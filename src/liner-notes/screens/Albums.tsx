@@ -77,7 +77,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
         <select aria-label="Order" value={filter.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>Left the player ({left})</button>}
+        {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>No longer on the player ({left})</button>}
       </div>
       <div className={styles.found}>
         <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}>Show all</button></>}</p>
@@ -97,7 +97,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
         <div className={styles.picked} role="region" aria-label="Chosen albums">
           <p role="status"><b>{picked.length}</b> chosen</p>
           <button type="button" className={styles.link} onClick={() => setChosen(new Set(picked.length === shown.length ? [] : shown.map((a) => a.id)))}>{picked.length === shown.length ? 'None' : `All ${shown.length}`}</button>
-          <button type="button" className={styles.main} disabled={!picked.length} onClick={() => setDeciding(true)}>Put on the list</button>
+          <button type="button" className={styles.main} disabled={!picked.length} onClick={() => setDeciding(true)}>Continue</button>
           <button type="button" className={styles.icon} aria-label="Stop choosing" onClick={() => setChosen(null)}><X size={20} aria-hidden /></button>
         </div>
       )}
@@ -138,15 +138,15 @@ function Decide({ albums, twice, onClose, onDone }: { albums: Album[]; twice: Se
     onDone()
   }
   return (
-    <Modal open onClose={onClose} title={plural(albums.length, 'album')}>
+    <Modal open onClose={onClose} title={`What should happen to ${albums.length === 1 ? 'it' : `these ${albums.length}`}?`}>
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
         <ChoiceChips mode="one" label="What should happen to them" value={what} onChange={setWhat} options={[
-          { value: 'fix', label: 'Put right what is wrong', hint: 'For each its own: a better copy, the missing tracks, the tags.' },
-          { value: 'replace', label: 'Find better copies', hint: 'They wait on your shopping list.' },
-          { value: 'remove', label: 'Take them off', hint: 'They go to the laptop’s “removed” folder, never deleted.' },
+          { value: 'fix', label: 'Fix what is wrong', hint: 'Each gets what it needs: a better copy, its missing tracks, or corrected names.' },
+          { value: 'replace', label: 'Replace with better copies', hint: 'They wait on your shopping list until you have the files.' },
+          { value: 'remove', label: 'Remove from the player', hint: 'They are moved to a folder on your laptop, not deleted.' },
         ]} />
-        <p className={styles.quiet}>{of.length ? `${plural(of.length, 'job')} go${of.length === 1 ? 'es' : ''} on the list.` : what === 'fix' ? 'Nothing is wrong with these.' : 'All of these are on the list already.'}{there > 0 && of.length > 0 && ` ${there} ${there === 1 ? 'is' : 'are'} on it already and stay${there === 1 ? 's' : ''} as ${there === 1 ? 'it is' : 'they are'}.`}{what === 'fix' && free.length > hurt.length && hurt.length > 0 && ` ${free.length - hurt.length} ${free.length - hurt.length === 1 ? 'has' : 'have'} nothing wrong.`}</p>
-        <ModalFooter onCancel={onClose} onSave={save} saveLabel="Put on the list" />
+        <p className={styles.quiet}>{of.length ? `${plural(of.length, 'job')} go${of.length === 1 ? 'es' : ''} on your to-do list. Nothing changes on the player until you hand it to the skill.` : what === 'fix' ? 'Nothing is wrong with these.' : 'All of these are on your to-do list already.'}{there > 0 && of.length > 0 && ` ${there} ${there === 1 ? 'is' : 'are'} on it already and stay${there === 1 ? 's' : ''} as ${there === 1 ? 'it is' : 'they are'}.`}{what === 'fix' && free.length > hurt.length && hurt.length > 0 && ` ${free.length - hurt.length} ${free.length - hurt.length === 1 ? 'has' : 'have'} nothing wrong.`}</p>
+        <ModalFooter onCancel={onClose} onSave={save} saveLabel="Add to the to-do list" />
       </form>
     </Modal>
   )

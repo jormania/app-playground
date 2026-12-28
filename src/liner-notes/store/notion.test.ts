@@ -154,6 +154,14 @@ describe('sync', () => {
     expect(d.lib.albums.map((a) => a.folder)).toEqual([HARBOUR])
     expect(N.rows(/Albums/)).toHaveLength(1)
   })
+  it('still knows a removal by its former name', async () => {
+    const d = device(EMPTY)
+    N.rows(/To do/)?.splice(0)
+    await d.sync()
+    N.rows(/To do/).push({ id: 'old', properties: { Name: { title: [{ plain_text: 'Cy, Fresh' }] }, What: { select: { name: 'Take off' } } } })
+    await d.sync()
+    expect(d.lib.todos.find((t) => t.notionId === 'old')?.kind).toBe('remove')
+  })
   it('takes a to-do typed in Notion, and one deleted on either side goes from both', async () => {
     const d = device({ ...EMPTY, todos: [todo()] })
     await d.sync()

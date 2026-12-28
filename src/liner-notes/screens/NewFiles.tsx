@@ -33,10 +33,10 @@ export function NewFiles({ back }: { back: () => void }) {
     <>
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
       <h1 className={styles.title}>New files</h1>
-      <p className={styles.lead}>Put what you have found in your music folder, then check it here. Each release is measured against the player: is it whole, is it good enough, is it better than what is there. What passes goes on the list for the skill.</p>
+      <p className={styles.lead}>Put what you have found in your music folder, then check it here. Each release is measured against the player: is it whole, is it good enough, is it better than what is there. What you choose goes on your to-do list, and the skill does the copying.</p>
       {reading
         ? <p className={styles.quiet} role="status">{reading.total ? `${reading.done} of ${plural(reading.total, 'file')}` : 'Looking at the folders'} <button type="button" className={styles.link} onClick={stopReading}>Stop</button></p>
-        : <div className={styles.actions}>{button(newFiles ? 'Check again' : 'Check the Music folder', newFiles ? styles.plain : styles.main)}{newFiles && showing === 'mine' && <button type="button" className={styles.link} onClick={clearNew}>Another folder</button>}</div>}
+        : <div className={styles.actions}>{button(newFiles ? 'Check again' : 'Check the Music folder', newFiles ? styles.plain : styles.main)}{newFiles && showing === 'mine' && <button type="button" className={styles.link} onClick={clearNew}>Choose another folder</button>}</div>}
       {newFiles?.player && <p className={newFiles.player.length ? styles.done : styles.quiet}>{newFiles.player.length ? `The player was read too. Sorted out since last time: ${list(newFiles.player)}.` : 'The player was read too, so this compares with what is on it now.'}</p>}
       {newFiles?.player === null && <p className={styles.quiet}>The player couldn’t be read just now, so this compares with its last reading. If something was put right since, connect it and check again.</p>}
       {newFiles && !newFiles.arrivals.length && <p className={styles.empty}>Nothing new in there. Albums already filed under Album, OST or Classical are left out.</p>}
@@ -44,7 +44,7 @@ export function NewFiles({ back }: { back: () => void }) {
       {weighed.map((x) => <Release key={x.a.id} arrival={x.a} bytes={x.bytes} free={free} asked={x.asked} />)}
       {showing === 'mine' && !plain && !reading && newFiles?.arrivals.some((a) => a.missing.length) && <EveryFile onFiles={(f) => void checkNew(f)} />}
       {!!newFiles?.unreadable.length && <section className={styles.section}><h2>Couldn’t be read</h2><p className={styles.quiet}>Damaged, or still being written. Try again when the download has finished.</p><ul className={styles.files}>{newFiles.unreadable.map((f) => <li key={f}>{f}</li>)}</ul></section>}
-      {ready > 0 && newFiles && <p className={styles.next}>{plural(ready, 'job')} ready. <a href="#/todo">On to the list, to hand it to the skill</a></p>}
+      {ready > 0 && newFiles && <p className={styles.next}>{plural(ready, 'job')} ready. <a href="#/todo">See the to-do list and hand it to the skill</a></p>}
     </>
   )
 }
@@ -64,7 +64,7 @@ function Release({ arrival: a, bytes, free, asked }: { arrival: Arrival; bytes: 
       kind: c.kind, state: 'ready', artist: a.artist.trim(), title: a.title.trim(), year: p?.year || a.year, category: p?.category ?? a.category, folder: p?.folder ?? '', source: a.source, was: p ? wasOf(p) : '',
       detail: [c.kind === 'fill' && p ? `Tracks ${absent(p).map((m) => m.key).join(', ')}` : '', c.checks.some((x) => x.state === 'bad' && x.id !== 'room') ? `Checked and still wanted: ${c.checks.filter((x) => x.state === 'bad' && x.id !== 'room').map((x) => x.detail).join('. ')}` : ''].filter(Boolean).join('. '),
     })
-    toast('On the list, ready for the skill')
+    toast('Added to your to-do list, ready for the skill')
   }
   return (
     <section className={styles.release} aria-label={a.title || a.source}>
@@ -85,14 +85,14 @@ function Release({ arrival: a, bytes, free, asked }: { arrival: Arrival; bytes: 
             <Field label="Year" value={a.year} inputMode="numeric" maxLength={4} onChange={(e) => set({ year: e.target.value.trim() })} />
           </div>
           {a.originalYear && a.originalYear !== a.year && <button type="button" className={styles.link} onClick={() => set({ year: a.originalYear })}>Use {a.originalYear}, the first release</button>}
-          <ChoiceChips mode="one" label="Goes under" value={a.category} onChange={(x: Category) => set({ category: x })} options={CATEGORIES.map((x) => ({ value: x, label: x }))} />
+          <ChoiceChips mode="one" label="Which folder on the player" value={a.category} onChange={(x: Category) => set({ category: x })} options={CATEGORIES.map((x) => ({ value: x, label: x }))} />
         </div>
       )}
       {asked
-        ? <p className={styles.done}>{KIND[asked.kind].label}: on the list. <button type="button" className={styles.link} onClick={() => dropTodo(asked)}>Take it off the list</button></p>
+        ? <p className={styles.done}>{KIND[asked.kind].label}: on your to-do list. <button type="button" className={styles.link} onClick={() => dropTodo(asked)}>Undo</button></p>
         : (
           <div className={styles.actions}>
-            <button type="button" className={bad || c.verdict === 'same' || c.verdict === 'worse' ? styles.plain : styles.main} disabled={!named} onClick={add}>{c.verdict === 'worse' || c.verdict === 'same' ? 'Swap it in anyway' : c.kind === 'add' ? (bad ? 'Add it anyway' : 'Add it to the player') : c.kind === 'fill' ? 'Fill the gaps with it' : bad ? 'Swap it in anyway' : 'Swap it in'}</button>
+            <button type="button" className={bad || c.verdict === 'same' || c.verdict === 'worse' ? styles.plain : styles.main} disabled={!named} onClick={add}>{c.kind === 'add' ? (bad ? 'Add it to the player anyway' : 'Add it to the player') : c.kind === 'fill' ? 'Add the missing tracks' : c.verdict === 'worse' || c.verdict === 'same' || bad ? 'Replace the player’s copy anyway' : 'Replace the player’s copy'}</button>
             <p className={styles.quiet}>{!named ? 'It needs an artist, a title and a year.' : bad ? `${plural(bad, 'thing')} to put right first, if you can.` : look ? `${plural(look, 'thing')} to look at. Otherwise it passes.` : 'It passes.'}</p>
           </div>
         )}

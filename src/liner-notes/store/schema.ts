@@ -13,7 +13,9 @@ export type Which = keyof typeof DATABASES
 
 type Column = 'title' | 'rich_text' | 'number' | 'date' | 'checkbox' | 'files' | { select: string[] } | { multi_select: string[] }
 const TROUBLE_NAMES = Object.values(TROUBLE).map((t) => t.filter)
-export const KIND_NAME: Record<Kind, string> = { add: 'Add', replace: 'Better copy', fill: 'Missing tracks', remove: 'Take off', tags: 'Fix tags or cover', ask: 'Question' }
+export const KIND_NAME: Record<Kind, string> = { add: 'Add', replace: 'Better copy', fill: 'Missing tracks', remove: 'Remove from the player', tags: 'Fix tags or cover', ask: 'Question' }
+/** What `remove` was called until 2026-12-28. */
+const WAS_REMOVE = 'Take off'
 export const STATE_NAME: Record<TodoState, string> = { looking: 'To find', ready: 'Ready for the skill', done: 'Done' }
 
 export const COLUMNS: Record<Which, Record<string, Column>> = {
@@ -109,7 +111,7 @@ export function todoFromPage(page: Page, today: string): Todo {
   const [artist, album] = [text(p.Artist), text(p.Album)]
   const typed = !artist && !album ? title(p.Name) : ''
   return {
-    id: text(p['App ID']), kind: keyOf(KIND_NAME, p.What?.select?.name, 'ask'), state: keyOf(STATE_NAME, p.Status?.select?.name, 'looking'),
+    id: text(p['App ID']), kind: p.What?.select?.name === WAS_REMOVE ? 'remove' : keyOf(KIND_NAME, p.What?.select?.name, 'ask'), state: keyOf(STATE_NAME, p.Status?.select?.name, 'looking'),
     artist, title: album, year: p.Year?.number ? String(p.Year.number) : '', category: category(p.Category), folder: text(p['On the player']), source: text(p['New files']),
     detail: text(p.Details) || typed, was: text(p.Was), added: date(p.Added) || today, doneOn: date(p['Done on']) || null, result: text(p.Result), notionId: page.id,
   }

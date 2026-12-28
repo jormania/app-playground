@@ -7,7 +7,6 @@ import { askedFor, type Filter } from '../lib/find'
 import { formatOf } from '../lib/quality'
 import { hiRes, largest, room, spares } from '../lib/room'
 import { todoAbout } from '../lib/suggest'
-import { cx } from '../../ds/lib/cx'
 import { gb, plural } from '../lib/words'
 import { roomOn } from '../store/settings'
 import styles from '../styles/ui.module.css'
@@ -22,9 +21,9 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
   const row = (a: Album, says: string, why: string) => {
     const asked = askedFor(a, lib.todos).some((t) => t.kind === 'remove' && t.folder === a.folder)
     return (
-      <li key={a.id} className={cx(styles.news, styles.side)}>
+      <li key={a.id} className={styles.news}>
         <button type="button" className={styles.newsMain} onClick={() => open(a.id)}><Sleeve album={a} /><span><b>{a.title}</b><span>{[a.artist, says].filter(Boolean).join(' · ')}</span></span></button>
-        {asked ? <span className={styles.quiet}>To be taken off</span> : <button type="button" className={styles.small} onClick={() => addTodos([todoAbout(a, 'remove', why)])}>Take it off</button>}
+        {asked ? <span className={styles.quiet}>On your to-do list</span> : <button type="button" className={styles.small} onClick={() => addTodos([todoAbout(a, 'remove', why)])}>Remove from the player</button>}
       </li>
     )
   }
@@ -32,12 +31,12 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
     <>
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
       <h1 className={styles.title}>Space</h1>
-      <p className={styles.lead}>{gb(used)} used, about {gb(free)} free of {gb(roomOn(settings.cardGb))}. A browser can’t ask the card, so this is its size less the files.</p>
+      <p className={styles.lead}>{gb(used)} used, about {gb(free)} free of {gb(roomOn(settings.cardGb))}. A browser can’t ask the card, so this is its size less the files. What you remove here goes on your to-do list first; the skill then moves it to your laptop.</p>
       <div className={styles.fill} role="img" aria-label={`${Math.round((used / roomOn(settings.cardGb)) * 100)}% full`}><span style={{ width: `${Math.min(100, (used / roomOn(settings.cardGb)) * 100)}%` }} /></div>
       {twice.length > 0 && (
         <section className={styles.section}>
           <h2>There twice</h2>
-          <p className={styles.quiet}>The better copy stays. Taking the other off frees {gb(twice.reduce((s, x) => s + x.goes.bytes, 0))}.</p>
+          <p className={styles.quiet}>The better copy stays. Removing the other frees {gb(twice.reduce((s, x) => s + x.goes.bytes, 0))}.</p>
           <ul className={styles.rows}>{twice.map(({ stays, goes }) => row(goes, `${formatOf(goes.tracks)}, ${gb(goes.bytes)}. The other is ${formatOf(stays.tracks)}`, `There twice. The copy in “${stays.folder}” stays`))}</ul>
         </section>
       )}

@@ -1,12 +1,12 @@
 import type { Kind, Todo } from '../domain'
 
 export const KIND: Record<Kind, { label: string; verb: string; about: string }> = {
-  add: { label: 'Add', verb: 'Add', about: 'Music that isn’t on the player yet' },
-  replace: { label: 'Better copy', verb: 'Replace', about: 'It is there, in a quality that should be better' },
-  fill: { label: 'Missing tracks', verb: 'Complete', about: 'The album is there with holes in it' },
-  remove: { label: 'Take off', verb: 'Take off', about: 'It goes to the laptop’s “removed” folder, never deleted' },
-  tags: { label: 'Fix tags or cover', verb: 'Fix the tags of', about: 'The player shows it wrong' },
-  ask: { label: 'Question', verb: 'Question', about: 'Something to ask the skill' },
+  add: { label: 'Add to the player', verb: 'Add', about: 'Music that isn’t on it yet.' },
+  replace: { label: 'Replace with a better copy', verb: 'Replace', about: 'New files take its place. The old ones are kept on your laptop.' },
+  fill: { label: 'Add the missing tracks', verb: 'Complete', about: 'The album stays, and its gaps are filled.' },
+  remove: { label: 'Remove from the player', verb: 'Remove from the player:', about: 'It is moved to a folder on your laptop, not deleted, so it can come back.' },
+  tags: { label: 'Correct names or cover', verb: 'Fix the tags of', about: 'For when the player shows a wrong artist, title, order or picture.' },
+  ask: { label: 'Ask a question', verb: 'Question', about: 'The skill answers it. Nothing is changed.' },
 }
 
 export const nameOf = (t: Pick<Todo, 'artist' | 'title' | 'detail'>) => [t.artist, t.title].filter(Boolean).join(', ') || t.detail || 'Untitled'
@@ -20,9 +20,10 @@ export function lookFor(t: Pick<Todo, 'kind' | 'was'>): string {
 const line = (t: Todo): string => {
   const out = [`${KIND[t.kind].verb}${t.kind === 'ask' ? ':' : ''} ${nameOf(t)}${t.year ? ` (${t.year})` : ''}`]
   if (t.kind === 'add') out.push(`category: ${t.category || 'ask me'}`)
-  if (t.source) out.push(`new files: "${t.source}" in the music folder`)
+  if (t.kind === 'add' && t.folder && !t.source) out.push('its files: in “Music - removed from player” on the laptop if they came off through you, otherwise ask me')
+  else if (t.source) out.push(`new files: "${t.source}" in the music folder`)
   else if (t.kind === 'add' || t.kind === 'replace' || t.kind === 'fill') out.push('new files: in the music folder')
-  if (t.folder) out.push(`on the player: "${t.folder}"${t.was && t.kind !== 'remove' ? `, now ${t.was.replace(/ \([^)]*\)$/, '')}` : ''}`)
+  if (t.folder) out.push(`${t.kind === 'add' ? 'where it was on the player' : 'on the player'}: "${t.folder}"${t.was && t.kind !== 'remove' && t.kind !== 'add' ? `, now ${t.was.replace(/ \([^)]*\)$/, '')}` : ''}`)
   if (t.detail && nameOf(t) !== t.detail) out.push(`note: ${t.detail}`)
   return out.join('\n   ')
 }

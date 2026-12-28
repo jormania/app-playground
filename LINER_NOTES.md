@@ -47,6 +47,11 @@ of a Japanese album were called missing, and the last one wasn't even missed. An
 file* reads that way, and their names are flagged under Tags. Later quick readings can't see them either, so `stillHidden` keeps them until
 something visible takes their place or everything is read again.
 
+**What the buttons say** (the owner, 2026-12-28: "take off from music album, what does it mean?"). A button names the thing it does and where:
+*Remove from the player*, never *Take off*. A removal is moved to the laptop, so the form says that it isn't deleted, and the page of an album
+that has left offers *Put it back on the player*. Whatever goes on the to-do list says so, and that the player hasn't changed yet.
+*Remove* is for the player only; a job is *deleted* and a finished one *cleared*. Notion's old "Take off" is still read (`WAS_REMOVE`).
+
 **Variable MP3** (the owner, 2026-12-28) is not a mix: tracks at different averages, or next to a constant 320, are left alone
 unless one is too low (`sources` in `lib/quality.ts`). Without a Xing or VBRI header the rate is taken from twelve places in the file.
 When a check changes its mind, raise `RULES` in `merge.ts` so that Notion is told; when files are measured better, `HEARING` in `scan.ts`.

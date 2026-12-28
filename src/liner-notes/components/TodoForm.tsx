@@ -17,7 +17,9 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   // What is wrong was written in for the first choice. Under another it would mislead.
   const prefilled = !old && !!start.detail
   const set = (patch: Partial<Todo>) => setT((x) => ({ ...x, ...patch }))
-  const files = needsFiles(t.kind)
+  // Put back where it was: its files are on the laptop already, and there is nothing else to choose.
+  const back = about && start.kind === 'add'
+  const files = needsFiles(t.kind) && !back
   const named = t.kind === 'ask' ? t.detail.trim() : t.artist.trim() || t.title.trim()
   const yearOk = !t.year || /^\d{4}$/.test(t.year)
   // Only words are worth a question: a choice is made again in a second.
@@ -29,17 +31,17 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
     if (!named || !yearOk) return
     const clean = { ...t, artist: t.artist.trim(), title: t.title.trim(), detail: t.detail.trim(), source: files ? t.source.trim() : '', state: files || t.state === 'done' ? t.state : ('ready' as const) }
     if ('id' in clean) saveTodo(clean as Todo)
-    else { addTodo(clean); toast('On the list') }
+    else { addTodo(clean); toast('Added to your to-do list') }
     onClose()
   }
   return (
-    <Modal open onClose={leave} title={old ? 'Change it' : about ? KIND[t.kind].label : 'Add something'}>
+    <Modal open onClose={leave} title={old ? 'Change this job' : about ? t.title || t.artist : 'Add to your to-do list'}>
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
-        {about ? <p className={styles.quiet}>{[t.artist, t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. Now {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
-        <ChoiceGroup heading="What should happen">
+        {about ? <p className={styles.quiet}>{[t.artist, old && t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. {back ? 'It was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
+        {back ? <p>{KIND.add.label}, where it was before.</p> : <ChoiceGroup heading="What should happen to it?">
           <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k), ...(prefilled && (t.detail === start.detail || !t.detail) ? { detail: k === start.kind ? start.detail : '' } : {}) })}
             options={KINDS.filter((k) => (about ? k !== 'add' : k === 'add' || k === 'ask' || k === t.kind)).map((k) => ({ value: k, label: KIND[k].label, hint: KIND[k].about }))} />
-        </ChoiceGroup>
+        </ChoiceGroup>}
         {!about && t.kind !== 'ask' && (
           <>
             <Field label="Artist, or the film or show" value={t.artist} autoComplete="off" onChange={(e) => set({ artist: e.target.value })} />
@@ -47,27 +49,28 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
               <Field label="Album" value={t.title} autoComplete="off" onChange={(e) => set({ title: e.target.value })} />
               <Field label="Year" value={t.year} inputMode="numeric" maxLength={4} autoComplete="off" error={yearOk ? undefined : 'Four digits'} onChange={(e) => set({ year: e.target.value.trim() })} />
             </div>
-            <ChoiceGroup heading="Goes under">
-              <ChoiceChips mode="one" label="Goes under" value={t.category || 'Album'} onChange={(c: Category) => set({ category: c })} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
+            <ChoiceGroup heading="Which folder on the player">
+              <ChoiceChips mode="one" label="Which folder on the player" value={t.category || 'Album'} onChange={(c: Category) => set({ category: c })} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
             </ChoiceGroup>
           </>
         )}
         {files && (
           <ChoiceGroup heading="The files">
             <ChoiceChips mode="one" label="The files" value={t.state === 'ready' ? 'ready' : 'looking'} onChange={(s: 'looking' | 'ready') => set({ state: s })}
-              options={[{ value: 'looking', label: 'Still to find', hint: 'It waits on your shopping list.' }, { value: 'ready', label: 'In the music folder', hint: 'The skill can take it from there.' }]} />
+              options={[{ value: 'looking', label: 'I still have to find them', hint: 'It waits on your shopping list.' }, { value: 'ready', label: 'I have them', hint: 'They are in the Music folder on the laptop.' }]} />
           </ChoiceGroup>
         )}
-        {files && t.state === 'ready' && <Field label="Their folder" hint="Inside the music folder. Leave it empty and the skill looks for them." value={t.source} autoComplete="off" onChange={(e) => set({ source: e.target.value })} />}
+        {files && t.state === 'ready' && <Field label="Their folder" hint="Inside the Music folder. Leave it empty and the skill looks for them." value={t.source} autoComplete="off" onChange={(e) => set({ source: e.target.value })} />}
         <div className={styles.labelled}>
         <label htmlFor="todo-detail">{t.kind === 'ask' ? 'Your question' : 'Anything to add'}</label>
         <Dictated value={t.detail} onChange={(detail) => set({ detail })} label="Speak it">
           <textarea id="todo-detail" className={styles.note} rows={3} value={t.detail} onChange={(e) => set({ detail: e.target.value })} placeholder={t.kind === 'ask' ? 'Which albums have I never had in FLAC?' : 'An edition, the tracks, where to look'} />
         </Dictated>
         </div>
-        <ModalFooter onCancel={leave} onSave={save} saveLabel={old ? 'Save' : 'Put it on the list'} onDelete={old ? () => { dropTodo(start as Todo); onClose() } : undefined} deleteLabel="Remove" />
+        {!old && t.kind !== 'ask' && <p className={styles.quiet}>Nothing changes on the player yet. This goes on your to-do list, and the skill does it when you hand the list over.</p>}
+        <ModalFooter onCancel={leave} onSave={save} saveLabel={old ? 'Save' : 'Add to the to-do list'} onDelete={old ? () => { dropTodo(start as Todo); onClose() } : undefined} deleteLabel="Delete this job" />
       </form>
-      <ConfirmModal isOpen={leaving} title="Leave without saving?" message="What you typed here isn’t on the list yet." confirmText="Leave it" cancelText="Keep writing" onConfirm={() => { setLeaving(false); onClose() }} onCancel={() => setLeaving(false)} />
+      <ConfirmModal isOpen={leaving} title="Leave without saving?" message="What you typed here isn’t saved yet." confirmText="Leave" cancelText="Keep writing" onConfirm={() => { setLeaving(false); onClose() }} onCancel={() => setLeaving(false)} />
     </Modal>
   )
 }
