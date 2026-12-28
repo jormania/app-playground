@@ -6,34 +6,38 @@
  * LINER_NOTES.md has the whole of it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AudioLines, Disc3, ListChecks, SlidersHorizontal } from 'lucide-react'
+import { Disc3, FolderInput, LayoutGrid, ListChecks, SlidersHorizontal } from 'lucide-react'
 import { ToastStack } from '../ds'
 import { GuideLink } from '../shared/GuideLink'
 import { readJson, writeJson } from '../shared/storage'
 import { NotesProvider, useNotes, type ProviderProps } from './app/state'
 import { albumHash, keepFor, recall, useRoute, useSettled, type Screen } from './app/nav'
 import { useTheme } from './app/theme'
+import { usePhone } from './app/usePhone'
+import { useWeighed } from './app/weighed'
+import { Backlight } from './components/Backlight'
 import { Ask } from './components/bits'
+import { Connected } from './components/Status'
 import { twiceOver } from './lib/checks'
 import { asFilter, find, NO_FILTER, type Filter } from './lib/find'
 import { AlbumPage } from './screens/AlbumPage'
 import { Albums, type Layout } from './screens/Albums'
 import { History } from './screens/History'
 import { NewFiles } from './screens/NewFiles'
-import { Connected, Player } from './screens/Player'
+import { Player } from './screens/Player'
 import { Settings } from './screens/Settings'
 import { Space } from './screens/Space'
 import { Todos } from './screens/Todos'
 import styles from './styles/ui.module.css'
 
 const TABS = [
-  { screen: 'player', label: 'Player', icon: Disc3 }, { screen: 'albums', label: 'Albums', icon: AudioLines },
-  { screen: 'todo', label: 'To do', icon: ListChecks }, { screen: 'settings', label: 'Settings', icon: SlidersHorizontal },
+  { screen: 'player', label: 'Player', icon: Disc3 }, { screen: 'albums', label: 'Albums', icon: LayoutGrid },
+  { screen: 'new', label: 'New music', icon: FolderInput }, { screen: 'todo', label: 'To do', icon: ListChecks },
 ] as const
 const LAYOUT_KEY = 'liner-notes:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen']> = { player: 'player', history: 'player', space: 'player', albums: 'albums', album: 'albums', todo: 'todo', new: 'todo', settings: 'settings' }
-const TITLE: Partial<Record<Screen, string>> = { new: 'New files', history: 'History', space: 'Space' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { player: 'player', history: 'player', space: 'player', albums: 'albums', album: 'albums', todo: 'todo', new: 'new', settings: 'settings' }
+const TITLE: Partial<Record<Screen, string>> = { history: 'History', space: 'Space', settings: 'Settings' }
 
 function Shell() {
   const { lib, ready, showing, show, sync, toasts } = useNotes()
@@ -61,39 +65,46 @@ function Shell() {
     const i = of.indexOf(album)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
   }, [album, lib.albums, filter])
-  useEffect(() => { document.title = `${album?.title ?? TITLE[screen] ?? (TABS.find((t) => t.screen === tab)!.label)} · Liner Notes` }, [album, screen, tab])
+  useEffect(() => { document.title = `${album?.title ?? TITLE[screen] ?? (TABS.find((t) => t.screen === tab)?.label ?? '')} · Liner Notes` }, [album, screen, tab])
   const waiting = lib.todos.filter((t) => t.state !== 'done').length
+  const { open: undecided } = useWeighed()
+  // The music folder is on the computer. A phone has no use for its page, unless it was sent there.
+  const phone = usePhone()
+  const tabs = TABS.filter((t) => t.screen !== 'new' || !phone || screen === 'new')
+  const badge = { new: undecided.length, todo: waiting, player: 0, albums: 0 }
 
   return (
     <div className={styles.app}>
+      <Backlight />
       <header className={styles.header}>
         <div>
-          <a href="#/player" className={styles.brand} aria-label="Liner Notes, to the player"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M2 4h3v16H2zM6.5 4H8v16H6.5zM9.5 4h4v16h-4zM15 4h1v16h-1zM20.5 4H22v16h-1.5z" /><path fill="var(--sticker)" d="M17.5 4H19v18.5h-1.5z" /></svg>Liner Notes</a>
+          <a href="#/player" className={styles.brand} aria-label="Liner Notes, to the player"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M2 4h3v16H2zM6.5 4H8v16H6.5zM9.5 4h4v16h-4zM15 4h1v16h-1zM20.5 4H22v16h-1.5z" /><path fill="var(--sticker)" d="M17.5 4H19v18.5h-1.5z" /></svg><span>Liner Notes</span></a>
           <Connected />
-          {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag}>{sync.state === 'busy' ? (sync.total ? `Saving to Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? 'Notion: not reached' : 'Notion'}</a>}
+          {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? <><span className={styles.wide}>Saving to </span>Notion {sync.done}/{sync.total}</> : 'Notion…') : sync.state === 'failed' ? <>Notion<span className={styles.wide}>: not reached</span></> : 'Notion'}</a>}
           <GuideLink href="/liner-notes-guide.html" className={styles.icon} />
+          <a href="#/settings" className={styles.icon} aria-label="Settings" title="Settings" aria-current={screen === 'settings' ? 'page' : undefined}><SlidersHorizontal size={20} strokeWidth={1.8} aria-hidden /></a>
         </div>
       </header>
-      <main className={styles.page} data-wide={screen === 'albums' || undefined}>
+      <main className={styles.page} data-screen={screen}>
         {!ready ? <p className={styles.empty} role="status">Opening…</p> : (
           <>
-            {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is a demo player, invented. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/player' }}>Use my own</button></p>}
+            {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>You’re looking at a demo. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/player' }}>Use my own</button></p>}
             {screen === 'player' && <Player open={open} browse={browse} />}
             {screen === 'history' && <History back={() => back('#/player')} />}
             {screen === 'space' && <Space back={() => back('#/player')} open={open} browse={browse} />}
             {screen === 'albums' && <Albums filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
             {screen === 'album' && album && <AlbumPage key={album.id} album={album} back={() => back('#/albums')} beside={beside!} step={(id) => swap(albumHash(id))} />}
             {screen === 'todo' && <Todos />}
-            {screen === 'new' && <NewFiles back={() => back('#/todo')} />}
+            {screen === 'new' && <NewFiles />}
             {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
           </>
         )}
       </main>
       <nav className={styles.tabs} aria-label="Sections">
-        <div>
-          {TABS.map(({ screen: s, label, icon: Icon }) => (
+        <div style={{ '--n': tabs.length, '--i': tabs.findIndex((t) => t.screen === tab) } as React.CSSProperties} data-none={!tabs.some((t) => t.screen === tab) || undefined}>
+          {tabs.map(({ screen: s, label, icon: Icon }) => (
             <a key={s} href={`#/${s}`} aria-current={tab === s ? 'page' : undefined} onClick={(e) => { if (screen === s) { e.preventDefault(); window.scrollTo?.({ top: 0, behavior: 'smooth' }) } }}>
-              <Icon size={21} strokeWidth={1.8} aria-hidden /><span>{label}{s === 'todo' && waiting > 0 && <b>{waiting}</b>}</span>
+              <Icon size={20} strokeWidth={1.8} aria-hidden /><span>{label}</span>{badge[s] > 0 && <b>{badge[s]}</b>}
             </a>
           ))}
         </div>

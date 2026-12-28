@@ -82,6 +82,10 @@ export type Kind = (typeof KINDS)[number]
 /** `looking`: the files are still to be found. `ready`: nothing more is needed to do it. */
 export type TodoState = 'looking' | 'ready' | 'done'
 
+/** `aside`: it couldn't be done. `files`: not with these files, others are needed. `done`: by its own account, until a reading of the player shows it. */
+export const HOWS = ['aside', 'files', 'done'] as const
+export interface Said { how: (typeof HOWS)[number]; /** When, as an ISO time to the second. */ at: string; text: string }
+
 export interface Todo {
   id: string
   kind: Kind
@@ -102,6 +106,8 @@ export interface Todo {
   doneOn: string | null
   /** How it ended: "Now FLAC 24/96". */
   result: string
+  /** What the skill's script answered (lib/answers.ts). Until it is dealt with, the job isn't handed over again. */
+  said?: Said
   notionId?: string
   unsent?: true
   /** Deleted here, its Notion row still to be put in the trash. */

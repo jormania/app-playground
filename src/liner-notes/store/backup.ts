@@ -1,7 +1,7 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
-import { EMPTY, type Album, type Library, type PastReading, type Todo } from '../domain'
+import { EMPTY, HOWS, type Album, type Library, type PastReading, type Todo } from '../domain'
 import { countUnsent } from './notion'
 
 export const DB = 'liner-notes'
@@ -26,6 +26,8 @@ const trimmed = (a: Album): Album => {
   return { ...rest, ...(list ? { published: p } : {}), ...(words(unread) ? { unread } : {}), ...(str(filesFrom) ? { filesFrom } : {}) }
 }
 const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.albums) && Number.isFinite(r.bytes) && words(r.added) && words(r.gone) && words(r.done) && Array.isArray(r.changed) && r.changed.every((c: any) => c && str(c.name) && str(c.what))
+/** Why the skill left a job. Damaged, the job does without it. */
+const isSaid = (s: any) => s && (HOWS as readonly string[]).includes(s.how) && !Number.isNaN(Date.parse(s.at)) && str(s.text)
 const isTodo = (t: any): t is Todo => t && str(t.id) && str(t.kind) && str(t.state) && str(t.title)
 
 export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { ok: false; error: string } {
@@ -42,7 +44,7 @@ export const restored = ({ library }: BackupFile): Library => ({
   ...EMPTY, ...library,
   past: Array.isArray(library.past) ? library.past.filter(isPast) : undefined,
   albums: library.albums.map(trimmed).map((a) => ({ ...a, unsent: { ...a.unsent, facts: true, note: true } })),
-  todos: library.todos.map((t) => ({ ...t, unsent: true })),
+  todos: library.todos.map((t) => ({ ...t, said: isSaid(t.said) ? t.said : undefined, unsent: true })),
 })
 export const announce = () => { if (typeof BroadcastChannel === 'undefined') return; const c = new BroadcastChannel(CHANNEL); c.postMessage('changed'); c.close() }
 

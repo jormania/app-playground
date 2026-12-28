@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, AudioLines, ChevronLeft, ChevronRight, ExternalLink, RotateCw } from 'lucide-react'
+import { ArrowLeft, AudioLines, Check, ChevronLeft, ChevronRight, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
 import { Modal } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
-import { Checklist, EveryFile, Sticker } from '../components/bits'
-import { Groove } from '../components/Groove'
+import { Checklist, EveryFile, Panel, setWide, Sticker } from '../components/bits'
+import { Groove, level } from '../components/Groove'
+import { Record } from '../components/Record'
 import { Sleeve } from '../components/Sleeve'
+import { light, lightOf, useLights } from '../app/lights'
 import { TodoForm } from '../components/TodoForm'
 import type { Album, Todo, Trouble } from '../domain'
 import { listen, sample, say, type Ceiling } from '../lib/audio/ceiling'
@@ -35,11 +37,11 @@ export function useSoundTest() {
   return { state, run }
 }
 export function SoundTest({ test, go }: { test: ReturnType<typeof useSoundTest>['state']; go: () => void }) {
-  if (typeof test === 'object') return <Checklist checks={[{ id: 'sound', label: test.state === 'bad' ? 'Not as good as it says' : test.state === 'look' ? 'Perhaps not as good as it says' : 'As good as it says', state: test.state, detail: test.detail }]} />
+  if (typeof test === 'object') return <Checklist checks={[{ id: 'sound', label: test.state === 'bad' ? 'Not as good as it claims' : test.state === 'look' ? 'Maybe not as good as it claims' : 'As good as it claims', state: test.state, detail: test.detail }]} />
   return (
     <p className={styles.tryIt}>
       <button type="button" className={styles.small} disabled={test === 'busy'} onClick={go}><AudioLines size={16} aria-hidden /> {test === 'busy' ? 'Listening to three tracks…' : 'Test the sound'}</button>
-      <span>{test === 'failed' ? 'None of them could be decoded here.' : 'Finds a 128 dressed up as a 320 or a FLAC. Done in this browser.'}</span>
+      <span>{test === 'failed' ? 'The browser couldn’t play them.' : 'Listens for a poor copy dressed up as a good one.'}</span>
     </p>
   )
 }
@@ -75,6 +77,10 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [])
+  // The room takes this record's light.
+  const lights = useLights()
+  useEffect(() => { light(lightOf(a)) }, [a.id, a.artist, a.title, a.hasCover, lights]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (file: string | null) => setChosen((c) => (c === file ? null : file))
   const older = a.filesFrom && a.filesFrom < a.firstSeen && a.firstSeen === firstDayOf(lib.albums)
   const discs = new Set([...a.tracks, ...gaps].map((t) => t.disc)).size > 1
   // What isn't there stands where it would be, by name once a published list is known.
@@ -92,30 +98,33 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
         </nav>
       </div>
       <header>
-        <button type="button" className={styles.enlarge} aria-label="The cover, larger" onClick={() => setLarge(true)}><Sleeve album={a} /></button>
+        <div className={styles.deck}>
+          <Record album={{ ...a, missing: gaps.map((g) => g.key) }} label={<Sleeve album={a} />} chosen={chosen} choose={setChosen} />
+          <button type="button" className={styles.enlarge} aria-label="The cover, larger" onClick={() => setLarge(true)}><Sleeve album={a} shared /></button>
+        </div>
         <div>
-          <h1>{a.title}</h1>
+          <h1 style={setWide(a.title)}>{a.title}</h1>
           <p className={styles.by}>{[a.artist, a.year].filter(Boolean).join(', ')}</p>
           <p className={styles.format}>{formatOf(a.tracks)}</p>
           {!a.gone && open.length > 0 && <p className={styles.stickers}>{open.map((c) => <Sticker key={c.id} id={c.id} />)}</p>}
           <p className={styles.quiet}>{plural(a.tracks.length, 'track')}, {hours(totalSecs(a))}, {gb(a.bytes)}{a.genre && `. ${a.genre}`}</p>
-          <p className={styles.quiet}>{a.gone ? `Left the player ${dayWords(a.gone, today)}.` : older ? `There at the first reading, ${dayWords(a.firstSeen, today)}. Its files are from ${dayWords(a.filesFrom!, today)}.` : `On the player since ${dayWords(a.firstSeen, today)}.`}</p>
+          <p className={styles.quiet}>{a.gone ? `Left the player ${dayWords(a.gone, today)}.` : older ? `It was there the first time, ${dayWords(a.firstSeen, today)}. The files are from ${dayWords(a.filesFrom!, today)}.` : `On the player since ${dayWords(a.firstSeen, today)}.`}</p>
         </div>
       </header>
 
       {a.gone && (
-        <section className={styles.section}>
-          <p className={styles.quiet}>The app still remembers it, with your note. If the skill removed it, its files are on your laptop in “Music - removed from player”.</p>
+        <Panel title="No longer on the player">
+          <p className={styles.quiet}>It’s remembered here, with your note. If the skill removed it, the files are on your laptop in “Music - removed from player”.</p>
           {asked.length > 0
             ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
             : <div className={styles.actions}><button type="button" className={styles.plain} onClick={() => addTodos([todoBack(a)])}>Put it back on the player</button></div>}
-        </section>
+        </Panel>
       )}
-      <Groove album={{ ...a, missing: gaps.map((g) => g.key) }} tall={72} chosen={chosen} choose={setChosen} />
+      <div className={styles.columns}>
+      <div>
 
       {!a.gone && (
-        <section className={styles.section}>
-          <h2>{open.length ? 'What needs a look' : 'All in order'}</h2>
+        <Panel title={open.length ? 'What needs a look' : 'All in order'} icon={open.length ? TriangleAlert : Check} tone={open.length ? 'needs' : undefined}>
           <Checklist checks={checks.map((c) => ({ ...c, after: c.state === 'ok' || c.fine ? undefined : said[c.id] }))} action={(c) => {
             if (c.state === 'ok') return null
             const id = c.id as Trouble
@@ -129,56 +138,57 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
           }} />
           <div className={styles.listed}>
             {list && <p className={styles.quiet}>{list.id
-              ? <>Compared {dayWords(list.on, today)} with the {list.id === '0' ? 'published track list' : <a href={pageOf(list.id)} target="_blank" rel="noopener noreferrer">published track list</a>} on {catalogueOf(list.id)}: {plural(list.tracks.length, 'track')}{laid?.extra.length ? `. ${plural(laid.extra.length, 'track')} here ${laid.extra.length === 1 ? 'isn’t' : 'aren’t'} on it, so this may be another edition` : gaps.length ? '' : ', all here'}.</>
-              : `Asked ${dayWords(list.on, today)}: no published track list surely fits this album.`}</p>}
+              ? <>Checked {dayWords(list.on, today)} against the {list.id === '0' ? 'official track list' : <a href={pageOf(list.id)} target="_blank" rel="noopener noreferrer">official track list</a>} on {catalogueOf(list.id)}: {plural(list.tracks.length, 'track')}{laid?.extra.length ? `. ${plural(laid.extra.length, 'track')} of yours ${laid.extra.length === 1 ? 'isn’t' : 'aren’t'} on it, so you may have another edition` : gaps.length ? '' : ', and you have them all'}.</>
+              : `Looked it up ${dayWords(list.on, today)}, but found no track list that clearly matches.`}</p>}
             {looking
               ? <p className={styles.quiet} role="status">Looking it up… <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
-              : !toName && <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Compare again' : 'Compare with the published track list'}</button>}
+              : !toName && <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Look it up again' : 'Check for missing tracks'}</button>}
           </div>
-          {other.length > 0 && <p className={styles.quiet}>The other one is in {other.join(', ')}.</p>}
+          {other.length > 0 && <p className={styles.quiet}>The other copy is in {other.join(', ')}.</p>}
           {files.length > 0 && showing === 'mine' && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => files.find((f) => f.path === `${a.folder}/${t.file}`))} />}
           {asked.length > 0
-            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list{t.state === 'looking' ? ', files still to find' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
+            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list{t.state === 'looking' ? ', but you still need the files' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
             : <div className={styles.actions}>{open.length > 0
               ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Choose how to fix it</button>
               : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Replace, remove or correct it</button>}</div>}
-        </section>
+        </Panel>
       )}
-
-      <section className={styles.section}>
-        <h2>Tracks</h2>
+      <Panel title={<label htmlFor="note">Your note</label>} icon={PenLine}>
+        <Note key={a.id} a={a} save={(t) => setNote(a.id, t)} />
+      </Panel>
+      </div>
+      <div>
+      <Panel title="Tracks" icon={ListMusic} count={a.tracks.length}>
+        <Groove album={{ ...a, missing: gaps.map((g) => g.key) }} tall={48} chosen={chosen} choose={setChosen} />
         <ol className={styles.tracks}>
           {rows.map((t) => ('key' in t ? (
             <li key={`gap ${t.key}`} data-absent>
               <span>{discs && `${t.disc}-`}{t.no}</span>
-              <span>{t.title ?? 'Name not known'}</span>
+              <span>{t.title ?? 'Name unknown'}</span>
               <span>{t.secs ? clock(t.secs) : ''}</span>
               <span>missing</span>
             </li>
           ) : (
             <li key={t.file} data-chosen={chosen === t.file || undefined} data-flag={flagged.has(t.file) || undefined}>
               <span>{discs && `${t.disc}-`}{t.no ?? '–'}</span>
-              <span>{t.title}{t.cutFrom && <em>Cut off: should be {clock(t.cutFrom)}</em>}{short.has(t.file) && !a.fine.includes('short') && <em>{short.get(t.file) ? `Published at ${clock(short.get(t.file)!)}` : 'Very short'}</em>}</span>
+              <span><button type="button" aria-pressed={chosen === t.file} title="Show it on the record" onClick={() => pick(t.file)}>{t.title}</button>{t.cutFrom && <em>Cut off, should run {clock(t.cutFrom)}</em>}{short.has(t.file) && !a.fine.includes('short') && <em>{short.get(t.file) ? `Should run ${clock(short.get(t.file)!)}` : 'Very short'}</em>}</span>
               <span>{clock(t.secs)}</span>
-              <span data-low={tierOf(t) === 'low' || undefined}>{t.codec === 'flac' ? `${t.bits}/${Math.round(t.hz / 100) / 10}` : `${t.vbr ? '~' : ''}${t.kbps}`}</span>
+              <span data-low={tierOf(t) === 'low' || undefined}>{t.codec === 'flac' ? `${t.bits}/${Math.round(t.hz / 100) / 10}` : `${t.vbr ? '~' : ''}${t.kbps}`}<i style={{ width: `${level(t.kbps) * 100}%` }} /></span>
             </li>
           )))}
         </ol>
         {toName && !looking && <button type="button" className={styles.small} onClick={() => void lookUp([a])}>{gaps.length === 1 ? 'Find its name' : 'Find their names'}</button>}
-        {!!a.unread?.length && <p className={styles.warn}>There, but can’t be read: {a.unread.join(', ')}.</p>}
+        {!!a.unread?.length && <p className={styles.warn}>These won’t open: {a.unread.join(', ')}.</p>}
         {gaps.length > 0 && !a.gone && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
-        <p className={styles.quiet}>{a.tracks.every((t) => t.codec === 'flac') ? 'Bits and kHz.' : `Kilobits a second${a.tracks.some((t) => t.vbr && t.codec === 'mp3') ? ', ~ for an average' : ''}. Lowest ${lowestKbps(a.tracks)}, average ${meanKbps(a.tracks)}.`}</p>
-      </section>
-
-      <section className={styles.section}>
-        <h2><label htmlFor="note">Your note</label></h2>
-        <Note key={a.id} a={a} save={(t) => setNote(a.id, t)} />
-      </section>
+        <p className={styles.quiet}>{a.tracks.every((t) => t.codec === 'flac') ? 'The numbers are bits and kHz.' : `The numbers are kbps${a.tracks.some((t) => t.vbr && t.codec === 'mp3') ? ', with ~ for an average' : ''}. Lowest ${lowestKbps(a.tracks)}, average ${meanKbps(a.tracks)}.`}</p>
+      </Panel>
+      </div>
+      </div>
 
       <footer className={styles.colophon}>
         <p>{a.folder}</p>
         {a.notionId && settings.notionToken && <p><a href={`https://www.notion.so/${a.notionId.replace(/-/g, '')}`} target="_blank" rel="noopener noreferrer">Its page in Notion <ExternalLink size={13} aria-hidden /></a></p>}
-        {a.gone && <p><button type="button" className={styles.link} onClick={() => { forget(a); back() }}>Delete it from the app’s records</button></p>}
+        {a.gone && <p><button type="button" className={styles.link} onClick={() => { forget(a); back() }}>Forget this album</button></p>}
       </footer>
       <Modal open={large} onClose={() => setLarge(false)} title={a.title} className={styles.poster}><Sleeve album={a} /></Modal>
       {form && <TodoForm start={form} onClose={() => setForm(null)} />}

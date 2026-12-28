@@ -11,7 +11,7 @@ describe('the backup', () => {
     const lib = buildDemo(new Date('2026-12-28T12:00:00'))
     const file = (await deviceBackup(memoryStore({ [LIBRARY]: lib })).build())!
     const r = backupSource(memoryStore(), () => {}).read(JSON.stringify(file))
-    expect(r).toMatchObject({ ok: true, detail: 'It has 34 albums and 5 to-dos.' })
+    expect(r).toMatchObject({ ok: true, detail: 'It has 34 albums and 6 to-dos.' })
     const other = memoryStore()
     const b = deviceBackup(other)
     const checked = b.check(JSON.parse(JSON.stringify(file)))

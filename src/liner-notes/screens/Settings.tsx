@@ -28,10 +28,10 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
       <h1 className={styles.title}>Settings</h1>
       <SettingsLayout
         notion={
-          <section className={styles.section}>
+          <section className={styles.panel}>
             <NotionPanel
               connected={on} saved={{ token: settings.notionToken, page: settings.notionPage }} without="Everything is kept on this device, and nowhere else."
-              links={[{ key: 'page', label: 'Liner Notes page', hint: 'An ordinary page, shared with your integration. The app keeps its two databases on it, Albums and To do.' }]}
+              links={[{ key: 'page', label: 'Liner Notes page', hint: 'Any page you’ve shared with your integration. Albums and To do are kept there.' }]}
               guide="/liner-notes-guide.html#notion" test={testNotion}
               onSave={({ token, page }) => { updateSettings({ notionToken: token, notionPage: parseNotionId(page) }); show('mine') }}
               onDisconnect={() => updateSettings({ notionToken: '' })}
@@ -44,39 +44,40 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           </section>
         }
         backup={
-          <section className={styles.section}>
-            <BackupPanel source={source} what="what is on your player, your notes and the list" intro={on ? 'Notion holds a full copy. A file of your own does no harm.' : undefined} without="the music, the covers and your Notion token" />
+          <section className={styles.panel}>
+            <BackupPanel source={source} what="what is on your player, your notes and the list" intro={on ? 'Notion already has a full copy. A file of your own is an extra.' : undefined} without="the music, the covers and your Notion token" />
           </section>
         }
         erase={
-          <section className={styles.section}>
+          <section className={styles.panel}>
             <h2>{showing === 'demo' ? 'Start the demo over' : 'Erase everything on this device'}</h2>
-            <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back as it was.' : `Clears the albums, notes and list from this device. The player${on ? ' and Notion are' : ' is'} not touched.`}</p>
+            <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back to how it began.' : `Clears the albums, notes and list from this device. The player${on ? ' and Notion are' : ' is'} not touched.`}</p>
             <button type="button" className={styles.small} onClick={async () => {
-              if (showing === 'mine' && !(await ask({ title: 'Erase everything on this device?', message: on ? 'What Notion has comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Erase it', danger: true }))) return
+              if (showing === 'mine' && !(await ask({ title: 'Erase everything on this device?', message: on ? 'What’s in Notion comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Erase it', danger: true }))) return
               await erase()
-              toast(showing === 'demo' ? 'The demo is as it was' : 'Cleared')
+              toast(showing === 'demo' ? 'The demo is back to how it began' : 'Cleared')
             }}>{showing === 'demo' ? 'Reset the demo' : 'Erase it all'}</button>
           </section>
         }
       >
-        <section className={styles.section}>
+        <section className={styles.panel}>
           <h2>Showing</h2>
           <SegmentedControl label="Showing" value={showing} onChange={(v) => show(v as 'demo' | 'mine')} options={[{ value: 'mine', label: 'My player' }, { value: 'demo', label: 'The demo' }]} />
-          <p className={styles.quiet}>The demo is an invented player to try things on. The two never mix.</p>
+          <p className={styles.quiet}>The demo is a made-up collection to play with. It never mixes with yours.</p>
         </section>
-        <section className={styles.section}>
+        <section className={styles.panel}>
           <h2>Look</h2>
-          <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'As the device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+          <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'Like my device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </section>
-        <section className={styles.section}>
-          <h2>The player</h2>
-          <SelectField label="Memory card" hint="For the free space, which a browser can’t ask a drive for." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>
+        <section className={styles.panel}>
+          <h2>The player and your Music folder</h2>
+          <SelectField label="Memory card" hint="So the app can work out how much room is left." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>
             {CARDS.map((c) => <option key={c} value={c}>{c} GB</option>)}
           </SelectField>
-          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Read it when I open the app" hint="If it is connected and Chrome may read it without asking: choose “Allow on every visit” when it asks." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
-          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>The drive has another letter now? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
-          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome hides files whose names have broken characters in them, and doesn’t say so. This reads those too. It may ask to “upload” them: nothing leaves this computer.</EveryFile>}
+          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Read it when I open the app" hint="If it’s plugged in. When Chrome asks, choose “Allow on every visit”." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
+          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Watch the Music folder" hint="While the app is open it looks there every few seconds. New music that’s good goes on your to-do list, and you see how the skill is getting on." checked={settings.watch} onChange={(e) => updateSettings({ watch: e.target.checked })} />}
+          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>Has the drive letter changed? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
+          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome quietly hides files with odd characters in their names. This finds those too. It may ask to “upload” them, but nothing leaves this computer.</EveryFile>}
         </section>
       </SettingsLayout>
     </div>

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Check, ChevronDown, HelpCircle, Minus, TriangleAlert } from 'lucide-react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronDown, HelpCircle, Minus, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { ConfirmModal } from '../../ds'
 import type { Trouble } from '../domain'
 import type { Check as OneCheck, State } from '../lib/checks'
@@ -22,7 +22,7 @@ export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row)
     return (
       <li key={c.id} data-state={state}>
         <span className={styles.mark} role="img" aria-label={c.fine ? 'Marked fine' : SAID[state]}><Icon size={14} strokeWidth={2.4} aria-hidden /></span>
-        <span className={styles.what}><b>{c.label}</b> <span>{c.detail}{c.fine && '. You marked it fine.'}</span>{c.after && <span className={styles.after} role="status">{c.after}</span>}</span>
+        <span className={styles.what}><b>{c.label}</b> <span>{c.detail}{c.fine && '. You said it’s fine.'}</span>{c.after && <span className={styles.after} role="status">{c.after}</span>}</span>
         {action?.(c)}
       </li>
     )
@@ -42,6 +42,26 @@ export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row)
   )
 }
 
+/**
+ * One matter, one panel. `tone`: `needs` where something waits for you, `main` for the one that is the point of the page.
+ */
+export function Panel({ title, icon: Icon, count, side, tone, id, children, className }: { title: ReactNode; icon?: LucideIcon; count?: number; side?: ReactNode; tone?: 'needs' | 'main'; id?: string; children?: ReactNode; className?: string }) {
+  const own = useId()
+  const label = id ?? own
+  return (
+    <section className={[styles.panel, className].filter(Boolean).join(' ')} data-tone={tone} aria-labelledby={label}>
+      <header>{Icon && <i><Icon size={18} strokeWidth={2} aria-hidden /></i>}<h2 id={label}>{title}</h2>{!!count && <span className={styles.count}>{count}</span>}{side}</header>
+      {children}
+    </section>
+  )
+}
+/** A short title is set wide and a long one narrow, so that each fills its line and no word is broken. */
+export function setWide(title: string): CSSProperties {
+  const word = Math.max(0, ...title.split(/\s+/).map((w) => w.length))
+  const by = (n: number, steps: [number, number][]) => steps.find(([most]) => n <= most)![1]
+  return { fontStretch: `${Math.min(by(title.length, [[9, 125], [16, 112], [26, 96], [40, 82], [Infinity, 70]]), by(word, [[7, 125], [9, 108], [12, 88], [Infinity, 68]]))}%` }
+}
+
 /** Files or folders by the browser's plain picker, where it can't be asked for a folder it remembers. */
 export function FolderButton({ onFiles, onPick, className, children, disabled }: { onFiles: (f: FileList) => void; onPick?: () => void; className: string; children: ReactNode; disabled?: boolean }) {
   if (onPick) return <button type="button" className={className} disabled={disabled} onClick={onPick}>{children}</button>
@@ -55,7 +75,7 @@ export function FolderButton({ onFiles, onPick, className, children, disabled }:
 
 /** Chrome leaves out files whose names have broken characters. An ordinary folder picker shows them all. */
 export function EveryFile({ onFiles, children }: { onFiles: (f: FileList) => void; children?: ReactNode }) {
-  return <p className={styles.every}>{children ?? 'A track you know is there? Chrome hides files whose names have broken characters in them.'} <FolderButton className={styles.link} onFiles={onFiles}>Read every file</FolderButton></p>
+  return <p className={styles.every}>{children ?? 'Sure a track is on there? Chrome hides files with odd characters in their names.'} <FolderButton className={styles.link} onFiles={onFiles}>Read every file</FolderButton></p>
 }
 
 export function Ask() {

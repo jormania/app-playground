@@ -5,51 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Liner Notes — Guide</title>
 <meta name="description" content="How Liner Notes reads your music player, what it checks, how new music goes on, and how it keeps its record in Notion." />
-<meta name="theme-color" content="#f3f3f3" />
+<meta name="theme-color" content="#f0f0f3" />
 <script>
   // Follow the app's theme (shared localStorage key) before first paint.
   try {
     var t = JSON.parse(localStorage.getItem('liner-notes:theme') || '"system"');
     if (t === 'dark' || t === 'light') {
       document.documentElement.setAttribute('data-theme', t);
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#121212' : '#f3f3f3');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#0b0b0e' : '#f0f0f3');
     }
   } catch (e) {}
 </script>
 <link rel="icon" type="image/svg+xml" href="/liner-notes-logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet" />
 <style>
-  /* The app's palette (src/liner-notes/styles/palette.css): ink, card, and one orange that means "this needs you". */
-  :root { --bg: #f3f3f3; --surface: #fff; --line: #d6d6d6; --ink: #141414; --muted: #474747; --faint: #636363; --sticker: #ff5a1f; --on-sticker: #141414; color-scheme: light; }
-  html[data-theme='dark'] { --bg: #121212; --surface: #1b1b1b; --line: #333; --ink: #f2f2f2; --muted: #bdbdbd; --faint: #9b9b9b; --sticker: #ff6a33; --on-sticker: #121212; color-scheme: dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #121212; --surface: #1b1b1b; --line: #333; --ink: #f2f2f2; --muted: #bdbdbd; --faint: #9b9b9b; --sticker: #ff6a33; --on-sticker: #121212; color-scheme: dark; } }
+  /* The app's room (src/liner-notes/styles/palette.css): dark or light, lit by one record. Orange means "this needs you".
+     Nothing is put in a box: space, a large heading and light part one section from the next. */
+  :root { --bg: #f0f0f3; --ink: #101014; --muted: #3c3c44; --faint: #45454e; --sticker: #ff5a1f; --glow-1: oklch(0.85 0.1 122); --glow-2: oklch(0.87 0.075 152); color-scheme: light; }
+  html[data-theme='dark'] { --bg: #0b0b0e; --ink: #f6f6f8; --muted: #cfcfd6; --faint: #bcbcc5; --sticker: #ff6a33; --glow-1: oklch(0.34 0.1 122); --glow-2: oklch(0.29 0.075 152); color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #0b0b0e; --ink: #f6f6f8; --muted: #cfcfd6; --faint: #bcbcc5; --sticker: #ff6a33; --glow-1: oklch(0.34 0.1 122); --glow-2: oklch(0.29 0.075 152); color-scheme: dark; } }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
-  h1, h2, h3 { font-stretch: 77%; line-height: 1.05; letter-spacing: -0.01em; }
-  h1 { font-size: clamp(3rem, 14vw, 5rem); margin: 0; letter-spacing: -0.02em; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(75% 60% at 18% 0%, var(--glow-1), transparent 72%), radial-gradient(60% 55% at 96% 12%, var(--glow-2), transparent 70%), var(--bg); }
+  .wrap { max-width: 47rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  h1, h2, h3 { line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2.5rem, 11vw, 4.5rem); font-stretch: 118%; font-weight: 800; margin: 0; }
   .lede { font-size: 1.25rem; line-height: 1.45; color: var(--muted); margin: 1rem 0 0; max-width: 34ch; }
-  .code { display: block; width: 100%; height: 72px; margin: 2rem 0; }
-  h2 { font-size: 2rem; margin: 3.5rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--ink); scroll-margin-top: 1rem; }
-  h3 { font-size: 1.3125rem; margin: 2rem 0 .25rem; }
+  header { text-align: center; }
+  .lede { margin-inline: auto; }
+  .art { display: block; width: min(100%, 27rem); height: auto; margin: 2.5rem auto 1rem; filter: drop-shadow(0 26px 34px rgba(0,0,0,.28)); }
+  section { position: relative; margin: 5.5rem 0 0; scroll-margin-top: 2rem; }
+  nav { margin: 3rem 0 0; }
+  h2 { font-size: clamp(1.75rem, 6vw, 2.375rem); font-stretch: 112%; font-weight: 660; margin: 0 0 1.25rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; font-stretch: 108%; font-weight: 660; margin: 2.75rem 0 .25rem; }
   p, li { max-width: 62ch; }
   p { margin: .75rem 0; }
   a { color: inherit; text-underline-offset: 3px; }
   ul, ol { padding-left: 1.3rem; }
   li { margin: .4rem 0; }
-  nav ol { columns: 2; column-gap: 2rem; margin: 0; } nav li { margin: 0; padding: .3rem 0; break-inside: avoid; }
-  @media (max-width: 34rem) { nav ol { columns: 1; } }
-  dl { margin: 1rem 0; border-top: 1px solid var(--line); }
-  dl > div { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  nav ol { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1.75rem; margin: 0; padding: 0; list-style: none; } nav li { margin: 0; } nav a { display: inline-block; padding: .5rem 0; font-weight: 600; }
+  dl { margin: 1.5rem 0; }
+  dl > div { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: .7rem 0; }
   dd { margin: 0; color: var(--muted); }
   @media (max-width: 34rem) { dl > div { grid-template-columns: 1fr; gap: .3rem; } }
-  .s { display: inline-block; padding: 0 .45em .08em; font-size: .875rem; font-weight: 700; font-stretch: 82%; border: 1.5px solid var(--sticker); border-radius: 2px; }
-  .s.bad { background: var(--sticker); color: var(--on-sticker); }
+  .s { display: inline-flex; align-items: baseline; gap: .5em; font-weight: 660; } .s::before { content: ''; flex: none; width: .6em; height: .6em; border: 2px solid var(--sticker); border-radius: 50%; }
+  .s.bad::before { background: var(--sticker); }
   code { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: .9em; }
-  footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--faint); font-size: .9375rem; }
-  footer a { margin-right: 1.25rem; white-space: nowrap; }
+  footer { margin-top: 5rem; text-align: center; color: var(--faint); font-size: .9375rem; }
+  footer a { margin: 0 .75rem; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -57,112 +63,127 @@
 
 <header>
   <h1>Liner Notes</h1>
-  <p class="lede">What is on your music player, how good each copy is, and what still has to be done to it.</p>
-  <svg class="code" viewBox="0 0 240 72" preserveAspectRatio="none" aria-hidden="true"><g fill="var(--ink)"><path d="M0 0h6v58H0zM9 0h3v58H9zM16 0h11v58H16zM30 0h4v58h-4zM38 0h8v58h-8zM56 0h3v58h-3zM63 0h12v58H63zM79 0h5v58h-5zM88 0h3v58h-3zM95 0h9v58h-9zM108 0h4v58h-4zM124 0h7v58h-7zM135 0h3v58h-3zM142 0h10v58h-10zM156 0h5v58h-5zM165 0h3v58h-3zM172 0h8v58h-8zM192 0h12v58h-12zM208 0h4v58h-4zM216 0h7v58h-7zM227 0h3v58h-3zM234 0h6v58h-6z"/></g><path fill="var(--sticker)" d="M48 0h5v72h-5zM116 0h5v72h-5zM184 0h5v72h-5z"/></svg>
+  <p class="lede">What’s on your music player, how good each copy is, and what still needs doing.</p>
+  <svg class="art" viewBox="0 0 420 212" role="img" aria-label="A sleeve with its record half out">
+    <circle cx="300" cy="105" r="98" fill="#121214" /><g fill="none" stroke="#34343a" stroke-width="1"><circle cx="300" cy="105" r="42"/><circle cx="300" cy="105" r="46"/><circle cx="300" cy="105" r="50"/><circle cx="300" cy="105" r="54"/><circle cx="300" cy="105" r="58"/><circle cx="300" cy="105" r="62"/><circle cx="300" cy="105" r="66"/><circle cx="300" cy="105" r="70"/><circle cx="300" cy="105" r="74"/><circle cx="300" cy="105" r="78"/><circle cx="300" cy="105" r="82"/><circle cx="300" cy="105" r="86"/><circle cx="300" cy="105" r="90"/></g><circle cx="300" cy="105" r="34" fill="#c8d566" /><circle cx="300" cy="105" r="4" fill="#121214" />
+    <path d="M382 14a10 10 0 1 1 8 10L376 118l-7 18-9-4 7-18 13-91z" fill="#c9c9d0" /><path fill="#c8d566" d="M0 0h210v210H0z" /><g fill="#1d2c22"><path d="M210 210L0 210L0 186z"/><path d="M210 210L0 162L0 134z"/><path d="M210 210L0 104L0 68z"/><path d="M210 210L0 26L18 0z"/><path d="M210 210L62 0L98 0z"/><path d="M210 210L128 0L154 0z"/><path d="M210 210L176 0L194 0z"/></g>
+  </svg>
 </header>
 
 <nav aria-label="Contents">
   <ol>
-    <li><a href="#read">Reading the player</a></li>
-    <li><a href="#checks">What it checks</a></li>
-    <li><a href="#new">Adding new music</a></li>
-    <li><a href="#change">Swapping, removing, asking</a></li>
-    <li><a href="#skill">Handing over to the skill</a></li>
+    <li><a href="#read">See what’s on it</a></li>
+    <li><a href="#checks">What it warns you about</a></li>
+    <li><a href="#new">Add new music</a></li>
+    <li><a href="#change">Swap, remove, ask</a></li>
+    <li><a href="#skill">Pass it to the skill</a></li>
     <li><a href="#notion">Notion</a></li>
-    <li><a href="#limits">What it can’t do</a></li>
+    <li><a href="#limits">Good to know</a></li>
   </ol>
 </nav>
 
-<h2 id="read">Reading the player</h2>
+<section id="read">
+<h2>See what’s on it</h2>
 <ol>
-  <li>Plug the player into the computer and open Liner Notes there, in Chrome or Edge.</li>
-  <li>Press <strong>Read the player</strong> and choose its drive: the one with <code>Album</code> and <code>OST</code> at the top, usually <code>F:</code>.</li>
-  <li>Allow it to view the files. It asks for reading only, and never for permission to change anything.</li>
+  <li>Plug the player into your computer and open Liner Notes there, in Chrome or Edge.</li>
+  <li>Press <strong>Read the player</strong> and choose its drive. It’s the one with <code>Album</code> and <code>OST</code> in it, usually <code>F:</code>.</li>
+  <li>Say yes when the browser asks to view the files. The app only ever looks. It can’t change anything on the player.</li>
 </ol>
-<p>The first reading opens every file and takes a few minutes. After that it opens only what is new or changed. The browser remembers the drive, so next time one press is enough; if Windows gave it another letter, choose it again in Settings.</p>
-<p>If Chrome asks how long it may read the drive, choose <strong>Allow on every visit</strong>. A dot at the top of every screen then says whether the player is connected: green when it is, red when it isn’t. The app then reads the player by itself when you open it with the player connected. Settings can switch that off.</p>
-<p>If the cable comes out or you press Stop, nothing in the app changes, and the next reading goes on from where that one stopped. <strong>History</strong>, under the two buttons, keeps what each reading found: what came, what went, what got better.</p>
-<p>An album that you or the skill move to another folder is still the same album. It keeps your note, the day it came and its jobs, and History says where it went.</p>
-<p>The files are read in your browser. No music is uploaded, and no AI is involved, so reading costs nothing however often you do it.</p>
-<p>The barcode at the top is the whole player, a bar an album, in order of artist. A wide bar has many tracks. The stronger the ink, the better the copy: lossless first, then 320, then 192. Orange is below standard, and a bar that runs on below the others has something to look at. Slide along it to see which album is which.</p>
+<p>The first time takes a few minutes, because every file is opened. After that only new and changed files are, so it’s quick. If Chrome asks for how long it may look, choose <strong>Allow on every visit</strong>. From then on the player is read as soon as you open the app with it plugged in.</p>
+<p>The dot at the top of the screen is green when the player is connected and red when it isn’t. If the cable comes out halfway, nothing is lost. Plug it back in, read again, and it picks up where it stopped.</p>
+<h3>The crate</h3>
+<p>The <strong>Player</strong> page is your whole collection in a crate. Drag through it, press a sleeve, or slide the fader underneath. Every album has a bar above the fader, in the colour of its cover, and a taller bar means a better copy. An orange dot under a bar means something is wrong with that album. The light in the room comes from whichever cover is in front.</p>
+<p>Open an album and its record is there too. The grooves are the tracks: press one and the needle goes to it.</p>
+<p>Moved an album to another folder? It’s still the same album, with your note and its jobs. <strong>History</strong>, linked under the space meter, shows what came, went and moved, and when.</p>
+</section>
 
-<h2 id="checks">What it checks</h2>
+<section id="checks">
+<h2>What it warns you about</h2>
+<p>A full orange dot means something is wrong. A hollow one means it might be, and only you can tell.</p>
 <dl>
-  <div><dt><span class="s bad">Low bitrate</span></dt><dd>A track below 192 kbps. A variable-rate file passes when it averages 144 or more. Quiet music can average less and still be a good copy, so where the file records the encoder’s quality setting, that decides.</dd></div>
-  <div><dt><span class="s bad">Missing tracks</span></dt><dd>Numbers skipped, or fewer tracks than the tags or the published track list say the album has.</dd></div>
-  <div><dt><span class="s bad">Unreadable</span></dt><dd>The file is there, but it is damaged and can’t be opened.</dd></div>
-  <div><dt><span class="s bad">Cut off</span></dt><dd>The file stops before the length written at its start: a download or a copy that broke off.</dd></div>
-  <div><dt><span class="s">Very short</span></dt><dd>Under 20 seconds. Usually an interlude. Compare the album with its published track list: if the track is meant to be that short, the sticker goes.</dd></div>
-  <div><dt><span class="s">Mixed quality</span></dt><dd>Tracks at different fixed bitrates, or MP3 among FLAC. Good variable MP3 (VBR) is never flagged for varying.</dd></div>
-  <div><dt><span class="s">Tags</span></dt><dd>A missing title, number, artist or album, or names that disagree. The player groups by tags, so it may split the album up.</dd></div>
-  <div><dt><span class="s">No cover</span></dt><dd>No picture in the files or beside them.</dd></div>
-  <div><dt><span class="s">Twice</span></dt><dd>The same album in two folders.</dd></div>
+  <div><dt><span class="s bad">Low bitrate</span></dt><dd>Under 192 kbps. Variable bitrate gets more slack, since quiet music needs less.</dd></div>
+  <div><dt><span class="s bad">Missing tracks</span></dt><dd>There’s a gap in the track numbers, or the album has more songs than you do.</dd></div>
+  <div><dt><span class="s bad">Unreadable</span></dt><dd>The file is there, but it’s damaged and won’t open.</dd></div>
+  <div><dt><span class="s bad">Cut off</span></dt><dd>A song stops before it’s over, usually because a download or a copy broke off.</dd></div>
+  <div><dt><span class="s">Very short</span></dt><dd>Under 20 seconds. Often just an interlude.</dd></div>
+  <div><dt><span class="s">Mixed quality</span></dt><dd>Some tracks are better copies than others, such as 320 next to 192. Good variable bitrate is never flagged for this.</dd></div>
+  <div><dt><span class="s">Tags</span></dt><dd>A name or number is missing, or they don’t match, so the player may split the album up.</dd></div>
+  <div><dt><span class="s">No cover</span></dt><dd>There’s no picture for the player to show.</dd></div>
+  <div><dt><span class="s">Twice</span></dt><dd>The same album is there in two folders.</dd></div>
 </dl>
-<p>What an album passed is counted in one line. Press it to see each check.</p>
-<p>A filled sticker is wrong. An outlined one is a question only you can answer. If the answer is that it is meant to be so, press <strong>It’s fine, don’t warn me</strong> on the album and it stays quiet.</p>
-<p>When you have put something right yourself, press <strong>Check again</strong> next to it, with the player connected. Only that album is read. If it is solved, the finding goes, and so does its job on the list.</p>
-<h3>Published track lists</h3>
-<p>Nothing on the player can tell that a last track is missing. <strong>Compare</strong>, on the first screen for all albums or on one album’s page, asks <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a>’s free public catalogue. It sends the artist and title and nothing else, only when you press the button. It needs no account and uses no tokens. A whole player takes a minute or two; stop whenever you like and go on later. Editions differ, so the one closest to yours is used, the extra tracks of a deluxe edition are never called missing, and an album without a sure match is left as it is. A track that is missing then stands in the album’s track list in orange, by its name and length, and its job on the to-do list names it too, so that you know what to look for and the skill can find the file by its name. For an album without a match, <strong>Compare again</strong> on its page also asks <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>, which knows more editions and is slower.</p>
-<p>In an album’s groove each bar is a track: as long as it lasts, as tall as its bitrate. A dashed outline is music that isn’t there.</p>
+<p>If you’re happy with it as it is, press <strong>It’s fine, don’t warn me</strong>. If you’ve just fixed it, press <strong>Check again</strong> with the player plugged in. Only that album is read, and if it’s sorted, the warning goes away.</p>
+<h3>Is anything missing?</h3>
+<p>If the last song of an album isn’t there, nothing on the player gives that away. So the app can look the album up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> and compare the track lists. Press <strong>Check for missing tracks</strong> on an album, or do them all at once from the first screen. It’s free, needs no account and uses no tokens. Only the artist and title are sent.</p>
+<p>Missing songs then show in orange in the track list, by name, and the skill gets those names too. Bonus tracks from a deluxe edition don’t count as missing. If Deezer doesn’t have the album, <strong>Look it up again</strong> also tries <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>, which is slower but knows more editions.</p>
+</section>
 
-<h2 id="new">Adding new music</h2>
+<section id="new">
+<h2>Add new music</h2>
+<p><strong>Put the files in your Music folder. That’s all.</strong> While Liner Notes is open on your computer, it looks in there every few seconds. If the app was closed, it finds them the next time you open it.</p>
+<p>The first time, go to <strong>New music</strong>, press <strong>Choose the Music folder</strong> and pick <strong>Allow on every visit</strong>. Then, for every album you put there:</p>
 <ol>
-  <li>Put the files in your music folder, however they came.</li>
-  <li>Press <strong>Check the Music folder</strong> and choose that folder. Albums already filed under Album, OST or Classical are left out. If the player is connected it is read too, so anything you or the skill put right in the meantime is ticked off.</li>
-  <li>Each release goes through the same checks, and is compared with the player: is it already there, does it have the same tracks at the same lengths, is it better, will it fit.</li>
-  <li>If the tags have a name or year wrong, correct it there. Your corrections stay while you look at other pages, until you clear the list or close the app.</li>
-  <li><strong>Test the sound</strong> decodes three tracks and looks at where the treble ends. A 320 or a FLAC that stops at 16 kHz was probably made from a 128.</li>
-  <li>Press <strong>Add it to the player</strong>, <strong>Replace the player’s copy</strong> or <strong>Add the missing tracks</strong>. That puts it on your to-do list, ready for the skill; nothing is copied yet. When several releases pass, one button at the top adds them all, and leaves the ones that need you.</li>
+  <li>The app waits for the copy or download to finish.</li>
+  <li>It runs the same checks as for the player, and compares the album with what you already have. Is it new? Is it better? Will it fit?</li>
+  <li>If you were looking for it, it’s matched with the job that was waiting. If it’s new and all is well, it goes on your to-do list. Either way you’re told, and you can undo it.</li>
+  <li>If something is off, it waits on <strong>New music</strong> until you decide. You can correct the name and year there.</li>
 </ol>
+<p>Zip files have to be unzipped first. What’s already filed under Album, OST or Classical is left alone. If you’d rather not have the folder watched, switch that off in Settings.</p>
+<p>Not sure a 320 is really a 320? <strong>Test the sound</strong> listens to three tracks. If the treble stops at 16 kHz, it was probably made from a 128.</p>
+</section>
 
-<h2 id="change">Swapping, removing, asking</h2>
-<p>Every album has one button for this. It asks what should happen, with the likely answer chosen, and adds a job to your to-do list. Nothing changes on the player until you hand the list to the skill.</p>
+<section id="change">
+<h2>Swap, remove, ask</h2>
+<p>Open an album and press the button under its checks. You choose what should happen, and it goes on your to-do list. Nothing changes on the player until the skill does it.</p>
 <dl>
-  <div><dt><strong>Replace with a better copy</strong></dt><dd>New files take its place. The old ones are kept on your laptop.</dd></div>
-  <div><dt><strong>Add the missing tracks</strong></dt><dd>The album stays, and its gaps are filled.</dd></div>
-  <div><dt><strong>Remove from the player</strong></dt><dd>The album is moved to <em>Music - removed from player</em> on your laptop. It isn’t deleted. Its page here stays, with a button to <strong>put it back on the player</strong>.</dd></div>
-  <div><dt><strong>Correct names or cover</strong></dt><dd>For when the player shows a wrong artist, title, order or picture.</dd></div>
-  <div><dt><strong>Ask a question</strong></dt><dd>The skill answers it. Nothing is changed.</dd></div>
+  <div><dt><strong>Replace with a better copy</strong></dt><dd>New files take its place. The old ones stay on your laptop.</dd></div>
+  <div><dt><strong>Add the missing tracks</strong></dt><dd>The album stays, and gets the tracks it’s missing.</dd></div>
+  <div><dt><strong>Remove from the player</strong></dt><dd>It moves to <em>Music - removed from player</em> on your laptop. Nothing is deleted, and you can put it back from its page here.</dd></div>
+  <div><dt><strong>Correct names or cover</strong></dt><dd>For when the player shows the wrong artist, title, order or picture.</dd></div>
+  <div><dt><strong>Ask a question</strong></dt><dd>The skill answers it. Nothing changes.</dd></div>
 </dl>
-<p> On the <strong>To do</strong> page you can also write down an album you don’t have yet, or a question about the collection.</p>
-<p>To do this for several albums at once, press <strong>Choose several</strong> above the album list, the icon with the ticks. If you have filtered by something that is wrong, they are all chosen already.</p>
-<p>What needs files waits under <strong>To find</strong>, with the format to look for; you can copy that as a shopping list. When you have them, press <strong>I have the files</strong>.</p>
+<p>For several albums at once, press <strong>Choose several</strong>, the icon with the ticks above the album list. For an album you don’t have yet, press <strong>Add a job</strong> on the To do page.</p>
+<p>Jobs that still need files wait under <strong>To find</strong>. That’s your shopping list, and you can copy it to take with you. Once the files are in your Music folder, the job moves up by itself. If you keep them somewhere else, press <strong>I have the files</strong>.</p>
+</section>
 
-<h2 id="skill">Handing over to the skill</h2>
-<p>The app never touches the player. Moving, tagging and removing files is the work of Claude’s <em>music-library</em> skill, which makes backups and compares every copy.</p>
+<section id="skill">
+<h2>Pass it to the skill</h2>
+<p>The app shows and checks. The actual work on the files is done by Claude’s <em>music-library</em> skill, which keeps backups and compares every copy it makes.</p>
 <ol>
-  <li>On <strong>To do</strong>, press <strong>Copy for the skill</strong>. It copies one message with everything that is ready: the folders, the names, the years, what was already checked.</li>
-  <li>Paste it to Claude with the player connected.</li>
-  <li>When it has finished, press <strong>Read the player</strong>. What was done is ticked off by itself, and anything new that still needs something is listed, one press from the next to-do.</li>
+  <li>On <strong>To do</strong>, press <strong>Copy for the skill</strong>.</li>
+  <li>Paste that to Claude, with the player plugged in.</li>
+  <li>Keep the app open if you like, and you’ll see how far it is. When it’s finished, the player is read again and the done jobs are ticked off. If the app was closed, press <strong>Read the player</strong> later.</li>
 </ol>
-<p>Because every decision is already in the message, Claude has less to ask and to look up. That conversation is the only part that uses your Claude plan.</p>
+<p>Sometimes the skill can’t do a job: the new files are no better, say, or there’s no room. You’ll find it under <strong>Couldn’t be done</strong>, with the reason. It stays out of the next message until you choose <strong>Look for other files</strong> or <strong>Try it again</strong>. Answers to your questions are kept under <strong>Done</strong>.</p>
+<p>The skill leaves its answers in a small file in your Music folder, <code>liner-notes.json</code>. For this you need version 6 of the skill or later.</p>
+<p>The app itself never uses tokens. Only that conversation with Claude does, and it’s a short one because the message already says everything.</p>
+</section>
 
-<h2 id="notion">Notion</h2>
-<p>Connecting is optional. With it, you see the same player on your phone, and your notes and to-dos follow you.</p>
+<section id="notion">
+<h2>Notion</h2>
+<p>You don’t need it, but with Notion you see your player on your phone too, and your notes and to-do list are the same everywhere.</p>
 <ol>
-  <li>In Notion, make an ordinary page called <strong>Liner Notes</strong>.</li>
-  <li>At <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a> make an internal integration, if you have none yet, and copy its secret.</li>
+  <li>In Notion, make a page called <strong>Liner Notes</strong>. Or duplicate the <a href="https://app.notion.com/p/444d3e6d60db8191a474c159fd6582c8" target="_blank" rel="noopener">Starter Template</a>.</li>
+  <li>At <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a>, make an internal integration if you don’t have one, and copy its secret.</li>
   <li>On the page, open the <strong>•••</strong> menu, then Connections, and add that integration.</li>
   <li>In the app’s Settings, paste the secret and the page’s link, then press <strong>Test and connect</strong>.</li>
 </ol>
-<p>Or start from a copy: duplicate the <a href="https://app.notion.com/p/444d3e6d60db8191a474c159fd6582c8" target="_blank" rel="noopener">Starter Template</a> in place of step 1.</p>
-<p>The app then makes its two databases on that page, or uses them if they are there:</p>
-<dl>
-  <div><dt>Albums</dt><dd>A row an album: quality, format, lowest and average kbps, tracks, minutes, size, what needs a look, when it was first seen and last read, your note, its cover, and a full track list with every length and bitrate.</dd></div>
-  <div><dt>To do</dt><dd>What should happen to the player, and what came of it.</dd></div>
-</dl>
-<p>You can change your note, <em>Marked fine</em> and the to-dos in Notion too. The rest is written by each reading, so a change there is overwritten. An album that leaves the player keeps its row, unticked, with the day it left.</p>
-<p>If you use the Cabinet, <strong>All my apps</strong> can connect this app with the others.</p>
+<p>You’ll find two databases on that page. <strong>Albums</strong> has a row for each album, with its quality, size, cover, your note and the full track list. <strong>To do</strong> has your jobs, and what came of them.</p>
+<p>You can edit your notes, <em>Marked fine</em> and the to-do list in Notion too. The rest is written fresh each time the player is read. An album that leaves the player keeps its row, with the day it left.</p>
+<p>If you use the Cabinet, you can connect all your apps in one go under <strong>All my apps</strong>.</p>
+</section>
 
-<h2 id="limits">What it can’t do</h2>
+<section id="limits">
+<h2>Good to know</h2>
 <ul>
-  <li>Reading works on a computer, in Chrome or Edge. In other browsers you choose the folder each time. On a phone you see what the computer read.</li>
-  <li>Chrome and Edge hide files whose names have broken characters in them, often from Japanese tags, and don’t say so. Their tracks look missing. <strong>Read every file</strong> (in Settings, on the first screen until you have done it once, and on an album with a gap) opens those too and flags their names. The browser may call it an upload; nothing leaves your computer.</li>
-  <li>A browser can’t ask a drive how full it is. The free space is the card’s size, from Settings, less the music and pictures found. Press it on the first screen to see what could make room.</li>
-  <li>A few old MP3s carry no length of their own. If one of those is cut off, only a short running time gives it away.</li>
-  <li>The sound test is a strong hint, not proof. Quiet acoustic music, or an old recording, can honestly have little above 16 kHz.</li>
-  <li>It reads MP3 and FLAC.</li>
+  <li><strong>The app has to be open to notice new music.</strong> A web page can’t look into a folder while it’s closed.</li>
+  <li><strong>Reading the player needs a computer</strong>, with Chrome or Edge. In other browsers you choose the folder every time. Your phone shows what the computer last read.</li>
+  <li><strong>Chrome hides some files</strong>, the ones with broken characters in their names, often from Japanese albums. Their songs look missing. <strong>Read every file</strong>, in Settings, finds them. The browser may call it an upload, but nothing leaves your computer.</li>
+  <li><strong>The free space is an estimate</strong>: the size of your card, which you choose in Settings, minus the music.</li>
+  <li><strong>Some old MP3s don’t say how long they should be</strong>, so a cut-off one can slip through.</li>
+  <li><strong>The sound test is a strong hint, no more.</strong> Quiet or old recordings may simply have little treble.</li>
+  <li><strong>It knows MP3 and FLAC</strong>, and no other formats.</li>
 </ul>
+</section>
 
 <footer>
   <p><a href="/liner-notes-react.html">Open Liner Notes</a> <a href="/cabinet.html">The Cabinet</a></p>

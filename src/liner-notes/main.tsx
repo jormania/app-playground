@@ -1,4 +1,4 @@
-import '../shared/fonts/instrument-sans.css'
+import '../shared/fonts/archivo.css'
 import '../ds/tokens.css'
 import './styles/palette.css'
 import App from './App.tsx'

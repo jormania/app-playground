@@ -16,12 +16,14 @@ export interface Settings {
   cardGb: number
   /** Read the player when the app opens, if it is connected and the browser needn't ask. */
   autoRead: boolean
+  /** Look in the music folder while the app is open, and take up what arrives. */
+  watch: boolean
 }
 export const CARDS = [16, 32, 64, 128, 256, 512] as const
 /** A card of 64 GB holds about 62 once formatted, in the billions of bytes it is sold by. */
 export const roomOn = (cardGb: number) => cardGb * 0.968 * 1e9
 
-const DEFAULTS: Settings = { notionToken: '', notionPage: '', cardGb: 64, autoRead: true }
+const DEFAULTS: Settings = { notionToken: '', notionPage: '', cardGb: 64, autoRead: true, watch: true }
 export function loadSettings(): Settings {
   const s = readJson<Partial<Settings>>(SETTINGS_KEY, {})
   return {
@@ -29,6 +31,7 @@ export function loadSettings(): Settings {
     notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '',
     cardGb: (CARDS as readonly number[]).includes(Number(s.cardGb)) ? Number(s.cardGb) : DEFAULTS.cardGb,
     autoRead: s.autoRead !== false,
+    watch: s.watch !== false,
   }
 }
 /** Written over whatever is there, so a field another version (or the Cabinet) keeps stays. */

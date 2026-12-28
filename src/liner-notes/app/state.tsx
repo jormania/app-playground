@@ -8,13 +8,17 @@ import { useConfirm, type OpenQuestion, type Question } from '../../shared/useCo
 import { useOnline } from '../../shared/useOnline'
 import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
-import { alreadyFiled, readArrivals, type Arrival } from '../lib/arrivals'
+import { newsWords, takeAnswers, type FromSkill, type Work } from '../lib/answers'
+import { alreadyFiled, jobFor, joined, readArrivals, takeUp, weigh, type Acted, type Arrival, type Weighed } from '../lib/arrivals'
 import { absent, checklist, twiceOver, TROUBLE } from '../lib/checks'
 import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, reunite, settle, sortedOut } from '../lib/merge'
 import { useConnected } from './connected'
+import { lightUp } from './lights'
+import { MUSIC, useMusicFolder, type Folder, type Taken } from './musicFolder'
+import { room } from '../lib/room'
 import { askPublished, Busy, type Asking } from '../lib/published'
 import type { NewTodo } from '../lib/suggest'
-import { plural } from '../lib/words'
+import { list, plural } from '../lib/words'
 import { scanPlayer, Unplugged, type Found, type HeardBefore, type Progress } from '../lib/scan'
 import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile, type There } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
@@ -28,6 +32,9 @@ const SENT_TO = 'sent-to'
 const HEARD = 'heard'
 /** Set once every file has been read, the ones Chrome hides included. */
 const SAW_ALL = 'saw-all'
+/** Which files in the music folder have been acted on, and which of the skill's answers were heard. */
+const ACTED = 'music:acted'
+const ANSWERED = 'music:answered'
 /** A reading this fresh isn't made again by itself. */
 const FRESH = 30 * 60_000
 /** Albums compared at a time: well inside the fifty questions in five seconds that Deezer allows. */
@@ -38,11 +45,11 @@ const cover = (id: string) => `cover:${id}`
 const keyOf = (s: Showing) => (s === 'demo' ? DEMO : LIBRARY)
 
 export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number }
-/** `player`: what a reading of the player on the way found settled, or null when it couldn't be read just then. */
 /** What you wrote over a release's names before it went on the list. */
 export type Edit = Partial<Pick<Arrival, 'artist' | 'title' | 'year' | 'category'>>
 /** What came of looking at one finding again. */
 export type Outcome = { solved: boolean; said: string }
+/** `player`: what a reading of the player on the way found settled, or null when it couldn't be read just then. */
 export interface NewFiles { arrivals: Arrival[]; unreadable: string[]; player?: string[] | null }
 
 interface Notes {
@@ -69,6 +76,13 @@ interface Notes {
   newFiles: NewFiles | null
   checkNew: (files?: FileList) => Promise<void>
   clearNew: () => void
+  /** The music folder, which is looked at while the app is open. Null where that can't be: the demo, a phone, another browser. */
+  folder: Folder | null
+  askFolder: () => Promise<void>
+  /** The skill at work, as far as its file says. */
+  work: Work | null
+  /** Put releases on the list: each joins the job that waited for it, or gets one of its own. */
+  putOn: (xs: Weighed[]) => void
   editNew: (id: string, edit: Edit) => void
   /** Look at one finding again: only that album is read. Null when it couldn't be, and then a toast has said why. */
   recheck: (a: Album, trouble: Trouble) => Promise<Outcome | null>
@@ -88,6 +102,7 @@ interface Notes {
   /** Several at once, with one Undo. */
   addTodos: (ts: NewTodo[]) => void
   coverOf: (a: Album) => Promise<string | null>
+  coverNow: (id: string) => string | null
   sync: SyncState
   syncNow: () => Promise<void>
   unsent: number
@@ -110,8 +125,8 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
 /** Two tabs with the app open would both send what is new, and Notion would have it twice. The second waits, and finds it sent. */
-async function oneTab(fn: () => Promise<void>): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('liner-notes:sync', fn)
+async function oneTab(fn: () => Promise<void>, what = 'sync'): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request(`liner-notes:${what}`, fn)
   else await fn()
 }
 
@@ -126,6 +141,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const [reading, setReading] = useState<Progress | null>(null)
   const [sawAll, setSawAll] = useState(true)
   const [newFiles, setNewFiles] = useState<NewFiles | null>(null)
+  const [work, setWork] = useState<Work | null>(null)
   const [rechecking, setRechecking] = useState<string | null>(null)
   const [looking, setLooking] = useState<Notes['looking']>(null)
   const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
@@ -138,6 +154,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const nowRef = useRef(now)
   nowRef.current = now
   const abort = useRef<AbortController | null>(null)
+  /** The skill's run, read at the moment of asking: nothing of ours reads the player while it writes there. */
+  const working = useRef<Work | null>(null)
   const { there, ask: askThere } = useConnected(store, ready && showing === 'mine', !!reading || !!rechecking)
   const open = useRef(new Map<string, SourceFile[]>())
   const urls = useRef(new Map<string, string>())
@@ -155,7 +173,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       // Written back as it is, so that it waits for the changes still being written.
       const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
       if (showingRef.current !== 'mine') return
-      if (n === made.current) { libRef.current = l; setLib(l) }
+      // The same list in new clothes is no news: whoever acts on a change of the list would start over, without end.
+      if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
     }
   }, [store])
   const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
@@ -195,7 +214,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     c.onmessage = () => { void load(showingRef.current) }
     return () => { channel.current = null; c.close() }
   }, [load])
-  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); setNewFiles(null); edits.current.clear(); lookAbort.current?.abort(); open.current.clear(); void load(s) }, [load])
+  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); setNewFiles(null); setWork(null); edits.current.clear(); lookAbort.current?.abort(); open.current.clear(); void load(s) }, [load])
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next })
@@ -288,16 +307,16 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const known_ = libRef.current
     const { reading: r, library } = mergeReading(known_, found, nowRef.current())
     const wrong = looksWrong(r, known_.albums.filter((a) => !a.gone).length)
-    if (wrong && quiet) { toast(`${r.gone.length} albums aren’t on the card that is connected, so nothing was changed. Read the player to look at it.`); return false }
+    if (wrong && quiet) { toast(`${r.gone.length} albums aren’t on the card that is connected, so nothing was changed. Press Read the player to take a look.`); return false }
     if (wrong && !(await ask({
-      title: `${r.gone.length} albums aren’t there`, message: 'Is this the right card, and is it all there? If so, they are marked as having left the player. If not, nothing is changed.', yes: 'They’re gone', no: 'Leave it as it was',
+      title: `${r.gone.length} albums aren’t there`, message: 'Is this the right card, with everything on it? If it is, they’ll be listed as no longer on the player. If not, nothing changes.', yes: 'They’re gone', no: 'Leave it as it was',
     }))) return false
     // Pictures first: the rows go to Notion as soon as the library changes.
     if (where === 'mine') await keepCovers(found, library, r)
     await change((l) => mergeReading(l, found, new Date(r.at)).library, where)
     const n = found.albums.length
     const news = r.added.length + r.changed.length + r.gone.length
-    if (news || !quiet) toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, r.gone.length && `${r.gone.length} gone`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing has changed.`)
+    if (news || !quiet) toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, r.gone.length && `${r.gone.length} gone`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing new.`)
     return true
   }, [ask, change, keepCovers, toast])
 
@@ -331,8 +350,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (no) { if (!quiet) toast({ message: no, tone: 'danger' }); return }
       await readFrom(p, stop.signal, quiet)
     } catch (e) {
-      if (stop.signal.aborted) { if (where === 'mine') toast('Stopped, and nothing was changed. The next reading goes on from here.') }
-      else if (e instanceof Unplugged) toast({ message: `The player was disconnected, so nothing was changed. ${e.done.toLocaleString('en-GB')} of ${plural(e.total, 'file')} were read and are kept: connect it and read again to go on.`, tone: 'danger' })
+      if (stop.signal.aborted) { if (where === 'mine') toast('Stopped. Nothing was changed, and next time it picks up from here.') }
+      else if (e instanceof Unplugged) toast({ message: `The player came unplugged, so nothing was changed. ${e.done.toLocaleString('en-GB')} of ${plural(e.total, 'file')} are done: plug it back in and read again to finish.`, tone: 'danger' })
       else if (!quiet) toast({ message: `The player couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
   }, [given, readFrom, takeIn, toast])
@@ -345,7 +364,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const readPlayer = useCallback(async (files?: FileList) => {
     // Forgotten on the desk: say so, and don't open a window to choose a folder in.
     if (!files && showingRef.current === 'mine' && !abort.current && (await askThere()) === 'away') {
-      toast({ message: 'The player isn’t connected. Connect it and try again. If it is, it may have another drive letter now.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickPlayer() })
+      toast({ message: 'The player can’t be found. Is it plugged in? If it is, its drive letter may have changed.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickPlayer() })
       return
     }
     await read(async () => (files ? fromList(files) : canRemember() ? remembered('player') : null))
@@ -356,7 +375,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     if (!ready || showing !== 'mine' || !settings.autoRead || !canRemember()) return undefined
     let here = true
     const look = async () => {
-      if (readItself.current || abort.current || document.visibilityState !== 'visible') return
+      if (readItself.current || abort.current || working.current || document.visibilityState !== 'visible') return
       const last = libRef.current.reading?.at
       if (!last || nowRef.current().getTime() - Date.parse(last) < FRESH) return
       const h = await store.get<FileSystemDirectoryHandle>('handle:player').catch(() => undefined)
@@ -373,36 +392,137 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const stopReading = useCallback(() => abort.current?.abort(), [])
   const filesOf = useCallback((a: Album) => open.current.get(a.folder) ?? [], [])
 
+  /* ── the music folder ────────────────────────────────────────────────── */
+  const stamps = useRef(new Map<string, string>())
+  // What you wrote over a name is still meant when the folder is looked at again.
+  const edited = (xs: Arrival[]) => xs.map((x) => ({ ...x, ...edits.current.get(x.id) }))
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const take = useCallback((t: Taken) => {
+    if (showingRef.current !== 'mine') return
+    stamps.current = t.stamps
+    setNewFiles((n) => ({ arrivals: edited(t.arrivals), unreadable: t.unreadable, player: n?.player }))
+  }, [])
+  const hear = useCallback((f: FromSkill) => void oneTab(async () => {
+    if (showingRef.current !== 'mine') return
+    working.current = f.work
+    setWork(f.work)
+    await catchUp()
+    const heard = (await store.get<string[]>(ANSWERED)) ?? []
+    const day = dayOf(nowRef.current())
+    const got = takeAnswers(libRef.current, f.answers, heard, day)
+    if (got.news.length) await change((l) => takeAnswers(l, f.answers, heard, day).library, 'mine')
+    if (JSON.stringify(got.heard) !== JSON.stringify(heard)) await store.set(ANSWERED, got.heard)
+    // While it works the list itself shows it. Said once, when it has finished.
+    if (got.news.length && !f.work) toast(newsWords(got.news))
+  }, 'answers'), [catchUp, change, store, toast])
+  const { folder, now: lookNow, ask: askFolder } = useMusicFolder(store, ready && showing === 'mine' && settings.watch, take, hear)
+
+  /** Put back what a list of jobs was before. Only marked, where Notion has a row for it. */
+  const undoing = useCallback((was: Todo[], made: string[]) => () => {
+    const [old, ids] = [new Map(was.map((t) => [t.id, t])), new Set(made)]
+    void change((l) => ({ ...l, todos: l.todos.flatMap((t): Todo[] => { const o = old.get(t.id); return o ? [{ ...o, notionId: t.notionId, unsent: true }] : !ids.has(t.id) ? [t] : t.notionId ? [{ ...t, dropped: true }] : [] }) }))
+  }, [change])
+  const newJob = useCallback((t: NewTodo): Todo => ({ ...t, id: `t${crypto.randomUUID().slice(0, 13)}`, added: dayOf(nowRef.current()), doneOn: null, result: '', unsent: true }), [])
+  const putJobs = useCallback(async (join: Todo[], add: NewTodo[]): Promise<{ made: Todo[]; undo: () => void }> => {
+    const made = add.map(newJob)
+    const now_ = new Map(join.map((t) => [t.id, t]))
+    const was = libRef.current.todos.filter((t) => now_.has(t.id))
+    await change((l) => ({ ...l, todos: [...l.todos.map((t) => { const n = now_.get(t.id); return n ? { ...n, notionId: t.notionId } : t }), ...made] }))
+    return { made, undo: undoing(was, made.map((t) => t.id)) }
+  }, [change, newJob, undoing])
+  /** What has arrived goes where it was wanted. Under a lock, or two open tabs would each do it. */
+  const act = useCallback((n: NewFiles) => oneTab(async () => {
+    if (showingRef.current !== 'mine') return
+    await catchUp()
+    const l = libRef.current
+    // Until the player has been read, everything would be new.
+    if (!l.albums.some((a) => !a.gone)) return
+    const acted = (await store.get<Acted>(ACTED)) ?? null
+    const { rows } = weigh(n.arrivals, l, room(l, settingsRef.current.cardGb).free)
+    const { join, add, seen } = takeUp(rows, (a) => stamps.current.get(a.id) ?? '', acted, (id) => edits.current.has(id))
+    if (!join.length && !add.length && !seen.length && acted) return
+    const { made, undo } = await putJobs(join.map((x) => x.job), add.map((x) => x.job))
+    await store.set(ACTED, { ...acted, ...Object.fromEntries([...seen, ...join.map((x) => [x.key, x.job.id]), ...add.map((x, i) => [x.key, made[i].id])]) })
+    const names = [...join.map((x) => x.job.title || x.job.artist), ...add.map((x) => x.job.title)]
+    if (names.length) toast({ message: `${names.length < 4 ? list(names) : plural(names.length, 'album')} arrived. Ready for the skill.`, actionLabel: 'Undo', onAction: undo })
+  }, 'arrivals'), [catchUp, putJobs, store, toast])
+  // Only where the folder is watched. Elsewhere nobody can tell what is new from what has always been there.
+  const watched = folder?.state === 'here'
+  useEffect(() => {
+    if (!ready || showing !== 'mine' || !watched || !newFiles || reading) return
+    void act(newFiles)
+  }, [ready, showing, watched, newFiles, reading, lib.albums, lib.todos, act])
+  const putOn = useCallback((xs: Weighed[]) => {
+    void putJobs(xs.flatMap((x) => (x.sought ? [joined(x.sought, x.a, x.c)] : [])), xs.flatMap((x) => (x.sought ? [] : [jobFor(x.a, x.c)]))).then(({ undo }) => {
+      toast({ message: xs.length === 1 ? 'On your to-do list, ready for the skill' : `${xs.length} on your to-do list, ready for the skill`, actionLabel: 'Undo', onAction: undo })
+    })
+  }, [putJobs, toast])
+
+  // The skill says it is done: the player is read, so that nobody has to ask for it. Once for each time it finishes.
+  const checkedFor = useRef('')
+  useEffect(() => {
+    if (!ready || showing !== 'mine' || !settings.autoRead || there !== 'here' || reading || work) return
+    const last = lib.todos.reduce((m, t) => (t.state === 'ready' && !t.dropped && t.said?.how === 'done' && t.said.at > m ? t.said.at : m), '')
+    if (!last || last <= (lib.reading?.at ?? '') || checkedFor.current === last) return
+    void (async () => {
+      const h = await store.get<FileSystemDirectoryHandle>('handle:player').catch(() => undefined)
+      if (!h || !(await atHand(h)) || abort.current || working.current) return
+      checkedFor.current = last
+      await read(() => fromHandle(h), true)
+    })()
+  }, [ready, showing, settings.autoRead, there, reading, work, lib.todos, lib.reading, store, read])
+
   const checkNew = useCallback(async (files?: FileList) => {
     if (abort.current) return
-    // What you wrote over a name is still meant when the folder is looked at again.
-    const edited = (xs: Arrival[]) => xs.map((x) => ({ ...x, ...edits.current.get(x.id) }))
-    if (showingRef.current === 'demo') { setNewFiles({ arrivals: edited(demoArrivals()), unreadable: [] }); return }
+    if (showingRef.current === 'demo') {
+      const arrivals = edited(demoArrivals())
+      setNewFiles({ arrivals, unreadable: [] })
+      const { join } = takeUp(weigh(arrivals, libRef.current, Infinity).rows, (a) => a.id, null, () => false)
+      if (join.length) { const { undo } = await putJobs(join.map((x) => x.job), []); toast({ message: `${list(join.map((x) => x.job.title))} arrived. Ready for the skill.`, actionLabel: 'Undo', onAction: undo }) }
+      return
+    }
     const stop = new AbortController()
     abort.current = stop
     try {
-      const p = files ? fromList(files, alreadyFiled) : await remembered('music', alreadyFiled)
-      if (!p) return
-      setReading({ done: 0, total: 0, name: '' })
-      if (p.handle) await store.set('handle:music', p.handle).catch(() => {})
-      const found = await readArrivals(p.files, { onProgress: setReading, signal: stop.signal })
+      // A folder that is watched is looked at by the watch, so that there is one account of what is in it.
+      if (!files && canRemember() && settingsRef.current.watch) {
+        const h = await store.get<FileSystemDirectoryHandle>(MUSIC).catch(() => undefined)
+        if (!h || !(await allowed(h))) {
+          const p = await pickFolder('music', alreadyFiled)
+          if (!p) return
+          await store.set(MUSIC, p.handle)
+        }
+        setReading({ done: 0, total: 0, name: '' })
+        if ((await lookNow()) !== 'here') { toast({ message: 'The Music folder isn’t where it was. Choose it again.', tone: 'danger', actionLabel: 'Choose it', onAction: () => { void store.del(MUSIC).then(() => checkAgain.current()) } }); return }
+      } else {
+        const p = files ? fromList(files, alreadyFiled) : await remembered('music', alreadyFiled)
+        if (!p) return
+        setReading({ done: 0, total: 0, name: '' })
+        if (p.handle) await store.set(MUSIC, p.handle).catch(() => {})
+        const found = await readArrivals(p.files, { onProgress: setReading, signal: stop.signal })
+        stamps.current = new Map()
+        setNewFiles({ arrivals: edited(found.arrivals), unreadable: found.unreadable })
+      }
       // The player too, if it is plugged in: what was put right since, by you or the skill, should not still be asked for.
       const h = await store.get<FileSystemDirectoryHandle>('handle:player').catch(() => undefined)
-      const there = h ? await reopen(h) : null
+      const at_ = h && !working.current ? await reopen(h) : null
       let player: NewFiles['player'] = h ? null : undefined
-      if (there && !notThePlayer(there)) {
+      if (at_ && !notThePlayer(at_)) {
         const before = libRef.current
         const at = before.reading?.at
         try {
-          await readFrom(there, stop.signal)
+          await readFrom(at_, stop.signal)
           if (libRef.current.reading?.at !== at) player = sortedOut(before, libRef.current)
         } catch (e) { if (stop.signal.aborted) throw e /* disconnected meanwhile: the music folder's part stands */ }
       }
-      setNewFiles({ ...found, arrivals: edited(found.arrivals), player })
+      setNewFiles((n) => n && { ...n, player })
     } catch (e) {
       if (!stop.signal.aborted) toast({ message: `That folder couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
-  }, [readFrom, remembered, store, toast])
+  }, [lookNow, putJobs, readFrom, remembered, store, toast])
+  const checkAgain = useRef(checkNew)
+  checkAgain.current = checkNew
   const editNew = useCallback((id: string, edit: Edit) => {
     edits.current.set(id, { ...edits.current.get(id), ...edit })
     setNewFiles((n) => n && { ...n, arrivals: n.arrivals.map((a) => (a.id === id ? { ...a, ...edit } : a)) })
@@ -457,8 +577,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (done && where === showingRef.current) {
         const now_ = libRef.current.albums.filter((a) => asked.has(a.id))
         const [none, holes] = [now_.filter((a) => !a.published?.id).length, now_.filter((a) => a.published?.id && absent(a).length)]
-        if (alone) toast(none ? 'No published list fits this album.' : holes.length ? 'Compared. Something is missing.' : 'Compared. Every published track is there.')
-        else toast(`${plural(done, 'album')} compared. ${holes.length ? `${holes.length} ${holes.length === 1 ? 'has' : 'have'} tracks missing` : 'No track is missing'}${none ? `, and for ${none} no list was found` : ''}.`)
+        if (alone) toast(none ? 'No track list could be found for this album.' : holes.length ? 'Checked: something is missing.' : 'It’s all there. Nothing is missing.')
+        else toast(`${plural(done, 'album')} checked. ${holes.length ? `${holes.length} ${holes.length === 1 ? 'has' : 'have'} tracks missing` : 'Nothing is missing'}${none ? `, and ${none} couldn’t be found` : ''}.`)
       }
     }
   }, [askFor, toast])
@@ -466,7 +586,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
 
   /* ── one finding, looked at again ────────────────────────────────────── */
   const recheck = useCallback(async (a: Album, trouble: Trouble): Promise<Outcome | null> => {
-    if (abort.current || lookAbort.current) { toast('Something is being read already. Try again when it has finished.'); return null }
+    if (abort.current || lookAbort.current) { toast('It’s still busy reading. Try again when that’s done.'); return null }
     const stop = new AbortController()
     abort.current = stop
     setRechecking(`${a.id} ${trouble}`)
@@ -481,16 +601,16 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         if (!root) return null
         if (!(await allowed(root))) return no('The browser wasn’t allowed to read the player.')
         const alive = async () => { try { for await (const _ of (root as FileSystemDirectoryHandle & { values(): AsyncIterable<unknown> }).values()) return true } catch { /* gone */ } return false }
-        if (!(await alive())) return no('The player isn’t connected. Connect it, then check again.')
+        if (!(await alive())) return no('The player isn’t plugged in. Connect it, then check again.')
         if (!kept) await store.set('handle:player', root).catch(() => {})
         const files = await folderOf(root, a.folder)
-        if (!files) return no('Its folder isn’t there any more. Read the player to see what has changed.')
+        if (!files) return no('Its folder is gone. Read the player to see what changed.')
         const all = (await store.get<HeardBefore>(HEARD)) ?? {}
         const mine = (p: string) => p.startsWith(`${a.folder}/`)
         const before = Object.fromEntries(Object.entries(all).filter(([p]) => mine(p)))
         found = await scanPlayer(files, before, { signal: stop.signal, alive }, false)
         found.albums = found.albums.filter((f) => f.folder === a.folder)
-        if (!found.albums.length) return no(found.damaged?.length ? 'None of its files can be read.' : 'There is no music in its folder any more. Read the player to see what has changed.')
+        if (!found.albums.length) return no(found.damaged?.length ? 'None of its files will open.' : 'Its folder is empty now. Read the player to see what changed.')
         await store.set(HEARD, { ...Object.fromEntries(Object.entries(all).filter(([p]) => !mine(p))), ...found.heard })
         open.current.set(a.folder, files)
         const pic = await found.covers.get(a.folder)?.().catch(() => null)
@@ -499,7 +619,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         if (trouble === 'twice') for (const x of libRef.current.albums) if (x.id !== a.id && !x.gone && albumKey(x) === albumKey(a) && !(await folderOf(root, x.folder))?.length) others.push(x.id)
       }
       const f = found.albums.find((x) => x.folder === a.folder)
-      if (!f) return no('It isn’t there any more. Read the player to see what has changed.')
+      if (!f) return no('It’s gone from the player. Read the player to see what changed.')
       const at = nowRef.current()
       await change((l) => {
         const next = mergeAlbum(l, a.id, f, at)
@@ -516,14 +636,14 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (left && (trouble === 'short' || trouble === 'missing') && !libRef.current.albums.find((x) => x.id === a.id)?.published) {
         try { await askFor(libRef.current.albums.find((x) => x.id === a.id)!, { signal: stop.signal, deep: true }, where); left = still() } catch (e) { if (stop.signal.aborted) throw e; asked = false }
       }
-      if (!left) { toast(`“${TROUBLE[trouble].filter}” is solved for ${a.title}.${listed ? ' The published track list says it should be like this.' : ''}`); return { solved: true, said: '' } }
-      return { solved: false, said: `Checked just now: still so.${asked ? '' : ' The published track list couldn’t be asked for.'}` }
+      if (!left) { toast(`“${TROUBLE[trouble].filter}” is sorted for ${a.title}.${listed ? ' That’s how it was released.' : ''}`); return { solved: true, said: '' } }
+      return { solved: false, said: `Just checked, and it’s still the same.${asked ? '' : ' The official track list couldn’t be looked up.'}` }
     } catch (e) {
       if (stop.signal.aborted) return null
-      return no(e instanceof Unplugged ? 'The player was disconnected. Connect it, then check again.' : `It couldn’t be checked: ${message(e)}`)
+      return no(e instanceof Unplugged ? 'The player came unplugged. Plug it back in, then check again.' : `It couldn’t be checked: ${message(e)}`)
     } finally { abort.current = null; setRechecking(null) }
   }, [askFor, change, given, store, toast])
-  const clearNew = useCallback(() => { edits.current.clear(); setNewFiles(null); void store.del('handle:music') }, [store])
+  const clearNew = useCallback(() => { edits.current.clear(); setNewFiles(null); void store.replace([MUSIC, ACTED, 'music:standing'], []) }, [store])
 
   /* ── what you change ─────────────────────────────────────────────────── */
   const album = useCallback((id: string, fn: (a: Album) => Album) => void change((l) => ({ ...l, albums: l.albums.map((a) => (a.id === id ? fn(a) : a)) })), [change])
@@ -531,20 +651,17 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const setFine = useCallback((id: string, t: Trouble, fine: boolean) => album(id, (a) => ({ ...a, fine: fine ? [...a.fine.filter((x) => x !== t), t] : a.fine.filter((x) => x !== t), unsent: { ...a.unsent, note: true } })), [album])
   const forget = useCallback((a: Album) => {
     void change((l) => ({ ...l, albums: l.albums.map((x) => (x.id === a.id ? { ...x, dropped: true } : x)) }))
-    toast({ message: `${a.title} deleted from the app’s records`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, albums: [...l.albums.filter((x) => x.id !== a.id), { ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } }] })) })
+    toast({ message: `${a.title} forgotten`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, albums: [...l.albums.filter((x) => x.id !== a.id), { ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } }] })) })
   }, [change, toast])
   const saveTodo = useCallback((t: Todo) => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...t, notionId: x.notionId, unsent: true } : x)) : [...l.todos, { ...t, unsent: true }] })), [change])
-  const addTodo = useCallback((t: Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>) => {
-    const made: Todo = { ...t, id: `t${crypto.randomUUID().slice(0, 13)}`, added: dayOf(nowRef.current()), doneOn: null, result: '', unsent: true }
+  const addTodo = useCallback((t: NewTodo) => {
+    const made = newJob(t)
     void change((l) => ({ ...l, todos: [...l.todos, made] }))
     return made
-  }, [change])
+  }, [change, newJob])
   const addTodos = useCallback((ts: NewTodo[]) => {
-    const made = ts.map((t): Todo => ({ ...t, id: `t${crypto.randomUUID().slice(0, 13)}`, added: dayOf(nowRef.current()), doneOn: null, result: '', unsent: true }))
-    const ids = new Set(made.map((t) => t.id))
-    void change((l) => ({ ...l, todos: [...l.todos, ...made] }))
-    toast({ message: made.length === 1 ? 'Added to your to-do list' : `${made.length} added to your to-do list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, todos: l.todos.flatMap((t) => (!ids.has(t.id) ? [t] : t.notionId ? [{ ...t, dropped: true as const }] : [])) })) })
-  }, [change, toast])
+    void putJobs([], ts).then(({ made, undo }) => toast({ message: made.length === 1 ? 'Added to your to-do list' : `${made.length} added to your to-do list`, actionLabel: 'Undo', onAction: undo }))
+  }, [putJobs, toast])
   const dropTodo = useCallback((which: Todo | Todo[]) => {
     // Only marked: its row in Notion goes at the next sync, and Undo takes the mark off.
     const ts = new Map([which].flat().map((t) => [t.id, t]))
@@ -553,7 +670,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       const still = new Set(l.todos.map((x) => x.id))
       return { ...l, todos: [...l.todos.map((x): Todo => (ts.has(x.id) ? { ...x, dropped: undefined, unsent: true } : x)), ...[...ts.values()].filter((t) => !still.has(t.id)).map((t): Todo => ({ ...t, notionId: undefined, dropped: undefined, unsent: true }))] }
     }
-    toast({ message: ts.size > 1 ? `${ts.size} cleared from your to-do list` : 'Deleted from your to-do list. The player isn’t touched', actionLabel: 'Undo', onAction: () => void change(back) })
+    toast({ message: ts.size > 1 ? `${ts.size} cleared from your to-do list` : 'Off your to-do list. Nothing changed on the player', actionLabel: 'Undo', onAction: () => void change(back) })
   }, [change, toast])
 
   const coverOf = useCallback(async (a: Album): Promise<string | null> => {
@@ -572,6 +689,18 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     return url
   }, [store])
 
+  /** The same, where it is at hand already: a page can then be drawn with its cover from the first. */
+  const coverNow = useCallback((id: string) => (showingRef.current === 'demo' ? null : urls.current.get(id) ?? null), [])
+  // The colours of the covers on this device, in the pauses.
+  const albumsRef = useRef(lib.albums)
+  albumsRef.current = lib.albums
+  useEffect(() => {
+    if (!ready || reading) return undefined
+    let here = true
+    void lightUp(showing === 'mine' ? store : null, albumsRef.current, cover, () => here)
+    return () => { here = false }
+  }, [ready, showing, reading, lib.albums.length, store])
+
   const reload = useCallback(() => load(showingRef.current), [load])
   const erase = useCallback(async () => {
     const keys = await store.keys()
@@ -584,8 +713,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   // What is only waiting to be taken out of Notion is no longer on any screen.
   const shown = useMemo<Library>(() => ({ ...lib, albums: lib.albums.filter((a) => !a.dropped), todos: lib.todos.filter((t) => !t.dropped) }), [lib])
   const value: Notes = {
-    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, there, askThere, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, editNew, recheck, rechecking, lookUp, looking, stopLooking,
-    setNote, setFine, forget, saveTodo, addTodo, addTodos, dropTodo, coverOf, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, there, askThere, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, folder, askFolder, work, putOn, editNew, recheck, rechecking, lookUp, looking, stopLooking,
+    setNote, setFine, forget, saveTodo, addTodo, addTodos, dropTodo, coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

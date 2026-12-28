@@ -1,4 +1,5 @@
 import { CATEGORIES, type Album, type Category, type Kind, type Todo, type TodoState, type Trouble } from '../domain'
+import { saidFrom, saidLine } from '../lib/answers'
 import { TROUBLE } from '../lib/checks'
 import { linesOf, tracksFrom } from '../lib/lines'
 import { publishedFrom, publishedLines } from '../lib/published'
@@ -29,7 +30,7 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
   todos: {
     Name: 'title', What: { select: Object.values(KIND_NAME) }, Status: { select: Object.values(STATE_NAME) }, Artist: 'rich_text', Album: 'rich_text',
     Year: 'number', Category: { select: [...CATEGORIES] }, Details: 'rich_text', 'On the player': 'rich_text', 'New files': 'rich_text',
-    Was: 'rich_text', Result: 'rich_text', Added: 'date', 'Done on': 'date', 'App ID': 'rich_text',
+    Was: 'rich_text', Result: 'rich_text', 'From the skill': 'rich_text', Added: 'date', 'Done on': 'date', 'App ID': 'rich_text',
   },
 }
 const COLOUR: Record<string, string> = { [TIER_LABEL.lossless]: 'gray', [TIER_LABEL.top]: 'default', [TIER_LABEL.fair]: 'yellow', [TIER_LABEL.low]: 'orange', [STATE_NAME.looking]: 'orange', [STATE_NAME.ready]: 'blue', [STATE_NAME.done]: 'gray' }
@@ -69,7 +70,7 @@ export const factProps = (a: Album, open: Trouble[]): Props => ({
 export const todoProps = (t: Todo): Props => ({
   Name: wTitle([t.artist, t.title].filter(Boolean).join(', ') || t.detail || KIND_NAME[t.kind]),
   What: wSel(KIND_NAME[t.kind]), Status: wSel(STATE_NAME[t.state]), Artist: wText(t.artist), Album: wText(t.title), Year: wNum(year(t.year)),
-  Category: wSel(t.category), Details: wText(t.detail), 'On the player': wText(t.folder), 'New files': wText(t.source), Was: wText(t.was), Result: wText(t.result),
+  Category: wSel(t.category), Details: wText(t.detail), 'On the player': wText(t.folder), 'New files': wText(t.source), Was: wText(t.was), Result: wText(t.result), 'From the skill': wText(saidLine(t.said)),
   Added: wDate(t.added), 'Done on': wDate(t.doneOn), 'App ID': wText(t.id),
 })
 
@@ -110,10 +111,11 @@ export function todoFromPage(page: Page, today: string): Todo {
   const p = page.properties
   const [artist, album] = [text(p.Artist), text(p.Album)]
   const typed = !artist && !album ? title(p.Name) : ''
+  const said = saidFrom(text(p['From the skill']))
   return {
     id: text(p['App ID']), kind: p.What?.select?.name === WAS_REMOVE ? 'remove' : keyOf(KIND_NAME, p.What?.select?.name, 'ask'), state: keyOf(STATE_NAME, p.Status?.select?.name, 'looking'),
     artist, title: album, year: p.Year?.number ? String(p.Year.number) : '', category: category(p.Category), folder: text(p['On the player']), source: text(p['New files']),
-    detail: text(p.Details) || typed, was: text(p.Was), added: date(p.Added) || today, doneOn: date(p['Done on']) || null, result: text(p.Result), notionId: page.id,
+    detail: text(p.Details) || typed, was: text(p.Was), added: date(p.Added) || today, doneOn: date(p['Done on']) || null, result: text(p.Result), notionId: page.id, ...(said ? { said } : {}),
   }
 }
 export { TIERS }

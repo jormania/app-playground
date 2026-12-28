@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Liner Notes</title>
-  <meta name="description" content="What is on the music player: every album with its bitrate, what is missing or cut off, and what is still to be done, kept with Notion." />
+  <meta name="description" content="What’s on your music player: every album, how good each copy is, what’s missing or cut off, and what still needs doing." />
   <meta name="application-name" content="Liner Notes" />
   <meta name="apple-mobile-web-app-title" content="Liner Notes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#f3f3f3" />
+  <meta name="theme-color" content="#f0f0f3" />
   <script>
     // Applies the saved light/dark choice (or the phone's) before first paint.
     // Kept in step with useTheme in src/liner-notes/app/theme.ts.
@@ -17,7 +17,7 @@
       var choice = JSON.parse(localStorage.getItem('liner-notes:theme') || '"system"');
       var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121212');
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0b0e');
     } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="/liner-notes-logo.svg" />

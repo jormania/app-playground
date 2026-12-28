@@ -1,4 +1,4 @@
-import type { Album, Category, Library, Published, Todo, Track } from '../domain'
+import type { Album, Category, Library, PastReading, Published, Todo, Track } from '../domain'
 import type { Arrival } from '../lib/arrivals'
 import { dayOf, mergeReading, wasOf } from '../lib/merge'
 import type { Found, FoundAlbum } from '../lib/scan'
@@ -105,9 +105,15 @@ export function buildDemo(now = new Date()): Library {
     { ...about(at('Fold'), { id: 'demo-3', kind: 'add', state: 'ready', source: 'Tessera - Afterimage' }), title: 'Afterimage', year: '2005', folder: '', was: '' },
     about(at('Choirboys'), { id: 'demo-4', kind: 'replace', state: 'looking', detail: 'The 2015 remaster if there is one' }),
     { ...about(at('Kaleidos'), { id: 'demo-5', kind: 'add', state: 'done', doneOn: dayOf(ago(now, 4)), result: 'On the player: MP3 variable, about 244' }), added: dayOf(ago(now, 9)) },
+    // Tried by the skill, and handed back with its reason.
+    about(at('Hard Shoulder'), { id: 'demo-6', kind: 'replace', state: 'ready', source: 'Hard Shoulder new', said: { how: 'files', at: ago(now, 1).toISOString(), text: 'The new files are MP3 192 throughout. That is no better than what is on the player, so it was left as it is.' } }),
   ]
   const own = (a: Album): Album => ({ ...a, unsent: undefined, note: a.title === 'Slow Lamps' ? 'Best on the big headphones.' : '', fine: a.title === 'Eight Rooms' ? ['short'] : [] })
-  return { albums: library.albums.map(own), todos, reading }
+  const past: PastReading[] = [
+    { at: reading.at, albums: library.albums.length, bytes: library.albums.reduce((s, a) => s + a.bytes, 0), added: ['Tessera, Kaleidos', 'Saturn Diner, First Course', 'Saturn Diner, Refills', 'Saturn Diner, Closing Time'], changed: [], gone: [], done: ['Kaleidos'] },
+    { at: ago(now, 60).toISOString(), albums: first.albums.length, bytes: first.albums.reduce((s, a) => s + a.bytes, 0), first: true, added: [], changed: [], gone: [], done: [] },
+  ]
+  return { albums: library.albums.map(own), todos, reading, past }
 }
 /** The demo's player, as "Read the player" finds it. */
 export const demoFound = (): Found => found(LATER)

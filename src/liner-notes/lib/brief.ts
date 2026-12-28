@@ -3,10 +3,10 @@ import type { Kind, Todo } from '../domain'
 export const KIND: Record<Kind, { label: string; verb: string; about: string }> = {
   add: { label: 'Add to the player', verb: 'Add', about: 'Music that isn’t on it yet.' },
   replace: { label: 'Replace with a better copy', verb: 'Replace', about: 'New files take its place. The old ones are kept on your laptop.' },
-  fill: { label: 'Add the missing tracks', verb: 'Complete', about: 'The album stays, and its gaps are filled.' },
-  remove: { label: 'Remove from the player', verb: 'Remove from the player:', about: 'It is moved to a folder on your laptop, not deleted, so it can come back.' },
+  fill: { label: 'Add the missing tracks', verb: 'Complete', about: 'The album stays, and gets the tracks it’s missing.' },
+  remove: { label: 'Remove from the player', verb: 'Remove from the player:', about: 'It moves to a folder on your laptop. Nothing is deleted, so it can come back.' },
   tags: { label: 'Correct names or cover', verb: 'Fix the tags of', about: 'For when the player shows a wrong artist, title, order or picture.' },
-  ask: { label: 'Ask a question', verb: 'Question', about: 'The skill answers it. Nothing is changed.' },
+  ask: { label: 'Ask a question', verb: 'Question', about: 'The skill answers it. Nothing changes.' },
 }
 
 export const nameOf = (t: Pick<Todo, 'artist' | 'title' | 'detail'>) => [t.artist, t.title].filter(Boolean).join(', ') || t.detail || 'Untitled'
@@ -34,8 +34,13 @@ const line = (x: Todo): string => {
   else if (t.kind === 'add' || t.kind === 'replace' || t.kind === 'fill') out.push('new files: in the music folder')
   if (t.folder) out.push(`${t.kind === 'add' ? 'where it was on the player' : 'on the player'}: "${t.folder}"${t.was && t.kind !== 'remove' && t.kind !== 'add' ? `, now ${t.was.replace(/ \([^)]*\)$/, '')}` : ''}`)
   if (t.detail && nameOf(t) !== t.detail) out.push(`note: ${t.detail}`)
+  // By this the script's answer finds its way back to the job.
+  out.push(`ref: ${t.id}`)
   return out.join('\n   ')
 }
+
+/** Ready, and not answered yet: what it couldn't do or says it did isn't asked again as it is. */
+export const toHandOver = (t: Todo) => t.state === 'ready' && !t.dropped && !t.said
 
 /**
  * What to paste to the skill. It carries every decision already made, so the skill has nothing to ask and
@@ -43,7 +48,7 @@ const line = (x: Todo): string => {
  * The skill's script reads these lines as they are: a change of wording is a change there too (LINER_NOTES.md, "For the skill").
  */
 export function brief(todos: Todo[], away = false): string {
-  const jobs = todos.filter((t) => t.state === 'ready' && !t.dropped)
+  const jobs = todos.filter(toHandOver)
   return [
     `Use the music-library skill for this. ${away ? 'The player wasn’t connected when I copied this: check, and ask me to connect it if it still isn’t.' : 'The player is connected.'}`,
     'These are my decisions from Liner Notes: artist, title, year and category are settled, so don’t ask again. Ask only if the files don’t match what is written here.',

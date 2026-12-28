@@ -6,6 +6,7 @@
  * Where each list was scrolled to, and the filter, last as long as the tab.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 export const SCREENS = ['player', 'albums', 'todo', 'settings', 'album', 'new', 'history', 'space'] as const
 export type Screen = (typeof SCREENS)[number]
@@ -24,6 +25,27 @@ const visit = (): Visit => { try { const v = JSON.parse(sessionStorage.getItem(V
 export const recall = (key: string): unknown => visit()[key]
 export const keepFor = (key: string, value: unknown) => { try { sessionStorage.setItem(VISIT, JSON.stringify({ ...visit(), [key]: value })) } catch { /* private window: it lasts as long as the page */ } }
 
+/* ── the sleeve that goes along ─────────────────────────────────────────── */
+/** The sleeve of an album on the page as it is drawn, if it can be seen. */
+function sleeveOf(id: string): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>(`[data-sleeve="${CSS.escape(id)}"]:not([data-shared])`)]
+  // The largest: in the crate that is the front one, not the picture on its record.
+  return all.filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }).sort((a, b) => b.clientWidth - a.clientWidth)[0] ?? null
+}
+/** From one page to the next with the sleeve carried over, where the browser can and motion is welcome. */
+function carried(from: Route, to: Route, draw: () => void) {
+  const album = to.screen === 'album' ? to.id : from.screen === 'album' ? from.id : ''
+  if (typeof document.startViewTransition !== 'function' || !album || from.screen === to.screen || document.visibilityState !== 'visible' || matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(); return }
+  let tagged: HTMLElement | null = null
+  const tag = () => { tagged = sleeveOf(album); if (tagged) tagged.style.viewTransitionName = 'sleeve' }
+  const untag = () => { if (tagged) tagged.style.viewTransitionName = '' }
+  if (to.screen === 'album') tag()
+  const t = document.startViewTransition(() => { untag(); flushSync(draw); if (from.screen === 'album') tag() })
+  t.finished.finally(untag)
+  // Overtaken by another tap: that one is drawn all the same.
+  t.ready.catch(() => {})
+}
+
 const placeOf = (r: Route) => (r.screen === 'album' ? '' : r.screen)
 const trail = (): number | undefined => (history.state as { at?: number } | null)?.at
 const mark = (at: number, hash?: string) => history.replaceState({ ...(history.state ?? {}), at }, '', hash)
@@ -31,14 +53,15 @@ const mark = (at: number, hash?: string) => history.replaceState({ ...(history.s
 export function useRoute() {
   const [route, setRoute] = useState(() => parse(location.hash))
   const here = useRef(route)
+  const shown = useRef(route)
   const at = useRef(0)
   const places = useRef<Record<string, number>>({ ...visit().places })
   /** Set by a link that means the top of the page, whatever was left there. */
   const fresh = useRef(false)
-  /** The album to have in view on a list that is come back to. */
-  const last = useRef<string | null>(null)
+  /** The album to have in view on a list that is come back to, and how far down the window it stood. */
+  const last = useRef<{ id: string; at?: number } | null>(null)
 
-  const arrive = useCallback((next: Route) => { if (next.screen === 'album') last.current = next.id; setRoute(next) }, [])
+  const arrive = useCallback((next: Route) => { if (next.screen === 'album') last.current = { id: next.id, at: shown.current.screen === 'albums' ? onList(next.id)?.getBoundingClientRect().top : undefined }; carried(shown.current, next, () => { shown.current = next; setRoute(next) }) }, [])
   useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     at.current = trail() ?? 0
@@ -73,11 +96,20 @@ export function useRoute() {
     fresh.current = false
     window.scrollTo?.({ top: r.screen === 'album' ? 0 : top })
     if (r.screen !== 'albums' || !last.current) return
-    document.querySelector(`[data-album="${CSS.escape(last.current)}"]`)?.scrollIntoView?.({ block: 'nearest' })
+    const { id, at } = last.current
     last.current = null
+    if (at === undefined) return onList(id)?.scrollIntoView?.({ block: 'nearest' })
+    // Rows out of sight are only guessed at in height, so the place in pixels is near, and the album itself says the rest.
+    const align = (again: number) => {
+      const off = (onList(id)?.getBoundingClientRect().top ?? at) - at
+      if (Math.abs(off) > 1) window.scrollBy?.({ top: off })
+      if (again && here.current === r) requestAnimationFrame(() => align(again - 1))
+    }
+    align(3)
   }, [])
   return { route, go, swap, back, settle }
 }
+const onList = (id: string) => document.querySelector(`[data-album="${CSS.escape(id)}"]`)
 /** Put a screen where it was, before it is painted, once there is something to scroll. */
 export function useSettled(route: Route, ready: boolean, settle: (r: Route) => void) {
   useLayoutEffect(() => { if (ready) settle(route) }, [route, ready, settle])

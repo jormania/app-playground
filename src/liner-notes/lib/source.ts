@@ -102,6 +102,18 @@ export async function folderOf(root: FileSystemDirectoryHandle, folder: string):
   return files
 }
 
+/** One small file at the top of a folder: its text and when it was written. Null when there is none. */
+export async function noteIn(root: FileSystemDirectoryHandle, name: string): Promise<{ text: string; mtime: number } | null> {
+  try { const f = await (await root.getFileHandle(name)).getFile(); return f.size > 500_000 ? null : { text: await f.text(), mtime: f.lastModified } } catch { return null }
+}
+/** What a look at the folder needs: allowed without a question, there, or neither. */
+export async function peek(handle: FileSystemDirectoryHandle, skipTop: (name: string) => boolean): Promise<SourceFile[] | 'unsure' | 'away'> {
+  try {
+    if (((await (handle as Permitted).queryPermission?.({ mode: 'read' })) ?? 'granted') !== 'granted') return 'unsure'
+    return (await fromHandle(handle, skipTop)).files
+  } catch { return 'away' }
+}
+
 /** Is this the player? A sentence saying why not, or null. */
 export function notThePlayer(p: Picked): string | null {
   if (isCategory(p.name)) return `That is only its ${p.name} folder. Choose the player itself, the drive that has ${p.name} on it.`

@@ -59,6 +59,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
   return (
     <>
       <h1 className={styles.title}>Albums</h1>
+      <div className={styles.tools}>
       <div className={styles.search}>
         <Search size={18} aria-hidden />
         <input type="search" value={filter.query} onChange={(e) => set({ query: e.target.value })} placeholder="Artist, album, song, FLAC, 1998…" aria-label="Search the player" autoComplete="off" />
@@ -72,12 +73,13 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
           <option value="">Any quality</option>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}
         </select>
         <select aria-label="Needs a look" data-on={!!filter.trouble || undefined} value={filter.trouble} onChange={(e) => set({ trouble: e.target.value as Trouble | 'any' | '' })}>
-          <option value="">In any state</option><option value="any">Needs a look</option>{TROUBLES.map((t) => <option key={t} value={t}>{TROUBLE[t].filter}</option>)}
+          <option value="">Any condition</option><option value="any">Needs a look</option>{TROUBLES.map((t) => <option key={t} value={t}>{TROUBLE[t].filter}</option>)}
         </select>
         <select aria-label="Order" value={filter.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>No longer on the player ({left})</button>}
+      </div>
       </div>
       <div className={styles.found}>
         <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}>Show all</button></>}</p>
@@ -88,7 +90,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
           <button type="button" className={styles.icon} aria-label="As a list" title="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
         </span>
       </div>
-      {!shown.length && <p className={styles.empty}>{lib.albums.length ? 'Nothing on the player fits that.' : 'Nothing has been read yet. Start on the Player tab.'}</p>}
+      {!shown.length && <p className={styles.empty}>{lib.albums.length ? 'Nothing on the player matches that.' : 'Nothing has been read yet. Start on the Player tab.'}</p>}
       <ul className={layout === 'sleeves' ? styles.grid : styles.lines} data-choosing={choosing || undefined}>
         {shown.slice(0, many).map((a) => <Card key={a.id} a={a} troubles={openTroubles(a, twice)} song={asked.query ? songFound(a, asked.query) : null} press={press} chosen={chosen ? chosen.has(a.id) : undefined} />)}
       </ul>

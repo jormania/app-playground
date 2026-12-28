@@ -33,7 +33,7 @@ const facts = (a: FoundAlbum | Album) => hash([a.folder, a.category, a.artist, a
 const more = (a: FoundAlbum | Album) => hash([a.filesFrom ?? '', a.tracks.map((t) => t.v ?? '')])
 const music = (a: FoundAlbum | Album) => hash([lines(a), a.missing])
 const names = (a: { artist: string; title: string }) => [a.artist, a.title].filter(Boolean).join(', ')
-const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
+export const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
 
 const above = (folder: string) => folder.split('/').slice(0, -1).join(' / ')
 const moved = (was: { folder: string }, now: { folder: string }) => (above(was.folder) === above(now.folder) ? 'folder renamed' : `moved to ${above(now.folder) || 'the top folder'}`)
@@ -103,7 +103,7 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
     if (!a.gone) reading.gone.push(a.folder)
     next.push(a.gone ? a : { ...a, gone: day, unsent: { ...a.unsent, facts: true } })
   }
-  const todos = settle(reworded(followed(lib.todos, lib.albums, next), lib.albums, next), next, day, lib.albums)
+  const todos = settle(reworded(followed(lib.todos, lib.albums, next), lib.albums, next), next, day, lib.albums, reading.at)
   return { library: { ...lib, albums: next, todos, reading, rules: RULES, past: remember(lib, { albums: next, todos }, reading) }, reading }
 }
 
@@ -204,26 +204,38 @@ const untidy = (a: Album) => openTroubles(a, NONE).some((c) => c.id === 'tags' |
 const corrected = (t: Todo, was: Album | undefined, a: Album) => !untidy(a) && !!was
   && (untidy(was) || names(was) !== names(a) || was.year !== a.year || lines(was) !== lines(a) || (!!a.filesFrom && a.filesFrom !== was.filesFrom && a.filesFrom >= t.added))
 /** What the player now shows to be done is ticked off, with what it became. Nobody has to report back. `before`: the albums as they were. */
-export function settle(todos: Todo[], albums: Album[], day: string, before: Album[] = []): Todo[] {
-  const done = (t: Todo, result: string): Todo => ({ ...t, state: 'done', doneOn: day, result, unsent: true })
-  return todos.map((t) => {
+export function settle(todos: Todo[], albums: Album[], day: string, before: Album[] = [], /** When the whole player was read. */ at = ''): Todo[] {
+  const done = (t: Todo, result: string): Todo => ({ ...t, state: 'done', doneOn: day, result, said: undefined, unsent: true })
+  const seen = todos.map((t): Todo => {
     if (t.state === 'done' || t.dropped) return t
     const a = albumFor(t, albums)
     // Of the questions, only this one answers itself: the skill marks the album fine once it has looked the lengths up.
-    if (t.kind === 'ask') return a && !a.gone && t.folder && t.detail.startsWith(LENGTHS) && (a.fine.includes('short') || !shortOnes(a).length) ? done(t, 'As long as they should be') : t
+    if (t.kind === 'ask') return a && !a.gone && t.folder && t.detail.startsWith(LENGTHS) && (a.fine.includes('short') || !shortOnes(a).length) ? done(t, 'They’re the right length') : t
     if (t.kind === 'remove') return a && !a.gone ? t : done(t, 'Off the player')
     if (!a || a.gone) return t
     if (t.kind === 'add') return done(t, `On the player: ${formatOf(a.tracks)}`)
-    if (t.kind === 'fill') return absent(a).length || a.unread?.length || (tracksIn(t.was) !== null && a.tracks.length <= tracksIn(t.was)!) ? t : done(t, `All ${a.tracks.length} tracks there`)
+    if (t.kind === 'fill') {
+      const had = tracksIn(t.was)
+      const grew = had === null || a.tracks.length > had
+      if (!absent(a).length && !a.unread?.length && (grew || (tierIn(t.was)?.hurt && !a.tracks.some((x) => x.cutFrom) && !tooShort(a)))) return done(t, `All ${a.tracks.length} tracks are there`)
+      // Some came and some didn't: what is left is looked for again. Its words were brought up to date on the way here.
+      return had !== null && grew && t.state === 'ready' ? { ...t, state: 'looking', source: '', was: wasOf(a), said: undefined, unsent: true } : t
+    }
     if (t.kind === 'tags') return corrected(t, before.find((x) => x.id === a.id), a) ? done(t, 'Corrected') : t
     // Asked for only because variable MP3 used to count as a mix.
-    if (/^(\d+ × MP3 (\d+|variable)(, |$))+$/.test(t.detail) && t.detail.includes('variable') && sources(a.tracks).length < 2) return done(t, 'Good as it is: variable MP3')
+    if (/^(\d+ × MP3 (\d+|variable)(, |$))+$/.test(t.detail) && t.detail.includes('variable') && sources(a.tracks).length < 2) return done(t, 'It was fine already: variable MP3')
     const was = tierIn(t.was)
     const now = albumTier(a)
     // One that was asked for because files were cut off or damaged is done when none are.
     const mended = was?.hurt && !a.unread?.length && !a.tracks.some((x) => x.cutFrom) && !tooShort(a) && !better(was.tier, now)
     const improved = mended || was && (better(now, was.tier) || (now === was.tier && now !== 'lossless' && lowestKbps(a.tracks) > was.kbps + 16))
     return improved ? done(t, `Now ${formatOf(a.tracks)}`) : t
+  })
+  // The skill said it was done, and the player has been read since: what no check can see is taken from its word, and what isn't so is open again.
+  return seen.map((t) => {
+    if (t.state === 'done' || t.dropped || t.said?.how !== 'done' || at <= t.said.at) return t
+    const a = albumFor(t, albums)
+    return t.kind !== 'remove' && a && !a.gone ? done(t, t.said.text || 'Done by the skill') : { ...t, said: undefined, unsent: true }
   })
 }
 /** What asked for something before a reading and no longer does, by title: jobs ticked off, and albums now in order. */

@@ -20,10 +20,13 @@ guide `public/liner-notes-guide.html`.
    What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
    When a file fails, the drive itself is asked whether it is still there (`alive`): a pulled cable stops the reading and changes nothing (`Unplugged`), a damaged file is `unread`, not missing.
    What was heard is put away as it goes, so a reading that was stopped carries on. `app/connected.ts` looks every few seconds whether the player is there, where the browser may look without asking, and a green or red dot in the top bar says so on every screen. With permission already given it reads by itself on opening, once a visit, and never asks anything then.
-2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
+2. **What needs a look** (`lib/checks.ts`), as stickers. A full dot is wrong, a hollow one is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
 3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
-4. **Check the Music folder** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not, and whether it fits (`fits`). If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named. Those that pass go on the list with one button (`passing`).
+4. **New music.** While the app is open it looks in the music folder every four seconds (`app/musicFolder.ts`, `lib/watch.ts`); a page can't while it is closed, so what came meanwhile is found on opening.
+   A release is read once its files have stopped changing. `takeUp` in `lib/arrivals.ts` then gives it to the *To find* job it answers, or makes a job of it if it passes; anything else waits for a decision. What has been acted on is remembered by its files,
+   so a job taken off by hand stays off. The first time a folder is chosen nothing new is put on the list, only jobs that waited are answered. *Check again* (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not, and whether it fits (`fits`). If the player is plugged in and still allowed, it is read as well (`checkNew`), so what was put right in between, by the skill or by hand, is ticked off and named. Those that pass go on the list with one button (`passing`).
 5. **Copy for the skill** (`lib/brief.ts`): one message with every decision in it.
+   The skill's answers come back through a file in the music folder (*For the skill*, below): done, not done and why, how far it is. Then the player is read by itself.
 6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
    that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
 
@@ -98,8 +101,16 @@ Live page: Dev → App Databases → Liner Notes. A new column goes in the Start
 
 ## Look
 
-The back of a record sleeve; the header of `styles/palette.css` rules it and `palette.test.ts` holds it. Its two drawings are the
-barcode (the player, a bar an album) and the groove (an album, a bar a track). Orange means "this needs you" and nothing else.
+A listening room lit by the record in front (the owner, 2026-12-28: "more spectacular and inviting … music oriented", and no notes or staves). The header of
+`styles/palette.css` rules it and `palette.test.ts` holds the contrast for every hue a cover can give. `lib/light.ts` finds the colour, `app/lights.ts` keeps it and lights the page.
+The things in the room (`styles/stage.module.css`): the crate and its fader (`Crate.tsx`), the record with a groove a track and its arm (`Record.tsx`), the groove (`Groove.tsx`), the level meter for the card (`Meter.tsx`).
+Orange means "this needs you" and nothing else. On a wide window the pages stand in the top bar, on a phone in a dock at the bottom.
+**Nothing is put in a box** (the owner, 2026-12-28: "fluid … lighter … more peaceful"). A section is set apart by space, a large heading and light; a button is a wash of ink, a field is a line. `palette.test.ts` fails on a framed panel.
+**Nothing is stranded** (same day). The *Player* page hangs from its middle, as the crate does, so one finding or nine sit alike; what can be done with an album stands right under its words, never across the page; lists, *New music* and *Settings* take two columns where there is room.
+
+**It talks like a person** (same day, about "Numbers skipped, or fewer than were published": "make it sound like a human talking to a human"). Say what it means for the music, not what the program found: "A song stops before it's over". Two kinds of wording stay as they are, because something reads them:
+the names in `TROUBLE[…].filter` and `TIER_LABEL` are Notion's options, and a job's `LENGTHS` and `Tracks 4 … not there` are read by the skill; `plain` in `checks.ts` says the latter in words for the screen.
+A `view-transition-name` on an element with a blurred child switches the blur off: name the child.
 
 ## For the skill
 
@@ -114,7 +125,19 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 - Asked to "do what's in Liner Notes" with no list, the skill reads "Liner Notes — To do", Status "Ready for the skill". It answers
   questions about the player from "Liner Notes — Albums", so renaming a column there is a change to the skill too.
 - For missing tracks it reads `Tracks 4 “Title” (3:28), 9 “Title” (4:01) not there` in the note (`wanted`) and finds the files by name and length. That wording is `missingWords` in `checks.ts`.
+- **It answers in `liner-notes.json`**, at the top of the music folder, which the app watches anyway (`lib/answers.ts`): no Notion, no tokens. Each job of the message ends in `ref: <the to-do's id>`, or for a list read from Notion the row's App ID or page id.
+  `{"answers": [{"ref", "how", "at", "text"}], "work": {"at", "done", "total"} | null}`. `how` is `aside` (not done, and why), `files` (not done, other files are needed), `done` (believed once the player has been read after it), `open` (put back by undo) or
+  `answer` (to a question). The latest answer to a job stands. The app writes what it heard to the *From the skill* column, so the phone knows it too. A job the skill gave back isn't copied again until the owner decides.
 - It writes one thing to Notion: "Very short" in *Marked fine*, where the published length agrees.
+
+## Roadmap
+
+- **A second copy of the player's music in Google Drive** (the owner's idea, 2026-12-28; not started). A memory card fails without warning, and an album that is only on the player would be gone. In outline:
+  1. The skill gets a job *Keep a copy*: it copies albums that are only on the player into the laptop's library, with the same hash checks as everything else.
+  2. Google Drive for desktop, set to back up that library folder, does the uploading. No upload code, no Google sign-in in this app and no tokens; Claude's own Drive connector is not made for gigabytes of music.
+  3. The app shows which albums have no second copy, by comparing the player with the library folder it may already read, and puts them on the list with one button.
+
+  To settle first: a free Google account holds 15 GB, shared with mail and photos, which is less than a full card, so either a larger plan or a choice of albums; and whether the laptop has room for everything.
 
 ## Tests
 

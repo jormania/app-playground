@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Disc3, FolderSearch, ListMusic, Search } from 'lucide-react'
+import { ArrowRight, Disc3, FolderInput, Gauge, ListMusic, Search, ShoppingBag, Sparkles, TriangleAlert, Usb } from 'lucide-react'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { SyncBanner } from '../../shared/SyncBanner'
-import { COVERS, useNotes } from '../app/state'
-import { Barcode } from '../components/Barcode'
+import { useNotes } from '../app/state'
 import { usePhone } from '../app/usePhone'
-import { copyText, EveryFile, FolderButton, Sticker } from '../components/bits'
+import { useWeighed } from '../app/weighed'
+import { copyText, EveryFile, Panel, Sticker } from '../components/bits'
+import { Crate } from '../components/Crate'
+import { Meter } from '../components/Meter'
 import { Sleeve } from '../components/Sleeve'
+import { Leds, ReadButton } from '../components/Status'
+import { DrawnSleeve } from '../components/drawn'
+import { stand } from '../components/Crate'
 import { TROUBLES, type Album, type Trouble } from '../domain'
 import { lookFor, nameOf, shoppingList } from '../lib/brief'
 import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
@@ -14,58 +19,36 @@ import { askedFor, type Filter } from '../lib/find'
 import { dayOf } from '../lib/merge'
 import { albumTier, TIER_LABEL, TIERS } from '../lib/quality'
 import { room } from '../lib/room'
-import { canRemember } from '../lib/source'
 import { todoFor } from '../lib/suggest'
 import { dayWords, gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { backupSource } from '../store/backup'
+import { roomOn } from '../store/settings'
 import styles from '../styles/ui.module.css'
+import stage from '../styles/stage.module.css'
 
-/** The button that reads the player, and what it shows while it does. */
-export function ReadButton({ main = true }: { main?: boolean }) {
-  const { reading, stopReading, readPlayer, showing } = useNotes()
-  if (reading) {
-    const part = reading.total ? reading.done / reading.total : 0
-    return (
-      <div className={styles.progress} role="status">
-        <div className={styles.track}><span style={{ transform: `scaleX(${part})` }} /></div>
-        <p><span>{reading.total ? `${reading.done.toLocaleString('en-GB')} of ${plural(reading.total, reading.name === COVERS ? 'cover' : 'file')}` : 'Looking at the folders'}</span> <button type="button" className={styles.link} onClick={stopReading}>Stop</button></p>
-      </div>
-    )
-  }
-  const plain = showing === 'mine' && !canRemember()
-  return <FolderButton className={main ? styles.main : styles.plain} onFiles={(f) => void readPlayer(f)} onPick={plain ? undefined : () => void readPlayer()}><Disc3 size={18} aria-hidden /> Read the player</FolderButton>
-}
-
-/** In the top bar, on every screen: is the player plugged in? Said only where the browser can know. The words differ too, for whoever doesn't tell red from green. */
-export function Connected() {
-  const { there, askThere } = useNotes()
-  if (!there) return null
-  if (there === 'unsure') return <button type="button" className={styles.there} data-there="unsure" title="Let Chrome look whether the player is connected" onClick={() => void askThere()}>Player?</button>
-  const says = there === 'here' ? 'The player is connected' : 'The player isn’t connected'
-  return <span className={styles.there} data-there={there} role="status" title={says}><span aria-hidden="true">{there === 'here' ? 'Player' : 'No player'}</span><span className={styles.unseen}>{says}</span></span>
-}
-
-function Row({ album, says, checks, onOpen, onAdd }: { album: Album; says: string; checks: AlbumCheck[]; onOpen: () => void; onAdd?: () => void }) {
+/** An album of the last reading: its sleeve, what is new about it, and right under that what can be done. */
+function Fresh({ album, says, checks, onOpen, onAdd }: { album: Album; says: string; checks: AlbumCheck[]; onOpen: () => void; onAdd?: () => void }) {
   return (
-    <li className={styles.news}>
-      <button type="button" className={styles.newsMain} onClick={onOpen}>
-        <Sleeve album={album} />
-        <span><b>{album.title}</b><span>{album.artist}{says && ` · ${says}`}</span>{checks.map((c) => <em key={c.id}>{c.detail}</em>)}</span>
+    <li>
+      <button type="button" onClick={onOpen}>
+        <span className={styles.cover}><Sleeve album={album} /></span>
+        <span className={styles.cardText}><b>{album.title}</b><span>{album.artist}{says && `, ${says}`}</span>{checks.map((c) => <em key={c.id}>{c.detail}</em>)}</span>
       </button>
-      {onAdd && <button type="button" className={styles.small} onClick={onAdd}>Add to the to-do list</button>}
+      {onAdd && <button type="button" className={styles.link} onClick={onAdd}>Add to the to-do list</button>}
     </li>
   )
 }
 
 export function Player({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const n = useNotes()
-  const { lib, today, settings, sync, online, unsent, syncNow, addTodos, toast, showing, store, reload, readPlayer, reading, sawAll, lookUp, looking, stopLooking } = n
+  const { lib, today, settings, sync, online, unsent, syncNow, addTodos, toast, showing, store, reload, readPlayer, reading, sawAll, lookUp, looking, stopLooking, there } = n
   const phone = usePhone()
   const here = useMemo(() => lib.albums.filter((a) => !a.gone), [lib.albums])
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
   const open_ = useMemo(() => new Map(here.map((a) => [a.id, openTroubles(a, twice)])), [here, twice])
   const source = useMemo(() => backupSource(store, reload), [store, reload])
+  const { open: undecided } = useWeighed()
   if (!here.length && !lib.todos.length) return <Start />
 
   const troubled = here.filter((a) => open_.get(a.id)!.length)
@@ -88,106 +71,103 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   const toFind = lib.todos.filter((t) => t.state === 'looking')
   const calm = fresh.filter((x) => !waiting.includes(x))
 
-  const reads = (
-    <>
-      <div className={styles.actions}>
-        <ReadButton main={!phone} />
-        <a className={styles.plain} href="#/new"><FolderSearch size={18} aria-hidden /> Check the Music folder</a>
-      </div>
-      <p className={styles.quiet}>{last ? `Last read ${dayWords(dayOf(new Date(last.at)), today)}.` : 'Not read yet.'} {(lib.past?.length ?? 0) > 0 && <><a href="#/history">History</a>. </>}{sync.state === 'idle' && !unsent ? `Notion has all ${plural(lib.albums.length, 'album')}.` : ''}</p>
-      {!sawAll && !reading && !phone && <EveryFile onFiles={(f) => void readPlayer(f)}>Not every file may be here: Chrome hides those with broken characters in their names. It’s worth looking once.</EveryFile>}
-      <BackupReminder app="liner-notes" source={source} worth={showing === 'mine' && lib.albums.length > 0 && sync.state === 'off'} what="what is on your player, your notes and the list" />
-    </>
+  const device = (
+    <Panel title="The player" icon={Usb} id="device">
+      <a href="#/space" className={styles.meterLink}><Meter used={used} size={roomOn(settings.cardGb)} /></a>
+      <p className={styles.big}><a className={styles.reach} href="#/space">About {gb(free)} free</a></p>
+      <p className={styles.quiet}>{last ? `Last read ${dayWords(dayOf(new Date(last.at)), today)}.` : 'Not read yet.'} {(lib.past?.length ?? 0) > 0 && <><a className={styles.reach} href="#/history">History</a>. </>}{sync.state === 'idle' && !unsent ? 'It’s all saved in Notion.' : ''}</p>
+      <div className={styles.actions}><ReadButton main={!phone} /></div>
+      {there === 'away' && !reading && <p className={styles.quiet}>It isn’t plugged in right now.</p>}
+      {!sawAll && !reading && !phone && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome sometimes hides files with odd characters in their names. It’s worth checking once.</EveryFile>}
+    </Panel>
   )
-
   return (
     <>
       <SyncBanner offline={!online && sync.state !== 'off'} offlineNote="The list and your notes still work." pending={Math.max(0, unsent - sync.refused.length)} syncing={sync.state === 'busy'} failed={sync.error ?? sync.state === 'failed'} onRetry={() => void syncNow()}
         stuck={sync.refused.map((x) => ({ ...x, actions: [{ label: 'Try again', onClick: () => void syncNow() }] }))} />
+      {phone && <div className={styles.first}><Ask search={(query) => browse({ query })} /></div>}
+      {here.length > 0 && <Crate albums={here} twice={twice} today={today} open={open} />}
       <section className={styles.hero}>
-        <h1>{plural(here.length, 'album')} by {plural(artists, 'artist')}. {troubled.length ? <button type="button" onClick={() => browse({ trouble: 'any' })}>{troubled.length} {troubled.length === 1 ? 'needs' : 'need'} a look.</button> : 'All in order.'}</h1>
-        <p>{plural(here.reduce((s, a) => s + a.tracks.length, 0), 'track')}, {hours(here.reduce((s, a) => s + totalSecs(a), 0))} of music. {gb(used)} used, <a href="#/space">about {gb(free)} free</a>.</p>
+        <h1><span>{plural(here.length, 'album')} by {plural(artists, 'artist')}.</span> {troubled.length ? <button type="button" onClick={() => browse({ trouble: 'any' })}>{troubled.length} {troubled.length === 1 ? 'needs' : 'need'} a look.</button> : 'All in order.'}</h1>
+        <p>{plural(here.reduce((s, a) => s + a.tracks.length, 0), 'track')}, {hours(here.reduce((s, a) => s + totalSecs(a), 0))} of music.</p>
+        {!phone && <Ask search={(query) => browse({ query })} />}
       </section>
-      {full && <p className={styles.warn}>The card is nearly full. <a href="#/space">See what could make room</a></p>}
-      {phone && <Ask search={(query) => browse({ query })} />}
-      {phone && toFind.length > 0 && (
-        <section className={styles.section} aria-labelledby="find">
-          <h2 id="find">To find</h2>
-          <ul className={styles.finds}>{toFind.slice(0, 6).map((t) => <li key={t.id}><b>{nameOf(t)}{t.year && ` (${t.year})`}</b><span>{t.detail && t.detail !== nameOf(t) && `${t.detail}. `}Look for {lookFor(t)}.</span></li>)}</ul>
-          <div className={styles.actions}>
-            <button type="button" className={styles.small} onClick={async () => toast(await copyText(shoppingList(lib.todos)) ? `${plural(toFind.length, 'album')} copied as a shopping list` : { message: 'The browser wouldn’t copy it.', tone: 'danger' })}>Copy as a shopping list</button>
-            <a className={styles.link} href="#/todo">{toFind.length > 6 ? `All ${toFind.length}` : 'The whole list'}</a>
-          </div>
-        </section>
-      )}
-      <Barcode albums={here} twice={twice} open={open} />
-      {!phone && reads}
-      {news && r && (
-        <section className={styles.section} aria-labelledby="news">
-          <h2 id="news">Since the reading before</h2>
-          {settled.length > 0 && <p className={styles.done}>Done, and ticked off: {list(settled.map((t) => t.title || t.artist))}.</p>}
-          {waiting.length > 0 && (
-            <>
-              <div className={styles.callout}>
-                <p><b>{waiting.length === 1 ? 'One still needs something.' : `${waiting.length} still need something.`}</b></p>
-                {waiting.length > 1 && <button type="button" className={styles.small} onClick={() => put(waiting)}>Add all to the to-do list</button>}
-              </div>
-              <ul className={styles.rows}>{waiting.map((x) => <Row key={x.a.id} album={x.a} says={x.says} checks={x.checks} onOpen={() => open(x.a.id)} onAdd={() => put([x])} />)}</ul>
-            </>
-          )}
-          {calm.length > 0 && <ul className={styles.rows}>{calm.slice(0, 8).map((x) => <Row key={x.a.id} album={x.a} says={x.says} checks={[]} onOpen={() => open(x.a.id)} />)}</ul>}
-          {calm.length > 8 && <button type="button" className={styles.link} onClick={() => browse({ sort: 'new' })}>And {calm.length - 8} more</button>}
-          {r.gone.length > 0 && <p className={styles.quiet}>No longer there: {list(r.gone.slice(0, 6).map((f) => by.get(f)?.title ?? f))}{r.gone.length > 6 && `, and ${r.gone.length - 6} more`}. <button type="button" className={styles.link} onClick={() => browse({ left: true })}>See them</button></p>}
-        </section>
-      )}
-      {!!r?.unreadable.length && (
-        <section className={styles.section}>
-          <h2>Couldn’t be read</h2>
-          <p className={styles.quiet}>These files are on the player and may be damaged.</p>
-          <ul className={styles.files}>{r.unreadable.slice(0, 20).map((f) => <li key={f}>{f}</li>)}</ul>
-        </section>
-      )}
+      {undecided.length > 0 && <p className={styles.notice}><FolderInput size={18} aria-hidden /> <span>{undecided.length === 1 ? `${undecided[0].a.title || 'Something new'} is in your Music folder, waiting for your OK.` : `${undecided.length} new albums in your Music folder are waiting for your OK.`}</span> <a href="#/new">Have a look</a></p>}
+      {full && <p className={styles.notice} data-tone="needs"><TriangleAlert size={18} aria-hidden /> <span>The card is nearly full.</span> <a href="#/space">See what could make room</a></p>}
+      <BackupReminder app="liner-notes" source={source} worth={showing === 'mine' && lib.albums.length > 0 && sync.state === 'off'} what="what is on your player, your notes and the list" />
 
-      {counts.length > 0 && (
-        <section className={styles.section} aria-labelledby="look">
-          <h2 id="look">Needs a look</h2>
-          <ul className={styles.counts}>
-            {counts.map(({ id, n: c }) => (
-              <li key={id}><button type="button" onClick={() => browse({ trouble: id as Trouble })}><strong>{c}</strong><span><Sticker id={id} /><small>{TROUBLE[id].what}</small></span><ArrowRight size={18} aria-hidden /></button></li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {here.length > 0 && (looking || unlisted.length > 0) && (
-        <section className={styles.section} aria-labelledby="published">
-          <h2 id="published">Published track lists</h2>
-          {looking
-            ? (
-              <div className={styles.progress} role="status">
-                <div className={styles.track}><span style={{ transform: `scaleX(${looking.done / looking.total})` }} /></div>
-                <p><span>{looking.done} of {plural(looking.total, 'album')} compared</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
-                <p className={styles.quiet}>{looking.busy ? `Deezer is busy. Asking again about ${looking.name}…` : `Asking Deezer about ${looking.name}…`}</p>
+      <div className={styles.bands}>
+          {phone && toFind.length > 0 && (
+            <Panel title="To find" icon={ShoppingBag} count={toFind.length} id="find">
+              <ul className={styles.rows}>{toFind.slice(0, 6).map((t) => <li key={t.id} className={styles.find}><b>{nameOf(t)}{t.year && ` (${t.year})`}</b><span>{t.detail && t.detail !== nameOf(t) && `${t.detail}. `}Look for {lookFor(t)}.</span></li>)}</ul>
+              <div className={styles.actions}>
+                <button type="button" className={styles.small} onClick={async () => toast(await copyText(shoppingList(lib.todos)) ? `${plural(toFind.length, 'album')} copied as a shopping list` : { message: 'The browser wouldn’t copy it.', tone: 'danger' })}>Copy as a shopping list</button>
+                <a className={styles.link} href="#/todo">{toFind.length > 6 ? `All ${toFind.length}` : 'The whole list'}</a>
               </div>
-            )
-            : <button type="button" className={styles.small} onClick={() => void lookUp(unlisted)}><ListMusic size={16} aria-hidden /> Compare {plural(unlisted.length, 'album')}</button>}
-          {!looking && <p className={styles.quiet}>Finds a missing last track, and knows which short tracks are meant to be short. It asks Deezer, a free public catalogue, for each album by artist and title. No tokens, and no account needed.</p>}
-        </section>
-      )}
-      <section className={styles.section} aria-labelledby="quality">
-        <h2 id="quality">Quality</h2>
-        <ul className={styles.tiers}>
-          {tiers.filter((x) => x.of.length).map(({ t, of }) => (
-            <li key={t}><button type="button" onClick={() => browse({ tier: t })}><span>{TIER_LABEL[t]}</span><i><b data-tier={t} style={{ width: `${(of.length / most) * 100}%` }} /></i><strong>{of.length}</strong></button></li>
-          ))}
-        </ul>
-        <p className={styles.quiet}>An album counts as good as its worst track.</p>
-      </section>
-      {phone && <section className={styles.section}><h2>At the computer</h2>{reads}</section>}
+            </Panel>
+          )}
+          {news && r && (
+            <Panel title="What’s new" icon={Sparkles} id="news">
+              {settled.length > 0 && <p className={styles.done}>Ticked off your list: {list(settled.map((t) => t.title || t.artist))}.</p>}
+              {waiting.length > 0 && <p><b>{waiting.length === 1 ? 'One still needs you.' : `${waiting.length} still need you.`}</b> {waiting.length > 1 && <button type="button" className={styles.link} onClick={() => put(waiting)}>Add all to the to-do list</button>}</p>}
+              {fresh.length > 0 && (
+                <ul className={styles.fresh}>
+                  {waiting.map((x) => <Fresh key={x.a.id} album={x.a} says={x.says} checks={x.checks} onOpen={() => open(x.a.id)} onAdd={() => put([x])} />)}
+                  {calm.slice(0, 6).map((x) => <Fresh key={x.a.id} album={x.a} says={x.says} checks={[]} onOpen={() => open(x.a.id)} />)}
+                </ul>
+              )}
+              {calm.length > 6 && <button type="button" className={styles.link} onClick={() => browse({ sort: 'new' })}>And {calm.length - 6} more</button>}
+              {r.gone.length > 0 && <p className={styles.quiet}>No longer there: {list(r.gone.slice(0, 6).map((f) => by.get(f)?.title ?? f))}{r.gone.length > 6 && `, and ${r.gone.length - 6} more`}. <button type="button" className={styles.link} onClick={() => browse({ left: true })}>See them</button></p>}
+            </Panel>
+          )}
+          {!!r?.unreadable.length && (
+            <Panel title="These won’t open" icon={TriangleAlert} tone="needs">
+              <p className={styles.quiet}>They’re on the player, but probably damaged.</p>
+              <ul className={styles.files}>{r.unreadable.slice(0, 20).map((f) => <li key={f}>{f}</li>)}</ul>
+            </Panel>
+          )}
+          {counts.length > 0 && (
+            <Panel title="Needs a look" icon={TriangleAlert} tone="needs" id="look">
+              <ul className={styles.counts}>
+                {counts.map(({ id, n: c }) => (
+                  <li key={id}><button type="button" onClick={() => browse({ trouble: id as Trouble })}><strong>{c}</strong><Sticker id={id} /><small>{TROUBLE[id].what}</small></button></li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+          {!news && !counts.length && here.length > 0 && <Panel title="All in order" icon={Sparkles}><p className={styles.quiet}>No low bitrates, nothing missing, nothing cut off.</p></Panel>}
+          <div className={styles.dials}>
+          {!phone && device}
+          <Panel title="Quality" icon={Gauge} id="quality">
+            <ul className={styles.tiers}>
+              {tiers.filter((x) => x.of.length).map(({ t, of }) => (
+                <li key={t}><button type="button" onClick={() => browse({ tier: t })}><span>{TIER_LABEL[t]}</span><strong>{of.length}</strong><span className={styles.leds} data-tier={t}><span style={{ clipPath: `inset(0 ${(100 - (of.length / most) * 100).toFixed(1)}% 0 0)` }} /></span></button></li>
+              ))}
+            </ul>
+            <p className={styles.quiet}>Each album is judged by its worst track.</p>
+          </Panel>
+          {here.length > 0 && (looking || unlisted.length > 0) && (
+            <Panel title="Is anything missing?" icon={ListMusic} id="published">
+              {looking
+                ? (
+                  <div className={styles.progress} role="status">
+                    <Leds part={looking.done / looking.total} />
+                    <p><span>{looking.done} of {plural(looking.total, 'album')} checked</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
+                    <p className={styles.quiet}>{looking.busy ? `Deezer is busy. Asking again about ${looking.name}…` : `Asking Deezer about ${looking.name}…`}</p>
+                  </div>
+                )
+                : <button type="button" className={styles.small} onClick={() => void lookUp(unlisted)}>Check {plural(unlisted.length, 'album')}</button>}
+              {!looking && <p className={styles.quiet}>Looks up each album on Deezer and compares the track lists. That’s how a missing last track shows up. It’s free, and uses no tokens.</p>}
+            </Panel>
+          )}
+          {phone && device}
+          </div>
+      </div>
     </>
   )
 }
 
-/** On a phone, in a shop or on the way: is it on the player, and how good is it? */
+/** In a shop or on the way: is it on the player, and how good is it? */
 function Ask({ search }: { search: (q: string) => void }) {
   const [q, setQ] = useState('')
   return (
@@ -199,15 +179,17 @@ function Ask({ search }: { search: (q: string) => void }) {
   )
 }
 
+const EMPTY_CRATE = [['Tessera', 'Fold'], ['Paper Harbour', 'Breakwater'], ['Cold Orchard', 'Windfall'], ['Vera Lund', 'Attic Songs'], ['Ilse Korrin', 'Glasshouse'], ['Marlow Vane', 'Tin Parade'], ['The Quiet Ferries', 'Low Water']]
 /** Nothing read yet. */
 function Start() {
   const { show, settings } = useNotes()
   return (
     <section className={styles.start}>
+      <div className={stage.stage} aria-hidden="true" style={{ '--size': '210px' } as React.CSSProperties}><div className={stage.floor}>{EMPTY_CRATE.map(([artist, title], i) => <div key={title} className={stage.card} style={stand(i - 3, 210)}><span className={styles.sleeve}><DrawnSleeve artist={artist} title={title} /></span></div>)}</div></div>
       <h1>Connect the player and let me read it.</h1>
-      <p>Plug it in, choose its drive (it is usually F:), and in a few minutes every album is here with its bitrates, what is missing and what is cut off. The files are only read, in this browser: nothing on the player is changed and nothing is uploaded.</p>
-      <div className={styles.actions}><ReadButton /></div>
-      <p className={styles.quiet}>This works in Chrome or Edge on the computer the player is plugged into. {settings.notionToken ? '' : <>On your phone, <a href="#/settings">connect Notion</a> and the same list appears there. </>}<button type="button" className={styles.link} onClick={() => show('demo')}>Look at the demo first</button></p>
+      <p>Plug it in and choose its drive, usually F:. In a few minutes you’ll see every album, how good each copy is, and what’s missing or cut off. Nothing on the player is changed and nothing is uploaded.</p>
+      <div className={styles.actions}><ReadButton /><button type="button" className={styles.plain} onClick={() => show('demo')}><Disc3 size={18} aria-hidden /> Look at the demo first</button></div>
+      <p className={styles.quiet}>This works in Chrome or Edge on the computer the player is plugged into. {settings.notionToken ? '' : <>On your phone, <a href="#/settings">connect Notion</a> and the same list appears there.</>}</p>
     </section>
   )
 }

@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Copy, Gem, Weight } from 'lucide-react'
 import { useNotes } from '../app/state'
+import { Panel } from '../components/bits'
+import { Meter } from '../components/Meter'
 import { Sleeve } from '../components/Sleeve'
 import type { Album } from '../domain'
 import { askedFor, type Filter } from '../lib/find'
@@ -21,8 +23,8 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
   const row = (a: Album, says: string, why: string) => {
     const asked = askedFor(a, lib.todos).some((t) => t.kind === 'remove' && t.folder === a.folder)
     return (
-      <li key={a.id} className={styles.news}>
-        <button type="button" className={styles.newsMain} onClick={() => open(a.id)}><Sleeve album={a} /><span><b>{a.title}</b><span>{[a.artist, says].filter(Boolean).join(' · ')}</span></span></button>
+      <li key={a.id} className={styles.row}>
+        <button type="button" className={styles.rowMain} onClick={() => open(a.id)}><Sleeve album={a} /><span><b>{a.title}</b><span>{[a.artist, says].filter(Boolean).join(' · ')}</span></span></button>
         {asked ? <span className={styles.quiet}>On your to-do list</span> : <button type="button" className={styles.small} onClick={() => addTodos([todoAbout(a, 'remove', why)])}>Remove from the player</button>}
       </li>
     )
@@ -31,27 +33,29 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
     <>
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
       <h1 className={styles.title}>Space</h1>
-      <p className={styles.lead}>{gb(used)} used, about {gb(free)} free of {gb(roomOn(settings.cardGb))}. A browser can’t ask the card, so this is its size less the files. What you remove here goes on your to-do list first; the skill then moves it to your laptop.</p>
-      <div className={styles.fill} role="img" aria-label={`${Math.round((used / roomOn(settings.cardGb)) * 100)}% full`}><span style={{ width: `${Math.min(100, (used / roomOn(settings.cardGb)) * 100)}%` }} /></div>
+      <div className={styles.gauge}>
+        <Meter used={used} size={roomOn(settings.cardGb)} />
+        <div>
+          <p className={styles.big}>About {gb(free)} free</p>
+          <p className={styles.quiet}>{gb(used)} of {gb(roomOn(settings.cardGb))} used. It’s an estimate: the size of the card minus your files. If you remove something here, it goes on your to-do list, and the skill moves it to your laptop.</p>
+        </div>
+      </div>
       {twice.length > 0 && (
-        <section className={styles.section}>
-          <h2>There twice</h2>
+        <Panel title="On there twice" icon={Copy}>
           <p className={styles.quiet}>The better copy stays. Removing the other frees {gb(twice.reduce((s, x) => s + x.goes.bytes, 0))}.</p>
           <ul className={styles.rows}>{twice.map(({ stays, goes }) => row(goes, `${formatOf(goes.tracks)}, ${gb(goes.bytes)}. The other is ${formatOf(stays.tracks)}`, `There twice. The copy in “${stays.folder}” stays`))}</ul>
-        </section>
+        </Panel>
       )}
       {fine.albums.length > 0 && fine.bytes - fine.asCd > 1e8 && (
-        <section className={styles.section}>
-          <h2>Larger than a CD</h2>
-          <p className={styles.quiet}>{plural(fine.albums.length, 'album')} in high-resolution FLAC take {gb(fine.bytes)}. In CD quality they would take about {gb(fine.asCd)}. <button type="button" className={styles.link} onClick={() => browse({ tier: 'lossless', sort: 'large' })}>See the lossless ones by size</button></p>
-        </section>
+        <Panel title="Bigger than they need to be" icon={Gem}>
+          <p className={styles.quiet}>{plural(fine.albums.length, 'album')} in high-resolution FLAC take {gb(fine.bytes)}. In CD quality that would be about {gb(fine.asCd)}. <button type="button" className={styles.link} onClick={() => browse({ tier: 'lossless', sort: 'large' })}>See the lossless ones by size</button></p>
+        </Panel>
       )}
       {big.length > 0 && (
-        <section className={styles.section}>
-          <h2>The largest</h2>
+        <Panel title="The largest" icon={Weight}>
           <ul className={styles.rows}>{big.map((a) => row(a, `${formatOf(a.tracks)}, ${gb(a.bytes)}`, ''))}</ul>
           <button type="button" className={styles.link} onClick={() => browse({ sort: 'large' })}>All albums by size</button>
-        </section>
+        </Panel>
       )}
     </>
   )

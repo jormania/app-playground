@@ -43,7 +43,7 @@ describe('a cable pulled while reading', () => {
     const files = harbour(5).map((f, i) => (i === 2 ? damaged(f.path) : f))
     const a = at(mergeReading(EMPTY, await scanPlayer(files, {}, { alive: async () => true }), day('2026-12-28')).library, HARBOUR)
     expect(a.missing).toEqual([])
-    expect(openTroubles(a, new Set()).map((c) => [c.id, c.label, c.detail])).toEqual([['unread', 'Files that can’t be read', 'Track 3, Song 3: there, but can’t be read']])
+    expect(openTroubles(a, new Set()).map((c) => [c.id, c.label, c.detail])).toEqual([['unread', 'Some files won’t open', 'Track 3, Song 3: damaged, so it won’t open']])
     expect(todoFor(a, openTroubles(a, new Set())).kind).toBe('replace')
   })
   it('an album with nothing readable left is damaged, not gone', async () => {
@@ -64,7 +64,7 @@ describe('what the published list knows', () => {
     expect(absent(a)).toMatchObject([{ key: '5', title: 'Song 5' }])
     expect(shortOnes(a)).toEqual([])
     expect(flags(a)).toEqual(['missing'])
-    expect(checklist(a).find((c) => c.id === 'missing')!.detail).toBe('Track 5 “Song 5” (1:05) not there')
+    expect(checklist(a).find((c) => c.id === 'missing')!.detail).toBe('Track 5 “Song 5” (1:05) is missing')
     // The missing one arrives: the list still speaks for the album, and the job is done.
     const job = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' } as Todo
     const after = await read(harbour(5, { each: (i: number) => ({ track: String(i), ...(i === 2 ? { secs: 12 } : {}) }) }), { ...lib, todos: [job] }, '2026-12-29')
@@ -82,7 +82,7 @@ describe('what the published list knows', () => {
     expect(brief(lib.todos)).toContain('   note: Tracks 3 “Song 3” (1:03), 6 “Song 6” (1:06) not there. Ask Ann')
     // One of them comes: the job asks for the other.
     lib = await read(harbour(14, { skip: [6] }), lib, '2026-12-29')
-    expect(lib.todos[0]).toMatchObject({ state: 'ready', detail: 'Track 6 “Song 6” (1:06) not there. Ask Ann' })
+    expect(lib.todos[0]).toMatchObject({ state: 'looking', source: '', detail: 'Track 6 “Song 6” (1:06) not there. Ask Ann' })
     // Ten of them: the checklist stops at eight, the job doesn't.
     const many = at(await read(harbour(14, { skip: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11] })), HARBOUR)
     expect(checklist(many).find((c) => c.id === 'missing')!.detail).toContain('and 2 more')
@@ -93,7 +93,7 @@ describe('what the published list knows', () => {
     const lib = mergePublished(short, at(short, HARBOUR).id, list(3), day('2026-12-28'))
     const a = at(lib, HARBOUR)
     const job = { ...todoFor(a, openTroubles(a, new Set())), id: 't', added: '2026-12-28', doneOn: null, result: '' } as Todo
-    expect([job.kind, job.detail]).toEqual(['replace', '2 Song 2, 0:09, published at 1:02'])
+    expect([job.kind, job.detail]).toEqual(['replace', 'Track 2, Song 2, is 0:09, but should run 1:02'])
     expect((await read(harbour(3), { ...lib, todos: [job] }, '2026-12-29')).todos[0].state).toBe('done')
   })
   it('never calls another version a hole', () => {

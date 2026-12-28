@@ -4,7 +4,7 @@ import { THEME_KEY } from '../store/settings'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 /** The page's own colour, for the browser's bars; liner-notes-react.html has the same two. */
-const PAPER = { light: '#f3f3f3', dark: '#121212' }
+const PAPER = { light: '#f0f0f3', dark: '#0b0b0e' }
 const load = (): ThemeChoice => { const t = readJson<unknown>(THEME_KEY, 'system'); return t === 'light' || t === 'dark' ? t : 'system' }
 function apply(choice: ThemeChoice) {
   const t = choice === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : choice

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Album, type Library, type Todo } from '../domain'
 import { album, fileAt, mp3 } from './audio/fixtures/make'
-import { compare, passing, readArrivals } from './arrivals'
+import { compare, readArrivals, undecided, weigh } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
 import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
@@ -60,7 +60,7 @@ describe('a reading of the player', () => {
     expect(flags(library, 'Album/Ann Lee/2006 - Tags')).toEqual(['tags', 'cover'])
     const [cut] = openTroubles(at(library, 'Album/Ann Lee/2003 - Cut'), new Set())
     expect(cut.files).toEqual(['02 - Song 2.mp3'])
-    expect(cut.detail).toBe('2 Song 2 stops at 0:25 of 1:02')
+    expect(cut.detail).toBe('Track 2, Song 2, stops at 0:25, but should run 1:02')
   })
   it('notices the same album in two folders', async () => {
     const { library } = await read([...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 2), ...album('Album/Ann Lee/2009 - Harbour (Remastered)', 'Ann Lee', 'Harbour', '2009', 2)])
@@ -100,7 +100,7 @@ describe('variable MP3', () => {
   })
   it('still leaves a real mix and a poor file to be seen', async () => {
     const mix = await made([[245, true], [320, false], [320, false], [192, false]])
-    expect(openTroubles(mix, new Set())).toMatchObject([{ id: 'mixed', detail: '2 × MP3 320, 1 × MP3 192', files: ['04 - Song 4.mp3'] }])
+    expect(openTroubles(mix, new Set())).toMatchObject([{ id: 'mixed', detail: '2 tracks in MP3 320, 1 in MP3 192', files: ['04 - Song 4.mp3'] }])
     expect(open(await made([[245, true], [90, true]]))).toEqual(['low'])
     const flac = await made([[245, true], [900, false]])
     expect(open({ ...flac, tracks: flac.tracks.map((t, i) => (i ? { ...t, codec: 'flac' as const, bits: 16 } : t)) })).toEqual(['mixed'])
@@ -161,7 +161,7 @@ describe('what was asked for and is now there', () => {
     expect(run(about(low, { kind: 'replace' }), [low])).toEqual(['ready', ''])
     expect(run(about(low, { kind: 'replace' }), [good])).toEqual(['done', 'Now MP3 320'])
     expect(run(about(holes, { kind: 'fill' }), [holes])).toEqual(['ready', ''])
-    expect(run(about(holes, { kind: 'fill' }), [good])).toEqual(['done', 'All 3 tracks there'])
+    expect(run(about(holes, { kind: 'fill' }), [good])).toEqual(['done', 'All 3 tracks are there'])
     expect(run(about(good, { kind: 'remove' }), [good])).toEqual(['ready', ''])
     expect(run(about(good, { kind: 'remove' }), [{ ...good, gone: '2027-01-05' }])).toEqual(['done', 'Off the player'])
     expect(run(about(good, { kind: 'ask' }), [good])).toEqual(['ready', ''])
@@ -170,7 +170,7 @@ describe('what was asked for and is now there', () => {
     const asked = { ...about(brief_, {}), ...todoFor(brief_, openTroubles(brief_, new Set())) }
     expect(asked).toMatchObject({ kind: 'ask', state: 'ready', detail: expect.stringMatching(/^Check the published track lengths: .*0:12$/) })
     expect(run(asked, [brief_])).toEqual(['ready', ''])
-    expect(run(asked, [{ ...brief_, fine: ['short'] }])).toEqual(['done', 'As long as they should be'])
+    expect(run(asked, [{ ...brief_, fine: ['short'] }])).toEqual(['done', 'They’re the right length'])
   })
 })
 
@@ -184,10 +184,14 @@ describe('new music, before it goes on', () => {
     const found = (await readArrivals([
       ...album('one', 'Ann Lee', 'New One', '2001', 3), ...album('two', 'Bo', 'New Two', '2002', 3), ...album('better', 'Vera Lund', 'Choirboys', '1998', 3),
       ...album('low', 'Cy', 'Low', '2003', 3, { kbps: 128 }), ...album('twin a', 'Di', 'Twin', '2004', 3), ...album('twin b', 'Di', 'Twin', '2004', 3), ...album('no year', 'Ed', 'Yearless', '', 3),
-    ])).arrivals.map((a) => ({ a, c: compare(a, library.albums), bytes: 10 }))
-    const names = (free: number) => passing(found, free).map((x) => x.a.source).sort()
-    expect(names(1000)).toEqual(['better', 'one', 'two'])
-    expect(names(25)).toHaveLength(2)
+    ])).arrivals
+    const names = (free: number, dull: string[] = []) => weigh(found, library, free, dull).rows.filter((x) => x.ok).map((x) => x.a.source).sort()
+    expect(names(1e9)).toEqual(['better', 'one', 'two'])
+    expect(names(1e9, [found.find((a) => a.source === 'one')!.id])).toEqual(['better', 'two'])
+    const each = weigh(found, library, 1e9).rows.find((x) => x.a.source === 'one')!.bytes
+    expect(names(each * 1.5)).not.toContain('two')
+    // Low, twice there and without a year: those are yours to decide.
+    expect(weigh(found, library, 1e9).rows.filter(undecided).map((x) => x.a.source).sort()).toEqual(['low', 'no year', 'twin a', 'twin b'])
   })
   it('tells a new album from a better copy, a worse one and the missing tracks', async () => {
     const low = await player({ kbps: 128 })

@@ -1,14 +1,14 @@
 {
   "name": "Liner Notes",
   "short_name": "Liner Notes",
-  "description": "What is on the music player: every album with its bitrate, what is missing or cut off, and what is still to be done.",
+  "description": "What’s on your music player: every album, how good each copy is, what’s missing or cut off, and what still needs doing.",
   "id": "/liner-notes-react.html",
   "start_url": "/liner-notes-react.html",
   "scope": "/liner-notes-react.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f3f3f3",
-  "theme_color": "#f3f3f3",
+  "background_color": "#f0f0f3",
+  "theme_color": "#f0f0f3",
   "icons": [
     {
       "src": "/coneofcold-icon-192.png",

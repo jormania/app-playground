@@ -17,6 +17,7 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   const [leaving, setLeaving] = useState(false)
   const old = 'id' in start
   const about = !!start.folder
+  const said = old ? (start as Todo).said : undefined
   // What is wrong was written in for the first choice. Under another it would mislead.
   const prefilled = !old && !!start.detail
   const set = (patch: Partial<Todo>) => setT((x) => ({ ...x, ...patch }))
@@ -36,7 +37,8 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   const save = () => {
     if (!named || !yearOk) return
     const clean = { ...t, artist: t.artist.trim(), title: t.title.trim(), detail: t.detail.trim(), source: files ? t.source.trim() : '', state: files || t.state === 'done' ? t.state : ('ready' as const) }
-    if ('id' in clean) saveTodo(clean as Todo)
+    // Changed after the skill gave it back: that is an answer to its reason, and it goes to the skill again.
+    if ('id' in clean) saveTodo({ ...(clean as Todo), said: JSON.stringify(t) === JSON.stringify(start) ? (start as Todo).said : undefined })
     else { addTodo(clean); toast('Added to your to-do list') }
     onClose()
   }
@@ -44,6 +46,7 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
     <Modal open onClose={leave} title={old ? 'Change this job' : about ? t.title || t.artist : 'Add to your to-do list'}>
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
         {about ? <p className={styles.quiet}>{[t.artist, old && t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. {back ? 'It was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
+        {said && said.how !== 'done' && <p className={styles.warn}>The skill couldn’t do it: {said.text || 'it didn’t say why.'} <span className={styles.quiet}>Change something here and it can try again.</span></p>}
         {back ? <p>{KIND.add.label}, where it was before.</p> : <ChoiceGroup heading="What should happen to it?">
           <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k), ...(prefilled && (t.detail === start.detail || !t.detail) ? { detail: k === start.kind ? start.detail : '' } : {}) })}
             options={KINDS.filter((k) => (about ? k !== 'add' : k === 'add' || k === 'ask' || k === t.kind)).map((k) => ({ value: k, label: KIND[k].label, hint: KIND[k].about }))} />
@@ -64,17 +67,17 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
         {files && (
           <ChoiceGroup heading="The files">
             <ChoiceChips mode="one" label="The files" value={t.state === 'ready' ? 'ready' : 'looking'} onChange={(s: 'looking' | 'ready') => set({ state: s })}
-              options={[{ value: 'looking', label: 'I still have to find them', hint: 'It waits on your shopping list.' }, { value: 'ready', label: 'I have them', hint: 'They are in the Music folder on the laptop.' }]} />
+              options={[{ value: 'looking', label: 'I still have to find them', hint: 'It waits on your shopping list.' }, { value: 'ready', label: 'I have them', hint: 'They’re in the Music folder on the laptop.' }]} />
           </ChoiceGroup>
         )}
-        {files && t.state === 'ready' && <Field label="Their folder" hint="Inside the Music folder. Leave it empty and the skill looks for them." value={t.source} autoComplete="off" onChange={(e) => set({ source: e.target.value })} />}
+        {files && t.state === 'ready' && <Field label="Their folder" hint="Inside the Music folder. Leave it empty and the skill will look for them." value={t.source} autoComplete="off" onChange={(e) => set({ source: e.target.value })} />}
         <div className={styles.labelled}>
         <label htmlFor="todo-detail">{t.kind === 'ask' ? 'Your question' : 'Anything to add'}</label>
         <Dictated value={t.detail} onChange={(detail) => set({ detail })} label="Speak it">
           <textarea id="todo-detail" className={styles.note} rows={3} value={t.detail} onChange={(e) => set({ detail: e.target.value })} placeholder={t.kind === 'ask' ? 'Which albums have I never had in FLAC?' : 'An edition, the tracks, where to look'} />
         </Dictated>
         </div>
-        {!old && t.kind !== 'ask' && <p className={styles.quiet}>Nothing changes on the player yet. This goes on your to-do list, and the skill does it when you hand the list over.</p>}
+        {!old && t.kind !== 'ask' && <p className={styles.quiet}>Nothing changes on the player yet. It goes on your to-do list until you pass that to the skill.</p>}
         <ModalFooter onCancel={leave} onSave={save} saveLabel={old ? 'Save' : 'Add to the to-do list'} onDelete={old ? () => { dropTodo(start as Todo); onClose() } : undefined} deleteLabel="Delete this job" />
       </form>
       <ConfirmModal isOpen={leaving} title="Leave without saving?" message="What you typed here isn’t saved yet." confirmText="Leave" cancelText="Keep writing" onConfirm={() => { setLeaving(false); onClose() }} onCancel={() => setLeaving(false)} />

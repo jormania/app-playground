@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStore, type KeyValueStore } from '../shared/kvStore'
 import App from './App'
@@ -29,6 +29,9 @@ afterEach(cleanup)
 const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
 const go = async (hash: string) => { await act(async () => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')) }) }
 const press = (name: string | RegExp, within_: HTMLElement = document.body) => fireEvent.click(within(within_).getByRole('button', { name }))
+// The demo's reading is paced and takes most of a second by itself, so the usual second of waiting runs out on a busy machine.
+configure({ asyncUtilTimeout: 6000 })
+vi.setConfig({ testTimeout: 20000 })
 const open = async (store: KeyValueStore = memoryStore()) => { render(<App store={store} now={now} />); await screen.findByRole('heading', { level: 1 }) }
 /** What a folder picker hands over: files that know their path under the folder. */
 const picked = async (top: string, files: SourceFile[]) => Promise.all(files.map(async (f) => { const file = await f.open(); Object.defineProperty(file, 'webkitRelativePath', { value: `${top}/${f.path}` }); return file }))
@@ -42,10 +45,10 @@ describe('the demo', () => {
     await open()
     expect(words(screen.getByRole('heading', { level: 1 }))).toContain('34 albums by 13 artists. 8 need a look.')
     press('Read the player')
-    const news = (await screen.findByText(/^Done, and ticked off:/)).closest('section')!
+    const news = (await screen.findByText(/^Ticked off your list:/)).closest('section')!
     await waitFor(() => expect(words(news)).toMatch(/Afterimage/))
-    expect(words(news)).toContain('One still needs something.')
-    expect(words(news)).toContain('Track 7 not there')
+    expect(words(news)).toContain('One still needs you.')
+    expect(words(news)).toContain('Track 7 is missing')
     press('Add to the to-do list', news)
     await go('#/todo')
     expect(words(screen.getByRole('region', { name: 'To find' }))).toContain('Tessera, Afterimage (2005)')
@@ -54,12 +57,11 @@ describe('the demo', () => {
     await open()
     await go('#/new')
     press(/Check the Music folder/)
-    const choir = await screen.findByRole('region', { name: 'Choirboys' })
-    expect(words(choir)).toContain('Better than the player’s copy')
-    expect(words(choir)).toContain('All 12 checks passed')
-    expect(words(choir)).toContain('It passes.')
-    press('Replace the player’s copy', choir)
-    expect(words(screen.getByRole('region', { name: 'Ordinary Thunder' }))).toContain('Worse than the player’s copy')
+    // One of them was waited for: its job has its files, and nobody had to say so.
+    const on = await screen.findByRole('region', { name: 'On your list' })
+    expect(words(on)).toContain('Choirboys')
+    expect(await screen.findByText(/Choirboys arrived/)).toBeTruthy()
+    expect(words(screen.getByRole('region', { name: 'Ordinary Thunder' }))).toContain('Worse than the one you have')
     const meridian = screen.getByRole('region', { name: 'Meridian' })
     press(/Use 2021/, meridian)
     press('Add it to the player anyway', meridian)
@@ -77,10 +79,10 @@ describe('one finding', () => {
     fireEvent.change(screen.getByLabelText('Needs a look'), { target: { value: 'low' } })
     await act(async () => { press(/The Long Row/) })
     await go(location.hash)
-    expect(await screen.findByText('Bitrate too low')).toBeTruthy()
+    expect(await screen.findByText('The bitrate is too low')).toBeTruthy()
     press('Check again')
-    await waitFor(() => expect(screen.queryByText('Bitrate too low')).toBeNull())
-    expect(screen.getByText(/“Low bitrate” is solved for The Long Row/)).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('The bitrate is too low')).toBeNull())
+    expect(screen.getByText(/“Low bitrate” is sorted for The Long Row/)).toBeTruthy()
   })
 })
 describe('what is typed', () => {
@@ -109,7 +111,7 @@ describe('what is typed', () => {
   it('and done is cleared at once, and comes back at once', async () => {
     await open()
     press('Read the player')
-    await waitFor(() => expect(words(screen.getByText(/^Done, and ticked off:/))).toContain('Afterimage'))
+    await waitFor(() => expect(words(screen.getByText(/^Ticked off your list:/))).toContain('Afterimage'))
     await go('#/todo')
     const before = within(screen.getByRole('region', { name: 'Done' })).getAllByRole('listitem').length
     expect(before).toBeGreaterThan(1)
@@ -135,7 +137,7 @@ describe('new albums that pass', () => {
     press('Use my own')
     await go('#/new')
     await choose(/Check the Music folder/, await picked('Music', [...album('a', 'Ann Lee', 'New One', '2001', 3), ...album('b', 'Bo', 'New Two', '2002', 3), ...album('c', 'Cy', 'Low', '2003', 3, { kbps: 128 })]))
-    press(await screen.findByRole('button', { name: 'Put the 2 that pass on the to-do list' }).then((b) => b.textContent!.trim()))
+    press(await screen.findByRole('button', { name: 'Add the 2 good ones to the to-do list' }).then((b) => b.textContent!.trim()))
     expect(screen.queryByRole('button', { name: /that pass|Put both/ })).toBeNull()
     expect(within(screen.getByRole('region', { name: 'Low' })).getByRole('button', { name: 'Add it to the player anyway' })).toBeTruthy()
     await go('#/todo')
@@ -191,13 +193,13 @@ describe('your own player', () => {
     await go('#/albums')
     fireEvent.click(await screen.findByRole('button', { name: /Harbour/ }))
     await go(location.hash)
-    expect(screen.getByText('Every track at 128 kbps')).toBeTruthy()
+    expect(screen.getByText('Every track is 128 kbps')).toBeTruthy()
     press('Choose how to fix it')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'I have them' }))
     press('Add to the to-do list', screen.getByRole('dialog'))
     await go('#/player')
     await choose(/Read the player/, await picked('F', player()))
-    await screen.findByText('Done, and ticked off: Harbour.', {}, { timeout: 4000 })
+    await screen.findByText('Ticked off your list: Harbour.', {}, { timeout: 4000 })
     expect(words(screen.getByRole('heading', { level: 1 }))).toContain('All in order.')
   })
   it('goes on when the catalogue turns it away, and asks again at the end about what got no answer', async () => {
@@ -215,8 +217,8 @@ describe('your own player', () => {
     await screen.findByRole('heading', { level: 1 })
     press('Use my own')
     await choose(await screen.findByLabelText(/Read the player/) && /Read the player/, await picked('F', player()))
-    fireEvent.click(await screen.findByRole('button', { name: 'Compare 2 albums' }, { timeout: 4000 }))
-    expect(await screen.findByText('2 albums compared. 1 has tracks missing.', {}, { timeout: 4000 })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Check 2 albums' }, { timeout: 4000 }))
+    expect(await screen.findByText('2 albums checked. 1 has tracks missing.', {}, { timeout: 4000 })).toBeTruthy()
     expect(tries.get('Harbour')).toBeGreaterThan(6)
   })
   it('refuses a folder that isn’t the player, and changes nothing', async () => {
@@ -248,7 +250,7 @@ describe('your own player', () => {
     await go('#/todo')
     press(/Vera Lund, Choirboys/)
     press('Delete this job', screen.getByRole('dialog'))
-    await waitFor(() => expect(words(screen.getByRole('region', { name: 'To find' }))).toContain('Nothing to look for.'))
+    await waitFor(() => expect(words(screen.getByRole('region', { name: 'To find' }))).toContain('Nothing on the shopping list.'))
     press('Undo')
     expect(await screen.findByRole('button', { name: /Vera Lund, Choirboys/ })).toBeTruthy()
   })
