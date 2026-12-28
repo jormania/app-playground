@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ProposedRecording, Recording } from '../domain/types'
-import { openUrl, searchUrl } from '../spotify/client'
+import { holdWords, openUrl, searchUrl } from '../spotify/client'
 import { confirmMatch, isConfirmed, playedBy, rejectMatch, verifyOne, beforeReject, undoReject, type RejectUndo } from '../spotify/verify'
 import { useServices } from '../app/services'
 import { messageOf } from './common'
@@ -221,7 +221,10 @@ export function RecordingBlock({
         // Not found: no search by hand either. Spotify was searched more thoroughly than a person would,
         // so the way forward is a recording it does have ("Ask for one that's on Spotify", below).
         <div className={s.actions}>
-          {spotify.connected && recording ? (
+          {spotify.connected && recording && spotify.heldUntil ? (
+            // Spotify's long hold, said where the button would be (28 December 2026): a tap could only fail.
+            <p className={s.quiet}>{`Spotify has asked the app to wait ${holdWords(spotify.heldUntil)}; this recording is looked up after that.`}</p>
+          ) : spotify.connected && recording ? (
             <button className={s.outlineButton} onClick={check} disabled={busy}>{busy ? 'Looking on Spotify…' : 'Find this recording on Spotify'}</button>
           ) : (
             // Without Spotify connected, a quiet link: Listen along below is the way in, and it shouldn't sit second to a search.

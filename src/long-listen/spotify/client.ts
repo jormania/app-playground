@@ -53,6 +53,17 @@ export interface NowPlaying {
 
 /** The longest one request waits out Spotify's 429s before saying so. */
 const MAX_WAIT_MS = 30_000
+/** A long hold Spotify asked for, kept across reloads, so the app doesn't ask again during it and lengthen it. */
+const HOLD_KEY = 'long-listen:spotify-hold'
+
+/** "until 15:40", or with the day when it runs past tomorrow. */
+export function holdWords(until: number, now = Date.now()): string {
+  const d = new Date(until)
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  if (until - now < 20 * 3600_000 && d.getDate() === new Date(now).getDate()) return `until ${time}`
+  return `until ${d.toLocaleDateString('en-GB', { weekday: 'long' })} at ${time}`
+}
+const heldMessage = (until: number) => `Spotify has asked the app to wait ${holdWords(until)}. The lookups carry on by themselves after that.`
 
 export class SpotifyClient {
   private tokens: SpotifyTokens | null
@@ -143,7 +154,17 @@ export class SpotifyClient {
     return this.tokens.accessToken
   }
 
+  /** When Spotify's long hold ends (ms), or 0 when there is none. */
+  get heldUntil(): number {
+    const until = Number(this.storage.getItem(HOLD_KEY)) || 0
+    return until > Date.now() ? until : 0
+  }
+
   private async request(path: string, init: RequestInit = {}, retried = false, waited = 0): Promise<Response> {
+    // Spotify asked for a long wait: nothing is sent until it is over (28 December 2026). Asking again while
+    // held is what turns minutes into hours.
+    const held = this.heldUntil
+    if (held) throw new SpotifyUnavailable('busy', heldMessage(held), held - Date.now())
     const hold = this.pausedUntil - Date.now()
     if (hold > 0) await this.sleep(hold)
     let res: Response
@@ -169,6 +190,11 @@ export class SpotifyClient {
       if (ms <= MAX_WAIT_MS && waited + ms <= MAX_WAIT_MS) {
         this.pausedUntil = Math.max(this.pausedUntil, Date.now() + ms)
         return this.request(path, init, retried, waited + ms)
+      }
+      if (ms > MAX_WAIT_MS) {
+        const until = Date.now() + ms
+        this.storage.setItem(HOLD_KEY, String(until))
+        throw new SpotifyUnavailable('busy', heldMessage(until), ms)
       }
       throw new SpotifyUnavailable('busy', 'Spotify asked us to slow down. Try again in a little while.', Number.isFinite(after) && after > 0 ? after * 1000 : undefined)
     }
